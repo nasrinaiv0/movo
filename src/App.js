@@ -3085,7 +3085,14 @@ function App() {
   if (navIdx !== 2 && navIdx >= 0) lastTab.current = navIdx;
   const pillIdx = lastTab.current;
 
-  if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}><div className="loading-screen"><span className="brand-mark">m</span><p>{tr('Preparing your secure MOVO space…')}</p></div></div>;
+  if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
+    <div className="movo-brand-splash movo-session-splash" data-theme={resolved} role="status">
+      <MovoMark size={92} />
+      <span className="w">MOVO</span>
+      <span className="s">Money Organizer &amp; Visual Outflow</span>
+      <span className="movo-splash-status">{tr('Preparing your secure MOVO space…')}</span>
+    </div>
+  </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const formAccounts = accountsView.filter(a => !a.is_archived);
   const rawIds = new Set(rawTxs.map(t => t.id));
