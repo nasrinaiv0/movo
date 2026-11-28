@@ -1,3 +1,7 @@
+## 2026-11-29 — #350 native Pro+ assertion and plush look-at (before commit)
+
+Contributor: ChatGPT. Parent 1c0cab6d20a1d2288d1a71f9c3380f9e7fb0c533. iOS run 46190355119 failed at exact old heading while PlanOffer now correctly displays Pro+ for automation. Correct only expected text; keep the actual deep-link entitlement and no-Log assertions. Add bounded 2.5D pointer/touch look-at to active Home and picker portraits, preserve expressions, static thumbnails and reduced motion. Isolated Node angle harness 8/8, Chromium fixture motion/cancel/click/reduced-motion passed; full app Jest/native screenshots and independent review pending due to local DNS/locked dependencies. #348/#349/#351 and main preserved. No production change. See [engineering update](engineering/updates/2026-11-29-plush-look-at-native-gate.md).
+
 ## 2026-11-29 — Plush zodiac mascots candidate
 
 Contributor: Codex. Added 12 selectable plush zodiac mascots to Home, each with three expression renders and reduced-motion support. Reused scoped preferences, localization and existing Pro+ access. Node 26.13.1 passed 1,859 tests and the strict optimized build. Chromium verified all 36 portraits, selection, persistence, layouts and reduced motion. The owner requested a dedicated draft PR. Drafts #348 and #349 cover separate work. See the [implementation and acceptance record](engineering/updates/2026-11-29-plush-zodiac-mascots.md).

@@ -68,3 +68,13 @@ test('cloud sync requests explain the connection requirement', () => {
   expect(signin).not.toHaveBeenCalled();
   expect(host.textContent).not.toContain('Claim my free month');
 });
+
+test.each([
+  ['automation', 'Unlock with Pro+', 'Pro+'],
+  ['premiumMascots', 'Unlock with Pro+', 'Pro+'],
+  ['insights', 'Unlock with Pro', 'Pro'],
+])('feature %s displays its correct plan gate and selected tier', (feature, heading, tier) => {
+  act(() => root.render(<PlanOffer feature={feature} onClose={() => {}} onSignIn={() => {}} onPlans={() => {}} />));
+  expect(host.querySelector('.plan-panel-head h2').textContent).toBe(heading);
+  expect(host.querySelector('.plan-tile[aria-checked="true"] strong').textContent).toBe(tier);
+});

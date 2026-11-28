@@ -1,0 +1,16 @@
+# 2026-11-29 — PR #350 native entitlement assertion and plush look-at
+
+Contributor: ChatGPT. Existing draft branch feat/movo-plush-zodiac-mascots; verified parent `1c0cab6d20a1d2288d1a71f9c3380f9e7fb0c533`. Owner authorized repair and look-at on this PR, not a new PR. Keep main, #335, #346, #348, #349, #351 and production untouched.
+
+## Root cause and minimal native correction
+Exact-parent iOS run 46190355119, job 141119493057, failed only at the native deep-link entitlement acceptance assertion (MOVOAcceptance.swift:68). The PR changed PlanOffer heading from "Unlock with Pro" to "Unlock with Pro+" for PLUS_ONLY (including automation); XCTest still waited for the old exact heading. Change the expected heading to the exact correct Pro+ text. Keep the deep-link, synthetic guest setup, foreground, plans dismissal control, forbidden Log action and screenshot gates. Do not weaken entitlement or change production PlanOffer. Add Jest checks for automation and premiumMascots Pro+ and insights Pro headings and selected tiers. Native reproduction/confirmation is pending fresh CI; logs are evidence of the stale text, not an inspected actual failure screenshot.
+
+## Look-at design
+Existing 36 local WebP portraits are flat artwork, not bone-rigged models. Use bounded 2.5D perspective rotation of the active Home portrait and large picker preview (yaw ±10°, pitch ±8°, 180ms easing). Keep expression animation on the inner image; no tracking on thumbnails, no document listeners, camera, persistent coordinates, additional dependencies, sensor access, React pointer-driven state or touch scroll suppression. Primary pointer events update only ephemeral CSS properties; leaving, release, cancel and lost capture reset. OS and native reduced-motion CSS suppress tilt. Genuine articulated eye/head tracking would need new rigged artwork; do not claim it is present. References: MDN CSS perspective and Pointer events.
+
+## Before-commit evidence and outstanding checks
+- Prior head four PR workflows successful; iOS failure and Vercel success verified.
+- Isolated Node 22.16 angle harness: neutral baseline reproduction 4 failed/4 passed, candidate 8/8 pass; candidate helper git blob 16bfa278e96a3ea6aaea9f5fd18d3d9af834f193. This is a neutral-behavior harness, not a full repository Jest run.
+- Isolated Chromium with actual candidate handler/CSS and illustrative SVG fixture: static baseline does not respond; left/right/up, return-to-neutral, cancellation, click and OS/native reduced-motion checks passed. Existing art not available in the sandbox; screenshots are fixture-level only.
+- GitHub DNS inaccessible from local sandbox and Node 26 locked dependencies unavailable. Jest integration tests, complete build, actual 12-sign/36-portrait native/browser screenshots, mobile touch and physical-device acceptance, fresh exact-head CI and independent Claude review remain required. No paid resources or deployment activation.
+- Review Claude brief: validate precise iOS gate assertion and exact test artifacts, layout/padding/font/responsiveness, touch and keyboard interaction, expression/tilt composition, reduced motion, performance, actual Home and picker rendering and eligibility downgrade. No self-approval; preserve all original gates.

@@ -186,7 +186,7 @@ export default function Home({ c }) {
       {!hoist && heroEdge}
       {ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
         : plush ? <button type="button" className="mascot plush-home-mascot" ref={plushTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
-          <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} />
+          <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} lookAt />
         </button>
         : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
           {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}

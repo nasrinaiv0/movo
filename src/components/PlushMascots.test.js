@@ -58,3 +58,21 @@ test('previews every sign in order and applies only a confirmed, eligible mascot
     act(() => root.unmount());
   }
 });
+
+test('only the active collection portrait tracks a pointer and resets on cancellation', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    act(() => root.render(<PlushCollection canUsePremium onApply={() => {}} onCancel={() => {}} onOpenPlans={() => {}} />));
+    const target = host.querySelector('.plush-stage .plush-look-at');
+    expect(target).not.toBeNull();
+    expect(host.querySelector('.plush-grid .plush-look-at')).toBeNull();
+    target.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
+    act(() => target.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 100, clientY: 0 })));
+    expect(target.style.getPropertyValue('--plush-look-yaw')).toBe('10.00deg');
+    expect(target.style.getPropertyValue('--plush-look-pitch')).toBe('8.00deg');
+    act(() => target.dispatchEvent(new MouseEvent('pointercancel', { bubbles: true })));
+    expect(target.style.getPropertyValue('--plush-look-yaw')).toBe('');
+    expect(target.style.getPropertyValue('--plush-look-pitch')).toBe('');
+  } finally { act(() => root.unmount()); }
+});

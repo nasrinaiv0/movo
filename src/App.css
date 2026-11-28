@@ -9594,16 +9594,16 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   .plush-actions .primary-button > svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.plush-stage-art, .plush-home-mascot) > .plush-portrait {
+  .plush-look-at-art > .plush-portrait {
     --plush-motion: plush-settle;
     transform-origin: center 85%;
     animation: var(--plush-motion) .42s cubic-bezier(.2,.7,.3,1) both;
   }
-  :is(.plush-stage-art, .plush-home-mascot) > [data-expression="happy"] { --plush-motion: plush-lift; }
-  :is(.plush-stage-art, .plush-home-mascot) > [data-expression="concerned"] { --plush-motion: plush-tilt; }
+  .plush-look-at-art > [data-expression="happy"] { --plush-motion: plush-lift; }
+  .plush-look-at-art > [data-expression="concerned"] { --plush-motion: plush-tilt; }
   .plush-option, .plush-expression-options button { transition: background-color .16s ease-out, box-shadow .16s ease-out; }
 }
-.ios-reduce-motion :is(.plush-stage-art, .plush-home-mascot) > .plush-portrait { animation: none; }
+.ios-reduce-motion .plush-look-at-art > .plush-portrait { animation: none; }
 .ios-reduce-motion :is(.plush-option, .plush-expression-options button) { transition: none; }
 @keyframes plush-settle { from { opacity: .68; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes plush-lift {
@@ -9615,3 +9615,14 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   0% { opacity: .68; transform: rotate(-4deg); }
   100% { opacity: 1; transform: none; }
 }
+
+/* Bounded pointer-driven look-at; nested separately from expression motion. */
+.plush-look-at, .plush-look-at-art { display: block; width: 100%; min-width: 0; }
+.plush-look-at-art { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .plush-look-at-art {
+    transform: perspective(420px) rotateX(var(--plush-look-pitch, 0deg)) rotateY(var(--plush-look-yaw, 0deg));
+    transition: transform .18s cubic-bezier(.2,.7,.3,1);
+  }
+}
+.ios-reduce-motion .plush-look-at-art { transform: none; transition: none; }
