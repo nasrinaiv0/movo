@@ -232,12 +232,16 @@ export async function nativeAuthenticate(reason) {
 // movo-autolog-key, allowlisted by MovoNativePlugin.swift); auth tokens in lib/nativeSecureAuthStorage.js.
 
 /**
- * iPhone app: switch the home-screen icon to an unlocked badge icon (an alternate icon set compiled into the app).
- * `name` null restores the standard icon. Resolves false where the platform cannot change the icon.
+ * Native app: switch to a compiled badge icon. Null restores the standard icon.
+ * Serialize calls so a later owner/entitlement reconciliation cannot be overtaken by an older request.
  */
-export async function setNativeAppIcon(name) {
-  if (!isNativeApp()) return false;
-  try { await MovoNative.setAppIcon({ name: name || null }); return true; } catch { return false; }
+let iconSwitch = Promise.resolve(false);
+export function setNativeAppIcon(name) {
+  if (!isNativeApp()) return Promise.resolve(false);
+  iconSwitch = iconSwitch.then(async () => {
+    try { await MovoNative.setAppIcon({ name: name || null }); return true; } catch { return false; }
+  });
+  return iconSwitch;
 }
 
 /*

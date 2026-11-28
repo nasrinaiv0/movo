@@ -1,3 +1,7 @@
+## 2026-11-29 — #353 selectable Android app icons (before commit)
+
+Contributor: ChatGPT. Parent b3da6e95f9f083c7f8fb450afe35fb36bb2f00d3. Owner requested actual app icon switching. Previous head native Android/R8/disposable AAB/Phase 1 passed; actual R8 screenshots inspected but no launcher/system-splash proof. Add fixed aliases, serialized native/JS switching, preserved plan/streak gates and failure-safe picker. Host Java red/green 14 cases; Node red/green deterministic 29 XML resources, XML parsed and rendered. Extend existing native CI/R8 to exercise actual installed package alias resolution and save five drawable images; full exact-head CI, launcher UI/OS splash, physical and independent review remain pending. No signing/publishing/merge/production changes. See [engineering update](engineering/updates/2026-11-29-android-selectable-app-icons.md).
+
 ## 2026-11-29 — Android launcher branding fix (before commit)
 
 Contributor: ChatGPT. Parent 5efc2100185f25df6fe9dbeb3e1c44a71b4cde84. Owner reported wrong Play installed icon. Confirmed actual Android template launcher and native splash artwork. Replace ten legacy variants, adaptive/themed vectors, native splash; remove obsolete placeholders. Isolated Node red/green reference test and 3/3 resource checks, Python 10/10 decode and safe-zone/mask, exact asset blobs. CI guards after cap sync. Full native build, installed screenshots, exact-head CI and independent review pending. No signing, rollout or production changes. See [engineering update](engineering/updates/2026-11-29-android-launcher-brand.md).

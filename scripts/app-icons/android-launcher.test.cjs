@@ -46,3 +46,25 @@ test('native launch theme and portrait/landscape resources cannot select an old 
     assert.ok(!fs.existsSync(path.join(res,dir,'ic_launcher_foreground.png')),`${dir}/ic_launcher_foreground.png is stale`);
   }
 });
+
+test('launcher aliases never disable MainActivity or carry auth filters; exactly one starts enabled',()=>{
+  const manifest=fs.readFileSync(path.join(res,'../AndroidManifest.xml'),'utf8');
+  const activity=manifest.match(/<activity\s[\s\S]*?<\/activity>/)[0];
+  assert.doesNotMatch(activity,/android.intent.category.LAUNCHER/);
+  assert.match(activity,/android:name="\.MainActivity"/);
+  assert.match(activity,/android:host="auth-callback"/);
+  assert.match(activity,/android:host="wear-log"/);
+  const aliases=[...manifest.matchAll(/<activity-alias\s[\s\S]*?<\/activity-alias>/g)].map(m=>m[0]);
+  assert.equal(aliases.length,5);
+  for (const [i,name] of ['Default','Bronze','Silver','Gold','Platinum'].entries()){
+    const alias=aliases[i];
+    assert.ok(alias.includes('android:name="com.nasrinai.movo.Launcher'+name+'"'));
+    assert.ok(alias.includes('android:targetActivity="com.nasrinai.movo.MainActivity"'));
+    assert.ok(alias.includes('android:enabled="'+(i===0)+'"'));
+    assert.match(alias,/android.intent.category.LAUNCHER/);
+    assert.doesNotMatch(alias,/android.intent.action.VIEW|android:host=/);
+    const id=i===0?'ic_launcher':'movo_icon_'+name.toLowerCase();
+    assert.ok(alias.includes('android:icon="@mipmap/'+id+'"'));
+    assert.ok(alias.includes('android:roundIcon="@mipmap/'+id+'_round"'));
+  }
+});

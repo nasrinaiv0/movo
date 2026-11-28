@@ -501,17 +501,18 @@ function App() {
    * automatically. The server alone decides eligibility (claim_movo_trial); a refusal is retried on a later launch.
    */
   /*
-   * Badge app icon: the iPhone app shows the chosen badge icon while it stays unlocked. It follows the verified
-   * subscription (not Cloud Sync mode, so turning sync off does not flip the icon); once the plan is confirmed
-   * to have ended, MOVO returns to the standard icon.
+   * Badge app icon: native launcher follows the active owner and verified subscription, independently of Cloud Sync.
+   * Reconcile default too so a previous owner's badge cannot remain selected after account change.
    */
   const subscriptionPlan = effectivePlan(entitlement);
   useEffect(() => {
+    if (!authReady || preferenceOwner !== (session?.user?.id || null)) return;
     const icon = appIconById(prefs.appIcon);
-    if (icon.id === 'default') return;
+    if (icon.id === 'default') { if (isNativeApp()) setNativeAppIcon(null); return; }
     if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { setNativeAppIcon(icon.native); return; }
-    if (entitlementReady || (authReady && !session?.user)) { setPrefs(p => ({ ...p, appIcon: 'default' })); setNativeAppIcon(null); }
-  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user, setPrefs]);
+    setNativeAppIcon(null);
+    if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
+  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
   const trialAutoRef = useRef('');
   useEffect(() => {
     const id = session?.user?.id;
