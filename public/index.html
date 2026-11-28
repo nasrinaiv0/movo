@@ -13,32 +13,27 @@
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>MOVO — Money Organizer &amp; Visual Outflow</title>
     <style>
-      /* Loading screen, shown before the app's JavaScript runs. The mark shifts slowly between its colourways. */
-      #movo-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; background: #f5f5f8; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; transition: opacity .35s ease-out; }
+      /* Shared cold-start and authenticated workspace loading surface. */
+      .movo-brand-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--mv-splash-bg); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; transition: opacity .35s ease-out; --mv-splash-bg: #f5f5f8; --mv-splash-title: #0d1b2a; --mv-splash-sub: #5b6472; --mv-splash-d: #2b2b2e; --mv-splash-l: #8a8a8a; --mv-splash-m: #555559; }
       #movo-splash.leaving { opacity: 0; pointer-events: none; }
-      #movo-splash svg { width: 92px; height: 80px; margin-bottom: 12px; }
-      #movo-splash .w { font-size: 30px; font-weight: 700; letter-spacing: -.5px; color: #0d1b2a; }
-      #movo-splash .s { max-width: calc(100vw - 40px); padding: 0 8px; font-size: 13px; line-height: 1.5; text-align: center; letter-spacing: .02em; color: #5b6472; }
-      #movo-splash .d { fill: #0b7a54; animation: mv-d 4.8s ease-in-out infinite; }
-      #movo-splash .l { fill: #3dba78; animation: mv-l 4.8s ease-in-out infinite; }
-      #movo-splash .m { fill: #10a866; animation: mv-m 4.8s ease-in-out infinite; }
-      @keyframes mv-d { 0%, 30%, 100% { fill: #0b7a54; } 50%, 80% { fill: #2b2b2e; } }
-      @keyframes mv-l { 0%, 30%, 100% { fill: #3dba78; } 50%, 80% { fill: #8a8a8a; } }
-      @keyframes mv-m { 0%, 30%, 100% { fill: #10a866; } 50%, 80% { fill: #555559; } }
-      @media (prefers-color-scheme: dark) {
-        #movo-splash { background: #0f0f0f; }
-        #movo-splash .w { color: #fff; }
-        #movo-splash .s { color: #8e8e93; }
-        @keyframes mv-d { 0%, 30%, 100% { fill: #0b7a54; } 50%, 80% { fill: #d4d4d8; } }
-        @keyframes mv-l { 0%, 30%, 100% { fill: #3dba78; } 50%, 80% { fill: #ffffff; } }
-        @keyframes mv-m { 0%, 30%, 100% { fill: #10a866; } 50%, 80% { fill: #e9e9ec; } }
-      }
-      @media (prefers-reduced-motion: reduce) { #movo-splash .d, #movo-splash .l, #movo-splash .m { animation: none; } #movo-splash { transition: none; } }
+      .movo-brand-splash svg { width: 92px; height: 80px; margin-bottom: 12px; }
+      .movo-brand-splash .w { font-size: 30px; font-weight: 700; letter-spacing: -.5px; color: var(--mv-splash-title); }
+      .movo-brand-splash .s { max-width: calc(100vw - 40px); padding: 0 8px; font-size: 13px; line-height: 1.5; text-align: center; letter-spacing: .02em; color: var(--mv-splash-sub); }
+      .movo-brand-splash :is(.d, .mm-dark) { fill: #0b7a54; animation: mv-d 4.8s ease-in-out infinite; }
+      .movo-brand-splash :is(.l, .mm-light) { fill: #3dba78; animation: mv-l 4.8s ease-in-out infinite; }
+      .movo-brand-splash :is(.m, .mm-mid) { fill: #10a866; animation: mv-m 4.8s ease-in-out infinite; }
+      @keyframes mv-d { 0%, 30%, 100% { fill: #0b7a54; } 50%, 80% { fill: var(--mv-splash-d); } }
+      @keyframes mv-l { 0%, 30%, 100% { fill: #3dba78; } 50%, 80% { fill: var(--mv-splash-l); } }
+      @keyframes mv-m { 0%, 30%, 100% { fill: #10a866; } 50%, 80% { fill: var(--mv-splash-m); } }
+      .movo-brand-splash[data-theme="dark"] { --mv-splash-bg: #0f0f0f; --mv-splash-title: #fff; --mv-splash-sub: #8e8e93; --mv-splash-d: #d4d4d8; --mv-splash-l: #ffffff; --mv-splash-m: #e9e9ec; }
+      @media (prefers-color-scheme: dark) { #movo-splash { --mv-splash-bg: #0f0f0f; --mv-splash-title: #fff; --mv-splash-sub: #8e8e93; --mv-splash-d: #d4d4d8; --mv-splash-l: #ffffff; --mv-splash-m: #e9e9ec; } }
+      .movo-splash-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+      @media (prefers-reduced-motion: reduce) { .movo-brand-splash :is(.d, .l, .m, .mm-dark, .mm-light, .mm-mid) { animation: none; } .movo-brand-splash { transition: none; } }
     </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run Movo.</noscript>
-    <div id="movo-splash" role="status" aria-label="Loading MOVO">
+    <div id="movo-splash" class="movo-brand-splash" role="status" aria-label="Loading MOVO">
       <svg viewBox="0 0 120 104" aria-hidden="true"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></svg>
       <span class="w">MOVO</span>
       <span class="s">Money Organizer &amp; Visual Outflow</span>
