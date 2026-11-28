@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import emulator_smoke as smoke
+from test_native_evidence import tiny_png
 
 
 class EmulatorSafetyTests(unittest.TestCase):
@@ -178,6 +179,11 @@ class EmulatorSafetyTests(unittest.TestCase):
             self.assertEqual(recorder.wait.call_count, 2)
 
     def test_fresh_variant_selection_keeps_all_acceptance_and_restart_phases(self):
+        def capture_icon_fixtures(folder):
+            screenshots = folder / 'screenshots'
+            screenshots.mkdir()
+            for suffix in ('Default', 'Bronze', 'Silver', 'Gold', 'Platinum'):
+                (screenshots / ('launcher-' + suffix + '-resource.png')).write_bytes(tiny_png())
         for variant in (None, 'baseline', 'candidate'):
             with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
                 argv = ['emulator_smoke.py', '--output', directory, '--disposable-emulator']
@@ -185,7 +191,7 @@ class EmulatorSafetyTests(unittest.TestCase):
                     argv += ['--variant', variant]
                 with patch('sys.argv', argv), patch.object(smoke, 'require_disposable_emulator') as verify, \
                         patch.object(smoke, 'establish_emulator_root'), patch.object(smoke, 'disable_pixel_launcher'), \
-                        patch.object(smoke, 'adb', return_value='Status: ok'), patch.object(smoke, 'capture'), \
+                        patch.object(smoke, 'adb', return_value='Status: ok'), patch.object(smoke, 'capture', side_effect=capture_icon_fixtures), \
                         patch.object(smoke, 'stream_device_log', side_effect=lambda folder: nullcontext()), \
                         patch.object(smoke, 'instrument') as instrument:
                     smoke.main()
@@ -195,10 +201,11 @@ class EmulatorSafetyTests(unittest.TestCase):
                         calls = [c for c in instrument.call_args_list if c.args[0].parent.name == label]
                         self.assertEqual([c.args[1] for c in calls], ['seedOfflineWallet',
                             'bridgeVaultPersistsAcrossActivityRecreation',
+                            'launcherIconSwitches',
                             'offlineWalletLogoStyleAndSyntheticOAuthCallback',
                             'processPersistencePhase', 'processPersistencePhase'])
                         self.assertEqual([c.args[3] for c in calls[-2:]], ['seed', 'verify'])
-                    self.assertEqual(instrument.call_count, 5 * len(labels))
+                    self.assertEqual(instrument.call_count, 6 * len(labels))
 
     def test_acceptance_failure_still_fails_the_selected_fresh_variant(self):
         with tempfile.TemporaryDirectory() as directory:
