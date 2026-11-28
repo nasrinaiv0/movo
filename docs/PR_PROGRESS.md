@@ -1,6 +1,18 @@
+## 2026-11-29 — #350 conflict reconciliation (before commit)
+
+Contributor: ChatGPT. Owner requested branch conflict repair. Parent 8fc285578af650369c31b2523d9ffac7e5e30c60; main 955d554f19f47b4442da8ee8ff2aa41f2315749a. Full Git tree comparison found only docs/PR_PROGRESS.md divergent; preserve both progress prefixes and original history exactly once. Incorporate all four nonconflicting main blobs unchanged, retain all mascot changes and entitlement tests, and verify full tree union before commit. Fresh exact-head CI and native acceptance pending. No force push, PR merge, production change or modification to #352. See [engineering update](engineering/updates/2026-11-29-pr350-conflict-reconciliation.md).
+
 ## 2026-11-29 — Branded post-sign-in loading correction (before commit)
 
 Contributor: ChatGPT. Parent a9688176401aef0fbb3495241f4e7201b0e86c57. Owner authorized a separate isolated draft PR for the loading-screen fix. Open drafts #348 (frozen), #349 and #350 remain untouched. Reuse the canonical startup logo and shared styling during session readiness, with existing status text and motion accessibility. Python package tests 3/3 pass; isolated Chromium component checks match cold/session geometry at four viewports in light/dark and verify motion settings. Full app Jest red/green, build, actual native screens, fresh exact-head CI and independent review remain pending; local clone blocked by DNS. No release approval or production changes. See [engineering update](engineering/updates/2026-11-29-branded-signin-loading.md).
+
+## 2026-11-29 — #350 native Pro+ assertion and plush look-at (before commit)
+
+Contributor: ChatGPT. Parent 1c0cab6d20a1d2288d1a71f9c3380f9e7fb0c533. iOS run 46190355119 failed at exact old heading while PlanOffer now correctly displays Pro+ for automation. Correct only expected text; keep the actual deep-link entitlement and no-Log assertions. Add bounded 2.5D pointer/touch look-at to active Home and picker portraits, preserve expressions, static thumbnails and reduced motion. Isolated Node angle harness 8/8, Chromium fixture motion/cancel/click/reduced-motion passed; full app Jest/native screenshots and independent review pending due to local DNS/locked dependencies. #348/#349/#351 and main preserved. No production change. See [engineering update](engineering/updates/2026-11-29-plush-look-at-native-gate.md).
+
+## 2026-11-29 — Plush zodiac mascots candidate
+
+Contributor: Codex. Added 12 selectable plush zodiac mascots to Home, each with three expression renders and reduced-motion support. Reused scoped preferences, localization and existing Pro+ access. Node 26.13.1 passed 1,859 tests and the strict optimized build. Chromium verified all 36 portraits, selection, persistence, layouts and reduced motion. The owner requested a dedicated draft PR. Drafts #348 and #349 cover separate work. See the [implementation and acceptance record](engineering/updates/2026-11-29-plush-zodiac-mascots.md).
 
 ## 2026-11-28 — MOVO implementation merged and database compatibility verified (before documentation commit)
 
