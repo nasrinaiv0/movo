@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "android/**"
+      - "scripts/app-icons/android-launcher*"
+      - "public/favicon.svg"
       - "src/lib/native*"
       - "src/lib/supabaseClient.js"
       - "capacitor.config.json"
@@ -65,6 +67,8 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize Capacitor Android project
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        run: node --test scripts/app-icons/android-launcher.test.cjs
       - name: Compile debug, isolated auth-test and R8 release variants (unsigned)
         working-directory: android
         shell: bash

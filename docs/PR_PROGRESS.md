@@ -1,3 +1,7 @@
+## 2026-11-29 — Android launcher branding fix (before commit)
+
+Contributor: ChatGPT. Parent 5efc2100185f25df6fe9dbeb3e1c44a71b4cde84. Owner reported wrong Play installed icon. Confirmed actual Android template launcher and native splash artwork. Replace ten legacy variants, adaptive/themed vectors, native splash; remove obsolete placeholders. Isolated Node red/green reference test and 3/3 resource checks, Python 10/10 decode and safe-zone/mask, exact asset blobs. CI guards after cap sync. Full native build, installed screenshots, exact-head CI and independent review pending. No signing, rollout or production changes. See [engineering update](engineering/updates/2026-11-29-android-launcher-brand.md).
+
 ## 2026-11-29 — #350 conflict reconciliation (before commit)
 
 Contributor: ChatGPT. Owner requested branch conflict repair. Parent 8fc285578af650369c31b2523d9ffac7e5e30c60; main 955d554f19f47b4442da8ee8ff2aa41f2315749a. Full Git tree comparison found only docs/PR_PROGRESS.md divergent; preserve both progress prefixes and original history exactly once. Incorporate all four nonconflicting main blobs unchanged, retain all mascot changes and entitlement tests, and verify full tree union before commit. Fresh exact-head CI and native acceptance pending. No force push, PR merge, production change or modification to #352. See [engineering update](engineering/updates/2026-11-29-pr350-conflict-reconciliation.md).

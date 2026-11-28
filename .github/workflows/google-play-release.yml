@@ -12,6 +12,10 @@ on:
     paths:
       - ".github/workflows/google-play-release.yml"
       - "android/app/build.gradle"
+      - "android/app/src/main/res/**"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "scripts/app-icons/android-launcher*"
+      - "public/favicon.svg"
 
 permissions:
   contents: read
@@ -52,6 +56,8 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize native Android assets
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        run: node --test scripts/app-icons/android-launcher.test.cjs
       - name: Install Android API 36 SDK
         shell: bash
         run: |
@@ -131,6 +137,8 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize Android native assets
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        run: node --test scripts/app-icons/android-launcher.test.cjs
       - name: Validate requested Play versionCode
         shell: bash
         run: |
