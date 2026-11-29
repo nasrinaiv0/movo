@@ -13,3 +13,6 @@ The owner requested public acknowledgements. Verify each contributor has agreed 
 
 ## Independent Claude review
 Inspect exact-head actual captures at 320/390/768/1280, both themes, larger text, RTL and reduced motion; check padding, type hierarchy, title/close overlap, scrolling, tap targets and native Back, no extra data or mascot entitlement changes. Preserve the supplied names and order; no rankings, unsupported titles or rewards. Roll back by reverting the isolated change. Do not merge or modify production without explicit approval.
+
+## 2026-11-30 localization correction
+Phase 1 run 46291162499, job 141434858030: documentation, native contract checks, production audit and typecheck passed, but i18n coverage treated all 11 personal names as interface strings because the roster was declared in a component JS array. The existing extractor only scans JS; move the owner-provided names verbatim to a dedicated JSON data file. Keep the catalogue, extractor and all gates unchanged. Six explicit banner/initials foreground-background pairs checked locally against 4.5:1; minimum 5.99:1. Exact-head runtime/browser results remain pending. No name, order, visual design or entitlement change.

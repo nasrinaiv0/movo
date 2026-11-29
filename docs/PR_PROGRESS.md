@@ -1,3 +1,7 @@
+## 2026-11-30 — #358 preserve names in locale-independent data (before commit)
+
+Contributor: ChatGPT. Parent `04280abb941a2b626d739470025988b400dbc2cd`. Phase 1 46291162499 failed catalogue coverage on the 11 proper names; source extractor treats JS component arrays as translatable. Move exact unchanged roster into JSON; preserve translation gate and design. Six banner/initials text contrast pairs passed local arithmetic check. Hosted tests/visuals pending. [Evidence](engineering/updates/2026-11-30-launch-recognition.md).
+
 ## 2026-11-30 — Launch contributor recognition (before commit)
 
 Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Owner-requested searchable Settings recognition sheet, all 11 names in original order and four original happy plush mascots. Existing shared Sheet and local assets; no finance, entitlement or service changes. Added full catalogue rows, regression and actual component browser acceptance. Local checkout blocked by DNS; hosted CI and native/review acceptance pending. Verify contributor publication consent before release. Open PRs #348, #349, #352 and #355 checked. See [engineering update](engineering/updates/2026-11-30-launch-recognition.md).

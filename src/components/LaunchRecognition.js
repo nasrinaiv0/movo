@@ -6,22 +6,11 @@ import aries from '../assets/plush-zodiac/aries-happy.webp';
 import taurus from '../assets/plush-zodiac/taurus-happy.webp';
 import leo from '../assets/plush-zodiac/leo-happy.webp';
 import pisces from '../assets/plush-zodiac/pisces-happy.webp';
+import names from '../lib/launchContributors.json';
 import './LaunchRecognition.css';
 
 // Owner-provided acknowledgements. Names are displayed verbatim and in supplied order.
-export const LAUNCH_CONTRIBUTORS = Object.freeze([
-  "El John Aranas Tindogan",
-  "John Sheldon Medalla",
-  "Greg Calibo Lidasan",
-  "Rasty Pacultad",
-  "Herbert Baylon",
-  "Zoren Gales",
-  "Edel Vise Cordero",
-  "Queenie Rose Vaporoso",
-  "Ashley Andre Candido",
-  "Kashmier Abubakar",
-  "Malaija Abubakar"
-]);
+export const LAUNCH_CONTRIBUTORS = Object.freeze(names);
 
 export default function LaunchRecognition({ onClose }) {
   return <Sheet title={tr('Launch Contributors')} className="launch-recognition-sheet" onClose={onClose}>
