@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #348 reconcile merged #359 (before commit)
+
+Contributor: ChatGPT. Parents `58a03353f736dcdf35bba93966f21cc935803494` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. Preserve all 18 evidence gates, pre-upload checks, AI moderation authorization, isolated PostgreSQL candidate, branding authorization and storage checks, seasonal asset provenance, and both UI preview entry points. Seven overlapping files reconstructed exactly from each parent diff before combining disjoint edits and adjacent insertions; fixture selector merged explicitly. Both histories retained. Previous CI passed; integrated exact-head CI and genuine independent review required. No gate bypass, migrations, production changes or publication.
+
 ## 2026-11-30 — PR #348 reconcile latest main (before commit)
 
 Contributor: ChatGPT. Parents `10a3f1cbd7a404dfd4bfae2fb7b12898f0346481` and `abb7c22a907d560024a07f683491aea7b454364a`. Preserve both documentation histories, legal/moderation protections and latest Gold/Platinum and owner-bound billing behavior. Reconcile generated terms referral labels exactly with main, and disjoint source edits. All 18 evidence gates stay fail-closed; fresh full CI, regenerated legal equality, actual screenshots, owner and independent review remain required. No production activation or store publication.
@@ -41,6 +45,58 @@ Contributor: ChatGPT. Parent b633fd26e638a9068e279b131a5add3703149f7c. CI jobs 1
 ## 2026-11-28 — Store compliance P0–P4 initial candidate (before commit)
 
 Contributor: ChatGPT. Baseline a9688176401aef0fbb3495241f4e7201b0e86c57. No open PRs at baseline. Add draft dual-store metadata and 18-item pending evidence register, candidate fingerprint/hash gate, Node tests, existing CI and protected release preflight hooks, canonical Terms sticker correction and Friends disclosures. Proposed legal date 2026-11-28; owner/legal and locale review required before publication. Isolated Node 22: six standalone test cases passed for the local gate, metadata limits and synthetic evidence; actual full MOVO build unavailable in container due GitHub DNS. Verify exact remote blob identity and fresh hosted CI; no claim of integrated test pass, store approval or signed physical evidence. Message report flag and AI moderation, rights, deletion, subscription, console and territory acceptance remain blocked. No production, merge, paid provisioning, store upload or signing. See docs/store-compliance/README.md.
+
+## 2026-11-30 — PR #359 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `a8d6d7efc551759ebc289deb899c678524f9a01a` and `abb7c22a907d560024a07f683491aea7b454364a`. Retain owner-only branding, icon recovery, browser Saved state, existing Gold/Platinum labels, and latest iOS entitlement acceptance. Tree-level merge and overlapping lines reviewed; keep both progress histories. Fresh exact-head CI, actual device evidence and independent review pending. No production activation, store publication or weakened tests.
+
+## 2026-11-30 — Independently validate iOS TestFlight and seasonal workflows (before commit)
+
+Contributor: ChatGPT. Parent `6388a0fbc366db3d0b0f012f321327d76cdc4b01`. Preserve externally advanced branch ancestry. 24/24 isolated actual-source fixture evaluations passed. Separate named signing/locked-install/rights gates; seasonal manual-only approved SHA and provenance; no publication or trigger. Restore draft, retain independent review. Fresh macOS and full CI pending. [Engineering update](engineering/updates/2026-11-30-pr359-independent-ios-workflow-contracts.md). No production changes.
+
+## 2026-11-30 — PR #359 reconcile merged billing (before commit)
+
+Contributor: ChatGPT. Parents `b8157d605bfdf7f8765937e436e8a7ece26f7efe` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Owner API and UI deltas merged with disjoint base ranges; preserve both histories and release safeguards. Fresh integrated CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr359-reconcile-merged-billing.md).
+
+## 2026-11-30 — PR #359 TestFlight gate repair (before commit)
+
+Contributor: ChatGPT. Parent `4708f5a19f240e9d305b4d7b5ad9eafe63ae95f3`. Run 46299485404 failed an existing negative test because seasonal workflow install text masked a broken primary TestFlight command. Scope existing gate to named workflow; add cross-workflow negative fixtures. Seven isolated actual-YAML predicate cases passed. Full exact-head CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-branding-testflight-contract-repair.md).
+
+## 2026-11-30 — Correct local Storage managed table ownership failure (before commit)
+
+Contributor: ChatGPT. Parent `def5c63f14710faf84d7140512f798904ce70b20`; Storage API CI failed during local psql policy setup (ownership error). Replace redundant provider-managed table ALTER with fail-closed RLS catalog assertion; preserve all restrictive policy and API checks; transaction and safe diagnostics. Verified parent four-width screenshot archive checksum and head. Restored draft; no independent approval or production changes. Fresh CI required. [Engineering update](engineering/updates/2026-11-30-branding-storage-managed-rls-correction.md).
+
+## 2026-11-30 — Exact-head branding evidence and store export (before commit)
+
+Contributor: ChatGPT. Parent `e4ff339efe0d20dd64b4adecb8a5b8794353643a`: 8/10 CI plus Vercel green, actual four-width screenshot artifact SHA verified. Add artifact-only store dispatch, strict target type (4/4 isolated Node tests passed), and isolated full Supabase Storage API CI; independent Claude gateway blocked by free-tier access. No remote resource changes or release actions. [Engineering update](engineering/updates/2026-11-30-branding-final-acceptance-and-store-export.md).
+
+## 2026-11-30 — Store icon format and storage deny policy (before commit)
+
+Contributor: ChatGPT. Parent `ab8bf305f005f6841e6917e0293fc462d140109c`. Isolated Pillow generator passed 28-file checks including Google Play RGBA and Apple RGB. Add restrictive Storage policy and disposable PostgreSQL role assertions (CI pending), not a remote migration. [Engineering update](engineering/updates/2026-11-30-branding-store-format-and-storage-policy.md). No production changes.
+
+## 2026-11-30 — Seasonal splash parity and branding visual acceptance (before commit)
+
+Contributor: ChatGPT. Parent `762841f195a7b7d73b29f0db41b7533436413282`. Local Pillow fixture passed 28 generated assets, checksums and splash sizing. Add actual React component screenshot workflow with synthetic callbacks, responsive controls and isolated generator CI. Actual browser/native evidence and storage ACL validation pending. [Engineering update](engineering/updates/2026-11-30-seasonal-splash-visual-acceptance.md). No production changes.
+
+## 2026-11-30 — Branding build dispatch and signed artifact workflow (before commit)
+
+Contributor: ChatGPT. Parent `7c81ab99d8cf02eb8ee62f3ac6a3aaa990211aed`. Three isolated dispatch contract test groups passed, no network. Add fixed-source one-click Android and unsigned iOS requests, immutable duplicate prevention and separate manual signed iOS artifact-only workflow; no publication. Live storage, provider configuration and exact-head CI pending. [Engineering update](engineering/updates/2026-11-30-branding-build-dispatch.md).
+
+## 2026-11-30 — Owner branding validation and default picker (before commit)
+
+Contributor: ChatGPT. Parent `0d6bbd561f97cc2f4bff10abe179d8a541fe9272`. Harden image CRC and storage private-bucket verification, immutable actor metadata, locally tested PNG and storage contract regression gate; seasonal default picker reflects packaged PNG. Two isolated tests passed; real backend/CI/browser/native review pending. [Engineering update](engineering/updates/2026-11-30-owner-branding-validation.md). No production changes.
+
+## 2026-11-30 — Owner app branding manager (before commit)
+
+Contributor: ChatGPT. Parent `8e6c1f723753640c4023fe2a2dab764ef7eb7e4e`. Add staging-only owner upload/approval/history candidate, immutable SHA keyed Storage, build-only asset generation and protected manual SHA inputs. Isolated Python fixture passed 23-file provenance/determinism/size and checksum checks; actual console/native and full CI pending. No remote Storage, secret configuration, signing, publication, merge or production modification. [Engineering update](engineering/updates/2026-11-30-owner-branding-manager.md).
+
+## 2026-11-30 — Store-default icon acceptance and native icon regression fixture (before commit)
+
+Contributor: ChatGPT. Parent `6a5c3c2d4788b059cef926cb340dea2ae5e6e68e`. Exact-head Phase 1 1886/1887 passed; fix capability-aware test synchronization without relaxing serialization. Record owner-required store artwork identity and fresh-install/reset acceptance; exact store source missing, no artwork replaced. Fresh CI and independent review required. [Engineering update](engineering/updates/2026-11-30-store-default-icon-acceptance.md).
+
+## 2026-11-30 — Universal app icon compatibility (before commit)
+
+Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Extend existing native capability/readback, OEM batch fallback and bounded rollback, browser disclosure, synthetic host Java compatibility test, R8 capability assertions and iPhone/iPad picker screenshot acceptance. Java harness passed in isolation; complete source checkout blocked by DNS, full hosted CI/native screenshots/physical OEM and independent review pending. Preserve all designs and entitlements. See [engineering update](engineering/updates/2026-11-30-universal-app-icon-compatibility.md). No production changes.
 
 ## 2026-11-30 — PR #360 integrate PR #355 billing protections (before commit)
 

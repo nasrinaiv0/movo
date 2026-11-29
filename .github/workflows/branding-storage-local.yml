@@ -1,0 +1,54 @@
+name: MOVO branding local Supabase Storage API
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'api/lib/branding*.js'
+      - 'scripts/app-icons/**'
+      - 'supabase/branding/**'
+      - '.github/workflows/branding-storage-local.yml'
+permissions:
+  contents: read
+concurrency:
+  group: movo-branding-storage-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  storage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Download checksum-pinned Supabase CLI
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/branding-cli"
+          curl --fail --silent --show-error --location --proto '=https' https://github.com/supabase/cli/releases/download/v3.4.0/supabase_3.4.0_linux_amd64.tar.gz -o "$RUNNER_TEMP/branding-cli/cli.tar.gz"
+          echo "d82f8fc8a1611c45b9422b10378f61df614325f7e25624acda3704544513d6ac  $RUNNER_TEMP/branding-cli/cli.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/branding-cli/cli.tar.gz" -C "$RUNNER_TEMP/branding-cli" supabase
+          printf '%s\n' "$RUNNER_TEMP/branding-cli" >> "$GITHUB_PATH"
+      - name: Start isolated local Supabase (no linked project)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/movo-branding-local"
+          cd "$RUNNER_TEMP/movo-branding-local"
+          supabase init
+          supabase start > "$RUNNER_TEMP/branding-local-start.log" 2>&1
+          umask 077
+          supabase status -o env > "$RUNNER_TEMP/branding-local.env"
+      - name: Verify actual local storage API with fictional data
+        run: node scripts/app-icons/storage-api-local.cjs "$RUNNER_TEMP/branding-local.env"
+      - name: Remove disposable stack and local credentials
+        if: always()
+        run: |
+          if test -d "$RUNNER_TEMP/movo-branding-local"; then
+            cd "$RUNNER_TEMP/movo-branding-local"
+            supabase stop --no-backup || true
+          fi
+          rm -f "$RUNNER_TEMP/branding-local.env" "$RUNNER_TEMP/branding-local-start.log"

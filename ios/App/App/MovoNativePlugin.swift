@@ -22,6 +22,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureRemove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAppIconState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareFriendInvite", returnType: CAPPluginReturnPromise),
@@ -247,6 +248,14 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         let requested = defaults.bool(forKey: "movo.wear.quickLog.v1")
         defaults.removeObject(forKey: "movo.wear.quickLog.v1")
         call.resolve(["action": requested ? "quickLog" : NSNull()])
+    }
+
+    /// UIKit owns the actual icon and capability, including iPad.
+    @objc func getAppIconState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let app = UIApplication.shared
+            call.resolve(["supported": app.supportsAlternateIcons, "name": app.alternateIconName ?? "default"])
+        }
     }
 
     /// Badge app icons: only the compiled alternate icons are accepted; nil/empty restores the standard icon.

@@ -4,12 +4,13 @@
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
 const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
+const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TIER = new Set(['pro','pro_plus']);
 const WORK_AREAS = new Set(['sync','support','compliance','promotions','settings','health']);
 const WORK_STATUSES = new Set(['pending','in_progress','blocked','complete']);
 const WORK_PRIORITIES = new Set(['low','medium','high','critical']);
-const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings']);
+const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding']);
 function reply(res,code,data) {
   res.setHeader('Cache-Control','no-store, private');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -50,6 +51,10 @@ async function handler(req,res) {
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   try {
     const auth=createClient(url,anon,opts),admin=createClient(url,service,opts);
+    if(req.method==='GET'&&req.query?.view==='branding_build'){
+      if(!buildAuthorized(req))return reply(res,403,{error:'branding_build_denied'});
+      return await buildRead(req,res,admin,reply);
+    }
     const token=bearer[1];
     const {data:authData,error:authError}=await auth.auth.getUser(token);
     const actor=authData?.user?.id;
@@ -63,6 +68,7 @@ async function handler(req,res) {
     if(req.method==='POST'){
       const body=req.body && typeof req.body==='object' && !Array.isArray(req.body) ? req.body : {};
       const action=body.action,target=body.userId,tier=body.tier;
+      if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
       if(action==='ai_moderation'){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
         if(!UUID.test(body.reportId||'')||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
@@ -120,6 +126,7 @@ async function handler(req,res) {
     }
     const view=String(req.query.view||'overview');
     if(!VIEWS.has(view))return reply(res,400,{error:'unknown_view'});
+    if(view==='branding')return await ownerBranding(req,res,admin,reply,{},actor);
     if(view==='users') {
       const page=Math.min(100,Math.max(1,Number.parseInt(req.query.page,10)||1));
       const {data,error}=await admin.auth.admin.listUsers({page,perPage:50});

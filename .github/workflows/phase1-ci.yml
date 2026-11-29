@@ -46,6 +46,13 @@ jobs:
           python3 scripts/check_android_toolchain.py
           python3 -m unittest discover -s scripts -p 'test_android_toolchain.py' -v
           python3 -m unittest discover -s scripts/r8 -p 'test_host_diagnostics.py' -v
+      - name: Verify immutable branding and PNG contracts (no network)
+        run: node --test scripts/app-icons/branding.test.cjs scripts/app-icons/branding-dispatch.test.cjs
+      - name: Verify seasonal asset and splash generation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/branding-test-venv"
+          "$RUNNER_TEMP/branding-test-venv/bin/pip" install 'Pillow==12.3.0'
+          "$RUNNER_TEMP/branding-test-venv/bin/python" scripts/app-icons/test_branding_generator.py
       - name: Validate dual-store metadata and evidence contracts
         run: |
           node --test scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs
