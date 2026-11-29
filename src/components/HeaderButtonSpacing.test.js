@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { RootHeader } from './ui';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
-const style = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8');
+const style = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8').replace(/\r\n/g, '\n');
 const rules = [];
 postcss.parse(style).walkRules(rule => rules.push(rule));
 const own = sel => rules.filter(rule => rule.selector === sel).slice(-1)[0];

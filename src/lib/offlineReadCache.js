@@ -16,6 +16,21 @@ import { CACHE_PREFIX, encryptFinancialCache, decryptFinancialCache } from './fi
 const MAX_CHARS = 2_000_000;
 const OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const locks = new Map();
+let observedOwner;
+let ownerGeneration = 0;
+let watchingOwner = false;
+
+// Keep the callback synchronous. A sign-out also invalidates requests if the same owner signs in again.
+function watchOwner() {
+  if (watchingOwner || !supabase?.auth?.getSession) return;
+  watchingOwner = true;
+  supabase?.auth?.onAuthStateChange?.((_event, session) => {
+    const ownerId = session?.user?.id || null;
+    if (observedOwner !== undefined && observedOwner !== ownerId) ownerGeneration++;
+    observedOwner = ownerId;
+  });
+}
+
 const storage = () => { try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; } };
 const keyFor = (ownerId, name) => OWNER.test(String(ownerId || '')) && typeof name === 'string' && name.length < 256
   ? CACHE_PREFIX + ownerId + ':' + name : '';
@@ -141,19 +156,31 @@ export async function migrateLegacyOfflineReadCache() {
 
 /** Cloud-first, offline fallback. Server denials are never overridden by cache. */
 export async function cachedList(name, load, variant = '', { latest = false } = {}) {
+  watchOwner();
+  const generation = ownerGeneration;
   const ownerId = await currentOwner();
+  const assertCurrentOwner = () => {
+    if (generation !== ownerGeneration || (observedOwner !== undefined && ownerId !== observedOwner)) {
+      throw new Error('Your session changed. Please try again.');
+    }
+  };
   const exact = variant ? name + '|' + variant : name;
+  assertCurrentOwner();
   try {
     const rows = await withTimeout(load(), CLOUD_READ_TIMEOUT_MS);
+    assertCurrentOwner();
     if (ownerId && cacheable(rows)) {
       await writeCachedList(ownerId, exact, rows);
       if (variant && latest) await writeCachedList(ownerId, name, rows);
     }
+    assertCurrentOwner();
     return rows;
   } catch (cause) {
+    assertCurrentOwner();
     if (ownerId && isNetworkFailure(cause)) {
       const cached = await readCachedList(ownerId, exact) ||
         (variant && latest ? await readCachedList(ownerId, name) : null);
+      assertCurrentOwner();
       if (cached) return cached.rows;
     }
     throw cause;

@@ -4,6 +4,7 @@ import OwnerWorkBoard from './OwnerWorkBoard';
 import OwnerSignupChart from './OwnerSignupChart';
 import { ActivityChart, CaptureChannels, KpiGrid, PlanMix, kpisReady } from './OwnerAnalytics';
 import { apiUrl } from '../lib/platform';
+import { PLAN_LABELS } from '../lib/planAccess';
 import './OwnerConsole.css';
 
 const MODULES = [
@@ -18,10 +19,10 @@ const INVALID='—';
 const num=(v)=>Number.isFinite(Number(v))&&v!==null?Number(v).toLocaleString('en-US'):INVALID;
 const date=(d)=>d?new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):INVALID;
 const mask=(email)=>{const [local,domain]=String(email||'').split('@');return local&&domain?local.slice(0,2)+'•••@'+domain:'Email unavailable';};
-const label=(tier)=>tier==='pro_plus'?'Pro+':tier==='pro'?'Pro':tier==='free'?'Free':'Not verified';
+const label=(tier)=>Object.hasOwn(PLAN_LABELS,tier)?PLAN_LABELS[tier]:'Not verified';
 const planTone=(tier)=>tier==='pro_plus'?'occ-plus-tag':tier==='pro'?'occ-pro-tag':'';
 const SOURCE_NAME={store:'App Store / Google Play',trial:'Free month',manual:'Complimentary',referral:'Referral reward',none:'—',not_verified:'Not verified'};
-const PLAN_FILTERS=[['all','All'],['free','Free'],['pro','Pro'],['pro_plus','Pro+'],['trial','Free month']];
+const PLAN_FILTERS=[['all','All'],...Object.entries(PLAN_LABELS),['trial','Free month']];
 function Glyph({name,size=19}) {
   const paths={
     menu:<><path d="M4 7h16M4 12h16M4 17h16"/></>,
@@ -52,7 +53,7 @@ async function api(session,view,params={},action) {
 function Surface({children,className=''}) {return <section className={'occ-card '+className}>{children}</section>;}
 function Stat({title,value,sub,accent}) {return <Surface className="occ-stat"><div className="occ-stat-top"><span>{title}</span><span className={'occ-stat-dot'+(accent?' occ-dot-green':'')}/></div><div className="occ-stat-number">{value}</div><small>{sub}</small></Surface>;}
 function Bars({metrics}) {
-  const points=[['Pro',metrics?.pro?.value],['Pro+',metrics?.plus?.value],['Subscriptions',metrics?.subscriptions?.value],['Manual grants',metrics?.grants?.value]];
+  const points=[[PLAN_LABELS.pro,metrics?.pro?.value],[PLAN_LABELS.pro_plus,metrics?.plus?.value],['Subscriptions',metrics?.subscriptions?.value],['Manual grants',metrics?.grants?.value]];
   const has=points.some(([,n])=>typeof n==='number');
   const max=Math.max(1,...points.map(([,n])=>typeof n==='number'?n:0));
   return <Surface className="occ-chart"><div className="occ-heading"><div><h3>Entitlements overview</h3><p>Current database records, not revenue</p></div><span className="occ-chip">Verified counts</span></div>
@@ -88,7 +89,7 @@ function OwnerGate({session,ready,onUnlock}) {
   const action=async fn=>{setBusy(true);setError('');try{await fn();}catch(e){setError(e?.message||'Action unavailable');}finally{setBusy(false);}};
   return <main className="occ-gate-wrap"><div className="occ-gate-mark"><Glyph name="shield" size={28}/></div><div className="occ-gate">
     <span className="occ-eyebrow">PRIVATE ADMINISTRATION</span><h1>MOVO Owner Access</h1>
-    <p>Secure operations for people authorized to administer MOVO. Owner rights are never derived from a Pro subscription.</p>
+    <p>Secure operations for people authorized to administer MOVO. Owner access requires separate authorization.</p>
     {!supabase?<div role="alert" className="occ-alert">Authentication is not configured. Add the MOVO Supabase public connection details before using this portal.</div>
     :!ready?<p>Checking session…</p>
     :!session?<form onSubmit={e=>{e.preventDefault();action(async()=>{await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false}}).then(({error})=>{if(error)throw error;});setOtpSent(true);});}}>
@@ -137,7 +138,7 @@ function GrantForm({userId,session,onDone}) {
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <form className="occ-grant-form" onSubmit={submit}>
-    <div className="occ-grant-fields"><label>Plan<select value={tier} onChange={e=>setTier(e.target.value)}><option value="pro">Pro</option><option value="pro_plus">Pro+</option></select></label>
+    <div className="occ-grant-fields"><label>Plan<select value={tier} onChange={e=>setTier(e.target.value)}><option value="pro">{PLAN_LABELS.pro}</option><option value="pro_plus">{PLAN_LABELS.pro_plus}</option></select></label>
     <label>Duration<select value={days} onChange={e=>setDays(Number(e.target.value))}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">365 days</option></select></label></div>
     <label>Reason (audit log)<input required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Complimentary support grant"/></label>
     <label className="occ-check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I verified this user's identity and approve the complimentary grant.</label>

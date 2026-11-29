@@ -59,6 +59,11 @@ describe('payment notification scheduling', () => {
     expect(dates.slice(0,3)).toEqual(['2026-01-31','2026-02-28','2026-03-31']);
   });
 
+  test('includes a February 28 anniversary when the schedule ends that day', () => {
+    const dates = scheduledDates({ scheduled_for: '2028-02-29', frequency: 'yearly', ends_on: '2029-02-28' });
+    expect(dates).toEqual(['2028-02-29', '2029-02-28']);
+  });
+
   test('schedules configured reminders on native devices', async () => {
     const due=new Date(); due.setDate(due.getDate()+4);
     const result=await syncPaymentNotifications({

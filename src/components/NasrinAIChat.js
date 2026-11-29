@@ -1,4 +1,4 @@
-import { startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
+import { hasDeviceSpeech, startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
 import { usePlan } from '../lib/PlanContext';
 import Icon, { NasrinMark } from './Icon';
 import NasrinAIMessage from './NasrinAIMessage';
@@ -29,7 +29,7 @@ function friendlyError(code) {
   if (code === 'content_not_supported') return tr('This request or response was not supported by our safety checks. Try rephrasing your finance question.');
   if (code === 'nasrinai_scope_unconfirmed') return tr('NasrinAI did not confirm it used only your Movo data, so its reply was not shown.');
   if (code === 'sign_in_required' || code === 'invalid_session') return tr('Sign in to MOVO to use your private financial copilot.');
-  if (code === 'pro_required') return tr('Free can read your stored balances and transactions. Pro unlocks full NasrinAI. Use Add transaction to record expenses.');
+  if (code === 'pro_required') return tr('Free can read your stored balances and transactions. Gold unlocks full NasrinAI. Use Add transaction to record expenses.');
   if (code === 'nasrinai_not_configured') return tr('NasrinAI is not configured on the MOVO server yet.');
   if (code === 'conversation_not_found') return tr('This conversation is not available in your account.');
   if (code === 'financial_context_consent_required') return tr('Please confirm consent before sharing financial context with NasrinAI.');
@@ -42,6 +42,12 @@ function friendlyError(code) {
 }
 
 const TRANSIENT = new Set(['nasrinai_request_failed', 'nasrinai_timeout', 'nasrinai_unreachable', 'chat_request_failed', 'invalid_nasrinai_response']);
+
+function playbackError(error) {
+  return error?.code === 'SPEECH_OFFLINE_VOICE_REQUIRED'
+    ? tr('Install an offline voice in Android text-to-speech settings.')
+    : tr('Couldn’t play the reply. Turn off silent mode or raise the volume, then try again.');
+}
 
 const PHASE_LABELS = { reading: 'Reading your records…', thinking: 'Thinking…', almost: 'Almost there…' };
 
@@ -246,7 +252,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     }
     if (!can('fullAI')) {
       setDraft('');
-      appendDevice([localUser, { role: 'assistant', content: 'Free can read your stored balances and transactions. Pro unlocks full NasrinAI. Use Add transaction to record expenses.' }]);
+      appendDevice([localUser, { role: 'assistant', content: 'Free can read your stored balances and transactions. Gold unlocks full NasrinAI. Use Add transaction to record expenses.' }]);
       return;
     }
     if (!session?.user || !cloudMode || !supabase) {
@@ -342,6 +348,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const spokenRef = useRef('');
   const audioQueueRef = useRef([]);
   const audioPlayingRef = useRef(false);
+  const playbackGenerationRef = useRef(0);
   const currentAudioRef = useRef(null);
   const deviceSpeechRef = useRef(null);
   const listenSpeechRef = useRef(null);
@@ -366,9 +373,10 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   // Speech playback goes through the AudioContext that was created and resumed inside the mic tap, so iOS/Safari
   // autoplay rules allow it; if decoding fails it tries an <audio> element, and if that is blocked it reads the reply
   // with the device voice instead of staying silent.
-  const playClip = (bytes, mime) => new Promise((resolve, reject) => {
+  const playClip = (bytes, mime, isCurrent) => new Promise((resolve, reject) => {
     const context = audioContextRef.current;
     const viaElement = () => {
+      if (!isCurrent()) { resolve(); return; }
       const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
       const audio = new Audio(url);
       const done = (ok) => { URL.revokeObjectURL(url); if (currentAudioRef.current?.el === audio) currentAudioRef.current = null; ok ? resolve() : reject(new Error('blocked')); };
@@ -381,7 +389,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     let settled = false;
     const onDecoded = (buffer) => {
       if (settled) return; settled = true;
-      if (!voiceRef.current) { resolve(); return; }
+      if (!isCurrent()) { resolve(); return; }
       const node = context.createBufferSource(); node.buffer = buffer; node.connect(context.destination);
       const entry = { stop: () => { try { node.stop(); } catch { /* already ended */ } } };
       currentAudioRef.current = entry;
@@ -395,11 +403,14 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
 
   const playVoiceParts = (parts, text) => {
     if (!Array.isArray(parts) || !parts.length) return false;
+    const generation = ++playbackGenerationRef.current;
+    const isCurrent = () => voiceRef.current && generation === playbackGenerationRef.current;
     audioQueueRef.current = parts.slice(0, 100);
     audioPlayingRef.current = true;
     const finish = () => { audioPlayingRef.current = false; spokenRef.current = ''; };
     const playNext = () => {
-      if (!voiceRef.current || !audioQueueRef.current.length) { finish(); return; }
+      if (!isCurrent()) return;
+      if (!audioQueueRef.current.length) { finish(); return; }
       const part = audioQueueRef.current.shift();
       let bytes;
       try {
@@ -407,7 +418,8 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         bytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
       } catch { playNext(); return; }
-      playClip(bytes, part.mime || 'audio/mpeg').then(playNext, () => {
+      playClip(bytes, part.mime || 'audio/mpeg', isCurrent).then(playNext, () => {
+        if (!isCurrent()) return;
         // Playback blocked: read the reply with the device voice rather than staying silent.
         audioQueueRef.current = []; audioPlayingRef.current = false;
         speakWithDevice(text);
@@ -427,7 +439,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     const controller = startDeviceSpeech(plain(text).slice(0, 1800), {
       language: getLanguage().code || navigator.language || 'en-US',
       onEnd: end,
-      onError: () => { end(); setError(tr('Couldn’t play the reply. Turn off silent mode or raise the volume, then try again.')); }
+      onError: error => { end(); setError(playbackError(error)); }
     });
     if (!controller) { end(); setError(tr('Speech playback is not available on this device.')); return; }
     deviceSpeechRef.current = controller;
@@ -442,6 +454,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   }
 
   const stopPlayback = () => {
+    playbackGenerationRef.current += 1;
     audioQueueRef.current = [];
     try { currentAudioRef.current?.stop?.(); } catch { /* already stopped */ }
     currentAudioRef.current = null;
@@ -449,6 +462,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     deviceSpeechRef.current = null;
     listenSpeechRef.current?.cancel?.();
     listenSpeechRef.current = null;
+    if (voiceMountedRef.current) setSpeaking(-1);
     audioPlayingRef.current = false;
     try { window.speechSynthesis?.cancel(); } catch { /* unavailable device speech engine */ }
   };
@@ -597,19 +611,25 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       streamRef.current = stream;
       stream.getTracks().forEach(track => track.addEventListener?.('ended', () => { if (isCurrent()) failVoice(); }, { once: true }));
       const context = audioContextRef.current;
-      if (!context || typeof MediaRecorder === 'undefined') throw new Error('voice_not_supported');
-      // iOS can leave the context 'interrupted' (not just 'suspended') once the microphone starts.
-      if (context.state !== 'running') await context.resume().catch(() => {});
-      if (!isCurrent()) return;
-      const source = context.createMediaStreamSource(stream);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 1024; source.connect(analyser);
-      const samples = new Uint8Array(analyser.fftSize);
+      let analyser = null;
+      if (context) {
+        try {
+          // The recorder can start even if the WebView audio meter cannot resume.
+          if (context.state !== 'running') context.resume().catch(() => {});
+          const source = context.createMediaStreamSource(stream);
+          const meter = context.createAnalyser();
+          meter.fftSize = 1024;
+          source.connect(meter);
+          analyser = meter;
+        } catch { /* Keep MediaRecorder available in manual mode. */ }
+      }
+      const samples = analyser ? new Uint8Array(analyser.fftSize) : null;
       let recorder = null;
       let segmentStart = 0;
       let peakRms = 0;
       let deadFrames = 0;
-      let manual = false;
+      let manual = !analyser;
+      if (manual) setVoiceManual(true);
       const beginSegment = () => {
         if (!isCurrent() || recorder?.state === 'recording') return;
         try {
@@ -635,6 +655,11 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
           activeRecorder.onerror = () => { if (isCurrent()) failVoice(); };
           recorderRef.current = recorder;
           recorder.start();
+          if (!analyser) segmentTimerRef.current = setTimeout(() => {
+            if (!isCurrent() || activeRecorder.state !== 'recording') return;
+            heardSpeechRef.current = true;
+            activeRecorder.stop();
+          }, 55000);
         } catch (cause) { if (isCurrent()) failVoice(cause); }
       };
       beginSegment();
@@ -643,7 +668,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         analyser.getByteTimeDomainData(samples);
         let sum = 0;
         let flat = true;
-        for (let i = 0; i < samples.length; i += 1) { if (samples[i] !== 128) flat = false; const v = (samples[i] - 128) / 128; sum += v * v; }
+        for (const sample of samples) { if (sample !== 128) flat = false; const v = (sample - 128) / 128; sum += v * v; }
         const rms = Math.sqrt(sum / samples.length);
         // A real microphone is never perfectly flat. About 1.5 s of exact zeros means the meter is not receiving the
         // mic (seen on iPhone): keep recording and let the person tap the mic when they are done.
@@ -680,7 +705,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         }
         frameRef.current = requestAnimationFrame(detect);
       };
-      frameRef.current = requestAnimationFrame(detect);
+      if (analyser) frameRef.current = requestAnimationFrame(detect);
     } catch {
       if (!isCurrent()) return;
       setError(tr('Allow microphone access and use a browser that supports audio recording to talk with NasrinAI.'));
@@ -704,16 +729,15 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     // iOS/Safari only allow sound that starts inside a tap: create and resume the audio context here, and prime the
     // device voice, before the first await.
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass) { setError(tr('Model-backed voice input is not supported in this browser.')); return; }
     // A call-style audio session records and speaks even with the iPhone silent switch on (Safari/iOS 16.4+).
     setAudioSessionType('play-and-record');
-    try {
+    if (AudioContextClass) try {
       const context = new AudioContextClass();
+      audioContextRef.current = context;
       context.resume?.().catch?.(() => {});
       const silent = context.createBuffer(1, 1, 22050); const tick = context.createBufferSource();
       tick.buffer = silent; tick.connect(context.destination); tick.start(0);
-      audioContextRef.current = context;
-    } catch { stopVoice(true); setError(tr('Model-backed voice input is not supported in this browser.')); return; }
+    } catch { /* Recording remains available without Web Audio. */ }
     try { const synth = window.speechSynthesis; if (synth && typeof SpeechSynthesisUtterance !== 'undefined') { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } } catch { /* optional */ }
     setError(''); voiceRef.current = true; setListening(true);
     startVoice(voiceGenerationRef.current, requestEpochRef.current);
@@ -749,9 +773,9 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     const controller = startDeviceSpeech(text, {
       language: getLanguage().code || navigator.language || 'en-US',
       onEnd: () => { listenSpeechRef.current = null; setSpeaking(-1); release(); },
-      onError: () => {
+      onError: error => {
         listenSpeechRef.current = null; setSpeaking(-1); release();
-        setError(tr('Couldn’t play the reply. Turn off silent mode or raise the volume, then try again.'));
+        setError(playbackError(error));
       }
     });
     if (!controller) {
@@ -822,7 +846,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         {message.role === 'user' ? <p className="movo-ai-user-text">{message.content}</p> : <NasrinAIMessage content={message.content} />}
         {message.role === 'assistant' && message.reportable === true && session?.user?.id && <AIReportControl key={message.id} session={session} messageId={message.id} />}
         {message.chart && <ChatChart chart={message.chart} fmt={(value) => shown(show, money(value))} />}
-        {message.role === 'assistant' && typeof window !== 'undefined' && window.speechSynthesis && <button type="button" className={`movo-ai-listen${speaking === index ? ' is-speaking' : ''}`} onClick={() => speak(message.content, index)} aria-label={speaking === index ? tr('Stop reading aloud') : tr('Read aloud')}><Icon name={speaking === index ? 'stop' : 'speaker'} size={14} strokeWidth={2} />{speaking === index ? tr('Stop') : tr('Listen')}</button>}
+        {message.role === 'assistant' && hasDeviceSpeech() && <button type="button" className={`movo-ai-listen${speaking === index ? ' is-speaking' : ''}`} onClick={() => speak(message.content, index)} aria-label={speaking === index ? tr('Stop reading aloud') : tr('Read aloud')}><Icon name={speaking === index ? 'stop' : 'speaker'} size={14} strokeWidth={2} />{speaking === index ? tr('Stop') : tr('Listen')}</button>}
       </article>)}
       {busy && <div className="movo-ai-thinking" role="status"><span className="movo-ai-thinking-orb" aria-hidden="true"><NasrinMark size={22} state={phase} /></span><span key={phase} className="movo-ai-thinking-label">{tr(PHASE_LABELS[phase])}</span></div>}
       <div ref={endRef} />

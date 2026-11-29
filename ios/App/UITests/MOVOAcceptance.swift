@@ -65,7 +65,7 @@ final class MOVOAcceptance: XCTestCase {
         let open = springboard.alerts.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        XCTAssertTrue(web.staticTexts["Unlock with Pro+"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
+        XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")

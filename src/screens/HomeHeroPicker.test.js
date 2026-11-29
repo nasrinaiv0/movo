@@ -16,11 +16,11 @@ const render = (entitlement, prefs = { homeHero: 'auto' }) => {
 const tab = (name) => act(() => [...host.querySelectorAll('.hero-tabs [role="tab"]')].find(b => b.textContent === name).click());
 const tile = (name) => [...host.querySelectorAll('.hero-tile')].find(b => b.textContent.endsWith(name));
 
-test('Free: zodiac and glow tiles are marked Pro; choosing one asks to upgrade and keeps the header', () => {
+test('Free: zodiac and glow tiles are marked Gold; choosing one asks to upgrade and keeps the header', () => {
   const { setPref, upgrades } = render(null);
   tab('Zodiac');
   expect(host.querySelectorAll('.hero-tile').length).toBe(12);
-  expect(tile('Leo').getAttribute('aria-label')).toBe('Leo (Pro)');
+  expect(tile('Leo').getAttribute('aria-label')).toBe('Leo (Gold)');
   act(() => tile('Leo').click());
   expect(upgrades).toEqual(['headerThemes']);
   expect(setPref).not.toHaveBeenCalled();
@@ -29,7 +29,7 @@ test('Free: zodiac and glow tiles are marked Pro; choosing one asks to upgrade a
   expect(setPref).toHaveBeenCalledWith('homeHero', 'plain');
 });
 
-test('Pro: every zodiac sign and glow can be chosen', () => {
+test('Gold: every zodiac sign and glow can be chosen', () => {
   const { setPref, upgrades } = render({ tier: 'pro', active: true, expiresAt: '2099-01-01T00:00:00Z' });
   tab('Glow');
   expect(host.querySelector('.hero-lock')).toBeNull();

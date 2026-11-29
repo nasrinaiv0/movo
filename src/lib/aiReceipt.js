@@ -69,7 +69,7 @@ export async function scanReceiptWithAI(file) {
         ai_timeout:'Receipt AI timed out. Try again.',
         ai_rate_limited:'Too many receipt scans. Try again later.',
         invalid_session:'Your session has expired. Sign in again.',
-        pro_required:'AI receipt scanning requires active Pro access.',
+        pro_required:'AI receipt scanning requires active Gold access.',
       };
       throw new Error(codes[result.error]||'Could not analyze this receipt.');
     }

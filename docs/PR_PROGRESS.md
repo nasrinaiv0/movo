@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #348 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `10a3f1cbd7a404dfd4bfae2fb7b12898f0346481` and `abb7c22a907d560024a07f683491aea7b454364a`. Preserve both documentation histories, legal/moderation protections and latest Gold/Platinum and owner-bound billing behavior. Reconcile generated terms referral labels exactly with main, and disjoint source edits. All 18 evidence gates stay fail-closed; fresh full CI, regenerated legal equality, actual screenshots, owner and independent review remain required. No production activation or store publication.
+
 ## 2026-11-30 - PR #348 billing fixture collision repair (before commit)
 
 Contributor: ChatGPT. Parent 536c0e4bb93c2e44c49567d660aac3296b9d5336. Explicit owner regression failed 1/17 because the public product prefix collided with an invalid Apple ID fixture. Distinct fictional sentinel preserves redaction and readiness; add cron and overview catalog negative assertions. Isolated helper passed. Fresh hosted CI pending. [Engineering update](engineering/updates/2026-11-30-pr348-billing-fixture-collision.md).
@@ -38,6 +42,10 @@ Contributor: ChatGPT. Parent b633fd26e638a9068e279b131a5add3703149f7c. CI jobs 1
 
 Contributor: ChatGPT. Baseline a9688176401aef0fbb3495241f4e7201b0e86c57. No open PRs at baseline. Add draft dual-store metadata and 18-item pending evidence register, candidate fingerprint/hash gate, Node tests, existing CI and protected release preflight hooks, canonical Terms sticker correction and Friends disclosures. Proposed legal date 2026-11-28; owner/legal and locale review required before publication. Isolated Node 22: six standalone test cases passed for the local gate, metadata limits and synthetic evidence; actual full MOVO build unavailable in container due GitHub DNS. Verify exact remote blob identity and fresh hosted CI; no claim of integrated test pass, store approval or signed physical evidence. Message report flag and AI moderation, rights, deletion, subscription, console and territory acceptance remain blocked. No production, merge, paid provisioning, store upload or signing. See docs/store-compliance/README.md.
 
+## 2026-11-30 — PR #360 integrate PR #355 billing protections (before commit)
+
+Contributor: ChatGPT. Parents `4b8e4c71e1749276b204092724ad6e592ea25791` and `46ae6be9713648e390fe17e28d5dbaa57e4e5877`. Keep locked Capgo 8.10.0; exact tagged native bridge reviewed, patch anchored and fingerprint-bound. Preserve account-bound verification, explicit quoted token, base fallback, checkout lock, safe recovery/diagnostics and both progress histories. Added regressions; fresh integrated CI and physical/review evidence pending. [Engineering update](engineering/updates/2026-11-30-billing-355-360-consolidation.md).
+
 ## 2026-11-30 — #355 offer selector Android compatibility (before commit)
 
 Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
@@ -45,6 +53,10 @@ Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace
 ## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
 
 Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
+
+## 2026-11-29 — Reconcile the local reliability audit and Gold and Platinum labels
+
+Contributor: Codex. Reconciled the local audit against `6439ee1c8415cd1858c84c79b3be554a4d882b55`. This candidate brings Android read-aloud and dictation recovery, owner-scoped billing and finance reads, calendar fixes, a monochrome recovery dialog, and Gold and Platinum display labels. It uses the startup splash already on main. An expired Play offer requires a refreshed quote before checkout. All 1,907 tests and the strict build passed. The local Chromium audit measured 28 states with zero page exceptions. Hosted CI and physical voice and purchase checks still need verification. See the [engineering update](engineering/updates/2026-11-29-local-reliability-gold-platinum.md).
 
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 

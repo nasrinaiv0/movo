@@ -58,6 +58,7 @@ function renderSupplement(kind) {
 }
 function buildStaticPolicy(kind, html) {
   if (!['terms', 'privacy'].includes(kind)) throw new Error('Invalid legal page');
+  const eol = html.includes('\r\n') ? '\r\n' : '\n';
   let result = html.replace(/<div data-legal-supplement="(?:terms|privacy)"[^>]*>[\s\S]*?<\/div><!-- MOVO_LEGAL_SUPPLEMENT_END -->/g, '');
   result = synchronizeCore(kind, result);
   const versionSource = fs.readFileSync(path.join(__dirname, '../src/lib/legalVersion.js'), 'utf8');
@@ -69,9 +70,9 @@ function buildStaticPolicy(kind, html) {
   result = result.replace(/Effective date: [^<]+/, 'Effective date: ' + date);
   result = result.replace(/<meta name="movo-legal-revision"[^>]*>/g, '');
   result = result.replace('</head>', '<meta name="movo-legal-revision" content="' + revision + '"></head>');
-  result = result.replace(/\n<\/article>/, '</article>');
+  result = result.replace(/\r?\n<\/article>/, '</article>');
   if (!result.includes('</article>')) throw new Error('Legal page is missing article container');
-  return result.replace('</article>', renderSupplement(kind) + '\n</article>');
+  return result.replace('</article>', renderSupplement(kind).replace(/\n/g, eol) + eol + '</article>');
 }
 function synchronizePages({ check = false } = {}) {
   const results = [];

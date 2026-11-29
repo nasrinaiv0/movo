@@ -3,6 +3,7 @@ import Icon from './Icon';
 import PlushBlink from './PlushBlink';
 import { ZODIAC } from '../lib/homeHero';
 import { t as tr } from '../lib/i18n';
+import { PLAN_LABELS } from '../lib/planAccess';
 import { trackPlushLook, resetPlushLook } from '../lib/plushLookAt';
 import ariesCalm from '../assets/plush-zodiac/aries.webp';
 import ariesHappy from '../assets/plush-zodiac/aries-happy.webp';
@@ -98,7 +99,7 @@ export function PlushCollection({ equipped, canUsePremium, onApply, onCancel, on
       <div className="plush-stage-art" key={preview.id}><PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink /></div>
       <figcaption>
         <strong>{tr(preview.name)}</strong>
-        <span className="plush-stage-tier">{tr(preview.requiresPlus ? 'Pro+' : 'Free')}</span>
+        <span className="plush-stage-tier">{preview.requiresPlus ? PLAN_LABELS.pro_plus : tr('Free')}</span>
       </figcaption>
     </figure>
     <div className="plush-expression-options" role="group" aria-label={tr('Expressions')}>
