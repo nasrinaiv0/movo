@@ -253,7 +253,7 @@ test('launch recognition is searchable and opens the exact owner-provided roster
     const trophies = [...dialog.querySelectorAll('.launch-roster-trophy')];
     expect(trophies).toHaveLength(11);
     expect(trophies.every(el => el.textContent === '🏆' && el.getAttribute('aria-hidden') === 'true')).toBe(true);
-    expect(dialog.querySelectorAll('.launch-mascot')).toHaveLength(4);
+    expect([...dialog.querySelectorAll('.launch-mascot')].map(img => img.dataset.launchSign)).toEqual(['libra', 'aquarius', 'gemini', 'leo']);
     expect([...dialog.querySelectorAll('.launch-mascot')].every(img => img.alt === '')).toBe(true);
     act(() => dialog.querySelector('.sheet-close').click());
     expect(container.querySelector('.launch-recognition-sheet')).toBeNull();

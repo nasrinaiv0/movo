@@ -35,6 +35,7 @@ const names = ["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lid
       await page.locator('.launch-mascot').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
       assert.deepEqual(await dialog.locator('.launch-name').allTextContents(), names);
       assert.deepEqual(await dialog.locator('.launch-roster-trophy').allTextContents(), names.map(() => '🏆'));
+      assert.deepEqual(await dialog.locator('.launch-mascot').evaluateAll(imgs => imgs.map(img => img.dataset.launchSign)), ['libra', 'aquarius', 'gemini', 'leo']);
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await page.screenshot({ path: path.join(out, width+'-'+mode+'-recognition.png') });

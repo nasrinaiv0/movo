@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #358 recognition mascots (before commit)
+
+Contributor: ChatGPT. Parent `9962764d116c291f28a5fc52c58238954118a201`. Use existing happy Libra, Aquarius, Gemini and Leo portraits in that order, preserving the celebration layout, all trophies and exact roster. Four existing WebP blobs verified. Add roster mascot order assertions to unit and visual tests. Fresh CI and Claude review pending. [Engineering update](engineering/updates/2026-11-30-launch-recognition-mascots.md).
+
 ## 2026-11-30 — PR #358 recognition trophy (before commit)
 
 Contributor: ChatGPT. Parent `34550319a1d80a9398431d64c4f4109cc84ad592`. Owner requested the trophy emoji instead of the contributor row stars. Replace the decorative star with 🏆 for all 11 rows, preserving equal recognition, names, order, original hero sparkles, mascots, settings navigation and sizing. Use system emoji font fallbacks and aria-hidden; add exact-count/content regression and visual acceptance assertions. Prior head Phase 1 and visual acceptance passed; new head requires fresh checks. No data, permission, production or release changes. See [engineering update](engineering/updates/2026-11-30-launch-recognition-trophies.md).
