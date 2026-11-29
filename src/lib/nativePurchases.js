@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient';
 import { apiUrl, isNativeApp } from './platform';
 import { STORE_OFFER_CHANGED, STORE_PRODUCTS, cacheStorePrices } from './storeProducts';
 import { createStoreOperationQueue } from './storeOperationQueue';
+import { recoverCatalogRead, inspectCatalog, safeBillingDiagnostic, createCheckoutGuard } from './billingCatalog';
 import { withTimeout, CLOUD_READ_TIMEOUT_MS } from './networkFailure';
 
 // The store plugin loads on first use (every call goes through ensureConfigured), keeping it out of the startup bundle.
@@ -12,6 +13,11 @@ let configurationPromise;
 const androidQueue = createStoreOperationQueue();
 const nativeOperation = task => Capacitor.getPlatform() === 'android' ? androidQueue(task) : Promise.resolve().then(task);
 let catalogFlight;
+const checkoutGuard = createCheckoutGuard();
+function logBilling(code, counts) {
+  // Local, fixed schema only; never log raw SDK payloads or credentials.
+  console.info('[movo-billing]', safeBillingDiagnostic(Capacitor.getPlatform(), code, counts));
+}
 function ensureConfigured() {
   if (!configurationPromise) configurationPromise = import('@capgo/native-purchases').then(plugin => {
     ({ NativePurchases, PURCHASE_TYPE } = plugin);
@@ -87,31 +93,28 @@ async function verifyAndFinishPurchases(session, purchases) {
 }
 
 async function loadStoreProducts() {
-  await ensureConfigured();
-  const { products } = await nativeOperation(async () => {
-    const { isBillingSupported } = await NativePurchases.isBillingSupported();
-    if (!isBillingSupported) throw new Error('Store billing is not available on this device.');
-    return NativePurchases.getProducts({
-      productIdentifiers: STORE_PRODUCTS.map(item => item.productIdentifier),
-      productType: PURCHASE_TYPE.SUBS,
-    });
-  });
   const platform = Capacitor.getPlatform();
-  const matched = (products || []).map((item) => {
-    // Android's identifier is the base plan; planIdentifier is the subscription product ID.
-    const productIdentifier = platform === 'android'
-      ? (item.planIdentifier || item.productIdentifier)
-      : (item.identifier || item.productIdentifier);
-    const configured = STORE_PRODUCTS.find((entry) =>
-      entry.productIdentifier === productIdentifier
-      && (platform !== 'android' || (entry.basePlanId === item.identifier && typeof item.offerToken === 'string' && item.offerToken.trim()))
-    );
-    const validPrice = typeof item.priceString === 'string' && !!item.priceString.trim();
-    const validOffer = platform !== 'android' || (typeof item.offerToken === 'string' && !!item.offerToken.trim());
-    return configured && validPrice && validOffer ? { ...item, productIdentifier, basePlanId: configured.basePlanId, period: configured.period } : null;
-  }).filter(Boolean);
-  cacheStorePrices(matched);
-  return matched;
+  try {
+    const { products } = await recoverCatalogRead(async () => {
+      await ensureConfigured();
+      return nativeOperation(async () => {
+        const { isBillingSupported } = await NativePurchases.isBillingSupported();
+        if (!isBillingSupported) throw Object.assign(new Error('Store billing is not available on this device.'), { code: 'MB-UNSUPPORTED' });
+        return NativePurchases.getProducts({
+          productIdentifiers: STORE_PRODUCTS.map(item => item.productIdentifier),
+          productType: PURCHASE_TYPE.SUBS,
+        });
+      });
+    });
+    const { products: matched, diagnostic } = inspectCatalog(STORE_PRODUCTS, products, platform);
+    logBilling(diagnostic.code, diagnostic);
+    cacheStorePrices(matched);
+    return matched;
+  } catch (error) {
+    const code = error?.code === 'MB-UNSUPPORTED' ? 'MB-UNSUPPORTED' : 'MB-READ-FAILED';
+    logBilling(code);
+    throw Object.assign(new Error('Store products are not available right now.'), { code });
+  }
 }
 
 export async function getStoreProducts() {
@@ -135,7 +138,11 @@ function offerChanged() {
   return Object.assign(new Error('The selected Google Play offer changed. Refresh prices and try again.'), { code: STORE_OFFER_CHANGED });
 }
 
-export async function purchaseStoreProduct(selection, session) {
+export function purchaseStoreProduct(selection, session) {
+  return checkoutGuard(() => purchaseStoreProductOnce(selection, session));
+}
+
+async function purchaseStoreProductOnce(selection, session) {
   // Android checkout uses the exact ephemeral offer token from the displayed price.
   const productIdentifier = typeof selection === 'string' ? selection : selection?.productIdentifier;
   if (!isNativeApp()) throw new Error('Please use the MOVO iOS or Android app to subscribe.');
@@ -167,8 +174,11 @@ export async function purchaseStoreProduct(selection, session) {
       appAccountToken,
       autoAcknowledgePurchases: false,
     }).catch(error => {
-      if (platform === 'android' && error?.message === `Offer token not found for product: ${productIdentifier}`) throw offerChanged();
-      throw error;
+      logBilling('MB-CHECKOUT-FAILED');
+      if (platform === 'android' && (error?.code === 'MB-OFFER-CHANGED' || error?.code === STORE_OFFER_CHANGED
+        || error?.message === `Offer token not found for product: ${productIdentifier}`
+        || error?.message === `No subscription offer details found for product: ${productIdentifier}`)) throw offerChanged();
+      throw new Error('Purchase could not be verified.');
     });
   });
   const verified = await postPurchase(active, transaction);

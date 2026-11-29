@@ -1,3 +1,15 @@
+## 2026-11-30 — PR #360 integrate PR #355 billing protections (before commit)
+
+Contributor: ChatGPT. Parents `4b8e4c71e1749276b204092724ad6e592ea25791` and `46ae6be9713648e390fe17e28d5dbaa57e4e5877`. Keep locked Capgo 8.10.0; exact tagged native bridge reviewed, patch anchored and fingerprint-bound. Preserve account-bound verification, explicit quoted token, base fallback, checkout lock, safe recovery/diagnostics and both progress histories. Added regressions; fresh integrated CI and physical/review evidence pending. [Engineering update](engineering/updates/2026-11-30-billing-355-360-consolidation.md).
+
+## 2026-11-30 — #355 offer selector Android compatibility (before commit)
+
+Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
+
+## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
+
+Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
+
 ## 2026-11-29 — Reconcile the local reliability audit and Gold and Platinum labels
 
 Contributor: Codex. Reconciled the local audit against `6439ee1c8415cd1858c84c79b3be554a4d882b55`. This candidate brings Android read-aloud and dictation recovery, owner-scoped billing and finance reads, calendar fixes, a monochrome recovery dialog, and Gold and Platinum display labels. It uses the startup splash already on main. An expired Play offer requires a refreshed quote before checkout. All 1,907 tests and the strict build passed. The local Chromium audit measured 28 states with zero page exceptions. Hosted CI and physical voice and purchase checks still need verification. See the [engineering update](engineering/updates/2026-11-29-local-reliability-gold-platinum.md).
@@ -2282,3 +2294,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
 - Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
+
+
+
+## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
+- Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.
+- Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.
+
+- CI follow-up PR #355: owner API fixture collision, 1887/1888 passed; correct distinct invalid sentinel, retain all redaction assertions, require fresh CI. Browser fixture 3 states, 320px/retry checks passed; actual app screenshots pending.
