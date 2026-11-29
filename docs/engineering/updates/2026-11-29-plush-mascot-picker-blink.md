@@ -1,0 +1,13 @@
+# MOVO selected plush mascot preview
+
+Contributor: Codex. Baseline: `59a3eaf52872330299d715c52587858d69a71752` on MOVO main.
+
+- Give the selected portrait more space beside its name in the existing mascot picker. Its measured canvas grows from 94 to 138 CSS px at a 320 px viewport, 136 to 180 at 390 px, and 136 to 224 at 768 and 1280 px. Keep the collection thumbnails compact.
+- Add eyelids over the original Calm and Concerned portraits. Gemini and Pisces use a short offset between their two characters. Happy portraits retain their existing closed-eye smiles. The pulse is about 220 ms and travels with the existing expression and look-at transforms. The selection preview and an equipped Home mascot can blink. The animation stops in a hidden document, outside the visible area, behind the mascot or period sheet on Home, and with web or native Reduce Motion. The Home header dimensions are unchanged.
+- The 35,878-byte transparent atlas derives from the exact 36 original MOVO portrait blobs. It contains 53 local eye patches. The app uses its existing local WebP build and offline cache rules. No third-party artwork, data collection, new runtime dependencies, entitlement changes, or policy changes.
+- Eight component tests passed in an isolated React/Jest harness. A Chromium component harness used the real picker, Sheet, Chips and MOVO stylesheet, with fictional app state and no network services. It passed layout checks at 320, 390, 768 and 1280 px, light and dark screenshots, per-twin blink timing, selected-only picker motion, an equipped Home portrait, Calm/Concerned/Happy handling, native Reduce Motion class, browser reduced motion, background and offscreen stops, keyboard focus return, selected state, cancellation and Plus apply/reload. The source screenshots are component evidence. Full application, Vercel and physical Android/iOS acceptance remain separate checks.
+- The MOVO Vercel project had no running named sandbox. This verification used the existing isolated execution environment. Hosted GitHub checks, native device checks, and independent Claude review are still required before release.
+
+## Claude review
+
+Review the exact PR head and the rendered comparison. Check eyelid edges at full preview size, independent blink timing, cleanup on rapid switches and sheet dismissal, mobile padding and text scaling, button reachability, long labels, high-contrast themes and responsive layout. Verify the signed device appearance separately using the existing release procedure. To roll back, revert the isolated source change. No saved appearance format or third-party assets are involved.

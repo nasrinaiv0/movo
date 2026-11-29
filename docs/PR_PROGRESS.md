@@ -1,3 +1,7 @@
+## 2026-11-29 — Larger selected plush mascot preview and blinking (before commit)
+
+Contributor: Codex. Parent 59a3eaf52872330299d715c52587858d69a71752. Expand the selected picker portrait and add local aligned blink patches to the Calm and Concerned states. Preserve Happy's closed-eye smile and the existing entitlement and confirmation flow. Verified 36 original portrait blobs, eight isolated component tests, and Chromium picker renders/flows at 320, 390, 768 and 1280 px. Open PRs #348, #349, #352 and #355 were checked for overlap. Hosted CI, Vercel, native device acceptance and independent Claude review are pending. See the [engineering update](engineering/updates/2026-11-29-plush-mascot-picker-blink.md).
+
 ## 2026-11-29 — #354 wait for Android emulator shutdown before candidate acceptance
 
 Contributor: Codex. Parent 4f4c2d209420bf252df754662369368c1b64270e passed seven of eight workflows. R8 run 46257292975 passed both compiler comparisons and baseline instrumentation, then refused cleanup about one second after the emulator shutdown request. Wait for both ADB and baseline QEMU to clear before reclaiming the hosted AVD. Keep the storage check and both acceptance markers mandatory. Eleven workflow and shutdown tests passed locally after reproducing the immediate failure. Independent Codex review found no merge-blocking findings in the CI fix. Hosted validation, installed-device checks, and the existing product review remain pending. See the [engineering update](engineering/updates/2026-11-29-aries-position-launcher-confirmation.md).
