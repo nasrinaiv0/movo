@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #361 reconcile merged billing (before commit)
+
+Contributor: ChatGPT. Parents `116f9662e199c74bfcf4234d35966de531c69ac5` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Verified one documentation-only overlap and 18 unchanged incoming blob identities. Preserve all current main billing work and original market/native test candidate. Fresh exact-head CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr361-reconcile-merged-billing.md).
+
 ## 2026-11-30 — PR #361 native relaunch readiness (before commit)
 
 Contributor: ChatGPT. Parent `3a0a89a13d20088e170707bbd2aec311174a7731`. Verified actual iPad video from run 46300796258: blank WebView at 140–148s, branded startup at 150–152s, actual entitlement modal at 154–156s after failed 30s assertion. Add bounded post-relaunch interactive readiness and timing diagnostics, preserve existing exact entitlement/no-Log and consent assertions. Native rerun and independent review pending; slow startup is a separate unresolved performance finding. [Engineering update](engineering/updates/2026-11-30-pr361-ipad-relaunch-readiness.md).
@@ -5,6 +9,14 @@ Contributor: ChatGPT. Parent `3a0a89a13d20088e170707bbd2aec311174a7731`. Verifie
 ## 2026-11-29 — Free stock-data access and the exchange-rate overview
 
 Contributor: Codex. The stock search can use the public SEC directory while the existing licensed provider handles configured quotes. Android and iOS can use a personal Market Data key for U.S. historical closing prices. The key and prices stay in the Stocks session on the device. Exchange rates now places the converter and reference chart in one panel above tracked pairs, with two side-by-side currency selectors. Local verification passed 286 suites, 1,892 app tests, six API tests, the strict compiler, and four Chromium layouts. Hosted CI, independent review, and the personal-key flow on a physical device remain pending. See the [engineering update](engineering/updates/2026-11-29-stock-data-exchange-overview.md).
+
+## 2026-11-30 — #355 offer selector Android compatibility (before commit)
+
+Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
+
+## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
+
+Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
 
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 
@@ -2286,3 +2298,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
 - Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
+
+
+
+## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
+- Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.
+- Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.
+
+- CI follow-up PR #355: owner API fixture collision, 1887/1888 passed; correct distinct invalid sentinel, retain all redaction assertions, require fresh CI. Browser fixture 3 states, 320px/retry checks passed; actual app screenshots pending.
