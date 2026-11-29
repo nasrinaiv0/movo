@@ -154,3 +154,27 @@ test('a store that fails to load says so and offers a retry', async () => {
   expect(el.textContent).toContain('The store could not load MOVO subscriptions.');
   cleanup();
 });
+
+test('a partially loaded catalog retries the missing period and buys only its returned live quote', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  purchaseStoreProduct.mockClear();
+  purchaseStoreProduct.mockResolvedValue({});
+  const monthly = { productIdentifier: 'com.nasrinai.movo.proplus.monthly', basePlanId: 'monthly', offerToken: 'monthly-test-offer', priceString: '₱149.00', price: 149, currencyCode: 'PHP' };
+  const annual = { productIdentifier: 'com.nasrinai.movo.proplus.annual', basePlanId: 'annual', offerToken: 'annual-test-offer', priceString: '₱1,430.40', price: 1430.4, currencyCode: 'PHP' };
+  getStoreProducts.mockResolvedValueOnce([monthly]).mockResolvedValueOnce([monthly, annual]);
+  const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false }, feature: 'automation' });
+  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Pro+');
+  await act(async () => button(el, 'Annual').click());
+  expect(el.querySelector('.plan-cta').disabled).toBe(false);
+  expect(el.querySelector('.plan-cta').textContent).toBe('Try again');
+  expect(el.textContent).toContain('Store products are not available right now.');
+  expect(el.textContent).not.toContain('The store has no MOVO subscriptions for this account yet.');
+  await act(async () => el.querySelector('.plan-cta').click());
+  expect(purchaseStoreProduct).not.toHaveBeenCalled();
+  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Pro+');
+  await act(async () => el.querySelector('.plan-cta').click());
+  expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
+  expect(purchaseStoreProduct).toHaveBeenCalledWith(annual, session);
+  expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
+  cleanup();
+});

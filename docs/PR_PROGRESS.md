@@ -1,3 +1,23 @@
+## 2026-11-29 — #353 distinct empty and partial catalog recovery (before commit)
+
+Contributor: ChatGPT. Parent 581ce9daaae09eca7d3ed5c8cfe0390852134f71. Exact-head Phase 1 run 46204463830: 281/282 suites, 1878/1879 tests passed; sole failure was PlanOffer.test.js empty-store explanation. Android, R8, disposable AAB and hybrid workflows blocked by the same assertion. Restore the existing localized empty-store setup guidance, keep partial-catalog recovery distinct and add a React regression: missing annual product remains retry-only, retry refreshes prices, checkout receives precisely the returned annual offer. No gate or payment verification relaxed. Full exact-head suite and native acceptance remain mandatory. Public billing endpoint and real Play Console not verified. No production, merge or signing changes.
+
+## 2026-11-29 — #353 Android billing recovery (before commit)
+
+Contributor: ChatGPT. Parent f73ad82a797248cfebbb0258a6828d9e1602532f. Owner reported gray Android subscription buttons. Pinned native-purchases shared client can close during competing async operations; serialize Android native calls, coalesce/bound catalog reads, require live matching priced offers and provide retry on both sheets for partial/empty/failure. Isolated Node race model and queue/action 8/8. Preserve server gate, verification, acknowledgement, plans and iOS. Correct stale launcher-filter-count assertion without relaxing VIEW restrictions. Fresh CI, actual Play catalog, tester checkout and independent review pending; no production/signing/merge. See [engineering update](engineering/updates/2026-11-29-android-billing-button-recovery.md).
+
+## 2026-11-29 — #353 align host fixtures with added native launcher evidence (before commit)
+
+Contributor: ChatGPT. Parent 83716a34eb7b953a2b85a7cf07ea921b1bf06014. Phase 1 run 46202793301 failed test_integrated_harness.test_success_marker_after_capture because the mocked capture created no required launcher PNGs. Preserve actual runtime checks; update positive host-only mock fixtures to emit five valid tiny PNGs, add missing-Gold rejection with no success marker, and extend variant ordering/count assertions to require the new instrumentation stage. These synthetic fixture images do not count as native screenshots. No runtime or release gate changed. Fresh exact-head CI required; local full repo test unavailable. See [engineering update](engineering/updates/2026-11-29-android-selectable-app-icons.md).
+
+## 2026-11-29 — #353 selectable Android app icons (before commit)
+
+Contributor: ChatGPT. Parent b3da6e95f9f083c7f8fb450afe35fb36bb2f00d3. Owner requested actual app icon switching. Previous head native Android/R8/disposable AAB/Phase 1 passed; actual R8 screenshots inspected but no launcher/system-splash proof. Add fixed aliases, serialized native/JS switching, preserved plan/streak gates and failure-safe picker. Host Java red/green 14 cases; Node red/green deterministic 29 XML resources, XML parsed and rendered. Extend existing native CI/R8 to exercise actual installed package alias resolution and save five drawable images; full exact-head CI, launcher UI/OS splash, physical and independent review remain pending. No signing/publishing/merge/production changes. See [engineering update](engineering/updates/2026-11-29-android-selectable-app-icons.md).
+
+## 2026-11-29 — Android launcher branding fix (before commit)
+
+Contributor: ChatGPT. Parent 5efc2100185f25df6fe9dbeb3e1c44a71b4cde84. Owner reported wrong Play installed icon. Confirmed actual Android template launcher and native splash artwork. Replace ten legacy variants, adaptive/themed vectors, native splash; remove obsolete placeholders. Isolated Node red/green reference test and 3/3 resource checks, Python 10/10 decode and safe-zone/mask, exact asset blobs. CI guards after cap sync. Full native build, installed screenshots, exact-head CI and independent review pending. No signing, rollout or production changes. See [engineering update](engineering/updates/2026-11-29-android-launcher-brand.md).
+
 ## 2026-11-29 — #350 conflict reconciliation (before commit)
 
 Contributor: ChatGPT. Owner requested branch conflict repair. Parent 8fc285578af650369c31b2523d9ffac7e5e30c60; main 955d554f19f47b4442da8ee8ff2aa41f2315749a. Full Git tree comparison found only docs/PR_PROGRESS.md divergent; preserve both progress prefixes and original history exactly once. Incorporate all four nonconflicting main blobs unchanged, retain all mascot changes and entitlement tests, and verify full tree union before commit. Fresh exact-head CI and native acceptance pending. No force push, PR merge, production change or modification to #352. See [engineering update](engineering/updates/2026-11-29-pr350-conflict-reconciliation.md).

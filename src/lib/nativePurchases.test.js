@@ -81,6 +81,7 @@ describe('native store purchase lifecycle', () => {
       planIdentifier: 'com.nasrinai.movo.proplus.annual',
       title: 'MOVO Max Annual',
       priceString: '1999.00',
+      offerToken: 'test-annual-offer',
     }] });
     const products = await getStoreProducts();
     expect(products).toHaveLength(1);
@@ -154,4 +155,33 @@ describe('native store purchase lifecycle', () => {
     expect(NativePurchases.acknowledgePurchase).not.toHaveBeenCalled();
     expect(result.tier).toBe('pro_plus');
   });
+});
+
+test('Android catalog and native restore queries never overlap even when callbacks are asynchronous', async () => {
+  jest.resetModules();
+  const { NativePurchases } = require('@capgo/native-purchases');
+  const { Capacitor } = require('@capacitor/core');
+  const { getStoreProducts, syncStorePurchases } = require('./nativePurchases');
+  Capacitor.getPlatform.mockReturnValue('android');
+  const session = { access_token:'test', user:{id:'123e4567-e89b-42d3-a456-426614174000'} };
+  global.fetch = jest.fn().mockResolvedValue({ ok:true, json:async()=>({active:false}) });
+  let active=0, maximum=0;
+  const operation = value => async () => {
+    active++; maximum=Math.max(active,maximum);
+    await new Promise(resolve=>setTimeout(resolve,5)); active--; return value;
+  };
+  NativePurchases.configure.mockImplementation(operation(undefined));
+  NativePurchases.isBillingSupported.mockImplementation(operation({isBillingSupported:true}));
+  NativePurchases.getProducts.mockImplementation(operation({products:[
+    { identifier:'monthly', planIdentifier:'com.nasrinai.movo.pro.monthly', priceString:'₱99', offerToken:'synthetic-quote' },
+    { identifier:'wrong', planIdentifier:'com.nasrinai.movo.pro.annual', priceString:'₱950', offerToken:'mismatch' },
+    { identifier:'annual', planIdentifier:'com.nasrinai.movo.proplus.annual', priceString:'₱1430' },
+  ]}));
+  NativePurchases.getUnfinishedTransactions.mockImplementation(operation({transactions:[]}));
+  NativePurchases.getPurchases.mockImplementation(operation({purchases:[]}));
+  const [first,second] = await Promise.all([getStoreProducts(),getStoreProducts(),syncStorePurchases(session)]);
+  expect(maximum).toBe(1);
+  expect(NativePurchases.getProducts).toHaveBeenCalledTimes(1);
+  expect(first).toEqual(second);
+  expect(first.map(p=>p.productIdentifier)).toEqual(['com.nasrinai.movo.pro.monthly']);
 });
