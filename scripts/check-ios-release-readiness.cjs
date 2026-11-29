@@ -61,13 +61,75 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     && image.size === '1024x1024' && image.filename),
   'Universal 1024×1024 App Store icon asset missing');
 
-  assert(typeof codemagic === 'string' && codemagic.includes('ios_signing:')
-    && codemagic.includes('distribution_type: app_store')
-    && codemagic.includes('app_store_connect:')
-    && codemagic.includes('submit_to_testflight: true')
-    && codemagic.includes('xcode-project build-ipa')
-    && /(?:\bnpm ci\b|\bnpm@\d+(?:\.\d+)+ ci\b)/.test(codemagic),
+  // These checks intentionally accept the repository's canonical block-style YAML.
+  // Reject missing/duplicate named blocks; never borrow evidence across workflows.
+  const yamlLines = typeof codemagic === 'string' ? codemagic.split(/\r?\n/) : [];
+  const namedBlock = (lines, indent, name) => {
+    const header = ' '.repeat(indent) + name + ':';
+    const matches = lines.map((line, i) => line.trimEnd() === header ? i : -1).filter(i => i >= 0);
+    if (matches.length !== 1) return [];
+    const start = matches[0];
+    const end = lines.findIndex((line, i) => i > start && line.trim() && !line.trimStart().startsWith('#')
+      && line.search(/\S/) <= indent);
+    return lines.slice(start + 1, end < 0 ? undefined : end);
+  };
+  const exact = (lines, value) => lines.some(line => line.trim() === value);
+  const commands = lines => lines.map(line => line.trim()).filter(line => !line.startsWith('#'));
+  const workflowRoot = namedBlock(yamlLines, 0, 'workflows');
+  const testflight = namedBlock(workflowRoot, 2, 'ios-testflight');
+  const seasonal = namedBlock(workflowRoot, 2, 'ios-seasonal-artifact');
+  const directKeys = lines => lines.filter(line => /^ {4}\S/.test(line) && !line.trimStart().startsWith('#'))
+    .map(line => /^ {4}([a-z_]+):(?:\s|$)/.exec(line)?.[1] || '');
+  const canonicalKeys = (lines, allowed) => {
+    const keys = directKeys(lines);
+    return keys.length > 0 && new Set(keys).size === keys.length && keys.every(key => allowed.includes(key));
+  };
+  const commonKeys = ['name','instance_type','max_build_duration','integrations','environment','scripts','artifacts'];
+  const signed = lines => {
+    const environment = namedBlock(lines, 4, 'environment');
+    const signing = namedBlock(environment, 6, 'ios_signing');
+    const integrations = namedBlock(lines, 4, 'integrations');
+    const scripts = commands(namedBlock(lines, 4, 'scripts'));
+    return exact(signing, 'distribution_type: app_store')
+      && exact(signing, 'bundle_identifier: ' + BUNDLE_ID)
+      && exact(integrations, 'app_store_connect: MOVO_ASC')
+      && scripts.some(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line))
+      && scripts.includes('node scripts/check-ios-release-readiness.cjs')
+      && scripts.includes('script: node scripts/check-app-store-rights.cjs --upload')
+      && scripts.includes('script: xcode-project use-profiles')
+      && scripts.includes('script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"')
+      && exact(namedBlock(lines, 4, 'artifacts'), '- build/ios/ipa/*.ipa');
+  };
+  const publishing = namedBlock(testflight, 4, 'publishing');
+  const applePublishing = namedBlock(publishing, 6, 'app_store_connect');
+  assert(canonicalKeys(testflight, [...commonKeys, 'triggering', 'publishing'])
+    && signed(testflight)
+    && exact(applePublishing, 'auth: integration')
+    && exact(applePublishing, 'submit_to_testflight: true'),
   'Signed TestFlight pipeline is missing or not reproducible');
+
+  // Seasonal signing is manual and artifact-only. A publish/trigger block,
+  // including unexpected alternate key syntax, must fail the source gate.
+  const seasonalScripts = commands(namedBlock(seasonal, 4, 'scripts'));
+  const seasonalEnv = namedBlock(seasonal, 4, 'environment');
+  const seasonalArtifacts = namedBlock(seasonal, 4, 'artifacts');
+  const requiredSeasonalCommands = [
+    'test "${CM_BRANCH:-}" = main',
+    'test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"',
+    'test -n "${BRANDING_SHA:?Approved artwork SHA required}"',
+    'python3 scripts/app-icons/fetch-branding.py --sha "$BRANDING_SHA" --out /tmp/movo-branding-master.png',
+    '/tmp/movo-branding-venv/bin/python scripts/app-icons/generate-branding.py --sha "$BRANDING_SHA" --master /tmp/movo-branding-master.png --out /tmp/movo-branding-assets',
+  ];
+  const commandPositions = requiredSeasonalCommands.map(command => seasonalScripts.indexOf(command));
+  const installPosition = seasonalScripts.findIndex(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line));
+  assert(canonicalKeys(seasonal, commonKeys)
+    && signed(seasonal)
+    && exact(namedBlock(seasonalEnv, 6, 'groups'), '- movo_branding_release')
+    && commandPositions.every((position, i) => position >= 0 && (i === 0 || position > commandPositions[i - 1]))
+    && installPosition > commandPositions[2]
+    && exact(seasonalArtifacts, '- /tmp/movo-branding-assets/branding-provenance.json')
+    && exact(seasonalArtifacts, '- /tmp/movo-branding-assets/store/*.png'),
+  'Signed seasonal artifact pipeline is missing, not reproducible or permits automatic publication');
   return true;
 }
 

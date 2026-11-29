@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import OwnerWorkBoard from './OwnerWorkBoard';
+import OwnerBranding from './OwnerBranding';
 import OwnerSignupChart from './OwnerSignupChart';
 import { ActivityChart, CaptureChannels, KpiGrid, PlanMix, kpisReady } from './OwnerAnalytics';
 import { apiUrl } from '../lib/platform';
@@ -13,7 +14,7 @@ const MODULES = [
   ['grants','Plans & Promotions','✧','Complimentary grants'], ['sync','Cloud & Local Sync','⇄','Reconciliation'],
   ['security','Security & Audit','◇','Owner action history'], ['health','System Health','◫','Services and checks'],
   ['support','Support Center','☏','Customer operations'], ['compliance','Compliance & Release','✓','App-store readiness'],
-  ['promotions','Announcements','◉','Feature releases'], ['settings','Owner Settings','⚙','Owner configuration'],
+  ['branding','App Branding','◈','Seasonal icons and release assets'], ['promotions','Announcements','◉','Feature releases'], ['settings','Owner Settings','⚙','Owner configuration'],
 ];
 const INVALID='—';
 const num=(v)=>Number.isFinite(Number(v))&&v!==null?Number(v).toLocaleString('en-US'):INVALID;
@@ -236,6 +237,7 @@ function OwnerContent({session}) {
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&
       <OwnerWorkBoard key={view} area={view} items={payload.items} action={request=>api(session,view,{},request)}
         onChanged={notice=>{setBanner(notice);reload();}}/>}
+    {view==='branding'&&<OwnerBranding payload={payload} request={(params,action)=>api(session,'branding',params,action)} refresh={reload}/>}
     <footer className="occ-footer">MOVO Owner Command Center · Restricted access · No simulated metrics</footer>
     </main></div></div>;
 }

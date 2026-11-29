@@ -70,3 +70,15 @@ test('rapid taps cannot overlap two native icon switches', async () => {
   expect(c.setPref).toHaveBeenCalledWith('appIcon', 'gold');
   cleanup();
 });
+
+test('browser preference never claims the installed home screen icon changed', async () => {
+  isNativeApp.mockReturnValue(false); setNativeAppIcon.mockClear();
+  const c = { prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'pro_plus' };
+  const { el, cleanup } = render(c);
+  expect(option(el, 'MOVO').textContent).toContain('Saved');
+  expect(el.textContent).toContain('saves your preference only');
+  await act(async () => option(el, 'Gold').click());
+  expect(c.setPref).toHaveBeenCalledWith('appIcon', 'gold');
+  expect(setNativeAppIcon).not.toHaveBeenCalled();
+  cleanup();
+});
