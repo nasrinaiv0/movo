@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #359 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `a8d6d7efc551759ebc289deb899c678524f9a01a` and `abb7c22a907d560024a07f683491aea7b454364a`. Retain owner-only branding, icon recovery, browser Saved state, existing Gold/Platinum labels, and latest iOS entitlement acceptance. Tree-level merge and overlapping lines reviewed; keep both progress histories. Fresh exact-head CI, actual device evidence and independent review pending. No production activation, store publication or weakened tests.
+
 ## 2026-11-30 — Independently validate iOS TestFlight and seasonal workflows (before commit)
 
 Contributor: ChatGPT. Parent `6388a0fbc366db3d0b0f012f321327d76cdc4b01`. Preserve externally advanced branch ancestry. 24/24 isolated actual-source fixture evaluations passed. Separate named signing/locked-install/rights gates; seasonal manual-only approved SHA and provenance; no publication or trigger. Restore draft, retain independent review. Fresh macOS and full CI pending. [Engineering update](engineering/updates/2026-11-30-pr359-independent-ios-workflow-contracts.md). No production changes.
@@ -46,6 +50,10 @@ Contributor: ChatGPT. Parent `6a5c3c2d4788b059cef926cb340dea2ae5e6e68e`. Exact-h
 
 Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Extend existing native capability/readback, OEM batch fallback and bounded rollback, browser disclosure, synthetic host Java compatibility test, R8 capability assertions and iPhone/iPad picker screenshot acceptance. Java harness passed in isolation; complete source checkout blocked by DNS, full hosted CI/native screenshots/physical OEM and independent review pending. Preserve all designs and entitlements. See [engineering update](engineering/updates/2026-11-30-universal-app-icon-compatibility.md). No production changes.
 
+## 2026-11-30 — PR #360 integrate PR #355 billing protections (before commit)
+
+Contributor: ChatGPT. Parents `4b8e4c71e1749276b204092724ad6e592ea25791` and `46ae6be9713648e390fe17e28d5dbaa57e4e5877`. Keep locked Capgo 8.10.0; exact tagged native bridge reviewed, patch anchored and fingerprint-bound. Preserve account-bound verification, explicit quoted token, base fallback, checkout lock, safe recovery/diagnostics and both progress histories. Added regressions; fresh integrated CI and physical/review evidence pending. [Engineering update](engineering/updates/2026-11-30-billing-355-360-consolidation.md).
+
 ## 2026-11-30 — #355 offer selector Android compatibility (before commit)
 
 Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
@@ -53,6 +61,10 @@ Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace
 ## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
 
 Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
+
+## 2026-11-29 — Reconcile the local reliability audit and Gold and Platinum labels
+
+Contributor: Codex. Reconciled the local audit against `6439ee1c8415cd1858c84c79b3be554a4d882b55`. This candidate brings Android read-aloud and dictation recovery, owner-scoped billing and finance reads, calendar fixes, a monochrome recovery dialog, and Gold and Platinum display labels. It uses the startup splash already on main. An expired Play offer requires a refreshed quote before checkout. All 1,907 tests and the strict build passed. The local Chromium audit measured 28 states with zero page exceptions. Hosted CI and physical voice and purchase checks still need verification. See the [engineering update](engineering/updates/2026-11-29-local-reliability-gold-platinum.md).
 
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 

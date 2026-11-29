@@ -1,3 +1,37 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
+import { nativePlatform } from './platform';
+
+const MovoSpeech = registerPlugin('MovoSpeech');
+let androidSpeechId = 0;
+const hasAndroidSpeech = () => nativePlatform() === 'android' && Capacitor.isPluginAvailable('MovoSpeech');
+
+export function hasDeviceSpeech() {
+  return hasAndroidSpeech() || (typeof window !== 'undefined' && !!window.speechSynthesis && !!window.SpeechSynthesisUtterance);
+}
+
+function startAndroidSpeech(parts, language, onEnd, onError) {
+  let cancelled = false;
+  let pendingId;
+  const play = async () => {
+    for (const text of parts) {
+      if (cancelled) return;
+      pendingId = String(++androidSpeechId);
+      await MovoSpeech.speak({ id: pendingId, text, language });
+    }
+    if (!cancelled) onEnd?.();
+  };
+  play().catch(error => {
+    if (cancelled) return;
+    if (error?.code === 'SPEECH_INTERRUPTED') onEnd?.();
+    else onError?.(error);
+  });
+  return { cancel: () => {
+    if (cancelled) return;
+    cancelled = true;
+    if (pendingId) MovoSpeech.stop({ id: pendingId }).catch(() => {});
+  } };
+}
+
 /**
  * Browser/device speech fallback for text replies. Split long responses to avoid
  * Web Speech engines silently stopping on longer utterances (notably mobile Safari).
@@ -55,11 +89,13 @@ export function setAudioSessionType(type) {
 const START_TIMEOUT_MS = 3500;
 
 export function startDeviceSpeech(text, { language = 'en-US', onEnd, onError, onStart } = {}) {
+  const android = hasAndroidSpeech();
+  const parts = speechChunks(text, android ? 3800 : undefined);
+  if (!parts.length) return null;
+  if (android) return startAndroidSpeech(parts, language, onEnd, onError);
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
   const Utterance = typeof window !== 'undefined' && window.SpeechSynthesisUtterance;
   if (!synth || !Utterance) return null;
-  const parts = speechChunks(text);
-  if (!parts.length) return null;
   let stopped = false;
   let position = 0;
   let current = null;

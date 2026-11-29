@@ -1,6 +1,18 @@
 // NasrinAI voice fixes (2026-11-16). Machine-assisted, review before commercial multilingual release.
 /* Columns: English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean, Hindi. */
 export default [
+  ["Install an offline voice in Android text-to-speech settings.",
+   "Mag-install ng offline na boses sa mga setting ng text-to-speech ng Android.",
+   "ثبّت صوتًا يعمل دون اتصال في إعدادات تحويل النص إلى كلام على Android.",
+   "请在 Android 文字转语音设置中安装离线语音。",
+   "Instala una voz sin conexión en los ajustes de síntesis de voz de Android.",
+   "Installa una voce offline nelle impostazioni di sintesi vocale di Android.",
+   "Installiere eine Offline-Stimme in den Text-in-Sprache-Einstellungen von Android.",
+   "Installez une voix hors ligne dans les paramètres de synthèse vocale d’Android.",
+   "Instale uma voz offline nas configurações de conversão de texto em fala do Android.",
+   "Android のテキスト読み上げ設定でオフライン音声をインストールしてください。",
+   "Android의 텍스트 음성 변환 설정에서 오프라인 음성을 설치하세요.",
+   "Android की टेक्स्ट-टू-स्पीच सेटिंग में ऑफ़लाइन आवाज़ इंस्टॉल करें।"],
   ["Couldn’t play the reply. Turn off silent mode or raise the volume, then try again.",
    "Hindi ma-play ang sagot. I-off ang silent mode o lakasan ang volume, saka subukang muli.",
    "تعذّر تشغيل الرد. أوقف الوضع الصامت أو ارفع مستوى الصوت، ثم حاول مرة أخرى.",

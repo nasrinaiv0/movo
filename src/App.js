@@ -407,6 +407,7 @@ function App() {
   const cloudAuthUserRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [recoveryNoticeDismissed, setRecoveryNoticeDismissed] = useState(false);
   const [accountForm, setAccountForm] = useState(BLANK_ACCOUNT);
   const [form, setForm] = useState({ merchant: '', amount: '', transaction_type: 'expense', category: 'food:groceries', account_id: '', transfer_to_account_id: '', occurred_at: today(), time: '', note: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
   const [csvRows, setCsvRows] = useState([]);
@@ -496,7 +497,7 @@ function App() {
     return true;
   }, []);
   /*
-   * Every verified first-time account gets one month of Pro (owner, 2026-11-09). After the plans sheet has been seen
+   * Every verified first-time account gets one month of Gold (owner, 2026-11-09). After the plans sheet has been seen
    * (where a referral code can be entered), an eligible signed-in person who did not start it there gets it started
    * automatically. The server alone decides eligibility (claim_movo_trial); a refusal is retried on a later launch.
    */
@@ -544,7 +545,7 @@ function App() {
       }
       if (response.ok) {
         refreshEntitlement();
-        notify(tr('Your free month of Pro has started.'));
+        notify(tr('Your free month of Gold has started.'));
       }
     }).catch(() => { trialAutoRef.current = ''; });
   }, [session?.user?.id, session?.access_token, prefs.planWelcomeSeen, entitlement, refreshEntitlement, notify]);
@@ -1505,7 +1506,7 @@ function App() {
   const saveTransaction = async (e, receiptDraft = null) => {
     const draft = receiptDraft || form;
     e.preventDefault(); setError('');
-    if (cloudMode && !can('cloudWrite')) { setError('Cloud records are read-only. Use local mode or upgrade to Pro.'); return false; }
+    if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
     const amount = Number(draft.amount); const type = draft.transaction_type;
     if (!draft.merchant.trim() || !Number.isFinite(amount) || amount <= 0 || amount >= 1e17) { setError(tr('Enter a description and a valid positive amount.')); return false; }
     // Every record belongs to an account: nothing is logged until an account or card exists.
@@ -2794,7 +2795,7 @@ function App() {
       if (!entry || handledLink.current === hash) return;
       handledLink.current = hash;
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
-      // Handle each link once: a link that needs Pro+ opens the plans sheet a single time (it used to re-open on
+      // Handle each link once: a link that needs Platinum opens the plans sheet a single time (it used to re-open on
       // every render while the link stayed in the address bar, which looped).
       if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
       if (entry.invalid) { notify(tr('That payment link had no valid amount, so nothing was logged.')); return; }
@@ -3077,7 +3078,7 @@ function App() {
     requestAnimationFrame(() => setTimeout(() => go(target), 0));
   };
   const rootStyle = { ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': prefs.customColor, '--accent-rgb': hexToRgb(prefs.customColor) } : {}) };
-  // Bottom navigation accent (owner, 2026-11-11): Pro+ shows platinum and Pro gold by default; Settings → Appearance
+  // Bottom navigation accent (owner, 2026-11-11): paid plans use their badge colour; Settings → Appearance
   // can switch it back to the app accent. Only a server-verified paid plan counts; the free month keeps the app accent.
   const navTier = prefs.navAccent !== 'app' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
@@ -3112,7 +3113,7 @@ function App() {
       case 'Wallet': return <Wallet c={c} />;
       case 'FinancialPlanning': return <FinancialPlanning c={c} />;
       case 'Cashback': return <Cashback c={c} />;
-      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <div className="card pad"><h2>Scheduled automation · Pro+</h2><p>Pro+ unlocks scheduled logging and device automations.</p><button type="button" className="primary-button" onClick={c.openPlans}>View plans</button></div>;
+      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <div className="card pad"><h2>{tr('Scheduled automation · Platinum')}</h2><p>{tr('Platinum unlocks scheduled logging and device automations.')}</p><button type="button" className="primary-button" onClick={c.openAutoLog}>{tr('View plans')}</button></div>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;
       case 'CryptoMarket': return <CryptoMarket c={c} />;
       case 'StocksMarket': return <StocksMarket c={c} />;
@@ -3150,15 +3151,14 @@ function App() {
 
   const showSetupAgreement = setupGateOn && authReady && !locked && prefs.onboarded &&
     prefs.planWelcomeSeen && !legalAccepted && !SETUP_READING.has(view) && sheet?.name !== 'deleteAccount';
+  const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
+    !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   return <PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className="scenery" aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className="app-shell">
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
-        inert={showSetupAgreement ? '' : undefined} aria-hidden={showSetupAgreement || undefined}>
-        {preferenceOwner === null && hasUnassignedPreferences() && <div className="app-alert" role="status">
-          <span>{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')} <a href="mailto:support@nasrinai.com">support@nasrinai.com</a></span>
-        </div>}
+        inert={showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
@@ -3170,7 +3170,7 @@ function App() {
 
       <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />
       {navTier && <NavTierDefs />}
-      {layout.mode === 'phone' ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'}>
+      {layout.mode === 'phone' ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showRecoveryNotice ? '' : undefined}>
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
@@ -3183,7 +3183,7 @@ function App() {
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
         })}
-      </nav> : <nav className={`side-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'}>
+      </nav> : <nav className={`side-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showRecoveryNotice ? '' : undefined}>
         <span className="side-brand"><MovoMark size={30} /><span>Movo</span></span>
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
@@ -3275,7 +3275,7 @@ function App() {
       {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
-      {/* First run: the MOVO guide (screenshot tour), then (skipped or finished) the spotlight walkthrough, then the free month of Pro. */}
+      {/* First run: the MOVO guide (screenshot tour), then (skipped or finished) the spotlight walkthrough, then the free month of Gold. */}
       {showTour && !locked && !prefs.tutorialSeen && <FeatureTour dark={dark} onDone={() => setPref('tutorialSeen', true)} />}
       {showTour && !locked && prefs.tutorialSeen && <Walkthrough onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
       {guideOpen && !locked && <FeatureTour dark={dark} onDone={() => setGuideOpen(false)} />}
@@ -3471,6 +3471,10 @@ function App() {
       {toast && <div className={`toast${busy ? ' raised' : ''}${view === 'NasrinAI' ? ' over-composer' : ''}`} role="status" aria-live="polite">{toast}</div>}
       {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
     </div>
+    {showRecoveryNotice && <Sheet center inline className="preference-recovery-sheet" title={tr('Device preferences recovery')} onClose={() => setRecoveryNoticeDismissed(true)}>
+      <p className="preference-recovery-note">{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')}</p>
+      <a href="mailto:support@nasrinai.com">support@nasrinai.com</a>
+    </Sheet>}
   </div></ConfirmProvider></PlanProvider>;
 }
 export default App;

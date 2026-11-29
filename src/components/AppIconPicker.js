@@ -16,8 +16,8 @@ export function AppIconPreview({ icon, size = 60 }) {
 }
 
 /*
- * Home-screen icon from MOVO badges: a subscriber uses any badge they have unlocked as the app icon (Pro: Bronze,
- * Silver and Gold right away; Pro+: Platinum too; a longer streak can unlock a higher badge). The native app switches
+ * Home-screen icon from MOVO badges: a subscriber uses any badge they have unlocked as the app icon (Gold: Bronze,
+ * Silver and Gold right away; Platinum: Platinum too; a longer streak can unlock a higher badge). The native app switches
  * its launcher icon; the browser only saves the preference.
  */
 export default function AppIconPicker({ c }) {
@@ -56,13 +56,13 @@ export default function AppIconPicker({ c }) {
           className={`app-icon-option${current === icon.id ? ' selected' : ''}${lock ? ' locked' : ''}`} onClick={() => choose(icon)}>
           <span className="app-icon-frame"><AppIconPreview icon={icon} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
           <strong>{tr(icon.name)}</strong>
-          <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Pro or Pro+') : tr('{n}-day streak', { n: lock.days })}</small>
+          <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Gold or Platinum') : tr('{n}-day streak', { n: lock.days })}</small>
         </button>;
       })}
     </div>
     <p className="form-note">{appIconsAvailable(plan)
-      ? tr('Badges you unlock become app icons. Pro unlocks up to Gold right away; Pro+ unlocks Platinum.')
-      : tr('Subscribe to Pro or Pro+ to use your badges as the app icon, unlocked right after payment.')}</p>
+      ? tr('Badges you unlock become app icons. Gold unlocks up to Gold right away; Platinum unlocks Platinum.')
+      : tr('Subscribe to Gold or Platinum to use your badges as the app icon, unlocked right after payment.')}</p>
     {!native && <p className="form-note">{tr('Browser: saves your preference only. Use the native MOVO app to change the home screen icon.')}</p>}
     {native && <p className="form-note">{tr('Your launcher may take time to refresh. If needed, reopen MOVO and select the icon again.')}</p>}
     {message && <p className="form-note" role="status">{message}</p>}

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { PLAN_LABELS } from '../lib/planAccess';
 
 /*
  * Owner analytics from the aggregate-only `movo_owner_kpis` function (counts, never amounts or customer rows).
@@ -32,8 +33,8 @@ export function KpiGrid({ kpis }) {
       sub={`${num(users.verified)} verified · +${num(users.new7d)} this week`} />
     <Tile label="Active accounts · 30 days" value={num(activity.activeUsers30d)}
       sub={`${num(activity.activeUsers7d)} in 7 days · ${pct(activity.activeUsers30d, users.total)} of accounts`} />
-    <Tile label="Pro and Pro+ now" value={num(paid)} tone="gold"
-      sub={`Pro ${num(plans.pro)} · Pro+ ${num(plans.proPlus)} · ${pct(paid, users.total)} of accounts`} />
+    <Tile label="Paid plans now" value={num(paid)} tone="gold"
+      sub={`${PLAN_LABELS.pro} ${num(plans.pro)} · ${PLAN_LABELS.pro_plus} ${num(plans.proPlus)} · ${pct(paid, users.total)} of accounts`} />
     <Tile label="Free month (trials)" value={num(trials.active)}
       sub={`${num(trials.started)} started · ${pct(trials.converted, trials.ended)} of ended trials subscribed`} />
   </div>;
@@ -106,7 +107,7 @@ export function ActivityChart({ daily }) {
   </section>;
 }
 
-const PLAN_PARTS = [['free', 'Free', 'occ-free'], ['pro', 'Pro · Gold', 'occ-pro'], ['proPlus', 'Pro+ · Platinum', 'occ-plus']];
+const PLAN_PARTS = [['free', PLAN_LABELS.free, 'occ-free'], ['pro', PLAN_LABELS.pro, 'occ-pro'], ['proPlus', PLAN_LABELS.pro_plus, 'occ-plus']];
 const SOURCE_LABEL = { store: 'App Store / Google Play', trial: 'Free month', manual: 'Complimentary', referral: 'Referral reward' };
 
 export function PlanMix({ plans, trials }) {

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
-const fromRoot = name => fs.readFileSync(path.join(process.cwd(), name), 'utf8');
+const fromRoot = name => fs.readFileSync(path.join(process.cwd(), name), 'utf8').replace(/\r\n/g, '\n');
 
 test('Movo public security page is available through the real Vercel rewrite', () => {
   const vercel = JSON.parse(fromRoot('vercel.json'));

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { nextScheduledDate } from './scheduleDates';
 
 const ID_BASE = 410000;
 const MAX_DAYS = 30;
@@ -54,23 +55,15 @@ const stableId = value => {
   for (const ch of value) { hash^=ch.charCodeAt(0); hash=Math.imul(hash,16777619); }
   return ID_BASE + (hash>>>0)%1800000000;
 };
-const asDate = value => new Date(`${value}T12:00:00`);
 export const scheduledDates = item => {
   const dates=[item.scheduled_for];
   if(!['weekly','monthly','yearly'].includes(item.frequency))return dates;
-  let cursor=asDate(item.scheduled_for);
-  const originalDay=cursor.getDate();
+  let cursor = item.scheduled_for;
+  const preferredDay = item.frequency === 'monthly' ? Number(cursor.slice(8, 10)) : undefined;
   for(let i=0;i<8;i++){
-    const next=new Date(cursor);
-    if(item.frequency==='weekly')next.setDate(next.getDate()+7);
-    if(item.frequency==='monthly'){
-      next.setDate(1);next.setMonth(next.getMonth()+1);
-      next.setDate(Math.min(originalDay,new Date(next.getFullYear(),next.getMonth()+1,0).getDate()));
-    }
-    if(item.frequency==='yearly')next.setFullYear(next.getFullYear()+1);
-    const date=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-'+String(next.getDate()).padStart(2,'0');
+    const date = nextScheduledDate(cursor, item.frequency, preferredDay);
     if(item.ends_on&&date>item.ends_on)break;
-    dates.push(date);cursor=next;
+    dates.push(date);cursor=date;
   }
   return dates;
 };
