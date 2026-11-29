@@ -89,3 +89,43 @@ test('rejects an unrelated Watch bundle or iPhone companion', () => {
     'INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.example.movo;');
   assert.throws(() => checkReleaseContract(wrongCompanion), /iPhone companion/);
 });
+
+test('seasonal artifact signing is independent of TestFlight and cannot publish or trigger automatically', () => {
+  const original = fixture();
+  const marker = '  ios-seasonal-artifact:\n';
+  const offset = original.codemagic.indexOf(marker);
+  assert.ok(offset > 0, 'seasonal workflow must exist');
+  const primary = original.codemagic.slice(0, offset);
+  const seasonal = original.codemagic.slice(offset);
+  const mutations = [
+    ['npm@11.19.1 ci', 'npm install # npm ci'],
+    ['distribution_type: app_store', 'distribution_type: development'],
+    ['bundle_identifier: com.nasrinai.movo', 'bundle_identifier: com.example.movo'],
+    ['app_store_connect: MOVO_ASC', 'app_store_connect: OTHER'],
+    ['xcode-project build-ipa', 'echo no archive'],
+    ['xcode-project use-profiles', 'echo no profiles'],
+    ['node scripts/check-app-store-rights.cjs --upload', 'echo no rights check'],
+    ['test "${CM_BRANCH:-}" = main', 'test "${CM_BRANCH:-}" = other'],
+    ['test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"', 'echo no commit verification'],
+    ['test -n "${BRANDING_SHA:?Approved artwork SHA required}"', 'echo no artwork check'],
+    ['python3 scripts/app-icons/fetch-branding.py', 'echo no fetch'],
+    ['scripts/app-icons/generate-branding.py', 'scripts/app-icons/other.py'],
+    ['- /tmp/movo-branding-assets/branding-provenance.json', '- /tmp/unverified.json'],
+    [marker, '  renamed-seasonal:\n'],
+  ];
+  for (const [before, after] of mutations) {
+    assert.ok(seasonal.includes(before), before);
+    assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal.replace(before, after) }), /Signed seasonal artifact pipeline/, before);
+  }
+  for (const suffix of [
+    '\n    publishing:\n      app_store_connect:\n        submit_to_testflight: true\n',
+    '\n    triggering:\n      events:\n        - tag\n',
+    '\n    "publishing": {}\n',
+    '\n    artifacts:\n      - build/ios/ipa/*.ipa\n',
+  ]) {
+    assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal + suffix }), /Signed seasonal artifact pipeline/);
+  }
+  assert.throws(() => checkReleaseContract({ ...original, codemagic: primary }), /Signed seasonal artifact pipeline/);
+  assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal + '\n' + seasonal }), /Signed seasonal artifact pipeline/);
+  assert.equal(checkReleaseContract({ ...original, codemagic: original.codemagic.replace(/\n/g, '\r\n') }), true);
+});

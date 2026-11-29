@@ -1,3 +1,7 @@
+## 2026-11-30 — Independently validate iOS TestFlight and seasonal workflows (before commit)
+
+Contributor: ChatGPT. Parent `6388a0fbc366db3d0b0f012f321327d76cdc4b01`. Preserve externally advanced branch ancestry. 24/24 isolated actual-source fixture evaluations passed. Separate named signing/locked-install/rights gates; seasonal manual-only approved SHA and provenance; no publication or trigger. Restore draft, retain independent review. Fresh macOS and full CI pending. [Engineering update](engineering/updates/2026-11-30-pr359-independent-ios-workflow-contracts.md). No production changes.
+
 ## 2026-11-30 — PR #359 reconcile merged billing (before commit)
 
 Contributor: ChatGPT. Parents `b8157d605bfdf7f8765937e436e8a7ece26f7efe` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Owner API and UI deltas merged with disjoint base ranges; preserve both histories and release safeguards. Fresh integrated CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr359-reconcile-merged-billing.md).
