@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #360 integrate PR #355 billing protections (before commit)
+
+Contributor: ChatGPT. Parents `4b8e4c71e1749276b204092724ad6e592ea25791` and `46ae6be9713648e390fe17e28d5dbaa57e4e5877`. Keep locked Capgo 8.10.0; exact tagged native bridge reviewed, patch anchored and fingerprint-bound. Preserve account-bound verification, explicit quoted token, base fallback, checkout lock, safe recovery/diagnostics and both progress histories. Added regressions; fresh integrated CI and physical/review evidence pending. [Engineering update](engineering/updates/2026-11-30-billing-355-360-consolidation.md).
+
 ## 2026-11-30 — #355 offer selector Android compatibility (before commit)
 
 Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
@@ -5,6 +9,10 @@ Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace
 ## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
 
 Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
+
+## 2026-11-29 — Reconcile the local reliability audit and Gold and Platinum labels
+
+Contributor: Codex. Reconciled the local audit against `6439ee1c8415cd1858c84c79b3be554a4d882b55`. This candidate brings Android read-aloud and dictation recovery, owner-scoped billing and finance reads, calendar fixes, a monochrome recovery dialog, and Gold and Platinum display labels. It uses the startup splash already on main. An expired Play offer requires a refreshed quote before checkout. All 1,907 tests and the strict build passed. The local Chromium audit measured 28 states with zero page exceptions. Hosted CI and physical voice and purchase checks still need verification. See the [engineering update](engineering/updates/2026-11-29-local-reliability-gold-platinum.md).
 
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 

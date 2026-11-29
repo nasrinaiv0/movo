@@ -835,7 +835,7 @@ describe('MOVO finance frontend', () => {
     const sheet = container.querySelector('[role="dialog"][aria-label="Plan & Usage"]');
     // The account in these tests is Pro+: the sheet shows it at once from the plan verified at launch, never "Free".
     expect(sheet.querySelector('.plan-usage-current').className).toContain('tier-pro_plus');
-    expect(sheet.textContent).toContain('Pro+');
+    expect(sheet.textContent).toContain('Platinum');
     expect(sheet.textContent).not.toMatch(/\bFree\b/);
     expect(sheet.textContent).toMatch(/\d+Transactions/);
     expect(sheet.textContent).toContain('Subscribe in the MOVO iOS or Android app.');

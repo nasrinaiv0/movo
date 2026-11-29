@@ -1,8 +1,10 @@
 import products from './store-products.json';
 import { money } from './format';
+import { PLAN_LABELS } from './planAccess';
 
 const PRICE_CACHE = 'movo.store-prices.v1';
 const MONTHLY_PHP = { pro: 99, pro_plus: 149 };
+export const STORE_OFFER_CHANGED = 'store_offer_changed';
 
 /** Display metadata only. Cached and reference amounts cannot start checkout. */
 export function displayStoreProducts(current = []) {
@@ -13,9 +15,9 @@ export function displayStoreProducts(current = []) {
     const fresh = current.find(p => p.productIdentifier === item.productIdentifier && p.priceString);
     if (fresh) return { ...item, ...fresh, priceSource: 'store' };
     const previous = cached.find(p => p.productIdentifier === item.productIdentifier && typeof p.priceString === 'string' && p.priceString.length < 120);
-    if (previous) return { ...item, ...previous, priceSource: 'cached' };
+    if (previous) return { ...item, ...previous, title: PLAN_LABELS[item.tier], priceSource: 'cached' };
     const price = Math.round(MONTHLY_PHP[item.tier] * (item.period === 'annual' ? 12 * 0.8 : 1) * 100) / 100;
-    return { ...item, title: item.tier === 'pro' ? 'Pro' : 'Pro+', price, priceString: money(price, 'PHP'), currencyCode: 'PHP', priceSource: 'reference' };
+    return { ...item, title: PLAN_LABELS[item.tier], price, priceString: money(price, 'PHP'), currencyCode: 'PHP', priceSource: 'reference' };
   });
 }
 

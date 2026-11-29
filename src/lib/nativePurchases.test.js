@@ -25,6 +25,7 @@ describe('native store purchase lifecycle', () => {
   let restoreStorePurchases;
   let getStoreProducts;
   let purchaseStoreProduct;
+  let syncStorePurchases;
   const session = { access_token: 'session-token', user: { id: '123e4567-e89b-42d3-a456-426614174000' } };
 
   beforeEach(() => {
@@ -32,7 +33,8 @@ describe('native store purchase lifecycle', () => {
     global.fetch = jest.fn();
     ({ NativePurchases } = require('@capgo/native-purchases'));
     ({ Capacitor } = require('@capacitor/core'));
-    ({ restoreStorePurchases, purchaseStoreProduct, getStoreProducts } = require('./nativePurchases'));
+    require('./supabaseClient').supabase.auth.getSession.mockResolvedValue({ data: { session } });
+    ({ restoreStorePurchases, purchaseStoreProduct, getStoreProducts, syncStorePurchases } = require('./nativePurchases'));
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -74,6 +76,18 @@ describe('native store purchase lifecycle', () => {
     expect(global.fetch.mock.calls[0][0]).toBe('/api/purchases/config?platform=apple');
   });
 
+  test('a checkout waiting for readiness cannot start after switching MOVO accounts', async () => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    global.fetch.mockImplementationOnce(async () => {
+      require('./supabaseClient').supabase.auth.getSession.mockResolvedValue({ data: { session: {
+        access_token: 'other-token', user: { id: 'other-account' },
+      } } });
+      return { ok: true, json: async () => ({ enabled: true }) };
+    });
+    await expect(purchaseStoreProduct('com.nasrinai.movo.pro.monthly', session)).rejects.toThrow(/session changed/i);
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
+  });
+
   test('maps Google Play base-plan identifiers to configured MOVO product IDs', async () => {
     Capacitor.getPlatform.mockReturnValue('android');
     NativePurchases.getProducts.mockResolvedValue({ products: [{
@@ -90,6 +104,63 @@ describe('native store purchase lifecycle', () => {
       basePlanId: 'annual',
       priceString: '1999.00',
     });
+  });
+
+  test('loading Google Play prices waits for the in-flight native receipt query', async () => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    let finishQuery;
+    const queryStarted = new Promise(resolve => {
+      NativePurchases.getUnfinishedTransactions.mockImplementation(() => new Promise(finish => {
+        finishQuery = finish;
+        resolve();
+      }));
+    });
+    NativePurchases.getPurchases.mockResolvedValue({ purchases: [] });
+    global.fetch.mockResolvedValue({ ok: true, json: async () => ({ tier: 'free' }) });
+    const verifying = syncStorePurchases(session);
+    await queryStarted;
+    const loading = getStoreProducts();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const overlapped = NativePurchases.isBillingSupported.mock.calls.length > 0;
+    finishQuery({ transactions: [] });
+    await Promise.all([verifying, loading]);
+    expect(overlapped).toBe(false);
+    expect(NativePurchases.getProducts).toHaveBeenCalledTimes(1);
+  });
+
+  test('Google Play restore queries store receipts and refreshes the verified account entitlement', async () => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    NativePurchases.getPurchases.mockResolvedValue({ purchases: [{
+      productIdentifier: 'com.nasrinai.movo.pro.monthly', purchaseToken: 'restored-token',
+    }] });
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, acknowledged: true }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({
+        tier: 'pro', entitlements: [{ status: 'active', expiresAt: '2099-01-01T00:00:00Z' }],
+      }) });
+    const result = await restoreStorePurchases(session);
+    expect(result.restoredCount).toBe(1);
+    expect(NativePurchases.restorePurchases).not.toHaveBeenCalled();
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['/api/purchases/verify', '/api/purchases/entitlements']);
+  });
+
+  test.each(['purchase_already_linked', 'purchase_account_mismatch'])('a %s receipt does not block restoring a valid receipt from the same store', async error => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    NativePurchases.getPurchases.mockResolvedValue({ purchases: [
+      { productIdentifier: 'com.nasrinai.movo.pro.monthly', purchaseToken: 'previous-owner' },
+      { productIdentifier: 'com.nasrinai.movo.proplus.monthly', purchaseToken: 'current-owner' },
+    ] });
+    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, acknowledged: true }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ tier: 'pro_plus' }) });
+    await expect(restoreStorePurchases(session)).resolves.toMatchObject({ entitlement: { tier: 'pro_plus' } });
+    expect(global.fetch.mock.calls).toHaveLength(3);
+  });
+
+  test('refuses an Android checkout that has only a product ID and no live quote', async () => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) });
+    await expect(purchaseStoreProduct('com.nasrinai.movo.proplus.annual', session)).rejects.toThrow('Refresh prices');
+    expect(NativePurchases.purchaseProduct).not.toHaveBeenCalled();
   });
 
   test('uses the same Android offer token as the displayed store price', async () => {
@@ -114,6 +185,18 @@ describe('native store purchase lifecycle', () => {
       offerToken: 'exact-quoted-offer-token',
     }));
     expect(global.fetch.mock.calls[0][0]).toBe('/api/purchases/config?platform=google');
+  });
+
+  test('an expired Play offer returns a refresh signal without verifying a purchase', async () => {
+    Capacitor.getPlatform.mockReturnValue('android');
+    Object.defineProperty(window, 'crypto', { configurable: true,
+      value: { subtle: { digest: async () => new Uint8Array(32).buffer } } });
+    const productIdentifier = 'com.nasrinai.movo.proplus.annual';
+    NativePurchases.purchaseProduct.mockRejectedValueOnce(new Error('Offer token not found for product: ' + productIdentifier));
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) });
+    await expect(purchaseStoreProduct({ productIdentifier, basePlanId: 'annual', offerToken: 'expired' }, session))
+      .rejects.toMatchObject({ code: 'store_offer_changed' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   test('refuses mismatched base plan on the displayed offer without opening checkout', async () => {
@@ -143,7 +226,9 @@ describe('native store purchase lifecycle', () => {
       json: async () => ({ verified: true, acknowledged: true, tier: 'pro_plus', status: 'active' }),
     });
 
-    const result = await purchaseStoreProduct('com.nasrinai.movo.proplus.annual', session);
+    const result = await purchaseStoreProduct({
+      productIdentifier: 'com.nasrinai.movo.proplus.annual', basePlanId: 'annual', offerToken: 'fresh-play-offer',
+    }, session);
     expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({
       productIdentifier: 'com.nasrinai.movo.proplus.annual',
       productType: 'subs',
@@ -164,6 +249,7 @@ test('Android catalog and native restore queries never overlap even when callbac
   const { getStoreProducts, syncStorePurchases } = require('./nativePurchases');
   Capacitor.getPlatform.mockReturnValue('android');
   const session = { access_token:'test', user:{id:'123e4567-e89b-42d3-a456-426614174000'} };
+  require('./supabaseClient').supabase.auth.getSession.mockResolvedValue({ data: { session } });
   global.fetch = jest.fn().mockResolvedValue({ ok:true, json:async()=>({active:false}) });
   let active=0, maximum=0;
   const operation = value => async () => {
@@ -185,7 +271,6 @@ test('Android catalog and native restore queries never overlap even when callbac
   expect(first).toEqual(second);
   expect(first.map(p=>p.productIdentifier)).toEqual(['com.nasrinai.movo.pro.monthly']);
 });
-
 
 test('a settled native catalog failure reconnects once on Android without leaking native error text', async () => {
   jest.resetModules();
@@ -209,9 +294,38 @@ test('stale Android quote never launches a second checkout or verifies a nonexis
   const { purchaseStoreProduct } = require('./nativePurchases');
   Capacitor.getPlatform.mockReturnValue('android');
   Object.defineProperty(window, 'crypto', { configurable:true, value:{subtle:{digest:async()=>new Uint8Array(32).buffer}} });
+  const session = {access_token:'session',user:{id:'123e4567-e89b-42d3-a456-426614174000'}};
+  require('./supabaseClient').supabase.auth.getSession.mockResolvedValue({data:{session}});
   global.fetch = jest.fn().mockResolvedValue({ok:true,json:async()=>({enabled:true})});
   NativePurchases.purchaseProduct.mockRejectedValueOnce({code:'MB-OFFER-CHANGED',message:'private-token'});
-  await expect(purchaseStoreProduct({productIdentifier:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',offerToken:'stale'}, {access_token:'session',user:{id:'123e4567-e89b-42d3-a456-426614174000'}})).rejects.toMatchObject({code:'MB-OFFER-CHANGED'});
+  await expect(purchaseStoreProduct({productIdentifier:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',offerToken:'stale'}, session)).rejects.toMatchObject({code:'store_offer_changed'});
   expect(NativePurchases.purchaseProduct).toHaveBeenCalledTimes(1);
   expect(global.fetch).toHaveBeenCalledTimes(1);
+});
+
+
+test('one checkout guard spans native sheet and server verification', async () => {
+  jest.resetModules();
+  const { NativePurchases } = require('@capgo/native-purchases');
+  const { Capacitor } = require('@capacitor/core');
+  const { purchaseStoreProduct } = require('./nativePurchases');
+  const session = {access_token:'session',user:{id:'123e4567-e89b-42d3-a456-426614174000'}};
+  require('./supabaseClient').supabase.auth.getSession.mockResolvedValue({data:{session}});
+  Capacitor.getPlatform.mockReturnValue('android');
+  Object.defineProperty(window, 'crypto', { configurable:true, value:{subtle:{digest:async()=>new Uint8Array(32).buffer}} });
+  const quote = {productIdentifier:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',offerToken:'fictional-quote'};
+  let finishVerification, notifyStarted;
+  const verificationStarted = new Promise(resolve => { notifyStarted = resolve; });
+  NativePurchases.purchaseProduct.mockResolvedValue({productIdentifier:quote.productIdentifier,purchaseToken:'fictional-receipt'});
+  global.fetch = jest.fn().mockResolvedValueOnce({ok:true,json:async()=>({enabled:true})})
+    .mockImplementationOnce(() => new Promise(resolve => { finishVerification=resolve; notifyStarted(); }));
+  const first = purchaseStoreProduct(quote,session);
+  await verificationStarted;
+  try {
+    await expect(purchaseStoreProduct(quote,session)).rejects.toThrow('Please wait');
+    expect(NativePurchases.purchaseProduct).toHaveBeenCalledTimes(1);
+  } finally {
+    finishVerification({ok:true,json:async()=>({verified:true,acknowledged:true})});
+    await first;
+  }
 });
