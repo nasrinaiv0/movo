@@ -140,7 +140,7 @@ public class MovoNativePlugin extends Plugin {
             LauncherIconSelection.index(name);
             final Context context = getContext();
             final PackageManager pm = context.getPackageManager();
-            LauncherIconSelection.apply(new LauncherIconSelection.Components() {
+            int selected = LauncherIconSelection.apply(new LauncherIconSelection.Components() {
                 private ComponentName component(int i) {
                     return new ComponentName(context.getPackageName(), LauncherIconSelection.className(i));
                 }
@@ -148,6 +148,14 @@ public class MovoNativePlugin extends Plugin {
                     int state = pm.getComponentEnabledSetting(component(i));
                     return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                         || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i == 0);
+                }
+                @Override public boolean resolves(int selected) {
+                    Intent query = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.getPackageName());
+                    List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(query, 0);
+                    if (found.size() != 1) return false;
+                    android.content.pm.ActivityInfo info = found.get(0).activityInfo;
+                    return info != null && LauncherIconSelection.className(selected).equals(info.name)
+                        && MainActivity.class.getName().equals(info.targetActivity);
                 }
                 @Override public void set(int i, boolean enabled) {
                     pm.setComponentEnabledSetting(component(i), enabled
@@ -165,7 +173,9 @@ public class MovoNativePlugin extends Plugin {
                     pm.setComponentEnabledSettings(changes);
                 }
             }, name, Build.VERSION.SDK_INT >= 33);
-            call.resolve();
+            JSObject result = new JSObject();
+            result.put("name", LauncherIconSelection.name(selected));
+            call.resolve(result);
         } catch (RuntimeException error) {
             call.reject("app_icon_change_failed");
         }

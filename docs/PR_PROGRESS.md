@@ -1,3 +1,35 @@
+## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
+
+Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).
+
+## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
+
+Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).
+
+## 2026-11-30 — QR viewer regression selector review (before commit)
+
+Contributor: ChatGPT. Parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Static review caught the test's generic SVG selector matching the close icon before the QR SVG. Scope the assertion to the actual enlarged QR. No runtime change; previously tested isolated viewer unchanged. Hosted exact-head build and React suite remain pending.
+
+## 2026-11-30 — PR #357 tap-to-enlarge generated QR codes (before commit)
+
+Contributor: ChatGPT. Parent `59da831287f8993c44453d89dbfa0d757675707b`. Reuse branded SVG in an accessible native dialog with responsive sizing, Back/Escape/backdrop dismissal and reduced-motion support. Isolated Chromium viewer fixture passed interactions and four viewport bounds checks; sample QR decoded unchanged. Exact React/full build unavailable locally; regression test added and hosted acceptance pending. See [engineering update](engineering/updates/2026-11-30-qr-tap-to-enlarge.md). Preserve draft and all production safeguards.
+
+## 2026-11-29 — MOVO logo on generated QR codes (before commit)
+
+Contributor: Codex. Parent `035746439077437f53a34d2dfb8018fdf7960241`. Brand Friends invites, their PNG exports, and both app-download referral QR codes. Increase the referral QR display size on short screens after reproducing a scan failure at 320 × 568. The Node 26 build and 1,885 tests passed, and Chromium decoded 162 rendered samples to their original payloads. Reviewed open PRs #348, #349, #352 and #355. Hosted CI, native camera checks and independent review are tracked in the [engineering update](engineering/updates/2026-11-29-branded-qr-codes.md).
+
+## 2026-11-29 — Larger selected plush mascot preview and blinking (before commit)
+
+Contributor: Codex. Parent 59a3eaf52872330299d715c52587858d69a71752. Expand the selected picker portrait and add local aligned blink patches to the Calm and Concerned states. Preserve Happy's closed-eye smile and the existing entitlement and confirmation flow. Verified 36 original portrait blobs, eight isolated component tests, and Chromium picker renders/flows at 320, 390, 768 and 1280 px. Open PRs #348, #349, #352 and #355 were checked for overlap. Hosted CI, Vercel, native device acceptance and independent Claude review are pending. See the [engineering update](engineering/updates/2026-11-29-plush-mascot-picker-blink.md).
+
+## 2026-11-29 — #354 wait for Android emulator shutdown before candidate acceptance
+
+Contributor: Codex. Parent 4f4c2d209420bf252df754662369368c1b64270e passed seven of eight workflows. R8 run 46257292975 passed both compiler comparisons and baseline instrumentation, then refused cleanup about one second after the emulator shutdown request. Wait for both ADB and baseline QEMU to clear before reclaiming the hosted AVD. Keep the storage check and both acceptance markers mandatory. Eleven workflow and shutdown tests passed locally after reproducing the immediate failure. Independent Codex review found no merge-blocking findings in the CI fix. Hosted validation, installed-device checks, and the existing product review remain pending. See the [engineering update](engineering/updates/2026-11-29-aries-position-launcher-confirmation.md).
+
+## 2026-11-29 — Aries position and native launcher readback (before commit)
+
+Contributor: ChatGPT. Parent f19e6304670dfadb341795e9a2f85260f4ffacaf. Owner requested position only plus actual app-icon switching. Confirmed CSS entrance fill overrides plain Home stage positioning and stale cloud icon can replace locally selected icon. Isolate stage anchor, preserve artwork/animation/greeting/card, confirm native launcher alias and UIKit icon before saving, make icon preference device-local within existing owner scope, retain entitlements. Isolated Chromium 20 geometry cases, Java 18 policy cases and Node 7 bridge cases passed; full exact-head CI, Vercel, actual native launcher and Home screenshots and independent review pending. #348/#349/#352 preserved; no merge, signing, deployment or production changes. See [engineering update](engineering/updates/2026-11-29-aries-position-launcher-confirmation.md).
+
 ## 2026-11-29 — #353 distinct empty and partial catalog recovery (before commit)
 
 Contributor: ChatGPT. Parent 581ce9daaae09eca7d3ed5c8cfe0390852134f71. Exact-head Phase 1 run 46204463830: 281/282 suites, 1878/1879 tests passed; sole failure was PlanOffer.test.js empty-store explanation. Android, R8, disposable AAB and hybrid workflows blocked by the same assertion. Restore the existing localized empty-store setup guidance, keep partial-catalog recovery distinct and add a React regression: missing annual product remains retry-only, retry refreshes prices, checkout receives precisely the returned annual offer. No gate or payment verification relaxed. Full exact-head suite and native acceptance remain mandatory. Public billing endpoint and real Play Console not verified. No production, merge or signing changes.
@@ -2246,6 +2278,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Seed the fresh disposable installation's native Preferences synchronously before its first activity, refuse nonempty preferences, verify restore through the real bridge, and preserve every later acceptance assertion. Application/production storage code is unchanged.
 - After implementation: 18 R8 Python tests and whitespace checks pass; native fixture compilation and paired emulator acceptance remain pending.
 - PR #326 at 56b36b10 passed both emulator variants. This additional fixture repair is for PR #327 only and does not move the verified #326 head.
+
+
+## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
+- Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
+
 
 
 ## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)

@@ -162,8 +162,11 @@ async function purchaseStoreProductOnce(selection, session) {
     ...(platform === 'android' ? { planIdentifier: product.basePlanId, ...(offerToken ? { offerToken } : {}) } : {}),
     appAccountToken: token,
     autoAcknowledgePurchases: false,
-  })).catch(() => {
+  })).catch(error => {
     logBilling('MB-CHECKOUT-FAILED');
+    if (platform === 'android' && error?.code === 'MB-OFFER-CHANGED') {
+      throw Object.assign(new Error('The selected Google Play offer changed. Refresh prices and try again.'), { code: 'MB-OFFER-CHANGED' });
+    }
     throw new Error('Purchase could not be verified.');
   });
   const verified = await postPurchase(active, transaction);

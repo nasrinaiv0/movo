@@ -20,6 +20,11 @@ export function inspectCatalog(configured, raw, platform) {
     if (platform === 'android' && entry.basePlanId !== item.identifier) { counts.wrongBasePlan++; continue; }
     if (typeof item.priceString !== 'string' || !item.priceString.trim()) { counts.missingPrice++; continue; }
     if (platform === 'android' && (typeof item.offerToken !== 'string' || !item.offerToken.trim())) { counts.missingOffer++; continue; }
+    // The current MOVO paywall shows standard recurring prices, not promotional phase terms.
+    // Play includes the eligible base plan as an offer with null (or omitted bridge) offerId.
+    // Never pick a promo row based on response order; show the exact base quote for this plan.
+    if (platform === 'android' && item.offerId != null) continue;
+    if (platform === 'android' && products.some(p => p.productIdentifier === productIdentifier)) continue;
     products.push({ ...item, productIdentifier, basePlanId: entry.basePlanId, period: entry.period });
   }
   const matched = new Set(products.map(p => p.productIdentifier)).size;

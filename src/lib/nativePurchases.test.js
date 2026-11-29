@@ -201,3 +201,17 @@ test('a settled native catalog failure reconnects once on Android without leakin
     expect(JSON.stringify(log.mock.calls)).not.toContain('synthetic');
   } finally { log.mockRestore(); }
 });
+
+test('stale Android quote never launches a second checkout or verifies a nonexistent transaction', async () => {
+  jest.resetModules();
+  const { NativePurchases } = require('@capgo/native-purchases');
+  const { Capacitor } = require('@capacitor/core');
+  const { purchaseStoreProduct } = require('./nativePurchases');
+  Capacitor.getPlatform.mockReturnValue('android');
+  Object.defineProperty(window, 'crypto', { configurable:true, value:{subtle:{digest:async()=>new Uint8Array(32).buffer}} });
+  global.fetch = jest.fn().mockResolvedValue({ok:true,json:async()=>({enabled:true})});
+  NativePurchases.purchaseProduct.mockRejectedValueOnce({code:'MB-OFFER-CHANGED',message:'private-token'});
+  await expect(purchaseStoreProduct({productIdentifier:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',offerToken:'stale'}, {access_token:'session',user:{id:'123e4567-e89b-42d3-a456-426614174000'}})).rejects.toMatchObject({code:'MB-OFFER-CHANGED'});
+  expect(NativePurchases.purchaseProduct).toHaveBeenCalledTimes(1);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+});

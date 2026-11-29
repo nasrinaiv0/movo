@@ -140,7 +140,10 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     if (catalog !== 'purchase') return;
     setBusy(true); setError('');
     try { await purchaseStoreProduct(product, session); await onRefresh(); onClose(); }
-    catch (cause) { setError(cause?.message || tr('Purchase could not be verified.')); } finally { setBusy(false); }
+    catch (cause) {
+      if (cause?.code === 'MB-OFFER-CHANGED') { setStoreLoading(true); setProducts([]); setStoreTry(n => n + 1); }
+      setError(cause?.message || tr('Purchase could not be verified.'));
+    } finally { setBusy(false); }
   };
   // A request to write remotely needs the cloud connection.
   if (feature === 'cloudWrite' && !cloudMode) return <Sheet title={tr('Local mode active')} label={tr('Offline feature access')} className="local-mode-sheet" onClose={onClose}>

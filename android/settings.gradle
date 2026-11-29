@@ -4,4 +4,11 @@ include ':wear'
 include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
+// Apply the reviewed, locked subscription bridge patch before the Android plugin is configured.
+// Gradle sync/build fails closed if the locked upstream source drifts.
+providers.exec {
+    workingDir rootDir.parentFile
+    commandLine 'node', 'scripts/patch-android-subscription-offers.cjs'
+}.result.get().assertNormalExitValue()
+
 apply from: 'capacitor.settings.gradle'

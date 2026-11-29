@@ -199,6 +199,7 @@ export function UsageSheet({ c, onClose }) {
       setStoreEntitlement(value); await c.refreshEntitlement?.();
       setPurchaseMessage(tr('Your subscription is active.'));
     } catch (error) {
+      if (error?.code === 'MB-OFFER-CHANGED') { setStoreLoading(true); setStoreProducts([]); setStoreTry(n => n + 1); }
       setPurchaseMessage(error.message || tr('Purchase could not be verified.'));
     } finally { setPurchaseBusy(false); }
   };
