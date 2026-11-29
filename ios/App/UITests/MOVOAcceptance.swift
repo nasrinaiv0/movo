@@ -47,6 +47,19 @@ final class MOVOAcceptance: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         XCTAssertTrue(tapIfVisible(menu, timeout: 10), "Guest navigation did not become ready")
+        // Capture the real guest picker on both iPhone and iPad; no synthetic paid entitlement.
+        XCTAssertTrue(tapIfVisible(app.buttons["Settings"].firstMatch, timeout: 10), "Settings action missing")
+        XCTAssertTrue(tapIfVisible(web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch, timeout: 10), "Appearance action missing")
+        let iconHeading = web.staticTexts["App icon"].firstMatch
+        XCTAssertTrue(iconHeading.waitForExistence(timeout: 15), "App icon picker missing")
+        for _ in 0..<4 {
+            if iconHeading.isHittable { break }
+            web.swipeUp()
+        }
+        XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
+        attach("MOVO-app-icon-picker-guest")
+        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
+        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))

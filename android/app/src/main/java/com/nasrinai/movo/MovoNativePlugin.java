@@ -132,15 +132,8 @@ public class MovoNativePlugin extends Plugin {
         });
     }
 
-    /** Cosmetic, allowlisted launcher aliases only. No package or Activity supplied by JS. */
-    @PluginMethod
-    public void setAppIcon(PluginCall call) {
-        final String name = call.getString("name");
-        try {
-            LauncherIconSelection.index(name);
-            final Context context = getContext();
-            final PackageManager pm = context.getPackageManager();
-            int selected = LauncherIconSelection.apply(new LauncherIconSelection.Components() {
+    private LauncherIconSelection.Components launcherComponents(Context context, PackageManager pm) {
+        return new LauncherIconSelection.Components() {
                 private ComponentName component(int i) {
                     return new ComponentName(context.getPackageName(), LauncherIconSelection.className(i));
                 }
@@ -172,7 +165,47 @@ public class MovoNativePlugin extends Plugin {
                     }
                     pm.setComponentEnabledSettings(changes);
                 }
-            }, name, Build.VERSION.SDK_INT >= 33);
+
+            };
+    }
+
+    /** Read-only capability and current resolved alias, not an OEM home-screen cache guarantee. */
+    @PluginMethod
+    public void getAppIconState(PluginCall call) {
+        final Context context = getContext();
+        final PackageManager pm = context.getPackageManager();
+        try {
+            for (int i=0; i<LauncherIconSelection.COUNT; i++) {
+                android.content.pm.ActivityInfo info = pm.getActivityInfo(
+                    new ComponentName(context.getPackageName(), LauncherIconSelection.className(i)),
+                    PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (!MainActivity.class.getName().equals(info.targetActivity) || info.icon == 0) {
+                    throw new PackageManager.NameNotFoundException();
+                }
+            }
+            int selected = LauncherIconSelection.confirmed(launcherComponents(context, pm));
+            JSObject state = new JSObject();
+            state.put("supported", true);
+            if (selected >= 0) state.put("name", LauncherIconSelection.name(selected));
+            call.resolve(state);
+        } catch (PackageManager.NameNotFoundException error) {
+            JSObject state = new JSObject();
+            state.put("supported", false);
+            call.resolve(state);
+        } catch (RuntimeException error) {
+            call.reject("app_icon_state_unavailable");
+        }
+    }
+
+    /** Cosmetic, allowlisted launcher aliases only. No package or Activity supplied by JS. */
+    @PluginMethod
+    public void setAppIcon(PluginCall call) {
+        final String name = call.getString("name");
+        try {
+            LauncherIconSelection.index(name);
+            final Context context = getContext();
+            final PackageManager pm = context.getPackageManager();
+            int selected = LauncherIconSelection.apply(launcherComponents(context, pm), name, Build.VERSION.SDK_INT >= 33);
             JSObject result = new JSObject();
             result.put("name", LauncherIconSelection.name(selected));
             call.resolve(result);

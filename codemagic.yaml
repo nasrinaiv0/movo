@@ -78,3 +78,82 @@ workflows:
         auth: integration
         submit_to_testflight: true
         expire_build_submitted_for_review: false
+
+  ios-seasonal-artifact:
+    name: iOS seasonal signed artifact (no publishing)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: MOVO_ASC
+    environment:
+      groups:
+        - movo_web
+        - movo_branding_release
+      vars:
+        BUNDLE_ID: com.nasrinai.movo
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+      node: 26
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.nasrinai.movo
+    scripts:
+      - name: Require reviewed main and approved master
+        script: |
+          set -eu
+          test "${CM_BRANCH:-}" = main
+          test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"
+          test -n "${BRANDING_SHA:?Approved artwork SHA required}"
+      - name: Install locked dependencies
+        script: npx --yes npm@11.19.1 ci
+      - name: Verify Xcode and iOS SDK toolchain
+        script: |
+          set -eu
+          xcodebuild -version
+          major="$(xcodebuild -version | awk '/^Xcode / {split($2,a,"."); print a[1]}')"
+          if [ -z "$major" ] || [ "$major" -lt 26 ]; then
+            echo "The iOS release requires Xcode 26 or newer." >&2
+            exit 1
+          fi
+      - name: Validate iOS source release gates
+        script: |
+          node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
+          node scripts/check-ios-release-readiness.cjs
+      - name: Tests and typecheck
+        script: |
+          npm run typecheck
+          CI=true npm test -- --runInBand --watchAll=false
+      - name: Generate seasonal assets
+        script: |
+          set -eu
+          python3 scripts/app-icons/fetch-branding.py --sha "$BRANDING_SHA" --out /tmp/movo-branding-master.png
+          python3 -m venv /tmp/movo-branding-venv
+          /tmp/movo-branding-venv/bin/pip install 'Pillow==12.3.0'
+          /tmp/movo-branding-venv/bin/python scripts/app-icons/generate-branding.py --sha "$BRANDING_SHA" --master /tmp/movo-branding-master.png --out /tmp/movo-branding-assets
+          cp -R /tmp/movo-branding-assets/ios/. ios/
+          cp -R /tmp/movo-branding-assets/public/. public/
+          echo REACT_APP_MOVO_SEASONAL_BRANDING=true >> "$CM_ENV"
+      - name: Build the web app
+        script: |
+          # The public cloud connection comes from .env.production (the movo_web group, when set, takes precedence).
+          # Tests already passed above; avoid a second prebuild test suite on signed CI.
+          npm run build:app-store
+          node scripts/check-bundled-cloud-config.cjs build
+      - name: Copy the web app into the iOS project
+        script: npx cap sync ios
+      - name: Signing profiles
+        script: xcode-project use-profiles
+      - name: Build number (unique per Codemagic build)
+        script: |
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/" "$XCODE_PROJECT/project.pbxproj"
+          grep -m1 "CURRENT_PROJECT_VERSION" "$XCODE_PROJECT/project.pbxproj"
+      - name: Check ownership and store identity before signing
+        script: node scripts/check-app-store-rights.cjs --upload
+      - name: Build the signed app
+        script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+      - /tmp/movo-branding-assets/branding-provenance.json
+      - /tmp/movo-branding-assets/store/*.png
