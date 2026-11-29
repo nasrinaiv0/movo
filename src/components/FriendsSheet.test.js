@@ -75,6 +75,7 @@ test('creates a single QR after entering a share name and clears it after revoca
   type(el, 'Nas');
   await click(el, 'Create invite');
   expect(el.querySelector('.friends-qr title').textContent).toBe('Friend invite QR code');
+  expect(el.querySelector('.friends-qr image').getAttribute('href')).toMatch(/^data:image\/svg\+xml,/);
   expect(el.querySelector('input[readonly]').value).toBe('https://movo.nasrinai.com/friend#invite=' + token);
   await click(el, 'Revoke invite');
   expect(el.querySelector('.friends-qr')).toBeNull();

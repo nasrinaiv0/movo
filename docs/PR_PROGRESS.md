@@ -1,3 +1,7 @@
+## 2026-11-29 — MOVO logo on generated QR codes (before commit)
+
+Contributor: Codex. Parent `035746439077437f53a34d2dfb8018fdf7960241`. Brand Friends invites, their PNG exports, and both app-download referral QR codes. Increase the referral QR display size on short screens after reproducing a scan failure at 320 × 568. The Node 26 build and 1,885 tests passed, and Chromium decoded 162 rendered samples to their original payloads. Reviewed open PRs #348, #349, #352 and #355. Hosted CI, native camera checks and independent review are tracked in the [engineering update](engineering/updates/2026-11-29-branded-qr-codes.md).
+
 ## 2026-11-29 — Larger selected plush mascot preview and blinking (before commit)
 
 Contributor: Codex. Parent 59a3eaf52872330299d715c52587858d69a71752. Expand the selected picker portrait and add local aligned blink patches to the Calm and Concerned states. Preserve Happy's closed-eye smile and the existing entitlement and confirmation flow. Verified 36 original portrait blobs, eight isolated component tests, and Chromium picker renders/flows at 320, 390, 768 and 1280 px. Open PRs #348, #349, #352 and #355 were checked for overlap. Hosted CI, Vercel, native device acceptance and independent Claude review are pending. See the [engineering update](engineering/updates/2026-11-29-plush-mascot-picker-blink.md).
