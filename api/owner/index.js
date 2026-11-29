@@ -65,7 +65,7 @@ async function handler(req,res) {
     if(req.method==='POST'){
       const body=req.body && typeof req.body==='object' && !Array.isArray(req.body) ? req.body : {};
       const action=body.action,target=body.userId,tier=body.tier;
-      if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor);
+      if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
       if(action==='work_create'){
         if(!WORK_AREAS.has(body.area)||typeof body.title!=='string'||body.title.trim().length<5||body.title.length>140
           ||typeof body.notes!=='string'||body.notes.length>3000||!WORK_PRIORITIES.has(body.priority))

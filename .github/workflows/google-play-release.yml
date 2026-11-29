@@ -3,6 +3,10 @@ name: MOVO Google Play signed AAB (manual)
 on:
   workflow_dispatch:
     inputs:
+      expected_source_sha:
+        description: Reviewed main commit SHA (required for seasonal builds)
+        type: string
+        required: false
       branding_sha:
         description: "Optional approved artwork SHA-256 (blank retains repository icon)"
         type: string
@@ -136,6 +140,11 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
+      - name: Verify reviewed source for seasonal build
+        if: inputs.branding_sha != ''
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
       - name: Verify baseline icon resources before seasonal overlay
         if: inputs.branding_sha != ''
         run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs

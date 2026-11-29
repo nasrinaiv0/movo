@@ -1,3 +1,7 @@
+## 2026-11-30 — Branding build dispatch and signed artifact workflow (before commit)
+
+Contributor: ChatGPT. Parent `7c81ab99d8cf02eb8ee62f3ac6a3aaa990211aed`. Three isolated dispatch contract test groups passed, no network. Add fixed-source one-click Android and unsigned iOS requests, immutable duplicate prevention and separate manual signed iOS artifact-only workflow; no publication. Live storage, provider configuration and exact-head CI pending. [Engineering update](engineering/updates/2026-11-30-branding-build-dispatch.md).
+
 ## 2026-11-30 — Owner branding validation and default picker (before commit)
 
 Contributor: ChatGPT. Parent `0d6bbd561f97cc2f4bff10abe179d8a541fe9272`. Harden image CRC and storage private-bucket verification, immutable actor metadata, locally tested PNG and storage contract regression gate; seasonal default picker reflects packaged PNG. Two isolated tests passed; real backend/CI/browser/native review pending. [Engineering update](engineering/updates/2026-11-30-owner-branding-validation.md). No production changes.

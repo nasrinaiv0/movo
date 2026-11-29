@@ -1,6 +1,7 @@
 'use strict';
 const {createHash,timingSafeEqual}=require('node:crypto');
 const {inflateSync,crc32}=require('node:zlib');
+const {dispatch,dispatchReady}=require('./branding-dispatch');
 const BUCKET='movo-release-branding';
 const MAX=2500000;
 const SHA=/^[a-f0-9]{64}$/;
@@ -57,7 +58,7 @@ async function buildRead(req,res,admin,reply){
   res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Type','image/png');
   return res.status(200).send(b);
 }
-async function ownerBranding(req,res,admin,reply,body,actor){
+async function ownerBranding(req,res,admin,reply,body,actor,claims){
   if(!enabled())return reply(res,503,{error:'branding_disabled'});
   const bucket=await privateBucket(admin);
   if(req.method==='GET'){
@@ -71,7 +72,11 @@ async function ownerBranding(req,res,admin,reply,body,actor){
       if(error)throw error;
       return (data||[]).filter(x=>/^[a-f0-9]{64}\.png$/.test(x.name)).map(x=>({sha:x.name.slice(0,64),createdAt:x.created_at,stage}));
     };
-    return reply(res,200,{drafts:await list('drafts'),approved:await list('approved')});
+    return reply(res,200,{drafts:await list('drafts'),approved:await list('approved'),dispatchReady:dispatchReady()});
+  }
+  if(body.action==='branding_dispatch'){
+    const {code,...result}=await dispatch({body,actor,claims,bucket,readApproved:sha=>read(bucket,'approved',sha)});
+    return reply(res,code,result);
   }
   let b,sha,stage;
   if(body.action==='branding_upload'){
