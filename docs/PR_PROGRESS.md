@@ -1,3 +1,7 @@
+## 2026-11-30 - PR #348 billing fixture collision repair (before commit)
+
+Contributor: ChatGPT. Parent 536c0e4bb93c2e44c49567d660aac3296b9d5336. Explicit owner regression failed 1/17 because the public product prefix collided with an invalid Apple ID fixture. Distinct fictional sentinel preserves redaction and readiness; add cron and overview catalog negative assertions. Isolated helper passed. Fresh hosted CI pending. [Engineering update](engineering/updates/2026-11-30-pr348-billing-fixture-collision.md).
+
 ## 2026-11-30 — PR #348 reconcile merged billing (before commit)
 
 Contributor: ChatGPT. Parents `e5be71158cc0fb76bf9d49f7b2f024b737d73f84` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Owner API, owner tests and UI deltas merged with disjoint base ranges; preserve all 18 release gates and both documentation histories. Fresh integrated CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr348-reconcile-merged-billing.md).
