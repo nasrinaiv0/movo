@@ -139,6 +139,9 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     const body=response.json.mock.calls[0][0];
     expect(body.storeReadiness.apple).toEqual({enabled:false,switchedOn:true,settingsToFix:['APPLE_APP_ID']});
     expect(body.storeReadiness.google.enabled).toBe(false);
+    expect(body.storeCatalog).toHaveLength(4);
+    expect(body.storeCatalog).toEqual(expect.arrayContaining([expect.objectContaining({productId:'com.nasrinai.movo.pro.monthly',basePlanId:'monthly',appleSeen:expect.any(Boolean),googleSeen:expect.any(Boolean)})]));
+    expect(body.storeCatalog.every(item=>Object.keys(item).length===6)).toBe(true);
     expect(body.storeReadiness.google.settingsToFix).toEqual(expect.arrayContaining(['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON']));
     const text=JSON.stringify(body);
     ['SECRET-SIGNING-VALUE','SECRET-KEY-ID','SECRET-ISSUER','com.nasrinai.movo','private-test-key','a'.repeat(64)].forEach(v=>expect(text).not.toContain(v));
