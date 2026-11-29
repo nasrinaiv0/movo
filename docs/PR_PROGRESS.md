@@ -2251,3 +2251,5 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
 - Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.
 - Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.
+
+- CI follow-up PR #355: owner API fixture collision, 1887/1888 passed; correct distinct invalid sentinel, retain all redaction assertions, require fresh CI. Browser fixture 3 states, 320px/retry checks passed; actual app screenshots pending.
