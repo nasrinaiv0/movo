@@ -1,3 +1,11 @@
+## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
+
+Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).
+
+## 2026-11-30 — QR viewer regression selector review (before commit)
+
+Contributor: ChatGPT. Parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Static review caught the test's generic SVG selector matching the close icon before the QR SVG. Scope the assertion to the actual enlarged QR. No runtime change; previously tested isolated viewer unchanged. Hosted exact-head build and React suite remain pending.
+
 ## 2026-11-30 — PR #357 tap-to-enlarge generated QR codes (before commit)
 
 Contributor: ChatGPT. Parent `59da831287f8993c44453d89dbfa0d757675707b`. Reuse branded SVG in an accessible native dialog with responsive sizing, Back/Escape/backdrop dismissal and reduced-motion support. Isolated Chromium viewer fixture passed interactions and four viewport bounds checks; sample QR decoded unchanged. Exact React/full build unavailable locally; regression test added and hosted acceptance pending. See [engineering update](engineering/updates/2026-11-30-qr-tap-to-enlarge.md). Preserve draft and all production safeguards.

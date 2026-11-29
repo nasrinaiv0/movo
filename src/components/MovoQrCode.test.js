@@ -32,11 +32,11 @@ test('enlarges the same branded SVG, dismisses on Back and Escape, and discards 
     act(() => trigger.click());
     let dialog = el.querySelector('dialog');
     expect(dialog.hasAttribute('open')).toBe(true);
-    expect(dialog.querySelector('svg[viewBox]').getAttribute('viewBox')).toBe(trigger.querySelector('svg').getAttribute('viewBox'));
+    expect(dialog.querySelector('.movo-qr-dialog-content > svg').getAttribute('viewBox')).toBe(trigger.querySelector('svg').getAttribute('viewBox'));
     expect(dialog.querySelector('svg image').getAttribute('href')).toBe(trigger.querySelector('svg image').getAttribute('href'));
     expect(dialog.querySelector('.movo-qr-dialog-content > svg').innerHTML).toBe(trigger.querySelector('svg').innerHTML);
     expect(hasBackLayer()).toBe(true);
-    act(() => closeTopBackLayer());
+    act(() => { closeTopBackLayer(); });
     expect(el.querySelector('dialog')).toBeNull();
     expect(document.activeElement).toBe(trigger);
     act(() => trigger.click());
