@@ -38,7 +38,13 @@ def generate(root, data, sha, out):
     for api in (26,33):
         for name in ('ic_launcher','ic_launcher_round'):
             replace(RES+f'mipmap-anydpi-v{api}/{name}.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
+    replace(RES+'drawable/splash.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
+    replace(RES+'values/styles.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
     save('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',master)
+    # Preserve storyboard and existing image-set names; keep artwork within center crop.
+    splash=Image.new('RGB',(2732,2732),'white'); splash.paste(master.resize((512,512),Image.Resampling.LANCZOS),(1110,1110))
+    for name in ('splash-2732x2732.png','splash-2732x2732-1.png','splash-2732x2732-2.png'):
+        save('ios/App/App/Assets.xcassets/Splash.imageset/'+name,splash)
     for name,size in [('icon-192.png',192),('icon-512.png',512),('apple-touch-icon.png',180)]:
         save('public/'+name,master.resize((size,size),Image.Resampling.LANCZOS))
     manifest=json.loads((root/'public/manifest.json').read_text()); manifest['icons']=[x for x in manifest['icons'] if not x['src'].endswith('.svg')]

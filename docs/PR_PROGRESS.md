@@ -1,3 +1,7 @@
+## 2026-11-30 — Seasonal splash parity and branding visual acceptance (before commit)
+
+Contributor: ChatGPT. Parent `762841f195a7b7d73b29f0db41b7533436413282`. Local Pillow fixture passed 28 generated assets, checksums and splash sizing. Add actual React component screenshot workflow with synthetic callbacks, responsive controls and isolated generator CI. Actual browser/native evidence and storage ACL validation pending. [Engineering update](engineering/updates/2026-11-30-seasonal-splash-visual-acceptance.md). No production changes.
+
 ## 2026-11-30 — Branding build dispatch and signed artifact workflow (before commit)
 
 Contributor: ChatGPT. Parent `7c81ab99d8cf02eb8ee62f3ac6a3aaa990211aed`. Three isolated dispatch contract test groups passed, no network. Add fixed-source one-click Android and unsigned iOS requests, immutable duplicate prevention and separate manual signed iOS artifact-only workflow; no publication. Live storage, provider configuration and exact-head CI pending. [Engineering update](engineering/updates/2026-11-30-branding-build-dispatch.md).
