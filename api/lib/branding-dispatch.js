@@ -3,14 +3,14 @@ const {createHash}=require('node:crypto');
 const ROOT='https://api.github.com/repos/nasrinaiv0/movo';
 const SHA=/^[a-f0-9]{64}$/;
 const COMMIT=/^[a-f0-9]{40}$/;
-const WORKFLOWS=Object.freeze({android:'google-play-release.yml',ios:'ios-build.yml'});
+const WORKFLOWS=Object.freeze({android:'google-play-release.yml',ios:'ios-build.yml',store:'branding-store-assets.yml'});
 const recentMfa=(claims,now)=>Array.isArray(claims?.amr)&&claims.amr.some(m=>m?.method==='totp'&&Number.isInteger(m.timestamp)&&m.timestamp<=now&&now-m.timestamp<=300);
 function dispatchReady(env=process.env){return env.MOVO_BRANDING_ENABLED==='true'&&env.MOVO_BRANDING_DISPATCH_ENABLED==='true'&&COMMIT.test(env.MOVO_BRANDING_REVIEWED_SHA||'')&&Boolean(env.MOVO_BRANDING_GITHUB_TOKEN);}
 async function dispatch({body,actor,claims,bucket,readApproved,env=process.env,fetcher=fetch,now=Math.floor(Date.now()/1000)}){
   if(!dispatchReady(env))return {code:503,error:'dispatch_disabled'};
   if(!recentMfa(claims,now))return {code:403,error:'recent_totp_required'};
   const {sha,target,versionCode,confirm}=body;
-  if(!Object.hasOwn(WORKFLOWS,target)||!SHA.test(sha||'')||confirm!==true||
+  if(typeof target!=='string'||!Object.hasOwn(WORKFLOWS,target)||!SHA.test(sha||'')||confirm!==true||
      (target==='android'&&(!Number.isSafeInteger(versionCode)||versionCode<1||versionCode>2100000000)))return {code:400,error:'invalid_build_request'};
   const approved=await readApproved(sha),source=env.MOVO_BRANDING_REVIEWED_SHA;
   const inputs={branding_sha:sha,expected_source_sha:source,...(target==='android'?{version_code:String(versionCode)}:{})};

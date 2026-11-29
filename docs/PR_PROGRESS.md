@@ -1,3 +1,7 @@
+## 2026-11-30 — Exact-head branding evidence and store export (before commit)
+
+Contributor: ChatGPT. Parent `e4ff339efe0d20dd64b4adecb8a5b8794353643a`: 8/10 CI plus Vercel green, actual four-width screenshot artifact SHA verified. Add artifact-only store dispatch, strict target type (4/4 isolated Node tests passed), and isolated full Supabase Storage API CI; independent Claude gateway blocked by free-tier access. No remote resource changes or release actions. [Engineering update](engineering/updates/2026-11-30-branding-final-acceptance-and-store-export.md).
+
 ## 2026-11-30 — Store icon format and storage deny policy (before commit)
 
 Contributor: ChatGPT. Parent `ab8bf305f005f6841e6917e0293fc462d140109c`. Isolated Pillow generator passed 28-file checks including Google Play RGBA and Apple RGB. Add restrictive Storage policy and disposable PostgreSQL role assertions (CI pending), not a remote migration. [Engineering update](engineering/updates/2026-11-30-branding-store-format-and-storage-policy.md). No production changes.

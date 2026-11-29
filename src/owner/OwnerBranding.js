@@ -20,7 +20,7 @@ export default function OwnerBranding({payload,request,refresh}){
     {selected&&<div className="occ-brand-selection"><code>{selected.sha}</code><p>{selected.stage==='approved'?'Approved version · select an older version to roll back the next build.':'Draft · not eligible for a build.'}</p>{selected.stage==='drafts'?<button type="button" className="occ-small-button" disabled={busy} onClick={approve}>Approve this artwork</button>:<button type="button" className="occ-small-button" disabled={busy} onClick={copy}>Copy build SHA</button>}</div>}
     {selected?.stage==='approved'&&<div className="occ-brand-selection"><h3>Prepare build</h3>
       <p>Requires a recent MFA verification and reviewed main. Android signing still needs protected environment approval. iOS here is unsigned validation.</p>
-      <label>Platform<select value={target} onChange={e=>{setTarget(e.target.value);setConfirmed(false);}} disabled={busy}><option value="android">Android AAB</option><option value="ios">iPhone / iPad validation</option></select></label>
+      <label>Platform<select value={target} onChange={e=>{setTarget(e.target.value);setConfirmed(false);}} disabled={busy}><option value="android">Android AAB</option><option value="ios">iPhone / iPad validation</option><option value="store">Store icon package (no signing)</option></select></label>
       {target==='android'&&<label>Play version code<input type="number" min="1" max="2100000000" step="1" value={version} onChange={e=>{setVersion(e.target.value);setConfirmed(false);}} disabled={busy}/></label>}
       <label><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} disabled={busy}/> Request this exact approved artwork; no store upload.</label>
       <button type="button" className="occ-small-button" disabled={busy||!payload?.dispatchReady||!confirmed||(target==='android'&&(!Number.isSafeInteger(Number(version))||Number(version)<1||Number(version)>2100000000))} onClick={build}>Request build</button>
@@ -28,6 +28,6 @@ export default function OwnerBranding({payload,request,refresh}){
       {runId&&<a href={'https://github.com/nasrinaiv0/movo/actions/runs/'+runId} target="_blank" rel="noreferrer">View requested build</a>}
     </div>}
     <h3>Version history</h3>{['approved','drafts'].map(stage=><div key={stage}><h4>{stage==='approved'?'Approved / rollback':'Drafts'}</h4>{(payload?.[stage]||[]).map(item=><button type="button" className="occ-small-button occ-brand-version" disabled={busy} key={item.sha} onClick={()=>inspect(item)}>{item.sha.slice(0,12)}… · {item.createdAt?new Date(item.createdAt).toLocaleDateString():'Undated'}</button>)}{!payload?.[stage]?.length&&<p>No versions available.</p>}</div>)}
-    {message&&<p role="status">{message}</p>}<p className="occ-chart-note">Store listing synchronization is manual. Approval does not sign, build, publish, or modify installed apps. Premium icons are unchanged.</p>
+    {message&&<p role="status">{message}</p>}<p className="occ-chart-note">Store icon package exports the matching store images without signing or publishing. Upload to the store only after separate release approval. Premium icons are unchanged.</p>
   </section>;
 }
