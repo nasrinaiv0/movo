@@ -17,6 +17,7 @@ on:
       - "scripts/app-icons/android-launcher*"
       - "scripts/app-icons/android-badge-icons*"
       - "scripts/app-icons/LauncherIconSelectionTest.java"
+      - "scripts/app-icons/LauncherIconCompatibilityTest.java"
       - "public/favicon.svg"
 
 permissions:
@@ -64,8 +65,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java
+          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
       - name: Install Android API 36 SDK
         shell: bash
         run: |
@@ -151,8 +153,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java
+          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
       - name: Validate requested Play versionCode
         shell: bash
         run: |

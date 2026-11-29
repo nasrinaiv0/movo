@@ -1,3 +1,7 @@
+## 2026-11-30 — Universal app icon compatibility (before commit)
+
+Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Extend existing native capability/readback, OEM batch fallback and bounded rollback, browser disclosure, synthetic host Java compatibility test, R8 capability assertions and iPhone/iPad picker screenshot acceptance. Java harness passed in isolation; complete source checkout blocked by DNS, full hosted CI/native screenshots/physical OEM and independent review pending. Preserve all designs and entitlements. See [engineering update](engineering/updates/2026-11-30-universal-app-icon-compatibility.md). No production changes.
+
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 
 Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).

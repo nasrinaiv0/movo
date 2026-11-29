@@ -25,6 +25,7 @@ export default function AppIconPicker({ c }) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const current = appIconById(prefs.appIcon).id;
+  const native = isNativeApp();
   const choose = async icon => {
     if (pending.current) return;
     const lock = appIconLockReason(icon, prefs.streak, plan);
@@ -53,13 +54,15 @@ export default function AppIconPicker({ c }) {
           className={`app-icon-option${current === icon.id ? ' selected' : ''}${lock ? ' locked' : ''}`} onClick={() => choose(icon)}>
           <span className="app-icon-frame"><AppIconPreview icon={icon} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
           <strong>{tr(icon.name)}</strong>
-          <small>{current === icon.id ? tr('In use') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Pro or Pro+') : tr('{n}-day streak', { n: lock.days })}</small>
+          <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Pro or Pro+') : tr('{n}-day streak', { n: lock.days })}</small>
         </button>;
       })}
     </div>
     <p className="form-note">{appIconsAvailable(plan)
       ? tr('Badges you unlock become app icons. Pro unlocks up to Gold right away; Pro+ unlocks Platinum.')
       : tr('Subscribe to Pro or Pro+ to use your badges as the app icon, unlocked right after payment.')}</p>
+    {!native && <p className="form-note">{tr('Browser: saves your preference only. Use the native MOVO app to change the home screen icon.')}</p>}
+    {native && <p className="form-note">{tr('Your launcher may take time to refresh. If needed, reopen MOVO and select the icon again.')}</p>}
     {message && <p className="form-note" role="status">{message}</p>}
   </section>;
 }
