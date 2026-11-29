@@ -164,7 +164,9 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   else if (catalog === 'retry') action = { label: tr('Try again'), run: retryStore,
     note: storeIssue === 'failed'
       ? tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.')
-      : tr('Store products are not available right now.') };
+      : storeIssue === 'empty'
+        ? tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.')
+        : tr('Store products are not available right now.') };
   else action = { label: catalog === 'loading' ? tr('Checking…') : tr('Continue with {plan}', { plan: selected.name }), disabled: true, note: native ? tr('Store subscription products are not available yet.') : tr('Subscribe in the MOVO iOS or Android app.') };
   const markTone = trialOffer || (selected.tier === 'pro' && onTrial) ? 'white' : selected.tone;
 
