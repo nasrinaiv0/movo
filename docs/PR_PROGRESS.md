@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #358 recognition trophy (before commit)
+
+Contributor: ChatGPT. Parent `34550319a1d80a9398431d64c4f4109cc84ad592`. Owner requested the trophy emoji instead of the contributor row stars. Replace the decorative star with 🏆 for all 11 rows, preserving equal recognition, names, order, original hero sparkles, mascots, settings navigation and sizing. Use system emoji font fallbacks and aria-hidden; add exact-count/content regression and visual acceptance assertions. Prior head Phase 1 and visual acceptance passed; new head requires fresh checks. No data, permission, production or release changes. See [engineering update](engineering/updates/2026-11-30-launch-recognition-trophies.md).
+
 ## 2026-11-30 — #358 preserve names in locale-independent data (before commit)
 
 Contributor: ChatGPT. Parent `04280abb941a2b626d739470025988b400dbc2cd`. Phase 1 46291162499 failed catalogue coverage on the 11 proper names; source extractor treats JS component arrays as translatable. Move exact unchanged roster into JSON; preserve translation gate and design. Six banner/initials text contrast pairs passed local arithmetic check. Hosted tests/visuals pending. [Evidence](engineering/updates/2026-11-30-launch-recognition.md).

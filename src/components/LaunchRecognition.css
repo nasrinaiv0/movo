@@ -24,8 +24,7 @@
 .launch-initials { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 11px; background: #e7f0e9; color: #285c3a; font-size: 12px; font-weight: 700; }
 .theme-dark .launch-initials { background: #294636; color: #c8ecd3; }
 .launch-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.launch-roster-star { flex: none; font-size: 16px; color: #8b651e; }
-.theme-dark .launch-roster-star { color: #e4c17c; }
+.launch-roster-trophy { flex: none; font-size: 16px; line-height: 1.25; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .launch-recognition-footer { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 4px 0 8px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.4; }
 .launch-recognition-footer svg { flex: none; }
 @media (prefers-reduced-motion: no-preference) {

@@ -250,6 +250,9 @@ test('launch recognition is searchable and opens the exact owner-provided roster
     const dialog = container.querySelector('.launch-recognition-sheet');
     expect(dialog.getAttribute('aria-label')).toBe('Launch Contributors');
     expect([...dialog.querySelectorAll('.launch-name')].map(el => el.textContent)).toEqual(["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lidasan","Rasty Pacultad","Herbert Baylon","Zoren Gales","Edel Vise Cordero","Queenie Rose Vaporoso","Ashley Andre Candido","Kashmier Abubakar","Malaija Abubakar"]);
+    const trophies = [...dialog.querySelectorAll('.launch-roster-trophy')];
+    expect(trophies).toHaveLength(11);
+    expect(trophies.every(el => el.textContent === '🏆' && el.getAttribute('aria-hidden') === 'true')).toBe(true);
     expect(dialog.querySelectorAll('.launch-mascot')).toHaveLength(4);
     expect([...dialog.querySelectorAll('.launch-mascot')].every(img => img.alt === '')).toBe(true);
     act(() => dialog.querySelector('.sheet-close').click());

@@ -32,7 +32,7 @@ export default function LaunchRecognition({ onClose }) {
         {LAUNCH_CONTRIBUTORS.map(name => <li key={name}>
           <span className="launch-initials" aria-hidden="true">{name.split(' ').filter(Boolean).map(part => part[0]).filter((_, i, all) => i === 0 || i === all.length - 1).join('')}</span>
           <span className="launch-name" dir="auto">{name}</span>
-          <span className="launch-roster-star" aria-hidden="true">✧</span>
+          <span className="launch-roster-trophy" aria-hidden="true">🏆</span>
         </li>)}
       </ul>
       <footer className="launch-recognition-footer"><MovoMark size={20} tone="mono" /><span>{tr('With appreciation, MOVO.')}</span></footer>
