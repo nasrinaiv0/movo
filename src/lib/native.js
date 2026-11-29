@@ -239,7 +239,10 @@ let iconSwitch = Promise.resolve(false);
 export function setNativeAppIcon(name) {
   if (!isNativeApp()) return Promise.resolve(false);
   iconSwitch = iconSwitch.then(async () => {
-    try { await MovoNative.setAppIcon({ name: name || null }); return true; } catch { return false; }
+    try {
+      const result = await MovoNative.setAppIcon({ name: name || null });
+      return result?.name === (name || 'default');
+    } catch { return false; }
   });
   return iconSwitch;
 }

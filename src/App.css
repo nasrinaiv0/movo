@@ -9626,3 +9626,16 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   }
 }
 .ios-reduce-motion .plush-look-at-art { transform: none; transition: none; }
+
+/* Classic Aries: keep the layout anchor out of the animated transform. Plain Home only. */
+.movo-app.movo-app.movo-app .screen > .screen-header.home-header:not(.home-hero) > .ram-aries .ram-stage {
+  top: calc(50% - 44px);
+  transform: none;
+  animation-fill-mode: backwards;
+}
+.movo-app.movo-app.movo-app .screen.is-scrolled > .screen-header.home-header:not(.home-hero) > .ram-aries .ram-stage {
+  transform: scale(.88);
+}
+@media (max-width: 359px) {
+  .movo-app.movo-app.movo-app .screen > .screen-header.home-header:not(.home-hero) > .ram-aries .ram-stage { top: calc(50% - 38px); }
+}
