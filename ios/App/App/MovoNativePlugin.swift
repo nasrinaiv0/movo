@@ -263,11 +263,18 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             if UIApplication.shared.alternateIconName == name {
-                call.resolve()
+                call.resolve(["name": name ?? "default"])
                 return
             }
             UIApplication.shared.setAlternateIconName(name) { error in
-                if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
+                DispatchQueue.main.async {
+                    if let error = error { call.reject(error.localizedDescription); return }
+                    guard UIApplication.shared.alternateIconName == name else {
+                        call.reject("app_icon_change_unconfirmed")
+                        return
+                    }
+                    call.resolve(["name": name ?? "default"])
+                }
             }
         }
     }

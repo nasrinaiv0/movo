@@ -8,7 +8,9 @@ public final class LauncherIconSelectionTest {
         final boolean[] state = {true,false,false,false,false};
         boolean failDisable;
         boolean atomic;
+        boolean staleResolution;
         @Override public boolean enabled(int i) { return state[i]; }
+        @Override public boolean resolves(int selected) { return !staleResolution && state[selected]; }
         @Override public void set(int i, boolean enabled) {
             if (!enabled && failDisable) { failDisable=false; throw new IllegalStateException("synthetic disable failure"); }
             state[i]=enabled;
@@ -24,16 +26,23 @@ public final class LauncherIconSelectionTest {
             Fake f=new Fake();
             String[] names={"AppIcon-Bronze","AppIcon-Silver","AppIcon-Gold","AppIcon-Platinum",null};
             int[] expected={1,2,3,4,0};
-            for(int i=0;i<names.length;i++) { LauncherIconSelection.apply(f,names[i],atomic); only(f,expected[i]); }
+            for(int i=0;i<names.length;i++) { check(LauncherIconSelection.apply(f,names[i],atomic)==expected[i],"confirmed selection"); only(f,expected[i]); }
             check(f.atomic==atomic,"API 33 batch path");
             try { LauncherIconSelection.apply(f,"com.other.Activity",atomic); throw new AssertionError("invalid accepted"); }
             catch(IllegalArgumentException expectedError) { only(f,0); }
+            f.staleResolution=true;
+            try { LauncherIconSelection.apply(f,"AppIcon-Gold",atomic); throw new AssertionError("stale launcher accepted"); }
+            catch(IllegalStateException expectedError) { only(f,0); }
+            f.staleResolution=false;
+            check(LauncherIconSelection.apply(f,"AppIcon-Gold",atomic)==3,"retry confirms Gold"); only(f,3);
+            check(LauncherIconSelection.name(3).equals("AppIcon-Gold"),"bridge name");
+            check(LauncherIconSelection.name(0).equals("default"),"default bridge name");
         }
         Fake f=new Fake(); f.failDisable=true;
         try { LauncherIconSelection.apply(f,"AppIcon-Gold",false); throw new AssertionError("failure accepted"); }
         catch(IllegalStateException expected) { only(f,0); }
         f.state[0]=false; f.state[2]=true; f.state[3]=true;
         LauncherIconSelection.apply(f,"AppIcon-Platinum",false); only(f,4);
-        System.out.println("Launcher selection policy: all 14 switch, reject, rollback and repair cases passed");
+        System.out.println("Launcher selection policy: all 18 switch, reject, rollback, repair and stale-resolution retry cases passed");
     }
 }

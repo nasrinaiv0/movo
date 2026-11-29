@@ -30,3 +30,13 @@ test('Pro and Pro+ headers glow in their badge colours: gold and platinum', () =
   expect(prop(lastWith('.hero-tier-plus', '--hero-edge'), '--hero-edge')).toBe('#c9d4ee');
   expect(prop(lastWith('.hero-edge', 'pointer-events'), 'pointer-events')).toBe('none');
 });
+
+test('classic Aries plain Home anchors independently of the entrance and scroll transform', () => {
+  const scoped = rules.filter(rule => rule.selector.includes('.home-header:not(.home-hero) > .ram-aries .ram-stage'));
+  const normal = scoped.find(rule => prop(rule, 'animation-fill-mode'));
+  expect(prop(normal, 'top')).toBe('calc(50% - 44px)');
+  expect(prop(normal, 'transform')).toBe('none');
+  expect(prop(normal, 'animation-fill-mode')).toBe('backwards');
+  expect(prop(scoped.find(rule => rule.selector.includes('.is-scrolled')), 'transform')).toBe('scale(.88)');
+  expect(prop(scoped.find(rule => rule.parent?.params === '(max-width: 359px)'), 'top')).toBe('calc(50% - 38px)');
+});

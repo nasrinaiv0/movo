@@ -73,3 +73,12 @@ test('the newest Terms acceptance wins, so accepting on one device covers the ot
   const older = mergePreferences(D, { legalAccepted: '2026-11-11', legalAcceptedAt: '2026-11-11T08:00:00.000Z' }, { legalAccepted: '2026-11-06', legalAcceptedAt: '2026-11-06T08:00:00.000Z' });
   expect(older.legalAccepted).toBe('2026-11-11');
 });
+
+test('a stale cloud icon cannot replace the confirmed selection on this device', () => {
+  const local = { appIcon: 'gold', theme: 'dark' };
+  const cloud = cloudSafePreferences({ appIcon: 'default', theme: 'light' });
+  expect(cloud).toEqual({ theme: 'light' });
+  expect(mergePreferences({ ...D, appIcon: 'default' }, local, cloud).appIcon).toBe('gold');
+  expect(mergePreferences({ ...D, appIcon: 'default' }, {}, cloudSafePreferences({ appIcon: 'platinum' })).appIcon).toBe('default');
+  expect(cloudSafePreferences(local)).toEqual({ theme: 'dark' });
+});
