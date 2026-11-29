@@ -58,6 +58,13 @@ jobs:
           done
           "$client_dir/psql" -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1 -Atqc 'SELECT 1' | grep -qx '1'
           printf '%s\n' "$client_dir" >> "$GITHUB_PATH"
+      - name: Verify restrictive branding storage policy in disposable PostgreSQL
+        env:
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: |
+          set -euo pipefail
+          cat supabase/branding/test-storage-prelude.sql supabase/branding/restrict-storage.sql supabase/branding/test-storage-assertions.sql | psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1
       - name: Verify staged migration and synthetic rollback safety contracts
         run: python3 scripts/test-pr274-migration-plan.py
       - name: Run migrations, old-app compatibility, retention and snapshot restore against disposable database

@@ -9,7 +9,9 @@ import { t as tr } from '../lib/i18n';
 /** The MOVO mark in an icon's colours on its tile, as it appears on the home screen. */
 export function AppIconPreview({ icon, size = 60 }) {
   return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px`, background: icon.bg }} aria-hidden="true">
-    <MovoMark size={Math.round(size * 0.62)} tone={icon.tone} />
+    {icon.id === 'default' && process.env.REACT_APP_MOVO_SEASONAL_BRANDING === 'true'
+      ? <img src={process.env.PUBLIC_URL + '/icon-192.png'} alt="" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'inherit'}} />
+      : <MovoMark size={Math.round(size * 0.62)} tone={icon.tone} />}
   </span>;
 }
 
@@ -25,6 +27,7 @@ export default function AppIconPicker({ c }) {
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const current = appIconById(prefs.appIcon).id;
+  const native = isNativeApp();
   const choose = async icon => {
     if (pending.current) return;
     const lock = appIconLockReason(icon, prefs.streak, plan);
@@ -53,13 +56,15 @@ export default function AppIconPicker({ c }) {
           className={`app-icon-option${current === icon.id ? ' selected' : ''}${lock ? ' locked' : ''}`} onClick={() => choose(icon)}>
           <span className="app-icon-frame"><AppIconPreview icon={icon} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
           <strong>{tr(icon.name)}</strong>
-          <small>{current === icon.id ? tr('In use') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Gold or Platinum') : tr('{n}-day streak', { n: lock.days })}</small>
+          <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Gold or Platinum') : tr('{n}-day streak', { n: lock.days })}</small>
         </button>;
       })}
     </div>
     <p className="form-note">{appIconsAvailable(plan)
       ? tr('Badges you unlock become app icons. Gold unlocks up to Gold right away; Platinum unlocks Platinum.')
       : tr('Subscribe to Gold or Platinum to use your badges as the app icon, unlocked right after payment.')}</p>
+    {!native && <p className="form-note">{tr('Browser: saves your preference only. Use the native MOVO app to change the home screen icon.')}</p>}
+    {native && <p className="form-note">{tr('Your launcher may take time to refresh. If needed, reopen MOVO and select the icon again.')}</p>}
     {message && <p className="form-note" role="status">{message}</p>}
   </section>;
 }

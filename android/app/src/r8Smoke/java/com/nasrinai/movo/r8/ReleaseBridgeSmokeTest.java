@@ -172,6 +172,9 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
                 String value = suffix.equals("Default") ? "null" : quote("AppIcon-" + suffix);
                 JSONObject confirmation = asyncJs("(async()=>{return await window.Capacitor.nativePromise('MovoNative','setAppIcon',{name:" + value + "});})()");
                 assertEquals("Bridge confirms actual launcher", suffix.equals("Default") ? "default" : "AppIcon-" + suffix, confirmation.getString("name"));
+                JSONObject state = asyncJs("(async()=>{return await window.Capacitor.nativePromise('MovoNative','getAppIconState',{});})()");
+                assertTrue("Native icon capability", state.getBoolean("supported"));
+                assertEquals("Read-only native icon confirmation", confirmation.getString("name"), state.getString("name"));
                 java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(query, 0);
                 assertEquals("Exactly one active launcher", 1, found.size());
                 android.content.pm.ResolveInfo resolved = found.get(0);
