@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
+import PlushBlink from './PlushBlink';
 import { ZODIAC } from '../lib/homeHero';
 import { t as tr } from '../lib/i18n';
 import { trackPlushLook, resetPlushLook } from '../lib/plushLookAt';
@@ -71,13 +72,18 @@ export function plushExpressionForMood(mood) {
   return 'calm';
 }
 
-export function PlushPortrait({ mascot, expression = 'calm', lazy = false, lookAt = false }) {
+export function PlushPortrait({ mascot, expression = 'calm', lazy = false, lookAt = false, blink = false }) {
   const portrait = <img className="plush-portrait" data-expression={expression} src={mascot.portraits[expression]} alt="" width="320" height="320"
     loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} />;
   if (!lookAt) return portrait;
   return <span className="plush-look-at" onPointerDown={trackPlushLook} onPointerMove={trackPlushLook}
     onPointerLeave={resetPlushLook} onPointerUp={resetPlushLook} onPointerCancel={resetPlushLook} onLostPointerCapture={resetPlushLook}>
-    <span className="plush-look-at-art">{portrait}</span>
+    <span className="plush-look-at-art">
+      <span className="plush-expression-art" data-expression={expression}>
+        {portrait}
+        {blink && <PlushBlink sign={mascot.id} expression={expression} />}
+      </span>
+    </span>
   </span>;
 }
 
@@ -89,7 +95,7 @@ export function PlushCollection({ equipped, canUsePremium, onApply, onCancel, on
 
   return <div className="plush-picker">
     <figure className="plush-stage" aria-live="polite" aria-atomic="true">
-      <div className="plush-stage-art" key={preview.id}><PlushPortrait key={expression} mascot={preview} expression={expression} lookAt /></div>
+      <div className="plush-stage-art" key={preview.id}><PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink /></div>
       <figcaption>
         <strong>{tr(preview.name)}</strong>
         <span className="plush-stage-tier">{tr(preview.requiresPlus ? 'Pro+' : 'Free')}</span>

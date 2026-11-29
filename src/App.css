@@ -9505,7 +9505,7 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .plush-portrait { display: block; width: 100%; height: auto; object-fit: contain; }
 .plush-stage {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: center;
   min-height: 126px;
   gap: 12px;
@@ -9515,7 +9515,7 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   background: #f1ece2;
 }
 .theme-dark .plush-stage { background: #2b2924; }
-.plush-stage-art { width: min(100%, 136px); margin-inline: auto; }
+.plush-stage-art { width: min(100%, 224px); margin-inline: auto; }
 .plush-stage figcaption { display: grid; justify-items: start; gap: 5px; min-width: 0; }
 .plush-stage figcaption strong { color: var(--text); font-size: 24px; line-height: 1.12; overflow-wrap: anywhere; }
 .plush-stage-tier {
@@ -9587,23 +9587,23 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .home-header > .plush-home-mascot { background: transparent; box-shadow: none; animation: none; overflow: visible; }
 .plush-home-mascot .plush-portrait { object-fit: contain; }
 @media (max-width: 350px) {
-  .plush-stage { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; padding-inline: 10px; }
+  .plush-stage { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 8px; padding-inline: 10px; }
   .plush-stage figcaption strong { font-size: 18px; }
   .plush-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .plush-option .plush-portrait { width: min(100%, 50px); }
   .plush-actions .primary-button > svg { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .plush-look-at-art > .plush-portrait {
+  .plush-expression-art {
     --plush-motion: plush-settle;
     transform-origin: center 85%;
     animation: var(--plush-motion) .42s cubic-bezier(.2,.7,.3,1) both;
   }
-  .plush-look-at-art > [data-expression="happy"] { --plush-motion: plush-lift; }
-  .plush-look-at-art > [data-expression="concerned"] { --plush-motion: plush-tilt; }
+  .plush-expression-art[data-expression="happy"] { --plush-motion: plush-lift; }
+  .plush-expression-art[data-expression="concerned"] { --plush-motion: plush-tilt; }
   .plush-option, .plush-expression-options button { transition: background-color .16s ease-out, box-shadow .16s ease-out; }
 }
-.ios-reduce-motion .plush-look-at-art > .plush-portrait { animation: none; }
+.ios-reduce-motion .plush-expression-art { animation: none; }
 .ios-reduce-motion :is(.plush-option, .plush-expression-options button) { transition: none; }
 @keyframes plush-settle { from { opacity: .68; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes plush-lift {
@@ -9626,6 +9626,21 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   }
 }
 .ios-reduce-motion .plush-look-at-art { transform: none; transition: none; }
+
+/* Eye patches follow the same transforms as their original portrait. */
+.plush-expression-art { display: block; position: relative; }
+.plush-blink-layer { position: absolute; inset: 0; pointer-events: none; }
+.plush-blink-eye { position: absolute; opacity: 0; background-repeat: no-repeat; }
+@media (prefers-reduced-motion: no-preference) {
+  .plush-blink-layer[data-blink-active="true"] .plush-blink-eye {
+    animation: plush-blink 11s linear infinite;
+  }
+}
+.ios-reduce-motion .plush-blink-layer[data-blink-active="true"] .plush-blink-eye { animation: none; }
+@keyframes plush-blink {
+  0%, 21%, 23%, 51%, 53%, 91%, 93%, 100% { opacity: 0; }
+  21.65%, 22%, 51.65%, 52%, 91.65%, 92% { opacity: 1; }
+}
 
 /* Classic Aries: keep the layout anchor out of the animated transform. Plain Home only. */
 .movo-app.movo-app.movo-app .screen > .screen-header.home-header:not(.home-hero) > .ram-aries .ram-stage {

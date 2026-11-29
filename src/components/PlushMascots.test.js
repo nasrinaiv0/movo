@@ -76,3 +76,30 @@ test('only the active collection portrait tracks a pointer and resets on cancell
     expect(target.style.getPropertyValue('--plush-look-pitch')).toBe('');
   } finally { act(() => root.unmount()); }
 });
+
+test('only a selected portrait blinks and expression changes keep its eye artwork aligned', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const select = element => act(() => element.click());
+  try {
+    act(() => root.render(<PlushCollection canUsePremium onApply={() => {}} onCancel={() => {}} onOpenPlans={() => {}} />));
+    expect(host.querySelector('.plush-grid .plush-blink-eye')).toBeNull();
+    for (const button of host.querySelectorAll('[data-plush-sign]')) {
+      select(button);
+      expect(host.querySelectorAll('.plush-stage-art .plush-blink-eye').length).toBeGreaterThan(0);
+      const concerned = [...host.querySelectorAll('.plush-expression-options button')].find(item => item.textContent === 'Concerned');
+      select(concerned);
+      expect(host.querySelectorAll('.plush-stage-art .plush-blink-eye').length).toBeGreaterThan(0);
+      const calm = [...host.querySelectorAll('.plush-expression-options button')].find(item => item.textContent === 'Calm');
+      select(calm);
+    }
+    select(host.querySelector('[data-plush-sign="gemini"]'));
+    const eyes = [...host.querySelectorAll('.plush-stage-art .plush-blink-eye')];
+    expect(eyes).toHaveLength(4);
+    expect(eyes[0].style.animationDelay).toBe('');
+    expect(eyes[2].style.animationDelay).toBe('.16s');
+    select([...host.querySelectorAll('.plush-expression-options button')].find(item => item.textContent === 'Happy'));
+    expect(host.querySelector('.plush-stage-art img').dataset.expression).toBe('happy');
+    expect(host.querySelector('.plush-stage-art .plush-blink-eye')).toBeNull();
+  } finally { act(() => root.unmount()); }
+});
