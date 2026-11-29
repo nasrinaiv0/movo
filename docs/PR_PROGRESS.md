@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #361 native relaunch readiness (before commit)
+
+Contributor: ChatGPT. Parent `3a0a89a13d20088e170707bbd2aec311174a7731`. Verified actual iPad video from run 46300796258: blank WebView at 140–148s, branded startup at 150–152s, actual entitlement modal at 154–156s after failed 30s assertion. Add bounded post-relaunch interactive readiness and timing diagnostics, preserve existing exact entitlement/no-Log and consent assertions. Native rerun and independent review pending; slow startup is a separate unresolved performance finding. [Engineering update](engineering/updates/2026-11-30-pr361-ipad-relaunch-readiness.md).
+
 ## 2026-11-29 — Free stock-data access and the exchange-rate overview
 
 Contributor: Codex. The stock search can use the public SEC directory while the existing licensed provider handles configured quotes. Android and iOS can use a personal Market Data key for U.S. historical closing prices. The key and prices stay in the Stocks session on the device. Exchange rates now places the converter and reference chart in one panel above tracked pairs, with two side-by-side currency selectors. Local verification passed 286 suites, 1,892 app tests, six API tests, the strict compiler, and four Chromium layouts. Hosted CI, independent review, and the personal-key flow on a physical device remain pending. See the [engineering update](engineering/updates/2026-11-29-stock-data-exchange-overview.md).

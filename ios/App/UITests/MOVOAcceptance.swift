@@ -65,6 +65,15 @@ final class MOVOAcceptance: XCTestCase {
         let open = springboard.alerts.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        // XCUIApplication.open can relaunch the process. Foreground does not
+        // mean the bundled WebView has rendered interactive MOVO content.
+        // Bound cold-start readiness separately; retain the entitlement test.
+        let relaunchStart = Date()
+        let interactive = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Menu", "Close MOVO plans")).firstMatch
+        let contentReady = interactive.waitForExistence(timeout: 90)
+        print("MOVO deep-link interactive readiness: \(Date().timeIntervalSince(relaunchStart))s")
+        if !contentReady { attach("MOVO-deeplink-relaunch-not-ready") }
+        XCTAssertTrue(contentReady, "MOVO did not restore interactive content after native URL launch")
         XCTAssertTrue(web.staticTexts["Unlock with Pro+"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
