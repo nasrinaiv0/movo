@@ -102,7 +102,7 @@ describe('sign-in session handoff', () => {
     await act(async () => { mockReleaseRecovery(); await new Promise(resolve => setTimeout(resolve, 50)); });
     // Opening MOVO syncs first (owner, 2026-11-11): the cloud has not answered, so the launch screen stays…
     expect(container.querySelector('.bottom-nav')).toBeNull();
-    expect(container.textContent).toContain('Preparing your secure MOVO space');
+    expect(container.querySelector('.movo-session-splash')).not.toBeNull();
     // …for at most four seconds, then the saved copy shows while the check continues.
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 4100)); });
     expect(container.querySelector('.bottom-nav')).not.toBeNull();
@@ -154,7 +154,7 @@ describe('sign-in session handoff', () => {
     saveOfflineWorkspace(OWNER, { version: 2, owner: OWNER, baseline: working, working, dirty: false, lastConfirmedAt: '2026-11-10T00:00:00Z' });
     await act(async () => { mockAuthCallback('SIGNED_IN', { ...session, user: { id: 'different-owner' } }); await new Promise(resolve => setTimeout(resolve, 10)); });
     await act(async () => { mockReleaseRecovery(); });
-    expect(container.textContent).toContain('Preparing your secure MOVO space');
+    expect(container.querySelector('.movo-session-splash')).not.toBeNull();
     expect(container.textContent).not.toContain('Private bank');
   });
 

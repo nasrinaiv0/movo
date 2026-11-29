@@ -1,3 +1,7 @@
+## 2026-11-29 — Reconcile the local reliability audit and Gold and Platinum labels
+
+Contributor: Codex. Reconciled the local audit against `6439ee1c8415cd1858c84c79b3be554a4d882b55`. This candidate brings Android read-aloud and dictation recovery, owner-scoped billing and finance reads, calendar fixes, a monochrome recovery dialog, and Gold and Platinum display labels. It uses the startup splash already on main. An expired Play offer requires a refreshed quote before checkout. All 1,907 tests and the strict build passed. The local Chromium audit measured 28 states with zero page exceptions. Hosted CI and physical voice and purchase checks still need verification. See the [engineering update](engineering/updates/2026-11-29-local-reliability-gold-platinum.md).
+
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 
 Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).

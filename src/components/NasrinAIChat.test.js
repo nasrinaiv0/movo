@@ -296,6 +296,20 @@ describe('NasrinAI consent and legal links', () => {
       await act(async () => { button('Talk with NasrinAI').click(); });
     };
 
+    test('manual dictation still records and submits a final clip when Web Audio cannot initialize', async () => {
+      window.AudioContext = class { constructor() { throw new Error('Web Audio unavailable'); } };
+      let now = 10000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'test dictation' }) });
+      await startCapture();
+      expect(recorders[0]?.state).toBe('recording');
+      now += 1000;
+      await act(async () => button('End voice conversation').click());
+      await settleVoice();
+      expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('#movo-ai-prompt').value).toBe('test dictation');
+    });
+
     test('withdrawing AI consent stops active voice and asks again before a new capture', async () => {
       await startCapture();
       await act(async () => setAIConsent('user-1', false));

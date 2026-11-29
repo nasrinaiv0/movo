@@ -1,6 +1,7 @@
 import { AppAttest } from '@capgo/capacitor-app-attest';
 import { apiUrl, appOrigin, isNativeApp } from './platform';
 import { newRecordId } from './recordId';
+import { PLAN_LABELS } from './planAccess';
 
 /*
  * Referrals. Everyone has one short, reusable code: "M" + five digits (M78038); the five characters continue
@@ -94,8 +95,8 @@ async function request(path, token, method = 'GET', body) {
 export const getReferralStatus = session => request('/api/referrals/status', session.access_token);
 export const claimReferralCode = (session, code) => request('/api/referrals/claim', session.access_token, 'POST', { code });
 export const REFERRAL_REWARDS = [
-  { tier: 'pro', name: 'Pro', points: 500 },
-  { tier: 'pro_plus', name: 'Pro+', points: 750 },
+  { tier: 'pro', name: PLAN_LABELS.pro, points: 500 },
+  { tier: 'pro_plus', name: PLAN_LABELS.pro_plus, points: 750 },
 ];
 
 const pendingRedemptions = new Map();

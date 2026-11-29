@@ -2,7 +2,7 @@ import { usePlan } from '../lib/PlanContext';
 import { MovoMark } from '../components/MovoLogo';
 import AppIconPicker from '../components/AppIconPicker';
 import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
-import { displayStoreProducts } from '../lib/storeProducts';
+import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
 import { catalogAction } from '../lib/storeOperationQueue';
 import React, { useEffect, useRef, useState } from 'react';
 import { Browser } from '@capacitor/browser';
@@ -56,7 +56,7 @@ export function ThemePicker({ c, compact }) {
   </>;
 }
 
-/** Pro and Pro+ only: the bottom navigation follows the plan colour (default) or the app accent. */
+/** Gold and Platinum only: the bottom navigation follows the plan colour (default) or the app accent. */
 export function NavAccentPicker({ c }) {
   const plan = c.subscriptionPlan;
   if (!['pro', 'pro_plus'].includes(plan) || c.entitlement?.source === 'trial') return null;
@@ -158,23 +158,30 @@ export function UsageSheet({ c, onClose }) {
   const [storeTry, setStoreTry] = useState(0);
   // Opens on the plan MOVO already verified at launch (c.entitlement), so the current plan shows at once; the sheet
   // then re-checks in the background and updates quietly. It never shows "Free" for a plan it has not checked yet.
-  const [storeEntitlement, setStoreEntitlement] = useState(null);
+  const [verifiedPlan, setVerifiedPlan] = useState(null);
+  const ownerId = c.session?.user?.id;
+  const storeEntitlement = verifiedPlan?.ownerId === ownerId ? verifiedPlan?.entitlement : null;
+  const setStoreEntitlement = entitlement => setVerifiedPlan({ ownerId, entitlement });
   const shownEntitlement = storeEntitlement || c.entitlement || null;
   const planKnown = !!storeEntitlement || !!c.entitlement || !!c.entitlementReady || !c.session?.access_token;
   const [purchaseBusy, setPurchaseBusy] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
   const [purchaseMessage, setPurchaseMessage] = useState('');
   const nativePurchases = isNativePurchasePlatform();
+  const signedIn = !!c.session?.access_token;
+  const signIn = c.startAccount ? () => { onClose(); c.startAccount('signin'); } : undefined;
 
   useEffect(() => {
     let live = true;
     if (!c.session?.access_token) return () => { live = false; };
-    (nativePurchases ? syncStorePurchases(c.session) : getStoreEntitlements(c.session)).then((value) => { if (live) setStoreEntitlement(value); }).catch(() => {
+    (nativePurchases ? syncStorePurchases(c.session) : getStoreEntitlements(c.session)).then((entitlement) => {
+      if (live) setVerifiedPlan({ ownerId, entitlement });
+    }).catch(() => {
       // Keep showing the plan verified at launch; only say so when there is none to show.
       if (live && !c.entitlement) { setCheckFailed(true); setPurchaseMessage(tr('Could not load your verified subscription status.')); }
     });
     return () => { live = false; };
-  }, [c.session?.access_token, nativePurchases]);
+  }, [c.session?.access_token, nativePurchases, ownerId]);
 
   useEffect(() => {
     let live = true;
@@ -189,15 +196,16 @@ export function UsageSheet({ c, onClose }) {
 
   const retryStore = () => { setStoreLoading(true); setStoreProducts([]); setPurchaseMessage(''); setStoreTry(n => n + 1); };
 
-  const runPurchase = async (productIdentifier) => {
+  const runPurchase = async (product) => {
     setPurchaseBusy(true); setPurchaseMessage('');
     try {
-      await purchaseStoreProduct(productIdentifier, c.session);
+      await purchaseStoreProduct(product, c.session);
       const value = await getStoreEntitlements(c.session);
       setStoreEntitlement(value); await c.refreshEntitlement?.();
-      setPurchaseMessage(tr('Your subscription is active.'));
+      setPurchaseMessage(effectivePlan(value) === 'free' ? tr('Could not load your verified subscription status.') : tr('Your subscription is active.'));
     } catch (error) {
-      setPurchaseMessage(error.message || tr('Purchase could not be verified.'));
+      if (error?.code === STORE_OFFER_CHANGED) setStoreProducts([]);
+      else setPurchaseMessage(error?.message || tr('Purchase could not be verified.'));
     } finally { setPurchaseBusy(false); }
   };
 
@@ -231,15 +239,15 @@ export function UsageSheet({ c, onClose }) {
         const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
         return <div className="settings-row" key={product.productIdentifier}>
           <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
-          {nativePurchases && <button type="button" className="primary-button" disabled={purchaseBusy || !c.session?.access_token || action === 'loading'}
-            onClick={() => action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>}
+          {nativePurchases && <button type="button" className="primary-button" disabled={purchaseBusy || (signedIn ? action === 'loading' : !signIn)}
+            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>}
         </div>;
       })}
     </div>
     {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status">{tr('Reference or last store prices. Confirm local pricing and taxes before subscribing.')}</p>}
     {nativePurchases && c.session?.access_token && !storeLoading && priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status">{tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.')}</p>}
     {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
-    <SubscriptionLinks session={c.session} onSignIn={c.startAccount ? () => { onClose(); c.startAccount('signin'); } : undefined}
+    <SubscriptionLinks session={c.session} onSignIn={signIn}
       onRefresh={async (value) => { if (value) setStoreEntitlement(value); await c.refreshEntitlement?.(); }} className="plan-usage-links" />
     {purchaseMessage && <p className="form-hint" role="status" aria-live="polite">{purchaseMessage}</p>}
     <p className="form-hint plan-usage-note">{tr('Subscriptions are billed and managed by Apple or Google. Cancel in your store account to stop renewal.')}{!nativePurchases && <> {tr('Subscribe in the MOVO iOS or Android app.')}</>}</p>
@@ -413,7 +421,7 @@ function SceneryPicker({ c }) {
 
 /*
  * Home header background (owner, 2026-11-12): scenery for everyone; the twelve zodiac constellations and glowing
- * colour fields for Pro and Pro+. Premium tiles show their plan; choosing one without it opens MOVO plans.
+ * colour fields for Gold and Platinum. Premium tiles show their plan; choosing one without it opens MOVO plans.
  */
 const HERO_TABS = [['scenery', 'Scenery'], ['zodiac', 'Zodiac'], ['glow', 'Glow']];
 export function HomeHeroPicker({ c }) {
@@ -424,9 +432,9 @@ export function HomeHeroPicker({ c }) {
   const [all, setAll] = useState(false);
   const premium = can(HERO_FEATURE);
   const pick = (id) => { if (isPremiumHero(id) && !requireFeature(HERO_FEATURE)) return; setPref('homeHero', id); setAll(false); };
-  const lock = !premium && <span className="hero-lock" aria-hidden="true"><Icon name="lock" size={11} /> {tr('Pro')}</span>;
+  const lock = !premium && <span className="hero-lock" aria-hidden="true"><Icon name="lock" size={11} /> {PLAN_LABELS.pro}</span>;
   const tile = (id, name, style, extra) => <button type="button" key={id} className={`hero-tile${current === id ? ' selected' : ''}${extra || ''}`} aria-pressed={current === id}
-    aria-label={isPremiumHero(id) && !premium ? tr('{name} (Pro)', { name }) : name} onClick={() => pick(id)}>
+    aria-label={isPremiumHero(id) && !premium ? tr('{name} ({plan})', { name, plan: PLAN_LABELS.pro }) : name} onClick={() => pick(id)}>
     <span className="hero-tile-art" style={style} aria-hidden="true" />{isPremiumHero(id) && lock}<small>{name}</small>
   </button>;
   const sceneryTile = (sc) => tile(`scenery:${sc.id}`, sc.name, { backgroundImage: `url("${sc.thumb}")` });
@@ -448,7 +456,7 @@ export function HomeHeroPicker({ c }) {
       {tab === 'zodiac' && ZODIAC.map(z => tile(`zodiac:${z.id}`, tr(z.name), { background: `${zodiacBackground(z)} 70% top / cover no-repeat` }))}
       {tab === 'glow' && GLOWS.map(g => tile(`glow:${g.id}`, tr(g.name), { background: glowBackground(g) }, ' glow'))}
     </div>
-    <p className="form-note">{premium ? tr('The header stays at the top of Home as you scroll.') : tr('Zodiac and glow headers come with Pro and Pro+. The header stays at the top of Home as you scroll.')}</p>
+    <p className="form-note">{premium ? tr('The header stays at the top of Home as you scroll.') : tr('Zodiac and glow headers come with Gold and Platinum. The header stays at the top of Home as you scroll.')}</p>
     {all && <Sheet title={tr('Home header scenery')} subtitle={tr('{n} sceneries', { n: SCENERIES.length })} onClose={() => setAll(false)} label={tr('Home header scenery')}>
       <div className="hero-grid">{SCENERIES.map(sceneryTile)}</div>
     </Sheet>}

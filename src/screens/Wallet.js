@@ -1,4 +1,5 @@
 import { usePlan } from '../lib/PlanContext';
+import { PLAN_LABELS } from '../lib/planAccess';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import CardArt from '../components/CardArt';
@@ -257,9 +258,9 @@ export default function Wallet({ c }) {
       <p className="mini-title wallet-format-title">{tr('Card format')}</p>
       <div className="format-pick wallet-format-pick">{FORMATS.map(([key, label]) => {
         const locked = key === 'portrait' && !can('portraitCards');
-        return <button type="button" key={key} className={`${wv.cardFormat === key ? 'selected' : ''}${locked ? ' locked' : ''}`} aria-pressed={wv.cardFormat === key} aria-label={locked ? `${tr(label)} (${tr('Pro')})` : undefined} onClick={() => setWv({ cardFormat: key })}>
+        return <button type="button" key={key} className={`${wv.cardFormat === key ? 'selected' : ''}${locked ? ' locked' : ''}`} aria-pressed={wv.cardFormat === key} aria-label={locked ? `${tr(label)} (${PLAN_LABELS.pro})` : undefined} onClick={() => setWv({ cardFormat: key })}>
           <ScaledCard orientation={key}>{selectedCard ? cardVisual(selectedCard, key, true) : <CardArt orientation={key} formatSample a={{ id: 'fmt', name: 'Your Bank', institution_name: 'Your Bank', account_type: 'bank', mask: '1234', balance: 12500, currency: 'PHP', contactless: true, brand: 'blue' }} show={show} styleId="" cardNetwork="visa" />}</ScaledCard>
-          {locked && <span className="format-lock" aria-hidden="true"><Icon name="lock" size={11} />{tr('Pro')}</span>}
+          {locked && <span className="format-lock" aria-hidden="true"><Icon name="lock" size={11} />{PLAN_LABELS.pro}</span>}
           <span>{tr(label)}</span></button>;
       })}</div>
       {[['fxLandscape', 'Landscape animation', LANDSCAPE_FX], ['fxPortrait', 'Portrait animation', PORTRAIT_FX]].map(([key, title, list]) => <React.Fragment key={key}>

@@ -7,6 +7,7 @@ import { BADGES, TIER_LABEL, nextBadge, badgeEarned, badgeByPlan } from '../lib/
 import { MovoMark } from '../components/MovoLogo';
 import ProfileAvatar from '../components/ProfileAvatar';
 import PlanBadge from '../components/PlanBadge';
+import { PLAN_LABELS } from '../lib/planAccess';
 
 /** The fifth tab: profile, subscriptions, savings plans and spending limits in one place. */
 export default function Menu({ c }) {
@@ -50,7 +51,7 @@ export default function Menu({ c }) {
         {BADGES.map(b => { const earned = badgeEarned(b, streak, c.plan); const byPlan = badgeByPlan(b, c.plan) && (streak.best || 0) < b.days; const tier = TIER_LABEL[b.tier]; return <li key={b.id} title={tier ? `${tr(b.name)} · ${tier}` : tr(b.name)} className={`tier-${b.tier}`}>
           <span className={`streak-badge tier-${b.tier}${earned ? ' earned' : ''}`} style={{ '--badge': b.color }} aria-hidden="true"><MovoMark size={24} tone={earned ? 'white' : 'mono'} /></span>
           {tier && <i className="badge-tier" aria-hidden="true">{tier}</i>}
-          <small>{byPlan ? (c.plan === 'pro_plus' ? `Pro+` : `Pro`) : tr('{n}d', { n: b.days })}</small>
+          <small className={byPlan ? 'streak-badge-plan' : undefined}>{byPlan ? PLAN_LABELS[c.plan] : tr('{n}d', { n: b.days })}</small>
           <span className="sr-only">{tr(b.name)}{tier ? ` (${tier})` : ''}: {earned ? tr('Earned') : tr('Locked')}</span>
         </li>; })}
       </ul>
