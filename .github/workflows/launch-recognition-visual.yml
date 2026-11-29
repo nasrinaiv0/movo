@@ -1,0 +1,45 @@
+name: MOVO launch recognition visual acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/LaunchRecognition*'
+      - 'src/screens/Settings.js'
+      - 'scripts/ui-qa/recognition*'
+      - '.github/workflows/launch-recognition-visual.yml'
+permissions:
+  contents: read
+concurrency:
+  group: movo-recognition-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install pinned browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render Settings and recognition with offline fixtures
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npm run i18n
+          MOVO_UI_QA_ENTRY=recognition NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-recognition" node scripts/ui-qa/recognition.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-launch-recognition-rendered
+          path: ${{ runner.temp }}/movo-recognition/
+          if-no-files-found: error
+          retention-days: 7

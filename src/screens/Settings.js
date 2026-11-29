@@ -1,5 +1,6 @@
 import { usePlan } from '../lib/PlanContext';
 import { MovoMark } from '../components/MovoLogo';
+import LaunchRecognition from '../components/LaunchRecognition';
 import AppIconPicker from '../components/AppIconPicker';
 import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
 import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
@@ -344,6 +345,9 @@ export default function Settings({ c }) {
       { icon: 'play', title: tr('MOVO guide'), sub: tr('A two-minute tour of every feature'), onClick: () => c.openGuide?.() },
       { icon: 'help', title: tr('Help Center'), sub: tr('Answers about transactions, storage, privacy, and NasrinAI.'), onClick: () => go('HelpCenter') },
     ] },
+    { title: tr('Recognition'), rows: [
+      { icon: 'star', title: tr('Launch Contributors'), sub: tr('Celebrating the people who helped bring MOVO to life.'), onClick: () => setPanel('recognition') },
+    ] },
     { title: tr('Legal'), rows: [
       { icon: 'doc', title: tr('Terms of Service'), sub: tr('Rules for using MOVO'), onClick: () => c.openLegal?.('TermsOfService') },
       { icon: 'shield', title: tr('Privacy Policy'), sub: tr('How MOVO handles your information'), onClick: () => c.openLegal?.('PrivacyPolicy') },
@@ -371,6 +375,7 @@ export default function Settings({ c }) {
     {!shown.length && <p className="empty" role="status">{tr('No settings match “{query}”.', { query })}</p>}
     {panel === 'lock' && <LockSheet c={c} onClose={() => { setPanel(''); rerender(n => n + 1); }} />}
     {panel === 'usage' && <UsageSheet c={c} onClose={() => setPanel('')} />}
+    {panel === 'recognition' && <LaunchRecognition onClose={() => setPanel('')} />}
   </>;
 }
 
