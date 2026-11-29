@@ -1,3 +1,7 @@
+## 2026-11-30 — Store icon format and storage deny policy (before commit)
+
+Contributor: ChatGPT. Parent `ab8bf305f005f6841e6917e0293fc462d140109c`. Isolated Pillow generator passed 28-file checks including Google Play RGBA and Apple RGB. Add restrictive Storage policy and disposable PostgreSQL role assertions (CI pending), not a remote migration. [Engineering update](engineering/updates/2026-11-30-branding-store-format-and-storage-policy.md). No production changes.
+
 ## 2026-11-30 — Seasonal splash parity and branding visual acceptance (before commit)
 
 Contributor: ChatGPT. Parent `762841f195a7b7d73b29f0db41b7533436413282`. Local Pillow fixture passed 28 generated assets, checksums and splash sizing. Add actual React component screenshot workflow with synthetic callbacks, responsive controls and isolated generator CI. Actual browser/native evidence and storage ACL validation pending. [Engineering update](engineering/updates/2026-11-30-seasonal-splash-visual-acceptance.md). No production changes.

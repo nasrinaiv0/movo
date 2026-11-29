@@ -23,6 +23,9 @@ class BrandingGeneratorTest(unittest.TestCase):
             for name in ('splash-2732x2732.png','splash-2732x2732-1.png','splash-2732x2732-2.png'):
                 with Image.open(out/'ios/App/App/Assets.xcassets/Splash.imageset'/name) as im:self.assertEqual(im.size,(2732,2732));self.assertEqual(im.getpixel((0,0)),(255,255,255));self.assertEqual(im.getpixel((1366,1366)),(18,111,72))
             for name in ('drawable/splash.xml','values/styles.xml'):self.assertIn('movo_seasonal_foreground',(out/g.RES/name).read_text())
+            with Image.open(out/'store/google-play-icon.png') as im:self.assertEqual((im.size,im.mode),((512,512),'RGBA'))
+            self.assertLessEqual((out/'store/google-play-icon.png').stat().st_size,1024*1024)
+            with Image.open(out/'store/apple-icon.png') as im:self.assertEqual((im.size,im.mode),((1024,1024),'RGB'))
             self.assertEqual(record,g.generate(root,data,sha,out))
             with self.assertRaises(ValueError):g.generate(root,data,'0'*64,out)
             with self.assertRaises(ValueError):g.generate(root,data+b'x',sha,out)

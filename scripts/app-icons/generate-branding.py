@@ -50,7 +50,9 @@ def generate(root, data, sha, out):
     manifest=json.loads((root/'public/manifest.json').read_text()); manifest['icons']=[x for x in manifest['icons'] if not x['src'].endswith('.svg')]
     files['public/manifest.json']=(json.dumps(manifest,indent=2)+'\n').encode()
     html=(root/'public/index.html').read_text(); html=re.sub(r'<link\b[^>]*href="[^"\n]*favicon\.svg"[^>]*>','',html); files['public/index.html']=html.encode()
-    save('store/google-play-icon.png',master.resize((512,512),Image.Resampling.LANCZOS)); save('store/apple-icon.png',master)
+    save('store/google-play-icon.png',master.resize((512,512),Image.Resampling.LANCZOS).convert('RGBA'))
+    if len(files['store/google-play-icon.png'])>1024*1024: raise ValueError('Google Play icon exceeds 1024 KB')
+    save('store/apple-icon.png',master)
     for path,content in files.items():
         dst=(out/path); dst.parent.mkdir(parents=True,exist_ok=True); dst.write_bytes(content)
     record={'masterSha256':sha,'files':{p:digest(v) for p,v in sorted(files.items())}}
