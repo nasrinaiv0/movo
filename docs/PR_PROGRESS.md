@@ -1,3 +1,7 @@
+## 2026-11-30 — Correct local Storage managed table ownership failure (before commit)
+
+Contributor: ChatGPT. Parent `def5c63f14710faf84d7140512f798904ce70b20`; Storage API CI failed during local psql policy setup (ownership error). Replace redundant provider-managed table ALTER with fail-closed RLS catalog assertion; preserve all restrictive policy and API checks; transaction and safe diagnostics. Verified parent four-width screenshot archive checksum and head. Restored draft; no independent approval or production changes. Fresh CI required. [Engineering update](engineering/updates/2026-11-30-branding-storage-managed-rls-correction.md).
+
 ## 2026-11-30 — Exact-head branding evidence and store export (before commit)
 
 Contributor: ChatGPT. Parent `e4ff339efe0d20dd64b4adecb8a5b8794353643a`: 8/10 CI plus Vercel green, actual four-width screenshot artifact SHA verified. Add artifact-only store dispatch, strict target type (4/4 isolated Node tests passed), and isolated full Supabase Storage API CI; independent Claude gateway blocked by free-tier access. No remote resource changes or release actions. [Engineering update](engineering/updates/2026-11-30-branding-final-acceptance-and-store-export.md).

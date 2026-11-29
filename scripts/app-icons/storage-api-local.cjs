@@ -21,8 +21,10 @@ const ok=(r,label)=>{assert.ok(!r.error,label);return r.data;};
 (async()=>{
   for(const bucket of [name,other])ok(await admin.storage.createBucket(bucket,{public:false,fileSizeLimit:2500000,allowedMimeTypes:['image/png']}),'create private local bucket');
   // Deliberately broad local-only policy to prove restrictive policy wins.
-  const sql="create policy branding_fixture_broad on storage.objects for all to anon,authenticated using(true) with check(true);\n"+fs.readFileSync(path.resolve(__dirname,'../../supabase/branding/restrict-storage.sql'),'utf8');
-  execFileSync('docker',['exec','-i','supabase_db_movo-branding-local','psql','-U','postgres','-d','postgres','-X','-v','ON_ERROR_STOP=1'],{input:sql,stdio:['pipe','pipe','pipe']});
+  const sql="begin;\ncreate policy branding_fixture_broad on storage.objects for all to anon,authenticated using(true) with check(true);\n"+fs.readFileSync(path.resolve(__dirname,'../../supabase/branding/restrict-storage.sql'),'utf8')+"\ncommit;\n";
+  // Echo only this fixed, credential-free fixture SQL, so a policy failure identifies the exact statement.
+  // The surrounding transaction rolls back the intentionally broad fixture policy on any error.
+  execFileSync('docker',['exec','-i','supabase_db_movo-branding-local','psql','-U','postgres','-d','postgres','-X','-a','-v','ON_ERROR_STOP=1'],{input:sql,stdio:['pipe','inherit','inherit']});
   const account=ok(await admin.auth.admin.createUser({email:'branding-fixture@example.test',password:'fixture-password-3489!',email_confirm:true}),'create fictional local user');
   ok(await user.auth.signInWithPassword({email:'branding-fixture@example.test',password:'fixture-password-3489!'}),'local sign-in');
   const actor=account.user.id;
