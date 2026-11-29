@@ -1,3 +1,7 @@
+## 2026-11-30 — Owner branding validation and default picker (before commit)
+
+Contributor: ChatGPT. Parent `0d6bbd561f97cc2f4bff10abe179d8a541fe9272`. Harden image CRC and storage private-bucket verification, immutable actor metadata, locally tested PNG and storage contract regression gate; seasonal default picker reflects packaged PNG. Two isolated tests passed; real backend/CI/browser/native review pending. [Engineering update](engineering/updates/2026-11-30-owner-branding-validation.md). No production changes.
+
 ## 2026-11-30 — Owner app branding manager (before commit)
 
 Contributor: ChatGPT. Parent `8e6c1f723753640c4023fe2a2dab764ef7eb7e4e`. Add staging-only owner upload/approval/history candidate, immutable SHA keyed Storage, build-only asset generation and protected manual SHA inputs. Isolated Python fixture passed 23-file provenance/determinism/size and checksum checks; actual console/native and full CI pending. No remote Storage, secret configuration, signing, publication, merge or production modification. [Engineering update](engineering/updates/2026-11-30-owner-branding-manager.md).

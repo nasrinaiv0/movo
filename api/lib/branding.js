@@ -1,6 +1,6 @@
 'use strict';
 const {createHash,timingSafeEqual}=require('node:crypto');
-const {inflateSync}=require('node:zlib');
+const {inflateSync,crc32}=require('node:zlib');
 const BUCKET='movo-release-branding';
 const MAX=2500000;
 const SHA=/^[a-f0-9]{64}$/;
@@ -9,16 +9,21 @@ const validSha=s=>typeof s==='string'&&SHA.test(s);
 function validatePng(b){
   if(!Buffer.isBuffer(b)||b.length>MAX||b.length<45||!b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw Error('invalid_png');
   let p=8,channels=0,ended=false;const idat=[];
+  const seen=new Set();
   while(p+12<=b.length){
     const n=b.readUInt32BE(p),type=b.toString('ascii',p+4,p+8);
-    if(n>MAX||p+12+n>b.length)throw Error('invalid_png');
+    if(n>MAX||p+12+n>b.length||crc32(b.subarray(p+4,p+8+n))!==b.readUInt32BE(p+8+n))throw Error('invalid_png');
     const d=b.subarray(p+8,p+8+n);
     if(type==='IHDR'){
       if(p!==8||n!==13||d.readUInt32BE(0)!==1024||d.readUInt32BE(4)!==1024||d[8]!==8||![2,6].includes(d[9])||d[10]||d[11]||d[12])throw Error('invalid_png');
       channels=d[9]===2?3:4;
     }else if(type==='IDAT'&&channels){idat.push(d);}
     else if(type==='IEND'&&n===0&&idat.length){ended=true;p+=12;break;}
-    else if(!['sRGB','gAMA','cHRM','pHYs','sBIT'].includes(type)||!channels)throw Error('invalid_png');
+    else {
+      const lengths={sRGB:1,gAMA:4,cHRM:32,pHYs:9,sBIT:channels};
+      if(!Object.hasOwn(lengths,type)||lengths[type]!==n||!channels||idat.length||seen.has(type))throw Error('invalid_png');
+      seen.add(type);
+    }
     p+=n+12;
   }
   if(!ended||p!==b.length)throw Error('invalid_png');
@@ -32,6 +37,11 @@ function buildAuthorized(req){
   const expected=process.env.MOVO_BRANDING_READ_TOKEN||'',actual=(/^Bearer ([^\s]+)$/i.exec(req.headers.authorization||'')||[])[1]||'';
   return enabled()&&expected.length>=32&&actual.length===expected.length&&timingSafeEqual(Buffer.from(hash(Buffer.from(expected))),Buffer.from(hash(Buffer.from(actual))));
 }
+async function privateBucket(admin){
+  const {data,error}=await admin.storage.getBucket(BUCKET);
+  if(error||!data||data.public!==false)throw Error('branding_bucket_not_private');
+  return admin.storage.from(BUCKET);
+}
 async function read(bucket,stage,sha){
   if(!validSha(sha))throw Error('invalid_sha');
   const {data,error}=await bucket.download(stage+'/'+sha+'.png');
@@ -43,13 +53,13 @@ async function read(bucket,stage,sha){
 async function buildRead(req,res,admin,reply){
   if(!buildAuthorized(req))return reply(res,403,{error:'branding_build_denied'});
   if(!validSha(req.query?.sha))return reply(res,400,{error:'invalid_sha'});
-  const b=await read(admin.storage.from(BUCKET),'approved',req.query.sha);
+  const b=await read(await privateBucket(admin),'approved',req.query.sha);
   res.setHeader('Cache-Control','no-store, private');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Type','image/png');
   return res.status(200).send(b);
 }
-async function ownerBranding(req,res,admin,reply,body){
+async function ownerBranding(req,res,admin,reply,body,actor){
   if(!enabled())return reply(res,503,{error:'branding_disabled'});
-  const bucket=admin.storage.from(BUCKET);
+  const bucket=await privateBucket(admin);
   if(req.method==='GET'){
     if(req.query.sha){
       if(!validSha(req.query.sha)||!['drafts','approved'].includes(req.query.stage))return reply(res,400,{error:'invalid_asset'});
@@ -73,7 +83,7 @@ async function ownerBranding(req,res,admin,reply,body){
     sha=body.sha;b=await read(bucket,'drafts',sha);stage='approved';
   }else return reply(res,400,{error:'invalid_action'});
   // No overwrite or delete. Duplicate approval/upload is idempotent only if bytes match.
-  const {error}=await bucket.upload(stage+'/'+sha+'.png',b,{contentType:'image/png',upsert:false});
+  const {error}=await bucket.upload(stage+'/'+sha+'.png',b,{contentType:'image/png',upsert:false,metadata:{actor,stage,sha256:sha}});
   if(error){const existing=await read(bucket,stage,sha);if(!existing.equals(b))throw Error('branding_integrity');}
   return reply(res,200,{ok:true,sha,stage});
 }

@@ -159,6 +159,7 @@ jobs:
       # REACT_APP_SUPABASE_ANON_KEY (environment secret, public anon key only).
       - name: Validate Android sign-in configuration and build MOVO web assets
         env:
+          REACT_APP_MOVO_SEASONAL_BRANDING: ${{ inputs.branding_sha != '' && 'true' || 'false' }}
           REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL }}
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
         shell: bash

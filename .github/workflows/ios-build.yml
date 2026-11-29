@@ -121,6 +121,8 @@ jobs:
           cp -R "$RUNNER_TEMP/branding-assets/ios/." ios/
           cp -R "$RUNNER_TEMP/branding-assets/public/." public/
       - name: Build the web app
+        env:
+          REACT_APP_MOVO_SEASONAL_BRANDING: ${{ github.event_name == 'workflow_dispatch' && inputs.branding_sha != '' && 'true' || 'false' }}
         run: npm run build:app-store
       - name: Copy the web app into the iOS project
         run: npx cap sync ios
