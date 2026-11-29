@@ -3,11 +3,17 @@ import { createRoot } from 'react-dom/client';
 import StocksMarket, { formatStocksLastUpdate } from './StocksMarket';
 import { TOP_GLOBAL_STOCKS } from '../data/topGlobalStocks';
 import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { createPrivateStockFeed, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 
 jest.mock('../lib/stocks', () => ({
   loadStockQuote: jest.fn(),
   loadStockHistory: jest.fn(),
   searchStocks: jest.fn()
+}));
+jest.mock('../lib/privateStockFeed', () => ({
+  ...jest.requireActual('../lib/privateStockFeed'),
+  createPrivateStockFeed: jest.fn(),
+  supportsPrivateStockFeed: jest.fn(),
 }));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -19,12 +25,35 @@ const quote = (symbol, fetchedAt='2026-11-06T00:02:00.000Z') => ({
 
 let root, container;
 beforeEach(() => {
+  supportsPrivateStockFeed.mockReturnValue(false);
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
   loadStockHistory.mockResolvedValue({ points: [] });
   loadStockQuote.mockImplementation(symbol => Promise.resolve(quote(symbol)));
   searchStocks.mockResolvedValue([]);
+});
+
+test('the personal feed stays separate from the licensed feed and clears on an account switch', async () => {
+  supportsPrivateStockFeed.mockReturnValue(true);
+  const privateQuote = jest.fn().mockResolvedValue(quote('AAPL'));
+  const c = { session: { user: { id: 'first-owner' } }, prefs: { stockWatchlist: ['AAPL'] } };
+  createPrivateStockFeed.mockReturnValue({ loadStockQuote: privateQuote, loadStockHistory: jest.fn() });
+  await renderScreen(c);
+  expect(loadStockQuote).toHaveBeenCalledTimes(1);
+  const form = container.querySelector('.stock-provider form');
+  const key = 'fictional-stocks-token';
+  form.querySelector('input').value = key;
+  await act(async () => form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  expect(createPrivateStockFeed).toHaveBeenCalledWith(key);
+  expect(privateQuote).toHaveBeenCalledWith('AAPL', { force: false });
+  expect(loadStockQuote).toHaveBeenCalledTimes(1);
+  expect(container.querySelector('.stock-provider input').value).toBe('');
+  expect(container.textContent).toContain('Market Data · Previous session');
+  await renderScreen({ ...c, session: { user: { id: 'other-owner' } } });
+  expect(container.textContent).not.toContain('Market Data · Previous session');
+  expect(privateQuote).toHaveBeenCalledTimes(1);
+  expect(loadStockQuote).toHaveBeenCalledTimes(2);
 });
 afterEach(() => {
   act(() => root.unmount());
