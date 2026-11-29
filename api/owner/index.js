@@ -2,6 +2,7 @@
 // MOVO Owner Command Center. This endpoint is never authorized by client-supplied
 // role, email, plan, query string, or public REACT_APP configuration.
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
+const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
 const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -183,7 +184,13 @@ async function handler(req,res) {
         const issues=billingConfigurationIssues(process.env,platform);
         return [platform,{enabled:process.env.MOVO_STORE_BILLING_ENABLED==='true'&&issues.length===0,switchedOn:process.env.MOVO_STORE_BILLING_ENABLED==='true',settingsToFix:issues}];
       })):undefined;
-      return reply(res,200,{metrics,signupSeries,kpis,...(view==='billing'?{storeRecords,storeReadiness,limitedTo:100}:{}),
+      // Configuration and historical verification do not prove live storefront availability.
+      const storeCatalog = view==='billing' ? Object.entries(configuredStoreProducts).map(([productId, config]) => ({
+        productId, basePlanId:config.basePlanId, tier:config.tier, period:config.period,
+        appleSeen:storeRecords.some(record=>record.platform==='apple'&&record.product_id===productId),
+        googleSeen:storeRecords.some(record=>record.platform==='google'&&record.product_id===productId),
+      })) : undefined;
+      return reply(res,200,{metrics,signupSeries,kpis,...(view==='billing'?{storeRecords,storeReadiness,storeCatalog,limitedTo:100}:{}),
         revenue:{status:'not_integrated'},
         storeSettlements:{status:'not_integrated'},currency:'PHP',
         message:'Only database-backed counts are shown. Revenue and retention require verified integrations.'});

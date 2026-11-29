@@ -140,7 +140,10 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     if (catalog !== 'purchase') return;
     setBusy(true); setError('');
     try { await purchaseStoreProduct(product, session); await onRefresh(); onClose(); }
-    catch (cause) { setError(cause?.message || tr('Purchase could not be verified.')); } finally { setBusy(false); }
+    catch (cause) {
+      if (cause?.code === 'MB-OFFER-CHANGED') { setStoreLoading(true); setProducts([]); setStoreTry(n => n + 1); }
+      setError(cause?.message || tr('Purchase could not be verified.'));
+    } finally { setBusy(false); }
   };
   // A request to write remotely needs the cloud connection.
   if (feature === 'cloudWrite' && !cloudMode) return <Sheet title={tr('Local mode active')} label={tr('Offline feature access')} className="local-mode-sheet" onClose={onClose}>
@@ -206,8 +209,8 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     <div className="plan-panel-foot">
     {price?.priceSource !== 'store' && <p className="plan-fine" role="status">{price?.priceSource === 'cached' ? tr('Last store price. Reconnect to confirm the current price before subscribing.') : tr('PHP reference prices. Your store confirms local pricing and taxes before purchase.')}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} onClick={action.run}>{action.label}</button>
-    {action.note && <p className="plan-fine">{action.note}</p>}
+    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || catalog === 'loading'} onClick={action.run}>{action.label}</button>
+    {action.note && <p className="plan-fine" role="status" aria-live="polite">{action.note}</p>}
     <p className="plan-fine">{selected.tier === 'free' ? tr('Your records stay on this device unless you turn on Cloud Sync.') : trialOffer ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')} {onOpenTerms ? <button type="button" className="link-button" onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}
       {onPlans && selected.tier !== 'free' && <> · <button type="button" className="link-button" onClick={onPlans}>{tr('Plans & purchases')}</button></>}</p>
     <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />
