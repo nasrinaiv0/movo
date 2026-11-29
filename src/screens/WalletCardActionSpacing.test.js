@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import Icon from '../components/Icon';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
-const css = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8').replace(/\r\n/g, '\n');
 const rules = [];
 postcss.parse(css).walkRules(rule => rules.push(rule));
 const latest = selector => rules.filter(r => r.selector === selector).slice(-1)[0];

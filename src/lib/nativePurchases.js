@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabaseClient';
 import { apiUrl, isNativeApp } from './platform';
-import { STORE_PRODUCTS, cacheStorePrices } from './storeProducts';
+import { STORE_OFFER_CHANGED, STORE_PRODUCTS, cacheStorePrices } from './storeProducts';
 import { createStoreOperationQueue } from './storeOperationQueue';
 import { recoverCatalogRead, inspectCatalog, safeBillingDiagnostic, createCheckoutGuard } from './billingCatalog';
 import { withTimeout, CLOUD_READ_TIMEOUT_MS } from './networkFailure';
@@ -37,28 +37,32 @@ async function accountToken(userId) {
 }
 
 async function sessionDetails(session) {
-  const active = session || (await supabase?.auth.getSession())?.data?.session;
+  const active = supabase ? (await supabase.auth.getSession())?.data?.session : session;
+  if (session?.user?.id && active?.user?.id !== session.user.id) throw new Error('Your session changed. Please try again.');
   if (!active?.access_token || !active?.user?.id) throw new Error('Sign in to MOVO before purchasing or restoring a subscription.');
   return active;
 }
 
 async function postPurchase(session, transaction) {
+  const active = await sessionDetails(session);
   const platform = Capacitor.getPlatform();
   if (platform !== 'ios' && platform !== 'android') throw new Error('Purchases are available in the iOS and Android apps.');
   const body = platform === 'ios'
-    ? { platform: 'apple', jwsRepresentation: transaction.jwsRepresentation }
-    : { platform: 'google', productIdentifier: transaction.productIdentifier, purchaseToken: transaction.purchaseToken };
+    ? { platform: 'apple', jwsRepresentation: transaction?.jwsRepresentation }
+    : { platform: 'google', productIdentifier: transaction?.productIdentifier, purchaseToken: transaction?.purchaseToken };
   if (platform === 'ios' && !body.jwsRepresentation) throw new Error('The App Store did not provide a verifiable signed transaction. Try restoring again.');
   if (platform === 'android' && !body.purchaseToken) throw new Error('Google Play did not provide a purchase token. Try restoring again.');
 
   const response = await fetch(apiUrl('/api/purchases/verify'), {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + active.access_token },
     body: JSON.stringify(body),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.verified) {
-    if (result.error === 'purchase_already_linked') throw new Error('This store purchase is already linked to another MOVO account. Sign in to the original account or contact support.');
+    if (['purchase_already_linked', 'purchase_account_mismatch'].includes(result.error)) {
+      throw Object.assign(new Error('This store purchase is already linked to another MOVO account. Sign in to the original account or contact support.'), { code: result.error });
+    }
     throw new Error('MOVO could not verify this store purchase. Your purchase has not been unlocked. Please try again or contact support.');
   }
   return result;
@@ -76,13 +80,16 @@ async function finishVerifiedTransaction(transaction, verified) {
 }
 
 async function verifyAndFinishPurchases(session, purchases) {
-  const results = [];
   for (const transaction of purchases || []) {
     if (!STORE_PRODUCTS.some((item) => item.productIdentifier === transaction.productIdentifier)) continue;
-    results.push(await postPurchase(session, transaction));
-    await finishVerifiedTransaction(transaction, results[results.length - 1]);
+    try {
+      const verified = await postPurchase(session, transaction);
+      await finishVerifiedTransaction(transaction, verified);
+    } catch (error) {
+      // Play can return receipts for several MOVO owners using the same store account.
+      if (Capacitor.getPlatform() !== 'android' || !['purchase_already_linked', 'purchase_account_mismatch'].includes(error?.code)) throw error;
+    }
   }
-  return results;
 }
 
 async function loadStoreProducts() {
@@ -127,13 +134,16 @@ export async function getStoreEntitlements(session) {
   return result;
 }
 
+function offerChanged() {
+  return Object.assign(new Error('The selected Google Play offer changed. Refresh prices and try again.'), { code: STORE_OFFER_CHANGED });
+}
+
 export function purchaseStoreProduct(selection, session) {
   return checkoutGuard(() => purchaseStoreProductOnce(selection, session));
 }
 
 async function purchaseStoreProductOnce(selection, session) {
-  // PlanOffer forwards the exact store quote it displayed, including its
-  // ephemeral Play offerToken. Legacy callers may still pass a product ID.
+  // Android checkout uses the exact ephemeral offer token from the displayed price.
   const productIdentifier = typeof selection === 'string' ? selection : selection?.productIdentifier;
   if (!isNativeApp()) throw new Error('Please use the MOVO iOS or Android app to subscribe.');
   const platform = Capacitor.getPlatform();
@@ -147,27 +157,29 @@ async function purchaseStoreProductOnce(selection, session) {
   const product = STORE_PRODUCTS.find((item) => item.productIdentifier === productIdentifier);
   if (!product) throw new Error('This subscription is not configured.');
   const selected = selection && typeof selection === 'object' ? selection : null;
-  if (platform === 'android' && selected?.basePlanId && selected.basePlanId !== product.basePlanId) {
-    throw new Error('The selected Google Play offer changed. Refresh prices and try again.');
-  }
   // The offer token is tied to one specific product query. A rejected/stale
   // token must fail closed in the native plugin, never fall back to another price.
   const offerToken = platform === 'android' && selected && typeof selected.offerToken === 'string'
     && selected.offerToken.trim() ? selected.offerToken : null;
-  if (platform === 'android' && selected && !offerToken) throw new Error('The selected Google Play offer changed. Refresh prices and try again.');
-  const token = await accountToken(active.user.id);
-  const transaction = await nativeOperation(() => NativePurchases.purchaseProduct({
-    productIdentifier,
-    productType: PURCHASE_TYPE.SUBS,
-    ...(platform === 'android' ? { planIdentifier: product.basePlanId, ...(offerToken ? { offerToken } : {}) } : {}),
-    appAccountToken: token,
-    autoAcknowledgePurchases: false,
-  })).catch(error => {
-    logBilling('MB-CHECKOUT-FAILED');
-    if (platform === 'android' && error?.code === 'MB-OFFER-CHANGED') {
-      throw Object.assign(new Error('The selected Google Play offer changed. Refresh prices and try again.'), { code: 'MB-OFFER-CHANGED' });
-    }
-    throw new Error('Purchase could not be verified.');
+  if (platform === 'android' && (!offerToken || selected?.basePlanId !== product.basePlanId)) {
+    throw offerChanged();
+  }
+  const appAccountToken = await accountToken(active.user.id);
+  const transaction = await nativeOperation(async () => {
+    await sessionDetails(active);
+    return NativePurchases.purchaseProduct({
+      productIdentifier,
+      productType: PURCHASE_TYPE.SUBS,
+      ...(platform === 'android' ? { planIdentifier: product.basePlanId, offerToken } : {}),
+      appAccountToken,
+      autoAcknowledgePurchases: false,
+    }).catch(error => {
+      logBilling('MB-CHECKOUT-FAILED');
+      if (platform === 'android' && (error?.code === 'MB-OFFER-CHANGED' || error?.code === STORE_OFFER_CHANGED
+        || error?.message === `Offer token not found for product: ${productIdentifier}`
+        || error?.message === `No subscription offer details found for product: ${productIdentifier}`)) throw offerChanged();
+      throw new Error('Purchase could not be verified.');
+    });
   });
   const verified = await postPurchase(active, transaction);
   await finishVerifiedTransaction(transaction, verified);
@@ -192,10 +204,14 @@ export async function syncStorePurchases(session) {
 
 export async function restoreStorePurchases(session) {
   if (!isNativeApp()) throw new Error('Restore purchases is available in the MOVO iOS and Android apps.');
-  await ensureConfigured();
-  await sessionDetails(session);
-  await nativeOperation(() => NativePurchases.restorePurchases());
-  const entitlement = await syncStorePurchases(session);
+  const active = await sessionDetails(session);
+  if (Capacitor.getPlatform() === 'ios') {
+    await ensureConfigured();
+    await nativeOperation(() => NativePurchases.restorePurchases());
+  }
+  // Play restore is a current-purchases query. The plugin's restore hook starts
+  // a separate background query that can outlive its returned promise.
+  const entitlement = await syncStorePurchases(active);
   const activeCount = (entitlement.entitlements || []).filter((item) =>
     ['active', 'grace_period', 'canceled'].includes(item.status) && Date.parse(item.expiresAt) > Date.now()
   ).length;

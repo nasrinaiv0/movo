@@ -16,7 +16,7 @@ function render(c) {
 }
 const option = (el, name) => Array.from(el.querySelectorAll('.app-icon-option')).find(b => b.querySelector('strong').textContent === name);
 
-test('a Pro subscriber switches the iPhone icon to an unlocked badge; Platinum stays locked with its streak', async () => {
+test('a Gold subscriber switches the iPhone icon to an unlocked badge; Platinum stays locked with its streak', async () => {
   isNativeApp.mockReturnValue(true); setNativeAppIcon.mockResolvedValue(true);
   const c = { prefs: { appIcon: 'default', streak: { count: 2, best: 2 } }, setPref: jest.fn(), plan: 'pro', openPlans: jest.fn() };
   const { el, cleanup } = render(c);
@@ -35,7 +35,7 @@ test('without a plan, badge icons are locked and open the plans panel', async ()
   isNativeApp.mockReturnValue(false);
   const c = { prefs: { appIcon: 'default', streak: { count: 30, best: 30 } }, setPref: jest.fn(), plan: 'free', openPlans: jest.fn() };
   const { el, cleanup } = render(c);
-  expect(option(el, 'Bronze').textContent).toContain('Pro or Pro+');
+  expect(option(el, 'Bronze').textContent).toContain('Gold or Platinum');
   await act(async () => option(el, 'Bronze').click());
   expect(c.openPlans).toHaveBeenCalled();
   expect(c.setPref).not.toHaveBeenCalled();

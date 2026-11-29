@@ -1,4 +1,4 @@
-export const PLAN_LABELS = { free: 'Free', pro: 'Pro', pro_plus: 'Pro+' };
+export const PLAN_LABELS = { free: 'Free', pro: 'Gold', pro_plus: 'Platinum' };
 export const PRO_FEATURES = ['premiumStickers', 'portraitCards', 'cardAnimations', 'insights', 'customMoneyFlow', 'styleUploads', 'fullAI', 'receiptScan', 'cloudWrite', 'advancedWidgets', 'headerThemes'];
 export const PLUS_FEATURES = ['automation', 'premiumMascots', 'premiumUI'];
 

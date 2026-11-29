@@ -37,7 +37,7 @@ test('key figures show accounts, activity, paid plans and trial conversion from 
   expect(text).toContain('87');
   expect(text).toContain('44% of accounts'); // 87 of 200
   expect(text).toContain('50'); // 40 Pro + 10 Pro+
-  expect(text).toContain('Pro 40 · Pro+ 10 · 25% of accounts');
+  expect(text).toContain('Gold 40 · Platinum 10 · 25% of accounts');
   expect(text).toContain('25% of ended trials subscribed'); // 14 of 56
   ui.cleanup();
 });
@@ -62,8 +62,8 @@ test('activity chart switches measure, shows a tooltip on hover or focus, and ha
 
 test('plan mix and capture channels label every value with its share', () => {
   const plan = render(<PlanMix plans={kpis.data.plans} trials={kpis.data.trials} />);
-  expect(plan.node.textContent).toContain('Pro · Gold4020%');
-  expect(plan.node.textContent).toContain('Pro+ · Platinum105%');
+  expect(plan.node.textContent).toContain('Gold4020%');
+  expect(plan.node.textContent).toContain('Platinum105%');
   expect(plan.node.textContent).toContain('Free month24');
   expect(plan.node.textContent).toContain('Trials ended without subscribing42');
   plan.cleanup();

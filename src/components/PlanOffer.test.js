@@ -20,12 +20,12 @@ const button = (el, text) => Array.from(el.querySelectorAll('button')).find(b =>
 
 beforeEach(() => { isNativePurchasePlatform.mockReturnValue(false); getStoreProducts.mockResolvedValue([]); localStorage.removeItem('movo.store-prices.v1'); });
 
-test('one panel: MOVO header, Monthly/Annual, Free · Gold Pro · Platinum Pro+ tiles with their MOVO marks', async () => {
+test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles with their MOVO marks', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false } });
   expect(el.textContent).toContain('Upgrade MOVO');
   expect(button(el, 'Monthly').getAttribute('aria-pressed')).toBe('true');
   const tiles = Array.from(el.querySelectorAll('.plan-tile'));
-  expect(tiles.map(t => t.querySelector('strong').textContent)).toEqual(['Free', 'Pro', 'Pro+']);
+  expect(tiles.map(t => t.querySelector('strong').textContent)).toEqual(['Free', 'Gold', 'Platinum']);
   expect(fills(tiles[0])).toContain('#10a866'); // green Free
   expect(fills(tiles[1])).toContain('#e3b04a'); // gold Pro
   // Platinum Pro+ is a platinum base with a holographic sheen, not flat lavender.
@@ -37,7 +37,7 @@ test('one panel: MOVO header, Monthly/Annual, Free · Gold Pro · Platinum Pro+ 
   // No "Gold MOVO" / "Platinum MOVO" labels on the tiles: the mark's colour says it (owner, 2026-11-09).
   expect(el.querySelector('.plan-tile-chip')).toBeNull();
   // Every tile shows its amount (owner, 2026-11-12): Free ₱0; paid plans the store price, or "Price in app" without a store.
-  expect(tiles.map(t => t.textContent)).toEqual(['CurrentFree₱0.00', 'Pro₱99.00/mo', 'Pro+₱149.00/mo']);
+  expect(tiles.map(t => t.textContent)).toEqual(['CurrentFree₱0.00', 'Gold₱99.00/mo', 'Platinum₱149.00/mo']);
   expect(tiles[1].getAttribute('aria-checked')).toBe('true');
   // On the web no price is invented: paid tiles say "Price in app"; the only amount is Free's ₱0.
   expect(el.textContent).toContain('PHP reference prices');
@@ -103,7 +103,7 @@ test('in the app, the store price drives the panel and Continue buys the selecte
   purchaseStoreProduct.mockResolvedValue({});
   const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'pro', active: true, expiresAt: future, trialEligible: false } });
   await act(async () => el.querySelectorAll('.plan-tile')[2].click());
-  expect(el.querySelector('.plan-tile.selected strong').textContent).toBe('Pro+');
+  expect(el.querySelector('.plan-tile.selected strong').textContent).toBe('Platinum');
   expect(el.querySelector('.plan-price').textContent).toContain('₱349.00');
   expect(el.querySelector('.plan-price').textContent).toContain('or ₱3,490.00 / year');
   expect(el.querySelector('.plan-price').textContent).toContain('(save 17%)');
@@ -163,7 +163,7 @@ test('a partially loaded catalog retries the missing period and buys only its re
   const annual = { productIdentifier: 'com.nasrinai.movo.proplus.annual', basePlanId: 'annual', offerToken: 'annual-test-offer', priceString: '₱1,430.40', price: 1430.4, currencyCode: 'PHP' };
   getStoreProducts.mockResolvedValueOnce([monthly]).mockResolvedValueOnce([monthly, annual]);
   const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false }, feature: 'automation' });
-  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Pro+');
+  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Platinum');
   await act(async () => button(el, 'Annual').click());
   expect(el.querySelector('.plan-cta').disabled).toBe(false);
   expect(el.querySelector('.plan-cta').textContent).toBe('Try again');
@@ -171,10 +171,37 @@ test('a partially loaded catalog retries the missing period and buys only its re
   expect(el.textContent).not.toContain('The store has no MOVO subscriptions for this account yet.');
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).not.toHaveBeenCalled();
-  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Pro+');
+  expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Platinum');
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
   expect(purchaseStoreProduct).toHaveBeenCalledWith(annual, session);
   expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
   cleanup();
 });
+
+test('an expired Play offer requires refresh before a new confirmation', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const quote = { productIdentifier: 'com.nasrinai.movo.pro.monthly', basePlanId: 'monthly', offerToken: 'expired', priceString: '₱99.00' };
+  const refreshed = { ...quote, offerToken: 'new', priceString: '₱109.00' };
+  getStoreProducts.mockResolvedValueOnce([quote]).mockResolvedValueOnce([refreshed]);
+  purchaseStoreProduct.mockClear().mockRejectedValueOnce(Object.assign(new Error('Refresh prices'), { code: 'store_offer_changed' }));
+  const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: false } });
+  try {
+    await act(async () => el.querySelector('.plan-cta').click());
+    expect(el.querySelector('.plan-cta').textContent).toBe('Try again');
+    await act(async () => el.querySelector('.plan-cta').click());
+    expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
+    expect(el.textContent).toContain('₱109.00');
+    expect(el.querySelector('.plan-cta').textContent).toBe('Continue with Gold');
+  } finally { cleanup(); }
+});
+
+test.each([['receiptScan', 'Gold'], ['automation', 'Platinum']])(
+  '%s names its required plan in the upgrade heading and selects it by default',
+  async (feature, plan) => {
+    const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: false }, feature });
+    expect(el.querySelector('h2').textContent).toBe(`Unlock with ${plan}`);
+    expect(el.querySelector('.plan-tile.selected strong').textContent).toBe(plan);
+    cleanup();
+  },
+);

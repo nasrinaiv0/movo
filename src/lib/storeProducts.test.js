@@ -5,10 +5,11 @@ test('all four amounts are visible offline and checkout metadata stays separate'
   const prices = displayStoreProducts();
   expect(prices.map(p => p.price)).toEqual([99, 950.4, 149, 1430.4]);
   expect(prices.every(p => p.priceSource === 'reference')).toBe(true);
+  expect(prices.map(p => p.title)).toEqual(['Gold', 'Gold', 'Platinum', 'Platinum']);
   cacheStorePrices([{ productIdentifier: prices[0].productIdentifier, price: 2.99, priceString: '$2.99', offerToken: 'secret-offer' }]);
-  expect(displayStoreProducts()[0]).toMatchObject({ priceString: '$2.99', priceSource: 'cached' });
+  expect(displayStoreProducts()[0]).toMatchObject({ title: 'Gold', priceString: '$2.99', priceSource: 'cached' });
   expect(localStorage.getItem('movo.store-prices.v1')).not.toContain('secret-offer');
-  expect(displayStoreProducts([{ productIdentifier: prices[0].productIdentifier, priceString: '$3.99' }])[0]).toMatchObject({ priceString: '$3.99', priceSource: 'store' });
+  expect(displayStoreProducts([{ productIdentifier: prices[0].productIdentifier, priceString: '$3.99', title: 'Store listing name' }])[0]).toMatchObject({ title: 'Store listing name', priceString: '$3.99', priceSource: 'store' });
   localStorage.clear();
 });
 
