@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #359 TestFlight gate repair (before commit)
+
+Contributor: ChatGPT. Parent `4708f5a19f240e9d305b4d7b5ad9eafe63ae95f3`. Run 46299485404 failed an existing negative test because seasonal workflow install text masked a broken primary TestFlight command. Scope existing gate to named workflow; add cross-workflow negative fixtures. Seven isolated actual-YAML predicate cases passed. Full exact-head CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-branding-testflight-contract-repair.md).
+
 ## 2026-11-30 — Correct local Storage managed table ownership failure (before commit)
 
 Contributor: ChatGPT. Parent `def5c63f14710faf84d7140512f798904ce70b20`; Storage API CI failed during local psql policy setup (ownership error). Replace redundant provider-managed table ALTER with fail-closed RLS catalog assertion; preserve all restrictive policy and API checks; transaction and safe diagnostics. Verified parent four-width screenshot archive checksum and head. Restored draft; no independent approval or production changes. Fresh CI required. [Engineering update](engineering/updates/2026-11-30-branding-storage-managed-rls-correction.md).

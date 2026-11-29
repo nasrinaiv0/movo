@@ -64,6 +64,21 @@ test('requires a reproducible signed TestFlight pipeline', () => {
   assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
 });
 
+test('another workflow cannot satisfy missing TestFlight install, signing or upload', () => {
+  const original = fixture();
+  const unrelated = '\n  unrelated:\n    ios_signing:\n      distribution_type: app_store\n    app_store_connect: MOVO_ASC\n    submit_to_testflight: true\n    script: npx --yes npm@11.19.1 ci\n    other: xcode-project build-ipa\n';
+  for (const [before, after] of [
+    ['npm@11.19.1 ci', 'npm install # npm ci'],
+    ['submit_to_testflight: true', 'submit_to_testflight: false'],
+    ['xcode-project build-ipa', 'echo no archive'],
+    ['  ios-testflight:', '  renamed-testflight:'],
+  ]) {
+    const changed = { ...original, codemagic: original.codemagic.replace(before, after) + unrelated };
+    assert.notEqual(changed.codemagic, original.codemagic + unrelated);
+    assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
+  }
+});
+
 test('rejects an unrelated Watch bundle or iPhone companion', () => {
   const wrongWatch = fixture();
   wrongWatch.project = wrongWatch.project.replace('PRODUCT_BUNDLE_IDENTIFIER = com.nasrinai.movo.watchkitapp;',

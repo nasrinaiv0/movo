@@ -61,12 +61,18 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     && image.size === '1024x1024' && image.filename),
   'Universal 1024×1024 App Store icon asset missing');
 
-  assert(typeof codemagic === 'string' && codemagic.includes('ios_signing:')
-    && codemagic.includes('distribution_type: app_store')
-    && codemagic.includes('app_store_connect:')
-    && codemagic.includes('submit_to_testflight: true')
-    && codemagic.includes('xcode-project build-ipa')
-    && /(?:\bnpm ci\b|\bnpm@\d+(?:\.\d+)+ ci\b)/.test(codemagic),
+  // Scope the signed pipeline gate to its named workflow: a seasonal artifact
+  // workflow must never satisfy missing TestFlight commands or publishing.
+  const workflowLines = typeof codemagic === 'string' ? codemagic.split(/\r?\n/) : [];
+  const testflightStart = workflowLines.findIndex(line => /^ {2}ios-testflight:\s*$/.test(line));
+  const testflightEnd = workflowLines.findIndex((line, i) => i > testflightStart && /^ {2}[\w-]+:\s*$/.test(line));
+  const testflight = testflightStart < 0 ? '' : workflowLines.slice(testflightStart + 1, testflightEnd < 0 ? undefined : testflightEnd).join('\n');
+  assert(testflight.includes('ios_signing:')
+    && testflight.includes('distribution_type: app_store')
+    && testflight.includes('app_store_connect:')
+    && testflight.includes('submit_to_testflight: true')
+    && testflight.includes('xcode-project build-ipa')
+    && /^[ \t]*(?:script:[ \t]*)?(?:npx[ \t]+--yes[ \t]+)?npm(?:@\d+(?:\.\d+)+)?[ \t]+ci[ \t]*$/m.test(testflight),
   'Signed TestFlight pipeline is missing or not reproducible');
   return true;
 }
