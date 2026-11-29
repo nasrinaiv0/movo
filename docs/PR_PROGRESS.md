@@ -2246,3 +2246,8 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Seed the fresh disposable installation's native Preferences synchronously before its first activity, refuse nonempty preferences, verify restore through the real bridge, and preserve every later acceptance assertion. Application/production storage code is unchanged.
 - After implementation: 18 R8 Python tests and whitespace checks pass; native fixture compilation and paired emulator acceptance remain pending.
 - PR #326 at 56b36b10 passed both emulator variants. This additional fixture repair is for PR #327 only and does not move the verified #326 head.
+
+
+## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
+- Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.
+- Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.

@@ -206,8 +206,8 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     <div className="plan-panel-foot">
     {price?.priceSource !== 'store' && <p className="plan-fine" role="status">{price?.priceSource === 'cached' ? tr('Last store price. Reconnect to confirm the current price before subscribing.') : tr('PHP reference prices. Your store confirms local pricing and taxes before purchase.')}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} onClick={action.run}>{action.label}</button>
-    {action.note && <p className="plan-fine">{action.note}</p>}
+    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || catalog === 'loading'} onClick={action.run}>{action.label}</button>
+    {action.note && <p className="plan-fine" role="status" aria-live="polite">{action.note}</p>}
     <p className="plan-fine">{selected.tier === 'free' ? tr('Your records stay on this device unless you turn on Cloud Sync.') : trialOffer ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')} {onOpenTerms ? <button type="button" className="link-button" onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}
       {onPlans && selected.tier !== 'free' && <> · <button type="button" className="link-button" onClick={onPlans}>{tr('Plans & purchases')}</button></>}</p>
     <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />

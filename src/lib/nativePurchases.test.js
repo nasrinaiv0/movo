@@ -185,3 +185,19 @@ test('Android catalog and native restore queries never overlap even when callbac
   expect(first).toEqual(second);
   expect(first.map(p=>p.productIdentifier)).toEqual(['com.nasrinai.movo.pro.monthly']);
 });
+
+
+test('a settled native catalog failure reconnects once on Android without leaking native error text', async () => {
+  jest.resetModules();
+  const { NativePurchases } = require('@capgo/native-purchases');
+  const { Capacitor } = require('@capacitor/core');
+  const { getStoreProducts } = require('./nativePurchases');
+  Capacitor.getPlatform.mockReturnValue('android');
+  const log = jest.spyOn(console, 'info').mockImplementation(() => {});
+  try {
+    NativePurchases.getProducts.mockRejectedValueOnce(new Error('synthetic-private-token')).mockResolvedValueOnce({products:[{identifier:'monthly',planIdentifier:'com.nasrinai.movo.pro.monthly',priceString:'PHP 99',offerToken:'synthetic-quote'}]});
+    expect(await getStoreProducts()).toHaveLength(1);
+    expect(NativePurchases.getProducts).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(log.mock.calls)).not.toContain('synthetic');
+  } finally { log.mockRestore(); }
+});
