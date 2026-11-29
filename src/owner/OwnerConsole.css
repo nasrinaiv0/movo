@@ -110,3 +110,5 @@
 @container owner-workspace (min-width: 680px) {
   .occ-two-col { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
+
+.occ-branding{display:grid;gap:16px;min-width:0}.occ-brand-upload{display:grid;gap:8px;border:1px dashed currentColor;padding:16px;border-radius:14px}.occ-brand-upload input{max-width:100%}.occ-brand-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px}.occ-brand-previews figure{margin:0;display:grid;justify-items:center;gap:8px;text-align:center}.occ-brand-previews img{width:min(100%,112px);aspect-ratio:1;object-fit:contain;background:#fff}.occ-brand-previews figcaption{font-size:12px}.occ-brand-selection code{overflow-wrap:anywhere}.occ-brand-version{margin:4px;max-width:100%;white-space:normal}.occ-branding h4{margin:8px 0}

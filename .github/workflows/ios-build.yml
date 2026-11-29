@@ -5,6 +5,10 @@ name: MOVO iOS build
 on:
   workflow_dispatch:
     inputs:
+      branding_sha:
+        description: Optional approved artwork SHA-256 (manual reviewed main only)
+        type: string
+        required: false
       require_duo:
         description: Require Xcode 27.1+ and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
@@ -47,7 +51,29 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare-branding:
+    if: github.event_name == 'workflow_dispatch' && inputs.branding_sha != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: branding-release
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch approved master
+        env:
+          BRANDING_SHA: ${{ inputs.branding_sha }}
+          MOVO_BRANDING_ORIGIN: ${{ vars.MOVO_BRANDING_ORIGIN }}
+          MOVO_BRANDING_READ_TOKEN: ${{ secrets.MOVO_BRANDING_READ_TOKEN }}
+        run: python3 scripts/app-icons/fetch-branding.py --sha "$BRANDING_SHA" --out "$RUNNER_TEMP/branding-master.png"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: branding-master
+          path: ${{ runner.temp }}/branding-master.png
+          if-no-files-found: error
+          retention-days: 1
   build-ios:
+    needs: prepare-branding
+    if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
     runs-on: macos-26
     timeout-minutes: 60
@@ -77,6 +103,23 @@ jobs:
         run: |
           node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
           node scripts/check-ios-release-readiness.cjs
+      - name: Download approved master from protected job
+        if: github.event_name == 'workflow_dispatch' && inputs.branding_sha != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: branding-master
+          path: ${{ runner.temp }}/branding-input
+      - name: Generate approved iOS and web assets
+        if: github.event_name == 'workflow_dispatch' && inputs.branding_sha != ''
+        env:
+          BRANDING_SHA: ${{ inputs.branding_sha }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/branding-venv"
+          "$RUNNER_TEMP/branding-venv/bin/pip" install 'Pillow==12.3.0'
+          "$RUNNER_TEMP/branding-venv/bin/python" scripts/app-icons/generate-branding.py --sha "$BRANDING_SHA" --master "$RUNNER_TEMP/branding-input/branding-master.png" --out "$RUNNER_TEMP/branding-assets"
+          cp -R "$RUNNER_TEMP/branding-assets/ios/." ios/
+          cp -R "$RUNNER_TEMP/branding-assets/public/." public/
       - name: Build the web app
         run: npm run build:app-store
       - name: Copy the web app into the iOS project

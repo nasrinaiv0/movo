@@ -1,3 +1,7 @@
+## 2026-11-30 — Owner app branding manager (before commit)
+
+Contributor: ChatGPT. Parent `8e6c1f723753640c4023fe2a2dab764ef7eb7e4e`. Add staging-only owner upload/approval/history candidate, immutable SHA keyed Storage, build-only asset generation and protected manual SHA inputs. Isolated Python fixture passed 23-file provenance/determinism/size and checksum checks; actual console/native and full CI pending. No remote Storage, secret configuration, signing, publication, merge or production modification. [Engineering update](engineering/updates/2026-11-30-owner-branding-manager.md).
+
 ## 2026-11-30 — Store-default icon acceptance and native icon regression fixture (before commit)
 
 Contributor: ChatGPT. Parent `6a5c3c2d4788b059cef926cb340dea2ae5e6e68e`. Exact-head Phase 1 1886/1887 passed; fix capability-aware test synchronization without relaxing serialization. Record owner-required store artwork identity and fresh-install/reset acceptance; exact store source missing, no artwork replaced. Fresh CI and independent review required. [Engineering update](engineering/updates/2026-11-30-store-default-icon-acceptance.md).
