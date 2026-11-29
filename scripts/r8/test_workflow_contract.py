@@ -44,6 +44,7 @@ class WorkflowContractTests(unittest.TestCase):
         step = self.step("Offline emulator acceptance on DEFAULT release candidate")
         self.assertIn("id: candidate-acceptance", step)
         self.assertIn("!cancelled() && steps.default-build.outcome == 'success'", step)
+        self.assertIn("steps.candidate-storage.outcome == 'success'", step)
         self.assertNotIn("steps.baseline-acceptance.outcome == 'success'", step)
         self.assertNotIn("continue-on-error", step)
         gate = self.step("Require both actual emulator acceptance results")
@@ -51,6 +52,25 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn('test "$CANDIDATE_OUTCOME" = success', gate)
         for variant in ("baseline", "candidate"):
             self.assertIn('test -s "$R8_OUTPUT/default/' + variant + '/device/passed.txt"', gate)
+
+    def test_storage_reclaim_is_hosted_and_evidence_preserving(self):
+        early = self.step("Reclaim unused hosted runner toolchains")
+        self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', early)
+        self.assertIn('sudo rm -rf -- "$path"', early)
+        self.assertNotIn('/usr/local/lib/android', early)
+        reserve = self.step("Reserve emulator storage after compiler evidence is copied")
+        self.assertIn('test -s "$R8_OUTPUT/default/$variant/app-release-androidTest.apk"', reserve)
+        self.assertIn('test -s "$R8_OUTPUT/analyzer/$variant/app-release.aab"', reserve)
+        self.assertIn('rm -rf -- "$GITHUB_WORKSPACE/android/app/build"', reserve)
+        self.assertIn("system-images;android-35;google_apis;x86_64", reserve)
+        self.assertIn('bash scripts/r8/storage-preflight.sh "$avd_home"', reserve)
+        baseline = self.step("Offline emulator acceptance on DEFAULT release baseline")
+        self.assertIn("steps.emulator-storage.outcome == 'success'", baseline)
+        cleanup = self.step("Reclaim only the stopped baseline AVD and check candidate storage")
+        self.assertIn('adb devices', cleanup)
+        self.assertIn('delete avd -n movo-r8-baseline', cleanup)
+        self.assertNotIn('steps.baseline-acceptance.outcome', cleanup)
+        self.assertIn('bash scripts/r8/storage-preflight.sh "$avd_home"', cleanup)
 
 if __name__ == "__main__":
     unittest.main()

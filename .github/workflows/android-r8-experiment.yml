@@ -40,6 +40,20 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Reclaim unused hosted runner toolchains
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          df -h "$RUNNER_TEMP"
+          # This Android-only disposable job does not use .NET, Haskell, Swift or CodeQL.
+          # Never remove Android SDK, Java, Node, checked-out source, runner tools or evidence.
+          for path in /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL; do
+            if test -d "$path" && ! test -L "$path"; then
+              sudo du -sh "$path"
+              sudo rm -rf -- "$path"
+            fi
+          done
+          df -h "$RUNNER_TEMP"
       - name: Prepare isolated exact SVG candidate
         if: matrix.variant == 'svg-candidate'
         uses: ./.github/actions/svg-candidate-acceptance
@@ -112,6 +126,30 @@ jobs:
           bash android/gradlew --stop -p android
           free -m
           df -h "$RUNNER_TEMP"
+      - name: Reserve emulator storage after compiler evidence is copied
+        id: emulator-storage
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$R8_OUTPUT" = "$GITHUB_WORKSPACE/tmp/r8-experiment"
+          for variant in baseline candidate; do
+            test -s "$R8_OUTPUT/default/$variant/app-release.apk"
+            test -s "$R8_OUTPUT/default/$variant/app-release-androidTest.apk"
+            test -s "$R8_OUTPUT/default/$variant/app-release.aab"
+            test -s "$R8_OUTPUT/analyzer/$variant/app-release.apk"
+            test -s "$R8_OUTPUT/analyzer/$variant/app-release.aab"
+          done
+          # All required compiler output is in R8_OUTPUT. Remove only regenerated app build output.
+          test ! -L "$GITHUB_WORKSPACE/android/app/build"
+          du -sh "$GITHUB_WORKSPACE/android/app/build"
+          rm -rf -- "$GITHUB_WORKSPACE/android/app/build"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" --install 'system-images;android-35;google_apis;x86_64' 'emulator' --channel=0
+          avd_home="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          mkdir -p "$avd_home"
+          bash scripts/r8/storage-preflight.sh "$avd_home"
       - name: Enable KVM on disposable Linux runner
         if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
         run: |
@@ -121,7 +159,7 @@ jobs:
       - name: Offline emulator acceptance on DEFAULT release baseline
         id: baseline-acceptance
         timeout-minutes: 25
-        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.emulator-storage.outcome == 'success' }}
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 35
@@ -134,10 +172,29 @@ jobs:
           disable-linux-hw-accel: false
           emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           script: python3 scripts/r8/emulator_smoke.py --disposable-emulator --variant baseline --output "$R8_OUTPUT"
+      - name: Reclaim only the stopped baseline AVD and check candidate storage
+        id: candidate-storage
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.emulator-storage.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          avd_home="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          # Never delete an active emulator. The baseline action has already terminated.
+          devices="$(adb devices)"
+          if grep -q '^emulator-' <<< "$devices" || pgrep -f '[/]qemu-system.*movo-r8-baseline' >/dev/null; then
+            echo '::error::Refusing to remove a potentially active baseline AVD.'
+            exit 1
+          fi
+          if test -f "$avd_home/movo-r8-baseline.ini"; then
+            AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
+            test -n "$AVDMANAGER"
+            "$AVDMANAGER" delete avd -n movo-r8-baseline
+          fi
+          bash scripts/r8/storage-preflight.sh "$avd_home"
       # Keep both fresh AVD results even when the first fails. No failure is ignored.
       - name: Offline emulator acceptance on DEFAULT release candidate
         id: candidate-acceptance
-        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.candidate-storage.outcome == 'success' }}
         timeout-minutes: 25
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:

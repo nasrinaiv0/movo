@@ -2250,3 +2250,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Seed the fresh disposable installation's native Preferences synchronously before its first activity, refuse nonempty preferences, verify restore through the real bridge, and preserve every later acceptance assertion. Application/production storage code is unchanged.
 - After implementation: 18 R8 Python tests and whitespace checks pass; native fixture compilation and paired emulator acceptance remain pending.
 - PR #326 at 56b36b10 passed both emulator variants. This additional fixture repair is for PR #327 only and does not move the verified #326 head.
+
+
+## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
+- Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
