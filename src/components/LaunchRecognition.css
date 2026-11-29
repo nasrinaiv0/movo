@@ -1,6 +1,7 @@
 /* Dedicated recognition sheet; no global overrides or external artwork. */
 .movo-app.movo-app .sheet.launch-recognition-sheet { background: var(--card-solid, #fff) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-.launch-recognition { display: grid; min-width: 0; gap: 16px; }
+/* The shared close control is absolute; reserve its space without rendering a title. */
+.launch-recognition { display: grid; min-width: 0; gap: 16px; padding-block-start: 48px; }
 .launch-celebration { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 8px; padding: 20px 16px; text-align: center; border-radius: 22px; background: #e8f2eb; color: #183b2b; border: 1px solid #cbded0; }
 .theme-dark .launch-celebration { background: #192f25; color: #eef8f0; border-color: #355342; }
 .launch-celebration-art { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,.68fr) minmax(0,1fr) minmax(0,.8fr); align-items: end; justify-items: center; gap: 2px; width: 100%; max-width: 440px; padding: 4px 0; }

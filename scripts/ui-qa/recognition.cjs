@@ -32,6 +32,11 @@ const names = ["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lid
       await row.click();
       const dialog = page.getByRole('dialog', { name: 'Launch Contributors' });
       await dialog.waitFor();
+      assert.equal(await dialog.locator('.sheet-title').count(), 0);
+      assert.equal(await dialog.locator('.launch-celebration-kicker').textContent(), 'MOVO Launch Recognition');
+      const close = await dialog.locator('.sheet-close').boundingBox();
+      const hero = await dialog.locator('.launch-celebration').boundingBox();
+      assert.ok(close && hero && hero.y >= close.y + close.height, 'Close control must not overlap recognition card');
       await page.locator('.launch-mascot').evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
       assert.deepEqual(await dialog.locator('.launch-name').allTextContents(), names);
       assert.deepEqual(await dialog.locator('.launch-roster-trophy').allTextContents(), names.map(() => '🏆'));

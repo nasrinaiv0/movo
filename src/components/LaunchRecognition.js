@@ -13,7 +13,7 @@ import './LaunchRecognition.css';
 export const LAUNCH_CONTRIBUTORS = Object.freeze(names);
 
 export default function LaunchRecognition({ onClose }) {
-  return <Sheet title={tr('Launch Contributors')} className="launch-recognition-sheet" onClose={onClose}>
+  return <Sheet label={tr('Launch Contributors')} className="launch-recognition-sheet" onClose={onClose}>
     <div className="launch-recognition">
       <header className="launch-celebration">
         <div className="launch-celebration-art" aria-hidden="true">

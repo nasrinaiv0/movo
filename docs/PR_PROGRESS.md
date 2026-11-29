@@ -1,3 +1,7 @@
+## 2026-11-30 — PR #358 remove redundant recognition title (before commit)
+
+Contributor: ChatGPT. Parent `eda7fa668c505594ef56ea4cf36ab560c3ca0a5a`. Owner-requested visible header removal using existing accessible Sheet label; scoped close-button clearance, unchanged recognition content and roster. Seven parent Actions workflows passed; all seven open PRs checked. Local checkout blocked by DNS. Added unit and browser assertions; fresh CI, actual screenshots and independent review pending. [Engineering update](engineering/updates/2026-11-30-launch-recognition-header.md).
+
 ## 2026-11-30 — PR #358 recognition mascots (before commit)
 
 Contributor: ChatGPT. Parent `9962764d116c291f28a5fc52c58238954118a201`. Use existing happy Libra, Aquarius, Gemini and Leo portraits in that order, preserving the celebration layout, all trophies and exact roster. Four existing WebP blobs verified. Add roster mascot order assertions to unit and visual tests. Fresh CI and Claude review pending. [Engineering update](engineering/updates/2026-11-30-launch-recognition-mascots.md).

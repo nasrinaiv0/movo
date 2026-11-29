@@ -249,6 +249,9 @@ test('launch recognition is searchable and opens the exact owner-provided roster
     act(() => row.click());
     const dialog = container.querySelector('.launch-recognition-sheet');
     expect(dialog.getAttribute('aria-label')).toBe('Launch Contributors');
+    expect(dialog.querySelector('.sheet-title')).toBeNull();
+    expect(dialog.querySelector('.sheet-close')).toBeTruthy();
+    expect(dialog.querySelector('.launch-celebration-kicker').textContent).toBe('MOVO Launch Recognition');
     expect([...dialog.querySelectorAll('.launch-name')].map(el => el.textContent)).toEqual(["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lidasan","Rasty Pacultad","Herbert Baylon","Zoren Gales","Edel Vise Cordero","Queenie Rose Vaporoso","Ashley Andre Candido","Kashmier Abubakar","Malaija Abubakar"]);
     const trophies = [...dialog.querySelectorAll('.launch-roster-trophy')];
     expect(trophies).toHaveLength(11);
