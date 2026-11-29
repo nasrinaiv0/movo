@@ -7841,8 +7841,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .referral-download h3 { margin: 0 0 8px; font-size: 13px; font-weight: 700; }
 .referral-qr-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .referral-qr { display: grid; justify-items: center; gap: 6px; margin: 0; padding: 10px 8px; min-width: 0; border-radius: 18px; background: var(--field); }
-.referral-qr-code { display: block; padding: 6px; border-radius: 12px; background: #fff; line-height: 0; }
-.referral-qr-code svg { display: block; width: min(112px, 30vw); height: auto; }
+.referral-qr-code { display: block; max-width: 100%; box-sizing: border-box; padding: 6px; border-radius: 12px; background: #fff; line-height: 0; }
+.referral-qr-code svg { display: block; width: min(112px, 34vw); max-width: 100%; height: auto; }
 .referral-qr figcaption { display: grid; gap: 1px; text-align: center; min-width: 0; }
 .referral-qr figcaption strong { font-size: 12.5px; }
 .referral-qr figcaption small { color: var(--muted); font-size: 10.5px; }
@@ -7865,7 +7865,6 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   .referral-points-redeem { padding: 6px 6px 6px 12px; }
   .referral-qr { padding: 7px 6px; gap: 4px; }
   .referral-qr-code { padding: 4px; }
-  .referral-qr-code svg { width: min(78px, 21vw); }
   .referral-download h3 { margin-bottom: 6px; }
   .referral-download .referral-note { display: none; }
   .referral-qr figcaption { display: flex; justify-content: center; align-items: baseline; gap: 5px; }

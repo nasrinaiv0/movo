@@ -45,6 +45,9 @@ test('shows the short code, the 10-friend progress and one download QR code per 
   const qrs = Array.from(el.querySelectorAll('.referral-qr-code'));
   expect(qrs.map(q => q.getAttribute('aria-label'))).toEqual(['QR code to get MOVO on iOS', 'QR code to get MOVO on Android']);
   expect(qrs.every(q => q.querySelector('svg path'))).toBe(true);
+  for (const qr of qrs) {
+    expect(qr.querySelector('svg image').getAttribute('href')).toMatch(/^data:image\/svg\+xml,/);
+  }
   expect(Array.from(el.querySelectorAll('.referral-qr figcaption')).map(f => f.textContent)).toEqual(['iOSApp Store', 'AndroidGoogle Play']);
   expect(calls.map(c => c[0])).toEqual(['/api/referrals/status']);
   // Points are switched off on the server and this account cannot add a code: neither is shown.
@@ -121,6 +124,7 @@ test('signed out: download QR codes still show, with a sign-in prompt instead of
   const { el, cleanup } = await render({ session: null, onSignIn });
   expect(el.textContent).toContain('Sign in to get your referral code.');
   expect(el.querySelectorAll('.referral-qr-code svg')).toHaveLength(2);
+  expect(el.querySelectorAll('.referral-qr-code svg image')).toHaveLength(2);
   expect(el.querySelector('.referral-code')).toBeNull();
   act(() => button(el, 'Sign in').click());
   expect(onSignIn).toHaveBeenCalled();

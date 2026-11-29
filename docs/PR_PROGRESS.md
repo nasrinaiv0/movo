@@ -1,3 +1,19 @@
+## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
+
+Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).
+
+## 2026-11-30 — QR viewer regression selector review (before commit)
+
+Contributor: ChatGPT. Parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Static review caught the test's generic SVG selector matching the close icon before the QR SVG. Scope the assertion to the actual enlarged QR. No runtime change; previously tested isolated viewer unchanged. Hosted exact-head build and React suite remain pending.
+
+## 2026-11-30 — PR #357 tap-to-enlarge generated QR codes (before commit)
+
+Contributor: ChatGPT. Parent `59da831287f8993c44453d89dbfa0d757675707b`. Reuse branded SVG in an accessible native dialog with responsive sizing, Back/Escape/backdrop dismissal and reduced-motion support. Isolated Chromium viewer fixture passed interactions and four viewport bounds checks; sample QR decoded unchanged. Exact React/full build unavailable locally; regression test added and hosted acceptance pending. See [engineering update](engineering/updates/2026-11-30-qr-tap-to-enlarge.md). Preserve draft and all production safeguards.
+
+## 2026-11-29 — MOVO logo on generated QR codes (before commit)
+
+Contributor: Codex. Parent `035746439077437f53a34d2dfb8018fdf7960241`. Brand Friends invites, their PNG exports, and both app-download referral QR codes. Increase the referral QR display size on short screens after reproducing a scan failure at 320 × 568. The Node 26 build and 1,885 tests passed, and Chromium decoded 162 rendered samples to their original payloads. Reviewed open PRs #348, #349, #352 and #355. Hosted CI, native camera checks and independent review are tracked in the [engineering update](engineering/updates/2026-11-29-branded-qr-codes.md).
+
 ## 2026-11-29 — Larger selected plush mascot preview and blinking (before commit)
 
 Contributor: Codex. Parent 59a3eaf52872330299d715c52587858d69a71752. Expand the selected picker portrait and add local aligned blink patches to the Calm and Concerned states. Preserve Happy's closed-eye smile and the existing entitlement and confirmation flow. Verified 36 original portrait blobs, eight isolated component tests, and Chromium picker renders/flows at 320, 390, 768 and 1280 px. Open PRs #348, #349, #352 and #355 were checked for overlap. Hosted CI, Vercel, native device acceptance and independent Claude review are pending. See the [engineering update](engineering/updates/2026-11-29-plush-mascot-picker-blink.md).
