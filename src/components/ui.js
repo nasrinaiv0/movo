@@ -116,7 +116,7 @@ export function SectionTitle({ children, action, onAction }) {
   return <div className="section-title"><h2>{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
 }
 
-export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular' }) {
+export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false }) {
   const [closing, setClosing] = useState(false);
   const [dy, setDy] = useState(0);
   const drag = useRef(null);
@@ -125,7 +125,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const closeRef = useRef(null);
   // Screen entrances create stacking contexts. Mount over the app shell so every
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
-  const [host] = useState(() => typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
+  const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
 
   const close = () => {
     if (closing) return;

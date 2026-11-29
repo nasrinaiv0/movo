@@ -58,7 +58,7 @@ const fs=require('fs');
  assert.equal(await page.locator('.market-telemetry i').first().evaluate(e=>getComputedStyle(e).animationName),'none');
  await page.locator('.market-update:not(.is-updating)').waitFor();
  await page.locator('.screen-header .back-button').click();
- await page.locator('.menu-tile').filter({hasText:'Scheduled'}).click();await page.getByRole('heading',{name:'Scheduled automation · Pro+'}).waitFor();
+ await page.locator('.menu-tile').filter({hasText:'Scheduled'}).click();await page.getByRole('heading',{name:'Scheduled automation · Platinum'}).waitFor();
  assert.deepEqual(errors,[]);
  fs.writeFileSync('/tmp/header-telemetry-results.json',JSON.stringify({results,errors},null,2));
  console.log(`${results.length} responsive screen checks passed; Plus actions, crypto refresh, stale timestamps, timezone and reduced motion passed.`);

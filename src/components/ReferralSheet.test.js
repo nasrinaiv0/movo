@@ -133,7 +133,7 @@ test('signed out: download QR codes still show, with a sign-in prompt instead of
 });
 
 test.each([
-  ['Pro', 'pro', 500], ['Pro+', 'pro_plus', 750],
+  ['Gold', 'pro', 500], ['Platinum', 'pro_plus', 750],
 ])('%s: confirms the one-month cost, then refreshes access', async (label, tier, cost) => {
   serve({
     '/api/referrals/status': { referralCode: 'M78038', pointsEnabled: true, points: 800, canClaim: false },

@@ -31,9 +31,19 @@ final class MOVOAcceptance: XCTestCase {
         // Follow real first-run controls. Do not inject local storage or bypass consent.
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Menu")).firstMatch
         let deadline = Date().addingTimeInterval(90)
+        let staleOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         while Date() < deadline {
-            if tapIfVisible(app.buttons["Close MOVO plans"]) { continue }
-            if tapIfVisible(app.buttons["Skip"]) { continue }
+            // The preceding simulator smoke can leave an unrelated URL prompt.
+            // Dismiss only that prompt before the deliberate URL test below.
+            if staleOpenPrompt.exists {
+                attach("MOVO-stale-smoke-url-prompt")
+                XCTAssertTrue(tapIfVisible(staleOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
+                continue
+            }
+            let closePlans = app.buttons["Close MOVO plans"]
+            if closePlans.exists && tapIfVisible(closePlans) { continue }
+            let skip = app.buttons["Skip"]
+            if skip.exists && tapIfVisible(skip) { continue }
             let legal = web.staticTexts["Before you start"]
             if legal.exists {
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
@@ -46,7 +56,9 @@ final class MOVOAcceptance: XCTestCase {
             if menu.exists && menu.isEnabled && menu.isHittable { break }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        XCTAssertTrue(tapIfVisible(menu, timeout: 10), "Guest navigation did not become ready")
+        let guestReady = tapIfVisible(menu, timeout: 10)
+        if !guestReady { attach("MOVO-guest-navigation-not-ready") }
+        XCTAssertTrue(guestReady, "Guest navigation did not become ready")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))
@@ -74,7 +86,7 @@ final class MOVOAcceptance: XCTestCase {
         print("MOVO deep-link interactive readiness: \(Date().timeIntervalSince(relaunchStart))s")
         if !contentReady { attach("MOVO-deeplink-relaunch-not-ready") }
         XCTAssertTrue(contentReady, "MOVO did not restore interactive content after native URL launch")
-        XCTAssertTrue(web.staticTexts["Unlock with Pro+"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
+        XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")

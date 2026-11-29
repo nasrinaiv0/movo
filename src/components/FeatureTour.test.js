@@ -18,7 +18,7 @@ const click = (el) => act(() => { el.dispatchEvent(new MouseEvent('click', { bub
 const tap = async (el) => { await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); };
 const mount = (props = {}) => { const onDone = jest.fn(); act(() => root.render(<FeatureTour onDone={onDone} {...props} />)); return onDone; };
 
-test('the tour walks through every part of MOVO and every step has its picture, highlight and spoken line', () => {
+test('each guide step has a picture, highlight and timing, with audio for the narrated steps', () => {
   const ids = TOUR_STEPS.map(s => s.id);
   expect(ids).toEqual(['welcome', 'balance', 'planning', 'flow', 'budgets', 'wallet', 'accounts', 'add', 'scan', 'chat', 'automation',
     'transactions', 'subscriptions', 'menu', 'appearance', 'security', 'sync', 'logos', 'pro', 'done']);
@@ -27,7 +27,13 @@ test('the tour walks through every part of MOVO and every step has its picture, 
   for (const step of TOUR_STEPS) {
     const { image, rect, ms } = manifest.steps[step.id];
     for (const theme of ['light', 'dark']) expect(fs.existsSync(path.join(dir, `${image}-${theme}.webp`))).toBe(true);
-    expect(fs.statSync(path.join(dir, `${step.id}.mp3`)).size).toBeGreaterThan(8000);
+    const audio = path.join(dir, `${step.id}.mp3`);
+    if (['scan', 'automation', 'pro'].includes(step.id)) {
+      expect(tourAudio(step.id)).toBeNull();
+      expect(fs.existsSync(audio)).toBe(false);
+    } else {
+      expect(fs.statSync(audio).size).toBeGreaterThan(8000);
+    }
     expect(ms).toBeGreaterThan(2000); expect(ms).toBeLessThan(11000);
     // The highlight is a real area inside the screenshot.
     expect(rect).toHaveLength(4);
@@ -39,7 +45,7 @@ test('the tour walks through every part of MOVO and every step has its picture, 
   expect(fs.readdirSync(dir).filter(f => !/\.(webp|mp3)$/.test(f))).toEqual([]);
 });
 
-test('captions are exactly what the narrator reads, and product names are respelled only for the voice', () => {
+test('captions match the narration source and product names are respelled only for the voice', () => {
   expect(STEPS.map(({ id, title, text }) => ({ id, title, text }))).toEqual(TOUR_STEPS);
   expect(STEPS.map(s => s.image)).toEqual(TOUR_STEPS.map(s => manifest.steps[s.id].image));
   const spoken = STEPS.map(narration).join(' ');
@@ -53,9 +59,9 @@ test('captions are exactly what the narrator reads, and product names are respel
   // The AI receipt scan asks first and says which plan includes it; so does automatic logging.
   const said = id => TOUR_STEPS.find(s => s.id === id).text;
   expect(said('scan')).toMatch(/^With your permission, AI reads/);
-  expect(said('scan')).toContain('Included in Pro.');
-  expect(said('automation')).toContain('Included in Pro+.');
-  expect(narration(STEPS.find(s => s.id === 'automation'))).toContain('Pro plus');
+  expect(said('scan')).toContain('Included in Gold.');
+  expect(said('automation')).toContain('Included in Platinum.');
+  expect(narration(STEPS.find(s => s.id === 'automation'))).toContain('Included in Platinum.');
 });
 
 test('Aries, the welcoming mascot, guides every step in a pose that fits it', () => {
@@ -196,4 +202,21 @@ test('a refused or missing sound never stops the tour, and a missing picture sho
   expect(container.querySelector('.ft-missing')).not.toBeNull();
   await tap(button('Next'));
   expect(container.querySelector('h2').textContent).toBe('Know where you stand');
+});
+
+test('the tour skips outdated plan narration and resumes sound on the next step', async () => {
+  const play = jest.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  jest.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const ids = ['add', 'scan', 'automation', 'pro', 'done'];
+  mount({ steps: ids.map(id => TOUR_STEPS.find(step => step.id === id)) });
+  await tap(button('Turn sound on'));
+  expect(play).toHaveBeenCalledTimes(1);
+  for (const id of ids.slice(1, -1)) {
+    await tap(button('Next'));
+    expect(container.querySelector('h2').textContent).toBe(TOUR_STEPS.find(step => step.id === id).title);
+    expect(play).toHaveBeenCalledTimes(1);
+  }
+  await tap(button('Next'));
+  expect(play).toHaveBeenCalledTimes(2);
+  expect(container.querySelector('audio').getAttribute('src')).toBe(tourAudio('done'));
 });

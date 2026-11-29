@@ -407,7 +407,13 @@ describe('account preference isolation through real App auth transitions', () =>
     localStorage.setItem(LEGACY_PREFERENCES, raw);
     root = createRoot(container);
     await act(async () => { root.render(<App />); });
-    expect(container.textContent).toContain('Older device preferences are saved for recovery');
+    const notice = container.querySelector('[role="dialog"][aria-label="Device preferences recovery"]');
+    expect(notice?.classList.contains('sheet-center')).toBe(true);
+    expect(notice?.textContent).toContain('Older device preferences are saved for recovery');
+    expect(container.querySelector('main')?.textContent).not.toContain('Older device preferences are saved for recovery');
+    await click(container, 'Close Device preferences recovery');
+    expect(container.querySelector('[aria-label="Device preferences recovery"]')).toBeNull();
+    expect(localStorage.getItem('movo.preferences.recovery.pending.v1')).toBe('true');
     await auth(B);
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 1700)); });
     const writes = mockSavePreferences.mock.calls.filter(([owner]) => owner === B);
