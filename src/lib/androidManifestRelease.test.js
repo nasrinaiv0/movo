@@ -49,7 +49,21 @@ describe('Android release deep-link routing', () => {
 
   test('neither source manifest nor Gradle declares a permissive or credential-bearing callback', () => {
     expect(manifest).toContain('android:exported="true"');
-    expect(filters).toHaveLength(5); // launcher, OAuth, quick-log, friends and Wear
+    expect(filters).toHaveLength(9); // five fixed launcher aliases plus four VIEW routes
+    const launchers = filters.filter(f => f.includes('android.intent.category.LAUNCHER'));
+    expect(launchers).toHaveLength(5);
+    for (const f of launchers) {
+      expect(f).toContain('android.intent.action.MAIN');
+      expect(f).not.toMatch(/android.intent.action.VIEW|<data|android.intent.category.BROWSABLE/);
+    }
+    const aliases = [...manifest.matchAll(/<activity-alias\s([\s\S]*?)<\/activity-alias>/g)].map(m => m[1]);
+    expect(aliases).toHaveLength(5);
+    for (const [i,suffix] of ['Default','Bronze','Silver','Gold','Platinum'].entries()) {
+      expect(aliases[i]).toContain('android:name="com.nasrinai.movo.Launcher'+suffix+'"');
+      expect(aliases[i]).toContain('android:targetActivity="com.nasrinai.movo.MainActivity"');
+      expect(aliases[i]).toContain('android:enabled="'+(i===0)+'"');
+    }
+    expect(filters.filter(f => f.includes('android.intent.action.VIEW'))).toHaveLength(4);
     expect(filters.flatMap(filter => [...filter.matchAll(/android:host="([^"]+)"/g)].map(match => match[1])).sort())
       .toEqual(['auth-callback', 'friend', 'log', 'wear-log']);
     expect(manifest).not.toMatch(/<data\s+android:scheme="movo"\s*\/>/);

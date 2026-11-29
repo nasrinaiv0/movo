@@ -2,15 +2,20 @@ import { Capacitor } from '@capacitor/core';
 import { supabase } from './supabaseClient';
 import { apiUrl, isNativeApp } from './platform';
 import { STORE_PRODUCTS, cacheStorePrices } from './storeProducts';
+import { createStoreOperationQueue } from './storeOperationQueue';
+import { withTimeout, CLOUD_READ_TIMEOUT_MS } from './networkFailure';
 
 // The store plugin loads on first use (every call goes through ensureConfigured), keeping it out of the startup bundle.
 let NativePurchases;
 let PURCHASE_TYPE;
 let configurationPromise;
+const androidQueue = createStoreOperationQueue();
+const nativeOperation = task => Capacitor.getPlatform() === 'android' ? androidQueue(task) : Promise.resolve().then(task);
+let catalogFlight;
 function ensureConfigured() {
   if (!configurationPromise) configurationPromise = import('@capgo/native-purchases').then(plugin => {
     ({ NativePurchases, PURCHASE_TYPE } = plugin);
-    return NativePurchases.configure({ autoFinishTransactions: false });
+    return nativeOperation(() => NativePurchases.configure({ autoFinishTransactions: false }));
   }).catch(error => { configurationPromise = undefined; throw error; });
   return configurationPromise;
 }
@@ -74,14 +79,15 @@ async function verifyAndFinishPurchases(session, purchases) {
   return results;
 }
 
-export async function getStoreProducts() {
-  if (!isNativeApp()) return [];
+async function loadStoreProducts() {
   await ensureConfigured();
-  const { isBillingSupported } = await NativePurchases.isBillingSupported();
-  if (!isBillingSupported) throw new Error('Store billing is not available on this device.');
-  const { products } = await NativePurchases.getProducts({
-    productIdentifiers: STORE_PRODUCTS.map((item) => item.productIdentifier),
-    productType: PURCHASE_TYPE.SUBS,
+  const { products } = await nativeOperation(async () => {
+    const { isBillingSupported } = await NativePurchases.isBillingSupported();
+    if (!isBillingSupported) throw new Error('Store billing is not available on this device.');
+    return NativePurchases.getProducts({
+      productIdentifiers: STORE_PRODUCTS.map(item => item.productIdentifier),
+      productType: PURCHASE_TYPE.SUBS,
+    });
   });
   const platform = Capacitor.getPlatform();
   const matched = (products || []).map((item) => {
@@ -93,10 +99,19 @@ export async function getStoreProducts() {
       entry.productIdentifier === productIdentifier
       && (platform !== 'android' || entry.basePlanId === item.identifier)
     );
-    return configured ? { ...item, productIdentifier, basePlanId: configured.basePlanId, period: configured.period } : null;
+    const validPrice = typeof item.priceString === 'string' && !!item.priceString.trim();
+    const validOffer = platform !== 'android' || (typeof item.offerToken === 'string' && !!item.offerToken.trim());
+    return configured && validPrice && validOffer ? { ...item, productIdentifier, basePlanId: configured.basePlanId, period: configured.period } : null;
   }).filter(Boolean);
   cacheStorePrices(matched);
   return matched;
+}
+
+export async function getStoreProducts() {
+  if (!isNativeApp()) return [];
+  // Coalesce catalog requests. A UI timeout cannot release an active native callback.
+  if (!catalogFlight) catalogFlight = loadStoreProducts().finally(() => { catalogFlight = undefined; });
+  return withTimeout(catalogFlight, CLOUD_READ_TIMEOUT_MS);
 }
 
 export async function getStoreEntitlements(session) {
@@ -117,7 +132,7 @@ export async function purchaseStoreProduct(selection, session) {
   const platform = Capacitor.getPlatform();
   if (platform !== 'ios' && platform !== 'android') throw new Error('Official native app required for checkout.');
   const provider = platform === 'android' ? 'google' : 'apple';
-  const readiness = await fetch(apiUrl('/api/purchases/config?platform=' + provider), { cache: 'no-store' });
+  const readiness = await withTimeout(fetch(apiUrl('/api/purchases/config?platform=' + provider), { cache: 'no-store' }), CLOUD_READ_TIMEOUT_MS);
   const configuration = await readiness.json().catch(() => ({}));
   if (!readiness.ok || configuration.enabled !== true) throw new Error('Subscriptions are not available yet. Please try again later.');
   await ensureConfigured();
@@ -132,13 +147,15 @@ export async function purchaseStoreProduct(selection, session) {
   // token must fail closed in the native plugin, never fall back to another price.
   const offerToken = platform === 'android' && selected && typeof selected.offerToken === 'string'
     && selected.offerToken.trim() ? selected.offerToken : null;
-  const transaction = await NativePurchases.purchaseProduct({
+  if (platform === 'android' && selected && !offerToken) throw new Error('The selected Google Play offer changed. Refresh prices and try again.');
+  const token = await accountToken(active.user.id);
+  const transaction = await nativeOperation(() => NativePurchases.purchaseProduct({
     productIdentifier,
     productType: PURCHASE_TYPE.SUBS,
     ...(platform === 'android' ? { planIdentifier: product.basePlanId, ...(offerToken ? { offerToken } : {}) } : {}),
-    appAccountToken: await accountToken(active.user.id),
+    appAccountToken: token,
     autoAcknowledgePurchases: false,
-  });
+  }));
   const verified = await postPurchase(active, transaction);
   await finishVerifiedTransaction(transaction, verified);
   return verified;
@@ -150,12 +167,12 @@ export async function syncStorePurchases(session) {
   await ensureConfigured();
   const active = await sessionDetails(session);
   // Recover purchases interrupted by an app crash before StoreKit finish / Play acknowledgement.
-  const { transactions: unfinished } = await NativePurchases.getUnfinishedTransactions();
+  const { transactions: unfinished } = await nativeOperation(() => NativePurchases.getUnfinishedTransactions());
   await verifyAndFinishPurchases(active, unfinished);
-  const { purchases } = await NativePurchases.getPurchases({
+  const { purchases } = await nativeOperation(() => NativePurchases.getPurchases({
     productType: PURCHASE_TYPE.SUBS,
     onlyCurrentEntitlements: true,
-  });
+  }));
   await verifyAndFinishPurchases(active, purchases);
   return getStoreEntitlements(active);
 }
@@ -164,7 +181,7 @@ export async function restoreStorePurchases(session) {
   if (!isNativeApp()) throw new Error('Restore purchases is available in the MOVO iOS and Android apps.');
   await ensureConfigured();
   await sessionDetails(session);
-  await NativePurchases.restorePurchases();
+  await nativeOperation(() => NativePurchases.restorePurchases());
   const entitlement = await syncStorePurchases(session);
   const activeCount = (entitlement.entitlements || []).filter((item) =>
     ['active', 'grace_period', 'canceled'].includes(item.status) && Date.parse(item.expiresAt) > Date.now()
@@ -175,7 +192,7 @@ export async function restoreStorePurchases(session) {
 export async function manageStoreSubscriptions() {
   if (!isNativeApp()) throw new Error('Subscription management is available in the MOVO iOS and Android apps.');
   await ensureConfigured();
-  return NativePurchases.manageSubscriptions();
+  return nativeOperation(() => NativePurchases.manageSubscriptions());
 }
 
 export function isNativePurchasePlatform() {

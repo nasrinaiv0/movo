@@ -22,11 +22,6 @@
             android:resizeableActivity="true"
             android:exported="true">
 
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
             <!-- Explicit Android return routes for Supabase PKCE and approved quick-log links.
                  Other hosts must never be registered by the app. -->
             <intent-filter>
@@ -58,6 +53,77 @@
             </intent-filter>
 
         </activity>
+
+        <!-- One selectable launcher entry; the real MainActivity and its deep links remain enabled. -->
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherDefault"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherBronze"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_bronze"
+            android:roundIcon="@mipmap/movo_icon_bronze_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherSilver"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_silver"
+            android:roundIcon="@mipmap/movo_icon_silver_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherGold"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_gold"
+            android:roundIcon="@mipmap/movo_icon_gold_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherPlatinum"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_platinum"
+            android:roundIcon="@mipmap/movo_icon_platinum_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <provider
             android:name="androidx.core.content.FileProvider"

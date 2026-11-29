@@ -11,7 +11,7 @@ import sys
 
 # The shared host-only evidence helper is in the parent scripts directory.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from native_evidence import EvidenceError, require_r8_capture
+from native_evidence import EvidenceError, require_png, require_r8_capture
 from r8.host_diagnostics import record_stage
 
 PACKAGE = "com.nasrinai.movo"
@@ -244,6 +244,7 @@ def main():
                 if "Status: ok" not in cold:
                     raise RuntimeError("Cold launch failed")
                 for method in ("bridgeVaultPersistsAcrossActivityRecreation",
+                               "launcherIconSwitches",
                                "offlineWalletLogoStyleAndSyntheticOAuthCallback"):
                     adb("shell", "am", "force-stop", PACKAGE)
                     instrument(folder, method, fixture)
@@ -261,6 +262,8 @@ def main():
                 raise
             else:
                 capture(folder)
+                for suffix in ("Default", "Bronze", "Silver", "Gold", "Platinum"):
+                    require_png(folder / "screenshots" / ("launcher-" + suffix + "-resource.png"))
         # Publish the success marker only after required evidence and log cleanup.
         (folder / "passed.txt").write_text("Synthetic bridge/offline/native callback and separate-process vault checks passed.\nReal Google/email sign-in and signed store purchases were NOT tested.\n")
 

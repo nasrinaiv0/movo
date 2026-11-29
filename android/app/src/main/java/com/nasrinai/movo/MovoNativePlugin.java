@@ -4,6 +4,10 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.ComponentName;
+import android.content.pm.PackageManager;
+import java.util.ArrayList;
+import java.util.List;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.BitmapFactory;
@@ -126,6 +130,55 @@ public class MovoNativePlugin extends Plugin {
             clipboard.setPrimaryClip(clip);
             call.resolve();
         });
+    }
+
+    /** Cosmetic, allowlisted launcher aliases only. No package or Activity supplied by JS. */
+    @PluginMethod
+    public void setAppIcon(PluginCall call) {
+        final String name = call.getString("name");
+        try {
+            LauncherIconSelection.index(name);
+            final Context context = getContext();
+            final PackageManager pm = context.getPackageManager();
+            int selected = LauncherIconSelection.apply(new LauncherIconSelection.Components() {
+                private ComponentName component(int i) {
+                    return new ComponentName(context.getPackageName(), LauncherIconSelection.className(i));
+                }
+                @Override public boolean enabled(int i) {
+                    int state = pm.getComponentEnabledSetting(component(i));
+                    return state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i == 0);
+                }
+                @Override public boolean resolves(int selected) {
+                    Intent query = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(context.getPackageName());
+                    List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(query, 0);
+                    if (found.size() != 1) return false;
+                    android.content.pm.ActivityInfo info = found.get(0).activityInfo;
+                    return info != null && LauncherIconSelection.className(selected).equals(info.name)
+                        && MainActivity.class.getName().equals(info.targetActivity);
+                }
+                @Override public void set(int i, boolean enabled) {
+                    pm.setComponentEnabledSetting(component(i), enabled
+                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+                }
+                @Override public void batch(int selected) {
+                    if (Build.VERSION.SDK_INT < 33) throw new IllegalStateException("Atomic launcher update unavailable");
+                    List<PackageManager.ComponentEnabledSetting> changes = new ArrayList<>();
+                    for (int i=0; i<LauncherIconSelection.COUNT; i++) {
+                        changes.add(new PackageManager.ComponentEnabledSetting(component(i),
+                            i == selected ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                                : PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP));
+                    }
+                    pm.setComponentEnabledSettings(changes);
+                }
+            }, name, Build.VERSION.SDK_INT >= 33);
+            JSObject result = new JSObject();
+            result.put("name", LauncherIconSelection.name(selected));
+            call.resolve(result);
+        } catch (RuntimeException error) {
+            call.reject("app_icon_change_failed");
+        }
     }
 
     private SharedPreferences prefs() {
