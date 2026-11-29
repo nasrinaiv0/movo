@@ -1,3 +1,7 @@
+## 2026-11-30 — #355 offer selector Android compatibility (before commit)
+
+Contributor: ChatGPT. Parent `83e627341fbf41a294bd47e2e130aac117ad1eae`. Replace Java String.isBlank with older Android-compatible trim/isEmpty checks; retain selection policy. Fresh CI pending. [Engineering update](engineering/updates/2026-11-30-play-offer-android-compatibility.md).
+
 ## 2026-11-30 — #355 eligible Play base-plan offer (before commit)
 
 Contributor: ChatGPT. Reconcile current main `6439ee1c8415cd1858c84c79b3be554a4d882b55` into existing billing branch; only progress document overlapped. Prior #355 head `4bd0eeee579741e4b6f3fe061d81df5930b82729` five workflows passed. Locked Capgo 8.9.6 tag subscription path ignores supplied token and falls back across plans. Exact Android source guard and selector, base quote catalog and stale-quote reprice requiring a new tap, regression coverage. Preserve all server gates and other PRs. Fresh CI/native/Claude pending. [Engineering update](engineering/updates/2026-11-30-play-eligible-subscription-offers.md).

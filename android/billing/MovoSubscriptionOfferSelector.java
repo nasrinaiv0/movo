@@ -9,13 +9,13 @@ public final class MovoSubscriptionOfferSelector {
 
     public static <T> T select(List<T> offers, String basePlan, String quotedToken,
         Function<T, String> plan, Function<T, String> offerId, Function<T, String> token) {
-        if (offers == null || basePlan == null || basePlan.isBlank()) return null;
-        boolean quoted = quotedToken != null && !quotedToken.isBlank();
+        if (offers == null || basePlan == null || basePlan.trim().isEmpty()) return null;
+        boolean quoted = quotedToken != null && !quotedToken.trim().isEmpty();
         T selected = null;
         for (T offer : offers) {
             if (offer == null || !basePlan.equals(plan.apply(offer))) continue;
             String candidateToken = token.apply(offer);
-            if (candidateToken == null || candidateToken.isBlank()) continue;
+            if (candidateToken == null || candidateToken.trim().isEmpty()) continue;
             if (quoted ? !quotedToken.equals(candidateToken) : offerId.apply(offer) != null) continue;
             if (selected != null && !candidateToken.equals(token.apply(selected))) return null;
             selected = offer;
