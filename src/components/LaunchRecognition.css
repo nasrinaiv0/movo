@@ -1,0 +1,37 @@
+/* Dedicated recognition sheet; no global overrides or external artwork. */
+.movo-app.movo-app .sheet.launch-recognition-sheet { background: var(--card-solid, #fff) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.launch-recognition { display: grid; min-width: 0; gap: 16px; }
+.launch-celebration { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 8px; padding: 20px 16px; text-align: center; border-radius: 22px; background: #e8f2eb; color: #183b2b; border: 1px solid #cbded0; }
+.theme-dark .launch-celebration { background: #192f25; color: #eef8f0; border-color: #355342; }
+.launch-celebration-art { display: grid; grid-template-columns: minmax(0,.8fr) minmax(0,1fr) minmax(0,.68fr) minmax(0,1fr) minmax(0,.8fr); align-items: end; justify-items: center; gap: 2px; width: 100%; max-width: 440px; padding: 4px 0; }
+.launch-celebration-art .launch-mascot { display: block; width: 100%; max-width: 112px; height: auto; object-fit: contain; transform-origin: 50% 95%; }
+.launch-celebration-art .launch-mascot-outer { max-width: 88px; }
+.launch-celebration-mark { position: relative; align-self: center; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #fff; border: 1px solid #b9d4c1; color: #986a1b; }
+.launch-celebration-mark > svg { max-width: 72%; height: auto; }
+.launch-spark { position: absolute; line-height: 1; font-size: 15px; }
+.launch-spark-one { inset-block-start: -4px; inset-inline-end: -2px; }
+.launch-spark-two { inset-block-end: -3px; inset-inline-start: -1px; }
+.launch-celebration .launch-celebration-kicker { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #346447; }
+.theme-dark .launch-celebration .launch-celebration-kicker { color: #a5d8b5; }
+.launch-celebration h3 { max-width: 25ch; margin: 0; font-size: 22px; font-weight: 750; line-height: 1.2; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.launch-celebration p { max-width: 44ch; margin: 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.launch-roster-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.launch-roster-heading h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.launch-roster-count { font-size: 12px; font-weight: 700; color: var(--accent-ink, #086b3a); font-variant-numeric: tabular-nums; }
+.launch-roster { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; border: 1px solid var(--line, #dce3df); border-radius: 18px; overflow: hidden; }
+.launch-roster li { display: flex; align-items: center; min-width: 0; min-height: 49px; gap: 10px; padding: 8px 12px; border-block-end: 1px solid var(--line, #dce3df); }
+.launch-roster li:last-child { border-block-end: 0; }
+.launch-initials { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 11px; background: #e7f0e9; color: #285c3a; font-size: 12px; font-weight: 700; }
+.theme-dark .launch-initials { background: #294636; color: #c8ecd3; }
+.launch-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.launch-roster-star { flex: none; font-size: 16px; color: #8b651e; }
+.theme-dark .launch-roster-star { color: #e4c17c; }
+.launch-recognition-footer { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 4px 0 8px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.launch-recognition-footer svg { flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .launch-celebration-art .launch-mascot { animation: launch-mascot-arrive 380ms ease-out both; }
+  .launch-celebration-art .launch-mascot-outer { animation-delay: 70ms; }
+  .launch-celebration-mark { animation: launch-mascot-arrive 320ms ease-out both; }
+  @keyframes launch-mascot-arrive { from { opacity: 0; transform: translateY(7px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+}
+.ios-reduce-motion .launch-celebration-art :is(.launch-mascot, .launch-celebration-mark) { animation: none; }

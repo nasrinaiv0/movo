@@ -1,3 +1,7 @@
+## 2026-11-30 — Launch contributor recognition (before commit)
+
+Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Owner-requested searchable Settings recognition sheet, all 11 names in original order and four original happy plush mascots. Existing shared Sheet and local assets; no finance, entitlement or service changes. Added full catalogue rows, regression and actual component browser acceptance. Local checkout blocked by DNS; hosted CI and native/review acceptance pending. Verify contributor publication consent before release. Open PRs #348, #349, #352 and #355 checked. See [engineering update](engineering/updates/2026-11-30-launch-recognition.md).
+
 ## 2026-11-30 — QR viewer exact-head CI documentation repair (before replacement commit)
 
 Contributor: ChatGPT. Original head `829e0132470b83eae3c4a1b4af7c6a266a529e04`; replacement parent `d6ef21cf7a3c79b23b6b499562bf1930363ccb1d`. Phase 1 CI stopped at per-commit documentation gate. Add missing dated update to the same test correction; preserve runtime and gate. Original-head Friends visual ZIP verified by SHA-256 and eight normal QR screenshots decoded to identical fictional invitation. Native, enlarged-dialog actual screenshots, full suite and independent review pending. See [engineering update](engineering/updates/2026-11-30-qr-viewer-regression-correction.md).
