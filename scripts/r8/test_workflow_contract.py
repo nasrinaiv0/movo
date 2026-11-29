@@ -1,7 +1,11 @@
 """Guard R8 workflow status-expression and cleanup boundaries (no runner access)."""
 from pathlib import Path
 import re
+import subprocess
 import unittest
+from unittest.mock import patch
+
+import emulator_shutdown
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/android-r8-experiment.yml"
 
@@ -67,10 +71,69 @@ class WorkflowContractTests(unittest.TestCase):
         baseline = self.step("Offline emulator acceptance on DEFAULT release baseline")
         self.assertIn("steps.emulator-storage.outcome == 'success'", baseline)
         cleanup = self.step("Reclaim only the stopped baseline AVD and check candidate storage")
-        self.assertIn('adb devices', cleanup)
+        self.assertIn('test "$RUNNER_ENVIRONMENT" = github-hosted', cleanup)
+        self.assertIn('python3 scripts/r8/emulator_shutdown.py', cleanup)
+        self.assertLess(cleanup.index('python3 scripts/r8/emulator_shutdown.py'), cleanup.index('delete avd -n movo-r8-baseline'))
         self.assertIn('delete avd -n movo-r8-baseline', cleanup)
         self.assertNotIn('steps.baseline-acceptance.outcome', cleanup)
         self.assertIn('bash scripts/r8/storage-preflight.sh "$avd_home"', cleanup)
+
+
+class EmulatorShutdownTests(unittest.TestCase):
+    def setUp(self):
+        self.elapsed = 0
+        self.polls = iter(())
+        self.observed = None
+
+    def run_probe(self, command, **options):
+        if command[0] == "adb":
+            self.observed = next(self.polls, self.observed)
+            attached, _ = self.observed
+            output = "List of devices attached\n"
+            if attached:
+                output += "emulator-5554\toffline\n"
+            return subprocess.CompletedProcess(command, 0, stdout=output)
+        _, process_code = self.observed
+        return subprocess.CompletedProcess(command, process_code)
+
+    def sleep(self, interval):
+        self.elapsed += interval
+
+    def wait_for_shutdown(self, *polls):
+        self.polls = iter(polls)
+        with (
+            patch("subprocess.run", side_effect=self.run_probe),
+            patch("time.monotonic", side_effect=lambda: self.elapsed),
+            patch("time.sleep", side_effect=self.sleep),
+        ):
+            emulator_shutdown.wait_for_shutdown()
+
+    def test_waits_for_both_adb_and_qemu_to_clear(self):
+        self.wait_for_shutdown((True, 0), (False, 0), (False, 1))
+        self.assertGreater(self.elapsed, 0)
+        self.assertEqual(self.observed, (False, 1))
+
+    def test_does_not_delay_cleanup_when_already_stopped(self):
+        self.wait_for_shutdown((False, 1))
+        self.assertEqual(self.elapsed, 0)
+
+    def test_refuses_cleanup_if_either_probe_stays_active(self):
+        for attached, process_code in ((True, 1), (False, 0)):
+            with self.subTest(attached=attached, process_code=process_code):
+                self.elapsed = 0
+                with self.assertRaises(RuntimeError):
+                    self.wait_for_shutdown((attached, process_code))
+                self.assertEqual(self.elapsed, 30)
+
+    def test_fails_closed_if_process_probe_fails(self):
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.wait_for_shutdown((False, 2))
+
+    def test_fails_closed_if_adb_output_cannot_be_verified(self):
+        response = subprocess.CompletedProcess(["adb", "devices"], 0, stdout="")
+        with patch("subprocess.run", return_value=response):
+            with self.assertRaisesRegex(RuntimeError, "Cannot confirm emulator shutdown"):
+                emulator_shutdown.wait_for_shutdown()
 
 if __name__ == "__main__":
     unittest.main()

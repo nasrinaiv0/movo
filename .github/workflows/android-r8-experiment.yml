@@ -179,12 +179,8 @@ jobs:
           set -euo pipefail
           test "$RUNNER_ENVIRONMENT" = github-hosted
           avd_home="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-          # Never delete an active emulator. The baseline action has already terminated.
-          devices="$(adb devices)"
-          if grep -q '^emulator-' <<< "$devices" || pgrep -f '[/]qemu-system.*movo-r8-baseline' >/dev/null; then
-            echo '::error::Refusing to remove a potentially active baseline AVD.'
-            exit 1
-          fi
+          # The emulator action requests shutdown before ADB and QEMU finish clearing.
+          python3 scripts/r8/emulator_shutdown.py
           if test -f "$avd_home/movo-r8-baseline.ini"; then
             AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
             test -n "$AVDMANAGER"
