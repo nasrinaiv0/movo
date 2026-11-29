@@ -169,9 +169,8 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
         <h3>{tr('Download MOVO')}</h3>
         <div className="referral-qr-row">
           {PLATFORMS.map(p => <figure className="referral-qr" key={p.id}>
-            <span className="referral-qr-code" role="img" aria-label={tr('QR code to get MOVO on {platform}', { platform: p.label })}>
-              <MovoQrCode value={downloadUrl(p.id, code)} size={112} />
-            </span>
+            <MovoQrCode buttonClassName="referral-qr-code" value={downloadUrl(p.id, code)} size={112}
+              title={tr('QR code to get MOVO on {platform}', { platform: p.label })} />
             <figcaption><strong>{p.label}</strong><small>{p.store}</small></figcaption>
           </figure>)}
         </div>
