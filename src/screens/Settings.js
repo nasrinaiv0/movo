@@ -3,6 +3,7 @@ import { MovoMark } from '../components/MovoLogo';
 import AppIconPicker from '../components/AppIconPicker';
 import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
 import { displayStoreProducts } from '../lib/storeProducts';
+import { catalogAction } from '../lib/storeOperationQueue';
 import React, { useEffect, useRef, useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import Icon, { NasrinMark } from '../components/Icon';
@@ -153,6 +154,8 @@ function LockSheet({ c, onClose }) {
 /** Store purchases are verified server-side; the store supplies localized price metadata. */
 export function UsageSheet({ c, onClose }) {
   const [storeProducts, setStoreProducts] = useState([]);
+  const [storeLoading, setStoreLoading] = useState(true);
+  const [storeTry, setStoreTry] = useState(0);
   // Opens on the plan MOVO already verified at launch (c.entitlement), so the current plan shows at once; the sheet
   // then re-checks in the background and updates quietly. It never shows "Free" for a plan it has not checked yet.
   const [storeEntitlement, setStoreEntitlement] = useState(null);
@@ -170,11 +173,21 @@ export function UsageSheet({ c, onClose }) {
       // Keep showing the plan verified at launch; only say so when there is none to show.
       if (live && !c.entitlement) { setCheckFailed(true); setPurchaseMessage(tr('Could not load your verified subscription status.')); }
     });
-    if (nativePurchases) getStoreProducts().then((items) => { if (live) setStoreProducts(items); }).catch((error) => {
-      if (live) setPurchaseMessage(error.message || tr('Store products are not available right now.'));
-    });
     return () => { live = false; };
   }, [c.session?.access_token, nativePurchases]);
+
+  useEffect(() => {
+    let live = true;
+    if (!nativePurchases || !c.session?.access_token) return () => { live = false; };
+    setStoreProducts([]);
+    setStoreLoading(true);
+    getStoreProducts().then(items => { if (live) setStoreProducts(items || []); })
+      .catch(() => { if (live) setStoreProducts([]); })
+      .finally(() => { if (live) setStoreLoading(false); });
+    return () => { live = false; };
+  }, [nativePurchases, c.session?.user?.id, c.session?.access_token, storeTry]);
+
+  const retryStore = () => { setStoreLoading(true); setStoreProducts([]); setPurchaseMessage(''); setStoreTry(n => n + 1); };
 
   const runPurchase = async (productIdentifier) => {
     setPurchaseBusy(true); setPurchaseMessage('');
@@ -213,13 +226,18 @@ export function UsageSheet({ c, onClose }) {
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
     <h3 className="group-title">{tr('Available plans')}</h3>
     <div className="card plan-store-prices">
-      {priceRows.map(product => <div className="settings-row" key={product.productIdentifier}>
-        <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
-        {nativePurchases && <button type="button" className="primary-button" disabled={purchaseBusy || !c.session?.access_token || product.priceSource !== 'store'}
-          onClick={() => runPurchase(product)}>{tr('Subscribe')}</button>}
-      </div>)}
+      {priceRows.map(product => {
+        const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
+        const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
+        return <div className="settings-row" key={product.productIdentifier}>
+          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
+          {nativePurchases && <button type="button" className="primary-button" disabled={purchaseBusy || !c.session?.access_token || action === 'loading'}
+            onClick={() => action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>}
+        </div>;
+      })}
     </div>
     {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status">{tr('Reference or last store prices. Confirm local pricing and taxes before subscribing.')}</p>}
+    {nativePurchases && c.session?.access_token && !storeLoading && priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status">{tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.')}</p>}
     {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
     <SubscriptionLinks session={c.session} onSignIn={c.startAccount ? () => { onClose(); c.startAccount('signin'); } : undefined}
       onRefresh={async (value) => { if (value) setStoreEntitlement(value); await c.refreshEntitlement?.(); }} className="plan-usage-links" />

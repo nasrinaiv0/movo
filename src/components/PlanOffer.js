@@ -8,6 +8,7 @@ import { MovoMark } from './MovoLogo';
 import AriesMascot from './AriesMascot';
 import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
 import { STORE_PRODUCT_BY_ID, annualSavingPercent, displayStoreProducts } from '../lib/storeProducts';
+import { catalogAction } from '../lib/storeOperationQueue';
 import { effectivePlan } from '../lib/planAccess';
 import SubscriptionLinks from './SubscriptionLinks';
 import { t as tr } from '../lib/i18n';
@@ -62,6 +63,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const [products, setProducts] = useState([]);
   // Why the store returned nothing ('' while loading or when products arrived), and a counter to ask again.
   const [storeIssue, setStoreIssue] = useState('');
+  const [storeLoading, setStoreLoading] = useState(true);
   const [storeTry, setStoreTry] = useState(0);
   // A friend's code from a download link (?ref=M78038) is filled in, ready to use.
   // The field is part of the panel from the first frame (owner, 2026-11-12): no "Have a referral code?" step and no
@@ -82,17 +84,22 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     let live = true;
     if (native) {
       setStoreIssue('');
+      setStoreLoading(true);
+      setProducts([]);
       getStoreProducts()
         .then(items => { if (!live) return; setProducts(items || []); setStoreIssue(items?.length ? '' : 'empty'); })
-        .catch(() => { if (live) { setProducts([]); setStoreIssue('failed'); } });
+        .catch(() => { if (live) { setProducts([]); setStoreIssue('failed'); } })
+        .finally(() => { if (live) setStoreLoading(false); });
     }
     return () => { live = false; };
-  }, [native, storeTry]);
+  }, [native, storeTry, session?.user?.id]);
   const selected = PLANS[index];
   const displayed = displayStoreProducts(products);
   const productFor = (tier, which) => displayed.find(item => item.tier === tier && item.period === which);
   const price = selected.tier === 'free' ? null : productFor(selected.tier, period);
   const product = products.find(item => STORE_PRODUCT_BY_ID[item.productIdentifier]?.tier === selected.tier && STORE_PRODUCT_BY_ID[item.productIdentifier]?.period === period);
+  const catalog = catalogAction({ native, loading: storeLoading, hasProduct: !!product });
+  const retryStore = () => { setError(''); setStoreLoading(true); setProducts([]); setStoreTry(n => n + 1); };
   const other = selected.tier === 'free' ? null : productFor(selected.tier, period === 'monthly' ? 'annual' : 'monthly');
   const monthly = selected.tier === 'free' ? null : productFor(selected.tier, 'monthly');
   const annual = selected.tier === 'free' ? null : productFor(selected.tier, 'annual');
@@ -130,7 +137,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   };
   const purchase = async () => {
     if (!session?.access_token) { onSignIn(); return; }
-    if (!product) return;
+    if (catalog !== 'purchase') return;
     setBusy(true); setError('');
     try { await purchaseStoreProduct(product, session); await onRefresh(); onClose(); }
     catch (cause) { setError(cause?.message || tr('Purchase could not be verified.')); } finally { setBusy(false); }
@@ -152,13 +159,13 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   else if (selected.tier === 'free') action = plan === 'free' ? { label: tr('Current plan'), disabled: true } : { label: tr('Plans & purchases'), run: onPlans };
   else if (trialOffer) action = { label: busy ? tr('Starting…') : session?.access_token ? tr('Start my free month') : tr('Sign in to claim my free month'), run: claim };
   else if (!session?.access_token) action = { label: tr('Sign in to continue'), run: onSignIn };
-  else if (product) action = { label: busy ? tr('Please wait…') : tr('Continue with {plan}', { plan: selected.name }), run: purchase };
+  else if (catalog === 'purchase') action = { label: busy ? tr('Please wait…') : tr('Continue with {plan}', { plan: selected.name }), run: purchase };
   // On a phone, say why the store had nothing to sell and let the person ask again, instead of a silent grey button.
-  else if (native && storeIssue) action = { label: tr('Try again'), run: () => setStoreTry(n => n + 1),
+  else if (catalog === 'retry') action = { label: tr('Try again'), run: retryStore,
     note: storeIssue === 'failed'
       ? tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.')
-      : tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.') };
-  else action = { label: tr('Continue with {plan}', { plan: selected.name }), disabled: true, note: native ? tr('Store subscription products are not available yet.') : tr('Subscribe in the MOVO iOS or Android app.') };
+      : tr('Store products are not available right now.') };
+  else action = { label: catalog === 'loading' ? tr('Checking…') : tr('Continue with {plan}', { plan: selected.name }), disabled: true, note: native ? tr('Store subscription products are not available yet.') : tr('Subscribe in the MOVO iOS or Android app.') };
   const markTone = trialOffer || (selected.tier === 'pro' && onTrial) ? 'white' : selected.tone;
 
   return <Sheet center label={tr('MOVO plans')} size="wide" className="plan-offer-sheet plan-panel" onClose={onClose}>
