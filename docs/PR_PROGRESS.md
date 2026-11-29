@@ -1,3 +1,7 @@
+## 2026-11-30 — Store-default icon acceptance and native icon regression fixture (before commit)
+
+Contributor: ChatGPT. Parent `6a5c3c2d4788b059cef926cb340dea2ae5e6e68e`. Exact-head Phase 1 1886/1887 passed; fix capability-aware test synchronization without relaxing serialization. Record owner-required store artwork identity and fresh-install/reset acceptance; exact store source missing, no artwork replaced. Fresh CI and independent review required. [Engineering update](engineering/updates/2026-11-30-store-default-icon-acceptance.md).
+
 ## 2026-11-30 — Universal app icon compatibility (before commit)
 
 Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Extend existing native capability/readback, OEM batch fallback and bounded rollback, browser disclosure, synthetic host Java compatibility test, R8 capability assertions and iPhone/iPad picker screenshot acceptance. Java harness passed in isolation; complete source checkout blocked by DNS, full hosted CI/native screenshots/physical OEM and independent review pending. Preserve all designs and entitlements. See [engineering update](engineering/updates/2026-11-30-universal-app-icon-compatibility.md). No production changes.
