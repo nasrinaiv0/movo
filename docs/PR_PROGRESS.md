@@ -2406,3 +2406,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-01 — Referral v2 erasure and QR audit hardening (before commit)
 - PR #365 only. Coordinate account erasure and withdrawal reservation using the same advisory lock; reject unresolved liabilities before private storage cleanup. Audit explicit QR reveals, correct icon names and improve unavailable states.
 - Add isolated SQL erasure assertions and proposed, non-effective legal disclosures. Full migration/concurrency/physical-device validation and independent review remain release gates. No production configuration or merge.
+
+## 2026-12-01 — Referral v2 actual-component visual acceptance (before commit)
+- Add isolated exact-head Playwright fixture for real referral and owner components, synthetic QR image upload/decode, cash reservation response, owner review controls, and four responsive widths. No provider or customer data. Capture screenshots only in CI; no actual rendered result asserted until artifact inspection.
