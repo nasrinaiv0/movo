@@ -1,8 +1,21 @@
 import React,{useState,useRef} from 'react';
-export default function OwnerBranding({payload,request,refresh}){
+export default function OwnerBranding({payload,request,refresh,error,loading}){
   const [selected,setSelected]=useState(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const [target,setTarget]=useState('android'),[version,setVersion]=useState(''),[confirmed,setConfirmed]=useState(false),[runId,setRunId]=useState(null);
   const running=useRef(false);
+  if(error||!Array.isArray(payload?.approved)||!Array.isArray(payload?.drafts)){
+    const setup=error==='branding_disabled';
+    const storage=error==='branding_storage_unavailable';
+    const title=setup?'Setup required':storage?'Private storage unavailable':error?'App Branding is temporarily unavailable':'Loading App Branding…';
+    return <section className="occ-card occ-branding" aria-busy={loading||undefined}>
+      <div role={error?'alert':'status'}>
+        <h3>{title}</h3>
+        {setup&&<p>Ask your release administrator to verify private branding storage and enable App Branding for this deployment.</p>}
+        {storage&&<p>Check that the release branding bucket exists and is private, then reload.</p>}
+      </div>
+      {error&&<div><button type="button" className="occ-small-button" disabled={loading} onClick={refresh}>Reload status</button></div>}
+    </section>;
+  }
   const run=async work=>{if(running.current)return;running.current=true;setBusy(true);setMessage('');try{await work();}catch(e){setMessage(e.message||'Branding unavailable');}finally{running.current=false;setBusy(false);}};
   const upload=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;
     run(async()=>{if(file.type!=='image/png'||file.size>2500000)throw Error('Use a 1024 × 1024 PNG, up to 2.5 MB.');
@@ -15,7 +28,7 @@ export default function OwnerBranding({payload,request,refresh}){
   const copy=()=>run(async()=>{await navigator.clipboard.writeText(selected.sha);setMessage('Build SHA copied. Paste into the protected AAB or iOS workflow.');});
   const build=()=>run(async()=>{setConfirmed(false);setRunId(null);const result=await request({}, {action:'branding_dispatch',sha:selected.sha,target,versionCode:Number(version),confirm:true});setRunId(result.runId||null);setMessage('Build requested. Review status in GitHub Actions. No publication requested.');});
   return <section className="occ-card occ-branding"><div className="occ-heading"><div><h3>App Icon &amp; Release Manager</h3><p>One master. Versioned drafts. Approved artwork only.</p></div></div>
-    <label className="occ-brand-upload">Upload seasonal master<input type="file" accept="image/png" disabled={busy||!payload} onChange={upload}/><small>1024 × 1024 RGB/RGBA PNG · 2.5 MB maximum</small></label>
+    <label className="occ-brand-upload">Upload seasonal master<input type="file" accept="image/png" disabled={busy} onChange={upload}/><small>1024 × 1024 RGB/RGBA PNG · 2.5 MB maximum</small></label>
     {preview&&<><div className="occ-brand-previews">{['Google Play','Android round','iPhone / iPad','Web'].map((name,i)=><figure key={name}><img src={preview} alt={name+' artwork preview'} style={{borderRadius:i===1?'50%':i===2?'23%':'12%'}}/><figcaption>{name}</figcaption></figure>)}</div><p className="occ-chart-note">Mask approximations only; actual generated assets and device screenshots are build evidence.</p></>}
     {selected&&<div className="occ-brand-selection"><code>{selected.sha}</code><p>{selected.stage==='approved'?'Approved version · select an older version to roll back the next build.':'Draft · not eligible for a build.'}</p>{selected.stage==='drafts'?<button type="button" className="occ-small-button" disabled={busy} onClick={approve}>Approve this artwork</button>:<button type="button" className="occ-small-button" disabled={busy} onClick={copy}>Copy build SHA</button>}</div>}
     {selected?.stage==='approved'&&<div className="occ-brand-selection"><h3>Prepare build</h3>
