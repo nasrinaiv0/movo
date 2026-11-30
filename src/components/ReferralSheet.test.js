@@ -182,3 +182,33 @@ test('the iOS app displays points without a direct reward unlock', async () => {
   expect(button(el, 'Use 750 points')).toBeUndefined();
   cleanup();
 });
+
+test('an existing member can add a rewards code and see the new balance immediately', async () => {
+  const code = 'MOVO-ABCD2345EFGH6723';
+  serve({
+    '/api/referrals/status': { pointsEnabled: true, rewardCodesEnabled: true, points: 10, canClaim: false },
+    '/api/referrals/reward-code': init => {
+      expect(JSON.parse(init.body)).toEqual({ code });
+      return reply({ points: 60, pointsAdded: 50, alreadyClaimed: false });
+    },
+  });
+  const { el, cleanup } = await render({ session });
+  expect(el.querySelector('#movo-redeem-code')).toBeNull();
+  const field = el.querySelector('#movo-reward-code');
+  const add = button(el, 'Add');
+  expect(add.disabled).toBe(true);
+  typeInto(field, code.toLowerCase());
+  await act(async () => add.click());
+  expect(el.querySelector('.referral-reward-feedback').textContent).toBe('+50 points added');
+  expect(el.querySelector('.referral-stats strong').textContent).toBe('60');
+  expect(field.value).toBe('');
+  cleanup();
+});
+
+test('native iOS leaves rewards code entry hidden', async () => {
+  nativePlatform.mockReturnValue('ios');
+  serve({ '/api/referrals/status': { pointsEnabled: true, rewardCodesEnabled: true, points: 10 } });
+  const { el, cleanup } = await render({ session });
+  expect(el.querySelector('#movo-reward-code')).toBeNull();
+  cleanup();
+});

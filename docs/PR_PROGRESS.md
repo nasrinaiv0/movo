@@ -1,3 +1,7 @@
+## 2026-11-30 — Rewards codes for existing accounts
+
+Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
+
 ## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
 
 Contributor: ChatGPT. Baseline `f1683240d08164a745cb5ec448a55b65cc446fbc`. Correct owner readiness states and preserve short, correctly labelled voice clips through the existing transcription route. The pre-commit run passed 287 app suites / 1,933 tests, six branding contract tests, TypeScript and the strict production compile. The rendered owner and voice cases used fictional inputs. [Engineering update](engineering/updates/2026-11-30-branding-voice-recovery.md) records production configuration, device acceptance and independent review requirements.

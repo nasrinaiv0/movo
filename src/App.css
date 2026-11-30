@@ -9670,3 +9670,27 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .preference-recovery-sheet :is(a, .sheet-close) { color: var(--recovery-ink); }
 .movo-app .preference-recovery-sheet a { overflow-wrap: anywhere; text-decoration: underline; }
 .movo-app.movo-app .preference-recovery-sheet :is(a, .sheet-close):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Rewards code entry */
+.referral-reward-code {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--field);
+}
+.referral-reward-code label { font-size: 13px; font-weight: 700; }
+.referral-reward-code input {
+  background: var(--card);
+  letter-spacing: 0;
+}
+.referral-reward-code button { transition: opacity 160ms ease; }
+.referral-reward-feedback { margin: 0; font-size: 12px; line-height: 1.4; }
+.referral-reward-feedback:empty { margin-top: -6px; }
+.referral-reward-feedback[data-success="true"] { color: var(--accent-ink, var(--text)); }
+.referral-reward-feedback[data-success="false"] { color: var(--danger, var(--red)); }
+@media (max-width: 430px) {
+  .referral-reward-code .referral-redeem { display: grid; }
+  .referral-reward-code input { width: 100%; box-sizing: border-box; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .referral-reward-code button { transition: none; }
+}
