@@ -94,6 +94,7 @@ async function request(path, token, method = 'GET', body) {
 }
 export const getReferralStatus = session => request('/api/referrals/status', session.access_token);
 export const claimReferralCode = (session, code) => request('/api/referrals/claim', session.access_token, 'POST', { code });
+export const claimRewardCode = (session, code) => request('/api/referrals/reward-code', session.access_token, 'POST', { code });
 export const REFERRAL_REWARDS = [
   { tier: 'pro', name: PLAN_LABELS.pro, points: 500 },
   { tier: 'pro_plus', name: PLAN_LABELS.pro_plus, points: 750 },
