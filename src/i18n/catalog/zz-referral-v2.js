@@ -195,4 +195,7 @@ export default [
     "거절됨",
     "अस्वीकृत"
   ]
+ ,
+["Referral code already used.","Nagamit na ang referral code.","تم استخدام رمز الإحالة بالفعل.","推荐码已使用。","Código de referido ya utilizado.","Codice invito già utilizzato.","Empfehlungscode bereits verwendet.","Code de parrainage déjà utilisé.","Código de indicação já utilizado.","紹介コードは使用済みです。","추천 코드가 이미 사용되었습니다.","रेफ़रल कोड पहले ही इस्तेमाल हो चुका है।"],
+["This referral code is unavailable. Check the code and try again.","Hindi magagamit ang referral code na ito. Suriin at subukang muli.","رمز الإحالة هذا غير متاح. تحقّق منه وحاول مجددًا.","此推荐码不可用。请核对后重试。","Este código de referido no está disponible. Compruébalo e inténtalo de nuevo.","Questo codice invito non è disponibile. Controllalo e riprova.","Dieser Empfehlungscode ist nicht verfügbar. Prüfe ihn und versuche es erneut.","Ce code de parrainage est indisponible. Vérifiez-le puis réessayez.","Este código de indicação está indisponível. Confira e tente novamente.","この紹介コードは利用できません。確認して再試行してください。","이 추천 코드는 사용할 수 없습니다. 확인 후 다시 시도하세요.","यह रेफ़रल कोड उपलब्ध नहीं है। जाँचें और फिर से कोशिश करें।"]
 ];

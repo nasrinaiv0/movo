@@ -21,8 +21,17 @@ begin
    perform public.movo_request_referral_withdrawal(owner_id,rid,1000,repeat('x',80),repeat('f',64));
    raise exception 'unapproved region accepted';
  exception when others then if sqlerrm<>'withdrawal_region_ineligible' then raise; end if; end;
- perform public.movo_claim_reward_code(uid,repeat('d',64));
- perform public.movo_claim_reward_code(uid,repeat('e',64));
+ result:=public.movo_claim_reward_code(uid,repeat('d',64));
+ if result->>'pointsAdded'<>'750' or not public.movo_referral_code_used(uid) then raise exception 'first referral code not credited'; end if;
+ result:=public.movo_claim_reward_code(uid,repeat('d',64));
+ if result->>'alreadyClaimed'<>'true' or result->>'pointsAdded'<>'0' then raise exception 'code replay credited'; end if;
+ result:=public.movo_claim_reward_code(uid,repeat('e',64));
+ if result->>'error'<>'referral_code_already_used' then raise exception 'second referral code accepted'; end if;
+ if public.movo_referral_points_balance(uid)<>750 then raise exception 'second code changed balance'; end if;
+ -- Privileged synthetic historical award for the withdrawal accounting scenarios.
+ -- Represents preserved pre-upgrade earnings; not a second public claim.
+ insert into public.movo_reward_code_claims(code_id,user_id,points)
+ select id,uid,750 from public.movo_reward_codes where code_hash=repeat('e',64);
  result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('x',80),repeat('f',64));
  begin
    insert into public.movo_account_erasure_requests(user_id) values(uid);

@@ -20,11 +20,16 @@ module.exports = async function handler(req, res) {
       const eligibility=await session.admin.rpc('movo_withdrawal_eligible',{p_user_id:session.userId});
       cashReady=!eligibility.error && eligibility.data===true;
     }
+    let codeCapability={};
+    if(currentClient && schemaReady && rewardCodesEnabled() && session.verified) {
+      const used=await session.admin.rpc('movo_referral_code_used',{p_user_id:session.userId});
+      if(!used.error && typeof used.data==='boolean') codeCapability={rewardCodesEnabled:true,referralCodeUsed:used.data};
+    }
     return send(res, 200, {
       ...(cashReady ? { withdrawalsEnabled:true } : {}),
       ...data,
       pointsEnabled: currentClient && pointsEnabled(),
-      ...(currentClient && schemaReady && rewardCodesEnabled() ? { rewardCodesEnabled: true } : {}),
+      ...codeCapability,
     });
   } catch { return send(res, 503, { error: 'referral_status_unavailable' }); }
 };

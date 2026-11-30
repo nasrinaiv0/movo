@@ -109,5 +109,17 @@ sql(f"""do $race$ begin
  if (select count(*) from public.movo_referral_withdrawals where user_id='{users[2]}')+
     (select count(*) from public.movo_account_erasure_requests where user_id='{users[2]}')<>1 then raise exception 'erasure race invariant'; end if;
 end $race$;""")
+# Different codes submitted concurrently for one account: one award only.
+code_user='00000000-0000-0000-0000-000000000719'
+sql(f"""insert into auth.users(id,email_confirmed_at,created_at) values ('{code_user}',now(),now());
+insert into public.movo_reward_codes(code_hash,points,max_claims) values (repeat('1',64),100,5),(repeat('2',64),100,5);""")
+results=contend([f"select public.movo_claim_reward_code('{code_user}',repeat('{code}',64));" for code in ['1','2']])
+assert all(r.returncode==0 for r in results),[(r.returncode,r.stderr) for r in results]
+assert sum('referral_code_already_used' in r.stdout for r in results)==1, [r.stdout for r in results]
+sql(f"""do $code_race$ begin
+ if public.movo_referral_points_balance('{code_user}')<>100 or
+ (select count(*) from public.movo_reward_code_claims where user_id='{code_user}')<>1 then raise exception 'single code race invariant'; end if;
+end $code_race$;""")
+print('PASS: one-time referral code concurrency')
 print('PASS: three real concurrent PostgreSQL withdrawal/plan/erasure contests')
 print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

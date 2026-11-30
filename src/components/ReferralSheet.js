@@ -27,7 +27,9 @@ const CLAIM_MESSAGES = {
 };
 
 const REWARD_CODE_MESSAGES = {
-  invalid_reward_code: 'This rewards code is unavailable. Check the code and try again.',
+  invalid_reward_code: 'This referral code is unavailable. Check the code and try again.',
+  referral_code_already_used: 'Referral code already used.',
+  account_erasure_pending: 'This referral code is unavailable. Check the code and try again.',
   too_many_attempts: CLAIM_MESSAGES.too_many_attempts,
   verified_account_required: CLAIM_MESSAGES.verified_account_required,
 };
@@ -67,7 +69,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
   const canRedeem = nativePlatform() !== 'ios';
   const points = Number(status?.points) || 0;
   const rewardCodeValid = /^MOVO-[A-Z2-7]{16}$/.test(claim.trim());
-  const canClaimReward = Boolean(pointsOn && canRedeem && status?.rewardCodesEnabled);
+  const canClaimReward = Boolean(pointsOn && canRedeem && status?.rewardCodesEnabled && !status?.referralCodeUsed);
   const canClaimFriend = Boolean(status?.canClaim);
   const canSubmitCode = (canClaimFriend && Boolean(normalizeReferralCode(claim))) || (canClaimReward && rewardCodeValid);
   const shareText = () => [
@@ -129,15 +131,16 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
     setRewardFeedback(null);
     try {
       const result = await claimRewardCode(session, claim.trim());
-      setStatus(current => current && ({ ...current, points: result.points }));
+      setStatus(current => current && ({ ...current, points: result.points, referralCodeUsed:true }));
       setClaim('');
       setRewardFeedback({
         success: true,
         text: result.alreadyClaimed
-          ? tr('You already used this rewards code.')
+          ? tr('Referral code already used.')
           : tr('+{n} points added', { n: result.pointsAdded.toLocaleString() }),
       });
     } catch (error) {
+      if(error?.code==='referral_code_already_used') setStatus(current=>current&&({...current,referralCodeUsed:true}));
       setRewardFeedback({
         success: false,
         text: tr(REWARD_CODE_MESSAGES[error?.code] || 'Could not add the code. Check your connection and try again.'),
@@ -149,7 +152,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
     if (busy || claimingReward || !signedIn || !canRedeem || status?.storePlanActive || points < reward.points) return;
     setBusy(true); setNotice('');
     try {
-      const label = tr('Use {n} points', { n: reward.points });
+      const label = tr('Redeem points');
       if (!(await confirm({
         title: tr('Redeem one month of {plan}?', { plan: reward.name }),
         icon: 'gift', confirmLabel: label,
@@ -217,8 +220,9 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
             onChange={event=>{setClaim(event.target.value.toUpperCase());setRewardFeedback(null);}}/>
           <button type="submit" disabled={busy||verifying||claimingReward||!canSubmitCode}>{busy||claimingReward?tr('Adding…'):tr('Add')}</button>
         </div>
-        {rewardFeedback && <p className="referral-reward-feedback" data-success={rewardFeedback.success} role="status">{rewardFeedback.text}</p>}
       </form>}
+      {rewardFeedback && <p className="referral-reward-feedback" data-success={rewardFeedback.success} role="status">{rewardFeedback.text}</p>}
+      {signedIn && status?.referralCodeUsed && !rewardFeedback && <p className="referral-note" role="status">{tr('Referral code already used.')}</p>}
       {signedIn && pointsOn && !canRedeem && <p className="referral-note">{tr('Direct point redemption is available on Android and web.')}</p>}
       {pointsOn && <p className="referral-note">{tr('New members earn 20 points after adding a referral code and verifying in the MOVO app, plus 100 after their first confirmed paid subscription. Free trials do not earn the 100 points.')}</p>}
       {pointsOn && Number(status.pendingReview || 0) > 0 && <p className="referral-note">{tr('Some referrals are waiting for a security review.')}</p>}

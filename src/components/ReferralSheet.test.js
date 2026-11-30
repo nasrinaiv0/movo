@@ -196,7 +196,7 @@ test('the iOS app displays points without a direct reward unlock', async () => {
   cleanup();
 });
 
-test('an existing member can add a rewards code and see the new balance immediately', async () => {
+test('an existing member can add a referral code once and see the new balance immediately', async () => {
   const code = 'MOVO-ABCD2345EFGH6723';
   serve({
     '/api/referrals/status': { pointsEnabled: true, rewardCodesEnabled: true, points: 10, canClaim: false },
@@ -214,7 +214,8 @@ test('an existing member can add a rewards code and see the new balance immediat
   await act(async () => add.click());
   expect(el.querySelector('.referral-reward-feedback').textContent).toBe('+50 points added');
   expect(el.querySelector('.referral-stats strong').textContent).toBe('60');
-  expect(field.value).toBe('');
+  expect(el.querySelector('#movo-reward-code')).toBeNull();
+  expect(el.textContent).not.toContain('Rewards code');
   cleanup();
 });
 
@@ -251,4 +252,23 @@ test('cash option is visible but cannot be used without server capability',async
   expect(cash.disabled).toBe(true);
   expect(el.textContent).toContain('Withdrawal is not available.');
   cleanup();
+});
+
+test('used developer referral code stays hidden after reload; friend invite eligibility remains independent',async()=>{
+ serve({'/api/referrals/status':{pointsEnabled:true,rewardCodesEnabled:true,referralCodeUsed:true,points:50,canClaim:false}});
+ const {el,cleanup}=await render({session});
+ expect(el.querySelector('.referral-claim input')).toBeNull();
+ expect(el.textContent).toContain('Referral code already used.');
+ expect(button(el,'Redeem points')).toBeDefined();
+ cleanup();
+});
+test('a server-side second-code denial hides the entry and leaves the balance unchanged',async()=>{
+ serve({'/api/referrals/status':{pointsEnabled:true,rewardCodesEnabled:true,points:50},'/api/referrals/reward-code':()=>reply({error:'referral_code_already_used'},false)});
+ const {el,cleanup}=await render({session});
+ typeInto(el.querySelector('#movo-reward-code'),'MOVO-ABCD2345EFGH6723');
+ await act(async()=>button(el,'Add').click());
+ expect(el.textContent).toContain('Referral code already used.');
+ expect(el.querySelector('.referral-claim input')).toBeNull();
+ expect(el.querySelector('.referral-stats strong').textContent).toBe('50');
+ cleanup();
 });
