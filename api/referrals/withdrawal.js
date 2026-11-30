@@ -5,7 +5,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
 const key=()=>qrKey(process.env.MOVO_WITHDRAWAL_QR_KEY);
 const enabled=()=>pointsEnabled()&&process.env.MOVO_REFERRAL_WITHDRAWALS_ENABLED==='true'&&Boolean(key());
 const PUBLIC_FIELDS='id,points,amount_centavos,state,created_at,updated_at';
-const STATUS={account_erasure_pending:409,not_enough_points:409,withdrawal_pending:409,withdrawal_conflict:409,verified_account_required:403,invalid_withdrawal:400};
+const STATUS={withdrawal_region_ineligible:403,account_erasure_pending:409,not_enough_points:409,withdrawal_pending:409,withdrawal_conflict:409,verified_account_required:403,invalid_withdrawal:400};
 async function handler(req,res){
  if(!['GET','POST'].includes(req.method)){res.setHeader('Allow','GET, POST');return send(res,405,{error:'method_not_allowed'});}
  if(!gate(req,res,req.method,{maxBytes:4096}))return;

@@ -36,15 +36,39 @@ revoke all on public.movo_referral_withdrawals,public.movo_referral_withdrawal_e
 grant select,insert,update on public.movo_referral_withdrawals to service_role;
 grant select,insert on public.movo_referral_withdrawal_events to service_role;
 
+-- Owner-reviewed eligibility; no IP, locale, QR payload or client claim is proof of residence.
+create table public.movo_withdrawal_eligibility (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ country text not null check(country='PH'),
+ verified_by uuid not null,
+ verified_at timestamptz not null default clock_timestamp(),
+ expires_at timestamptz not null,
+ revoked_at timestamptz,
+ check(expires_at>verified_at)
+);
+alter table public.movo_withdrawal_eligibility enable row level security;
+revoke all on public.movo_withdrawal_eligibility from public,anon,authenticated,service_role;
+grant select on public.movo_withdrawal_eligibility to service_role;
+create function public.movo_withdrawal_eligible(p_user_id uuid) returns boolean
+language sql stable security invoker set search_path='' as $eligible$
+ select exists(select 1 from public.movo_withdrawal_eligibility where user_id=p_user_id and country='PH'
+   and revoked_at is null and expires_at>statement_timestamp())
+$eligible$;
+revoke all on function public.movo_withdrawal_eligible(uuid) from public,anon,authenticated;
+grant execute on function public.movo_withdrawal_eligible(uuid) to service_role;
+-- Enrollment is an offline, privileged compliance operation, not a user-controlled setting.
+-- Before enabling rollout, establish approved evidence/custody and revocation procedures.
+-- No eligibility rows are seeded by this migration.
+
 -- Serialize erasure and new cash liabilities before any private storage is removed.
 create function public.movo_guard_erasure_withdrawals() returns trigger
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $guard$
 begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('movo-points-owner:'||new.user_id::text,0));
   if exists(select 1 from public.movo_referral_withdrawals where user_id=new.user_id and state in ('pending','approved','processing'))
     then raise exception 'withdrawal_pending'; end if;
   return new;
-end $;
+end $guard$;
 revoke all on function public.movo_guard_erasure_withdrawals() from public,anon,authenticated;
 grant execute on function public.movo_guard_erasure_withdrawals() to service_role;
 create trigger movo_guard_erasure_withdrawals before insert on public.movo_account_erasure_requests
@@ -79,6 +103,7 @@ begin
       then raise exception 'withdrawal_conflict'; end if;
     return jsonb_build_object('id',w.id,'state',w.state,'points',public.movo_referral_points_balance(p_user_id),'amountCentavos',w.amount_centavos);
   end if;
+  if not public.movo_withdrawal_eligible(p_user_id) then raise exception 'withdrawal_region_ineligible'; end if;
   if exists(select 1 from public.movo_referral_withdrawals where user_id=p_user_id and state in ('pending','approved','processing'))
     then raise exception 'withdrawal_pending'; end if;
   if public.movo_referral_points_balance(p_user_id)<p_points then raise exception 'not_enough_points'; end if;
@@ -108,6 +133,7 @@ begin
        and p_reference ~ '^[A-Z0-9-]{6,80}$' then next_state:='paid';
   elsif p_action='failed' and w.state='processing' and w.processing_actor=p_actor then next_state:='rejected';
   else raise exception 'withdrawal_conflict'; end if;
+  if next_state in ('approved','processing') and not public.movo_withdrawal_eligible(uid) then raise exception 'withdrawal_region_ineligible'; end if;
   if next_state in ('approved','processing') and public.movo_referral_points_balance(uid)<0 then raise exception 'not_enough_points'; end if;
   update public.movo_referral_withdrawals set state=next_state,updated_at=clock_timestamp(),
     processing_actor=case when next_state='processing' then p_actor else processing_actor end,
@@ -124,6 +150,7 @@ language sql stable security invoker set search_path='' as $$
  select to_regclass('public.movo_referral_withdrawals') is not null
     and to_regprocedure('public.movo_request_referral_withdrawal(uuid,uuid,integer,text,text)') is not null
     and to_regprocedure('public.movo_claim_reward_code(uuid,text)') is not null
+    and to_regprocedure('public.movo_withdrawal_eligible(uuid)') is not null
 $$;
 revoke all on function public.movo_request_referral_withdrawal(uuid,uuid,integer,text,text),
  public.movo_transition_referral_withdrawal(uuid,uuid,text,text,text),public.movo_referral_withdrawals_ready() from public,anon,authenticated;

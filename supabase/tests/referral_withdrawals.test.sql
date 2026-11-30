@@ -5,6 +5,8 @@ insert into auth.users(id,email_confirmed_at,created_at) values
  ('00000000-0000-0000-0000-000000000702',now(),now());
 insert into public.movo_reward_codes(code_hash,points,max_claims) values
  (repeat('d',64),750,2),(repeat('e',64),750,2);
+insert into public.movo_withdrawal_eligibility(user_id,country,verified_by,expires_at)
+ values ('00000000-0000-0000-0000-000000000701','PH','00000000-0000-0000-0000-000000000702',now()+interval '1 day');
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
 do $$
@@ -14,6 +16,11 @@ declare uid constant uuid:='00000000-0000-0000-0000-000000000701';
  rid2 constant uuid:='00000000-0000-4000-8000-000000000702';
  result jsonb;
 begin
+ if public.movo_withdrawal_eligible(owner_id) or not public.movo_withdrawal_eligible(uid) then raise exception 'region eligibility incorrect'; end if;
+ begin
+   perform public.movo_request_referral_withdrawal(owner_id,rid,1000,repeat('x',80),repeat('f',64));
+   raise exception 'unapproved region accepted';
+ exception when others then if sqlerrm<>'withdrawal_region_ineligible' then raise; end if; end;
  perform public.movo_claim_reward_code(uid,repeat('d',64));
  perform public.movo_claim_reward_code(uid,repeat('e',64));
  result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('x',80),repeat('f',64));
@@ -53,7 +60,16 @@ end $$;
 reset role;
 do $$ begin
  if has_table_privilege('authenticated','public.movo_referral_withdrawals','select,insert,update,delete')
+ or has_table_privilege('authenticated','public.movo_withdrawal_eligibility','select,insert,update,delete')
+ or has_table_privilege('service_role','public.movo_withdrawal_eligibility','insert,update,delete')
  or has_function_privilege('anon','public.movo_request_referral_withdrawal(uuid,uuid,integer,text,text)','execute')
  or has_table_privilege('service_role','public.movo_referral_withdrawal_events','update,delete')
  then raise exception 'withdrawal privilege regression'; end if;
 end $$;
+
+-- Auth erasure must remove eligibility and retain de-identified terminal accounting.
+delete from auth.users where id='00000000-0000-0000-0000-000000000701';
+do $check$ begin
+ if exists(select 1 from public.movo_withdrawal_eligibility where user_id='00000000-0000-0000-0000-000000000701') then raise exception 'eligibility survived erasure'; end if;
+ if not exists(select 1 from public.movo_referral_withdrawals where id='00000000-0000-4000-8000-000000000702' and user_id is null and state='paid' and qr_envelope is null) then raise exception 'terminal accounting lost'; end if;
+end $check$;

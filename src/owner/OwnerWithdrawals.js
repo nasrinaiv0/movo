@@ -21,7 +21,7 @@ export default function OwnerWithdrawals({payload,request,refresh,actor}){
  return <section className="occ-card occ-withdrawals">
   <div className="occ-heading"><div><h3>Referral withdrawals</h3><p>Manual settlement · Philippine peso · one exclusive processing actor</p></div><span className="occ-tag">Owner MFA</span></div>
   <div className="occ-table-scroll"><table><thead><tr><th>Request</th><th>Amount</th><th>Points</th><th>Status</th><th>Review</th></tr></thead><tbody>
-   {rows.map(item=><tr key={item.id}><td><strong>{item.id.slice(0,8)}</strong><small>{item.user_id?.slice(0,8)||'Erased account'}</small></td><td>₱{(item.amount_centavos/100).toLocaleString('en-PH')}</td><td>{item.points.toLocaleString()}</td><td><span className={'occ-tag '+(item.state==='paid'?'occ-good':'')}>{item.state}</span></td><td><button type="button" className="occ-small-button" disabled={busy} onClick={()=>choose(item.id)}>Review</button></td></tr>)}
+   {rows.map(item=><tr key={item.id}><td data-label="Request"><strong>{item.id.slice(0,8)}</strong><small>{item.user_id?.slice(0,8)||'Erased account'}</small></td><td data-label="Amount">₱{(item.amount_centavos/100).toLocaleString('en-PH')}</td><td data-label="Points">{item.points.toLocaleString()}</td><td data-label="Status"><span className={'occ-tag '+(item.state==='paid'?'occ-good':'')}>{item.state}</span></td><td><button type="button" className="occ-small-button" disabled={busy} onClick={()=>choose(item.id)}>Review</button></td></tr>)}
    {!rows.length&&<tr><td colSpan={5}>No requests returned.</td></tr>}
   </tbody></table></div>
   {row&&<section className="occ-withdrawal-review">

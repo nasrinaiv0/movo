@@ -15,7 +15,11 @@ module.exports = async function handler(req, res) {
       const readiness=await session.admin.rpc('movo_referral_withdrawals_ready');
       schemaReady=!readiness.error && readiness.data===true;
     }
-    const cashReady=schemaReady && withdrawalsEnabled() && session.verified;
+    let cashReady=false;
+    if(schemaReady && withdrawalsEnabled() && session.verified) {
+      const eligibility=await session.admin.rpc('movo_withdrawal_eligible',{p_user_id:session.userId});
+      cashReady=!eligibility.error && eligibility.data===true;
+    }
     return send(res, 200, {
       ...(cashReady ? { withdrawalsEnabled:true } : {}),
       ...data,

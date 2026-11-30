@@ -2409,3 +2409,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — Referral v2 actual-component visual acceptance (before commit)
 - Add isolated exact-head Playwright fixture for real referral and owner components, synthetic QR image upload/decode, cash reservation response, owner review controls, and four responsive widths. No provider or customer data. Capture screenshots only in CI; no actual rendered result asserted until artifact inspection.
+
+## 2026-12-01 — PR #365 SQL and regional acceptance (before commit)
+- Baseline 4ec99e7b26180544001a20f7ef9e23507f8ef10f: 9/12 Actions passed; Vercel passed. PostgreSQL 17/18 and referral security failed on malformed dollar quote in erasure trigger. Correct named delimiter; add concurrent withdrawal/plan/erasure checks and terminal erasure assertion. Require fresh hosted SQL validation.
+- Actual 12 browser and four iPhone images inspected; mobile owner queue clipped due to 650px table. Responsive card-like rows fix; Android artifact APK only; iPad CoreSimulator timeout, not proven application defect. No native gate weakening. Add fail-closed PH eligibility table (offline privileged enrollment only, no client or IP trust), verify before new requests and approvals. No production changes. Independent review and legal approval remain pending.
