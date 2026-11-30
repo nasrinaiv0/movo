@@ -12,6 +12,7 @@ function Fixture(){
     if(!action)return {png,sha:params.sha};
     if(action.action==='branding_upload')return {sha};
     if(action.action==='branding_approve'){setPayload(p=>({...p,approved:[{sha,stage:'approved',createdAt:'2026-11-30'},...p.approved]}));return {sha};}
+    if(action.action==='branding_prepare')return {plan:{sha:action.sha,target:action.target,source:'c'.repeat(40),...(action.target==='android'?{versionCode:123,playFloor:122,verifiedAt:1796000000}:{})}};
     if(action.action==='branding_dispatch'){window.__brandingRequest=action;return {runId:42};}
     throw Error('Unsupported fixture request');
   }

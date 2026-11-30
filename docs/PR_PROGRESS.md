@@ -1,3 +1,7 @@
+## 2026-11-30 — Owner release parameter management (before commit)
+
+Contributor: ChatGPT. Parent `f1683240d08164a745cb5ec448a55b65cc446fbc`. Auto-calculate source/artwork/next Android code, explicit confirmation, cross-artwork reservation and protected floor check; no store publishing. Open #362 overlaps branding and must be reconciled before merge. Eight isolated synthetic contract groups passed with Node shims; exact-head CI, actual screenshots, native/storage acceptance and independent Claude review pending. [Engineering update](engineering/updates/2026-11-30-owner-release-parameters.md).
+
 ## 2026-11-30 — PR #358 reconcile merged #359 (before commit)
 
 Contributor: ChatGPT. Parents `e0c34e9391e668cf88878f7ad622ccd6bbab01ae` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. All prior exact-head Actions and Vercel passed. Combine recognition and branding fixture selectors; preserve both existing fixture entries. Preserve both progress histories, source and security gates; fresh exact-head CI and independent review required. No app-store publication or direct main change.

@@ -1,7 +1,7 @@
 'use strict';
 const {createHash,timingSafeEqual}=require('node:crypto');
 const {inflateSync,crc32}=require('node:zlib');
-const {dispatch,dispatchReady}=require('./branding-dispatch');
+const {dispatch,prepare,dispatchReady}=require('./branding-dispatch');
 const BUCKET='movo-release-branding';
 const MAX=2500000;
 const SHA=/^[a-f0-9]{64}$/;
@@ -74,8 +74,9 @@ async function ownerBranding(req,res,admin,reply,body,actor,claims){
     };
     return reply(res,200,{drafts:await list('drafts'),approved:await list('approved'),dispatchReady:dispatchReady()});
   }
-  if(body.action==='branding_dispatch'){
-    const {code,...result}=await dispatch({body,actor,claims,bucket,readApproved:sha=>read(bucket,'approved',sha)});
+  if(body.action==='branding_dispatch'||body.action==='branding_prepare'){
+    const operation=body.action==='branding_prepare'?prepare:dispatch;
+    const {code,...result}=await operation({body,actor,claims,bucket,readApproved:sha=>read(bucket,'approved',sha)});
     return reply(res,code,result);
   }
   let b,sha,stage;
