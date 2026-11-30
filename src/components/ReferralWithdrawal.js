@@ -26,7 +26,7 @@ export async function readPaymentQr(file){
 }
 const stateLabels={pending:'Pending',approved:'Approved',processing:'Processing',paid:'Paid',rejected:'Rejected'};
 export default function ReferralWithdrawal({session,points,enabled,onBalance}){
-  const [open,setOpen]=useState(false),[blocks,setBlocks]=useState('1'),[qr,setQr]=useState(''),[notice,setNotice]=useState(''),[requests,setRequests]=useState([]),[busy,setBusy]=useState(false),[reading,setReading]=useState(false),[historyError,setHistoryError]=useState(false),[historyLoading,setHistoryLoading]=useState(true);
+  const [open,setOpen]=useState(false),[blocks,setBlocks]=useState('1'),[qr,setQr]=useState(''),[fileName,setFileName]=useState(''),[fileError,setFileError]=useState(false),[notice,setNotice]=useState(''),[requests,setRequests]=useState([]),[busy,setBusy]=useState(false),[reading,setReading]=useState(false),[historyError,setHistoryError]=useState(false),[historyLoading,setHistoryLoading]=useState(true);
   const alive=useRef(true),pendingId=useRef(null),fileGeneration=useRef(0);
   const storageKey='movo.withdrawal.request.v1.'+session.user.id;
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;fileGeneration.current++;};},[]);
@@ -38,10 +38,11 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
   const count=Number(blocks),cost=count*1000,activeRequest=requests.some(x=>['pending','approved','processing'].includes(x.state));
   const eligible=enabled&&!activeRequest&&!historyLoading&&!historyError&&points>=1000;
   async function selectFile(event){
-    const file=event.target.files?.[0],generation=++fileGeneration.current;event.target.value='';setQr('');setNotice('');if(!file){setReading(false);return;}
+    const file=event.target.files?.[0],generation=++fileGeneration.current;event.target.value='';if(!file){setReading(false);return;}
+    setQr('');setFileName(file.name);setFileError(false);setNotice('');
     setReading(true);
     try{const value=await readPaymentQr(file);if(alive.current&&generation===fileGeneration.current)setQr(value);}
-    catch{if(alive.current&&generation===fileGeneration.current)setNotice(tr('Could not read a supported payment QR.'));}
+    catch{if(alive.current&&generation===fileGeneration.current){setFileError(true);setNotice(tr('Could not read a supported payment QR.'));}}
     finally{if(alive.current&&generation===fileGeneration.current)setReading(false);}
   }
   async function submit(event){
@@ -55,7 +56,7 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
       if(!result?.id||!Number.isInteger(result.points))throw Error('withdrawals_unavailable');
       pendingId.current=null;try{window.localStorage.removeItem(storageKey);}catch{/* no storage */}
       if(!alive.current)return;
-      onBalance(result.points);setQr('');setOpen(false);setNotice(tr('Withdrawal request submitted.'));
+      onBalance(result.points);setQr('');setFileName('');setFileError(false);setOpen(false);setNotice(tr('Withdrawal request submitted.'));
       try{const data=await getWithdrawalHistory(session);if(alive.current)setRequests(Array.isArray(data.requests)?data.requests:[]);}
       catch{if(alive.current)setHistoryError(true);}
     }catch(error){
@@ -65,19 +66,27 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
     }finally{if(alive.current)setBusy(false);}
   }
   return <section className="referral-v2-withdrawal">
-    <button type="button" className="referral-v2-option" disabled={!eligible||busy} aria-expanded={open} onClick={()=>{setOpen(v=>!v);setQr('');setNotice('');fileGeneration.current++;setReading(false);}}>
+    <button type="button" className="referral-v2-option" disabled={!eligible||busy} aria-expanded={open} onClick={()=>{setOpen(v=>!v);setQr('');setFileName('');setFileError(false);setNotice('');fileGeneration.current++;setReading(false);}}>
       <span className="referral-v2-option-icon"><Icon name="wallet" size={20}/></span><span><strong>{tr('Withdraw')}</strong><small>1,000 {tr('Points')} = ₱100</small></span><Icon name="chevron" size={18}/>
     </button>
     {(!enabled||historyError)&&<p className="referral-note">{tr('Withdrawal is not available.')}</p>}
     {open&&eligible&&<form className="referral-v2-withdraw-form" onSubmit={submit}>
       <label>{tr('Points')}<input type="number" min="1" max={Math.min(100,Math.floor(points/1000))} step="1" value={blocks} onChange={e=>setBlocks(e.target.value)} disabled={busy}/><small>× 1,000</small></label>
       <p className="referral-v2-amount">{tr('Amount')} <strong>₱{Number.isInteger(count)&&count>0&&count<=100?(count*100).toLocaleString('en-PH'):'—'}</strong></p>
-      <label className="referral-v2-upload"><Icon name="scan" size={24}/><span>{tr('Upload payment QR')}</span><input type="file" accept="image/png,image/jpeg" onChange={selectFile} disabled={busy||reading}/></label>
-      {reading&&<p role="status">{tr('Processing')}</p>}
-      {qr&&<p role="status">{tr('Payment QR ready.')}</p>}
+      <label className={'referral-v2-upload'+(qr?' is-ready':fileError?' is-invalid':'')}>
+        <span className="referral-v2-upload-icon"><Icon name={qr?'check':'scan'} size={22}/></span>
+        <span className="referral-v2-upload-text">
+          <strong>{tr('Upload payment QR')}</strong>
+          <small className="referral-v2-upload-name" dir="auto">{fileName||'PNG / JPEG · 2 MB'}</small>
+        </span>
+        <input type="file" aria-label={tr('Upload payment QR')} aria-describedby="referral-payment-qr-status" accept="image/png,image/jpeg" onChange={selectFile} disabled={busy||reading}/>
+      </label>
+      <div id="referral-payment-qr-status" className="referral-v2-upload-status" role="status" aria-live="polite">
+        {reading?tr('Processing'):qr?tr('Payment QR ready.'):fileError?tr('Could not read a supported payment QR.'):''}
+      </div>
       <button type="submit" className="primary-button" disabled={busy||reading||!qr||!Number.isInteger(count)||count<1||count>100||cost>points}>{tr('Request withdrawal')}</button>
     </form>}
-    {notice&&<p role="status" className="referral-note">{notice}</p>}
+    {notice&&!fileError&&<p role="status" className="referral-note">{notice}</p>}
     {requests.length>0&&<section className="referral-v2-history"><h3>{tr('Withdrawal history')}</h3>{requests.map(row=><div className="referral-v2-history-row" key={row.id}><span><strong>₱{(row.amount_centavos/100).toLocaleString('en-PH')}</strong><small>{row.points.toLocaleString()} {tr('Points')}</small></span><span className={'referral-v2-state state-'+row.state}>{tr(stateLabels[row.state]||'Unavailable')}</span></div>)}</section>}
   </section>;
 }

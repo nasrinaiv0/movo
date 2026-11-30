@@ -17,7 +17,7 @@ window.fetch=async(input,opts={})=>{
  if(pathname==='/api/referrals/withdrawal'){
   if(opts.method==='POST'){
    const body=JSON.parse(opts.body);
-   if(body.qr!==qr||body.points!==1000)throw Error('unexpected synthetic request');
+   if(body.qr!==qr||body.points!==1000||Object.keys(body).sort().join(',')!=='points,qr,requestId')throw Error('unexpected synthetic request');
    points-=body.points;requests=[{id:body.requestId,points:body.points,amount_centavos:10000,state:'pending'}];
    return new Response(JSON.stringify({id:body.requestId,points,state:'pending'}),{status:200});
   }
