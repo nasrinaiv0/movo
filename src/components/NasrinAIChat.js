@@ -519,7 +519,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         const response = await fetch(apiUrl('/api/nasrinai/chat'), {
           method: 'POST', signal: controller.signal,
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ action: 'transcribe', audioBase64: btoa(binary), mime: blob.type || 'audio/webm', consent: privacyAccepted })
+          body: JSON.stringify({ action: 'transcribe', audioBase64: btoa(binary), mime: blob.type, consent: privacyAccepted })
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || 'transcription_unavailable');
@@ -580,7 +580,6 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       const samples = analyser ? new Uint8Array(analyser.fftSize) : null;
       let recorder = null;
       let segmentStart = 0;
-      let peakRms = 0;
       let deadFrames = 0;
       let manual = !analyser;
       if (manual) setVoiceManual(true);
@@ -589,21 +588,27 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         try {
           const mime = typeof MediaRecorder.isTypeSupported === 'function'
             ? ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(type => MediaRecorder.isTypeSupported(type)) || '' : '';
+          let requestedType = mime;
           try { recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
-          catch { recorder = new MediaRecorder(stream); }
-          const chunks = []; segmentStart = Date.now(); peakRms = 0;
+          catch { recorder = new MediaRecorder(stream); requestedType = ''; }
+          const chunks = []; segmentStart = Date.now();
           const activeRecorder = recorder;
           activeRecorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
           activeRecorder.onstop = () => {
             if (!voiceMountedRef.current || generation !== voiceGenerationRef.current || accountEpoch !== requestEpochRef.current) return;
-            const blob = new Blob(chunks, { type: activeRecorder.mimeType || 'audio/webm' });
             const final = finalSegmentRef.current && !voiceRef.current;
             finalSegmentRef.current = false;
-            const hasSpeech = heardSpeechRef.current || (final && Date.now() - segmentStart >= 600 && peakRms >= 0.006);
+            const hasSpeech = heardSpeechRef.current;
             heardSpeechRef.current = false;
-            // When stopped manually, always check a sufficiently long final clip: quiet
-            // speech on iOS may fall below the visual voice-activity threshold.
-            if (hasSpeech || (final && Date.now() - segmentStart >= 600)) transcribeSegment(blob, generation);
+            // An explicit Stop selects the final clip. Very short or quiet words can
+            // fall below the meter threshold, so let transcription detect silence.
+            if ((hasSpeech || final) && chunks.length) {
+              const type = [...chunks.map(chunk => chunk.type), activeRecorder.mimeType, requestedType]
+                .map(value => String(value || '').split(';')[0].trim().toLowerCase())
+                .find(value => /^audio\/(webm|mp4|ogg|wav|mpeg)$/.test(value));
+              if (!type) { failVoice(); return; }
+              transcribeSegment(new Blob(chunks, { type }), generation);
+            }
             if (isCurrent()) segmentTimerRef.current = setTimeout(beginSegment, 100);
           };
           activeRecorder.onerror = () => { if (isCurrent()) failVoice(); };
@@ -633,7 +638,6 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
             if (context.state !== 'running') context.resume().catch(() => {});
           }
         }
-        peakRms = Math.max(peakRms, rms);
         const now = Date.now();
         // A short burst during TTS may be speaker echo. Require sustained, louder
         // input before treating it as barge-in; then stop playback immediately.
