@@ -1,10 +1,12 @@
+/** @jest-environment node */
 const handler=require('./stocks');
 function response(){return{headers:{},statusCode:200,body:null,setHeader(n,v){this.headers[n]=v;},end(b){this.body=b;}};}
 function request(query={}){return{method:'GET',query,headers:{}};}
+const originalFetch=global.fetch;
 const original=process.env.TWELVE_DATA_API_KEY;
 const approval=process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;
 beforeEach(()=>{process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED='true';});
-afterEach(()=>{if(original===undefined)delete process.env.TWELVE_DATA_API_KEY;else process.env.TWELVE_DATA_API_KEY=original;if(approval===undefined)delete process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;else process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED=approval;jest.restoreAllMocks();});
+afterEach(()=>{if(original===undefined)delete process.env.TWELVE_DATA_API_KEY;else process.env.TWELVE_DATA_API_KEY=original;if(approval===undefined)delete process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;else process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED=approval;global.fetch=originalFetch;jest.restoreAllMocks();});
 test('returns public company matches without a paid key and coalesces directory reads', async () => {
  delete process.env.TWELVE_DATA_API_KEY;
  const fixture = { fields: ['cik', 'name', 'ticker', 'exchange'], data: [
@@ -20,6 +22,8 @@ test('returns public company matches without a paid key and coalesces directory 
  expect(JSON.parse(byTicker.body).results[0].symbol).toBe('MSFT');
  expect(global.fetch).toHaveBeenCalledTimes(1);
  expect(global.fetch.mock.calls[0][0]).toBe('https://www.sec.gov/files/company_tickers_exchange.json');
+ expect(global.fetch.mock.calls[0][1]).toMatchObject({redirect:'error',headers:{Accept:'application/json','User-Agent':'MOVO (support@nasrinai.com)'}});
+ expect(global.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
 });
 
 test('company search does not imply that a licensed quote is available',async()=>{delete process.env.TWELVE_DATA_API_KEY;global.fetch=jest.fn();const res=response();await handler(request({action:'quote',symbol:'AAPL'}),res);expect(res.statusCode).toBe(503);expect(JSON.parse(res.body).error).toBe('stocks_provider_not_configured');expect(global.fetch).not.toHaveBeenCalled();});
@@ -48,4 +52,9 @@ test('unapproved shared key uses only the public company directory for search',a
  const res=response();await handler(request({action:'search',query:'AAPL'}),res);
  expect(JSON.parse(res.body).provider).toBe('SEC EDGAR');
  expect(global.fetch.mock.calls.every(([url])=>url==='https://www.sec.gov/files/company_tickers_exchange.json')).toBe(true);
+});
+
+test('server test runtime provides real bounded abort signals',()=>{
+ expect(typeof AbortSignal.timeout).toBe('function');
+ expect(AbortSignal.timeout(1000)).toBeInstanceOf(AbortSignal);
 });
