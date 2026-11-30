@@ -1,3 +1,7 @@
+## 2026-12-01 — PR #348 consolidated main reconciliation (before commit)
+
+- Main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c; prior candidate 5c9e595b279553a3b561cd26096abebfba737b67. Preserve all main-only blobs, #364 reward-code terms, voice recovery, recognition fixture, branding readiness and canonical legal acceptance. Apply disjoint safety/moderation source changes; legal candidate date/revision 2026-12-01-r1 (proposed, not effective in production), regenerate standalone pages. All 18 evidence gates remain pending. Reuse #361 bounded native relaunch and consent fixture; prior iOS job 141537679820 failed actual Back assertion at line 61 after icon picker capture. Restore visible Back control by bounded scrolling/readiness, assert return to Settings and subsequent financial-planning/sign-in/Platinum gates. Candidate fixture repair requires native evidence; no runtime bug or pass claimed. No main write, production migration, activation, signing or publication. Independent legal and Claude approval pending.
+
 ## 2026-11-30 — PR #348 reconcile merged #359 (before commit)
 
 Contributor: ChatGPT. Parents `58a03353f736dcdf35bba93966f21cc935803494` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. Preserve all 18 evidence gates, pre-upload checks, AI moderation authorization, isolated PostgreSQL candidate, branding authorization and storage checks, seasonal asset provenance, and both UI preview entry points. Seven overlapping files reconstructed exactly from each parent diff before combining disjoint edits and adjacent insertions; fixture selector merged explicitly. Both histories retained. Previous CI passed; integrated exact-head CI and genuine independent review required. No gate bypass, migrations, production changes or publication.
@@ -45,6 +49,46 @@ Contributor: ChatGPT. Parent b633fd26e638a9068e279b131a5add3703149f7c. CI jobs 1
 ## 2026-11-28 — Store compliance P0–P4 initial candidate (before commit)
 
 Contributor: ChatGPT. Baseline a9688176401aef0fbb3495241f4e7201b0e86c57. No open PRs at baseline. Add draft dual-store metadata and 18-item pending evidence register, candidate fingerprint/hash gate, Node tests, existing CI and protected release preflight hooks, canonical Terms sticker correction and Friends disclosures. Proposed legal date 2026-11-28; owner/legal and locale review required before publication. Isolated Node 22: six standalone test cases passed for the local gate, metadata limits and synthetic evidence; actual full MOVO build unavailable in container due GitHub DNS. Verify exact remote blob identity and fresh hosted CI; no claim of integrated test pass, store approval or signed physical evidence. Message report flag and AI moderation, rights, deletion, subscription, console and territory acceptance remain blocked. No production, merge, paid provisioning, store upload or signing. See docs/store-compliance/README.md.
+
+## 2026-11-30 — Rewards codes for existing accounts
+
+Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
+
+## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
+
+Contributor: ChatGPT. Baseline `f1683240d08164a745cb5ec448a55b65cc446fbc`. Correct owner readiness states and preserve short, correctly labelled voice clips through the existing transcription route. The pre-commit run passed 287 app suites / 1,933 tests, six branding contract tests, TypeScript and the strict production compile. The rendered owner and voice cases used fictional inputs. [Engineering update](engineering/updates/2026-11-30-branding-voice-recovery.md) records production configuration, device acceptance and independent review requirements.
+
+## 2026-11-30 — PR #358 reconcile merged #359 (before commit)
+
+Contributor: ChatGPT. Parents `e0c34e9391e668cf88878f7ad622ccd6bbab01ae` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. All prior exact-head Actions and Vercel passed. Combine recognition and branding fixture selectors; preserve both existing fixture entries. Preserve both progress histories, source and security gates; fresh exact-head CI and independent review required. No app-store publication or direct main change.
+
+## 2026-11-30 — PR #358 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `4d9654c34ea246631e956643f1ec4ff160c0b1ac` and `abb7c22a907d560024a07f683491aea7b454364a`. Preserve both progress histories, exact recognition changes and latest owner-bound billing/Gold/Platinum Settings behavior. Tree-level three-way comparison; only Settings and this log overlap, with disjoint Settings edits. No tests weakened. Fresh exact-head CI, actual screenshots, contributor consent and independent review remain required; no production deployment or store submission.
+
+## 2026-11-30 — PR #358 reconcile merged billing (before commit)
+
+Contributor: ChatGPT. Parents `eb752dabadd232ec5b475396bd5a29edb00a707d` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Settings line-level disjoint three-way merge and both documentation histories preserved. Previous exact-head native/visual CI passed; new integrated CI and review required. [Engineering update](engineering/updates/2026-11-30-pr358-reconcile-merged-billing.md).
+
+## 2026-11-30 — PR #358 remove redundant recognition title (before commit)
+
+Contributor: ChatGPT. Parent `eda7fa668c505594ef56ea4cf36ab560c3ca0a5a`. Owner-requested visible header removal using existing accessible Sheet label; scoped close-button clearance, unchanged recognition content and roster. Seven parent Actions workflows passed; all seven open PRs checked. Local checkout blocked by DNS. Added unit and browser assertions; fresh CI, actual screenshots and independent review pending. [Engineering update](engineering/updates/2026-11-30-launch-recognition-header.md).
+
+## 2026-11-30 — PR #358 recognition mascots (before commit)
+
+Contributor: ChatGPT. Parent `9962764d116c291f28a5fc52c58238954118a201`. Use existing happy Libra, Aquarius, Gemini and Leo portraits in that order, preserving the celebration layout, all trophies and exact roster. Four existing WebP blobs verified. Add roster mascot order assertions to unit and visual tests. Fresh CI and Claude review pending. [Engineering update](engineering/updates/2026-11-30-launch-recognition-mascots.md).
+
+## 2026-11-30 — PR #358 recognition trophy (before commit)
+
+Contributor: ChatGPT. Parent `34550319a1d80a9398431d64c4f4109cc84ad592`. Owner requested the trophy emoji instead of the contributor row stars. Replace the decorative star with 🏆 for all 11 rows, preserving equal recognition, names, order, original hero sparkles, mascots, settings navigation and sizing. Use system emoji font fallbacks and aria-hidden; add exact-count/content regression and visual acceptance assertions. Prior head Phase 1 and visual acceptance passed; new head requires fresh checks. No data, permission, production or release changes. See [engineering update](engineering/updates/2026-11-30-launch-recognition-trophies.md).
+
+## 2026-11-30 — #358 preserve names in locale-independent data (before commit)
+
+Contributor: ChatGPT. Parent `04280abb941a2b626d739470025988b400dbc2cd`. Phase 1 46291162499 failed catalogue coverage on the 11 proper names; source extractor treats JS component arrays as translatable. Move exact unchanged roster into JSON; preserve translation gate and design. Six banner/initials text contrast pairs passed local arithmetic check. Hosted tests/visuals pending. [Evidence](engineering/updates/2026-11-30-launch-recognition.md).
+
+## 2026-11-30 — Launch contributor recognition (before commit)
+
+Contributor: ChatGPT. Parent `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Owner-requested searchable Settings recognition sheet, all 11 names in original order and four original happy plush mascots. Existing shared Sheet and local assets; no finance, entitlement or service changes. Added full catalogue rows, regression and actual component browser acceptance. Local checkout blocked by DNS; hosted CI and native/review acceptance pending. Verify contributor publication consent before release. Open PRs #348, #349, #352 and #355 checked. See [engineering update](engineering/updates/2026-11-30-launch-recognition.md).
 
 ## 2026-11-30 — PR #359 reconcile latest main (before commit)
 

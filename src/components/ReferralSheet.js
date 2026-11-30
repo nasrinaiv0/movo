@@ -7,7 +7,7 @@ import { isNativeApp, nativePlatform } from '../lib/platform';
 import { formatDate } from '../lib/format';
 import { useConfirm } from './ConfirmDialog';
 import {
-  PENDING_REFERRAL_EVENT, REFERRAL_REWARDS, activateNativeReferral, claimReferralCode, clearPendingReferralCode, downloadUrl, getReferralStatus,
+  PENDING_REFERRAL_EVENT, REFERRAL_REWARDS, activateNativeReferral, claimReferralCode, claimRewardCode, clearPendingReferralCode, downloadUrl, getReferralStatus,
   normalizeReferralCode, pendingReferralCode, redeemReferralPoints,
 } from '../lib/referrals';
 
@@ -25,6 +25,11 @@ const CLAIM_MESSAGES = {
   verified_account_required: 'Verify your email address first, then add the code.',
 };
 
+const REWARD_CODE_MESSAGES = {
+  invalid_reward_code: 'This rewards code is unavailable. Check the code and try again.',
+  too_many_attempts: CLAIM_MESSAGES.too_many_attempts,
+  verified_account_required: CLAIM_MESSAGES.verified_account_required,
+};
 const longDate = value => formatDate(value, { year: 'numeric', month: 'short', day: 'numeric' });
 
 export default function ReferralSheet({ session, entitlement, onClose, onSignIn, notify, onPlanChanged }) {
@@ -37,6 +42,9 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
     return () => window.removeEventListener(PENDING_REFERRAL_EVENT, fill);
   }, []);
   const [notice, setNotice] = useState('');
+  const [rewardCode, setRewardCode] = useState('');
+  const [rewardFeedback, setRewardFeedback] = useState(null);
+  const [claimingReward, setClaimingReward] = useState(false);
   const [busy, setBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const confirm = useConfirm();
@@ -51,6 +59,7 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
   const pointsOn = Boolean(status?.pointsEnabled);
   const canRedeem = nativePlatform() !== 'ios';
   const points = Number(status?.points) || 0;
+  const rewardCodeValid = /^MOVO-[A-Z2-7]{16}$/.test(rewardCode.trim());
   const shareText = () => [
     tr('Join me on MOVO. Use my referral code {code} after you sign in.', { code }),
     ...PLATFORMS.map(p => `${p.label}: ${downloadUrl(p.id, code)}`),
@@ -88,7 +97,7 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
 
   async function addCode() {
     const entered = normalizeReferralCode(claim);
-    if (busy || !entered || !signedIn) return;
+    if (busy || claimingReward || !entered || !signedIn) return;
     setBusy(true); setNotice('');
     try {
       await claimReferralCode(session, entered);
@@ -103,8 +112,31 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
     } finally { setBusy(false); }
   }
 
+  async function addRewardCode(event) {
+    event.preventDefault();
+    if (!signedIn || !canRedeem || !status?.rewardCodesEnabled || busy || verifying || claimingReward || !rewardCodeValid) return;
+    setClaimingReward(true);
+    setRewardFeedback(null);
+    try {
+      const result = await claimRewardCode(session, rewardCode.trim());
+      setStatus(current => current && ({ ...current, points: result.points }));
+      setRewardCode('');
+      setRewardFeedback({
+        success: true,
+        text: result.alreadyClaimed
+          ? tr('You already used this rewards code.')
+          : tr('+{n} points added', { n: result.pointsAdded.toLocaleString() }),
+      });
+    } catch (error) {
+      setRewardFeedback({
+        success: false,
+        text: tr(REWARD_CODE_MESSAGES[error?.code] || 'Could not add the code. Check your connection and try again.'),
+      });
+    } finally { setClaimingReward(false); }
+  }
+
   async function usePoints(reward) {
-    if (busy || !signedIn || !canRedeem || status?.storePlanActive || points < reward.points) return;
+    if (busy || claimingReward || !signedIn || !canRedeem || status?.storePlanActive || points < reward.points) return;
     setBusy(true); setNotice('');
     try {
       const label = tr('Use {n} points', { n: reward.points });
@@ -150,6 +182,20 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
         <span><strong>{Number(status.referredUsers || 0)}</strong><small>{tr('Friends joined')}</small></span>
         <span><strong>{Number(status.paidUpgrades || 0)}</strong><small>{tr('Friends subscribed')}</small></span>
       </div>}
+      {signedIn && pointsOn && canRedeem && status.rewardCodesEnabled && (
+        <form className="referral-claim referral-reward-code" onSubmit={addRewardCode}>
+          <label htmlFor="movo-reward-code">{tr('Rewards code')}</label>
+          <div className="referral-redeem">
+            <input id="movo-reward-code" value={rewardCode} maxLength={64} dir="ltr" autoComplete="off"
+              autoCapitalize="characters" spellCheck={false} disabled={claimingReward}
+              onChange={event => { setRewardCode(event.target.value.toUpperCase()); setRewardFeedback(null); }} />
+            <button type="submit" disabled={busy || verifying || claimingReward || !rewardCodeValid}>
+              {claimingReward ? tr('Adding…') : tr('Add')}
+            </button>
+          </div>
+          <p className="referral-reward-feedback" data-success={rewardFeedback?.success} role="status">{rewardFeedback?.text}</p>
+        </form>
+      )}
       {pointsOn && canRedeem && REFERRAL_REWARDS.map(reward => {
         const until = reward.tier === 'pro' ? status.pointsProUntil : status.pointsProPlusUntil;
         return <div className="referral-points-redeem" key={reward.tier}>
@@ -157,7 +203,7 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
             <strong>{tr('{n} points = 1 month of {plan}', { n: reward.points, plan: reward.name })}</strong>
             {until && <small>{tr('Reward access ends {date}', { date: longDate(until) })}</small>}
           </span>
-          <button type="button" disabled={busy || status.storePlanActive || points < reward.points} onClick={() => usePoints(reward)}>{tr('Use {n} points', { n: reward.points })}</button>
+          <button type="button" disabled={busy || claimingReward || status.storePlanActive || points < reward.points} onClick={() => usePoints(reward)}>{tr('Use {n} points', { n: reward.points })}</button>
         </div>;
       })}
       {pointsOn && !canRedeem && <p className="referral-note">{tr('Direct point redemption is available on Android and web.')}</p>}
@@ -182,13 +228,13 @@ export default function ReferralSheet({ session, entitlement, onClose, onSignIn,
         <div className="referral-redeem">
           <input id="movo-redeem-code" value={claim} maxLength={8} autoComplete="off" autoCapitalize="characters" spellCheck={false}
             placeholder="M78038" onChange={e => setClaim(e.target.value.toUpperCase())} />
-          <button type="button" disabled={busy || !normalizeReferralCode(claim)} onClick={addCode}>{busy ? tr('Adding…') : tr('Add')}</button>
+          <button type="button" disabled={busy || claimingReward || !normalizeReferralCode(claim)} onClick={addCode}>{busy ? tr('Adding…') : tr('Add')}</button>
         </div>
       </section>}
       {signedIn && status?.pendingNativeProof && pointsOn && (isNativeApp()
         ? <div className="referral-points-redeem">
           <span><small>{tr('Verify your referral in MOVO to claim your signup points.')}</small></span>
-          <button type="button" disabled={busy || verifying} onClick={verifySignup}>{verifying ? tr('Verifying…') : tr('Verify referral')}</button>
+          <button type="button" disabled={busy || verifying || claimingReward} onClick={verifySignup}>{verifying ? tr('Verifying…') : tr('Verify referral')}</button>
         </div>
         : <p className="referral-note">{tr('Open MOVO on your phone to confirm the referral.')}</p>)}
       {notice && <p className="referral-note referral-notice" role="status">{notice}</p>}

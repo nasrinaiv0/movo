@@ -58,6 +58,12 @@
       "paragraphs": [
         "Only share content you have the right to share. MOVO prohibits harassment, threats, sexually exploitative material, nonconsensual intimate imagery (including AI-generated imagery), impersonation, fraud, and disclosure of someone else’s private information through Friends. A shared transaction card is a record, not a payment instruction. Block a user or report a request or shared summary in the app; where message-specific reporting is available, report the received message. Contact support@nasrinai.com for help and safety concerns."
       ]
+    },
+    {
+      "heading": "19. Rewards codes",
+      "paragraphs": [
+        "Where offered, verified MOVO members can claim a free rewards code at any time while the code is active and available. Each account can claim each code once. Individual campaigns may have an expiry, limited availability and a specified points award. The usual account, points and plan redemption rules apply."
+      ]
     }
   ],
   "privacy": [
@@ -161,6 +167,12 @@
         "When you send a private Friends message, MOVO stores the message, sender and connection identifiers, timestamps and read state to deliver the conversation to the accepted connection. If you choose to share a transaction card, selected financial fields are stored with the message and shown to that recipient. A recipient must explicitly choose whether to import the record and select their own account; MOVO does not transfer funds. Recipients may keep copies they have already received or imported.",
         "If you block or report someone, MOVO stores the accounts involved and the type of report for safety and support review. Where message-specific reports are enabled, MOVO records the connection and message identifiers. A report does not copy the contents of a financial summary into the report record.",
         "When you choose Scan QR code, MOVO reads camera frames or a selected QR photo on your device. These images are not uploaded or stored by Friends. Only a validated MOVO invitation code is sent for review; scanning does not accept the invite automatically. You can instead paste an invite link. A profile QR image you choose to share contains your chosen display name, initial and temporary invitation code, without your photo, contact details or financial records. Recipients and sharing apps may keep a copy; revoking the invite disables its code, not those copies."
+      ]
+    },
+    {
+      "heading": "21. Rewards code records",
+      "paragraphs": [
+        "When you submit a rewards code, MOVO uses your verified account and a hashed version of the code to process the claim. We keep the reward amount and claim time with your account to maintain your points balance and prevent duplicate claims. We also keep a recent attempt count per account to limit abuse. Account deletion removes these account-linked rewards code records."
       ]
     }
   ]

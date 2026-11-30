@@ -1,0 +1,3 @@
+# Launch recognition trophy icon
+
+Date: 2026-11-30 PHT. Contributor: ChatGPT. Parent `34550319a1d80a9398431d64c4f4109cc84ad592`. Owner requested 🏆 instead of stars. Each contributor gets the same decorative trophy, with system emoji fallback fonts; no rank, financial award, entitlement or claim of a prize. Preserve the roster and hero celebration artwork. Regression test asserts eleven identical trophies and accessible decoration; actual browser acceptance asserts the same trophy count and glyph. Source edits checked for all expected anchors. Fresh CI and actual captures pending; native platform emoji appearance may vary. Independent review: inspect exact-head screenshot layout and emoji rendering at narrow and enlarged text sizes. Keep PR draft; no production or merge.
