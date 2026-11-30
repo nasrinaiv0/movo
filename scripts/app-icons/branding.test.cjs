@@ -30,6 +30,9 @@ test('disabled, draft isolation, immutable approval, read-only token, tamper rej
     assert.equal(files.size,2);assert.equal((await read(admin,'wrong')).code,403);assert.equal((await read(admin,token,'../drafts')).code,400);
     assert.deepEqual((await read(admin,token)).body,image);
     files.set('approved/'+sha+'.png',png(1024,[chunk('sRGB',Buffer.from([0]))]));await assert.rejects(read(admin,token));
-    admin.storage.getBucket=async()=>({data:{public:true}});await assert.rejects(owner(admin,{action:'branding_approve',sha,confirm:true}));
+    admin.storage.getBucket=async()=>({data:{public:true}});
+    const unavailable=await owner(admin,{action:'branding_approve',sha,confirm:true});
+    assert.equal(unavailable.code,503);
+    assert.deepEqual(unavailable.body,{error:'branding_storage_unavailable'});
   }finally{delete process.env.MOVO_BRANDING_ENABLED;delete process.env.MOVO_BRANDING_READ_TOKEN;}
 });

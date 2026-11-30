@@ -63,6 +63,13 @@ describe('server-only MOVO transcription recovery', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  test.each([{ error: 'empty_transcription' }, { error: { code: 'empty_transcription' } }])('accepts the upstream no-speech response without sharing the clip again (%j)', async body => {
+    const fetchImpl = jest.fn().mockResolvedValueOnce({ ok: false, status: 422, json: async () => body })
+      .mockResolvedValueOnce(ok('Unexpected fallback transcript'));
+    expect(await transcribeAudio({ ...base, fetchImpl })).toEqual({ text: '' });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   test('does not expose provider errors or keep retrying when both providers fail', async () => {
     const fetchImpl = jest.fn().mockResolvedValue({ ok: false, status: 429 });
     expect(await transcribeAudio({ ...base, fetchImpl })).toEqual({ error: 'transcription_busy' });

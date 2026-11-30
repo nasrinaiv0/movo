@@ -1,3 +1,7 @@
+## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
+
+Contributor: ChatGPT. Baseline `f1683240d08164a745cb5ec448a55b65cc446fbc`. Correct owner readiness states and preserve short, correctly labelled voice clips through the existing transcription route. The pre-commit run passed 287 app suites / 1,933 tests, six branding contract tests, TypeScript and the strict production compile. The rendered owner and voice cases used fictional inputs. [Engineering update](engineering/updates/2026-11-30-branding-voice-recovery.md) records production configuration, device acceptance and independent review requirements.
+
 ## 2026-11-30 — PR #358 reconcile merged #359 (before commit)
 
 Contributor: ChatGPT. Parents `e0c34e9391e668cf88878f7ad622ccd6bbab01ae` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. All prior exact-head Actions and Vercel passed. Combine recognition and branding fixture selectors; preserve both existing fixture entries. Preserve both progress histories, source and security gates; fresh exact-head CI and independent review required. No app-store publication or direct main change.
