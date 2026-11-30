@@ -92,6 +92,6 @@ jobs:
       - name: Full regression suite
         run: npm test -- --runInBand
       - name: Server retention activation contracts
-        run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/account/retention.test.js
+        run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/account/retention.test.js api/stocks.test.js
       - name: Production build
         run: node scripts/validate-public-api-origin.cjs && CI=true npx react-scripts build && node scripts/build-offline-worker.cjs
