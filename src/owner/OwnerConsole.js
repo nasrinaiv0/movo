@@ -191,7 +191,7 @@ function OwnerContent({session}) {
       <div className="occ-header-right"><Tag tone="occ-private">Owner only</Tag><button type="button" className="occ-icon-button" title="Refresh data" aria-label="Refresh data" disabled={busy} onClick={reload}><Glyph name="refresh"/></button><button className="occ-icon-button" title="Sign out" aria-label="Sign out" onClick={()=>supabase.auth.signOut()}><Glyph name="logout"/></button></div></header>
     <main className="occ-content"><div className="occ-page-heading"><div><span className="occ-eyebrow">MOVO / OWNER OPERATIONS</span><h1>{title[1]}</h1><p>{title[3]}</p></div><div className="occ-page-meta"><span className="occ-live-dot"/>{busy?'Refreshing…':'Restricted workspace'}</div></div>
     {banner&&<div className="occ-success" role="status">{banner}<button onClick={()=>setBanner('')} aria-label="Dismiss notification"><Glyph name="x" size={16}/></button></div>}
-    {error&&<div className="occ-alert" role="alert">This module cannot be loaded: {error}. No changes were made. <button type="button" onClick={reload}>Retry</button></div>}
+    {error&&view!=='branding'&&<div className="occ-alert" role="alert">This module cannot be loaded: {error}. No changes were made. <button type="button" onClick={reload}>Retry</button></div>}
     {(view==='overview'||view==='analytics')&&kpisReady(payload?.kpis)&&<>
       <KpiGrid kpis={payload.kpis}/>
       <div className="occ-two-col"><ActivityChart daily={payload.kpis.data.daily}/><PlanMix plans={payload.kpis.data.plans} trials={payload.kpis.data.trials}/></div>
@@ -237,7 +237,7 @@ function OwnerContent({session}) {
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&
       <OwnerWorkBoard key={view} area={view} items={payload.items} action={request=>api(session,view,{},request)}
         onChanged={notice=>{setBanner(notice);reload();}}/>}
-    {view==='branding'&&<OwnerBranding payload={payload} request={(params,action)=>api(session,'branding',params,action)} refresh={reload}/>}
+    {view==='branding'&&<OwnerBranding payload={payload} error={error} loading={busy} request={(params,action)=>api(session,'branding',params,action)} refresh={reload}/>}
     <footer className="occ-footer">MOVO Owner Command Center · Restricted access · No simulated metrics</footer>
     </main></div></div>;
 }

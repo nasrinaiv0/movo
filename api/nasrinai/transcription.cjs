@@ -13,8 +13,10 @@ async function requestTranscript(url, options, timeoutMs, fetchImpl) {
     const response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok) {
       const failure = await response.json?.().catch(() => null);
+      const hasCode = code => [failure?.error, failure?.error?.code, failure?.code].includes(code);
+      if (response.status === 422 && hasCode('empty_transcription')) return { text: '' };
       // A configured spending limit is intentional; never bypass it via fallback.
-      if (failure?.error === 'budget_reached' || failure?.error?.code === 'budget_reached' || failure?.code === 'budget_reached') {
+      if (hasCode('budget_reached')) {
         return { error: 'transcription_busy', noFallback: true };
       }
       return { error: response.status === 429 ? 'transcription_busy' : 'transcription_unavailable' };

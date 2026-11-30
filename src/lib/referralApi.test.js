@@ -5,6 +5,8 @@ const claim = require('../../api/referrals/claim');
 const status = require('../../api/referrals/status');
 const challenge = require('../../api/referrals/challenge');
 const redeem = require('../../api/referrals/redeem');
+const reward = require('../../api/referrals/reward-code');
+const { createHash } = require('node:crypto');
 const trial = require('../../api/purchases/trial');
 const download = require('../../api/download');
 const { normalizeReferralCode, normalizeTrialCode } = require('../../api/lib/referralCode');
@@ -24,6 +26,7 @@ beforeEach(() => {
   process.env.SUPABASE_ANON_KEY = 'public-test-key';
   process.env.SUPABASE_SERVICE_ROLE_KEY = 'private-test-key';
   delete process.env.MOVO_REFERRAL_POINTS_ENABLED;
+  delete process.env.MOVO_REWARD_CODES_ENABLED;
   delete process.env.MOVO_IOS_APP_STORE_URL;
   delete process.env.MOVO_ANDROID_STORE_URL;
   delete process.env.APPLE_APP_ID;
@@ -34,7 +37,7 @@ beforeEach(() => {
   }));
 });
 afterAll(() => {
-  ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'MOVO_REFERRAL_POINTS_ENABLED', 'MOVO_IOS_APP_STORE_URL', 'MOVO_ANDROID_STORE_URL', 'APPLE_APP_ID'].forEach(k => delete process.env[k]);
+  ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'MOVO_REFERRAL_POINTS_ENABLED', 'MOVO_REWARD_CODES_ENABLED', 'MOVO_IOS_APP_STORE_URL', 'MOVO_ANDROID_STORE_URL', 'APPLE_APP_ID'].forEach(k => delete process.env[k]);
 });
 const post = (body, auth = 'Bearer signed-in') => ({ method: 'POST', headers: { authorization: auth, 'x-movo-referral-rewards': '2' }, body });
 
@@ -219,4 +222,35 @@ test('redeem: closed until points are on and validates the tier and request id',
   r = res(); await redeem(post(body), r);
   expect(r.statusCode).toBe(503);
   expect(r.body).toEqual({ error: 'redeem_unavailable' });
+});
+
+test('reward codes require both switches and a verified session, then send only the hash and authenticated owner', async () => {
+  const code = 'MOVO-ABCD2345EFGH6723';
+  process.env.MOVO_REWARD_CODES_ENABLED = 'true';
+  let r = res();
+  await reward(post({ code }), r);
+  expect(r.statusCode).toBe(503);
+
+  process.env.MOVO_REFERRAL_POINTS_ENABLED = 'true';
+  r = res();
+  await reward(post({ code }, ''), r);
+  expect(r.statusCode).toBe(401);
+  r = res();
+  await reward(post({ code }), r);
+  expect(r.statusCode).toBe(403);
+  expect(rpc).not.toHaveBeenCalled();
+
+  createClient.mockImplementation(() => ({
+    auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: USER, email_confirmed_at: '2026-01-01' } } }) },
+    rpc,
+  }));
+  rpc.mockResolvedValueOnce({ data: { alreadyClaimed: false, pointsAdded: 50, points: 85, internal: 'hidden' } });
+  r = res();
+  await reward(post({ code: ' ' + code.toLowerCase() + ' ', userId: 'another', points: 750 }), r);
+  expect(r.statusCode).toBe(200);
+  expect(r.body).toEqual({ alreadyClaimed: false, pointsAdded: 50, points: 85 });
+  expect(rpc).toHaveBeenCalledWith('movo_claim_reward_code', {
+    p_user_id: USER, p_code_hash: createHash('sha256').update(code).digest('hex'),
+  });
+  expect(r.headers['Cache-Control']).toBe('private, no-store');
 });

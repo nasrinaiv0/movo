@@ -1,3 +1,7 @@
+## 2026-12-01 — PR #363 consolidated main reconciliation (before commit)
+
+- Reconcile against main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c and PR head 5e37b34f44c5f583367b645a3c90144e97b02dc7. Preserve merged #362 readiness/error/loading UI; combine with automatic source/artwork/version preparation, explicit approval and existing private storage and MFA. Retain all main-only changes and exact PR-only blobs. No main write, dispatch, signing or activation. Fresh hosted acceptance required; independently verify manual reservation coordination and protected environment floors.
+
 ## 2026-11-30 — Owner release parameters marker integrity (before commit)
 
 Contributor: ChatGPT. Parent `9437fcee9e909f5acd18d1b01ba8c71b7d2b5656`. Python/Pillow found the original default reservation PNG marker had a malformed IDAT checksum; generated and verified a valid 69-byte RGB PNG and added Node CRC regression. Fresh exact-head CI required. No production change.
@@ -5,6 +9,14 @@ Contributor: ChatGPT. Parent `9437fcee9e909f5acd18d1b01ba8c71b7d2b5656`. Python/
 ## 2026-11-30 — Owner release parameter management (before commit)
 
 Contributor: ChatGPT. Parent `f1683240d08164a745cb5ec448a55b65cc446fbc`. Auto-calculate source/artwork/next Android code, explicit confirmation, cross-artwork reservation and protected floor check; no store publishing. Open #362 overlaps branding and must be reconciled before merge. Eight isolated synthetic contract groups passed with Node shims; exact-head CI, actual screenshots, native/storage acceptance and independent Claude review pending. [Engineering update](engineering/updates/2026-11-30-owner-release-parameters.md).
+
+## 2026-11-30 — Rewards codes for existing accounts
+
+Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
+
+## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
+
+Contributor: ChatGPT. Baseline `f1683240d08164a745cb5ec448a55b65cc446fbc`. Correct owner readiness states and preserve short, correctly labelled voice clips through the existing transcription route. The pre-commit run passed 287 app suites / 1,933 tests, six branding contract tests, TypeScript and the strict production compile. The rendered owner and voice cases used fictional inputs. [Engineering update](engineering/updates/2026-11-30-branding-voice-recovery.md) records production configuration, device acceptance and independent review requirements.
 
 ## 2026-11-30 — PR #358 reconcile merged #359 (before commit)
 

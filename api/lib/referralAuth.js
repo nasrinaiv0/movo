@@ -2,6 +2,7 @@
 const { createClient } = require('@supabase/supabase-js');
 
 const pointsEnabled = () => process.env.MOVO_REFERRAL_POINTS_ENABLED === 'true';
+const rewardCodesEnabled = () => pointsEnabled() && process.env.MOVO_REWARD_CODES_ENABLED === 'true';
 
 function send(res, status, payload) {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -32,4 +33,4 @@ async function clients(req) {
   return { admin, userId: user.id, verified: !user.is_anonymous && Boolean(user.email_confirmed_at || user.phone_confirmed_at) };
 }
 
-module.exports = { send, gate, clients, pointsEnabled };
+module.exports = { send, gate, clients, pointsEnabled, rewardCodesEnabled };

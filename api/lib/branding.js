@@ -60,7 +60,11 @@ async function buildRead(req,res,admin,reply){
 }
 async function ownerBranding(req,res,admin,reply,body,actor,claims){
   if(!enabled())return reply(res,503,{error:'branding_disabled'});
-  const bucket=await privateBucket(admin);
+  const bucket=await privateBucket(admin).catch(error=>{
+    if(error.message==='branding_bucket_not_private')return null;
+    throw error;
+  });
+  if(!bucket)return reply(res,503,{error:'branding_storage_unavailable'});
   if(req.method==='GET'){
     if(req.query.sha){
       if(!validSha(req.query.sha)||!['drafts','approved'].includes(req.query.stage))return reply(res,400,{error:'invalid_asset'});

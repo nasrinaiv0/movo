@@ -1,8 +1,21 @@
 import React,{useState,useRef} from 'react';
-export default function OwnerBranding({payload,request,refresh}){
+export default function OwnerBranding({payload,request,refresh,error,loading}){
   const [selected,setSelected]=useState(null),[preview,setPreview]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);
   const [target,setTarget]=useState('android'),[plan,setPlan]=useState(null),[confirmed,setConfirmed]=useState(false),[runId,setRunId]=useState(null);
   const running=useRef(false);
+  if(error||!Array.isArray(payload?.approved)||!Array.isArray(payload?.drafts)){
+    const setup=error==='branding_disabled';
+    const storage=error==='branding_storage_unavailable';
+    const title=setup?'Setup required':storage?'Private storage unavailable':error?'App Branding is temporarily unavailable':'Loading App Branding…';
+    return <section className="occ-card occ-branding" aria-busy={loading||undefined}>
+      <div role={error?'alert':'status'}>
+        <h3>{title}</h3>
+        {setup&&<p>Ask your release administrator to verify private branding storage and enable App Branding for this deployment.</p>}
+        {storage&&<p>Check that the release branding bucket exists and is private, then reload.</p>}
+      </div>
+      {error&&<div><button type="button" className="occ-small-button" disabled={loading} onClick={refresh}>Reload status</button></div>}
+    </section>;
+  }
   const resetPlan=()=>{setPlan(null);setConfirmed(false);setRunId(null);};
   const run=async work=>{if(running.current)return;running.current=true;setBusy(true);setMessage('');try{await work();}catch(e){setMessage(e.message||'Branding unavailable');}finally{running.current=false;setBusy(false);}};
   const upload=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;
