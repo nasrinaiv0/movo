@@ -1,0 +1,11 @@
+# Referral rewards v2 — proposed disclosure; not effective terms
+
+Release remains disabled. Owner and qualified legal review must approve this draft, regional eligibility, provider terms, age restrictions, Philippine tax/payment obligations, privacy and retention before activation. No global compliance certification is asserted.
+
+- Points are promotional rewards, not deposits, purchasable balances, transferable assets or guaranteed earnings. Existing points and refund/chargeback rules remain in effect. A campaign code is redeemable once per eligible verified account.
+- Proposed redemption: Gold 500 points/month, Platinum 750 points/month. Direct iOS digital entitlement redemption remains disabled. No alternate purchase flow may bypass applicable store rules.
+- Proposed Philippine cash settlement: 1,000 points = PHP100; increments of 1,000 points, provisional limit 100,000 points/request, one open request/account. Eligibility and supported region must be verified before release; QR alone does not establish residence or identity.
+- Points are reserved at request creation; rejection or verified nonpayment releases the reserve, completed payments consume it. Owner review is manual and does not initiate an external transfer. No time-to-payment guarantee. Verify payee identity and actual settlement independently; chargebacks must be reconciled.
+- The payment image is decoded on-device. Only the validated payment QR payload is transmitted, encrypted with a separate server key, and restricted to MFA-authorized owners. QR views are audited. Terminal requests remove the encrypted QR and digest; financial event/reference retention requires an approved schedule and access controls.
+- Unresolved withdrawals block account erasure before storage removal. Resolve or reconcile the liability first and provide an accessible support/escalation path. Erasure and new liabilities share an account lock.
+- Before launch: review Apple App Review Guidelines 3.1.1/3.1.3 and Google Play Payments and rewards guidance; assess BSP Circular 1166 and other applicable Philippine obligations with counsel; prohibit unapproved regions, validate tax/accounting and payment-provider terms. Update effective Terms/Privacy and store disclosures only following approval. Obtain independent security review, database/CI and actual-device acceptance.

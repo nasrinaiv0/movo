@@ -17,6 +17,10 @@ begin
  perform public.movo_claim_reward_code(uid,repeat('d',64));
  perform public.movo_claim_reward_code(uid,repeat('e',64));
  result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('x',80),repeat('f',64));
+ begin
+   insert into public.movo_account_erasure_requests(user_id) values(uid);
+   raise exception 'erasure allowed with unresolved payment';
+ exception when others then if sqlerrm<>'withdrawal_pending' then raise; end if; end;
  if result->>'points'<>'500' or result->>'amountCentavos'<>'10000' then raise exception 'reserve or rate incorrect'; end if;
  result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('y',80),repeat('f',64));
  if result->>'points'<>'500' then raise exception 'retry double spent'; end if;
@@ -40,6 +44,11 @@ begin
  perform public.movo_transition_referral_withdrawal(rid2,owner_id,'paid','processing','TEST-123');
  if public.movo_referral_points_balance(uid)<>500 then raise exception 'paid points restored or double deducted'; end if;
  if exists(select 1 from public.movo_referral_withdrawals where id=rid2 and qr_envelope is not null) then raise exception 'terminal QR retained'; end if;
+ insert into public.movo_account_erasure_requests(user_id) values(uid);
+ begin
+   perform public.movo_request_referral_withdrawal(uid,rid,1000,repeat('x',80),repeat('f',64));
+   raise exception 'erasure freeze bypassed';
+ exception when others then if sqlerrm<>'account_erasure_pending' then raise; end if; end;
 end $$;
 reset role;
 do $$ begin

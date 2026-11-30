@@ -27,7 +27,7 @@ create table public.movo_referral_withdrawal_events (
   id uuid primary key default gen_random_uuid(),
   withdrawal_id uuid not null references public.movo_referral_withdrawals(id),
   actor_id uuid not null,
-  action text not null check (action in ('request','approve','begin','reject','paid','failed')),
+  action text not null check (action in ('request','approve','begin','reject','paid','failed','qr_view')),
   created_at timestamptz not null default clock_timestamp()
 );
 alter table public.movo_referral_withdrawals enable row level security;
@@ -35,6 +35,20 @@ alter table public.movo_referral_withdrawal_events enable row level security;
 revoke all on public.movo_referral_withdrawals,public.movo_referral_withdrawal_events from public,anon,authenticated,service_role;
 grant select,insert,update on public.movo_referral_withdrawals to service_role;
 grant select,insert on public.movo_referral_withdrawal_events to service_role;
+
+-- Serialize erasure and new cash liabilities before any private storage is removed.
+create function public.movo_guard_erasure_withdrawals() returns trigger
+language plpgsql security invoker set search_path='' as $
+begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('movo-points-owner:'||new.user_id::text,0));
+  if exists(select 1 from public.movo_referral_withdrawals where user_id=new.user_id and state in ('pending','approved','processing'))
+    then raise exception 'withdrawal_pending'; end if;
+  return new;
+end $;
+revoke all on function public.movo_guard_erasure_withdrawals() from public,anon,authenticated;
+grant execute on function public.movo_guard_erasure_withdrawals() to service_role;
+create trigger movo_guard_erasure_withdrawals before insert on public.movo_account_erasure_requests
+for each row execute function public.movo_guard_erasure_withdrawals();
 
 -- Single canonical balance: the existing plan redemption and campaign award
 -- functions already use this balance under the same per-account advisory lock.
@@ -57,6 +71,7 @@ begin
      or p_envelope is null or length(p_envelope) not between 40 and 1500 or p_digest is null or p_digest !~ '^[0-9a-f]{64}$'
     then raise exception 'invalid_withdrawal'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('movo-points-owner:'||p_user_id::text,0));
+  if exists(select 1 from public.movo_account_erasure_requests where user_id=p_user_id) then raise exception 'account_erasure_pending'; end if;
   if not public.movo_referral_verified_account(p_user_id) then raise exception 'verified_account_required'; end if;
   select * into w from public.movo_referral_withdrawals where id=p_id;
   if found then

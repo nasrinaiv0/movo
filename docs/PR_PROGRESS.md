@@ -2402,3 +2402,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.
 
 - CI follow-up PR #355: owner API fixture collision, 1887/1888 passed; correct distinct invalid sentinel, retain all redaction assertions, require fresh CI. Browser fixture 3 states, 320px/retry checks passed; actual app screenshots pending.
+
+## 2026-12-01 — Referral v2 erasure and QR audit hardening (before commit)
+- PR #365 only. Coordinate account erasure and withdrawal reservation using the same advisory lock; reject unresolved liabilities before private storage cleanup. Audit explicit QR reveals, correct icon names and improve unavailable states.
+- Add isolated SQL erasure assertions and proposed, non-effective legal disclosures. Full migration/concurrency/physical-device validation and independent review remain release gates. No production configuration or merge.

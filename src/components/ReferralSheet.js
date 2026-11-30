@@ -175,7 +175,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
     <div className="referral-v2-options">
       <div className="referral-v2-balance"><small>{tr('Referral points')}</small><strong>{points.toLocaleString()}</strong></div>
       {REFERRAL_REWARDS.map(reward=> <button type="button" className="referral-v2-option" key={reward.tier} disabled={!canRedeem || busy || claimingReward || status?.storePlanActive || points<reward.points} onClick={()=>usePoints(reward)}>
-        <span className="referral-v2-option-icon"><Icon name="gift" size={20}/></span><span><strong>{tr(reward.name)}</strong><small>{tr('{n} points = 1 month of {plan}',{n:reward.points,plan:reward.name})}</small></span><Icon name="chevron-right" size={18}/>
+        <span className="referral-v2-option-icon"><Icon name="gift" size={20}/></span><span><strong>{tr(reward.name)}</strong><small>{tr('{n} points = 1 month of {plan}',{n:reward.points,plan:reward.name})}</small></span><Icon name="chevron" size={18}/>
       </button>)}
       {!canRedeem && <p className="referral-note">{tr('Direct point redemption is available on Android and web.')}</p>}
       {canRedeem && status?.storePlanActive && <p className="referral-note">{tr('You can use points after your current store subscription ends.')}</p>}
@@ -206,7 +206,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
         <span><strong>{Number(status.paidUpgrades || 0)}</strong><small>{tr('Friends subscribed')}</small></span>
       </div>}
       {signedIn && pointsOn && <button type="button" className="primary-button referral-v2-redeem-button" onClick={()=>{setNotice('');setRedeemOpen(true);}}>{tr('Redeem points')}</button>}
-      {signedIn && !pointsOn && <div className="referral-v2-availability" role="status">
+      {signedIn && !pointsOn && (status || statusError) && <div className="referral-v2-availability" role="status">
         <span>{tr('Referral points are temporarily unavailable.')}</span>
         {statusError && <button type="button" onClick={()=>setReload(n=>n+1)}>{tr('Try again')}</button>}
       </div>}

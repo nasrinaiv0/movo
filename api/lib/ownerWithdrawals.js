@@ -12,7 +12,12 @@ module.exports=async function ownerWithdrawals(req,res,admin,reply,body,actor){
    if(!data.qr_envelope||!data.user_id||data.state==='processing'&&data.processing_actor!==actor)return reply(res,409,{error:'withdrawal_conflict'});
    const key=qrKey(process.env.MOVO_WITHDRAWAL_QR_KEY);
    if(!key)return reply(res,503,{error:'withdrawals_unavailable'});
-   try{return reply(res,200,{id:data.id,qr:openQr(data.qr_envelope,key,data.user_id,data.id)});}catch{return reply(res,503,{error:'withdrawals_unavailable'});}
+   try{
+    const qr=openQr(data.qr_envelope,key,data.user_id,data.id);
+    const {error:auditError}=await admin.from('movo_referral_withdrawal_events').insert({withdrawal_id:data.id,actor_id:actor,action:'qr_view'});
+    if(auditError)return reply(res,503,{error:'withdrawals_unavailable'});
+    return reply(res,200,{id:data.id,qr});
+   }catch{return reply(res,503,{error:'withdrawals_unavailable'});}
   }
   const {data,error}=await admin.from('movo_referral_withdrawals').select(FIELDS).order('created_at',{ascending:false}).limit(100);
   return error?reply(res,503,{error:'withdrawals_unavailable'}):reply(res,200,{requests:data||[]});

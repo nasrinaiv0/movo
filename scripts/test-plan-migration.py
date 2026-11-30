@@ -64,6 +64,10 @@ sql(next((root/'supabase/migrations').glob('*_movo_referral_plan_rewards.sql')).
 sql((root/'supabase/tests/referral_plan_rewards.test.sql').read_text())
 sql((root/'supabase/migrations/20261130140000_movo_referral_reward_codes.sql').read_text())
 sql((root/'supabase/tests/referral_reward_codes.test.sql').read_text())
+# Minimal isolated fixture of the previously deployed account-erasure contract.
+sql("""create table public.movo_account_erasure_requests(user_id uuid primary key references auth.users(id) on delete cascade,requested_at timestamptz not null default now());
+alter table public.movo_account_erasure_requests enable row level security;
+grant select,insert on public.movo_account_erasure_requests to service_role;""")
 sql((root/'supabase/migrations/20261201003000_movo_referral_withdrawals.sql').read_text())
 sql((root/'supabase/tests/referral_withdrawals.test.sql').read_text())
 print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

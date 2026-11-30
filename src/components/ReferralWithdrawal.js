@@ -66,13 +66,13 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
   }
   return <section className="referral-v2-withdrawal">
     <button type="button" className="referral-v2-option" disabled={!eligible||busy} aria-expanded={open} onClick={()=>{setOpen(v=>!v);setQr('');setNotice('');fileGeneration.current++;setReading(false);}}>
-      <span className="referral-v2-option-icon"><Icon name="wallet" size={20}/></span><span><strong>{tr('Withdraw')}</strong><small>1,000 {tr('Points')} = ₱100</small></span><Icon name="chevron-right" size={18}/>
+      <span className="referral-v2-option-icon"><Icon name="wallet" size={20}/></span><span><strong>{tr('Withdraw')}</strong><small>1,000 {tr('Points')} = ₱100</small></span><Icon name="chevron" size={18}/>
     </button>
-    {!enabled&&<p className="referral-note">{tr('Withdrawal is not available.')}</p>}
+    {(!enabled||historyError)&&<p className="referral-note">{tr('Withdrawal is not available.')}</p>}
     {open&&eligible&&<form className="referral-v2-withdraw-form" onSubmit={submit}>
       <label>{tr('Points')}<input type="number" min="1" max={Math.min(100,Math.floor(points/1000))} step="1" value={blocks} onChange={e=>setBlocks(e.target.value)} disabled={busy}/><small>× 1,000</small></label>
       <p className="referral-v2-amount">{tr('Amount')} <strong>₱{Number.isInteger(count)&&count>0&&count<=100?(count*100).toLocaleString('en-PH'):'—'}</strong></p>
-      <label className="referral-v2-upload"><Icon name="qr-code" size={24}/><span>{tr('Upload payment QR')}</span><input type="file" accept="image/png,image/jpeg" onChange={selectFile} disabled={busy||reading}/></label>
+      <label className="referral-v2-upload"><Icon name="scan" size={24}/><span>{tr('Upload payment QR')}</span><input type="file" accept="image/png,image/jpeg" onChange={selectFile} disabled={busy||reading}/></label>
       {reading&&<p role="status">{tr('Processing')}</p>}
       {qr&&<p role="status">{tr('Payment QR ready.')}</p>}
       <button type="submit" className="primary-button" disabled={busy||reading||!qr||!Number.isInteger(count)||count<1||count>100||cost>points}>{tr('Request withdrawal')}</button>
