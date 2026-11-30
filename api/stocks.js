@@ -12,7 +12,9 @@ function normalizeQuote(row,symbol){
 }
 module.exports=async function handler(req,res){
  if(req.method!=='GET'){res.setHeader('Allow','GET');return json(res,405,{error:'method_not_allowed'});}
- const key=process.env.TWELVE_DATA_API_KEY;
+ // A configured personal key does not establish commercial display rights.
+ // Only the release administrator may enable the shared provider after licensing review.
+ const key=process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED==='true'?process.env.TWELVE_DATA_API_KEY:undefined;
  const action=String(req.query&&req.query.action||'search');
  const symbol=safeSymbol(req.query&&req.query.symbol);
  if(!['search','quote','history'].includes(action))return json(res,400,{error:'invalid_action'});
@@ -25,7 +27,7 @@ module.exports=async function handler(req,res){
    url.searchParams.set('symbol', query);
    url.searchParams.set('apikey', key);
    try {
-    const response = await fetch(url.href, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(url.href, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000), redirect: 'error' });
     if (response.ok) {
      const data = await response.json();
      const rows = data.status !== 'error' && Array.isArray(data.data) ? data.data : [];
@@ -55,7 +57,7 @@ module.exports=async function handler(req,res){
  if(action==='quote')url.searchParams.set('interval','1min');
  else{const outputsize=Math.max(2,Math.min(500,Number(req.query&&req.query.outputsize)||90));url.searchParams.set('interval','1day');url.searchParams.set('outputsize',String(outputsize));}
  try{
-  const upstream=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
+  const upstream=await fetch(url.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000),redirect:'error'});
   if(!upstream.ok)return json(res,502,{error:'stocks_provider_unavailable'});
   const data=await upstream.json();if(data.status==='error'||data.code)return json(res,502,{error:data.code===429?'stocks_provider_rate_limited':'stocks_provider_error'});
   res.setHeader('Cache-Control',action==='quote'?'public, s-maxage=60, stale-while-revalidate=120':'public, s-maxage=900, stale-while-revalidate=1800');

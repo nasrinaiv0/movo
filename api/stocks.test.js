@@ -2,7 +2,9 @@ const handler=require('./stocks');
 function response(){return{headers:{},statusCode:200,body:null,setHeader(n,v){this.headers[n]=v;},end(b){this.body=b;}};}
 function request(query={}){return{method:'GET',query,headers:{}};}
 const original=process.env.TWELVE_DATA_API_KEY;
-afterEach(()=>{if(original===undefined)delete process.env.TWELVE_DATA_API_KEY;else process.env.TWELVE_DATA_API_KEY=original;jest.restoreAllMocks();});
+const approval=process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;
+beforeEach(()=>{process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED='true';});
+afterEach(()=>{if(original===undefined)delete process.env.TWELVE_DATA_API_KEY;else process.env.TWELVE_DATA_API_KEY=original;if(approval===undefined)delete process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;else process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED=approval;jest.restoreAllMocks();});
 test('returns public company matches without a paid key and coalesces directory reads', async () => {
  delete process.env.TWELVE_DATA_API_KEY;
  const fixture = { fields: ['cik', 'name', 'ticker', 'exchange'], data: [
@@ -32,4 +34,18 @@ test('absent percentage is null rather than a fabricated zero percent', async ()
  await handler(request({action:'quote',symbol:'AAPL'}),res);
  expect(res.statusCode).toBe(200);
  expect(JSON.parse(res.body).quote).toMatchObject({price:225.5,changePercent:null,previousClose:null});
+});
+
+test('shared provider fails closed when a key exists without explicit commercial display approval',async()=>{
+ process.env.TWELVE_DATA_API_KEY='unapproved-personal-key';delete process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED;
+ global.fetch=jest.fn();
+ for(const action of ['quote','history']){const res=response();await handler(request({action,symbol:'AAPL'}),res);expect(res.statusCode).toBe(503);expect(JSON.parse(res.body).error).toBe('stocks_provider_not_configured');}
+ expect(global.fetch).not.toHaveBeenCalled();
+});
+test('unapproved shared key uses only the public company directory for search',async()=>{
+ process.env.TWELVE_DATA_API_KEY='unapproved-personal-key';process.env.MOVO_TWELVE_DATA_DISPLAY_APPROVED='false';
+ global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({fields:['cik','name','ticker','exchange'],data:[[320193,'Apple Inc.','AAPL','Nasdaq']]})});
+ const res=response();await handler(request({action:'search',query:'AAPL'}),res);
+ expect(JSON.parse(res.body).provider).toBe('SEC EDGAR');
+ expect(global.fetch.mock.calls.every(([url])=>url==='https://www.sec.gov/files/company_tickers_exchange.json')).toBe(true);
 });
