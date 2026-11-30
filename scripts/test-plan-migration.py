@@ -64,4 +64,6 @@ sql(next((root/'supabase/migrations').glob('*_movo_referral_plan_rewards.sql')).
 sql((root/'supabase/tests/referral_plan_rewards.test.sql').read_text())
 sql((root/'supabase/migrations/20261130140000_movo_referral_reward_codes.sql').read_text())
 sql((root/'supabase/tests/referral_reward_codes.test.sql').read_text())
-print('PASS: plan migrations, referral points, rewards codes and adversarial SQL checks in isolated PostgreSQL')
+sql((root/'supabase/migrations/20261201003000_movo_referral_withdrawals.sql').read_text())
+sql((root/'supabase/tests/referral_withdrawals.test.sql').read_text())
+print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

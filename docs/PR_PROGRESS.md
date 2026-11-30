@@ -1,3 +1,7 @@
+## 2026-12-01 — Referral System 2.0 backend candidate (before commit)
+
+Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
 ## 2026-11-30 — Rewards codes for existing accounts
 
 Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.

@@ -1,0 +1,50 @@
+-- Disposable synthetic accounts only. Requires rewards-code and withdrawal migrations.
+reset role;
+insert into auth.users(id,email_confirmed_at,created_at) values
+ ('00000000-0000-0000-0000-000000000701',now(),now()),
+ ('00000000-0000-0000-0000-000000000702',now(),now());
+insert into public.movo_reward_codes(code_hash,points,max_claims) values
+ (repeat('d',64),750,2),(repeat('e',64),750,2);
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+do $$
+declare uid constant uuid:='00000000-0000-0000-0000-000000000701';
+ owner_id constant uuid:='00000000-0000-0000-0000-000000000702';
+ rid constant uuid:='00000000-0000-4000-8000-000000000701';
+ rid2 constant uuid:='00000000-0000-4000-8000-000000000702';
+ result jsonb;
+begin
+ perform public.movo_claim_reward_code(uid,repeat('d',64));
+ perform public.movo_claim_reward_code(uid,repeat('e',64));
+ result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('x',80),repeat('f',64));
+ if result->>'points'<>'500' or result->>'amountCentavos'<>'10000' then raise exception 'reserve or rate incorrect'; end if;
+ result:=public.movo_request_referral_withdrawal(uid,rid,1000,repeat('y',80),repeat('f',64));
+ if result->>'points'<>'500' then raise exception 'retry double spent'; end if;
+ begin
+   perform public.movo_request_referral_withdrawal(uid,rid2,1000,repeat('x',80),repeat('f',64));
+   raise exception 'unexpected duplicate';
+ exception when others then if sqlerrm<>'withdrawal_pending' then raise; end if; end;
+ begin
+   perform public.movo_redeem_referral_points(uid,1,'pro_plus',rid2);
+   raise exception 'unexpected overspend';
+ exception when others then if sqlerrm<>'not_enough_points' then raise; end if; end;
+ perform public.movo_transition_referral_withdrawal(rid,owner_id,'reject','pending',null);
+ if public.movo_referral_points_balance(uid)<>1500 then raise exception 'reject did not release reserve'; end if;
+ perform public.movo_request_referral_withdrawal(uid,rid2,1000,repeat('x',80),repeat('f',64));
+ perform public.movo_transition_referral_withdrawal(rid2,owner_id,'approve','pending',null);
+ perform public.movo_transition_referral_withdrawal(rid2,owner_id,'begin','approved',null);
+ begin
+   perform public.movo_transition_referral_withdrawal(rid2,uid,'paid','processing','TEST-123');
+   raise exception 'unexpected owner takeover';
+ exception when others then if sqlerrm<>'withdrawal_conflict' then raise; end if; end;
+ perform public.movo_transition_referral_withdrawal(rid2,owner_id,'paid','processing','TEST-123');
+ if public.movo_referral_points_balance(uid)<>500 then raise exception 'paid points restored or double deducted'; end if;
+ if exists(select 1 from public.movo_referral_withdrawals where id=rid2 and qr_envelope is not null) then raise exception 'terminal QR retained'; end if;
+end $$;
+reset role;
+do $$ begin
+ if has_table_privilege('authenticated','public.movo_referral_withdrawals','select,insert,update,delete')
+ or has_function_privilege('anon','public.movo_request_referral_withdrawal(uuid,uuid,integer,text,text)','execute')
+ or has_table_privilege('service_role','public.movo_referral_withdrawal_events','update,delete')
+ then raise exception 'withdrawal privilege regression'; end if;
+end $$;
