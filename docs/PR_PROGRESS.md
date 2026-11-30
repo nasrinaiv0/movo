@@ -1,3 +1,7 @@
+## 2026-12-01 — Referral System 2.0 user and owner UI candidate (before commit)
+
+Single code field, single redemption panel, local QR image decode, owner-only review and settlement workflow. Draft only; hosted CI, actual rendered application previews, migration validation, policy/legal approval and independent review outstanding. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
 ## 2026-12-01 — Referral System 2.0 backend candidate (before commit)
 
 Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).

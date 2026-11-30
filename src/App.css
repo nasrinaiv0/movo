@@ -9694,3 +9694,29 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media (prefers-reduced-motion: reduce) {
   .referral-reward-code button { transition: none; }
 }
+
+/* Referral 2.0: one compact redemption surface; reuse existing themed tokens. */
+.referral-v2-redeem-button { width:100%; min-height:48px; border:0; border-radius:16px; font-weight:700; }
+.referral-v2-availability { padding:12px; border-radius:16px; background:var(--field); color:var(--muted); font-size:12px; display:grid; gap:8px; }
+.referral-v2-availability button { color:var(--accent); min-height:44px; background:transparent; border:0; }
+.referral-v2-options,.referral-v2-withdrawal,.referral-v2-withdraw-form,.referral-v2-history { display:grid; gap:10px; min-width:0; }
+.referral-v2-balance { background:var(--accent); color:var(--on-accent,#fff); border-radius:18px; padding:16px; display:grid; gap:4px; }
+.referral-v2-balance strong { font-size:clamp(25px,7vw,36px); font-variant-numeric:tabular-nums; }
+.referral-v2-option { display:grid; grid-template-columns:40px minmax(0,1fr) 18px; align-items:center; text-align:start; gap:10px; border:0; border-radius:16px; padding:12px; min-height:64px; width:100%; background:var(--field); color:var(--text); transition:transform 140ms ease,opacity 140ms ease; }
+.referral-v2-option:active:not(:disabled) { transform:scale(.98); }
+.referral-v2-option:disabled { opacity:.55; }
+.referral-v2-option:focus-visible,.referral-v2-redeem-button:focus-visible,.referral-v2-upload:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.referral-v2-option-icon { width:40px; height:40px; display:grid; place-items:center; border-radius:13px; color:var(--accent); background:var(--surface,var(--field)); }
+.referral-v2-option > span:nth-child(2) { display:grid; gap:4px; min-width:0; overflow-wrap:anywhere; }
+.referral-v2-option small,.referral-v2-history small { color:var(--muted); font-size:12px; }
+.referral-v2-withdraw-form { background:var(--field); padding:12px; border-radius:16px; }
+.referral-v2-withdraw-form label { display:grid; gap:5px; font-size:13px; }
+.referral-v2-withdraw-form input { min-height:44px; max-width:100%; min-width:0; color:var(--text); }
+.referral-v2-withdraw-form button { min-height:48px; }
+.referral-v2-upload { border:1px dashed var(--muted); border-radius:12px; padding:12px; overflow:hidden; }
+.referral-v2-amount,.referral-v2-history-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:0; }
+.referral-v2-history-row { padding:10px; border-radius:12px; background:var(--field); }
+.referral-v2-history-row > span:first-child { display:grid; gap:3px; }
+.referral-v2-state { font-size:12px; font-weight:650; text-transform:none; }
+.referral-v2-state.state-paid { color:var(--accent); }
+@media(prefers-reduced-motion:reduce){.referral-v2-option{transition:none;}.referral-v2-option:active:not(:disabled){transform:none;}}

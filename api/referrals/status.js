@@ -10,16 +10,17 @@ module.exports = async function handler(req, res) {
     const { data, error } = await session.admin.rpc('movo_referral_points_status', { p_user_id: session.userId });
     if (error) return send(res, 503, { error: 'referral_status_unavailable' });
     const currentClient = req.headers['x-movo-referral-rewards'] === '2';
-    let cashReady=false;
-    if(currentClient && withdrawalsEnabled()) {
+    let schemaReady=false;
+    if(currentClient && (rewardCodesEnabled() || withdrawalsEnabled())) {
       const readiness=await session.admin.rpc('movo_referral_withdrawals_ready');
-      cashReady=!readiness.error && readiness.data===true && session.verified;
+      schemaReady=!readiness.error && readiness.data===true;
     }
+    const cashReady=schemaReady && withdrawalsEnabled() && session.verified;
     return send(res, 200, {
       ...(cashReady ? { withdrawalsEnabled:true } : {}),
       ...data,
       pointsEnabled: currentClient && pointsEnabled(),
-      ...(currentClient && rewardCodesEnabled() ? { rewardCodesEnabled: true } : {}),
+      ...(currentClient && schemaReady && rewardCodesEnabled() ? { rewardCodesEnabled: true } : {}),
     });
   } catch { return send(res, 503, { error: 'referral_status_unavailable' }); }
 };
