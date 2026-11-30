@@ -19,3 +19,6 @@ Eight exact-source V8 synthetic contract groups passed with minimal crypto, Buff
 
 ## Independent Claude review required
 Review server source pinning and stale confirmation, reservation atomicity and provider consistency, conservative handling of unknown outcome, private bucket isolation, manual-build coordination and protected signing floor. Review compact mobile padding, button/checkbox accessibility, text overflow, focus, light/dark and responsive rendering. Verify #362 compatibility and all CI artifacts. Do not self-approve or bypass gates.
+
+### Follow-up before commit
+Pillow inspection found the initial default reservation PNG marker contained a bad IDAT CRC. Replaced it with a generated 1×1 RGB PNG; Pillow verified the exact 69-byte replacement. Added Node chunk CRC regression. No actual asset, provider, or signing request was changed. Fresh exact-head CI required.

@@ -1,3 +1,7 @@
+## 2026-11-30 — Owner release parameters marker integrity (before commit)
+
+Contributor: ChatGPT. Parent `9437fcee9e909f5acd18d1b01ba8c71b7d2b5656`. Python/Pillow found the original default reservation PNG marker had a malformed IDAT checksum; generated and verified a valid 69-byte RGB PNG and added Node CRC regression. Fresh exact-head CI required. No production change.
+
 ## 2026-11-30 — Owner release parameter management (before commit)
 
 Contributor: ChatGPT. Parent `f1683240d08164a745cb5ec448a55b65cc446fbc`. Auto-calculate source/artwork/next Android code, explicit confirmation, cross-artwork reservation and protected floor check; no store publishing. Open #362 overlaps branding and must be reconciled before merge. Eight isolated synthetic contract groups passed with Node shims; exact-head CI, actual screenshots, native/storage acceptance and independent Claude review pending. [Engineering update](engineering/updates/2026-11-30-owner-release-parameters.md).

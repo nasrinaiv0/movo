@@ -1,6 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {dispatch,prepare,verifiedFloor,nextVersion}=require('../../api/lib/branding-dispatch');
+const {crc32}=require('node:zlib');
 const sha='a'.repeat(64),source='b'.repeat(40),now=100000;
 function fixture(){
   const uploads=new Map(),calls=[];
@@ -66,4 +67,18 @@ test('store export dispatch is artifact-only, rejects coercible targets and defa
   const f=fixture();f.args.body.target=['android'];assert.equal((await dispatch(f.args)).code,400);assert.equal(f.calls.length,0);
   f.args.body.target='store';f.args.body.sha='';assert.equal((await dispatch(f.args)).code,400);f.args.body.sha=sha;
   const result=await dispatch(f.args);assert.equal(result.code,202);assert.match(f.calls[1].url,/branding-store-assets\.yml\/dispatches$/);assert.deepEqual(JSON.parse(f.calls[1].opts.body).inputs,{branding_sha:sha,expected_source_sha:source});
+});
+test('default reservation marker is a real PNG with valid chunk CRCs',async()=>{
+  const f=fixture();f.args.body.sha='';assert.equal((await dispatch(f.args)).code,202);
+  const b=f.uploads.get('android-versions/0000000012.png').b;
+  assert.deepEqual(b.subarray(0,8),Buffer.from([137,80,78,71,13,10,26,10]));
+  let p=8,ended=false;
+  while(p+12<=b.length){
+    const n=b.readUInt32BE(p),end=p+8+n;
+    assert.ok(end+4<=b.length);
+    assert.equal(crc32(b.subarray(p+4,end)),b.readUInt32BE(end));
+    ended=b.toString('ascii',p+4,p+8)==='IEND';p=end+4;
+    if(ended)break;
+  }
+  assert.ok(ended);assert.equal(p,b.length);
 });

@@ -62,7 +62,7 @@ async function dispatch(args){
   // request consumes its number: never release or automatically retry the reservation.
   const path=target==='android'?'android-versions/'+String(versionCode).padStart(10,'0')+'.png':'dispatches/'+key+'.png';
   // Private 1x1 PNG marker for a repository-icon reservation, never a build artwork.
-  const marker=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jVQAAAABJRU5ErkJggg==','base64');
+  const marker=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC','base64');
   const {error}=await bucket.upload(path,approved||marker,{contentType:'image/png',upsert:false,metadata:{actor,target,sha,source,versionCode:inputs.version_code||'',requestId:key}});
   if(error)return {code:409,error:'dispatch_reserved_or_storage_unavailable'};
   try{
