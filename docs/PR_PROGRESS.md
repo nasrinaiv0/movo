@@ -2422,3 +2422,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 compact referral and QR feedback (before commit)
 - Baseline b8e0c9aa57ee2f85b193d1b12e1d509b41fe3e29: 11/12 Actions successful, iOS pending, both Vercel statuses successful. Exact-head 12 browser images reviewed; compact statistics label clipped and QR picker showed no filename after native input reset. Preserve labels through wrapping, native accessible picker with transient filename, decoded/error/read status, reset state on close/submit, reduced motion. Extend browser checks to assert complete labels, three options, no old buttons, invalid/replacement upload, filename visibility, disabled submit and strict payload. No SQL, authorization, payout, eligibility, iOS policy or production changes. Fresh acceptance and independent review required.
+
+## 2026-12-01 — PR #365 upload localization gate repair (before commit)
+- Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.

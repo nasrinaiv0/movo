@@ -77,7 +77,7 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
         <span className="referral-v2-upload-icon"><Icon name={qr?'check':'scan'} size={22}/></span>
         <span className="referral-v2-upload-text">
           <strong>{tr('Upload payment QR')}</strong>
-          <small className="referral-v2-upload-name" dir="auto">{fileName||'PNG / JPEG · 2 MB'}</small>
+          <small className="referral-v2-upload-name" dir="auto">{fileName||tr('PNG or JPEG, up to 2 MB')}</small>
         </span>
         <input type="file" aria-label={tr('Upload payment QR')} aria-describedby="referral-payment-qr-status" accept="image/png,image/jpeg" onChange={selectFile} disabled={busy||reading}/>
       </label>
