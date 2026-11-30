@@ -67,6 +67,18 @@ do $$ begin
  then raise exception 'withdrawal privilege regression'; end if;
 end $$;
 
+-- Expiry and revocation must deny eligibility even for a verified account.
+insert into public.movo_withdrawal_eligibility(user_id,country,verified_by,verified_at,expires_at)
+ values ('00000000-0000-0000-0000-000000000702','PH','00000000-0000-0000-0000-000000000702',now()-interval '2 days',now()-interval '1 day');
+do $expiry$ begin
+ if public.movo_withdrawal_eligible('00000000-0000-0000-0000-000000000702') then raise exception 'expired eligibility accepted'; end if;
+end $expiry$;
+update public.movo_withdrawal_eligibility set expires_at=now()+interval '1 day',revoked_at=now()
+ where user_id='00000000-0000-0000-0000-000000000702';
+do $revoked$ begin
+ if public.movo_withdrawal_eligible('00000000-0000-0000-0000-000000000702') then raise exception 'revoked eligibility accepted'; end if;
+end $revoked$;
+
 -- Auth erasure must remove eligibility and retain de-identified terminal accounting.
 delete from auth.users where id='00000000-0000-0000-0000-000000000701';
 do $check$ begin

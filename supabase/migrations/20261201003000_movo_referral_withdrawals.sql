@@ -56,6 +56,24 @@ language sql stable security invoker set search_path='' as $eligible$
 $eligible$;
 revoke all on function public.movo_withdrawal_eligible(uuid) from public,anon,authenticated;
 grant execute on function public.movo_withdrawal_eligible(uuid) to service_role;
+-- Serialize privileged enrollment/revocation with new requests and owner transitions.
+-- This trigger also covers manual administrator SQL; no API grants for writes.
+create function public.movo_lock_withdrawal_eligibility() returns trigger
+language plpgsql security invoker set search_path='' as $eligibility_lock$
+declare uid uuid;
+begin
+ if tg_op='DELETE' then uid:=old.user_id; else uid:=new.user_id; end if;
+ if tg_op='UPDATE' and new.user_id is distinct from old.user_id then raise exception 'eligibility_owner_immutable'; end if;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('movo-points-owner:'||uid::text,0));
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end $eligibility_lock$;
+revoke all on function public.movo_lock_withdrawal_eligibility() from public,anon,authenticated,service_role;
+create trigger movo_lock_withdrawal_eligibility before insert or update on public.movo_withdrawal_eligibility
+for each row execute function public.movo_lock_withdrawal_eligibility();
+-- Auth cascade deletes must not take a new lock in reverse order; account erasure
+-- is already serialized with new withdrawal liabilities by the erasure guard.
+
 -- Enrollment is an offline, privileged compliance operation, not a user-controlled setting.
 -- Before enabling rollout, establish approved evidence/custody and revocation procedures.
 -- No eligibility rows are seeded by this migration.
