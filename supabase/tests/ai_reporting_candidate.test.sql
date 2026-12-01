@@ -84,6 +84,28 @@ do $$ declare outcome jsonb; begin
 end $$;
 reset role;
 rollback to savepoint escalation_fixture;
+-- Explicit role/claim agreement and account-freeze denial.
+savepoint freeze_fixture;
+set local role service_role;
+set local request.jwt.claims = '{"role":"authenticated"}';
+do $ begin
+ begin
+   perform public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','list',null,null);
+   raise exception 'mismatched role accepted';
+ exception when insufficient_privilege then null; end;
+ begin
+   perform public.movo_prune_ai_moderation(1);
+   raise exception 'mismatched retention role accepted';
+ exception when insufficient_privilege then null; end;
+end $;
+set local request.jwt.claims = '{"role":"service_role"}';
+insert into public.movo_account_erasure_requests(user_id) values('a3480000-0000-4000-8000-000000000002');
+do $ begin
+ if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','list',null,null)->>'error' is distinct from 'moderator_unavailable' then raise exception 'frozen moderator allowed'; end if;
+ if public.movo_report_ai_message('a3480000-0000-4000-8000-000000000002','c3480000-0000-4000-8000-000000000002','privacy')->>'error' is distinct from 'message_unavailable' then raise exception 'frozen reporter allowed'; end if;
+end $;
+reset role;
+rollback to savepoint freeze_fixture;
 -- Bounded retention rehearsal: an old reviewed report and its old audit events
 -- can be removed; a pending report and a current rate window must survive.
 update public.movo_ai_reports set reviewed_at=now()-interval '91 days' where user_id='a3480000-0000-4000-8000-000000000001';

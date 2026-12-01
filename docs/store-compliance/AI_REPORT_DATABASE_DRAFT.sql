@@ -96,7 +96,7 @@ create function public.movo_report_ai_message(p_actor uuid,p_message_id uuid,p_r
 returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare receipt uuid;
 begin
-  if current_user <> 'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+  if current_user <> 'service_role' or (select auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
   if p_actor is null or p_message_id is null or p_reason is null or p_reason not in ('harmful','deceptive','privacy','other') then return jsonb_build_object('error','message_unavailable'); end if;
   perform pg_advisory_xact_lock(hashtextextended('movo-ai-report:'||p_actor::text,0));
   perform 1 from auth.users u where u.id=p_actor and not coalesce(u.is_anonymous,false)
@@ -140,12 +140,15 @@ grant select,insert,delete on public.movo_ai_moderation_access to service_role;
 
 create function public.movo_ai_moderation_action(p_actor uuid,p_action text,p_report uuid default null,p_expected text default null)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare r public.movo_ai_reports; response_text text; rows jsonb; cursor_time timestamptz; next_cursor uuid;
+declare r public.movo_ai_reports; response_text text; rows jsonb; cursor_time timestamptz; next_cursor uuid; actor_key bigint; owner_key bigint;
 begin
-  if current_user<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+  if current_user<>'service_role' or (select auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
   if p_actor is null or not exists(select 1 from auth.users where id=p_actor and not coalesce(is_anonymous,false) and (email_confirmed_at is not null or phone_confirmed_at is not null))
     or exists(select 1 from public.movo_account_erasure_requests where user_id=p_actor) then return jsonb_build_object('error','moderator_unavailable'); end if;
+  actor_key:=hashtextextended('movo-ai-report:'||p_actor::text,0);
   if p_action='list' then
+    perform pg_advisory_xact_lock(actor_key);
+    if not exists(select 1 from auth.users where id=p_actor) or exists(select 1 from public.movo_account_erasure_requests where user_id=p_actor) then return jsonb_build_object('error','moderator_unavailable'); end if;
     -- Stable keyset cursor; no client-supplied timestamps or unbounded offset.
     if p_report is not null then
       select created_at into cursor_time from public.movo_ai_reports where id=p_report and user_id<>p_actor;
@@ -168,7 +171,11 @@ begin
   if p_report is null or p_action not in ('inspect','reviewed','dismissed','escalated') then return jsonb_build_object('error','invalid_action'); end if;
   select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor;
   if not found or exists(select 1 from public.movo_account_erasure_requests where user_id=r.user_id) then return jsonb_build_object('error','report_unavailable'); end if;
-  perform pg_advisory_xact_lock(hashtextextended('movo-ai-report:'||r.user_id::text,0));
+  -- Acquire the same freeze locks in numeric order, including the moderator.
+  owner_key:=hashtextextended('movo-ai-report:'||r.user_id::text,0);
+  perform pg_advisory_xact_lock(least(actor_key,owner_key));
+  if actor_key<>owner_key then perform pg_advisory_xact_lock(greatest(actor_key,owner_key)); end if;
+  if not exists(select 1 from auth.users where id=p_actor) or exists(select 1 from public.movo_account_erasure_requests where user_id=p_actor) then return jsonb_build_object('error','moderator_unavailable'); end if;
   select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor;
   if not found or exists(select 1 from public.movo_account_erasure_requests where user_id=r.user_id) then return jsonb_build_object('error','report_unavailable'); end if;
   if p_action='inspect' then
@@ -193,7 +200,7 @@ create function public.movo_prune_ai_moderation(p_limit integer default 200)
 returns jsonb language plpgsql security invoker set search_path='' as $$
 declare n integer; reports integer; rates integer; events integer; escalations integer;
 begin
-  if current_user<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
+  if current_user<>'service_role' or (select auth.jwt()->>'role') is distinct from 'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
   if p_limit is null or p_limit not between 1 and 500 then raise exception 'invalid_limit' using errcode='22023'; end if;
   n:=p_limit;
   -- Serialize prune batches without granting UPDATE on immutable access logs.
@@ -206,6 +213,7 @@ begin
   with overdue as (
     select id from public.movo_ai_reports
     where status='pending' and created_at<now()-interval '72 hours'
+      and not exists(select 1 from public.movo_account_erasure_requests e where e.user_id=movo_ai_reports.user_id)
     order by created_at,id limit n for update skip locked
   ), escalated as (
     update public.movo_ai_reports set status='escalated'
@@ -215,8 +223,11 @@ begin
   insert into public.movo_ai_moderation_access(report_id,actor_id,action)
     select id,null,'escalated' from escalated;
   get diagnostics escalations=row_count;
+  -- Provisional: keep access events for active cases until resolution or owner erasure.
+  -- Final maximum retention and exceptions require qualified review before activation.
   delete from public.movo_ai_moderation_access where id in
-    (select id from public.movo_ai_moderation_access where created_at<now()-interval '30 days' order by created_at,id limit n);
+    (select a.id from public.movo_ai_moderation_access a join public.movo_ai_reports r on r.id=a.report_id
+     where a.created_at<now()-interval '30 days' and r.status in ('reviewed','dismissed') order by a.created_at,a.id limit n);
   get diagnostics events=row_count;
   delete from public.movo_ai_reports where id in
     (select id from public.movo_ai_reports where status in ('reviewed','dismissed') and reviewed_at<now()-interval '90 days' order by reviewed_at,id limit n for update skip locked);

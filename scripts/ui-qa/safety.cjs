@@ -70,7 +70,7 @@ const server=http.createServer(async(req,res)=>{
         const summary=page.locator('.movo-ai-report summary');await summary.waitFor();assert.equal(await summary.innerText(),tr('Report AI response'));
         assert.equal(await page.locator('html').getAttribute('lang'),locale);assert.equal(await page.locator('html').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
         await summary.focus();await page.keyboard.press('Enter');
-        await page.locator('.movo-ai-report select').selectOption('privacy');
+        await page.locator('.movo-ai-report select').selectOption('privacy');assert.equal(await page.locator('.movo-ai-report-selected').innerText(),tr('AI response: privacy concern'));
         await capture(page,prefix+'-form','.movo-ai-report');
         const submit=page.locator('.movo-ai-report button[type=submit]');
         if(locale==='en'&&mode==='light'){failNext=true;await submit.click();await page.locator('.movo-ai-report [role=status]').filter({hasText:tr('Report not received. Try again, or contact support@nasrinai.com.')}).waitFor();await capture(page,prefix+'-retry','.movo-ai-report');}
@@ -89,11 +89,11 @@ const server=http.createServer(async(req,res)=>{
       try{
         const scope='.occ-ai-moderation';await page.getByRole('heading',{name:'AI safety review'}).waitFor();await capture(page,'owner-'+width+'-queue',scope);
         await page.getByRole('button',{name:'Next page',exact:true}).click();await page.getByRole('button',{name:'First page',exact:true}).waitFor();await page.locator('.occ-ai-report-row').filter({hasText:'harmful'}).waitFor();await capture(page,'owner-'+width+'-page-two',scope);
-        await page.getByRole('button',{name:'First page',exact:true}).click();await page.getByRole('button',{name:'Next page',exact:true}).waitFor();
+        await page.getByRole('button',{name:'First page',exact:true}).click();await page.getByRole('button',{name:'Next page',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'First page',exact:true}).count(),0);await page.getByText('1 report on this page',{exact:true}).waitFor();
         const review=page.getByRole('button',{name:'Review response',exact:true});
         if(width===320){denyOwner=true;await review.click();await page.getByRole('alert').waitFor();await capture(page,'owner-'+width+'-denied',scope);denyOwner=false;}
         await review.click();await page.getByRole('heading',{name:'Reported response'}).waitFor();await capture(page,'owner-'+width+'-detail',scope);
-        await page.getByRole('button',{name:'reviewed',exact:true}).click();await page.getByText('No pending AI reports.').waitFor();await capture(page,'owner-'+width+'-resolved',scope);assert.deepEqual(errors,[]);
+        await page.getByRole('button',{name:'Mark reviewed',exact:true}).click();await page.getByText('No pending AI reports.').waitFor();await capture(page,'owner-'+width+'-resolved',scope);assert.deepEqual(errors,[]);
         results.push({width,mode:'light',case:'moderation',status:'passed'});
       }catch(e){failures.push('owner '+width+': '+e.message);}finally{denyOwner=false;await page.close();}
     }

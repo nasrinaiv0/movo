@@ -169,6 +169,9 @@ test('authorized MFA moderator can inspect only an explicit report and cannot su
     const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation',reportId:OTHER,decision:'inspect',actor:OTHER}},response);
     expect(a.rpc).toHaveBeenCalledWith('movo_ai_moderation_action',{p_actor:OWNER,p_action:'inspect',p_report:OTHER,p_expected:null});
     expect(response.status).toHaveBeenCalledWith(200);
+    const invalid=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(invalid);
+    const invalidResponse=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation',reportId:[OTHER],decision:'inspect'}},invalidResponse);
+    expect(invalidResponse.status).toHaveBeenCalledWith(400);expect(invalid.rpc).not.toHaveBeenCalled();
   }finally{
     if(oldFlag===undefined)delete process.env.MOVO_AI_MODERATION_ENABLED;else process.env.MOVO_AI_MODERATION_ENABLED=oldFlag;
     if(oldIds===undefined)delete process.env.MOVO_MODERATOR_USER_IDS;else process.env.MOVO_MODERATOR_USER_IDS=oldIds;

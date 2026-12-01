@@ -160,7 +160,7 @@ export function AIModerationQueue({session, reports, refresh, nextCursor=null}) 
     lock.current=true;const epoch=++generation.current;setBusy(true);setError('');setDetail(null);
     try{
       const data=await api(session,'support',{}, {action:'ai_moderation_page',cursor:after});
-      if(epoch===generation.current)setPage({reports:data.reports,nextCursor:data.nextCursor});
+      if(epoch===generation.current)setPage({reports:data.reports,nextCursor:data.nextCursor,after});
     }catch{if(epoch===generation.current)setError('Page unavailable. Return to the first page or retry.');}
     finally{if(epoch===generation.current){lock.current=false;setBusy(false);}}
   }
@@ -177,14 +177,14 @@ export function AIModerationQueue({session, reports, refresh, nextCursor=null}) 
   return <Surface className="occ-ai-moderation">
     <div className="occ-heading"><div><h3>AI safety review</h3><p>Restricted review of reported responses. No financial context or prompt is copied into the queue.</p></div><Tag>Restricted</Tag></div>
     {error&&<p role="alert">{error}</p>}
-    {!visible.length?<p>No pending AI reports.</p>:<div className="occ-ai-report-list">{visible.map(report=><div key={report.id} className="occ-ai-report-row"><div><strong>{report.reason}</strong><small>{report.status} · {date(report.created_at)}</small></div><button type="button" disabled={busy} onClick={()=>{setDetail(null);actOn(report.id,'inspect',null);}}>Review response</button></div>)}</div>}
+    {!visible.length?<p>No pending AI reports.</p>:<div className="occ-ai-report-list">{visible.map(report=><div key={report.id} className="occ-ai-report-row"><div><strong className="occ-ai-report-reason">{report.reason}</strong><small><span className="occ-ai-report-status" data-status={report.status}>{report.status}</span> · {date(report.created_at)}</small></div><button type="button" disabled={busy} onClick={()=>{setDetail(null);actOn(report.id,'inspect',null);}}>Review response</button></div>)}</div>}
     {(page||cursor)&&<nav className="occ-ai-report-pagination" aria-label="Moderation report pages">
-      <span role="status" aria-live="polite">{visible.length} reports on this page</span>
-      {page&&<button type="button" disabled={busy} onClick={()=>loadPage(null)}>First page</button>}
+      <span role="status" aria-live="polite">{visible.length} {visible.length===1?'report':'reports'} on this page</span>
+      {(page?.after||error)&&<button type="button" disabled={busy} onClick={()=>loadPage(null)}>First page</button>}
       {cursor&&<button type="button" disabled={busy} onClick={()=>loadPage(cursor)}>Next page</button>}
     </nav>}
     {detail&&<section className="occ-ai-report-detail" aria-label="Reported AI response"><h4>Reported response</h4><p dir="auto">{detail.response}</p><div className="occ-ai-report-actions">
-      {['reviewed','dismissed','escalated'].filter(v=>v!==detail.status).map(decision=><button type="button" key={decision} disabled={busy} onClick={()=>actOn(detail.id,decision,detail.status)}>{decision}</button>)}
+      {['reviewed','dismissed','escalated'].filter(v=>v!==detail.status).map(decision=><button type="button" key={decision} disabled={busy} onClick={()=>actOn(detail.id,decision,detail.status)}>{{reviewed:'Mark reviewed',dismissed:'Dismiss report',escalated:'Escalate report'}[decision]}</button>)}
       <button type="button" disabled={busy} onClick={()=>setDetail(null)}>Close</button>
     </div></section>}
     <p role="status">{busy?'Processing review…':''}</p>

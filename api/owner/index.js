@@ -80,7 +80,7 @@ async function handler(req,res) {
       }
       if(action==='ai_moderation'){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
-        if(!UUID.test(body.reportId||'')||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
+        if(typeof body.reportId!=='string'||!UUID.test(body.reportId)||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
           ||(body.decision!=='inspect'&&!['pending','escalated'].includes(body.expectedStatus)))return reply(res,400,{error:'invalid_moderation_action'});
         const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:body.decision,p_report:body.reportId,p_expected:body.decision==='inspect'?null:body.expectedStatus});
         if(error||!data)throw Error('moderation_unavailable');

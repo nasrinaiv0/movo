@@ -1,0 +1,9 @@
+# PR #348 focused moderation, retention and visual remediation — pre-commit
+
+Baseline c64ba2062767da1cb5dc23d1b7f97ffd2c388b11; all 8 completed GitHub workflows and both Vercel checks passed at inspection. Native run 46547878128 compiled unsigned iOS/watch and verified web provenance; iPhone smoke in progress, no new native screenshots at time of preparation. Existing native concurrency policy does not cancel running job; its results are baseline-only. Preserve all 18 pending gates.
+
+Changes: explicit role/claim agreement, deterministic moderator/reporter freeze locking, frozen-reporter escalation exclusion, proposed preservation of unresolved-case audit events, tests for frozen users, malformed UUID arrays and separate bounded cron flag; compact accessible queue text and controls, full wrapped translated selected reason, stronger browser assertions. No user data, no production migration. Maximum retention/legal holds, two-session races, legacy provenance and comprehensive moderation remain outstanding. Do not interpret these changes as legal approval.
+
+Dependency modernization remains diagnostic only: no package.json or package-lock change. Refresh exact input blob pins and fix webpack-dev-middleware candidate to 7.4.6 (GHSA-g84c-rxfj-3j2c; 7.4.5 remains affected). SVGO candidate 2.8.4 addresses the published advisory range. Run scratch experiments with isolated HOME, no production secrets, pinned tools, lock graph comparison, actual audits, tests, build and loopback acceptance before proposing lock changes. No npm audit fix --force. The full experiment has not been executed here.
+
+Independent reviewer: inspect actual new artifacts, focus on source-to-render provenance, responsive typography, keyboard accessibility, error recovery, frozen-account races and retention/deletion. Preserve exact head and independently review all 18 evidence gates. No merge, signing, publishing, paid provisioning or flag changes.

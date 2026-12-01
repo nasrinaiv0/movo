@@ -86,6 +86,7 @@ export default function NasrinAIChat(props) {
 // Safety UI uses the canonical translation catalogue. No message text is transmitted.
 export function AIReportControl({ session, messageId }) {
   const [reason, setReason] = useState('');
+  const labels = { harmful: tr('AI response: harmful or abusive'), deceptive: tr('AI response: deceptive or unsafe advice'), privacy: tr('AI response: privacy concern'), other: tr('AI response: other concern') };
   const [status, setStatus] = useState('');
   const request = useRef(null);
   useEffect(() => () => { request.current?.abort(); request.current = null; }, []);
@@ -119,8 +120,9 @@ export function AIReportControl({ session, messageId }) {
       <p>{tr('Send a response reference and reason to MOVO for safety review. Your report does not send a new AI request.')}</p>
       <label>{tr('AI report reason')}
         <select value={reason} onChange={event => setReason(event.target.value)} disabled={status === 'sending' || status === 'sent'} required>
-          <option value="">{tr('Choose an AI report reason')}</option><option value="harmful">{tr('AI response: harmful or abusive')}</option><option value="deceptive">{tr('AI response: deceptive or unsafe advice')}</option><option value="privacy">{tr('AI response: privacy concern')}</option><option value="other">{tr('AI response: other concern')}</option>
+          <option value="">{tr('Choose an AI report reason')}</option>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select>
+        {reason&&<span className="movo-ai-report-selected" aria-hidden="true">{labels[reason]}</span>}
       </label>
       <button type="submit" className="secondary-button" disabled={!reason || status === 'sending' || status === 'sent'}>{status === 'sending' ? tr('Sending AI report…') : tr('Submit report')}</button>
       <p role="status" aria-live="polite">{status === 'sent' ? tr('Report received.') : status === 'error' ? tr('Report not received. Try again, or contact support@nasrinai.com.') : ''}</p>

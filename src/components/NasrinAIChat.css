@@ -147,3 +147,5 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
 .movo-ai-report select { width: 100%; max-width: 100%; min-height: 44px; color: inherit; background: transparent; font: inherit; }
 .movo-ai-report button { min-height: 44px; max-width: 100%; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .movo-ai-report, .movo-ai-report * { animation: none !important; transition: none !important; } }
+
+.movo-ai-report-selected{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.8em;line-height:1.4}.movo-ai-report select{min-width:0}

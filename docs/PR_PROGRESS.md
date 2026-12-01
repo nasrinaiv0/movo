@@ -1,3 +1,18 @@
+# PR progress
+
+## 2026-12-01 — PR #348 focused follow-up (before commit)
+
+# PR #348 focused moderation, retention and visual remediation — pre-commit
+
+Baseline c64ba2062767da1cb5dc23d1b7f97ffd2c388b11; all 8 completed GitHub workflows and both Vercel checks passed at inspection. Native run 46547878128 compiled unsigned iOS/watch and verified web provenance; iPhone smoke in progress, no new native screenshots at time of preparation. Existing native concurrency policy does not cancel running job; its results are baseline-only. Preserve all 18 pending gates.
+
+Changes: explicit role/claim agreement, deterministic moderator/reporter freeze locking, frozen-reporter escalation exclusion, proposed preservation of unresolved-case audit events, tests for frozen users, malformed UUID arrays and separate bounded cron flag; compact accessible queue text and controls, full wrapped translated selected reason, stronger browser assertions. No user data, no production migration. Maximum retention/legal holds, two-session races, legacy provenance and comprehensive moderation remain outstanding. Do not interpret these changes as legal approval.
+
+Dependency modernization remains diagnostic only: no package.json or package-lock change. Refresh exact input blob pins and fix webpack-dev-middleware candidate to 7.4.6 (GHSA-g84c-rxfj-3j2c; 7.4.5 remains affected). SVGO candidate 2.8.4 addresses the published advisory range. Run scratch experiments with isolated HOME, no production secrets, pinned tools, lock graph comparison, actual audits, tests, build and loopback acceptance before proposing lock changes. No npm audit fix --force. The full experiment has not been executed here.
+
+Independent reviewer: inspect actual new artifacts, focus on source-to-render provenance, responsive typography, keyboard accessibility, error recovery, frozen-account races and retention/deletion. Preserve exact head and independently review all 18 evidence gates. No merge, signing, publishing, paid provisioning or flag changes.
+
+---
 ## 2026-12-01 — PR #348 P0–P5 remediation and acceptance correction (before commit)
 
 Contributor: ChatGPT. Original parent e6b6a04b9dbd164cdade6f9516d854abb282c2cb; staging-only implementation batches 9400b00c11d13993a93c889fefa8fd299903bf2b and a8b7e125b3ee11608a8b5f6cd7f1a076fbd2d5d1 are consolidated to repair the per-commit documentation gate (run 46547414525, missing docs/PR_PROGRESS.md in both). Preserve every pre-existing commit and use an exact expected-head lease; no main mutation. Changes: seasonal preflight, protected Ed25519 manifest signature, cursor pagination, bounded system escalation, conservative multilingual moderation, new fixtures, proposed referral withdrawal/QR and legal revision r2. Local isolated tests verified two exact source blobs: attestation 5 assertions; moderation 22 assertions on the pre-correction helper. Hosted PG17/18 run 46547414542 exposed malformed SQL test dollar quoting; correct the fixture delimiters and retain all assertions. Hybrid/Android logs reproduced three AppOfflineFirst failures on December 1 because Bakery and CSV dates were hard-coded in November. Anchor fictional transactions and revision timestamps to each test's current local calendar; retain UI, synchronization, deletion and CAS assertions. Preserve all 18 pending release gates. No migration, feature activation, production signing, store publication, approval, or paid provisioning. Fresh hosted CI and actual rendered previews required. No independent Claude review claimed.
