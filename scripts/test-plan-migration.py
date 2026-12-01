@@ -72,6 +72,8 @@ alter table public.movo_account_erasure_requests enable row level security;
 grant select,insert on public.movo_account_erasure_requests to service_role;""")
 sql((root/'supabase/migrations/20261201003000_movo_referral_withdrawals.sql').read_text())
 sql((root/'supabase/tests/referral_withdrawals.test.sql').read_text())
+sql((root/'supabase/migrations/20261201130000_movo_referral_redemption_erasure_guard.sql').read_text())
+sql((root/'supabase/tests/referral_erasure_guard.test.sql').read_text())
 # Two genuinely separate PostgreSQL connections for each contested operation.
 # The barrier aligns submissions; the shared advisory lock decides the winner.
 users = ['00000000-0000-0000-0000-00000000071' + str(i) for i in range(1,4)]
@@ -120,6 +122,29 @@ sql(f"""do $code_race$ begin
  if public.movo_referral_points_balance('{code_user}')<>100 or
  (select count(*) from public.movo_reward_code_claims where user_id='{code_user}')<>1 then raise exception 'single code race invariant'; end if;
 end $code_race$;""")
+# The shared points lock must linearize erasure against a plan redemption.
+race_user='00000000-0000-4000-8000-000000009821'
+race_request='00000000-0000-4000-8000-000000009822'
+sql(f"""insert into auth.users(id,email_confirmed_at,created_at) values ('{race_user}',now(),now());
+insert into public.movo_reward_codes(code_hash,points,max_claims) values (repeat('b9',32),750,1);
+select set_config('request.jwt.claim.role','service_role',false);
+set role service_role;
+select public.movo_claim_reward_code('{race_user}',repeat('b9',32)); reset role;""")
+result=contend([f"select public.movo_redeem_referral_points('{race_user}',1,'pro_plus','{race_request}');",
+                f"insert into public.movo_account_erasure_requests(user_id) values('{race_user}');"])
+if result[1].returncode != 0 or (result[0].returncode != 0 and 'account_erasure_pending' not in result[0].stderr):
+    raise RuntimeError('unexpected redemption/erasure race outcome: '+str([(r.returncode,r.stderr) for r in result]))
+expected_redemptions = int(result[0].returncode == 0)
+sql(f"""do $ begin
+ if (select count(*) from public.movo_referral_point_redemptions where user_id='{race_user}') <> {expected_redemptions}
+ or not exists(select 1 from public.movo_account_erasure_requests where user_id='{race_user}')
+ or public.movo_referral_points_balance('{race_user}') <> {750-750*expected_redemptions}
+ then raise exception 'redemption/erasure race accounting invariant'; end if;
+end $;""")
+retry=contend([f"select public.movo_redeem_referral_points('{race_user}',1,'pro_plus','{race_request}');"])[0]
+if retry.returncode == 0 or 'account_erasure_pending' not in retry.stderr:
+    raise RuntimeError('post-erasure redemption replay was not rejected')
+print('PASS: redemption/erasure concurrency and post-erasure replay')
 print('PASS: one-time referral code concurrency')
 print('PASS: three real concurrent PostgreSQL withdrawal/plan/erasure contests')
 print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

@@ -1,0 +1,61 @@
+# MOVO final database hardening — 2026-12-01 (pre-commit)
+Base: `1013c2af22f21605b7957fcea3b2c791d63fa47c`. Owner requested separate PR; no production migration/history writes, payouts, publish, merge, credentials or paid resources. Prior acceptance archive SHA-256: `5593712e21dc919b2e18b61b4eb49471e1bf371c7c1f674e225580141a43ced3`; CRC checked in isolated Python container. Prior verified 14 timestamp corrections and 3 validated constraints; 54 remote entries vs 55 local, 17 local unmatched and 16 remote unmatched before this candidate. Live read-only catalog and migration comparisons performed again. No raw customer data copied.
+
+## History disposition (all 17 unmatched repository versions)
+No history rows altered this turn. For each alias, keep recorded SQL and metadata. Never rerun historical SQL on production. Six pairs below compare exactly after only CRLF/outer whitespace and removing two known transaction-local timeout lines; review before repair. Ten other historical situations remain unproven, plus the two absent SQL records. Do not fabricate applied rows.
+| Repo version | Remote version | Evidence / disposition |
+|---|---|---|
+|20261028000100|20261027173339|Formatting plus remote DROP POLICY statements; semantic replay pending|
+|20261028000200|20261027173359|Index line wrapping/comments; parser/catalog equivalence pending|
+|20261105110000|20261105031952|Formatting/index whitespace and comments; parser/catalog equivalence pending|
+|20261105120000|20261105032005|Function body formatting/delimiter and index differences; parser/catalog equivalence pending|
+|20261110041806|20261110125155|Only transaction-local lock 5s/statement 30s settings; exact remaining text|
+|20261110050000|20261110125158|Only transaction-local lock 5s/statement 30s settings; exact remaining text|
+|20261111133100|20261123233000|Recorded statements NULL; erasure objects/policies exist; full equivalence pending|
+|20261111133200|20261123233100|Recorded statements NULL; retention replay pending|
+|20261123131500|20261128021833|Only transaction-local lock 5s/statement 60s settings; exact remaining text|
+|20261123170000|20261128021849|Only transaction-local lock 5s/statement 60s settings; exact remaining text|
+|20261124030000|20261128021903|Only transaction-local lock 5s/statement 60s settings; exact remaining text|
+|20261127114611|20261128022003|Only transaction-local lock 5s/statement 60s settings; exact remaining text|
+|20261103020000|none by name|Live trigger function, owner policies and RLS exist; complete index/trigger equivalence pending|
+|20261105090000|none by name|Live allocations/events and reversal RPC exist; full historical replay pending|
+|20261105152530|20261106125237|Remote store migration lacks two automation search_path changes; live catalog still includes public; forward migration restores narrow path|
+|20261108230330|none by name|Live manual grants table and plan-status RPC exist; full historical replay pending|
+|20261109153000|none by name|Live referral claim/ledger/challenge functions exist; later plan rewards supersede parts; no replay|
+Remote-only extras (other 12 are alias rows above):
+- 20261101174508: historical permissive authenticated SELECT storage.objects WHERE bucket_id='premium-stickers'; live restrictive paid and anonymous policies verified. Forward policy retains paid-only behavior explicitly.
+- 20261106125237: store entitlement alternate above, do not replay.
+- 20261109034822: exact historical SQL `begin; grant select (id, email_confirmed_at, phone_confirmed_at, created_at, last_sign_in_at) on auth.users to service_role; commit;` (comment omitted). Live allowed columns confirmed; encrypted_password and raw_user_meta_data denied. Forward migration restores column-only grant without broadening.
+- 20261201124128: validation migration exact SQL synchronized from prior archive; run after staged prerequisites in finance harness; existing live constraints already validated.
+
+## Source inspection of all 18 authenticated SECURITY DEFINER RPCs
+All live functions reference auth.uid(), have explicit search_path, deny anon; public schema CREATE denied to anon/authenticated/service_role. These are observations, not independent authorization proof. Keep client entrypoints intact.
+| RPC | Ownership boundary reviewed | Existing/added isolated coverage |
+|---|---|---|
+|allocate_goal_funds|account and goal owner; tx owner|security_definer_tenant_isolation|
+|allocate_plan_funds|account owner and owner reservations|security_definer_tenant_isolation|
+|apply_movo_sync_operation|JWT owner, payload identity, account/schedule checks, CAS|hybrid_sync_operations|
+|claim_movo_trial|verified auth user, own plan lock, own grant|first_time_trial + database_final_hardening|
+|create_loan_atomic|expected UID, verified account, owner accounts, idempotency|atomic_loan_disbursement + concurrency|
+|delete_transaction_with_reversals|owner row lock and scoped dependent records|security_definer_tenant_isolation|
+|ensure_bill_occurrences|owner active bill loop|security_definer_tenant_isolation|
+|movo_account_erasure_pending|own auth existence and request only|database_final_hardening, account_erasure_retention|
+|movo_import_friend_transaction|JWT/expected user, membership, recipient consent, account mapping|friend_transaction_import + concurrency|
+|movo_plan_status|service role or exact JWT UID|plan_access + database_final_hardening|
+|record_bill_payment|owner occurrence, account, transaction, idempotency|security_definer_tenant_isolation|
+|record_loan_event|owner loan/account/transaction|security_definer_tenant_isolation|
+|record_receivable_event|owner receivable/account/transaction|security_definer_tenant_isolation|
+|release_goal_allocation|owner active allocation|security_definer_tenant_isolation|
+|release_plan_funding_allocation|owner active allocation|security_definer_tenant_isolation|
+|restore_transaction_links|owner restored row and scoped reversed links|security_definer_tenant_isolation|
+|reverse_allocation_event|owner event and allocation|security_definer_tenant_isolation|
+|update_bill_occurrence|owner row lock|security_definer_tenant_isolation|
+
+Additional confirmed gap: active four-argument plan redemption has no account-erasure check after acquiring points lock; withdrawal and code claim do. Add explicit guard under existing shared lock, preserve service-only privilege and trial->points lock order, reject even replay during erasure. Add isolated test for positive funded balance and no debit, and two-session race vs erasure. Existing concurrency tests remain. Trial/other erasure lifecycle review is not complete. Validate automation path and storage policy in full harness; do not apply candidate to live DB.
+
+## Auth warning and acceptance
+Leaked-password protection remains disabled (managed Auth setting, not SQL). No connector action for Auth config; owner should review plan eligibility and enable in Supabase Auth configuration, verify with synthetic password rejection in isolated project and re-run advisor. No production config change. Do not substitute local password blocklists or disable OTP/OAuth. See https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection .
+Existing 35 deny-by-default RLS informational entries, 18 privileged RPC warnings, 3 unindexed FK and 30 unused-index findings need follow-up; do not blanket revoke/drop. 64/64 live public tables had RLS. No native/UI edits: actual UI acceptance remains required by applicable release gates. No local PG binary, Docker, Supabase CLI or direct git network in sandbox; migration file version for new SQL assigned explicitly after synchronized version. Isolated PostgreSQL execution delegated to existing PG17.11/18 finance and referral CI jobs. Full isolated historical replay and exact-head tests are outstanding until actual successful jobs/artifacts, not inferred. All release gates remain in place.
+
+## Claude review (independent, no self-approval)
+Read this update and the previous acceptance package. Independently compare 17 source/history entries and 16 remote unmatched rows, prove catalog equivalence on two disposable replays, preserve historical SQL and metadata; never mark NULL entries applied merely by existence. Review all 18 owner checks including secondary IDs, stale claims, malformed input and dynamic SQL. Test authorized controls and negative cases, especially referral plan/erasure race, owner MFA, QR ciphertext validation and retention, and restore behavior. Check managed Auth password warning, exact-head CI and evidence. Report APPROVE or REQUEST CHANGES with severity/reproduction; no merge, payout, production changes or publish. If UI optimization is needed, keep responsive spacing, button states, keyboard navigation, reduced motion, accessibility and existing app architecture; no UI changes in this database PR.
