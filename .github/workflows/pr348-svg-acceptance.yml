@@ -1,0 +1,659 @@
+name: MOVO PR348 exact SVG isolated acceptance
+on:
+  push:
+    branches: ['staging/pr348-svg-acceptance-20261201']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: movo-pr348-svg-acceptance
+  cancel-in-progress: false
+jobs:
+  browser:
+    name: SVG browser acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [svg-candidate]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+      - name: Download exact verified diagnostic artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-pr348-dependency-diagnostics
+          run-id: '46568360692'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/movo-svg-input
+      - name: Validate complete manifest and overlay only approved candidate bytes for testing
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/pr348-svg-verify.py" <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+          artifact=temp/"movo-svg-input"
+          expected="00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c"
+          assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()==expected
+          spec=importlib.util.spec_from_file_location("svg",root/"scripts/security/prepare-svg-acceptance.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          m.BASE={"package.json":"061b5dc1c082d765c9dd11329fe65f8932e9209380e8fbc6b3859668088acfdf","package-lock.json":"fd84e3f93f7eb2435fa43e73364c44646069792109a03ae73211d5162e77a295"}
+          m.CANDIDATE={"package.json":"8e053beede7cea395105bf68d0788d3619c255d67b401a6623fa99e1f57fcb80","package-lock.json":"94f3d85ccfbf1371f9dce69e8c567b9c543eaa312ff5809fc7ba1c088e6abc1e"}
+          m.RUN_ID=46568360692
+          m.ARTIFACT_ID=15448984011
+          evidence=temp/"movo-svg-provenance.json"
+          if sys.argv[1]=="prepare":
+              manifest=artifact/"ARTIFACT_SHA256SUMS"
+              assert hashlib.sha256(manifest.read_bytes()).hexdigest()=="be4bb3456cdcbf338820f661c099fbcb894a82d666335260c7e826df0987493f"
+              seen=set()
+              for line in manifest.read_text().splitlines():
+                  digest,name=line.split(maxsplit=1)
+                  path=artifact/name
+                  assert path.resolve().is_relative_to(artifact) and path.is_file() and not path.is_symlink()
+                  assert path.resolve() not in seen
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
+                  seen.add(path.resolve())
+              assert len(seen)==55
+              assert seen=={p.resolve() for p in artifact.rglob("*") if p.is_file() and p!=manifest}
+              assert (artifact/"source-head.txt").read_text().strip()==expected
+              assert (artifact/"svg/head.txt").read_text().strip()==expected
+              assert (artifact/"svg.exit").read_text().strip()=="0"
+              assert (artifact/"svg/status.txt").read_text().strip()=="0"
+              assert json.loads((artifact/"svg/audit-production.json").read_bytes())["metadata"]["vulnerabilities"]["total"]==0
+              assert hashlib.sha256((artifact/"svg/original-package.json").read_bytes()).hexdigest()==m.BASE["package.json"]
+              assert hashlib.sha256((artifact/"svg/original-lock.json").read_bytes()).hexdigest()==m.BASE["package-lock.json"]
+              m.prepare(root,artifact/"svg",evidence,expected)
+          elif sys.argv[1]=="verify":
+              m.verify_final(root,evidence,expected)
+          else:
+              raise ValueError("invalid mode")
+          PY
+          python3 "$RUNNER_TEMP/pr348-svg-verify.py" prepare
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install pinned isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render actual conversation using synthetic loopback data
+        run: |
+          npm run i18n
+          MOVO_UI_QA_ENTRY=friend NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui" node scripts/ui-qa/friend-import.cjs
+      - name: Render standalone Friends workspace with isolated synthetic services
+        env:
+          MOVO_EXPECTED_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: |
+          MOVO_UI_QA_ENTRY=workspace NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui/workspace" node scripts/ui-qa/friends-workspace.cjs
+      - name: Render real multilingual AI reporting and owner moderation controls
+        env:
+          MOVO_EXPECTED_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: |
+          MOVO_UI_QA_ENTRY=safety NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui/safety" node scripts/ui-qa/safety.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: movo-friend-import-rendered${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: ${{ runner.temp }}/movo-friend-ui/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify SVG candidate provenance after acceptance
+        if: always() && !cancelled() && matrix.variant == 'svg-candidate'
+        env:
+          MOVO_EXPECTED_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: PYTHONDONTWRITEBYTECODE=1 python3 "$RUNNER_TEMP/pr348-svg-verify.py" verify
+      - name: Upload candidate provenance separately
+        if: always() && matrix.variant == 'svg-candidate'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-svg-provenance-friend
+          path: ${{ runner.temp }}/movo-svg-provenance.json
+          if-no-files-found: error
+          retention-days: 7
+  build-ios:
+    name: SVG iOS ${{ matrix.device }} acceptance
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [svg-candidate]
+        device: [iphone, ipad]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+      - name: Download exact verified diagnostic artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-pr348-dependency-diagnostics
+          run-id: '46568360692'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/movo-svg-input
+      - name: Validate complete manifest and overlay only approved candidate bytes for testing
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/pr348-svg-verify.py" <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+          artifact=temp/"movo-svg-input"
+          expected="00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c"
+          assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()==expected
+          spec=importlib.util.spec_from_file_location("svg",root/"scripts/security/prepare-svg-acceptance.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          m.BASE={"package.json":"061b5dc1c082d765c9dd11329fe65f8932e9209380e8fbc6b3859668088acfdf","package-lock.json":"fd84e3f93f7eb2435fa43e73364c44646069792109a03ae73211d5162e77a295"}
+          m.CANDIDATE={"package.json":"8e053beede7cea395105bf68d0788d3619c255d67b401a6623fa99e1f57fcb80","package-lock.json":"94f3d85ccfbf1371f9dce69e8c567b9c543eaa312ff5809fc7ba1c088e6abc1e"}
+          m.RUN_ID=46568360692
+          m.ARTIFACT_ID=15448984011
+          evidence=temp/"movo-svg-provenance.json"
+          if sys.argv[1]=="prepare":
+              manifest=artifact/"ARTIFACT_SHA256SUMS"
+              assert hashlib.sha256(manifest.read_bytes()).hexdigest()=="be4bb3456cdcbf338820f661c099fbcb894a82d666335260c7e826df0987493f"
+              seen=set()
+              for line in manifest.read_text().splitlines():
+                  digest,name=line.split(maxsplit=1)
+                  path=artifact/name
+                  assert path.resolve().is_relative_to(artifact) and path.is_file() and not path.is_symlink()
+                  assert path.resolve() not in seen
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
+                  seen.add(path.resolve())
+              assert len(seen)==55
+              assert seen=={p.resolve() for p in artifact.rglob("*") if p.is_file() and p!=manifest}
+              assert (artifact/"source-head.txt").read_text().strip()==expected
+              assert (artifact/"svg/head.txt").read_text().strip()==expected
+              assert (artifact/"svg.exit").read_text().strip()=="0"
+              assert (artifact/"svg/status.txt").read_text().strip()=="0"
+              assert json.loads((artifact/"svg/audit-production.json").read_bytes())["metadata"]["vulnerabilities"]["total"]==0
+              assert hashlib.sha256((artifact/"svg/original-package.json").read_bytes()).hexdigest()==m.BASE["package.json"]
+              assert hashlib.sha256((artifact/"svg/original-lock.json").read_bytes()).hexdigest()==m.BASE["package-lock.json"]
+              m.prepare(root,artifact/"svg",evidence,expected)
+          elif sys.argv[1]=="verify":
+              m.verify_final(root,evidence,expected)
+          else:
+              raise ValueError("invalid mode")
+          PY
+          python3 "$RUNNER_TEMP/pr348-svg-verify.py" prepare
+      - name: Set up Node.js 26 (Capacitor 8 requires Node 22+)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npx --yes npm@11.19.1 ci
+      - name: Validate iOS distribution contract
+        run: |
+          node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
+          node scripts/check-ios-release-readiness.cjs
+      - name: Build the web app
+        env:
+          REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
+        run: npm run build:app-store
+      - name: Copy the web app into the iOS project
+        run: npx cap sync ios
+      - name: Select newest installed stable Xcode and report Duo toolchain availability
+        env:
+          REQUIRE_DUO: 'false'
+        run: |
+          args=()
+          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
+          python3 scripts/select-ios-toolchain.py "${args[@]}"
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -target MOVOWatch \
+            -configuration Debug \
+            -sdk watchsimulator \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 120
+      - name: Verify wearable privacy and manifest contracts
+        run: python3 scripts/test-wearable-contract.py
+      - name: Compile for the iOS simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/movo-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200
+      - name: Compile unsigned Release for physical iOS target
+        # This catches production-only Swift/Capacitor compilation defects; it is not a signed IPA.
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/movo-release-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200
+      - name: Verify simulator smoke orchestration on the host
+        run: |
+          python3 scripts/test-ios-simulator-smoke.py
+          python3 scripts/test-ios-toolchain.py
+          python3 -m unittest discover -s scripts -p 'test_ios_failure_diagnostics.py' -v
+          python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
+          python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
+      - name: Verify native web bundle provenance before smoke
+        env:
+          MOVO_PR_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_verify_ios_web_bundle.py' -v
+          python3 scripts/verify_ios_web_bundle.py --bundle ios/App/App/public --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/capacitor-web-provenance.json"
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/compiled-web-provenance.json"
+      - name: Boot iPhone Simulator and launch MOVO
+        if: matrix.device == 'iphone'
+        run: |
+          set -euo pipefail
+          python3 scripts/ios-simulator-smoke.py \
+            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
+            --screenshot "$RUNNER_TEMP/movo-ios-smoke/iphone-simulator-smoke.png"
+      - name: Assert actual MOVO native screens with XCTest
+        if: matrix.device == 'iphone'
+        # Sign to Run Locally (ad hoc, simulator only): an unsigned app cannot use the
+        # Keychain, so the finance vault stays locked and the guest UI never appears.
+        run: |
+          set -euo pipefail
+          DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True))["udid"])')
+          echo "MOVO_IPHONE_DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/movo-ios-smoke"
+          RESULT="$RUNNER_TEMP/movo-native-visual.xcresult"
+          set +e
+          xcodebuild -project ios/App/App.xcodeproj -scheme MOVOVisualAcceptance -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/movo-derived-data" -resultBundlePath "$RESULT" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test > "$RUNNER_TEMP/movo-ios-smoke/native-visual.log" 2>&1
+          STATUS=$?
+          set -e
+          tail -n 120 "$RUNNER_TEMP/movo-ios-smoke/native-visual.log"
+          if [ -d "$RESULT" ]; then
+            xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ios-smoke/native-attachments"
+          fi
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c" --output "$RUNNER_TEMP/movo-ios-smoke/xctest-web-provenance.json"
+          test "$STATUS" -eq 0
+          test -n "$(find "$RUNNER_TEMP/movo-ios-smoke/native-attachments" -type f -name '*.png' -print -quit)"
+      - name: Upload simulator smoke-test screenshot
+        if: always() && matrix.device == 'iphone'
+        uses: actions/upload-artifact@v4
+        with:
+          name: movo-iphone-simulator-smoke${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: ${{ runner.temp }}/movo-ios-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Install and launch on iPad Simulator
+        if: matrix.device == 'ipad'
+        run: |
+          python3 scripts/ios-simulator-smoke.py \
+            --device-family ipad \
+            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
+            --screenshot "$RUNNER_TEMP/movo-ipad-smoke/ipad-simulator-smoke.png"
+      - name: Assert actual MOVO iPad screens with XCTest
+        if: matrix.device == 'ipad'
+        # Sign to Run Locally (ad hoc, simulator only): an unsigned app cannot use the
+        # Keychain, so the finance vault stays locked and the guest UI never appears.
+        run: |
+          set -euo pipefail
+          DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True), family="ipad")["udid"])')
+          mkdir -p "$RUNNER_TEMP/movo-ipad-smoke"
+          RESULT="$RUNNER_TEMP/movo-ipad-visual.xcresult"
+          set +e
+          xcodebuild -project ios/App/App.xcodeproj -scheme MOVOVisualAcceptance -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/movo-ipad-visual-derived-data" -resultBundlePath "$RESULT" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test > "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log" 2>&1
+          STATUS=$?
+          set -e
+          tail -n 120 "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log"
+          if [ -d "$RESULT" ]; then
+            xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ipad-smoke/native-attachments"
+          fi
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
+          test "$STATUS" -eq 0
+          test -n "$(find "$RUNNER_TEMP/movo-ipad-smoke/native-attachments" -type f -name '*.png' -print -quit)"
+      - name: Upload additional device smoke screenshots
+        if: always() && matrix.device == 'ipad'
+        uses: actions/upload-artifact@v4
+        with:
+          name: movo-ipad-duo-simulator-smoke${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: |
+            ${{ runner.temp }}/movo-ipad-smoke/
+            ${{ runner.temp }}/movo-duo-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect bounded CoreSimulator failure diagnostics
+        if: ${{ failure() && !cancelled() }}
+        run: python3 scripts/ios_failure_diagnostics.py --output "$RUNNER_TEMP/movo-ios-failure-diagnostics"
+      - name: Upload failure diagnostics without granting acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-ios-failure-diagnostics-svg-${{ matrix.device }}
+          path: ${{ runner.temp }}/movo-ios-failure-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Verify SVG candidate provenance after acceptance
+        if: always() && !cancelled() && matrix.variant == 'svg-candidate'
+        env:
+          MOVO_EXPECTED_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: PYTHONDONTWRITEBYTECODE=1 python3 "$RUNNER_TEMP/pr348-svg-verify.py" verify
+      - name: Upload candidate provenance separately
+        if: always() && matrix.variant == 'svg-candidate'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-svg-provenance-ios-${{ matrix.device }}
+          path: ${{ runner.temp }}/movo-svg-provenance.json
+          if-no-files-found: error
+          retention-days: 7
+  android-r8:
+    name: SVG Android paired R8 and emulator acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [svg-candidate]
+    env:
+      R8_OUTPUT: ${{ github.workspace }}/tmp/r8-experiment
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # verified v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+      - name: Reclaim unused hosted runner toolchains
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          df -h "$RUNNER_TEMP"
+          # This Android-only disposable job does not use .NET, Haskell, Swift or CodeQL.
+          # Never remove Android SDK, Java, Node, checked-out source, runner tools or evidence.
+          for path in /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL; do
+            if test -d "$path" && ! test -L "$path"; then
+              sudo du -sh "$path"
+              sudo rm -rf -- "$path"
+            fi
+          done
+          df -h "$RUNNER_TEMP"
+      - name: Download exact verified diagnostic artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-pr348-dependency-diagnostics
+          run-id: '46568360692'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/movo-svg-input
+      - name: Validate complete manifest and overlay only approved candidate bytes for testing
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/pr348-svg-verify.py" <<'PY'
+          import hashlib, importlib.util, json, os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          temp=pathlib.Path(os.environ["RUNNER_TEMP"]).resolve()
+          artifact=temp/"movo-svg-input"
+          expected="00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c"
+          assert subprocess.check_output(["git","-C",str(root),"rev-parse","HEAD"],text=True).strip()==expected
+          spec=importlib.util.spec_from_file_location("svg",root/"scripts/security/prepare-svg-acceptance.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          m.BASE={"package.json":"061b5dc1c082d765c9dd11329fe65f8932e9209380e8fbc6b3859668088acfdf","package-lock.json":"fd84e3f93f7eb2435fa43e73364c44646069792109a03ae73211d5162e77a295"}
+          m.CANDIDATE={"package.json":"8e053beede7cea395105bf68d0788d3619c255d67b401a6623fa99e1f57fcb80","package-lock.json":"94f3d85ccfbf1371f9dce69e8c567b9c543eaa312ff5809fc7ba1c088e6abc1e"}
+          m.RUN_ID=46568360692
+          m.ARTIFACT_ID=15448984011
+          evidence=temp/"movo-svg-provenance.json"
+          if sys.argv[1]=="prepare":
+              manifest=artifact/"ARTIFACT_SHA256SUMS"
+              assert hashlib.sha256(manifest.read_bytes()).hexdigest()=="be4bb3456cdcbf338820f661c099fbcb894a82d666335260c7e826df0987493f"
+              seen=set()
+              for line in manifest.read_text().splitlines():
+                  digest,name=line.split(maxsplit=1)
+                  path=artifact/name
+                  assert path.resolve().is_relative_to(artifact) and path.is_file() and not path.is_symlink()
+                  assert path.resolve() not in seen
+                  assert hashlib.sha256(path.read_bytes()).hexdigest()==digest
+                  seen.add(path.resolve())
+              assert len(seen)==55
+              assert seen=={p.resolve() for p in artifact.rglob("*") if p.is_file() and p!=manifest}
+              assert (artifact/"source-head.txt").read_text().strip()==expected
+              assert (artifact/"svg/head.txt").read_text().strip()==expected
+              assert (artifact/"svg.exit").read_text().strip()=="0"
+              assert (artifact/"svg/status.txt").read_text().strip()=="0"
+              assert json.loads((artifact/"svg/audit-production.json").read_bytes())["metadata"]["vulnerabilities"]["total"]==0
+              assert hashlib.sha256((artifact/"svg/original-package.json").read_bytes()).hexdigest()==m.BASE["package.json"]
+              assert hashlib.sha256((artifact/"svg/original-lock.json").read_bytes()).hexdigest()==m.BASE["package-lock.json"]
+              m.prepare(root,artifact/"svg",evidence,expected)
+          elif sys.argv[1]=="verify":
+              m.verify_final(root,evidence,expected)
+          else:
+              raise ValueError("invalid mode")
+          PY
+          python3 "$RUNNER_TEMP/pr348-svg-verify.py" prepare
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # verified v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Verify pinned Android toolchain before native build
+        run: python3 scripts/check_android_toolchain.py
+      - name: Install SDK 36 and Python analyzer dependency
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          python3 -m venv "$RUNNER_TEMP/r8-python"
+          "$RUNNER_TEMP/r8-python/bin/pip" install 'protobuf==6.33.4'
+          echo "$RUNNER_TEMP/r8-python/bin" >> "$GITHUB_PATH"
+      - name: Create disposable experiment signing key
+        run: |
+          set -euo pipefail
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/r8-test.jks" -storepass "$password" -keypass "$password" -alias r8-test -keyalg RSA -keysize 2048 -validity 2 -dname "CN=MOVO Synthetic R8 Test"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/r8-test.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=r8-test" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Install locked dependencies and build identical bundled UI
+        run: |
+          set -euo pipefail
+          npx --yes npm@11.19.1 ci
+          CI=true npm run build
+          node scripts/check-bundled-cloud-config.cjs build
+          npx cap sync android
+          python3 -m unittest discover -s scripts/r8 -p 'test_*.py' -v
+          python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
+          python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
+      - name: Default release compiler baseline and candidate
+        id: default-build
+        run: python3 scripts/r8/experiment.py --mode default --output "$R8_OUTPUT"
+      - name: Diagnostic R8 9.4.34 matched baseline and candidate
+        run: python3 scripts/r8/experiment.py --mode analyzer --output "$R8_OUTPUT"
+      - name: Verify temporary configuration restored
+        if: ${{ always() && !cancelled() }}
+        run: |
+          set -euo pipefail
+          # A non-cancelled compiler failure or drift must never be repaired into a pass.
+          git diff --exit-code -- android/settings.gradle android/app/proguard-rules.pro
+      - name: Restore experiment-owned paths after cancellation only
+        if: cancelled()
+        run: |
+          set -euo pipefail
+          if git diff --exit-code -- android/settings.gradle android/app/proguard-rules.pro; then exit 0; fi
+          # Runner cancellation can interrupt Python before its finally block.
+          # Restore only the two experiment-owned paths in this disposable checkout.
+          git restore --source=HEAD --worktree -- android/settings.gradle android/app/proguard-rules.pro
+          git diff --exit-code -- android/settings.gradle android/app/proguard-rules.pro
+          echo "::warning::Cancelled experiment configuration restored; no acceptance credit"
+      - name: Release compiler daemons and record memory before emulator
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        run: |
+          free -m
+          bash android/gradlew --stop -p android
+          free -m
+          df -h "$RUNNER_TEMP"
+      - name: Reserve emulator storage after compiler evidence is copied
+        id: emulator-storage
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$R8_OUTPUT" = "$GITHUB_WORKSPACE/tmp/r8-experiment"
+          for variant in baseline candidate; do
+            test -s "$R8_OUTPUT/default/$variant/app-release.apk"
+            test -s "$R8_OUTPUT/default/$variant/app-release-androidTest.apk"
+            test -s "$R8_OUTPUT/default/$variant/app-release.aab"
+            test -s "$R8_OUTPUT/analyzer/$variant/app-release.apk"
+            test -s "$R8_OUTPUT/analyzer/$variant/app-release.aab"
+          done
+          # All required compiler output is in R8_OUTPUT. Remove only regenerated app build output.
+          test ! -L "$GITHUB_WORKSPACE/android/app/build"
+          du -sh "$GITHUB_WORKSPACE/android/app/build"
+          rm -rf -- "$GITHUB_WORKSPACE/android/app/build"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" --install 'system-images;android-35;google_apis;x86_64' 'emulator' --channel=0
+          avd_home="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          mkdir -p "$avd_home"
+          bash scripts/r8/storage-preflight.sh "$avd_home"
+      - name: Enable KVM on disposable Linux runner
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' }}
+        run: |
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      # Verified v2 annotated tag -> commit a421e438; Google skill is pinned in experiment.py.
+      - name: Offline emulator acceptance on DEFAULT release baseline
+        id: baseline-acceptance
+        timeout-minutes: 25
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.emulator-storage.outcome == 'success' }}
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: movo-r8-baseline
+          force-avd-creation: true
+          ram-size: 4096M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: python3 scripts/r8/emulator_smoke.py --disposable-emulator --variant baseline --output "$R8_OUTPUT"
+      - name: Reclaim only the stopped baseline AVD and check candidate storage
+        id: candidate-storage
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.emulator-storage.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          avd_home="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+          # The emulator action requests shutdown before ADB and QEMU finish clearing.
+          python3 scripts/r8/emulator_shutdown.py
+          if test -f "$avd_home/movo-r8-baseline.ini"; then
+            AVDMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name avdmanager -print -quit)"
+            test -n "$AVDMANAGER"
+            "$AVDMANAGER" delete avd -n movo-r8-baseline
+          fi
+          bash scripts/r8/storage-preflight.sh "$avd_home"
+      # Keep both fresh AVD results even when the first fails. No failure is ignored.
+      - name: Offline emulator acceptance on DEFAULT release candidate
+        id: candidate-acceptance
+        if: ${{ !cancelled() && steps.default-build.outcome == 'success' && steps.candidate-storage.outcome == 'success' }}
+        timeout-minutes: 25
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          avd-name: movo-r8-candidate
+          force-avd-creation: true
+          ram-size: 4096M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu lavapipe -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: python3 scripts/r8/emulator_smoke.py --disposable-emulator --variant candidate --output "$R8_OUTPUT"
+      - name: Require both actual emulator acceptance results
+        if: ${{ always() && !cancelled() && steps.default-build.outcome == 'success' }}
+        env:
+          BASELINE_OUTCOME: ${{ steps.baseline-acceptance.outcome }}
+          CANDIDATE_OUTCOME: ${{ steps.candidate-acceptance.outcome }}
+        run: |
+          set -euo pipefail
+          test "$BASELINE_OUTCOME" = success
+          test "$CANDIDATE_OUTCOME" = success
+          test -s "$R8_OUTPUT/default/baseline/device/passed.txt"
+          test -s "$R8_OUTPUT/default/candidate/device/passed.txt"
+      - name: Record runner resources after emulator failure
+        if: failure() && steps.default-build.outcome == 'success'
+        run: |
+          free -m
+          df -h "$RUNNER_TEMP"
+          ps -eo pid,comm,rss --sort=-rss | sed -n '1,15p'
+          sudo dmesg --ctime | tail -n 120
+      - name: Collect emulator diagnostics even on failure
+        if: always() && steps.default-build.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: movo-r8-emulator-00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: |
+            tmp/r8-experiment/legal-fixture.json
+            tmp/r8-experiment/default/*/device/
+            /tmp/android-runner/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Collect evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: movo-r8-experiment-00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: tmp/r8-experiment/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove disposable signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/r8-test.jks"
+      - name: Verify SVG candidate provenance after acceptance
+        if: always() && !cancelled() && matrix.variant == 'svg-candidate'
+        env:
+          MOVO_EXPECTED_HEAD: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: PYTHONDONTWRITEBYTECODE=1 python3 "$RUNNER_TEMP/pr348-svg-verify.py" verify
+      - name: Upload candidate provenance separately
+        if: always() && matrix.variant == 'svg-candidate'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-svg-provenance-r8
+          path: ${{ runner.temp }}/movo-svg-provenance.json
+          if-no-files-found: error
+          retention-days: 7
