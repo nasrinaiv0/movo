@@ -188,6 +188,14 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_ios_failure_diagnostics.py' -v
           python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
           python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
+      - name: Verify native web bundle provenance before smoke
+        env:
+          MOVO_PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_verify_ios_web_bundle.py' -v
+          python3 scripts/verify_ios_web_bundle.py --bundle ios/App/App/public --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/capacitor-web-provenance.json"
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/compiled-web-provenance.json"
       - name: Boot iPhone Simulator and launch MOVO
         run: |
           set -euo pipefail
@@ -211,6 +219,7 @@ jobs:
           if [ -d "$RESULT" ]; then
             xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ios-smoke/native-attachments"
           fi
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ios-smoke/xctest-web-provenance.json"
           test "$STATUS" -eq 0
           test -n "$(find "$RUNNER_TEMP/movo-ios-smoke/native-attachments" -type f -name '*.png' -print -quit)"
       - name: Upload simulator smoke-test screenshot
@@ -248,6 +257,7 @@ jobs:
           if [ -d "$RESULT" ]; then
             xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ipad-smoke/native-attachments"
           fi
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
           test "$STATUS" -eq 0
           test -n "$(find "$RUNNER_TEMP/movo-ipad-smoke/native-attachments" -type f -name '*.png' -print -quit)"
       - name: Install and launch on actual iPhone Duo Simulator when explicitly required

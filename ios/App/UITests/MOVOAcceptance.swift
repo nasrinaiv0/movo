@@ -13,9 +13,15 @@ final class MOVOAcceptance: XCTestCase {
 
     @MainActor
     private func tapIfVisible(_ element: XCUIElement, timeout: TimeInterval = 2) -> Bool {
-        guard element.waitForExistence(timeout: timeout), element.isHittable, element.isEnabled else { return false }
-        element.tap()
-        return true
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if element.exists && element.isHittable && element.isEnabled {
+                element.tap()
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return false
     }
 
     @MainActor
@@ -31,9 +37,19 @@ final class MOVOAcceptance: XCTestCase {
         // Follow real first-run controls. Do not inject local storage or bypass consent.
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Menu")).firstMatch
         let deadline = Date().addingTimeInterval(90)
+        let staleOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         while Date() < deadline {
-            if tapIfVisible(app.buttons["Close MOVO plans"]) { continue }
-            if tapIfVisible(app.buttons["Skip"]) { continue }
+            // The preceding simulator smoke can leave an unrelated URL prompt.
+            // Dismiss only that prompt before the deliberate URL test below.
+            if staleOpenPrompt.exists {
+                attach("MOVO-stale-smoke-url-prompt")
+                XCTAssertTrue(tapIfVisible(staleOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
+                continue
+            }
+            let closePlans = app.buttons["Close MOVO plans"]
+            if closePlans.exists && tapIfVisible(closePlans) { continue }
+            let skip = app.buttons["Skip"]
+            if skip.exists && tapIfVisible(skip) { continue }
             let legal = web.staticTexts["Before you start"]
             if legal.exists {
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
@@ -46,7 +62,9 @@ final class MOVOAcceptance: XCTestCase {
             if menu.exists && menu.isEnabled && menu.isHittable { break }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        XCTAssertTrue(tapIfVisible(menu, timeout: 10), "Guest navigation did not become ready")
+        let guestReady = tapIfVisible(menu, timeout: 10)
+        if !guestReady { attach("MOVO-guest-navigation-not-ready") }
+        XCTAssertTrue(guestReady, "Guest navigation did not become ready")
         // Capture the real guest picker on both iPhone and iPad; no synthetic paid entitlement.
         XCTAssertTrue(tapIfVisible(app.buttons["Settings"].firstMatch, timeout: 10), "Settings action missing")
         XCTAssertTrue(tapIfVisible(web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch, timeout: 10), "Appearance action missing")
@@ -58,8 +76,21 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
         attach("MOVO-app-icon-picker-guest")
-        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
-        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
+        // After capturing the scrolled picker, the actual navigation control may
+        // be outside the viewport. Restore its visibility without bypassing it.
+        let back = web.buttons["Back"].firstMatch
+        for _ in 0..<4 {
+            if back.exists && back.isHittable { break }
+            web.swipeDown()
+        }
+        let leftAppearance = tapIfVisible(back, timeout: 15)
+        if !leftAppearance { attach("MOVO-appearance-back-not-ready") }
+        XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
+        let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
+        XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
+        let leftSettings = tapIfVisible(web.buttons["Back"].firstMatch, timeout: 15)
+        if !leftSettings { attach("MOVO-settings-back-not-ready") }
+        XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))
@@ -78,6 +109,15 @@ final class MOVOAcceptance: XCTestCase {
         let open = springboard.alerts.buttons["Open"].firstMatch
         if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        // XCUIApplication.open can relaunch the process. Foreground does not
+        // mean the bundled WebView has rendered interactive MOVO content.
+        // Bound cold-start readiness separately; retain the entitlement test.
+        let relaunchStart = Date()
+        let interactive = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Menu", "Close MOVO plans")).firstMatch
+        let contentReady = interactive.waitForExistence(timeout: 90)
+        print("MOVO deep-link interactive readiness: \(Date().timeIntervalSince(relaunchStart))s")
+        if !contentReady { attach("MOVO-deeplink-relaunch-not-ready") }
+        XCTAssertTrue(contentReady, "MOVO did not restore interactive content after native URL launch")
         XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
