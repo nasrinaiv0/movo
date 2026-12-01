@@ -1,3 +1,9 @@
+## 2026-12-02 — scoped glob resolver correction (before commit)
+
+# PR348 scoped nested glob resolver correction — before commit
+
+First security experiment 46740354754, SVG job 142975495162, reached strict version verification after npm lock-only resolution. cross-spawn 7.1.0 and production graph assertions passed, but nested rimraf glob was not 14.0.6. Do not weaken assertions or assume safe version. Invalidate only the previously verified affected dev-only node_modules/rimraf/node_modules/glob record in the scratch seed lock; npm must regenerate it under the same scoped override. Preserve resolved manifest/lock before validation so failed candidate is inspectable. Use a detached scratch Git worktree at immutable source 5149420f577ce8f0071c8bd77c7bd56ab41069b5 rather than manually linking Git metadata, preserving isolated indexes and genuine screenshot provenance. No source package or lock changes. Same strict baseline, production graph, 163 records, target version, security audits and tests. One controlled corrective experiment; no claims of success pending runner evidence. Frozen PR and all 18 gates unchanged, no integration or production activity.
+
 ## 2026-12-02 — security-only experiments (before commit)
 
 # PR #348 security experiments — before commit

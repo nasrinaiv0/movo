@@ -102,14 +102,12 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
           "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
           cd "$RUNNER_TEMP/scratch"
-          # The fixture provenance scripts require Git HEAD, not a fake environment value.
-          # Link only the immutable checkout's git metadata for the copied source.
-          printf 'gitdir: %s\n' "$GITHUB_WORKSPACE/.git" > .git
+          test "$(git rev-parse HEAD)" = '5149420f577ce8f0071c8bd77c7bd56ab41069b5'
           MOVO_UI_QA_ENTRY=safety NODE_ENV=development node scripts/ui-qa/build.cjs
           NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/evidence/safety" node scripts/ui-qa/safety.cjs
           MOVO_UI_QA_ENTRY=referral-v2 NODE_ENV=development node scripts/ui-qa/build.cjs
           NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/evidence/referral" node scripts/ui-qa/referral-v2.cjs
-          rm .git
+          test "$(git rev-parse HEAD)" = '5149420f577ce8f0071c8bd77c7bd56ab41069b5'
       - name: Require strict unchanged advisory gate and resolved targeted findings
         if: always() && !cancelled() && steps.audits.outcome == 'success'
         run: |

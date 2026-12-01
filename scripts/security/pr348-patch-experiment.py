@@ -42,15 +42,19 @@ def prepare():
     assert lock['packages']['node_modules/rimraf/node_modules/glob']['dev'] is True
     assert 'cross-spawn' not in p['overrides'] and 'rimraf@6.1.4' not in p['overrides']
     p['overrides'].update({'cross-spawn':'7.1.0','rimraf@6.1.4':{'glob':'14.0.6'}})
-    subprocess.run(['git','-C',str(root),'archive', '--format=tar','-o',str(tmp/'source.tar'),SOURCE],check=True)
-    scratch.mkdir(mode=0o700)
-    subprocess.run(['tar','-xf',str(tmp/'source.tar'),'-C',str(scratch)],check=True)
+    subprocess.run(['git','-C',str(root),'worktree','add','--detach',str(scratch),SOURCE],check=True)
+    scratch.chmod(0o700)
     (scratch/'package.json').write_text(json.dumps(p,indent=2)+'\n')
-    (scratch/'package-lock.json').write_bytes((inp/'package-lock.json').read_bytes())
+    # npm retained the existing nested version despite the scoped override.
+    # Invalidate only the affected dev-only lock entry; npm must resolve it afresh.
+    del lock['packages']['node_modules/rimraf/node_modules/glob']
+    (scratch/'package-lock.json').write_text(json.dumps(lock,indent=2)+'\n')
     (out/'source-head.txt').write_text(SOURCE+'\n')
 def verify():
     source_ok()
     before=read(inp/'package-lock.json');after=read(scratch/'package-lock.json')
+    # Preserve the resolver output even when validation rejects it.
+    for name in PINS[variant]:(out/name).write_bytes((scratch/name).read_bytes())
     assert production(before)==production(after)==production(read(root/'package-lock.json'))
     spawn=[v for k,v in after['packages'].items() if k.endswith('/cross-spawn')]
     assert spawn and all(v['version']=='7.1.0' and v['dev'] is True for v in spawn)
