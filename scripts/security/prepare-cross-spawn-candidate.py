@@ -29,26 +29,36 @@ def sha512(path):
     return "sha512-" + base64.b64encode(hashlib.sha512(path.read_bytes()).digest()).decode()
 
 registry = "https://registry.npmjs.org/"
-meta = json.loads(npm("view", "cross-spawn@7.1.0", "--json", "--registry", registry, capture=True))
-dist = meta["dist"]
-assert meta["version"] == "7.1.0"
-assert dist["tarball"] == registry + "cross-spawn/-/cross-spawn-7.1.0.tgz"
-packed = json.loads(npm("pack", "cross-spawn@7.1.0", "--ignore-scripts", "--json", "--registry", registry, capture=True))[0]
-archive = work / packed["filename"]
-assert sha512(archive) == dist["integrity"] == packed["integrity"], "Registry tarball integrity mismatch"
-npm("pkg", "set", "overrides.cross-spawn=7.1.0")
+targets = {"cross-spawn": "7.1.0", "glob": "14.0.6"}
+verified = {}
+for name, version in targets.items():
+    meta = json.loads(npm("view", f"{name}@{version}", "--json", "--registry", registry, capture=True))
+    dist = meta["dist"]
+    assert meta["version"] == version
+    assert dist["tarball"] == registry + f"{name}/-/{name}-{version}.tgz"
+    packed = json.loads(npm("pack", f"{name}@{version}", "--ignore-scripts", "--json", "--registry", registry, capture=True))[0]
+    archive = work / packed["filename"]
+    assert sha512(archive) == dist["integrity"] == packed["integrity"], "Registry tarball integrity mismatch"
+    verified[name] = {"version": version, "dist": dist, "tarball_sha512": sha512(archive)}
+npm("pkg", "set", "overrides.cross-spawn=7.1.0", "overrides.rimraf@6.1.4.glob=14.0.6")
 npm("install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--fund=false", "--registry", registry)
 old = json.loads((ROOT / "package-lock.json").read_text())
 new = json.loads((work / "package-lock.json").read_text())
 old_manifest = json.loads((ROOT / "package.json").read_text())
 new_manifest = json.loads((work / "package.json").read_text())
 old_manifest.setdefault("overrides", {})["cross-spawn"] = "7.1.0"
+old_manifest["overrides"]["rimraf@6.1.4"] = {"glob": "14.0.6"}
 assert old_manifest == new_manifest, "Unrelated package manifest change"
 paths = set(old["packages"]) | set(new["packages"])
 changed = sorted(p for p in paths if old["packages"].get(p) != new["packages"].get(p))
-assert changed and all(p.endswith("/cross-spawn") for p in changed), f"Unrelated lockfile drift: {changed}"
-patched = [v for p,v in new["packages"].items() if p.endswith("/cross-spawn")]
-assert patched and all(v["version"] == "7.1.0" and v["integrity"] == dist["integrity"] and v["resolved"] == dist["tarball"] for v in patched)
+allowed = {"node_modules/cross-spawn", "node_modules/rimraf/node_modules/glob"}
+assert set(changed) == allowed, f"Unexpected lockfile drift: {changed}"
+for path, name in (("node_modules/cross-spawn","cross-spawn"),("node_modules/rimraf/node_modules/glob","glob")):
+    item = new["packages"][path]
+    metadata = verified[name]
+    assert item["version"] == targets[name] and item["integrity"] == metadata["dist"]["integrity"] and item["resolved"] == metadata["dist"]["tarball"]
+    assert item.get("dev") is True, f"Unexpected production exposure: {path}"
+assert all(v["version"] == "7.1.0" for path,v in new["packages"].items() if path.endswith("/cross-spawn"))
 npm("ci", "--ignore-scripts", "--no-audit", "--fund=false", "--registry", registry)
 # An ordinary audit exit code of 1 can mean existing baseline findings; the
 # unchanged regression gate determines whether those findings are allowed.
@@ -56,11 +66,16 @@ audit = subprocess.run(["npx","--yes","npm@11.19.1","audit","--json","--registry
                        cwd=work, text=True, capture_output=True, timeout=120)
 assert audit.returncode in (0,1), "npm audit did not complete"
 report = json.loads(audit.stdout)
-assert not report.get("error") and "cross-spawn" not in report["vulnerabilities"]
+assert not report.get("error") and isinstance(report.get("vulnerabilities"),dict)
 (evidence / "audit.json").write_text(audit.stdout)
-subprocess.run(["node",str(ROOT/"scripts/security/check-advisory-regression.cjs"),str(evidence/"audit.json"),str(work/"package-lock.json")],check=True)
-npm("audit","--omit=dev","--registry",registry)
 for name in ("package.json","package-lock.json"):
     shutil.copyfile(work/name,evidence/name)
-(evidence/"provenance.json").write_text(json.dumps({"head":HEAD,"version":meta["version"],"registry":registry,"dist":dist,"changed_packages":changed,"sha256":{name:hashlib.sha256((evidence/name).read_bytes()).hexdigest() for name in ("package.json","package-lock.json","audit.json")}},indent=2)+"\n")
-print("PASS: registry tarball hash, minimal lockfile diff, npm ci, existing audit gates; candidate only")
+# Retain evidence even when the unchanged advisory gate fails. A diagnostic
+# artifact is NOT approval: acceptance requires an explicit passing status.
+gate = subprocess.run(["node",str(ROOT/"scripts/security/check-advisory-regression.cjs"),str(evidence/"audit.json"),str(work/"package-lock.json")],check=False)
+production = subprocess.run(["npx","--yes","npm@11.19.1","audit","--omit=dev","--registry",registry],cwd=work,check=False,timeout=120)
+accepted = gate.returncode == 0 and production.returncode == 0 and not ({"cross-spawn","glob"} & set(report["vulnerabilities"]))
+(evidence/"provenance.json").write_text(json.dumps({"head":HEAD,"registry":registry,"targets":verified,"changed_packages":changed,"advisory_gate_exit":gate.returncode,"production_audit_exit":production.returncode,"accepted":accepted,"sha256":{name:hashlib.sha256((evidence/name).read_bytes()).hexdigest() for name in ("package.json","package-lock.json","audit.json")}},indent=2)+"\n")
+if not accepted:
+    raise SystemExit("Candidate failed unchanged advisory acceptance; diagnostic artifact only")
+print("PASS: registry tarball hashes, minimal lockfile diff, npm ci, existing audit gates; candidate only")

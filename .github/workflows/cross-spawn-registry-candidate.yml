@@ -32,7 +32,8 @@ jobs:
         env:
           MOVO_HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/security/prepare-cross-spawn-candidate.py
-      - name: Upload only candidate files and provenance
+      - name: Upload candidate evidence even on failed audit (not approval)
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: movo-cross-spawn-verified-candidate
