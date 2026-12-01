@@ -1,3 +1,9 @@
+## 2026-12-02 — isolated platform acceptance (before commit)
+
+# PR348 platform compatibility correction — before commit
+
+Source 5149420f577ce8f0071c8bd77c7bd56ab41069b5; frozen PR 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c. Runs 46740354754 and 46740645393 completed. Both baseline variants passed 287/287 suites, 1946/1946 application tests, 24/24 API tests, build and target version/production graph checks; strict gate failed at new affected http-proxy-middleware, with further node-forge, terser, ws and websocket-driver advisories in raw audit. Production installed and lockfile audits zero; 14 development affected packages (1 low,1 moderate,11 high,1 critical). Do not add any advisory allowlist exceptions or pretend the new advisories are fixed. SVG resolver output in artifact 15537513189 pinned cross-spawn 7.1.0 but resolved nested glob 14.0.7 with manifest 14.0.6; explicit 14.0.7 scoped pin is a new experimental candidate, not security acceptance. Verify same original graph and fresh audit/compatibility; use exact verified baseline artifact 15539221710 for Windows runner, no re-resolution. Windows smoke uses benign literal argument roundtrip, controlled no-argument local cmd shim, glob ignore and scoped rimraf tests; actual Windows build and API regressions, no exploit. Preserve exact source via detached worktrees, record hashes, actual evidence and logs even if gate fails. Reconciled iPad job 142975724587 success, actual artifact 15540326887 SHA256 ab200094863bd30e6d6ebfde3debf479fcdc84ed04a1b0ec7f459ed3bf0ec28f, 50 web assets and 1 XCTest with 0 failures; not patched native acceptance. No further iPad retry. New branch only, existing runner quotas, no paid provisioning, no candidate integration or production modifications, all 18 gates unchanged. No independent approval claimed.
+
 ## 2026-12-02 — scoped glob resolver correction (before commit)
 
 # PR348 scoped nested glob resolver correction — before commit

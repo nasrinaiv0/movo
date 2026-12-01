@@ -1,0 +1,142 @@
+name: MOVO PR348 isolated Windows and corrected SVG acceptance
+on:
+  push:
+    branches: ['staging/pr348-security-platform-20261202']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: movo-pr348-security-platform
+  cancel-in-progress: false
+jobs:
+  platform:
+    name: ${{ matrix.variant }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            variant: baseline
+          - os: ubuntu-latest
+            variant: svg
+    env:
+      VARIANT: ${{ matrix.variant }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Copy diagnostic harness outside source
+        run: |
+          cp scripts/security/pr348-platform-acceptance.py "$RUNNER_TEMP/platform.py"
+          cp scripts/security/pr348-platform-smoke.cjs "$RUNNER_TEMP/platform-smoke.cjs"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '5149420f577ce8f0071c8bd77c7bd56ab41069b5'
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-patched-${{ matrix.variant }}-evidence
+          run-id: '46740645393'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/platform-input
+      - name: Verify exact pinned artifact and create isolated worktree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/platform-evidence"
+          python "$RUNNER_TEMP/platform.py" prepare
+      - name: Resolve corrected SVG pin and install exact candidate
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/platform-evidence"
+          cd "$RUNNER_TEMP/platform-scratch"
+          if [[ "$VARIANT" == svg ]]; then
+            npx --yes npm@11.19.1 install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tee "$OUT/resolve.log"
+          fi
+          python "$RUNNER_TEMP/platform.py" verify
+          npx --yes npm@11.19.1 ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "$OUT/install.log"
+          cmp package-lock.json "$OUT/package-lock.json"
+      - name: Collect complete audit reports without altering gate
+        id: audit
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/platform-evidence"
+          cd "$RUNNER_TEMP/platform-scratch"
+          node -v > "$OUT/node-version.txt"
+          npx --yes npm@11.19.1 --version > "$OUT/npm-version.txt"
+          for scope in full production; do
+            for mode in installed lockfile; do
+              args=()
+              [[ "$scope" != production ]] || args+=(--omit=dev)
+              [[ "$mode" != lockfile ]] || args+=(--package-lock-only)
+              rc=0
+              npx --yes npm@11.19.1 audit --json "${args[@]}" > "$OUT/$scope-$mode.json" || rc=$?
+              printf '%s\n' "$rc" > "$OUT/$scope-$mode.exit"
+              test "$rc" = 0 || test "$rc" = 1
+              node -e 'const a=require(process.argv[1]);if(a.error||!a.vulnerabilities||!a.metadata?.vulnerabilities)throw Error("invalid audit")' "$OUT/$scope-$mode.json"
+            done
+          done
+      - name: Actual platform benign command and filesystem compatibility
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/platform-scratch"
+          node "$RUNNER_TEMP/platform-smoke.cjs" | tee "$RUNNER_TEMP/platform-evidence/platform-smoke.log"
+      - name: Exact-source API regression and production build
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/platform-evidence"
+          cd "$RUNNER_TEMP/platform-scratch"
+          node --test scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs scripts/withdrawal-qr.test.cjs scripts/security/check-advisory-regression.test.cjs scripts/security/proxy-compatibility.test.cjs 2>&1 | tee "$OUT/contracts.log"
+          node scripts/check-store-compliance.cjs --lint
+          node scripts/update-legal-pages.cjs --check
+          npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js api/account/retention.test.js 2>&1 | tee "$OUT/api-tests.log"
+          npm run build 2>&1 | tee "$OUT/build.log"
+          python "$RUNNER_TEMP/platform.py" finish
+      - name: Render actual patched SVG RTL and Referral 2.0 components
+        if: matrix.variant == 'svg'
+        env:
+          MOVO_EXPECTED_HEAD: '5149420f577ce8f0071c8bd77c7bd56ab41069b5'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/platform-evidence"
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+          cd "$RUNNER_TEMP/platform-scratch"
+          MOVO_UI_QA_ENTRY=safety NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$OUT/safety" node scripts/ui-qa/safety.cjs
+          MOVO_UI_QA_ENTRY=referral-v2 NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$OUT/referral" node scripts/ui-qa/referral-v2.cjs
+      - name: Enforce unchanged strict advisory gate
+        if: always() && !cancelled() && steps.audit.outcome == 'success'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/platform-evidence"
+          cd "$RUNNER_TEMP/platform-scratch"
+          cmp package-lock.json "$OUT/package-lock.json"
+          cmp package.json "$OUT/package.json"
+          for mode in installed lockfile; do
+            test "$(cat "$OUT/production-$mode.exit")" = 0
+            node -e 'const a=require(process.argv[1]);if(a.metadata.vulnerabilities.total!==0)throw Error("production findings")' "$OUT/production-$mode.json"
+            node -e 'const a=require(process.argv[1]);for(const id of ["GHSA-ghv9-86vm-4v8m","GHSA-qxr8-q827-836c"]){if(Object.values(a.vulnerabilities).some(v=>v.via.some(x=>typeof x==="object"&&x.url.endsWith(id))))throw Error("target remains "+id)}' "$OUT/full-$mode.json"
+            node "$GITHUB_WORKSPACE/scripts/security/check-advisory-regression.cjs" "$OUT/full-$mode.json" "$OUT/package-lock.json"
+          done
+      - name: Hash all available evidence
+        if: always()
+        run: python "$RUNNER_TEMP/platform.py" checksums
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-platform-${{ matrix.variant }}-evidence
+          path: ${{ runner.temp }}/platform-evidence/
+          if-no-files-found: error
+          retention-days: 7
