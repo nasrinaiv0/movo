@@ -1,3 +1,9 @@
+## 2026-12-01 — isolated diagnostic npm bootstrap repair (before commit)
+
+# PR #348 isolated diagnostic npm configuration correction — before commit
+
+Diagnostic baseline f4c8392dfc0874f78a5164ff586b205998e6aa16. Run 46568153976 stopped at pinned npm bootstrap, before any compatibility candidate. Independently reproduced in local isolated Node22/npm10 with env -i and both configs /dev/null: npm reports double-loading config and exits 1. Two distinct empty files created with private permissions return the expected public registry and exit 0. Apply only this setup correction to the diagnostic branch. Existing exact source SHA, package and lock pins, no install scripts, bounded tests, production graph comparison, strict audit and evidence rules unchanged. No PR #348, main, production, signing, approval or release change.
+
 ## 2026-12-01 — PR #348 separate diagnostic branch (before commit)
 
 # PR #348 isolated dependency compatibility experiment — before commit

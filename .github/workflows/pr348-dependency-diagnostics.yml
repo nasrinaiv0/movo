@@ -26,7 +26,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/movo-toolchain/home"
-          env -i PATH="$PATH" HOME="$RUNNER_TEMP/movo-toolchain/home" NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null npm install --prefix "$RUNNER_TEMP/movo-toolchain" --ignore-scripts --no-audit --no-fund npm@11.19.1
+          (umask 077; : > "$RUNNER_TEMP/movo-toolchain/home/user.npmrc"; : > "$RUNNER_TEMP/movo-toolchain/home/global.npmrc")
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/movo-toolchain/home" NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/movo-toolchain/home/user.npmrc" NPM_CONFIG_GLOBALCONFIG="$RUNNER_TEMP/movo-toolchain/home/global.npmrc" npm install --prefix "$RUNNER_TEMP/movo-toolchain" --ignore-scripts --no-audit --no-fund npm@11.19.1
           printf '%s\n' "$RUNNER_TEMP/movo-toolchain/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Verify baseline and run three bounded compatibility experiments
         shell: bash
