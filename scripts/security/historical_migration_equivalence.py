@@ -170,8 +170,22 @@ def verify_equivalence(root, ordered_migrations, bootstrap, sql, command, conn, 
         if not dump.strip():
             raise RuntimeError('Empty schema dump')
         return tokens(dump)
-    baseline = snapshot(database)
-    historical = snapshot(alternate)
+    # The original database was restored from a baseline dump. PostgreSQL
+    # deparsing/reparsing CHECK expressions can add parentheses. Compare two
+    # equally fresh replays instead; retain the original rollback and test DB.
+    reference = alternate + '_reference'
+    if len(reference) > 63 or reference in (database, alternate):
+        raise RuntimeError('Unsafe reference database name')
+    command('createdb', *conn, reference)
+    try:
+        sql(bootstrap, 'fresh reference bootstrap', reference)
+        for migration in ordered_migrations:
+            sql(migration.read_text(), 'fresh reference: ' + migration.name, reference)
+        sql("do $empty$ begin if exists(select 1 from auth.users) then raise exception 'nonempty reference replay'; end if; end $empty$;", 'empty reference database', reference)
+        baseline = snapshot(reference)
+        historical = snapshot(alternate)
+    finally:
+        command('dropdb', *conn, '--force', reference)
     def digest(value):
         return hashlib.sha256(json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
     print('Historical schema digests:', digest(baseline), digest(historical), flush=True)

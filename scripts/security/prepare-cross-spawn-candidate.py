@@ -57,8 +57,38 @@ old_manifest["overrides"]["rimraf@6.1.4"] = {"glob": "14.0.6"}
 assert old_manifest == new_manifest, "Unrelated package manifest change"
 paths = set(old["packages"]) | set(new["packages"])
 changed = sorted(p for p in paths if old["packages"].get(p) != new["packages"].get(p))
-allowed = {"node_modules/cross-spawn", "node_modules/rimraf/node_modules/glob"}
-assert set(changed) == allowed, f"Unexpected lockfile drift: {changed}"
+# The registry's glob patch prunes its former minimatch subtree. Only the
+# observed development-only closure may change; every surviving changed
+# entry must independently match registry metadata and downloaded tarball.
+required = {"node_modules/cross-spawn", "node_modules/rimraf/node_modules/glob"}
+allowed = required | {
+    "node_modules/@isaacs/nonrecursive-glob-match",
+    "node_modules/rimraf/node_modules/balanced-match",
+    "node_modules/rimraf/node_modules/brace-expansion",
+    "node_modules/rimraf/node_modules/minimatch",
+}
+assert set(changed) <= allowed, f"Unexpected lockfile drift: {changed}"
+for path in changed:
+    before = old["packages"].get(path)
+    item = new["packages"].get(path)
+    assert before is None or before.get("dev") is True
+    if item is None:
+        assert path not in required, f"Required package removed: {path}"
+        continue
+    assert item.get("dev") is True
+    name = path.rsplit("node_modules/", 1)[-1]
+    if name in targets:
+        continue  # Verified above, with lockfile assertions below.
+    version = item["version"]
+    meta = json.loads(npm("view", f"{name}@{version}", "--json", "--registry", registry, capture=True))
+    assert meta["name"] == name and meta["version"] == version
+    dist = meta["dist"]
+    assert dist["tarball"].startswith(registry)
+    packed = json.loads(npm("pack", f"{name}@{version}", "--ignore-scripts", "--json", "--registry", registry, capture=True))[0]
+    assert sha512(work / packed["filename"]) == dist["integrity"] == packed["integrity"]
+    assert item.get("integrity") == dist["integrity"] and item.get("resolved") == dist["tarball"]
+    assert item.get("dependencies", {}) == meta.get("dependencies", {})
+    verified[name] = {"version": version, "dist": dist, "tarball_sha512": dist["integrity"]}
 for path, name in (("node_modules/cross-spawn","cross-spawn"),("node_modules/rimraf/node_modules/glob","glob")):
     item = new["packages"][path]
     metadata = verified[name]
