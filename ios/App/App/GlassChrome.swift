@@ -365,6 +365,7 @@ final class GlassChrome: NSObject {
             button.isEnabled = !flag(action["disabled"])
             let primary = flag(action["primary"])
             button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: .label, fill: primary ? accent : nil)
+            button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
             // A little room before the filled Plus; the plain icons sit edge to edge.
             if index > 0 { actionsStack.setCustomSpacing(primary ? 6 : 0, after: actionButtons[index - 1]) }
         }
@@ -402,6 +403,7 @@ final class GlassChrome: NSObject {
             let icon = chromeImage((isActive ? tab["iconActive"] : tab["icon"]) as? String ?? tab["icon"] as? String, template: template)
             button.isHidden = false
             button.configure(image: icon, label: tab["label"] as? String, showDot: flag(tab["badge"]), tint: isActive ? accent : .secondaryLabel)
+            button.accessibilityIdentifier = "movo.chrome.tab." + (tab["label"] as? String ?? "")
             button.accessibilityTraits = isActive ? [.button, .selected] : .button
         }
         showSelection = active >= 0 && active < tabs.count && !flag(tabs[active]["original"])
@@ -443,7 +445,7 @@ final class GlassChrome: NSObject {
 
     // MARK: Taps
 
-    @objc private func tapBack() { emit(["kind": "back"]) }
-    @objc private func tapAction(_ sender: UIButton) { emit(["kind": "action", "index": sender.tag]) }
-    @objc private func tapTab(_ sender: UIButton) { emit(["kind": "tab", "index": sender.tag]) }
+    @objc private func tapBack() { emit(["kind": "back", "label": backButton.accessibilityLabel ?? "Back"]) }
+    @objc private func tapAction(_ sender: UIButton) { emit(["kind": "action", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
+    @objc private func tapTab(_ sender: UIButton) { emit(["kind": "tab", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
 }

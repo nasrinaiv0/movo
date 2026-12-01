@@ -174,6 +174,31 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('a delayed labeled native tap never clicks a different action or a replaced rail control', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      const action = document.querySelector('.round-button');
+      const click = jest.fn(); action.onclick = click;
+      tap({ kind: 'action', index: 0, label: 'Settings' });
+      expect(click).not.toHaveBeenCalled();
+      tap({ kind: 'action', index: 0, label: 'Save' });
+      expect(click).toHaveBeenCalledTimes(1);
+      const old = document.querySelector('.nav-item');
+      const rail = document.createElement('nav'); rail.className = 'side-nav';
+      rail.innerHTML = '<button aria-label="Settings">Settings</button>';
+      old.parentElement.after(rail);
+      const railClick = jest.fn(); rail.firstElementChild.onclick = railClick;
+      tap({ kind: 'tab', index: 0, label: 'Home' });
+      expect(railClick).not.toHaveBeenCalled();
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      tap({ kind: 'tab', index: 0, label: 'Settings' });
+      expect(railClick).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.(); stop = null; jest.useRealTimers();
+    }
+  });
+
   test('stale native taps cannot activate disabled or modal-covered web actions', async () => {
     stop = startNativeChrome(); await flush();
     const button = document.querySelector('.round-button'); const click = jest.fn(); button.onclick = click;

@@ -4276,6 +4276,7 @@ button.account-tile:active { transform: scale(.98); }
 /* iOS app (Capacitor): the native Liquid Glass top bar and dock replace the web header and dock.
    The web versions stay in the page (hidden) so the native bars can mirror them and forward taps to them. */
 .native-chrome .bottom-nav,
+.native-chrome .side-nav,
 .native-chrome .bottom-fade,
 .native-chrome main.screen .screen-header:not(.home-header),
 .native-chrome main.screen .home-header .header-action-buttons { display: none !important; }
