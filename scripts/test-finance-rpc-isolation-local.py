@@ -478,10 +478,10 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
-            raise RuntimeError("Unexpected pending friend/loan/workspace migration sequence")
+            raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")
         baseline = [migration for migration in migrations if migration.name[:14] not in upgrade_versions + pending_versions]
         upgrade = [migration for migration in migrations if migration.name[:14] in upgrade_versions]
         if tuple(migration.name[:14] for migration in upgrade) != upgrade_versions:
@@ -517,6 +517,7 @@ def main():
             if to_regclass('public.movo_friend_messages') is not null
               or to_regclass('public.movo_friend_transaction_decisions') is not null
               or to_regclass('public.loan_creation_requests') is not null
+              or to_regclass('public.movo_referral_withdrawals') is not null
             then raise exception 'pending migrations already present in rehearsal baseline'; end if;
           end $$;
         """, "pending capabilities absent before isolated upgrade")

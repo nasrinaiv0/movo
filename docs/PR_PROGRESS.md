@@ -1,3 +1,25 @@
+## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
+
+Baseline 6bbedc40173eef4f5e04179f9388bdbda12d2f83; iOS run 46545868035 job 142313720869 failed Appearance Back. Artifact 15441294318 ZIP integrity and three provenance manifests verified against PR head (50 assets each); screenshots show stale Menu toolbar over Appearance content. Native chrome source schedules every subtree mutation with a resettable 50ms trailing timer. Isolated Node deterministic clock replay of the exact old/new scheduling expressions: 500ms continuous 10ms mutations, old 0 updates vs bounded coalescing 8 updates. Correct scheduler starvation; refresh button references even for equal mirrored payloads. Add Jest regressions for continuous mutations and equivalent replaced controls. XCTest queries the whole app accessibility tree (UIKit Back or web fallback) and still asserts actual Back navigation to Settings, guest planning consent and Platinum/no-Log gate; no coordinate or state injection. This proves a scheduling defect and an overly narrow locator, not that either is the sole cause of the simulator failure. Native acceptance still mandatory. No production, payout, entitlement, SQL, signing or release gate changes. Independent review pending.
+
+## 2026-12-01 — PR #365 offline acceptance calendar rollover (before commit)
+
+Baseline 371bd7bcdd6c6d23a3bd70183dda1272d1e3c1eb. December 1 hosted failures in AppOfflineFirst.test.js (PR #363 AAB run 46545302623; PR #365 Phase 1 46545327913 and hybrid 46545328339). Log explicitly shows default current billing cycle Dec 2026 and fixed November Bakery/Jollibee fixtures filtered out; Grab is recorded in December. Three affected end-to-end tests now select All through the actual billing-cycle control and assert that choice before checking historical records. Preserve all original financial write, CAS/tombstone, import, explicit sync consent, balance and idempotency assertions; no test removed, no date or production filtering change. Fresh exact-head CI required. No merge, production activation or signing.
+
+## 2026-12-01 — PR #365 shared native acceptance harness (before commit)
+
+Baseline b382ef2460317592b489848cd94e65ab993eb632; controlled rerun 46488984879: stale SpringBoard Open in MOVO prompt interrupted Skip at 150s, onboarding deadline expired and guest navigation did not become ready. Reuse the exact Swift test blob cd9e0e7a5be0897014f6d417caa5731632ec18b5 from PR #348 e6b6a04b9dbd164cdade6f9516d854abb282c2cb, whose actual iPhone 17 and iPad A16 acceptance passed in run 46537558339, artifacts 15436880078 and 15437901553. Scope limited to test orchestration: explicitly cancel only the stale smoke URL prompt, poll visible and enabled real controls, restore Back visibility and assert return to Settings, wait for interactive content on deep-link relaunch. Keep actual guest setup/consent, financial-record sign-in, Platinum entitlement and no-Log assertions; retain real screenshots and failure diagnostics. No product business logic, payout, signing, production flags or release gates changed. This is a proven harness improvement, not evidence that this branch has passed. Fresh exact-head CI and independent review required.
+
+Also reuse the exact verified provenance scripts and insert the same fail-closed checks around the unchanged native assertions. No release workflow changes outside the iOS verification steps.
+
+## 2026-12-01 — Referral System 2.0 user and owner UI candidate (before commit)
+
+Single code field, single redemption panel, local QR image decode, owner-only review and settlement workflow. Draft only; hosted CI, actual rendered application previews, migration validation, policy/legal approval and independent review outstanding. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
+## 2026-12-01 — Referral System 2.0 backend candidate (before commit)
+
+Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
 ## 2026-11-30 — Rewards codes for existing accounts
 
 Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
@@ -2394,3 +2416,26 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Bounded read recovery, exact catalog diagnostics, local redacted log, checkout guard, accessible action states and owner expected-catalog view. Isolated helper 7/7 (exact blob d1a2a203667b10fa9419fa934d045aa63661fe7b). Full CI, actual screenshots, physical sandbox and independent Claude review pending. NO MERGE OR PRODUCTION CHANGE.
 
 - CI follow-up PR #355: owner API fixture collision, 1887/1888 passed; correct distinct invalid sentinel, retain all redaction assertions, require fresh CI. Browser fixture 3 states, 320px/retry checks passed; actual app screenshots pending.
+
+## 2026-12-01 — Referral v2 erasure and QR audit hardening (before commit)
+- PR #365 only. Coordinate account erasure and withdrawal reservation using the same advisory lock; reject unresolved liabilities before private storage cleanup. Audit explicit QR reveals, correct icon names and improve unavailable states.
+- Add isolated SQL erasure assertions and proposed, non-effective legal disclosures. Full migration/concurrency/physical-device validation and independent review remain release gates. No production configuration or merge.
+
+## 2026-12-01 — Referral v2 actual-component visual acceptance (before commit)
+- Add isolated exact-head Playwright fixture for real referral and owner components, synthetic QR image upload/decode, cash reservation response, owner review controls, and four responsive widths. No provider or customer data. Capture screenshots only in CI; no actual rendered result asserted until artifact inspection.
+
+## 2026-12-01 — PR #365 SQL and regional acceptance (before commit)
+- Baseline 4ec99e7b26180544001a20f7ef9e23507f8ef10f: 9/12 Actions passed; Vercel passed. PostgreSQL 17/18 and referral security failed on malformed dollar quote in erasure trigger. Correct named delimiter; add concurrent withdrawal/plan/erasure checks and terminal erasure assertion. Require fresh hosted SQL validation.
+- Actual 12 browser and four iPhone images inspected; mobile owner queue clipped due to 650px table. Responsive card-like rows fix; Android artifact APK only; iPad CoreSimulator timeout, not proven application defect. No native gate weakening. Add fail-closed PH eligibility table (offline privileged enrollment only, no client or IP trust), verify before new requests and approvals. No production changes. Independent review and legal approval remain pending.
+
+## 2026-12-01 — PR #365 staged rehearsal dependency repair (before commit)
+- Head 550752f2cfc4667da65ec33d92fcd67afa1f08c1 referral workflow 46485049323 passed, including three real concurrent PostgreSQL contests and terminal erasure. Finance PG17/18 failed because its historical baseline excludes erasure migration until staged upgrade; withdrawal migration requires that table. Add the withdrawal migration to the existing pending sequence, assert absent before application, preserve all prior tests and rollback checks. Add expiry/revocation assertions and serialize privileged eligibility insert/update. Fresh CI required. No production changes.
+
+## 2026-12-01 — PR #365 one-time Referral code UX (before commit)
+- User reiterated referral-code name, one-time use, single Redeem points panel, Gold/Platinum/Withdraw and QR owner settlement. Baseline 1cf5298 passed 11/12 Actions; iOS pending. Enforce one successful developer-issued code per verified account across different codes, same-code idempotent retry, preserve historical balances and existing friend attribution. Existing internal API names remain for compatibility. Fail closed if forward migration missing; hide used entry and remove old confirmation button wording. Add API/UI/SQL and two-connection tests. Existing payout safeguards preserved. Fresh exact-head CI and independent review required; no merge or production activation.
+
+## 2026-12-01 — PR #365 compact referral and QR feedback (before commit)
+- Baseline b8e0c9aa57ee2f85b193d1b12e1d509b41fe3e29: 11/12 Actions successful, iOS pending, both Vercel statuses successful. Exact-head 12 browser images reviewed; compact statistics label clipped and QR picker showed no filename after native input reset. Preserve labels through wrapping, native accessible picker with transient filename, decoded/error/read status, reset state on close/submit, reduced motion. Extend browser checks to assert complete labels, three options, no old buttons, invalid/replacement upload, filename visibility, disabled submit and strict payload. No SQL, authorization, payout, eligibility, iOS policy or production changes. Fresh acceptance and independent review required.
+
+## 2026-12-01 — PR #365 upload localization gate repair (before commit)
+- Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.

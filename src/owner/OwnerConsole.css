@@ -114,3 +114,13 @@
 .occ-branding{display:grid;gap:16px;min-width:0}.occ-brand-upload{display:grid;gap:8px;border:1px dashed currentColor;padding:16px;border-radius:14px}.occ-brand-upload input{max-width:100%}.occ-brand-previews{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px}.occ-brand-previews figure{margin:0;display:grid;justify-items:center;gap:8px;text-align:center}.occ-brand-previews img{width:min(100%,112px);aspect-ratio:1;object-fit:contain;background:#fff}.occ-brand-previews figcaption{font-size:12px}.occ-brand-selection code{overflow-wrap:anywhere}.occ-brand-version{margin:4px;max-width:100%;white-space:normal}.occ-branding h4{margin:8px 0}
 
 .occ-brand-selection{display:grid;gap:10px;min-width:0}.occ-brand-selection label{display:grid;gap:5px;min-width:0}.occ-brand-selection label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}.occ-brand-selection select,.occ-brand-selection input[type=number]{min-height:44px;width:100%;max-width:100%;border:1px solid var(--occ-line);border-radius:10px;background:var(--occ-surface);color:var(--occ-ink);padding:8px}.occ-branding button{min-height:44px;white-space:normal}.occ-branding input[type=checkbox]{flex:0 0 auto}.occ-branding a{overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){.occ-branding button{transition:none}}
+
+.occ-withdrawals,.occ-withdrawal-review { min-width:0; }
+.occ-withdrawal-review { display:grid; gap:12px; margin-top:16px; padding-top:16px; border-top:1px solid currentColor; }
+.occ-withdrawal-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.occ-withdrawal-qr { display:grid; gap:8px; justify-items:start; max-width:100%; }
+.occ-withdrawal-qr svg { max-width:100%; height:auto; background:#fff; }
+.occ-withdrawal-review input { max-width:100%; }
+
+/* Actual 320/390px acceptance revealed a clipped, horizontally scrolled queue. */
+@media(max-width:760px){.occ-withdrawals .occ-table-scroll table{min-width:0;white-space:normal}.occ-withdrawals thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.occ-withdrawals tbody,.occ-withdrawals tr{display:block;width:100%}.occ-withdrawals tbody tr{padding:10px 0;border-bottom:1px solid var(--occ-line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}.occ-withdrawals td{display:block;padding:6px 0;border:0;overflow-wrap:anywhere}.occ-withdrawals td[data-label]::before{content:attr(data-label);display:block;font-size:10px;color:var(--occ-muted);margin-bottom:4px}.occ-withdrawals td:last-child{grid-column:1/-1}.occ-withdrawals .occ-small-button{min-height:44px}}
