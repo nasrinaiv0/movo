@@ -148,4 +148,11 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
 .movo-ai-report button { min-height: 44px; max-width: 100%; white-space: normal; }
 @media (prefers-reduced-motion: reduce) { .movo-ai-report, .movo-ai-report * { animation: none !important; transition: none !important; } }
 
-.movo-ai-report-selected{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.8em;line-height:1.4}.movo-ai-report select{min-width:0}
+.movo-ai-report-picker{position:relative;display:flex;align-items:center;gap:10px;min-width:0;min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid currentColor;border-radius:10px;text-align:start;cursor:pointer}
+.movo-ai-report-selected{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+.movo-ai-report-chevron{flex:none;line-height:1}
+.movo-ai-report-picker select{position:absolute;inset:0;opacity:0;min-width:0;width:100%;height:100%;cursor:pointer}
+.movo-ai-report-picker:focus-within{outline:2px solid currentColor;outline-offset:3px}
+.movo-ai-report-picker[data-disabled=true]{opacity:.65;cursor:default}
+.movo-ai-report-picker[data-disabled=true] select{cursor:default}
+@media(forced-colors:active){.movo-ai-report-picker{border-color:ButtonText}.movo-ai-report-picker:focus-within{outline-color:Highlight}}

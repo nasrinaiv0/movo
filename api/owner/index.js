@@ -1,6 +1,7 @@
 'use strict';
 // MOVO Owner Command Center. This endpoint is never authorized by client-supplied
 // role, email, plan, query string, or public REACT_APP configuration.
+const ownerWithdrawals = require('../lib/ownerWithdrawals');
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
 const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
@@ -68,6 +69,7 @@ async function handler(req,res) {
     if(req.method==='POST'){
       const body=req.body && typeof req.body==='object' && !Array.isArray(req.body) ? req.body : {};
       const action=body.action,target=body.userId,tier=body.tier;
+      if(typeof action==='string'&&action.startsWith('withdrawal_'))return await ownerWithdrawals(req,res,admin,reply,body,actor);
       if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
       if(action==='ai_moderation_page'){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
@@ -134,6 +136,7 @@ async function handler(req,res) {
       return reply(res,400,{error:'invalid_action'});
     }
     const view=String(req.query.view||'overview');
+    if(view==='withdrawals')return await ownerWithdrawals(req,res,admin,reply,{},actor);
     if(!VIEWS.has(view))return reply(res,400,{error:'unknown_view'});
     if(view==='branding')return await ownerBranding(req,res,admin,reply,{},actor);
     if(view==='users') {

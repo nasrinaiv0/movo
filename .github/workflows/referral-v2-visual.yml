@@ -1,0 +1,43 @@
+name: MOVO referral v2 visual acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/owner/**'
+      - 'src/components/Referral*.js'
+      - 'src/lib/referrals.js'
+      - 'src/App.css'
+      - 'scripts/ui-qa/**'
+      - '.github/workflows/referral-v2-visual.yml'
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render actual referral and owner components with synthetic callbacks
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          MOVO_UI_QA_ENTRY=referral-v2 NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-referral-v2-ui" node scripts/ui-qa/referral-v2.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-referral-v2-rendered
+          path: ${{ runner.temp }}/movo-referral-v2-ui/
+          if-no-files-found: error
+          retention-days: 7

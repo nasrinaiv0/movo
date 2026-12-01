@@ -70,7 +70,10 @@ const server=http.createServer(async(req,res)=>{
         const summary=page.locator('.movo-ai-report summary');await summary.waitFor();assert.equal(await summary.innerText(),tr('Report AI response'));
         assert.equal(await page.locator('html').getAttribute('lang'),locale);assert.equal(await page.locator('html').getAttribute('dir'),locale==='ar'?'rtl':'ltr');
         await summary.focus();await page.keyboard.press('Enter');
-        await page.locator('.movo-ai-report select').selectOption('privacy');assert.equal(await page.locator('.movo-ai-report-selected').innerText(),tr('AI response: privacy concern'));
+        const picker=page.locator('.movo-ai-report select');await picker.focus();
+        assert.equal(await page.locator('.movo-ai-report-selected').innerText(),tr('Choose an AI report reason'));
+        assert.equal(await picker.evaluate(el=>el.parentElement.matches(':focus-within')),true);
+        await picker.selectOption('privacy');assert.equal(await page.locator('.movo-ai-report-selected').innerText(),tr('AI response: privacy concern'));
         await capture(page,prefix+'-form','.movo-ai-report');
         const submit=page.locator('.movo-ai-report button[type=submit]');
         if(locale==='en'&&mode==='light'){failNext=true;await submit.click();await page.locator('.movo-ai-report [role=status]').filter({hasText:tr('Report not received. Try again, or contact support@nasrinai.com.')}).waitFor();await capture(page,prefix+'-retry','.movo-ai-report');}
@@ -81,7 +84,15 @@ const server=http.createServer(async(req,res)=>{
     }
     for(const locale of ['ar','fil','ceb','de']){
       const {page,errors}=await pageFor(320,'dark','locale='+locale+'&large=1');
-      try{await page.locator('.movo-ai-report summary').click();await capture(page,locale+'-320-dark-200pct','.movo-ai-report');assert.deepEqual(errors,[]);results.push({locale,width:320,mode:'dark',scale:200,status:'passed'});}
+      try{await page.locator('.movo-ai-report summary').click();
+        const picker=page.locator('.movo-ai-report select'),visible=page.locator('.movo-ai-report-selected'),tr=k=>dict(locale)[k]||k;
+        assert.equal(await visible.innerText(),tr('Choose an AI report reason'));
+        const fits=()=>visible.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1);
+        assert.equal(await fits(),true,'placeholder must wrap without clipping');
+        await picker.focus();assert.equal(await picker.evaluate(el=>el.parentElement.matches(':focus-within')),true);
+        await capture(page,locale+'-320-dark-200pct','.movo-ai-report');
+        await picker.selectOption('privacy');assert.equal(await visible.innerText(),tr('AI response: privacy concern'));assert.equal(await fits(),true,'selected reason must wrap');
+        await capture(page,locale+'-320-dark-200pct-selected','.movo-ai-report');assert.deepEqual(errors,[]);results.push({locale,width:320,mode:'dark',scale:200,status:'passed'});}
       catch(e){failures.push(locale+' 200%: '+e.message);}finally{await page.close();}
     }
     for(const width of [320,390,768,1280]){

@@ -119,10 +119,13 @@ export function AIReportControl({ session, messageId }) {
     <form onSubmit={submit}>
       <p>{tr('Send a response reference and reason to MOVO for safety review. Your report does not send a new AI request.')}</p>
       <label>{tr('AI report reason')}
-        <select value={reason} onChange={event => setReason(event.target.value)} disabled={status === 'sending' || status === 'sent'} required>
-          <option value="">{tr('Choose an AI report reason')}</option>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
-        </select>
-        {reason&&<span className="movo-ai-report-selected" aria-hidden="true">{labels[reason]}</span>}
+        <span className="movo-ai-report-picker" data-disabled={status === 'sending' || status === 'sent'}>
+          <span className="movo-ai-report-selected" aria-hidden="true">{labels[reason] || tr('Choose an AI report reason')}</span>
+          <span className="movo-ai-report-chevron" aria-hidden="true">⌄</span>
+          <select value={reason} onChange={event => setReason(event.target.value)} disabled={status === 'sending' || status === 'sent'} required>
+            <option value="">{tr('Choose an AI report reason')}</option>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+          </select>
+        </span>
       </label>
       <button type="submit" className="secondary-button" disabled={!reason || status === 'sending' || status === 'sent'}>{status === 'sending' ? tr('Sending AI report…') : tr('Submit report')}</button>
       <p role="status" aria-live="polite">{status === 'sent' ? tr('Report received.') : status === 'error' ? tr('Report not received. Try again, or contact support@nasrinai.com.') : ''}</p>
