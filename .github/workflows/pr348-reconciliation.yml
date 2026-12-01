@@ -1,0 +1,502 @@
+name: MOVO PR348 isolated reconciliation acceptance
+on:
+  push:
+    branches: ['staging/pr348-reconciliation-20261202']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: movo-pr348-reconciliation
+  cancel-in-progress: false
+jobs:
+  verify:
+    name: Automated verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Confirm Node.js 26 runtime
+        run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
+      - name: Verify documentation accompanies each implementation commit
+        env:
+          MOVO_PR_BASE_SHA: 00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c
+        run: node scripts/require-pr-documentation.cjs
+      - name: Verify portable native evidence and workflow contracts
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
+          python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
+          python3 scripts/r8/test_workflow_contract.py
+          python3 -m unittest discover -s scripts -p 'test_ios_failure_diagnostics.py' -v
+          node --test scripts/security/check-advisory-regression.test.cjs
+          node --test scripts/security/modernization-experiment.test.cjs
+          python3 -m unittest discover -s scripts/security -p 'test_svg_acceptance.py' -v
+          python3 -m unittest discover -s scripts/r8 -p 'test_instrumentation_failure_evidence.py' -v
+          python3 -m unittest discover -s scripts/r8 -p 'test_emulator_safety.py' -v
+          python3 scripts/check_android_toolchain.py
+          python3 -m unittest discover -s scripts -p 'test_android_toolchain.py' -v
+          python3 -m unittest discover -s scripts/r8 -p 'test_host_diagnostics.py' -v
+      - name: Verify immutable branding and PNG contracts (no network)
+        run: node --test scripts/app-icons/branding.test.cjs scripts/app-icons/branding-dispatch.test.cjs
+      - name: Verify seasonal asset and splash generation
+        run: |
+          python3 -m venv "$RUNNER_TEMP/branding-test-venv"
+          "$RUNNER_TEMP/branding-test-venv/bin/pip" install 'Pillow==12.3.0'
+          "$RUNNER_TEMP/branding-test-venv/bin/python" scripts/app-icons/test_branding_generator.py
+      - name: Validate dual-store metadata and evidence contracts
+        run: |
+          node --test scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs
+          node scripts/check-store-compliance.cjs --lint
+          node scripts/update-legal-pages.cjs --check
+      - name: Install locked dependencies (pinned npm 11)
+        run: npx --yes npm@11.19.1 ci
+      - name: Explicit owner moderation API regression (fictional sessions only)
+        run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js
+      - name: Verify installed proxy compatibility (loopback fixtures only)
+        run: node --test scripts/security/proxy-compatibility.test.cjs
+      - name: Validate Android public auth configuration contract
+        run: node --test scripts/validate-android-auth-config.test.cjs scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs
+      - name: Audit production dependencies
+        run: npm run audit:production
+      - name: Record full locked dependency advisories (non-production diagnostic)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/movo-dependency-audit"
+          set +e
+          npm audit --json > "$RUNNER_TEMP/movo-dependency-audit/audit.json"
+          STATUS=$?
+          set -e
+          node -e 'const a=require(process.argv[1]);if(a.error||!a.metadata||!a.metadata.vulnerabilities||!a.vulnerabilities)throw Error("Registry audit evidence missing");console.log(JSON.stringify(a.metadata.vulnerabilities));' "$RUNNER_TEMP/movo-dependency-audit/audit.json"
+          printf '%s\n' "$STATUS" > "$RUNNER_TEMP/movo-dependency-audit/exit-code.txt"
+      - name: Upload exact-head advisory report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-dependency-audit
+          path: ${{ runner.temp }}/movo-dependency-audit/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Enforce development advisory regression baseline
+        run: |
+          set -euo pipefail
+          STATUS=$(cat "$RUNNER_TEMP/movo-dependency-audit/exit-code.txt")
+          test "$STATUS" -eq 0 || test "$STATUS" -eq 1
+          node scripts/security/check-advisory-regression.cjs "$RUNNER_TEMP/movo-dependency-audit/audit.json" package-lock.json
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Translation catalogue coverage
+        run: npm test -- --runInBand src/lib/i18n.test.js
+      - name: Full regression suite
+        run: npm test -- --runInBand
+      - name: Server retention activation contracts
+        run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/account/retention.test.js
+      - name: Production build
+        run: node scripts/validate-public-api-origin.cjs && CI=true npx react-scripts build && node scripts/build-offline-worker.cjs
+  finance-authorization:
+    name: Isolated financial RPC regression (PostgreSQL ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["17.11", "18"]
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: movo-isolated-ci-only
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout untrusted PR without persisted credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      # Use the client utilities already shipped in the selected disposable PostgreSQL
+      # service image. The runner's Ubuntu apt mirror is not a release gate.
+      - name: Use PostgreSQL clients inside the isolated service
+        env:
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: |
+          set -euo pipefail
+          test -n "${MOVO_TEST_PG_CONTAINER:?Postgres service is missing}"
+          client_dir="${RUNNER_TEMP}/movo-pg-client"
+          mkdir -p "$client_dir"
+          for client in psql createdb dropdb pg_dump pg_restore; do
+            cat > "$client_dir/$client" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker exec -i -e "PGPASSWORD=${PGPASSWORD:?}" "${MOVO_TEST_PG_CONTAINER:?}" "$(basename "$0")" "$@"
+          SH
+            chmod 0700 "$client_dir/$client"
+          done
+          "$client_dir/psql" -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1 -Atqc 'SELECT 1' | grep -qx '1'
+          printf '%s\n' "$client_dir" >> "$GITHUB_PATH"
+      - name: Verify restrictive branding storage policy in disposable PostgreSQL
+        env:
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: |
+          set -euo pipefail
+          cat supabase/branding/test-storage-prelude.sql supabase/branding/restrict-storage.sql supabase/branding/test-storage-assertions.sql | psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1
+      - name: Verify staged migration and synthetic rollback safety contracts
+        run: python3 scripts/test-pr274-migration-plan.py
+      - name: Generate hash-pinned local-only AI reporting migration candidate
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/prepare-ai-report-migration-candidate.sh
+      - name: Run migrations, old-app compatibility, retention and snapshot restore against disposable database
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PGPORT: "5432"
+          MOVO_TEST_PGUSER: postgres
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: python3 scripts/test-finance-rpc-isolation-local.py
+
+      - name: Upload tested migration candidate (not a release approval)
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-ai-report-migration-pg-${{ matrix.postgres }}
+          path: ${{ runner.temp }}/movo-ai-migration/evidence/
+          if-no-files-found: error
+          retention-days: 7
+  referral-isolation:
+    name: Referral token, RLS, replay and ledger regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: movo-referral-ci-only
+          POSTGRES_DB: postgres
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - name: Checkout without persisted credentials
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install local PostgreSQL client only
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Run disposable plan and referral database security tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: "55432"
+          PGUSER: postgres
+          PGPASSWORD: movo-referral-ci-only
+        run: python3 scripts/test-plan-migration.py
+  safety-browser:
+    name: render${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [baseline]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install pinned isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render actual conversation using synthetic loopback data
+        run: |
+          npm run i18n
+          MOVO_UI_QA_ENTRY=friend NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui" node scripts/ui-qa/friend-import.cjs
+      - name: Render standalone Friends workspace with isolated synthetic services
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          MOVO_UI_QA_ENTRY=workspace NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui/workspace" node scripts/ui-qa/friends-workspace.cjs
+      - name: Render real multilingual AI reporting and owner moderation controls
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          MOVO_UI_QA_ENTRY=safety NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-friend-ui/safety" node scripts/ui-qa/safety.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: movo-friend-import-rendered${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: ${{ runner.temp }}/movo-friend-ui/
+          if-no-files-found: error
+          retention-days: 7
+  referral-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render actual referral and owner components with synthetic callbacks
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          MOVO_UI_QA_ENTRY=referral-v2 NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-referral-v2-ui" node scripts/ui-qa/referral-v2.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-referral-v2-rendered
+          path: ${{ runner.temp }}/movo-referral-v2-ui/
+          if-no-files-found: error
+          retention-days: 7
+  ipad:
+    name: Reconciled fresh iPad native acceptance
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        variant: [baseline]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Set up Node.js 26 (Capacitor 8 requires Node 22+)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npx --yes npm@11.19.1 ci
+      - name: Validate iOS distribution contract
+        run: |
+          node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
+          node scripts/check-ios-release-readiness.cjs
+      - name: Build the web app
+        env:
+          REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
+        run: npm run build:app-store
+      - name: Copy the web app into the iOS project
+        run: npx cap sync ios
+      - name: Select newest installed stable Xcode and report Duo toolchain availability
+        env:
+          REQUIRE_DUO: 'false'
+        run: |
+          args=()
+          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
+          python3 scripts/select-ios-toolchain.py "${args[@]}"
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -target MOVOWatch \
+            -configuration Debug \
+            -sdk watchsimulator \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 120
+      - name: Verify wearable privacy and manifest contracts
+        run: python3 scripts/test-wearable-contract.py
+      - name: Compile for the iOS simulator (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/movo-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200
+      - name: Compile unsigned Release for physical iOS target
+        # This catches production-only Swift/Capacitor compilation defects; it is not a signed IPA.
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/movo-release-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tail -n 200
+      - name: Verify simulator smoke orchestration on the host
+        run: |
+          python3 scripts/test-ios-simulator-smoke.py
+          python3 scripts/test-ios-toolchain.py
+          python3 -m unittest discover -s scripts -p 'test_ios_failure_diagnostics.py' -v
+          python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
+          python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
+      - name: Verify native web bundle provenance before smoke
+        env:
+          MOVO_PR_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts -p 'test_verify_ios_web_bundle.py' -v
+          python3 scripts/verify_ios_web_bundle.py --bundle ios/App/App/public --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/capacitor-web-provenance.json"
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/compiled-web-provenance.json"
+      - name: Install and launch on iPad Simulator
+        run: |
+          python3 scripts/ios-simulator-smoke.py \
+            --device-family ipad \
+            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
+            --screenshot "$RUNNER_TEMP/movo-ipad-smoke/ipad-simulator-smoke.png"
+      - name: Assert actual MOVO iPad screens with XCTest
+        # Sign to Run Locally (ad hoc, simulator only): an unsigned app cannot use the
+        # Keychain, so the finance vault stays locked and the guest UI never appears.
+        run: |
+          set -euo pipefail
+          DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True), family="ipad")["udid"])')
+          mkdir -p "$RUNNER_TEMP/movo-ipad-smoke"
+          RESULT="$RUNNER_TEMP/movo-ipad-visual.xcresult"
+          set +e
+          xcodebuild -project ios/App/App.xcodeproj -scheme MOVOVisualAcceptance -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/movo-ipad-visual-derived-data" -resultBundlePath "$RESULT" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test > "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log" 2>&1
+          STATUS=$?
+          set -e
+          tail -n 120 "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log"
+          if [ -d "$RESULT" ]; then
+            xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ipad-smoke/native-attachments"
+          fi
+          python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.sha }}" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
+          test "$STATUS" -eq 0
+          test -n "$(find "$RUNNER_TEMP/movo-ipad-smoke/native-attachments" -type f -name '*.png' -print -quit)"
+      - name: Upload additional device smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: movo-ipad-duo-simulator-smoke${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: |
+            ${{ runner.temp }}/movo-ipad-smoke/
+            ${{ runner.temp }}/movo-duo-smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Collect bounded CoreSimulator failure diagnostics
+        if: ${{ failure() && !cancelled() }}
+        run: python3 scripts/ios_failure_diagnostics.py --output "$RUNNER_TEMP/movo-ios-failure-diagnostics"
+      - name: Upload failure diagnostics without granting acceptance
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-ios-failure-diagnostics${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          path: ${{ runner.temp }}/movo-ios-failure-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+  dependency-audits:
+    name: Detailed dependency audits (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, svg]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Download prior verified SVG artifact
+        if: matrix.variant == 'svg'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-pr348-dependency-diagnostics
+          run-id: '46568360692'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/svg-input
+      - name: Prepare audit-only scratch checkout
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/audits" "$RUNNER_TEMP/audit-scratch"
+          cp package.json package-lock.json "$RUNNER_TEMP/audit-scratch/"
+          if [[ "$VARIANT" == svg ]]; then
+            python3 scripts/security/prepare-reconciled-svg-audit.py
+          fi
+      - name: Capture complete installed and lockfile audit reports
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/audits"
+          git rev-parse HEAD > "$OUT/source-head.txt"
+          cd "$RUNNER_TEMP/audit-scratch"
+          export NPM_CONFIG_IGNORE_SCRIPTS=true NPM_CONFIG_REGISTRY=https://registry.npmjs.org/
+          mkdir -m 700 "$RUNNER_TEMP/audit-home"
+          export HOME="$RUNNER_TEMP/audit-home" NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/audit-home/user.npmrc" NPM_CONFIG_GLOBALCONFIG="$RUNNER_TEMP/audit-home/global.npmrc"
+          (umask 077; : > "$NPM_CONFIG_USERCONFIG"; : > "$NPM_CONFIG_GLOBALCONFIG")
+          cp package.json package-lock.json "$OUT/"
+          node -v > "$OUT/node-version.txt"
+          npx --yes npm@11.19.1 --version > "$OUT/npm-version.txt"
+          npx --yes npm@11.19.1 ci --ignore-scripts --no-audit --no-fund
+          for scope in full production; do
+            for mode in installed lockfile; do
+              args=()
+              if [[ "$scope" == production ]]; then args+=(--omit=dev); fi
+              if [[ "$mode" == lockfile ]]; then args+=(--package-lock-only); fi
+              rc=0
+              npx --yes npm@11.19.1 audit --json "${args[@]}" > "$OUT/$scope-$mode.json" || rc=$?
+              printf '%s\n' "$rc" > "$OUT/$scope-$mode.exit"
+              test "$rc" = 0 || test "$rc" = 1
+              node -e 'const a=require(process.argv[1]);if(a.error||!a.vulnerabilities||!a.metadata?.vulnerabilities)throw Error("invalid audit")' "$OUT/$scope-$mode.json"
+            done
+          done
+          cmp package-lock.json "$OUT/package-lock.json"
+          cmp package.json "$OUT/package.json"
+          (cd "$OUT"; sha256sum *.json *.txt *.exit > SHA256SUMS)
+          test "$(cat "$OUT/production-installed.exit")" = 0
+          test "$(cat "$OUT/production-lockfile.exit")" = 0
+          node "$GITHUB_WORKSPACE/scripts/security/check-advisory-regression.cjs" "$OUT/full-installed.json" "$OUT/package-lock.json"
+          node "$GITHUB_WORKSPACE/scripts/security/check-advisory-regression.cjs" "$OUT/full-lockfile.json" "$OUT/package-lock.json"
+      - name: Upload raw audit evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-reconciliation-${{ matrix.variant }}-audits
+          path: ${{ runner.temp }}/audits/
+          if-no-files-found: error
+          retention-days: 7
