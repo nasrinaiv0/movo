@@ -1,0 +1,63 @@
+name: MOVO PR348 isolated dependency diagnostics
+on:
+  push:
+    branches: ['staging/pr348-dependency-diagnostics-20261201']
+permissions:
+  contents: read
+concurrency:
+  group: movo-pr348-dependency-diagnostics
+  cancel-in-progress: false
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - name: Checkout immutable compliance candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c'
+          persist-credentials: false
+      - name: Use existing Node 26 toolchain
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Install pinned npm into runner scratch space
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/movo-toolchain/home"
+          env -i PATH="$PATH" HOME="$RUNNER_TEMP/movo-toolchain/home" NPM_CONFIG_REGISTRY=https://registry.npmjs.org/ NPM_CONFIG_USERCONFIG=/dev/null NPM_CONFIG_GLOBALCONFIG=/dev/null npm install --prefix "$RUNNER_TEMP/movo-toolchain" --ignore-scripts --no-audit --no-fund npm@11.19.1
+          printf '%s\n' "$RUNNER_TEMP/movo-toolchain/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Verify baseline and run three bounded compatibility experiments
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '00eb1b195c5c0e1fa19481b3f45f39d7ec1bd07c'
+          test "$(git rev-parse HEAD:package.json)" = 171383f52836d441d74cc98ebe55ab6c77c58b35
+          test "$(git rev-parse HEAD:package-lock.json)" = 7345947352651df5db196daecbf67ad92ae2996d
+          test -z "$(git status --porcelain)"
+          node -e 'if(Number(process.versions.node.split(".")[0])!==26)process.exit(1)'
+          test "$(npm --version)" = 11.19.1
+          OUT="$RUNNER_TEMP/movo-pr348-experiment"
+          mkdir -m 700 "$OUT"
+          git rev-parse HEAD > "$OUT/source-head.txt"
+          node -v > "$OUT/node-version.txt"
+          npm -v > "$OUT/npm-version.txt"
+          overall=0
+          for mode in nth svg webpack; do
+            rc=0
+            timeout --kill-after=15s 300s bash scripts/security/run-modernization-experiment.sh "$mode" "$GITHUB_WORKSPACE" "$OUT/$mode" > "$OUT/$mode.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$OUT/$mode.exit"
+            if [[ "$rc" != 0 ]]; then overall=1; fi
+          done
+          test -z "$(git status --porcelain)"
+          (cd "$OUT" && find . -type f ! -name ARTIFACT_SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > ARTIFACT_SHA256SUMS)
+          exit "$overall"
+      - name: Upload complete or failed diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-pr348-dependency-diagnostics
+          path: ${{ runner.temp }}/movo-pr348-experiment/
+          if-no-files-found: warn
+          retention-days: 7
