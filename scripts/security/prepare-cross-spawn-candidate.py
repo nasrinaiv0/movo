@@ -40,7 +40,13 @@ for name, version in targets.items():
     archive = work / packed["filename"]
     assert sha512(archive) == dist["integrity"] == packed["integrity"], "Registry tarball integrity mismatch"
     verified[name] = {"version": version, "dist": dist, "tarball_sha512": sha512(archive)}
-npm("pkg", "set", "overrides.cross-spawn=7.1.0", "overrides.rimraf@6.1.4.glob=14.0.6")
+# npm pkg set interprets dots in rimraf@6.1.4 as path separators.
+# Construct the exact scoped override object, rather than an invalid nested key.
+manifest_file = work / "package.json"
+manifest = json.loads(manifest_file.read_text())
+manifest.setdefault("overrides", {})["cross-spawn"] = "7.1.0"
+manifest["overrides"]["rimraf@6.1.4"] = {"glob": "14.0.6"}
+manifest_file.write_text(json.dumps(manifest, indent=2) + "\n")
 npm("install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--fund=false", "--registry", registry)
 old = json.loads((ROOT / "package-lock.json").read_text())
 new = json.loads((work / "package-lock.json").read_text())

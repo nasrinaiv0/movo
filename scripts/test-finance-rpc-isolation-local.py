@@ -18,6 +18,7 @@ import subprocess
 import sys
 import uuid
 from pathlib import Path
+from security.historical_migration_equivalence import verify_equivalence
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = os.environ.get("MOVO_TEST_PGHOST", "/var/run/postgresql")
@@ -552,6 +553,7 @@ def main():
                   rollback;
                 """, "hosted defaults reproduce raw server ledger access before the fence")
             sql(migration.read_text(), "pending capability upgrade: " + migration.name)
+        verify_equivalence(ROOT, baseline + upgrade + pending, BOOTSTRAP, sql, command, CONN, DATABASE, RESTORE_DATABASE)
         sql((ROOT / "supabase/tests/database_final_hardening.test.sql").read_text(),
             "18 privileged RPC inventory, constrained grants, owner controls and erasure checks")
         sql((ROOT / "supabase/tests/referral_erasure_guard.test.sql").read_text(),
