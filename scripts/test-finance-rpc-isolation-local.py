@@ -500,7 +500,7 @@ def verify_ai_reporting_candidate():
     def submit():
         barrier.wait()
         return json.loads(command("psql", *CONN, "-X", "-Atq", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
-          begin; set local role service_role; set local lock_timeout='10s';
+          begin; set local role service_role; set local request.jwt.claims = '{{"role":"service_role"}}'; set local lock_timeout='10s';
           select public.movo_report_ai_message('{owner}','{message}','privacy');
           commit;
         """).stdout.strip())
@@ -521,13 +521,13 @@ def verify_ai_reporting_candidate():
     marker = 937300
     def freeze():
         return command("psql", *CONN, "-X", "-Atq", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
-          begin; set local role service_role;
+          begin; set local role service_role; set local request.jwt.claims = '{{"role":"service_role"}}';
           insert into public.movo_account_erasure_requests(user_id) values('{owner}');
           select pg_advisory_xact_lock({marker}); select pg_sleep(1); commit;
         """)
     def retry():
         return json.loads(command("psql", *CONN, "-X", "-Atq", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
-          begin; set local role service_role; set local lock_timeout='10s';
+          begin; set local role service_role; set local request.jwt.claims = '{{"role":"service_role"}}'; set local lock_timeout='10s';
           select public.movo_report_ai_message('{owner}','{message}','privacy'); commit;
         """).stdout.strip())
     with ThreadPoolExecutor(max_workers=2) as executor:
