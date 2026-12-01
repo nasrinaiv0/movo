@@ -135,12 +135,12 @@ result=contend([f"select public.movo_redeem_referral_points('{race_user}',1,'pro
 if result[1].returncode != 0 or (result[0].returncode != 0 and 'account_erasure_pending' not in result[0].stderr):
     raise RuntimeError('unexpected redemption/erasure race outcome: '+str([(r.returncode,r.stderr) for r in result]))
 expected_redemptions = int(result[0].returncode == 0)
-sql(f"""do $ begin
+sql(f"""do $redemption_erasure_race$ begin
  if (select count(*) from public.movo_referral_point_redemptions where user_id='{race_user}') <> {expected_redemptions}
  or not exists(select 1 from public.movo_account_erasure_requests where user_id='{race_user}')
  or public.movo_referral_points_balance('{race_user}') <> {750-750*expected_redemptions}
  then raise exception 'redemption/erasure race accounting invariant'; end if;
-end $;""")
+end $redemption_erasure_race$;""")
 retry=contend([f"select public.movo_redeem_referral_points('{race_user}',1,'pro_plus','{race_request}');"])[0]
 if retry.returncode == 0 or 'account_erasure_pending' not in retry.stderr:
     raise RuntimeError('post-erasure redemption replay was not rejected')

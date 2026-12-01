@@ -59,3 +59,10 @@ Existing 35 deny-by-default RLS informational entries, 18 privileged RPC warning
 
 ## Claude review (independent, no self-approval)
 Read this update and the previous acceptance package. Independently compare 17 source/history entries and 16 remote unmatched rows, prove catalog equivalence on two disposable replays, preserve historical SQL and metadata; never mark NULL entries applied merely by existence. Review all 18 owner checks including secondary IDs, stale claims, malformed input and dynamic SQL. Test authorized controls and negative cases, especially referral plan/erasure race, owner MFA, QR ciphertext validation and retention, and restore behavior. Check managed Auth password warning, exact-head CI and evidence. Report APPROVE or REQUEST CHANGES with severity/reproduction; no merge, payout, production changes or publish. If UI optimization is needed, keep responsive spacing, button states, keyboard navigation, reduced motion, accessibility and existing app architecture; no UI changes in this database PR.
+
+## Follow-up acceptance — 2026-12-01
+
+## 2026-12-01 — PR #366 exact-head CI remediation (before commit)
+
+Head 9848865d54907f7540e41aaa7f42a2b8d3580716: PG17.11 and PG18 finance tests passed including 18-RPC inventory and erasure guard; IAP and Cloud Run passed. Referral job 142659549304 failed at malformed single-dollar DO delimiter in post-race invariant; both competing requests completed before assertion. Correct to named paired dollar tags, retain all assertions. Phase 1 job 142659548933 failed new critical cross-spawn GHSA-ghv9-86vm-4v8m (artifact 15491040330 verified ZIP; installed 7.0.6, upstream fixed 7.1.0). Registry unreachable from current sandbox; no fabricated integrity or advisory allowlist. iOS job 142659549759 failed Appearance action missing; same Swift/nativeChrome blobs previously passed #365, so inspect actual artifacts and diagnose, do not weaken assertion. Independent reviews empty. Fresh exact-head CI required; no production changes, payouts, merge or publish.
+
