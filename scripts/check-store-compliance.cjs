@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
+const { verifyAttestation } = require('./store-compliance-attestation.cjs');
 const BASE = 'docs/store-compliance';
 const COMMON = ['identityRights', 'commercialAssetsAndMarketData', 'legalAndPrivacy', 'ageAndFinancialDeclarations', 'moderationAndAIConsent', 'accountDeletion', 'internationalAvailability', 'metadataAndReviewAccess', 'independentReview'];
 const PLATFORM = { apple: ['applePrivacyAndExport', 'appleStoreSetup'], google: ['googleDataSafetyAndFinancial', 'googleStoreSetup'] };
@@ -61,7 +62,8 @@ function run(root, args) {
   const candidate = sourceFingerprint(root);
   const gaps = evidenceGaps(root,read(root,BASE+'/evidence.json'),platform,stage,candidate);
   if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
-  return 'Evidence structure verified; human authorization and store review still required.';
+  verifyAttestation(root);
+  return 'Evidence integrity and independent attestation verified; human authorization and store review still required.';
 }
 if (require.main === module) { try { console.log(run(path.resolve(__dirname,'..'),process.argv.slice(2))); } catch(e) { console.error(e.message); process.exitCode=1; } }
 module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, run };

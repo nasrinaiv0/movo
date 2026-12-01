@@ -5,7 +5,7 @@
 export const TERMS_EFFECTIVE_DATE = '2026-12-01T00:00:00Z';
 export const PRIVACY_EFFECTIVE_DATE = '2026-12-01T00:00:00Z';
 // A revision distinguishes material changes published on the same day.
-export const LEGAL_VERSION = '2026-12-01-r1';
+export const LEGAL_VERSION = '2026-12-01-r2';
 export const LEGAL_ACCEPTANCE_DATE = '2026-12-01';
 
 /** True once these preferences hold an acceptance of the current Terms and Privacy Policy. */

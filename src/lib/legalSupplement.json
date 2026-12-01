@@ -64,6 +64,13 @@
       "paragraphs": [
         "Where offered, verified MOVO members can claim a free rewards code at any time while the code is active and available. Each account can claim each code once. Individual campaigns may have an expiry, limited availability and a specified points award. The usual account, points and plan redemption rules apply."
       ]
+    },
+    {
+      "heading": "20. Proposed referral redemption and withdrawals",
+      "paragraphs": [
+        "If the new referral program is made available after approval, an eligible verified account may make at most one successful referral-code claim. The proposed interface replaces general rewards code entry after an approved transition; prior claims remain governed by their applicable terms. Opening balances and any transition rules must be approved and communicated before cutover. Eligible points may be redeemed for offered Gold or Platinum plans or requested as a cash reward at 1,000 points = PHP 100, subject to the published eligibility and review rules.",
+        "A withdrawal request is not a bank transfer, stored-value balance or guaranteed payout. A user submits a payment QR code for manual review by authorized MOVO staff. Requests may be held or rejected for fraud, invalid payment details, duplicate claims or eligibility issues. Points must not be deducted twice; rejected or cancelled requests must be reconciled according to the approved points ledger rules. The proposed cash reward feature remains unavailable until its terms, processing, regional eligibility and store declarations are approved."
+      ]
     }
   ],
   "privacy": [
@@ -173,6 +180,13 @@
       "heading": "21. Rewards code records",
       "paragraphs": [
         "When you submit a rewards code, MOVO uses your verified account and a hashed version of the code to process the claim. We keep the reward amount and claim time with your account to maintain your points balance and prevent duplicate claims. We also keep a recent attempt count per account to limit abuse. Account deletion removes these account-linked rewards code records."
+      ]
+    },
+    {
+      "heading": "22. Proposed referral withdrawal data",
+      "paragraphs": [
+        "If cash reward withdrawals are introduced, MOVO will need to process the verified account ID, requested points and PHP value, the payment QR image and any payment identifiers visible in it, request timestamps, decision and payout or reversal references for eligibility checks, fraud prevention and reconciliation.",
+        "Only submit the payment QR needed to receive the reward; do not upload passwords, PINs, one-time codes, card security codes or unrelated personal data. Access must be restricted to authorized reviewers. The approved retention, deletion, payment-provider disclosures and legal exceptions must be communicated before requests are enabled. Cash withdrawals and QR collection are not authorized by this draft."
       ]
     }
   ]

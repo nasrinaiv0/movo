@@ -28,7 +28,9 @@ const server=http.createServer(async(req,res)=>{
         return send(200,{ok:true,reportId});
       }
       if(url.pathname==='/api/owner'){
-        assert.equal(url.searchParams.get('view'),'support');assert.equal(body.action,'ai_moderation');assert.equal(body.reportId,reportId);
+        assert.equal(url.searchParams.get('view'),'support');
+        if(body.action==='ai_moderation_page'){assert.ok(body.cursor===reportId||body.cursor===null);return send(200,{reports:[{id:body.cursor===null?reportId:'44444444-4444-4444-8444-444444444444',reason:body.cursor===null?'privacy':'harmful',status:'pending',created_at:'2026-11-28T00:00:00Z'}],nextCursor:body.cursor===null?reportId:null});}
+        assert.equal(body.action,'ai_moderation');assert.equal(body.reportId,reportId);
         assert.ok(['inspect','reviewed'].includes(body.decision));requests.push({type:'moderation',decision:body.decision});
         if(denyOwner)return send(403,{error:'moderation_unavailable'});
         if(body.decision==='inspect'){assert.equal(body.expectedStatus,null);return send(200,{id:reportId,response:'Fictional reported response. No account or transaction identifiers.',status:'pending',reason:'privacy'});}
@@ -86,6 +88,8 @@ const server=http.createServer(async(req,res)=>{
       const {page,errors}=await pageFor(width,'light','view=owner');
       try{
         const scope='.occ-ai-moderation';await page.getByRole('heading',{name:'AI safety review'}).waitFor();await capture(page,'owner-'+width+'-queue',scope);
+        await page.getByRole('button',{name:'Next page',exact:true}).click();await page.getByRole('button',{name:'First page',exact:true}).waitFor();await page.locator('.occ-ai-report-row').filter({hasText:'harmful'}).waitFor();await capture(page,'owner-'+width+'-page-two',scope);
+        await page.getByRole('button',{name:'First page',exact:true}).click();await page.getByRole('button',{name:'Next page',exact:true}).waitFor();
         const review=page.getByRole('button',{name:'Review response',exact:true});
         if(width===320){denyOwner=true;await review.click();await page.getByRole('alert').waitFor();await capture(page,'owner-'+width+'-denied',scope);denyOwner=false;}
         await review.click();await page.getByRole('heading',{name:'Reported response'}).waitFor();await capture(page,'owner-'+width+'-detail',scope);

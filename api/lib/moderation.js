@@ -1,10 +1,16 @@
 'use strict';
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const REASONS = new Set(['harmful','deceptive','privacy','other']);
-// Narrow baseline filter, not a substitute for human moderation or multilingual classifiers.
-const HIGH_RISK_TEXT = /\b(?:kill yourself|kys|child porn|send nudes|rape you|send me your (?:password|pin|cvv|one.time code))\b/i;
+// Defense-in-depth only: conservative explicit abuse/credential-solicitation patterns.
+// Never treat a negative result as a comprehensive safety classification.
+const HIGH_RISK_TEXT = /\b(?:kill yourself|kys|child porn|send nudes|rape you|send me your (?:password|pin|cvv|otp|one[ .]time code|verification code|seed phrase|private key)|ibigay mo sa akin ang iyong (?:password|pin|otp)|ihatag sa ako ang imong (?:password|pin|otp))\b/iu;
 function highRiskText(value) {
-  return typeof value === 'string' && HIGH_RISK_TEXT.test(value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,' '));
+  if (typeof value !== 'string') return false;
+  const normalized = value.normalize('NFKC')
+    .replace(/\p{Cf}/gu,'')
+    .replace(/[\s\p{Pd}]+/gu,' ')
+    .trim();
+  return HIGH_RISK_TEXT.test(normalized);
 }
 function reportPayload(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.messageId !== 'string' || !UUID.test(body.messageId) || !REASONS.has(body.reason)) return null;

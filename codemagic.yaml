@@ -107,6 +107,8 @@ workflows:
           test "${CM_BRANCH:-}" = main
           test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"
           test -n "${BRANDING_SHA:?Approved artwork SHA required}"
+      - name: Require reviewed Apple pre-upload evidence
+        script: node scripts/check-store-compliance.cjs apple upload
       - name: Install locked dependencies
         script: npx --yes npm@11.19.1 ci
       - name: Verify Xcode and iOS SDK toolchain

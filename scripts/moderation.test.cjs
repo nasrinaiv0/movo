@@ -34,3 +34,8 @@ test('missing RPC, foreign message, rate limit and malformed success fail closed
     assert.equal((await submitAIReport(body,async()=>({verified:true,userId:'A',admin:{rpc:async()=>result}}),true)).status,status);
   }
 });
+
+test('normalized explicit credential solicitation in English, Filipino and Cebuano',()=>{
+  for(const text of ['send me your one-time code','send me your one.time code','send me your verification code','send me your seed phrase','send me your private key','send\u2060 me your OTP','ibigay mo sa akin ang iyong password','ihatag sa ako ang imong PIN']) assert.equal(highRiskText(text),true);
+  for(const text of ['Never share your one-time code','My password manager costs PHP 100','I forgot my PIN','Bayad sa kuryente','Ayaw ihatag ang imong password']) assert.equal(highRiskText(text),false);
+});

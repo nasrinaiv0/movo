@@ -174,3 +174,29 @@ test('authorized MFA moderator can inspect only an explicit report and cannot su
     if(oldIds===undefined)delete process.env.MOVO_MODERATOR_USER_IDS;else process.env.MOVO_MODERATOR_USER_IDS=oldIds;
   }
 });
+
+test('moderation pagination requires the distinct moderator allowlist, validates cursor and binds server actor',async()=>{
+  const oldFlag=process.env.MOVO_AI_MODERATION_ENABLED,oldIds=process.env.MOVO_MODERATOR_USER_IDS;
+  try{
+    process.env.MOVO_AI_MODERATION_ENABLED='true';process.env.MOVO_MODERATOR_USER_IDS='';
+    let a=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    let response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:null}},response);
+    expect(response.status).toHaveBeenCalledWith(403);expect(a.rpc).not.toHaveBeenCalled();
+    process.env.MOVO_MODERATOR_USER_IDS=OWNER;
+    a=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:[OTHER]}},response);
+    expect(response.status).toHaveBeenCalledWith(400);expect(a.rpc).not.toHaveBeenCalled();
+    a=admin();a.rpc.mockResolvedValue({data:{reports:[],nextCursor:null},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:OTHER,actor:OTHER}},response);
+    expect(a.rpc).toHaveBeenCalledWith('movo_ai_moderation_action',{p_actor:OWNER,p_action:'list',p_report:OTHER,p_expected:null});
+    expect(response.status).toHaveBeenCalledWith(200);
+    a=admin();a.rpc.mockResolvedValue({data:{error:'cursor_unavailable'},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:OTHER}},response);
+    expect(response.status).toHaveBeenCalledWith(409);
+  }finally{
+    if(oldFlag===undefined)delete process.env.MOVO_AI_MODERATION_ENABLED;else process.env.MOVO_AI_MODERATION_ENABLED=oldFlag;
+    if(oldIds===undefined)delete process.env.MOVO_MODERATOR_USER_IDS;else process.env.MOVO_MODERATOR_USER_IDS=oldIds;
+  }
+});

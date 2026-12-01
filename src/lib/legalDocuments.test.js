@@ -56,3 +56,13 @@ test('Terms and Privacy agree on cloud sticker copies and Friends disclosures', 
   expect(legalSupplement.privacy.find(s => s.heading === '20. Private friend invites').paragraphs.join(' ')).toContain('selected financial fields');
   expect(legalSupplement.terms.find(s => s.heading === '18. Sharing with friends').paragraphs.join(' ')).toContain('nonconsensual intimate imagery');
 });
+
+test('proposed referral 2.0 withdrawal terms match the canonical privacy disclosure',()=>{
+  const terms=legalSupplement.terms.find(s=>s.heading.startsWith('20. Proposed referral')).paragraphs.join(' ');
+  const privacy=legalSupplement.privacy.find(s=>s.heading.startsWith('22. Proposed referral')).paragraphs.join(' ');
+  expect(terms).toContain('at most one successful referral-code claim');
+  expect(terms).toContain('1,000 points = PHP 100');
+  expect(terms).toContain('Gold or Platinum');
+  expect(privacy).toContain('payment QR image');
+  expect(privacy).toContain('not authorized by this draft');
+});

@@ -130,6 +130,7 @@ create index movo_ai_moderation_access_report_idx on public.movo_ai_moderation_a
 create index movo_ai_moderation_access_actor_idx on public.movo_ai_moderation_access(actor_id);
 create index movo_ai_moderation_access_age_idx on public.movo_ai_moderation_access(created_at,id);
 create index movo_ai_reports_queue_idx on public.movo_ai_reports(status,created_at,id);
+create index movo_ai_reports_active_cursor_idx on public.movo_ai_reports(created_at,id) where status in ('pending','escalated');
 create index movo_ai_reports_age_idx on public.movo_ai_reports(created_at,id);
 create index movo_ai_reports_reviewer_idx on public.movo_ai_reports(reviewed_by);
 create index movo_ai_report_rate_age_idx on public.movo_ai_report_rate(window_start,user_id);
@@ -139,15 +140,30 @@ grant select,insert,delete on public.movo_ai_moderation_access to service_role;
 
 create function public.movo_ai_moderation_action(p_actor uuid,p_action text,p_report uuid default null,p_expected text default null)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare r public.movo_ai_reports; response_text text; rows jsonb;
+declare r public.movo_ai_reports; response_text text; rows jsonb; cursor_time timestamptz; next_cursor uuid;
 begin
   if current_user<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
   if p_actor is null or not exists(select 1 from auth.users where id=p_actor and not coalesce(is_anonymous,false) and (email_confirmed_at is not null or phone_confirmed_at is not null))
     or exists(select 1 from public.movo_account_erasure_requests where user_id=p_actor) then return jsonb_build_object('error','moderator_unavailable'); end if;
   if p_action='list' then
-    select coalesce(jsonb_agg(to_jsonb(q) order by q.created_at,q.id),'[]'::jsonb) into rows from
-      (select id,reason,status,created_at from public.movo_ai_reports where status in ('pending','escalated') and user_id<>p_actor order by created_at,id limit 50) q;
-    return jsonb_build_object('reports',rows);
+    -- Stable keyset cursor; no client-supplied timestamps or unbounded offset.
+    if p_report is not null then
+      select created_at into cursor_time from public.movo_ai_reports where id=p_report and user_id<>p_actor;
+      if not found then return jsonb_build_object('error','cursor_unavailable'); end if;
+    end if;
+    with page as (
+      select id,reason,status,created_at from public.movo_ai_reports
+      where status in ('pending','escalated') and user_id<>p_actor
+        and not exists(select 1 from public.movo_account_erasure_requests e where e.user_id=movo_ai_reports.user_id)
+        and (p_report is null or (created_at,id)>(cursor_time,p_report))
+      order by created_at,id limit 51
+    ), numbered as (
+      select *,row_number() over(order by created_at,id) as rn from page
+    )
+    select coalesce(jsonb_agg(to_jsonb(q)-'rn' order by q.created_at,q.id) filter(where rn<=50),'[]'::jsonb),
+      case when count(*)>50 then (array_agg(id order by created_at,id))[50] else null end
+      into rows,next_cursor from numbered q;
+    return jsonb_build_object('reports',rows,'nextCursor',next_cursor);
   end if;
   if p_report is null or p_action not in ('inspect','reviewed','dismissed','escalated') then return jsonb_build_object('error','invalid_action'); end if;
   select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor;
@@ -175,7 +191,7 @@ grant execute on function public.movo_ai_moderation_action(uuid,text,uuid,text) 
 -- must approve retention, unresolved backlog escalation and legal hold policy.
 create function public.movo_prune_ai_moderation(p_limit integer default 200)
 returns jsonb language plpgsql security invoker set search_path='' as $$
-declare n integer; reports integer; rates integer; events integer;
+declare n integer; reports integer; rates integer; events integer; escalations integer;
 begin
   if current_user<>'service_role' then raise exception 'service_role_required' using errcode='42501'; end if;
   if p_limit is null or p_limit not between 1 and 500 then raise exception 'invalid_limit' using errcode='22023'; end if;
@@ -183,8 +199,22 @@ begin
   -- Serialize prune batches without granting UPDATE on immutable access logs.
   -- PostgreSQL row-locking SELECT requires UPDATE even when only reading IDs.
   if not pg_try_advisory_xact_lock(hashtextextended('movo-ai-moderation-prune',0)) then
-    return jsonb_build_object('reports',0,'events',0,'rates',0,'skipped',true);
+    return jsonb_build_object('reports',0,'events',0,'rates',0,'escalations',0,'skipped',true);
   end if;
+  -- Candidate operational escalation: overdue cases stay visible; never silently
+  -- purge unresolved reports without a separately approved retention policy.
+  with overdue as (
+    select id from public.movo_ai_reports
+    where status='pending' and created_at<now()-interval '72 hours'
+    order by created_at,id limit n for update skip locked
+  ), escalated as (
+    update public.movo_ai_reports set status='escalated'
+    where id in (select id from overdue) and status='pending'
+    returning id
+  )
+  insert into public.movo_ai_moderation_access(report_id,actor_id,action)
+    select id,null,'escalated' from escalated;
+  get diagnostics escalations=row_count;
   delete from public.movo_ai_moderation_access where id in
     (select id from public.movo_ai_moderation_access where created_at<now()-interval '30 days' order by created_at,id limit n);
   get diagnostics events=row_count;
@@ -194,7 +224,7 @@ begin
   delete from public.movo_ai_report_rate where user_id in
     (select user_id from public.movo_ai_report_rate where window_start<now()-interval '2 days' order by window_start,user_id limit n for update skip locked);
   get diagnostics rates=row_count;
-  return jsonb_build_object('reports',reports,'events',events,'rates',rates);
+  return jsonb_build_object('reports',reports,'events',events,'rates',rates,'escalations',escalations);
 end $$;
 revoke all on function public.movo_prune_ai_moderation(integer) from public,anon,authenticated,service_role;
 grant execute on function public.movo_prune_ai_moderation(integer) to service_role;

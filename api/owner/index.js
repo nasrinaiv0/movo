@@ -69,6 +69,15 @@ async function handler(req,res) {
       const body=req.body && typeof req.body==='object' && !Array.isArray(req.body) ? req.body : {};
       const action=body.action,target=body.userId,tier=body.tier;
       if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
+      if(action==='ai_moderation_page'){
+        if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
+        if(body.cursor!==null&&(typeof body.cursor!=='string'||!UUID.test(body.cursor)))return reply(res,400,{error:'invalid_cursor'});
+        const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:body.cursor,p_expected:null});
+        if(error||!data)throw Error('moderation_unavailable');
+        if(data.error)return reply(res,409,{error:'cursor_unavailable'});
+        if(!Array.isArray(data.reports)||data.reports.length>50||(data.nextCursor!=null&&(typeof data.nextCursor!=='string'||!UUID.test(data.nextCursor))))throw Error('moderation_unavailable');
+        return reply(res,200,{reports:data.reports,nextCursor:data.nextCursor||null});
+      }
       if(action==='ai_moderation'){
         if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
         if(!UUID.test(body.reportId||'')||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
@@ -216,7 +225,7 @@ async function handler(req,res) {
         const moderation=moderatorAllowed(actor)?await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:null,p_expected:null}):null;
         return reply(res,200,{items:items||[],reports:reports||[],reportsAvailable:!error,limitedTo:100,status:'ready',externalIntegration:'not_integrated',
           aiModerationAvailable:!!moderation&&!moderation.error&&Array.isArray(moderation.data?.reports),
-          aiReports: Array.isArray(moderation?.data?.reports)?moderation.data.reports:[]});
+          aiReports: Array.isArray(moderation?.data?.reports)?moderation.data.reports:[],aiNextCursor:moderation?.data?.nextCursor||null});
       }
       if(view==='health'){
         const {error}=await admin.from('movo_plan_grants').select('user_id',{head:true,count:'exact'}).limit(1);

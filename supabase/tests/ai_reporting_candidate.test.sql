@@ -48,6 +48,42 @@ do $$ declare r jsonb; r2 jsonb; begin
  if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','dismissed',(r->>'reportId')::uuid,'pending')->>'error' is distinct from 'report_changed' then raise exception 'stale review accepted'; end if;
 end $$;
 reset role;
+-- Pagination rehearsal: 51 distinct server-provenance messages with same timestamp.
+savepoint pagination_fixture;
+set local role service_role;
+insert into public.movo_ai_messages(id,conversation_id,user_id,role,content,server_generated)
+select gen_random_uuid(),'b3480000-0000-4000-8000-000000000001','a3480000-0000-4000-8000-000000000001','assistant','Fictional page',true from generate_series(1,51);
+insert into public.movo_ai_reports(user_id,message_id,reason,created_at)
+select user_id,id,'privacy','2026-01-01T00:00:00Z' from public.movo_ai_messages where content='Fictional page';
+do $$ declare first_page jsonb; second_page jsonb; begin
+ first_page:=public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','list',null,null);
+ if jsonb_array_length(first_page->'reports')<>50 or first_page->>'nextCursor' is null then raise exception 'first page failed'; end if;
+ second_page:=public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','list',(first_page->>'nextCursor')::uuid,null);
+ if jsonb_array_length(second_page->'reports')<>1 or second_page->>'nextCursor' is not null then raise exception 'second page failed'; end if;
+ if exists(select 1 from jsonb_array_elements(first_page->'reports') p where p->>'id'=second_page->'reports'->0->>'id') then raise exception 'duplicate page'; end if;
+ if jsonb_array_length(public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000001','list',null,null)->'reports')<>0 then raise exception 'self queue visibility'; end if;
+end $$;
+reset role;
+rollback to savepoint pagination_fixture;
+-- Overdue escalation is bounded, idempotent and auditable without deleting unresolved reports.
+savepoint escalation_fixture;
+set local role service_role;
+insert into public.movo_ai_messages(id,conversation_id,user_id,role,content,server_generated)
+select gen_random_uuid(),'b3480000-0000-4000-8000-000000000001','a3480000-0000-4000-8000-000000000001','assistant','Fictional overdue',true from generate_series(1,2);
+insert into public.movo_ai_reports(user_id,message_id,reason,created_at)
+select user_id,id,'privacy',now()-interval '4 days' from public.movo_ai_messages where content='Fictional overdue';
+do $$ declare outcome jsonb; begin
+ outcome:=public.movo_prune_ai_moderation(1);
+ if outcome->>'escalations' is distinct from '1' then raise exception 'bounded escalation %',outcome; end if;
+ outcome:=public.movo_prune_ai_moderation(1);
+ if outcome->>'escalations' is distinct from '1' then raise exception 'second escalation %',outcome; end if;
+ outcome:=public.movo_prune_ai_moderation(1);
+ if outcome->>'escalations' is distinct from '0' then raise exception 'duplicate escalation %',outcome; end if;
+ if (select count(*) from public.movo_ai_reports r join public.movo_ai_messages m on m.id=r.message_id where m.content='Fictional overdue' and r.status='escalated' and r.reviewed_by is null and r.reviewed_at is null)<>2 then raise exception 'unresolved reports lost or falsely reviewed'; end if;
+ if (select count(*) from public.movo_ai_moderation_access a join public.movo_ai_reports r on r.id=a.report_id join public.movo_ai_messages m on m.id=r.message_id where m.content='Fictional overdue' and a.action='escalated' and a.actor_id is null)<>2 then raise exception 'escalation audit missing'; end if;
+end $$;
+reset role;
+rollback to savepoint escalation_fixture;
 -- Bounded retention rehearsal: an old reviewed report and its old audit events
 -- can be removed; a pending report and a current rate window must survive.
 update public.movo_ai_reports set reviewed_at=now()-interval '91 days' where user_id='a3480000-0000-4000-8000-000000000001';

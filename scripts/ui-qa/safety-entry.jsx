@@ -19,7 +19,7 @@ if(params.has('large'))document.documentElement.style.fontSize='200%';
 function ModeratorFixture(){
   const [reports,setReports]=useState([{id:reportId,reason:'privacy',status:'pending',created_at:'2026-11-28T00:00:00Z'}]);
   const refresh=()=>setReports([]);
-  return <div className="occ-root"><main className="occ-content"><AIModerationQueue session={session} reports={reports} refresh={refresh}/></main></div>;
+  return <div className="occ-root"><main className="occ-content"><AIModerationQueue session={session} reports={reports} nextCursor={reports.length?reportId:null} refresh={refresh}/></main></div>;
 }
 async function render(){
   setLanguage(locale);
