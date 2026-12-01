@@ -81,6 +81,10 @@
     },
     "http-proxy-agent@4.0.1": {
       "@tootallnate/once": "2.0.1"
+    },
+    "cross-spawn": "7.1.0",
+    "rimraf@6.1.4": {
+      "glob": "14.0.6"
     }
   }
 }

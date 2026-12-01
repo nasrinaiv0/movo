@@ -57,7 +57,7 @@ old_manifest["overrides"]["rimraf@6.1.4"] = {"glob": "14.0.6"}
 assert old_manifest == new_manifest, "Unrelated package manifest change"
 paths = set(old["packages"]) | set(new["packages"])
 changed = sorted(p for p in paths if old["packages"].get(p) != new["packages"].get(p))
-# The registry's glob patch prunes its former minimatch subtree. Only the
+# The registry's glob patch updates its existing minimatch subtree. Only the
 # observed development-only closure may change; every surviving changed
 # entry must independently match registry metadata and downloaded tarball.
 required = {"node_modules/cross-spawn", "node_modules/rimraf/node_modules/glob"}
