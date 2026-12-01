@@ -54,7 +54,7 @@ def command(executable, *args, stdin=None):
 
 
 def sql(sql_text, title, database=DATABASE):
-    if database not in {DATABASE, RESTORE_DATABASE}:
+    if database not in {DATABASE, RESTORE_DATABASE, RESTORE_DATABASE + "_reference"}:
         raise RuntimeError("Safety guard: only generated disposable databases are allowed")
     command("psql", *CONN, "-X", "-v", "ON_ERROR_STOP=1", "-d", database, stdin=sql_text)
     print("PASS", title, flush=True)

@@ -86,3 +86,8 @@ Registry run 46705579845 job 142850673570 failed npm install before lock generat
 
 At 53381a2, registry job 142857854896 stopped on six changed lock paths (cross-spawn, rimraf/glob, its minimatch, brace-expansion, balanced-match and @isaacs/nonrecursive-glob-match). Limit permitted changes to this observed dev-only closure; verify every surviving changed dependency's registry metadata and downloaded tarball, preserve required pins and unchanged audit gates. Finance run 46707574969 failed both PG matrices with CHECK parentheses differences: one schema was restored from a pg_dump, the other freshly replayed. Compare two fresh disposable replays using a third generated CI-local database, dropped in finally; retain full schema comparison (no constraint filtering) and original snapshot rollback/owner regression. This tests the round-trip explanation rather than assuming equivalence. No live DDL, payout activation, production deployment, merge, publication or advisory exception. Independent review remains required.
 
+
+## 2026-12-02 — PR #366 local reference replay guard (before commit)
+
+Static review of 76d505e found the fresh-reference replay calls the existing SQL helper, whose generated database allowlist previously contained only the baseline and rollback names. Allow exactly the deterministic rollback-name plus `_reference` (not arbitrary names or hosts); preserve all existing CI service, loopback, snapshot and restore guards. No production operations or release action.
+
