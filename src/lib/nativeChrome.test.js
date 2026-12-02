@@ -134,6 +134,46 @@ describe('native bridge startup and fallback', () => {
     expect(MovoNative.setChrome.mock.calls.at(-1)[0].theme).toBe('system');
   });
 
+  test('continuous descendant mutations cannot starve a new screen header', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Wallet');
+      const main = document.querySelector('main.screen');
+      main.innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"></button><h1>Appearance</h1></header><div class="animated"></div>';
+      for (let i = 0; i < 20; i++) {
+        main.querySelector('.animated').classList.toggle('tick');
+        await flush();
+        jest.advanceTimersByTime(10);
+        await flush();
+      }
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ title: 'Appearance', back: true });
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
+  test('identical native payloads refresh replaced web control references', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      const previous = document.querySelector('.round-button');
+      const replacement = previous.cloneNode(true);
+      const click = jest.fn(); replacement.onclick = click;
+      previous.replaceWith(replacement);
+      await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome).toHaveBeenCalledTimes(1);
+      tap({ kind: 'action', index: 0 });
+      expect(click).toHaveBeenCalledTimes(1);
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
   test('stale native taps cannot activate disabled or modal-covered web actions', async () => {
     stop = startNativeChrome(); await flush();
     const button = document.querySelector('.round-button'); const click = jest.fn(); button.onclick = click;

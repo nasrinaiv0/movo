@@ -78,7 +78,9 @@ final class MOVOAcceptance: XCTestCase {
         attach("MOVO-app-icon-picker-guest")
         // After capturing the scrolled picker, the actual navigation control may
         // be outside the viewport. Restore its visibility without bypassing it.
-        let back = web.buttons["Back"].firstMatch
+        // UIKit mirrors the web header when native chrome is active. Query the
+        // application accessibility tree, which also includes the web fallback.
+        let back = app.buttons["Back"].firstMatch
         for _ in 0..<4 {
             if back.exists && back.isHittable { break }
             web.swipeDown()
@@ -88,7 +90,7 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
         XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
-        let leftSettings = tapIfVisible(web.buttons["Back"].firstMatch, timeout: 15)
+        let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
         if !leftSettings { attach("MOVO-settings-back-not-ready") }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch

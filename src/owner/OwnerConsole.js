@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import OwnerWorkBoard from './OwnerWorkBoard';
 import OwnerBranding from './OwnerBranding';
+import OwnerWithdrawals from './OwnerWithdrawals';
 import OwnerSignupChart from './OwnerSignupChart';
 import { ActivityChart, CaptureChannels, KpiGrid, PlanMix, kpisReady } from './OwnerAnalytics';
 import { apiUrl } from '../lib/platform';
@@ -11,7 +12,7 @@ import './OwnerConsole.css';
 const MODULES = [
   ['overview','Overview','▦','KPI dashboard'], ['analytics','Analytics','⌁','Growth and engagement'],
   ['users','Users','♙','Accounts and grants'], ['billing','Billing & Credits','▤','Store entitlements'],
-  ['grants','Plans & Promotions','✧','Complimentary grants'], ['sync','Cloud & Local Sync','⇄','Reconciliation'],
+  ['grants','Plans & Promotions','✧','Complimentary grants'], ['withdrawals','Referral Withdrawals','↗','Review and reconcile payout requests'], ['sync','Cloud & Local Sync','⇄','Reconciliation'],
   ['security','Security & Audit','◇','Owner action history'], ['health','System Health','◫','Services and checks'],
   ['support','Support Center','☏','Customer operations'], ['compliance','Compliance & Release','✓','App-store readiness'],
   ['branding','App Branding','◈','Seasonal icons and release assets'], ['promotions','Announcements','◉','Feature releases'], ['settings','Owner Settings','⚙','Owner configuration'],
@@ -281,6 +282,7 @@ function OwnerContent({session}) {
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&
       <OwnerWorkBoard key={view} area={view} items={payload.items} action={request=>api(session,view,{},request)}
         onChanged={notice=>{setBanner(notice);reload();}}/>}
+    {view==='withdrawals'&&<OwnerWithdrawals payload={payload} actor={session.user.id} request={(params,action)=>api(session,'withdrawals',params,action)} refresh={reload}/>}
     {view==='branding'&&<OwnerBranding payload={payload} error={error} loading={busy} request={(params,action)=>api(session,'branding',params,action)} refresh={reload}/>}
     <footer className="occ-footer">MOVO Owner Command Center · Restricted access · No simulated metrics</footer>
     </main></div></div>;
