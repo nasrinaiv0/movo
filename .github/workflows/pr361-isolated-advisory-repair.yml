@@ -1,0 +1,136 @@
+name: MOVO PR361 isolated advisory repair
+on:
+  push:
+    branches: ['staging/pr361-advisory-repair-20261202']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: movo-pr361-isolated-advisory-repair
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '3f9944e43df1c4542391f5ba3287decd4540d180'
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: source/.nvmrc
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-wave2-webpack-evidence
+          run-id: '46797116379'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/pr361-prior
+      - name: Prepare candidate from hash-verified prior evidence
+        run: |
+          set -euo pipefail
+          python scripts/security/pr361-advisory-prepare.py prepare
+      - name: Resolve and enforce exact production graph
+        run: |
+          set -euo pipefail
+          cd source
+          npx --yes npm@11.19.1 install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/pr361-evidence/resolve.log"
+          python ../scripts/security/pr361-advisory-prepare.py verify
+          npx --yes npm@11.19.1 ci --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/pr361-evidence/install.log"
+          cmp package-lock.json "$RUNNER_TEMP/pr361-evidence/package-lock.json"
+      - name: Collect installed and lockfile registry audits
+        id: audit
+        run: |
+          set -euo pipefail
+          cd source
+          OUT="$RUNNER_TEMP/pr361-evidence"
+          node -v > "$OUT/node-version.txt"
+          npx --yes npm@11.19.1 --version > "$OUT/npm-version.txt"
+          for scope in full production; do
+            for mode in installed lockfile; do
+              args=()
+              [[ "$scope" != production ]] || args+=(--omit=dev)
+              [[ "$mode" != lockfile ]] || args+=(--package-lock-only)
+              rc=0
+              npx --yes npm@11.19.1 audit --json "${args[@]}" > "$OUT/$scope-$mode.json" || rc=$?
+              printf '%s\n' "$rc" > "$OUT/$scope-$mode.exit"
+              test "$rc" = 0 || test "$rc" = 1
+              node -e 'const a=require(process.argv[1]);if(a.error||!a.vulnerabilities||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log(JSON.stringify(a.metadata.vulnerabilities))' "$OUT/$scope-$mode.json"
+            done
+          done
+      - name: Capacitor-resolved tar compatibility
+        run: |
+          set -euo pipefail
+          cd source
+          node ../scripts/security/pr348-wave2-tar.cjs | tee "$RUNNER_TEMP/pr361-evidence/tar-smoke.log"
+          node node_modules/@capacitor/cli/bin/capacitor --version
+      - name: Run exact-source contract and regression tests
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          cd source
+          OUT="$RUNNER_TEMP/pr361-evidence"
+          node --test scripts/security/check-advisory-regression.test.cjs scripts/security/proxy-compatibility.test.cjs scripts/validate-android-auth-config.test.cjs scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs 2>&1 | tee "$OUT/contracts.log"
+          npm run typecheck 2>&1 | tee "$OUT/typecheck.log"
+          npm test -- --runInBand 2>&1 | tee "$OUT/app-tests.log"
+          npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/account/retention.test.js api/stocks.test.js 2>&1 | tee "$OUT/api-tests.log"
+          node scripts/validate-public-api-origin.cjs
+          npx react-scripts build 2>&1 | tee "$OUT/build.log"
+          node scripts/build-offline-worker.cjs
+          python ../scripts/security/pr361-advisory-prepare.py finish
+      - name: Actual CRA browser render and host security
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          HOST: '127.0.0.1'
+          PORT: '41879'
+          BROWSER: 'none'
+          DANGEROUSLY_DISABLE_HOST_CHECK: 'false'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/pr361-evidence"
+          npm install --prefix "$RUNNER_TEMP/pr361-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/pr361-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+          cd source
+          npm run i18n
+          node ../scripts/security/pr348-wave2-adapter.cjs > "$OUT/dev-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/pr361-ui-tools/node_modules" QA_OUTPUT="$OUT" timeout 300s node ../scripts/security/pr348-wave2-browser.cjs
+      - name: Enforce original strict gate and zero registry findings
+        if: always() && !cancelled() && steps.audit.outcome == 'success'
+        run: |
+          set -euo pipefail
+          cd source
+          OUT="$RUNNER_TEMP/pr361-evidence"
+          cmp package.json "$OUT/package.json"
+          cmp package-lock.json "$OUT/package-lock.json"
+          for mode in installed lockfile; do
+            for scope in full production; do
+              test "$(cat "$OUT/$scope-$mode.exit")" = 0
+              node -e 'const a=require(process.argv[1]);if(a.error||a.metadata.vulnerabilities.total!==0)throw Error("registry findings remain")' "$OUT/$scope-$mode.json"
+            done
+            node scripts/security/check-advisory-regression.cjs "$OUT/full-$mode.json" package-lock.json
+          done
+      - name: Hash evidence
+        if: always()
+        run: python scripts/security/pr361-advisory-prepare.py checksums
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-pr361-advisory-${{ matrix.os }}
+          path: ${{ runner.temp }}/pr361-evidence/
+          if-no-files-found: error
+          retention-days: 7
