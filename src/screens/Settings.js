@@ -220,10 +220,11 @@ export function UsageSheet({ c, onClose }) {
   ];
 
   // One compact summary of the current plan; the plan comparison lives in the plans panel only.
+  // Free shows no second line: the mode pill already says where records are kept.
   const tier = !planKnown ? 'checking' : effectivePlan(shownEntitlement);
   const priceRows = displayStoreProducts(storeProducts);
   const planName = tier === 'checking' ? (checkFailed ? '—' : tr('Checking…')) : tier === 'free' ? tr('Free') : PLAN_LABELS[tier];
-  const planNote = tier === 'checking' ? '' : tier === 'free' ? tr('On this device')
+  const planNote = tier === 'checking' || tier === 'free' ? ''
     : shownEntitlement.expiresAt ? tr('Active until {date}', { date: longDate(shownEntitlement.expiresAt) }) : tr('Active');
 
   return <Sheet center title={tr('Plan & Usage')} onClose={onClose} label={tr('Plan & Usage')} className="plan-usage-sheet">
@@ -236,24 +237,31 @@ export function UsageSheet({ c, onClose }) {
     <ul className="plan-usage-stats">{stats.map(([k, v]) => <li key={k}><strong>{v}</strong><small>{k}</small></li>)}</ul>
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
     <h3 className="group-title">{tr('Available plans')}</h3>
-    <div className="card plan-store-prices">
+    {nativePurchases ? <div className="card plan-store-prices">
       {priceRows.map(product => {
         const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
         const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
         return <div className="settings-row" key={product.productIdentifier}>
           <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
-          {nativePurchases && <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
-            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>}
+          <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
+            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
         </div>;
       })}
-    </div>
-    {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status">{tr('Reference or last store prices. Confirm local pricing and taxes before subscribing.')}</p>}
+    </div> : <ul className="card plan-tier-prices">
+      {/* Website: one row per plan with both billing periods; subscribing happens in the apps. */}
+      {[...new Set(priceRows.map(product => product.tier))].map(planTier => <li key={planTier} className={tier === planTier ? 'is-current' : undefined}>
+        <span className="plan-tier-name"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
+        <span className="plan-tier-amounts">{priceRows.filter(product => product.tier === planTier).map(product =>
+          <span key={product.productIdentifier}><b>{product.priceString}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
+      </li>)}
+    </ul>}
+    {priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint plan-usage-fineprint" role="status">{tr('Prices may vary by store and region.')}</p>}
     {nativePurchases && c.session?.access_token && !storeLoading && priceRows.some(product => product.priceSource !== 'store') && <p className="form-hint" role="status" aria-live="polite">{storeIssue === 'failed' ? tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.') : storeIssue === 'empty' ? tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.') : tr('Store products are not available right now.')}</p>}
     {/* Always shown, in the apps and on the website, signed in or not (owner, 2026-11-12). */}
     <SubscriptionLinks session={c.session} onSignIn={signIn}
       onRefresh={async (value) => { if (value) setStoreEntitlement(value); await c.refreshEntitlement?.(); }} className="plan-usage-links" />
     {purchaseMessage && <p className="form-hint" role="status" aria-live="polite">{purchaseMessage}</p>}
-    <p className="form-hint plan-usage-note">{tr('Subscriptions are billed and managed by Apple or Google. Cancel in your store account to stop renewal.')}{!nativePurchases && <> {tr('Subscribe in the MOVO iOS or Android app.')}</>}</p>
+    <p className="form-hint plan-usage-note">{nativePurchases ? tr('Billed by Apple or Google. Cancel anytime in your store account.') : tr('Subscribe in the MOVO iOS or Android app.')}</p>
     <div className="plan-usage-foot">
       <button type="button" className="primary-button plan-usage-action" onClick={() => { onClose(); c.openPlans?.(); }}>{tier === 'free' ? tr('Upgrade MOVO') : tr('View plans')}</button>
     </div>
