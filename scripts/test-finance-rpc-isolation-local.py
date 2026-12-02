@@ -479,7 +479,7 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
             raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")
@@ -554,6 +554,8 @@ def main():
                 """, "hosted defaults reproduce raw server ledger access before the fence")
             sql(migration.read_text(), "pending capability upgrade: " + migration.name)
         verify_equivalence(ROOT, baseline + upgrade + pending, BOOTSTRAP, sql, command, CONN, DATABASE, RESTORE_DATABASE)
+        sql((ROOT / "supabase/tests/client_database_permission_hardening.test.sql").read_text(),
+            "five-table effective client ACL, own CRUD, cross-tenant and TRUNCATE denial")
         sql((ROOT / "supabase/tests/database_final_hardening.test.sql").read_text(),
             "18 privileged RPC inventory, constrained grants, owner controls and erasure checks")
         sql((ROOT / "supabase/tests/referral_erasure_guard.test.sql").read_text(),
