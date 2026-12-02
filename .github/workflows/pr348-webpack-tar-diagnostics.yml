@@ -1,0 +1,137 @@
+name: MOVO PR348 isolated tar and Webpack evaluation
+on:
+  push:
+    branches: ['staging/pr348-webpack-tar-diagnostics-20261202']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: movo-pr348-webpack-tar-diagnostics
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [tar, webpack]
+    env:
+      MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Copy diagnostics outside immutable source
+        run: cp scripts/security/pr348-wave2-* "$RUNNER_TEMP/"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: '5149420f577ce8f0071c8bd77c7bd56ab41069b5'
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: movo-advisory-wave-svg-evidence
+          run-id: '46755925671'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/input
+      - name: Verify prior artifact and prepare isolated candidate
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/private-npm"
+          (umask 077; : > "$RUNNER_TEMP/private-npm/user.npmrc"; : > "$RUNNER_TEMP/private-npm/global.npmrc")
+          printf 'NPM_CONFIG_USERCONFIG=%s\nNPM_CONFIG_GLOBALCONFIG=%s\nNPM_CONFIG_REGISTRY=https://registry.npmjs.org/\n' "$RUNNER_TEMP/private-npm/user.npmrc" "$RUNNER_TEMP/private-npm/global.npmrc" >> "$GITHUB_ENV"
+          python3 "$RUNNER_TEMP/pr348-wave2-prepare.py" prepare
+      - name: Resolve candidate and enforce exact production graph
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/scratch"
+          npx --yes npm@11.19.1 install --package-lock-only --ignore-scripts --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/evidence/resolve.log"
+          python3 "$RUNNER_TEMP/pr348-wave2-prepare.py" verify
+          npx --yes npm@11.19.1 ci --ignore-scripts --no-audit --no-fund 2>&1 | tee "$RUNNER_TEMP/evidence/install.log"
+          cmp package-lock.json "$RUNNER_TEMP/evidence/package-lock.json"
+      - name: Detailed installed and lockfile audits
+        id: audit
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/scratch"
+          node -v > "$OUT/node-version.txt"
+          npx --yes npm@11.19.1 --version > "$OUT/npm-version.txt"
+          for scope in full production; do
+            for mode in installed lockfile; do
+              args=()
+              [[ "$scope" != production ]] || args+=(--omit=dev)
+              [[ "$mode" != lockfile ]] || args+=(--package-lock-only)
+              rc=0
+              npx --yes npm@11.19.1 audit --json "${args[@]}" > "$OUT/$scope-$mode.json" || rc=$?
+              printf '%s\n' "$rc" > "$OUT/$scope-$mode.exit"
+              test "$rc" = 0 || test "$rc" = 1
+              node -e 'const a=require(process.argv[1]);if(a.error||!a.vulnerabilities||!a.metadata?.vulnerabilities)throw Error("invalid audit");console.log(JSON.stringify(a.metadata.vulnerabilities))' "$OUT/$scope-$mode.json"
+            done
+          done
+      - name: Capacitor-resolved archive library compatibility
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/scratch"
+          node "$RUNNER_TEMP/pr348-wave2-tar.cjs" | tee "$RUNNER_TEMP/evidence/tar-smoke.log"
+          node node_modules/@capacitor/cli/bin/capacitor --version
+      - name: Full regression and actual production compilation
+        env:
+          CI: 'true'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/scratch"
+          node --test scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs scripts/withdrawal-qr.test.cjs scripts/security/check-advisory-regression.test.cjs scripts/security/proxy-compatibility.test.cjs scripts/security/svg-compatibility.test.cjs 2>&1 | tee "$OUT/contracts.log"
+          node scripts/check-store-compliance.cjs --lint
+          node scripts/update-legal-pages.cjs --check
+          npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js api/account/retention.test.js 2>&1 | tee "$OUT/api-tests.log"
+          npm run build 2>&1 | tee "$OUT/build.log"
+          python3 "$RUNNER_TEMP/pr348-wave2-prepare.py" finish
+      - name: Evaluate actual CRA development server migration on loopback
+        if: matrix.mode == 'webpack'
+        env:
+          HOST: '127.0.0.1'
+          PORT: '41879'
+          BROWSER: 'none'
+          DANGEROUSLY_DISABLE_HOST_CHECK: 'false'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/evidence"
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+          cd "$RUNNER_TEMP/scratch"
+          npm run i18n
+          node "$RUNNER_TEMP/pr348-wave2-adapter.cjs" > "$OUT/dev-server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$OUT" timeout 300s node "$RUNNER_TEMP/pr348-wave2-browser.cjs"
+      - name: Enforce original advisory gate and explicit targets
+        if: always() && !cancelled() && steps.audit.outcome == 'success'
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/evidence"
+          cd "$RUNNER_TEMP/scratch"
+          cmp package.json "$OUT/package.json"
+          cmp package-lock.json "$OUT/package-lock.json"
+          for mode in installed lockfile; do
+            test "$(cat "$OUT/production-$mode.exit")" = 0
+            node -e 'const a=require(process.argv[1]);if(a.metadata.vulnerabilities.total!==0)throw Error("production findings")' "$OUT/production-$mode.json"
+            node -e 'const a=require(process.argv[1]);const ids=["GHSA-25mm-r35j-6hgm",...(process.env.MODE==="webpack"?["GHSA-g84c-rxfj-3j2c","GHSA-9jgg-88mc-972h","GHSA-4v9v-hfq4-rm2v","GHSA-79cf-xcqc-c78w","GHSA-mx8g-39q3-5c79","GHSA-f5vj-f2hx-8m93","GHSA-m28w-2pqf-7qgj"]:[])];for(const id of ids)if(Object.values(a.vulnerabilities).some(v=>v.via.some(x=>typeof x==="object"&&x.url.endsWith(id))))throw Error("target remains "+id)' "$OUT/full-$mode.json"
+            node "$GITHUB_WORKSPACE/scripts/security/check-advisory-regression.cjs" "$OUT/full-$mode.json" "$OUT/package-lock.json"
+          done
+          test -z "$(git -C "$GITHUB_WORKSPACE" status --porcelain)"
+      - name: Hash all available evidence
+        if: always()
+        run: python3 "$RUNNER_TEMP/pr348-wave2-prepare.py" checksums
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-wave2-${{ matrix.mode }}-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 7
