@@ -37,6 +37,9 @@ Contributor: ChatGPT. Parent `3a0a89a13d20088e170707bbd2aec311174a7731`. Verifie
 ## 2026-11-29 — Free stock-data access and the exchange-rate overview
 
 Contributor: Codex. The stock search can use the public SEC directory while the existing licensed provider handles configured quotes. Android and iOS can use a personal Market Data key for U.S. historical closing prices. The key and prices stay in the Stocks session on the device. Exchange rates now places the converter and reference chart in one panel above tracked pairs, with two side-by-side currency selectors. Local verification passed 286 suites, 1,892 app tests, six API tests, the strict compiler, and four Chromium layouts. Hosted CI, independent review, and the personal-key flow on a physical device remain pending. See the [engineering update](engineering/updates/2026-11-29-stock-data-exchange-overview.md).
+## 2026-12-02 — Development-tool advisories (cross-spawn and others)
+
+Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
 
 ## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
 
