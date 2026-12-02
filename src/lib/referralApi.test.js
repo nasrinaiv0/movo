@@ -244,6 +244,7 @@ test('reward codes require both switches and a verified session, then send only 
     auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: USER, email_confirmed_at: '2026-01-01' } } }) },
     rpc,
   }));
+  rpc.mockResolvedValueOnce({ data: true, error: null });
   rpc.mockResolvedValueOnce({ data: { alreadyClaimed: false, pointsAdded: 50, points: 85, internal: 'hidden' } });
   r = res();
   await reward(post({ code: ' ' + code.toLowerCase() + ' ', userId: 'another', points: 750 }), r);
@@ -253,4 +254,15 @@ test('reward codes require both switches and a verified session, then send only 
     p_user_id: USER, p_code_hash: createHash('sha256').update(code).digest('hex'),
   });
   expect(r.headers['Cache-Control']).toBe('private, no-store');
+});
+
+test('developer referral code cannot use legacy schema or claim a second code',async()=>{
+ process.env.MOVO_REFERRAL_POINTS_ENABLED='true';process.env.MOVO_REWARD_CODES_ENABLED='true';
+ createClient.mockImplementation(()=>({auth:{getUser:jest.fn().mockResolvedValue({data:{user:{id:USER,email_confirmed_at:'2026-01-01'}}})},rpc}));
+ const code='MOVO-ABCD2345EFGH6723';
+ rpc.mockResolvedValueOnce({data:null,error:{message:'missing migration'}});
+ let r=res();await reward(post({code}),r);expect(r.statusCode).toBe(503);
+ expect(rpc).not.toHaveBeenCalledWith('movo_claim_reward_code',expect.anything());
+ rpc.mockResolvedValueOnce({data:true,error:null});rpc.mockResolvedValueOnce({data:{error:'referral_code_already_used'},error:null});
+ r=res();await reward(post({code}),r);expect(r.statusCode).toBe(409);expect(r.body).toEqual({error:'referral_code_already_used'});
 });

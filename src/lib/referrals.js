@@ -94,6 +94,8 @@ async function request(path, token, method = 'GET', body) {
 }
 export const getReferralStatus = session => request('/api/referrals/status', session.access_token);
 export const claimReferralCode = (session, code) => request('/api/referrals/claim', session.access_token, 'POST', { code });
+export const getWithdrawalHistory = session => request('/api/referrals/withdrawal',session.access_token);
+export const requestWithdrawal = (session,body) => request('/api/referrals/withdrawal',session.access_token,'POST',body);
 export const claimRewardCode = (session, code) => request('/api/referrals/reward-code', session.access_token, 'POST', { code });
 export const REFERRAL_REWARDS = [
   { tier: 'pro', name: PLAN_LABELS.pro, points: 500 },

@@ -13,9 +13,15 @@ final class MOVOAcceptance: XCTestCase {
 
     @MainActor
     private func tapIfVisible(_ element: XCUIElement, timeout: TimeInterval = 2) -> Bool {
-        guard element.waitForExistence(timeout: timeout), element.isHittable, element.isEnabled else { return false }
-        element.tap()
-        return true
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if element.exists && element.isHittable && element.isEnabled {
+                element.tap()
+                return true
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        } while Date() < deadline
+        return false
     }
 
     @MainActor
@@ -70,8 +76,23 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
         attach("MOVO-app-icon-picker-guest")
-        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
-        XCTAssertTrue(tapIfVisible(app.buttons["Back"].firstMatch, timeout: 10))
+        // After capturing the scrolled picker, the actual navigation control may
+        // be outside the viewport. Restore its visibility without bypassing it.
+        // UIKit mirrors the web header when native chrome is active. Query the
+        // application accessibility tree, which also includes the web fallback.
+        let back = app.buttons["Back"].firstMatch
+        for _ in 0..<4 {
+            if back.exists && back.isHittable { break }
+            web.swipeDown()
+        }
+        let leftAppearance = tapIfVisible(back, timeout: 15)
+        if !leftAppearance { attach("MOVO-appearance-back-not-ready") }
+        XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
+        let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
+        XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
+        let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
+        if !leftSettings { attach("MOVO-settings-back-not-ready") }
+        XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))

@@ -126,6 +126,18 @@ const click = async (container, name) => {
   await act(async () => { button.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
 const nav = (container, name) => click(container, name);
+ // Existing fixtures are historical; transaction navigation defaults to the current billing cycle.
+ // Use the real user-facing selector so cross-month saves and deletions remain covered.
+ const selectAllBillingCycles = async container => {
+   const select = container.querySelector('select[aria-label="Select billing cycle"]');
+   expect(select).not.toBeNull();
+   expect(Array.from(select.options).map(option => option.value)).toContain('all');
+   await act(async () => {
+     select.value = 'all';
+     select.dispatchEvent(new Event('change', { bubbles: true }));
+   });
+   expect(select.value).toBe('all');
+ };
 
 describe('offline-first with Cloud Sync on', () => {
   let container; let root;
@@ -167,6 +179,7 @@ describe('offline-first with Cloud Sync on', () => {
 
     // 2. Every page reads the device copy: the new record shows in Transactions next to the cloud one.
     await nav(container, 'Transactions');
+    await selectAllBillingCycles(container);
     expect(container.textContent).toContain('Grab');
     expect(container.textContent).toContain('Bakery');
 
@@ -233,12 +246,14 @@ describe('offline-first with Cloud Sync on', () => {
     expect(mockCalls.insert).toEqual([[expect.objectContaining({ merchant: 'Jollibee', account_id: ACCOUNT, source: 'CSV Import' }), OWNER]]);
     await click(container, 'Close Import transactions');
     await nav(container, 'Transactions');
+    await selectAllBillingCycles(container);
     expect(container.textContent).toContain('Jollibee');
     expect(container.textContent).toContain('Bakery');
   });
 
   test('deleting online keeps cloud mode: the clean device copy accepts the cloud deletion', async () => {
     await nav(container, 'Transactions');
+    await selectAllBillingCycles(container);
     await click(container, 'See All');
     const bakery = Array.from(container.querySelectorAll('button')).find(b => (b.getAttribute('aria-label') || '').startsWith('Bakery, '));
     await act(async () => { bakery.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
