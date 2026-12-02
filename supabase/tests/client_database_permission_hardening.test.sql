@@ -27,6 +27,9 @@ begin
       when 'savings_goals' then cols:='name,target_amount'; vals:='''fictional goal'',10';
     end case;
     foreign_id:=gen_random_uuid(); own_id:=gen_random_uuid();
+    -- The plan trigger requires a signed-in owner: create B's row as B (superuser still bypasses RLS).
+    perform set_config('request.jwt.claim.sub',b::text,true);
+    perform set_config('request.jwt.claims',jsonb_build_object('sub',b,'role','authenticated')::text,true);
     execute format('insert into public.%I(id,user_id,%s) values ($1,$2,%s)',t,cols,vals) using foreign_id,b;
     perform set_config('request.jwt.claim.sub',a::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'role','authenticated')::text,true);

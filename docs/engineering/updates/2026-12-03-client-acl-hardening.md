@@ -10,3 +10,8 @@ Read-only catalog snapshot: 1546 fingerprints (68 relations, 591 columns, 413 co
 
 ## Independent Claude review
 Review exact commit and archived artifacts; verify no unrelated changes or privilege widening, role inheritance, RLS, CRUD, service contract, transaction atomicity, MAINTAIN compatibility, chronological ordering and all catalog differences. Check 18 existing release gates, iOS, rollback risk, Auth leaked-password warning, and six historical provenance gaps. No approval until exact-head evidence. No paid resources, production writes, merge or publication. No independent reviewer connected. Use only existing disposable CI service. Supabase CLI not available in local sandbox; filename assigned explicitly for this review candidate, not generated via CLI; validate version uniqueness before deployment. Do not apply to production.
+
+## CI fix: signed-in fixture for the cross-tenant row (2026-12-02)
+- **Failure.** Both isolated financial RPC regressions (PostgreSQL 17.11 and 18) failed at the first fixture in `client_database_permission_hardening.test.sql`. The fixture inserts user B's "foreign" `payment_attempts` row before any JWT claims are set. The existing `enforce_movo_cloud_plan` trigger therefore saw no signed-in owner and raised `sign_in_required`.
+- **Fix.** The fixture now sets B's `authenticated` claims before creating B's row, in every loop iteration. B already has the fictional Pro grant, and the superuser session still bypasses RLS to create the cross-tenant row.
+- **Unchanged.** The migration, the ACL assertions and the anon checks are unchanged. Test-only change.

@@ -1,3 +1,7 @@
+## 2026-12-02 — #367 ACL regression fixture signs in as the foreign owner
+
+Both PostgreSQL regressions failed with `sign_in_required`: the cross-tenant fixture row was inserted with no JWT claims, so the existing plan trigger rejected it. The fixture now creates user B's row with B's authenticated claims (B holds the fictional Pro grant). Test-only; migration and assertions unchanged.
+
 ## 2026-12-03 — separate client ACL candidate (before commit)
 
 Prepared narrowly scoped five-table client ACL revocation and fictional owner/anonymous tests; preserve frozen #366. Captured 1546 live catalog fingerprints read-only. Add strict chronological/staged differential and exact before/after catalog delta; existing CI and release gates preserved. Local PostgreSQL and CLI unavailable; CI and independent review pending. No production writes, no historical replay, no payout or publication.
