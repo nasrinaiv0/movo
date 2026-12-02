@@ -1,3 +1,9 @@
+## 2026-12-02 — verified removed dependency (before commit)
+
+# Verified removed dependency handling — documented before commit
+
+Run 46796919875 webpack job 143173199283 stopped on absent node-forge. Downloaded artifact 15562974170, SHA256 e2ab58669f420034563fb2cf834f65efe14f3bcc5921dbe15c3c4d1cb15c6685; all four manifest entries and CRC verified. Exact production graph unchanged; tar 8.0.0, WDS 5.2.6, middleware 7.4.6 and all previously patched families resolve as specified except node-forge, which is absent with zero consumers after selfsigned moves to 5.5.0. Accept complete absence only in Webpack variant and only with zero dependency/optional/peer/dev references; if present still require exact patched version and dev-only. No advisory gate changes. Fresh audit, full regression, actual CRA start and loopback safety acceptance mandatory. Original failure retained; no integration, production activity or PR mutation. All 18 gates preserved.
+
 ## 2026-12-02 — tar nested override correction (before commit)
 
 # Scoped Capacitor tar override correction — documented before commit

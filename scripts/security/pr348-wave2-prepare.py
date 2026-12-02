@@ -57,6 +57,11 @@ def verify():
     expected={'tar':{'8.0.0'},'cross-spawn':{'7.1.0'},'websocket-driver':{'0.8.1'},'http-proxy-middleware':{'2.0.12'},'ws':{'7.5.14','8.23.0'},'terser':{'5.51.3'},'node-forge':{'1.4.4'},'webpack-dev-server':{'5.2.6'} if MODE=='webpack' else {'4.15.2'},'webpack-dev-middleware':{'7.4.6'} if MODE=='webpack' else {'5.3.4'}}
     for name,versions in expected.items():
         entries=[v for k,v in lock['packages'].items() if k.rsplit('node_modules/',1)[-1]==name]
+        if MODE=='webpack' and name=='node-forge' and not entries:
+            # The newer selfsigned dependency removes node-forge entirely. Only
+            # permit verified absence when no manifest/lock record consumes it.
+            assert not any(name in v.get(field,{}) for v in lock['packages'].values() for field in ('dependencies','devDependencies','optionalDependencies','peerDependencies'))
+            continue
         assert entries and {v['version'] for v in entries}==versions and all(v.get('dev') is True for v in entries),(name,[(v['version'],v.get('dev')) for v in entries])
     a,b=prior['packages'],lock['packages'];diff=[{'path':k,'before':a.get(k),'after':b.get(k)} for k in sorted(set(a)|set(b)) if a.get(k)!=b.get(k)]
     assert all(v is None or v.get('dev') is True for d in diff for v in (d['before'],d['after']))
