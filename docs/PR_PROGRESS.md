@@ -1,3 +1,9 @@
+## 2026-12-02 — tar nested override correction (before commit)
+
+# Scoped Capacitor tar override correction — documented before commit
+
+Run 46796785258 tar job 143172761185 failed before lock resolution with EOVERRIDE: direct @capacitor/cli manifest spec ^8.6.0 conflicts with the @capacitor/cli@8.6.0 override key. Use package-name nested override only, no direct version override. Preserve exact prior CLI lock record, patched tar version assertion, all 163 production records, original strict gate and separate tar/webpack experiments. No source edits or package adoption. Frozen PR #348 and reconciliation source unchanged. No production changes. The new workflow must produce actual fresh evidence before acceptance.
+
 ## 2026-12-02 — isolated tar and Webpack experiments (before commit)
 
 # PR348 tar and Webpack experiments — documented before commit

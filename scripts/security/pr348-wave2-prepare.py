@@ -32,7 +32,7 @@ def prepare():
     assert prod(lock)==prod(read(R/'package-lock.json')) and len(prod(lock)[1])==163
     assert lock['packages']['node_modules/@capacitor/cli']['version']=='8.6.0'
     targets={'node_modules/tar':('7.5.22','8.0.0')}
-    additions={'@capacitor/cli@8.6.0':{'tar':'8.0.0'}}
+    additions={'@capacitor/cli':{'tar':'8.0.0'}}
     if MODE=='webpack':
         targets.update({'node_modules/webpack-dev-server':('4.15.2','5.2.6'),'node_modules/webpack-dev-middleware':('5.3.4','7.4.6')})
         assert package['overrides']['react-scripts@5.0.1']=={'@svgr/webpack':'6.5.1'}
@@ -53,6 +53,7 @@ def verify():
     for n in ['package.json','package-lock.json']:(O/n).write_bytes((S/n).read_bytes())
     prior=read(I/'package-lock.json'); lock=read(S/'package-lock.json')
     assert prod(lock)==prod(prior)==prod(read(R/'package-lock.json'))
+    assert lock['packages']['node_modules/@capacitor/cli']==prior['packages']['node_modules/@capacitor/cli']
     expected={'tar':{'8.0.0'},'cross-spawn':{'7.1.0'},'websocket-driver':{'0.8.1'},'http-proxy-middleware':{'2.0.12'},'ws':{'7.5.14','8.23.0'},'terser':{'5.51.3'},'node-forge':{'1.4.4'},'webpack-dev-server':{'5.2.6'} if MODE=='webpack' else {'4.15.2'},'webpack-dev-middleware':{'7.4.6'} if MODE=='webpack' else {'5.3.4'}}
     for name,versions in expected.items():
         entries=[v for k,v in lock['packages'].items() if k.rsplit('node_modules/',1)[-1]==name]
