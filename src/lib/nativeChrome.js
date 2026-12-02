@@ -116,7 +116,8 @@ export function startNativeChrome() {
     if (stopped || current !== generation) return;
     // System mode keeps UIKit unspecified, but a resolved light/dark change must refresh its semantic colors.
     const key = JSON.stringify({ ...payload, resolvedTheme: dark ? 'dark' : 'light' });
-    if (key === last) return;
+    // React can replace equivalent controls without changing their mirrored payload.
+    if (key === last) { buttons = state.buttons; return; }
     try {
       const settings = await MovoNative.setChrome(payload);
       if (!stopped && current === generation && settings?.supportsSystemAppearance === true) applyIosInterface(settings, root);
@@ -129,7 +130,13 @@ export function startNativeChrome() {
       }
     }
   };
-  const schedule = () => { clearTimeout(timer); timer = setTimeout(sync, 50); };
+  // Coalesce bursts without pushing the deadline back indefinitely. Animated
+  // descendants and live financial content can mutate continuously while the
+  // native header must still reflect a newly mounted screen.
+  const schedule = () => {
+    if (stopped || timer) return;
+    timer = setTimeout(() => { timer = 0; sync(); }, 50);
+  };
 
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance'] });
