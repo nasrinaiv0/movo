@@ -1,3 +1,7 @@
+## 2026-12-04 — Refer MOVO opens with its final layout
+
+Refer MOVO no longer grows after it opens. The points row, Redeem button and rules show at once, with only the numbers (and the code, if not yet known) as static placeholders until `/api/referrals/status` answers. Redeem stays disabled until then. Reopening the sheet shows the last numbers from memory, per account, while they refresh. See [engineering update](engineering/updates/2026-12-04-refer-movo-steady-layout.md).
+
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
