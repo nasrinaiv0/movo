@@ -9817,6 +9817,14 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-tier-logo { display: inline-flex; flex: none; }
 .movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { gap: 12px; }
 
+/* ---------- Refer MOVO: steady layout while loading (2026-12-04) ----------
+   The sheet opens with its final layout; only the numbers and code wait for the server. Static blocks the size of the
+   value (no shimmer, as with the other loading placeholders), so nothing shifts when the answer arrives. */
+.movo-app .referral-value-pending { display: inline-block; width: 2.2em; max-width: 100%; height: .9em; border-radius: 6px; background: color-mix(in srgb, var(--muted) 26%, transparent); vertical-align: middle; animation: fade var(--dur-page) ease-out both; }
+.movo-app .referral-code .referral-value-pending { width: 6.5ch; height: .8em; }
+.movo-app .referral-stats strong { display: block; min-height: 1.3em; }
+@media (prefers-reduced-motion: reduce) { .movo-app .referral-value-pending { animation: none; } }
+
 /* ---------- Holiday themes and owner announcement (owner, 2026-12-04; lib/seasonalThemes.js, lib/appConfig.js) ----------
  * The decoration sits behind the Home header's content (the sticky header is its own stacking context) and fades in
  * once. The announcement card is set by the owner in the owner console and can be dismissed on this device. */

@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import ReferralSheet from './ReferralSheet';
+import ReferralSheet, { clearReferralStatusCache } from './ReferralSheet';
 import { nativePlatform } from '../lib/platform';
 
 jest.mock('../lib/platform', () => ({
@@ -33,7 +33,7 @@ const typeInto = (input, value) => act(() => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 });
-afterEach(() => { delete global.fetch; window.localStorage.clear(); nativePlatform.mockReturnValue('web'); });
+afterEach(() => { clearReferralStatusCache(); delete global.fetch; window.localStorage.clear(); nativePlatform.mockReturnValue('web'); });
 
 test('shows the short code, the 10-friend progress and one download QR code per platform', async () => {
   serve({ '/api/referrals/status': { referralCode: 'M78038', pointsEnabled: false, canClaim: false } });
@@ -271,4 +271,58 @@ test('a server-side second-code denial hides the entry and leaves the balance un
  expect(el.querySelector('.referral-claim input')).toBeNull();
  expect(el.querySelector('.referral-stats strong').textContent).toBe('50');
  cleanup();
+});
+
+test('the sheet opens with its final layout; only the values wait for the server', async () => {
+  let answer;
+  serve({ '/api/referrals/status': () => new Promise(resolve => { answer = resolve; }) });
+  const { el, cleanup } = await render({ session, entitlement: { referralCode: 'M47264' } });
+  // Before the answer: code, buttons, stats, Redeem and the rules are all in place; the numbers are placeholders.
+  expect(el.querySelector('.referral-code').textContent).toBe('M47264');
+  expect(button(el, 'Copy').disabled).toBe(false);
+  expect(el.querySelector('.referral-stats').getAttribute('aria-busy')).toBe('true');
+  expect(el.querySelectorAll('.referral-stats .referral-value-pending')).toHaveLength(3);
+  expect(button(el, 'Redeem points').disabled).toBe(true);
+  expect(el.textContent).toContain('New members earn 20 points');
+  expect(el.textContent).not.toContain('temporarily unavailable');
+  await act(async () => answer({ ok: true, json: () => Promise.resolve({ referralCode: 'M47264', pointsEnabled: true, points: 120, referredUsers: 3, paidUpgrades: 1 }) }));
+  await flush();
+  expect(el.querySelector('.referral-value-pending')).toBeNull();
+  expect(Array.from(el.querySelectorAll('.referral-stats strong')).map(s => s.textContent)).toEqual(['120', '3', '1']);
+  expect(button(el, 'Redeem points').disabled).toBe(false);
+  cleanup();
+});
+
+test('without a code yet, the code and its buttons wait in place instead of a placeholder message', async () => {
+  serve({ '/api/referrals/status': () => new Promise(() => {}) });
+  const { el, cleanup } = await render({ session });
+  expect(el.querySelector('.referral-code .referral-value-pending')).not.toBeNull();
+  expect(button(el, 'Copy').disabled).toBe(true);
+  expect(button(el, 'Share').disabled).toBe(true);
+  expect(el.textContent).not.toContain('Your code appears when you are online.');
+  cleanup();
+});
+
+test('reopening shows the last numbers at once while they refresh, and never another account\'s', async () => {
+  serve({ '/api/referrals/status': { referralCode: 'M47264', pointsEnabled: true, points: 40, referredUsers: 2, paidUpgrades: 0 } });
+  (await render({ session })).cleanup();
+  serve({ '/api/referrals/status': () => new Promise(() => {}) });
+  const again = await render({ session });
+  expect(again.el.querySelector('.referral-value-pending')).toBeNull();
+  expect(Array.from(again.el.querySelectorAll('.referral-stats strong')).map(s => s.textContent)).toEqual(['40', '2', '0']);
+  expect(calls.map(c => c[0])).toEqual(['/api/referrals/status']); // still refreshed
+  again.cleanup();
+  const other = await render({ session: { access_token: 'other', user: { id: 'u2' } } });
+  expect(other.el.textContent).not.toContain('M47264');
+  expect(other.el.querySelectorAll('.referral-stats .referral-value-pending')).toHaveLength(3);
+  other.cleanup();
+});
+
+test('a failed load still explains it and offers Try again', async () => {
+  serve({ '/api/referrals/status': () => reply({ error: 'down' }, false) });
+  const { el, cleanup } = await render({ session });
+  expect(el.querySelector('.referral-value-pending')).toBeNull();
+  expect(el.textContent).toContain('Referral points are temporarily unavailable.');
+  expect(button(el, 'Try again')).toBeDefined();
+  cleanup();
 });

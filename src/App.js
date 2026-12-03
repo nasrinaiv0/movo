@@ -69,7 +69,7 @@ import { MovoMark } from './components/MovoLogo';
 import { findDuplicate, refOf } from './lib/duplicates';
 import { mergePreferences, mergePreferencesThreeWay, sameValue, stableJson, unionById, cloudSafePreferences } from './lib/prefsMerge';
 import { sameTransferCurrency } from './lib/transferCurrency';
-import { buildSystemNotices, isQuiet, deviceLabel, showSystemNotification, pushGranted } from './lib/alerts';
+import { buildSystemNotices, noticeVars, isQuiet, deviceLabel, showSystemNotification, pushGranted } from './lib/alerts';
 import { lockState } from './lib/appLock';
 import { buildBriefing } from './lib/insights';
 import { summarize as summarizeSubscriptions, billingDate, subscriptionPaymentAccountId, revertSubscriptionPayment, restoreSubscriptionPayment } from './lib/subscriptions';
@@ -94,9 +94,9 @@ import AccountDetailsSheet from './components/AccountDetailsSheet';
 import LoyaltyDetailsSheet from './components/LoyaltyDetailsSheet';
 import { readLogLink, sameKey, isRepeat, matchAccount, newKey } from './lib/autoLog';
 import { guessCategory } from './lib/ocr';
-import { categoryOf, categoryId, categoryFullLabel } from './lib/categories';
+import { categoryOf, categoryId, categoryFullLabel, buildCategoryMemory } from './lib/categories';
 import { evaluate } from './lib/calc';
-import { spendingLimitProgress } from './lib/spendingLimits';
+import { limitName, limitPeriod, spendingLimitProgress } from './lib/spendingLimits';
 import { accountBalance, accountAvailableBalance, savingsBalance } from './lib/financeCalculations';
 import { buildTransactionRunningBalances } from './lib/transactionRunningBalances';
 import { listAccountingPostings, listAccountingActivities, reverseAllocationEvent, listLoans, listReceivables, createLoan, createReceivable } from './lib/obligationsRepository';
@@ -1305,10 +1305,14 @@ function App() {
   // Offline, a signed-in subscriber keeps their synced budgets (the device copy), not this device's guest list.
   const budgets = useMemo(() => (cloudMode || cloudBudgetCopyAccess ? cloudBudgets : (prefs.budgets || [])).map(b => ({ ...b, category: categoryOf(b.category).label, categoryId: categoryId(b.category) || b.category, monthly_limit: toBase(Number(b.monthly_limit), b.currency || 'PHP'), currency: base })), [cloudMode, cloudBudgetCopyAccess, cloudBudgets, prefs.budgets, toBase, base]);
   const budgetList = useMemo(() => budgetProgress(budgets, homeStats.list), [budgets, homeStats]);
-  const spendingLimitList = useMemo(() => spendingLimitProgress((prefs.spendingLimits || []).map(l => ({ ...l, monthly_limit: toBase(Number(l.monthly_limit), l.currency || 'PHP'), currency: base })), homeStats.list, accountsView), [prefs.spendingLimits, homeStats, accountsView, toBase, base]);
+  const todayKey = dayKey(new Date());
+  // Each limit counts its own day, week (from Monday), month or year, from today's date, whichever month Home shows.
+  const spendingLimitList = useMemo(() => spendingLimitProgress((prefs.spendingLimits || []).map(l => ({ ...l, monthly_limit: toBase(Number(l.monthly_limit), l.currency || 'PHP'), currency: base })), [], accountsView, { transactions: txs, now: new Date(`${todayKey}T12:00:00`) }), [prefs.spendingLimits, txs, todayKey, accountsView, toBase, base]);
+  // How the person categorised each description before; auto-categorization repeats their own choice first.
+  const categoryMemory = useMemo(() => buildCategoryMemory(txs), [txs]);
+  const limitCategorySuggestions = useMemo(() => Array.from(new Set(txs.map(t => categoryOf(t.category)).filter(c => c.custom).map(c => c.label))).slice(0, 50), [txs]);
   /* ---------- subscriptions (saved on this device) and NasrinAI's daily briefing ---------- */
   const subscriptions = useMemo(() => (Array.isArray(prefs.subscriptions) ? prefs.subscriptions.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.id) : []), [prefs.subscriptions]);
-  const todayKey = dayKey(new Date());
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
@@ -1981,8 +1985,8 @@ function App() {
       },
     });
   };
-  const saveSpendingLimit = async ({ id, scope, account_id, merchant, monthly_limit, alert_percent }) => {
-    const row = { id: id || window.crypto?.randomUUID?.() || `limit-${Date.now()}`, scope, account_id: account_id || '', merchant: merchant || '', monthly_limit, alert_percent: Number(alert_percent) || 80, currency: base };
+  const saveSpendingLimit = async ({ id, scope, period, account_id, merchant, category, monthly_limit, alert_percent }) => {
+    const row = { id: id || window.crypto?.randomUUID?.() || `limit-${Date.now()}`, scope, period: limitPeriod(period), account_id: account_id || '', merchant: merchant || '', category: category || '', monthly_limit, alert_percent: Number(alert_percent) || 80, currency: base };
     setPref('spendingLimits', [...(prefs.spendingLimits || []).filter(item => item.id !== row.id), row]);
     notify(tr('Budget saved.'));
   };
@@ -1990,7 +1994,7 @@ function App() {
     const row = (prefs.spendingLimits || []).find(item => item.id === id);
     if (!row) return Promise.resolve(false);
     return confirm({
-      ...deleteRecord(row.merchant || accountsView.find(a => a.id === row.account_id)?.name || tr('Spending limit'), { impact: tr('Only the limit is removed. Your transactions and balances stay the same.'), permanent: true }),
+      ...deleteRecord(row.merchant || (row.scope === 'category' && row.category ? tr(limitName(row)) : '') || accountsView.find(a => a.id === row.account_id)?.name || tr('Spending limit'), { impact: tr('Only the limit is removed. Your transactions and balances stay the same.'), permanent: true }),
       action: () => { setPref('spendingLimits', (prefsRef.current.spendingLimits || []).filter(item => item.id !== id)); notify(tr('Budget removed.')); },
     });
   };
@@ -2229,7 +2233,7 @@ function App() {
   const autoLogFor = useCallback(async (entry) => {
     const account = matchAccount(entry.card, accountsView.filter(a => !a.is_archived));
     if (!account) { notify(tr('Add an account or card in Wallet first, then log this transaction.')); return; }
-    const payload = { merchant: entry.merchant, amount: entry.amount, transaction_type: 'expense', category: guessCategory(entry.merchant), account_id: account.id, occurred_at: entry.at || new Date().toISOString(), note: `${tr('Logged from {source}', { source: entry.source })}${entry.card ? ` · ${entry.card}` : ''}${entry.ref ? ` · Ref ${entry.ref}` : ''}` };
+    const payload = { merchant: entry.merchant, amount: entry.amount, transaction_type: 'expense', category: guessCategory(entry.merchant, { memory: categoryMemory }), account_id: account.id, occurred_at: entry.at || new Date().toISOString(), note: `${tr('Logged from {source}', { source: entry.source })}${entry.card ? ` · ${entry.card}` : ''}${entry.ref ? ` · Ref ${entry.ref}` : ''}` };
     const dup = findDuplicate({ ...payload, ref: entry.ref }, rawTxs);
     if (dup) { notify(`${dupText(dup)} ${tr('The {source} notification was not added twice.', { source: tr(entry.source) })}`); return; }
     try {
@@ -2242,7 +2246,7 @@ function App() {
       notify(tr('Logged {amount} at {merchant} from {source}.', { amount: money(entry.amount), merchant: entry.merchant, source: tr(entry.source) }));
       celebrate();
     } catch { setPendingLog(entry); }
-  }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated]);
+  }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated, categoryMemory]);
   /* ---------- logging from the NasrinAI chat (parsed on this device; see lib/chatLog.js) ---------- */
   const logFromChat = useCallback(async (entries, force = false) => {
     const open = accountsView.filter(a => !a.is_archived);
@@ -2500,7 +2504,7 @@ function App() {
     if (prefs.quietOn && isQuiet(new Date(), prefs.quietStart, prefs.quietEnd)) return;
     const fresh = notifications.filter(n => n.kind !== 'Transactions' && !prefs.pushed.includes(n.id) && Date.now() - (Date.parse(n.at) || 0) < 2 * 86400000 && Date.parse(n.at) <= Date.now());
     if (!fresh.length) return;
-    fresh.slice(0, 3).forEach(n => showSystemNotification(tr(n.title), tr(n.body, n.vars), n.id));
+    fresh.slice(0, 3).forEach(n => showSystemNotification(tr(n.title), tr(n.body, noticeVars(n, tr)), n.id));
     setPref('pushed', [...fresh.map(n => n.id), ...prefs.pushed].slice(0, 200));
   }, [notifications, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
 
@@ -2696,7 +2700,7 @@ function App() {
     try {
       let row = null;
       if (!dup) {
-        row = await createAutomated({ merchant, amount, currency: item.currency || account?.currency || base, transaction_type: type, category: type === 'income' ? 'Income' : guessCategory(merchant), account_id, occurred_at,
+        row = await createAutomated({ merchant, amount, currency: item.currency || account?.currency || base, transaction_type: type, category: type === 'income' ? 'Income' : guessCategory(merchant, { memory: categoryMemory }), account_id, occurred_at,
           note: tr('Logged from {source}', { source: tr(SOURCE_LABEL[item.source] || 'Notification') }), source: item.source, external_reference: item.external_reference || undefined });
         markFresh(row.id); setRawTxs(cur => [row, ...cur]);
       }
@@ -2850,7 +2854,7 @@ function App() {
   }, [briefingDue, sheet, todayKey]);
   const reviewPending = () => {
     const e = pendingLog; setPendingLog(null); setError('');
-    setForm(cur => ({ ...cur, transaction_type: 'expense', merchant: e.merchant, amount: String(e.amount), category: guessCategory(e.merchant), occurred_at: e.at ? new Date(e.at).toLocaleDateString('en-CA') : today(), time: e.at ? new Date(e.at).toTimeString().slice(0, 8) : '', note: `${tr('From {source}', { source: e.source })}${e.card ? ` · ${e.card}` : ''}${e.ref ? ` · Ref ${e.ref}` : ''}`, account_id: matchAccount(e.card, formAccounts)?.id || cur.account_id, source: e.src, ref: e.ref || '' }));
+    setForm(cur => ({ ...cur, transaction_type: 'expense', merchant: e.merchant, amount: String(e.amount), category: guessCategory(e.merchant, { memory: categoryMemory }), occurred_at: e.at ? new Date(e.at).toLocaleDateString('en-CA') : today(), time: e.at ? new Date(e.at).toTimeString().slice(0, 8) : '', note: `${tr('From {source}', { source: e.source })}${e.card ? ` · ${e.card}` : ''}${e.ref ? ` · Ref ${e.ref}` : ''}`, account_id: matchAccount(e.card, formAccounts)?.id || cur.account_id, source: e.src, ref: e.ref || '' }));
     setSheet({ name: 'transaction', type: 'expense' });
   };
 
@@ -3219,7 +3223,7 @@ function App() {
       </nav>}
 
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'transaction' && <TransactionSheet autoCategory={prefs.autocat !== false} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && <TransactionSheet autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3322,7 +3326,7 @@ function App() {
       })} />}
       {sheet?.name === 'briefing' && can('insights') && <BriefingSheet briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
       {sheet?.name === 'budgets' && <BudgetsSheet initialTab={sheet.tab} progress={budgetList} plans={plans} show={show} cloudMode={cloudMode} onSaveBudget={saveBudget} onDeleteBudget={deleteBudget} onSavePlan={savePlan} onDeletePlan={deletePlan} onOpenLimits={() => setSheet({ name: 'spendingLimits' })} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
+      {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} categorySuggestions={limitCategorySuggestions} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
 
 
       {sheet?.name === 'importCsv' && <Sheet title={tr('Import transactions')} subtitle={tr('CSV is previewed here. Nothing changes until you confirm a local-only save.')} onClose={() => setSheet(null)} label={tr('Import transactions')} size="wide">
