@@ -1,5 +1,5 @@
 import React, {useEffect,useRef,useState} from 'react';
-import jsQR from 'jsqr';
+import {loadQrDecoder} from '../lib/qrDecoder';
 import Icon from './Icon';
 import {t as tr} from '../lib/i18n';
 import {newRecordId} from '../lib/recordId';
@@ -7,6 +7,7 @@ import {getWithdrawalHistory,requestWithdrawal} from '../lib/referrals';
 
 export async function readPaymentQr(file){
   if(!file || !['image/png','image/jpeg'].includes(file.type) || file.size>2*1024*1024) throw Error('invalid_payment_qr');
+  const jsQR=await loadQrDecoder();
   const url=URL.createObjectURL(file);
   try{
     const image=new Image();
