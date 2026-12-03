@@ -1,0 +1,1 @@
+begin; set local lock_timeout='3s'; set local statement_timeout='45s'; alter table public.transactions validate constraint transactions_schedule_owner_fk; alter table public.transactions validate constraint transactions_safe_cents; alter table public.scheduled_transactions validate constraint scheduled_transactions_last_transaction_owner_fk; commit;

@@ -1,0 +1,50 @@
+{
+  "adjudicated": "2026-12-03",
+  "live_source": "supabase/tests/client_acl_live_catalog.json (production catalog captured before 20261203000000)",
+  "rules": {
+    "replay_extension_routines": "Routines owned by the pgcrypto extension in the replay's public schema (pg_depend deptype 'e'). The disposable bootstrap runs CREATE EXTENSION pgcrypto into public; production installs pgcrypto in the extensions schema. Accepted only on the replay side (only_right).",
+    "replay_not_null_constraints": "NOT NULL constraints (pg_constraint.contype = 'n'), which PostgreSQL 18 records as catalog constraints. Production runs PostgreSQL 17, which does not. Accepted only on the replay side (only_right), and only when the replay server is newer than production."
+  },
+  "keys": {
+    "index:public.financial_accounts.financial_accounts_id_user_id_uidx": {
+      "side": "only_right",
+      "reason": "Production enforces the same uniqueness on financial_accounts(id, user_id) with the unique constraint financial_accounts_id_user_id_key, so the composite ownership foreign keys still resolve. Name-only difference."
+    },
+    "routine:public.record_loan_event(p_loan_id uuid, p_event_type text, p_amount numeric, p_currency text, p_account_id uuid, p_transaction_id uuid, p_occurred_at timestamp with time zone, p_note text)": {
+      "side": "changed",
+      "reason": "Production body was applied with compressed whitespace; checked 2026-12-03 against 20261105120000: same statements, SECURITY DEFINER, search_path public, pg_temp, EXECUTE for authenticated and service_role only."
+    },
+    "routine:public.record_receivable_event(p_receivable_id uuid, p_event_type text, p_amount numeric, p_currency text, p_account_id uuid, p_transaction_id uuid, p_occurred_at timestamp with time zone, p_note text)": {
+      "side": "changed",
+      "reason": "Same as record_loan_event: whitespace-only body difference; SECURITY DEFINER, search_path public, pg_temp, EXECUTE for authenticated and service_role only."
+    },
+    "routine:public.log_automation_transaction(p_token_hash text, p_request_id text, p_user_id uuid, p_account_id uuid, p_amount numeric, p_currency text, p_merchant text, p_category text, p_occurred_at timestamp with time zone, p_note text, p_external_reference text)": {
+      "side": "changed",
+      "reason": "Legacy 11-argument overload kept for compatibility. Production: SECURITY DEFINER, search_path pg_catalog, public, pg_temp, EXECUTE for service_role only (anon and authenticated denied)."
+    },
+    "routine:public.rls_auto_enable()": {
+      "side": "changed",
+      "reason": "Supabase platform event-trigger helper. The replay bootstrap provides a stub; production has the hosted definition. EXECUTE for service_role only on both."
+    },
+    "relation:public.payment_attempts": {
+      "side": "changed",
+      "reason": "Before the migration, production granted anon every table privilege and authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, unlike the replay. 20261203000000 sets one end state on both sides and asserts it (anon none; authenticated SELECT/INSERT/UPDATE/DELETE only; service_role unchanged). Applied to production 2026-12-03 and verified with a catalog query afterwards."
+    },
+    "relation:public.financial_bills": {
+      "side": "changed",
+      "reason": "Before the migration, production granted authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, unlike the replay. 20261203000000 sets one end state on both sides and asserts it (anon none; authenticated SELECT/INSERT/UPDATE/DELETE only; service_role unchanged). Applied to production 2026-12-03 and verified with a catalog query afterwards."
+    },
+    "relation:public.financial_loans": {
+      "side": "changed",
+      "reason": "Before the migration, production granted authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, unlike the replay. 20261203000000 sets one end state on both sides and asserts it (anon none; authenticated SELECT/INSERT/UPDATE/DELETE only; service_role unchanged). Applied to production 2026-12-03 and verified with a catalog query afterwards."
+    },
+    "relation:public.financial_receivables": {
+      "side": "changed",
+      "reason": "Before the migration, production granted authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, unlike the replay. 20261203000000 sets one end state on both sides and asserts it (anon none; authenticated SELECT/INSERT/UPDATE/DELETE only; service_role unchanged). Applied to production 2026-12-03 and verified with a catalog query afterwards."
+    },
+    "relation:public.savings_goals": {
+      "side": "changed",
+      "reason": "Before the migration, production granted authenticated TRUNCATE, REFERENCES, TRIGGER and MAINTAIN, unlike the replay. 20261203000000 sets one end state on both sides and asserts it (anon none; authenticated SELECT/INSERT/UPDATE/DELETE only; service_role unchanged). Applied to production 2026-12-03 and verified with a catalog query afterwards."
+    }
+  }
+}

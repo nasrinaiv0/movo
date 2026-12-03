@@ -66,7 +66,9 @@ jobs:
           set -euo pipefail
           cat supabase/branding/test-storage-prelude.sql supabase/branding/restrict-storage.sql supabase/branding/test-storage-assertions.sql | psql -h 127.0.0.1 -p 5432 -U postgres -d postgres -X -v ON_ERROR_STOP=1
       - name: Verify staged migration and synthetic rollback safety contracts
-        run: python3 scripts/test-pr274-migration-plan.py
+        run: |
+          python3 scripts/test-pr274-migration-plan.py
+          python3 scripts/security/test_historical_migration_equivalence.py
       - name: Generate hash-pinned local-only AI reporting migration candidate
         if: github.event.pull_request.number == 348
         env:
@@ -81,6 +83,23 @@ jobs:
           MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
           PGPASSWORD: movo-isolated-ci-only
         run: python3 scripts/test-finance-rpc-isolation-local.py
+      - name: Chronological replay and live metadata differential (no production access)
+        if: ${{ !cancelled() }}
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PGPORT: "5432"
+          MOVO_TEST_PGUSER: postgres
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: python3 scripts/test-client-acl-chronological.py
+      - name: Retain complete catalog differential for independent review
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: movo-client-acl-catalog-pg${{ matrix.postgres }}
+          path: ${{ runner.temp }}/movo-client-acl-catalog.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload tested migration candidate (not a release approval)
         if: success() && github.event.pull_request.number == 348

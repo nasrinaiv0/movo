@@ -65,9 +65,22 @@ final class MOVOAcceptance: XCTestCase {
         let guestReady = tapIfVisible(menu, timeout: 10)
         if !guestReady { attach("MOVO-guest-navigation-not-ready") }
         XCTAssertTrue(guestReady, "Guest navigation did not become ready")
-        // Capture the real guest picker on both iPhone and iPad; no synthetic paid entitlement.
-        XCTAssertTrue(tapIfVisible(app.buttons["Settings"].firstMatch, timeout: 10), "Settings action missing")
-        XCTAssertTrue(tapIfVisible(web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch, timeout: 10), "Appearance action missing")
+        // Require the actual Menu content before tapping Settings. Native rail
+        // and top bar can otherwise expose two Settings controls on tablets.
+        let menuPlanning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
+        let menuRendered = menuPlanning.waitForExistence(timeout: 30)
+        if !menuRendered { attach("MOVO-menu-content-not-ready") }
+        XCTAssertTrue(menuRendered, "Menu content did not render after navigation")
+        let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
+        let settings = nativeMenu.exists && nativeMenu.isHittable
+            ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        let settingsOpened = tapIfVisible(settings, timeout: 15)
+        if !settingsOpened { attach("MOVO-settings-action-not-ready") }
+        XCTAssertTrue(settingsOpened, "Settings action missing")
+        let appearance = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
+        let appearanceOpened = tapIfVisible(appearance, timeout: 20)
+        if !appearanceOpened { attach("MOVO-appearance-action-not-ready") }
+        XCTAssertTrue(appearanceOpened, "Appearance action missing")
         let iconHeading = web.staticTexts["App icon"].firstMatch
         XCTAssertTrue(iconHeading.waitForExistence(timeout: 15), "App icon picker missing")
         for _ in 0..<4 {

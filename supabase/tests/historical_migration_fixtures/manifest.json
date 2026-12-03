@@ -1,0 +1,105 @@
+{
+  "scope": "historical DDL only; same staged repository order, not production restore",
+  "baseline": "1013c2af22f21605b7957fcea3b2c791d63fa47c",
+  "aliases": [
+    {
+      "remote": "20261027173339",
+      "repository": "20261028000100_initial_movo_finance.sql",
+      "repository_blob": "fea3e5033c07574740d42d86015a8f876b3b31e5",
+      "remote_sha256": "ceae80ee48c7632eb5b120280a50a61f2c7f24e852dfb081c77fa79f6629cdc4",
+      "fixture": "20261027173339.sql"
+    },
+    {
+      "remote": "20261027173359",
+      "repository": "20261028000200_harden_finance_security_and_indexes.sql",
+      "repository_blob": "af5b6921ca595d96051f0c09f51fe18d1f6dd57d",
+      "remote_sha256": "bded6cdebc33a0e18b3bb0e026faa45e3946136cb15bd0396e0833a0146c15f0",
+      "fixture": "20261027173359.sql"
+    },
+    {
+      "remote": "20261105031952",
+      "repository": "20261105110000_harden_scheduled_and_payment_policies_indexes.sql",
+      "repository_blob": "9e1af8b6be61532409dc93dfc8895fb7f13756f2",
+      "remote_sha256": "df9ae7ad071f9c74a2dde9e1efde8ae44d33d9830c653f0db43d212d945fc04f",
+      "fixture": "20261105031952.sql"
+    },
+    {
+      "remote": "20261105032005",
+      "repository": "20261105120000_post_obligation_events_to_accounts_and_index_fks.sql",
+      "repository_blob": "6afc3d92f26df74982e3097808b7c92760d49e03",
+      "remote_sha256": "3e3d6d2eb3c1ba6a69d9f3b3906478615d0af6ad42e1ef39ac581a6e2eb9d931",
+      "fixture": "20261105032005.sql"
+    },
+    {
+      "remote": "20261110125155",
+      "repository": "20261110041806_owner_deletion_fk_anonymization.sql",
+      "repository_blob": "d39aaae855fad0663db5ef56009213066112435e",
+      "remote_sha256": "9d546a3c57e286328ac67cbc821bc400143b3156e6715daad5a87b5f3b57cffd",
+      "fixture": "20261110125155.sql"
+    },
+    {
+      "remote": "20261110125158",
+      "repository": "20261110050000_hybrid_sync_operations.sql",
+      "repository_blob": "052420ef4c94386664bbee41a36a6b25f33a1e38",
+      "remote_sha256": "51b6f197c8da16b8e2bc811f0b8daf525199c82a2c3d91300f79171121dbe2cf",
+      "fixture": "20261110125158.sql"
+    },
+    {
+      "remote": "20261128021833",
+      "repository": "20261123131500_movo_friend_private_chat.sql",
+      "repository_blob": "29197d02836a4a8fc9c2778e03ace3001b7a6f6a",
+      "remote_sha256": "c202bcc5b150a1807020fc7a7a5d64a3014830b0f597104f8c0d1504acebcf77",
+      "fixture": "20261128021833.sql"
+    },
+    {
+      "remote": "20261128021849",
+      "repository": "20261123170000_movo_friend_transaction_decisions.sql",
+      "repository_blob": "e491069ae1166fcaa3b0b510ecec94a01bf91acd",
+      "remote_sha256": "4ac1a54c58bfeb2f004032444178021c6cadd8e1291c5765058123c76be83394",
+      "fixture": "20261128021849.sql"
+    },
+    {
+      "remote": "20261128021903",
+      "repository": "20261124030000_atomic_loan_disbursement.sql",
+      "repository_blob": "bd7590e7104fb226206fda465fc0fbb420f5d901",
+      "remote_sha256": "a93cf4fb7f414d07e099732a3f4e51ed79664c51e765e23879b20fd81f8f282a",
+      "fixture": "20261128021903.sql"
+    },
+    {
+      "remote": "20261128022003",
+      "repository": "20261127114611_friend_workspace_safety.sql",
+      "repository_blob": "b98ed42d38140d5779b1867104969904257efa51",
+      "remote_sha256": "08e0f6ad7cc181a4d149ea5f82a3d6eb00fef61fef977773c04ba7adb0f7507f",
+      "fixture": "20261128022003.sql"
+    },
+    {
+      "remote": "20261106125237",
+      "repository": "20261105152530_movo_store_entitlements.sql",
+      "repository_blob": "1861f4ea35695df7ab20cb4e391065473bce56a2",
+      "remote_sha256": "6c8e8e1a2ba4177ec224c7e2c7e5d28eb8fbaeceac748809116c195e7b18e06d",
+      "fixture": "20261106125237.sql"
+    }
+  ],
+  "extras": [
+    {
+      "remote": "20261101174508",
+      "after": "20261101120000",
+      "remote_sha256": "e2028fe7056d200d2635655ba25279a7da249e7d5525180e6187636361edb23d",
+      "fixture": "20261101174508.sql"
+    },
+    {
+      "remote": "20261109034822",
+      "after": "20261109140000",
+      "remote_sha256": "756d08998fe78522a4824e67ca73b516271008b43c7874baff2f67cbf7309057",
+      "fixture": "20261109034822.sql"
+    }
+  ],
+  "unproven": [
+    "20261103020000",
+    "20261105090000",
+    "20261108230330",
+    "20261109153000",
+    "20261111133100",
+    "20261111133200"
+  ]
+}

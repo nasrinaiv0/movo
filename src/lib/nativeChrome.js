@@ -140,10 +140,17 @@ export function startNativeChrome() {
 
   const observer = new MutationObserver(schedule);
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance'] });
-  const tap = MovoNative.addListener('chromeTap', ({ kind, index }) => {
-    const target = kind === 'back' ? buttons.back : kind === 'action' ? buttons.actions[index] : kind === 'tab' ? buttons.tabs[index] : null;
-    if (!target?.isConnected || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
-    if (readChrome(document).overlay) return;
+  const tap = MovoNative.addListener('chromeTap', ({ kind, index, label }) => {
+    // A native event can arrive during a screen/rail replacement. Never route
+    // a positional event to a different or no-longer-current web control.
+    const live = readChrome(document);
+    if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) return;
+    const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
+    const target = select(buttons);
+    const current = select(live.buttons);
+    const expectedLabel = kind === 'back' ? live.top.backLabel : kind === 'action' ? live.top.actions[index]?.label : kind === 'tab' ? live.dock.tabs[index]?.label : undefined;
+    if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { schedule(); return; }
+    if (typeof label === 'string' && label !== expectedLabel) { schedule(); return; }
     target.click();
   });
   sync();
