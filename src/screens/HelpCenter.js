@@ -27,11 +27,11 @@ export default function HelpCenter({ c }) {
       </section>
       <section className="legal-section">
         <h2>{tr('How does the AI receipt scan work?')}</h2>
-        <p>{tr('Open Settings → Receipt Scanner, then take a photo or upload a receipt, payment screenshot or PDF. Only after you agree for that receipt is the image or PDF text sent to MOVO’s AI provider, which reads the store, total, items and a suggested category. You check the details and choose the account before anything is logged. Basic scan reads the receipt on your device instead. AI receipt scanning is part of Pro. Never scan PINs, CVVs or one-time codes.')}</p>
+        <p>{tr('Open Settings → Receipt Scanner, then take a photo or upload a receipt, payment screenshot or PDF. Only after you agree for that receipt is the image or PDF text sent to MOVO’s AI provider, which reads the store, total, items and a suggested category. You check the details and choose the account before anything is logged. Basic scan reads the receipt on your device instead. AI receipt scanning is part of Gold. Never scan PINs, CVVs or one-time codes.')}</p>
       </section>
       <section className="legal-section">
         <h2>{tr('How does automatic logging work?')}</h2>
-        <p>{tr('With Pro+ and a signed-in account, Settings → Set Up Phone Automation gives you a private device key and step-by-step recipes for iPhone Shortcuts or an Android automation. Your automation sends a payment, a bank app message or a voice entry to MOVO, which logs it straight away or asks you first. MOVO only receives what your automation sends; it never opens your bank or wallet apps.')}</p>
+        <p>{tr('With Platinum and a signed-in account, Settings → Set Up Phone Automation gives you a private device key and step-by-step recipes for iPhone Shortcuts or an Android automation. Your automation sends a payment, a bank app message or a voice entry to MOVO, which logs it straight away or asks you first. MOVO only receives what your automation sends; it never opens your bank or wallet apps.')}</p>
       </section>
       <section className="legal-section">
         <h2>{tr('Where are my records stored?')}</h2>

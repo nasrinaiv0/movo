@@ -236,3 +236,33 @@ describe('Colour-coded icons switch', () => {
     act(() => root.unmount()); container.remove();
   });
 });
+
+test('launch recognition is searchable and opens the exact owner-provided roster for a guest', () => {
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const c = { ...makeContext(false), query: 'recognition' };
+  try {
+    act(() => root.render(<Settings c={c} />));
+    const row = container.querySelector('button[aria-label="Launch Contributors"]');
+    expect(row).toBeTruthy();
+    act(() => row.click());
+    const dialog = container.querySelector('.launch-recognition-sheet');
+    expect(dialog.getAttribute('aria-label')).toBe('Launch Contributors');
+    expect(dialog.querySelector('.sheet-title')).toBeNull();
+    expect(dialog.querySelector('.sheet-close')).toBeTruthy();
+    expect(dialog.querySelector('.launch-celebration-kicker').textContent).toBe('MOVO Launch Recognition');
+    expect([...dialog.querySelectorAll('.launch-name')].map(el => el.textContent)).toEqual(["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lidasan","Rasty Pacultad","Herbert Baylon","Zoren Gales","Edel Vise Cordero","Queenie Rose Vaporoso","Ashley Andre Candido","Kashmier Abubakar","Malaija Abubakar"]);
+    const trophies = [...dialog.querySelectorAll('.launch-roster-trophy')];
+    expect(trophies).toHaveLength(11);
+    expect(trophies.every(el => el.textContent === '🏆' && el.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect([...dialog.querySelectorAll('.launch-mascot')].map(img => img.dataset.launchSign)).toEqual(['libra', 'aquarius', 'gemini', 'leo']);
+    expect([...dialog.querySelectorAll('.launch-mascot')].every(img => img.alt === '')).toBe(true);
+    act(() => dialog.querySelector('.sheet-close').click());
+    expect(container.querySelector('.launch-recognition-sheet')).toBeNull();
+    expect(c.setPref).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+  }
+});

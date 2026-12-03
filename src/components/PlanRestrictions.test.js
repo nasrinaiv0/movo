@@ -34,7 +34,7 @@ test('trial offer requires sign-in and states no automatic charge', () => {
   act(()=>[...host.querySelectorAll('button')].find(x=>x.textContent.includes('Sign in to claim')).click());
   expect(signIn).toHaveBeenCalledTimes(1);
 });
-test('Pro+ includes zodiac mascots while advanced native widgets remain a future feature', () => {
+test('Platinum includes zodiac mascots while advanced native widgets remain a future feature', () => {
   act(()=>root.render(<PlanComparison />));
   expect(host.querySelector('.plan-plus').textContent).toContain('Premium zodiac mascots');
   expect(host.querySelector('.plan-plus small').textContent).toBe('Advanced widgets arrive in a future release.');
@@ -70,9 +70,9 @@ test('cloud sync requests explain the connection requirement', () => {
 });
 
 test.each([
-  ['automation', 'Unlock with Pro+', 'Pro+'],
-  ['premiumMascots', 'Unlock with Pro+', 'Pro+'],
-  ['insights', 'Unlock with Pro', 'Pro'],
+  ['automation', 'Unlock with Platinum', 'Platinum'],
+  ['premiumMascots', 'Unlock with Platinum', 'Platinum'],
+  ['insights', 'Unlock with Gold', 'Gold'],
 ])('feature %s displays its correct plan gate and selected tier', (feature, heading, tier) => {
   act(() => root.render(<PlanOffer feature={feature} onClose={() => {}} onSignIn={() => {}} onPlans={() => {}} />));
   expect(host.querySelector('.plan-panel-head h2').textContent).toBe(heading);

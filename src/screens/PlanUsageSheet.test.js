@@ -1,28 +1,33 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { UsageSheet } from './Settings';
+import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
 
 jest.mock('../lib/nativePurchases', () => ({
-  isNativePurchasePlatform: () => false,
+  isNativePurchasePlatform: jest.fn(),
   getStoreEntitlements: () => new Promise(() => {}), // the background re-check never finishes during the test
   syncStorePurchases: () => new Promise(() => {}),
-  getStoreProducts: () => Promise.resolve([]),
+  getStoreProducts: jest.fn(),
   purchaseStoreProduct: jest.fn(), restoreStorePurchases: jest.fn(), manageStoreSubscriptions: jest.fn(),
 }));
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root;
-beforeEach(() => { host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
+beforeEach(() => {
+  isNativePurchasePlatform.mockReturnValue(false);
+  getStoreProducts.mockResolvedValue([]);
+  host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+});
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 const base = { cloudMode: true, txs: new Array(76).fill({}), accountsView: new Array(10).fill({}), subscriptions: new Array(5).fill({}), openPlans: jest.fn() };
 const open = (c) => act(() => root.render(<UsageSheet c={{ ...base, ...c }} onClose={() => {}} />));
 const text = () => document.body.textContent;
 
-test('a Pro+ customer sees Pro+ at once, while the background re-check is still running', () => {
+test('a Platinum customer sees Platinum at once, while the background re-check is still running', () => {
   open({ session: { access_token: 't' }, entitlementReady: true, entitlement: { active: true, tier: 'pro_plus', expiresAt: '2027-11-09T00:00:00Z', source: 'store' } });
   expect(document.querySelector('.plan-usage-current').className).toContain('tier-pro_plus');
-  expect(text()).toContain('Pro+');
+  expect(text()).toContain('Platinum');
   expect(text()).not.toMatch(/\bFree\b/);
   expect(text()).toContain('View plans');
   expect(text()).not.toContain('Upgrade MOVO');
@@ -52,7 +57,36 @@ test('Restore purchases and Manage subscription are always there, on the website
   expect(startAccount).toHaveBeenCalledWith('signin');
 });
 
-test('a Pro+ customer from the store also has both buttons', () => {
+test('a Platinum customer from the store also has both buttons', () => {
   open({ session: { access_token: 't' }, entitlementReady: true, entitlement: { active: true, tier: 'pro_plus', expiresAt: '2027-11-09T00:00:00Z', source: 'store' } });
   expect([...document.querySelectorAll('.subscription-links button')].map(b => b.textContent)).toEqual(['Restore purchases', 'Manage subscription']);
+});
+
+test('Play price failure offers retry, then enables Subscribe only on the plan with a live quote', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  getStoreProducts.mockRejectedValueOnce(new Error('Billing unavailable')).mockResolvedValueOnce([
+    { productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00', offerToken: 'quote' },
+  ]);
+  await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
+  const planButtons = () => [...document.querySelectorAll('.plan-store-prices button')];
+  expect(planButtons()[0].textContent).toBe('Try again');
+  expect(planButtons()[0].disabled).toBe(false);
+  await act(async () => planButtons()[0].click());
+  expect(planButtons().map(button => button.textContent)).toEqual(['Subscribe', 'Try again', 'Try again', 'Try again']);
+  expect(purchaseStoreProduct).not.toHaveBeenCalled();
+});
+
+test('an expired Play offer on Plan & Usage can refresh without restarting checkout', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const quote = { productIdentifier: 'com.nasrinai.movo.pro.monthly', basePlanId: 'monthly', offerToken: 'expired', priceString: '₱99.00' };
+  getStoreProducts.mockResolvedValueOnce([quote]).mockResolvedValueOnce([{ ...quote, offerToken: 'new', priceString: '₱109.00' }]);
+  purchaseStoreProduct.mockClear().mockRejectedValueOnce(Object.assign(new Error('Refresh prices'), { code: 'store_offer_changed' }));
+  await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
+  const action = () => document.querySelector('.plan-store-prices button');
+  await act(async () => action().click());
+  expect(action().textContent).toBe('Try again');
+  await act(async () => action().click());
+  expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
+  expect(action().textContent).toBe('Subscribe');
+  expect(text()).toContain('₱109.00');
 });

@@ -64,6 +64,21 @@ test('requires a reproducible signed TestFlight pipeline', () => {
   assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
 });
 
+test('another workflow cannot satisfy missing TestFlight install, signing or upload', () => {
+  const original = fixture();
+  const unrelated = '\n  unrelated:\n    ios_signing:\n      distribution_type: app_store\n    app_store_connect: MOVO_ASC\n    submit_to_testflight: true\n    script: npx --yes npm@11.19.1 ci\n    other: xcode-project build-ipa\n';
+  for (const [before, after] of [
+    ['npm@11.19.1 ci', 'npm install # npm ci'],
+    ['submit_to_testflight: true', 'submit_to_testflight: false'],
+    ['xcode-project build-ipa', 'echo no archive'],
+    ['  ios-testflight:', '  renamed-testflight:'],
+  ]) {
+    const changed = { ...original, codemagic: original.codemagic.replace(before, after) + unrelated };
+    assert.notEqual(changed.codemagic, original.codemagic + unrelated);
+    assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
+  }
+});
+
 test('rejects an unrelated Watch bundle or iPhone companion', () => {
   const wrongWatch = fixture();
   wrongWatch.project = wrongWatch.project.replace('PRODUCT_BUNDLE_IDENTIFIER = com.nasrinai.movo.watchkitapp;',
@@ -73,4 +88,44 @@ test('rejects an unrelated Watch bundle or iPhone companion', () => {
   wrongCompanion.project = wrongCompanion.project.replace('INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.nasrinai.movo;',
     'INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.example.movo;');
   assert.throws(() => checkReleaseContract(wrongCompanion), /iPhone companion/);
+});
+
+test('seasonal artifact signing is independent of TestFlight and cannot publish or trigger automatically', () => {
+  const original = fixture();
+  const marker = '  ios-seasonal-artifact:\n';
+  const offset = original.codemagic.indexOf(marker);
+  assert.ok(offset > 0, 'seasonal workflow must exist');
+  const primary = original.codemagic.slice(0, offset);
+  const seasonal = original.codemagic.slice(offset);
+  const mutations = [
+    ['npm@11.19.1 ci', 'npm install # npm ci'],
+    ['distribution_type: app_store', 'distribution_type: development'],
+    ['bundle_identifier: com.nasrinai.movo', 'bundle_identifier: com.example.movo'],
+    ['app_store_connect: MOVO_ASC', 'app_store_connect: OTHER'],
+    ['xcode-project build-ipa', 'echo no archive'],
+    ['xcode-project use-profiles', 'echo no profiles'],
+    ['node scripts/check-app-store-rights.cjs --upload', 'echo no rights check'],
+    ['test "${CM_BRANCH:-}" = main', 'test "${CM_BRANCH:-}" = other'],
+    ['test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"', 'echo no commit verification'],
+    ['test -n "${BRANDING_SHA:?Approved artwork SHA required}"', 'echo no artwork check'],
+    ['python3 scripts/app-icons/fetch-branding.py', 'echo no fetch'],
+    ['scripts/app-icons/generate-branding.py', 'scripts/app-icons/other.py'],
+    ['- /tmp/movo-branding-assets/branding-provenance.json', '- /tmp/unverified.json'],
+    [marker, '  renamed-seasonal:\n'],
+  ];
+  for (const [before, after] of mutations) {
+    assert.ok(seasonal.includes(before), before);
+    assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal.replace(before, after) }), /Signed seasonal artifact pipeline/, before);
+  }
+  for (const suffix of [
+    '\n    publishing:\n      app_store_connect:\n        submit_to_testflight: true\n',
+    '\n    triggering:\n      events:\n        - tag\n',
+    '\n    "publishing": {}\n',
+    '\n    artifacts:\n      - build/ios/ipa/*.ipa\n',
+  ]) {
+    assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal + suffix }), /Signed seasonal artifact pipeline/);
+  }
+  assert.throws(() => checkReleaseContract({ ...original, codemagic: primary }), /Signed seasonal artifact pipeline/);
+  assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal + '\n' + seasonal }), /Signed seasonal artifact pipeline/);
+  assert.equal(checkReleaseContract({ ...original, codemagic: original.codemagic.replace(/\n/g, '\r\n') }), true);
 });

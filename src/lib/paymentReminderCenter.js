@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { cachedList } from './offlineReadCache';
+import { nextScheduledDate } from './scheduleDates';
 
 const db = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
@@ -111,13 +112,7 @@ export async function setScheduleState(id, userId, action) {
 export async function skipScheduleOccurrence(item, userId) {
   if (!item?.id || !userId) throw new Error('Scheduled occurrence not found.');
   if (item.frequency === 'once') return setScheduleState(item.id,userId,'cancel');
-  const next = new Date(`${item.scheduled_for}T12:00:00Z`);
-  if (item.frequency === 'weekly') next.setUTCDate(next.getUTCDate()+7);
-  else if (item.frequency === 'monthly') {
-    const day=next.getUTCDate(); next.setUTCDate(1); next.setUTCMonth(next.getUTCMonth()+1);
-    next.setUTCDate(Math.min(day,new Date(Date.UTC(next.getUTCFullYear(),next.getUTCMonth()+1,0)).getUTCDate()));
-  } else next.setUTCFullYear(next.getUTCFullYear()+1);
-  const date=next.toISOString().slice(0,10);
+  const date = nextScheduledDate(item.scheduled_for, item.frequency);
   if (item.ends_on && date > item.ends_on) return setScheduleState(item.id,userId,'cancel');
   return unwrap(await db().from('scheduled_transactions').update({scheduled_for:date,snoozed_until:null,updated_at:new Date().toISOString()}).eq('id',item.id).eq('user_id',userId).eq('status','scheduled').select().single());
 }

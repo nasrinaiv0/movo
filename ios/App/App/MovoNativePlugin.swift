@@ -22,6 +22,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureRemove", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getAppIconState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareFriendInvite", returnType: CAPPluginReturnPromise),
@@ -249,6 +250,14 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["action": requested ? "quickLog" : NSNull()])
     }
 
+    /// UIKit owns the actual icon and capability, including iPad.
+    @objc func getAppIconState(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let app = UIApplication.shared
+            call.resolve(["supported": app.supportsAlternateIcons, "name": app.alternateIconName ?? "default"])
+        }
+    }
+
     /// Badge app icons: only the compiled alternate icons are accepted; nil/empty restores the standard icon.
     @objc func setAppIcon(_ call: CAPPluginCall) {
         let requested = call.getString("name") ?? ""
@@ -263,11 +272,18 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             if UIApplication.shared.alternateIconName == name {
-                call.resolve()
+                call.resolve(["name": name ?? "default"])
                 return
             }
             UIApplication.shared.setAlternateIconName(name) { error in
-                if let error = error { call.reject(error.localizedDescription) } else { call.resolve() }
+                DispatchQueue.main.async {
+                    if let error = error { call.reject(error.localizedDescription); return }
+                    guard UIApplication.shared.alternateIconName == name else {
+                        call.reject("app_icon_change_unconfirmed")
+                        return
+                    }
+                    call.resolve(["name": name ?? "default"])
+                }
             }
         }
     }

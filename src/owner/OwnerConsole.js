@@ -1,27 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import OwnerWorkBoard from './OwnerWorkBoard';
+import OwnerBranding from './OwnerBranding';
+import OwnerWithdrawals from './OwnerWithdrawals';
 import OwnerSignupChart from './OwnerSignupChart';
 import { ActivityChart, CaptureChannels, KpiGrid, PlanMix, kpisReady } from './OwnerAnalytics';
 import { apiUrl } from '../lib/platform';
+import { PLAN_LABELS } from '../lib/planAccess';
 import './OwnerConsole.css';
 
 const MODULES = [
   ['overview','Overview','▦','KPI dashboard'], ['analytics','Analytics','⌁','Growth and engagement'],
   ['users','Users','♙','Accounts and grants'], ['billing','Billing & Credits','▤','Store entitlements'],
-  ['grants','Plans & Promotions','✧','Complimentary grants'], ['sync','Cloud & Local Sync','⇄','Reconciliation'],
+  ['grants','Plans & Promotions','✧','Complimentary grants'], ['withdrawals','Referral Withdrawals','↗','Review and reconcile payout requests'], ['sync','Cloud & Local Sync','⇄','Reconciliation'],
   ['security','Security & Audit','◇','Owner action history'], ['health','System Health','◫','Services and checks'],
   ['support','Support Center','☏','Customer operations'], ['compliance','Compliance & Release','✓','App-store readiness'],
-  ['promotions','Announcements','◉','Feature releases'], ['settings','Owner Settings','⚙','Owner configuration'],
+  ['branding','App Branding','◈','Seasonal icons and release assets'], ['promotions','Announcements','◉','Feature releases'], ['settings','Owner Settings','⚙','Owner configuration'],
 ];
 const INVALID='—';
 const num=(v)=>Number.isFinite(Number(v))&&v!==null?Number(v).toLocaleString('en-US'):INVALID;
 const date=(d)=>d?new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):INVALID;
 const mask=(email)=>{const [local,domain]=String(email||'').split('@');return local&&domain?local.slice(0,2)+'•••@'+domain:'Email unavailable';};
-const label=(tier)=>tier==='pro_plus'?'Pro+':tier==='pro'?'Pro':tier==='free'?'Free':'Not verified';
+const label=(tier)=>Object.hasOwn(PLAN_LABELS,tier)?PLAN_LABELS[tier]:'Not verified';
 const planTone=(tier)=>tier==='pro_plus'?'occ-plus-tag':tier==='pro'?'occ-pro-tag':'';
 const SOURCE_NAME={store:'App Store / Google Play',trial:'Free month',manual:'Complimentary',referral:'Referral reward',none:'—',not_verified:'Not verified'};
-const PLAN_FILTERS=[['all','All'],['free','Free'],['pro','Pro'],['pro_plus','Pro+'],['trial','Free month']];
+const PLAN_FILTERS=[['all','All'],...Object.entries(PLAN_LABELS),['trial','Free month']];
 function Glyph({name,size=19}) {
   const paths={
     menu:<><path d="M4 7h16M4 12h16M4 17h16"/></>,
@@ -52,7 +55,7 @@ async function api(session,view,params={},action) {
 function Surface({children,className=''}) {return <section className={'occ-card '+className}>{children}</section>;}
 function Stat({title,value,sub,accent}) {return <Surface className="occ-stat"><div className="occ-stat-top"><span>{title}</span><span className={'occ-stat-dot'+(accent?' occ-dot-green':'')}/></div><div className="occ-stat-number">{value}</div><small>{sub}</small></Surface>;}
 function Bars({metrics}) {
-  const points=[['Pro',metrics?.pro?.value],['Pro+',metrics?.plus?.value],['Subscriptions',metrics?.subscriptions?.value],['Manual grants',metrics?.grants?.value]];
+  const points=[[PLAN_LABELS.pro,metrics?.pro?.value],[PLAN_LABELS.pro_plus,metrics?.plus?.value],['Subscriptions',metrics?.subscriptions?.value],['Manual grants',metrics?.grants?.value]];
   const has=points.some(([,n])=>typeof n==='number');
   const max=Math.max(1,...points.map(([,n])=>typeof n==='number'?n:0));
   return <Surface className="occ-chart"><div className="occ-heading"><div><h3>Entitlements overview</h3><p>Current database records, not revenue</p></div><span className="occ-chip">Verified counts</span></div>
@@ -88,7 +91,7 @@ function OwnerGate({session,ready,onUnlock}) {
   const action=async fn=>{setBusy(true);setError('');try{await fn();}catch(e){setError(e?.message||'Action unavailable');}finally{setBusy(false);}};
   return <main className="occ-gate-wrap"><div className="occ-gate-mark"><Glyph name="shield" size={28}/></div><div className="occ-gate">
     <span className="occ-eyebrow">PRIVATE ADMINISTRATION</span><h1>MOVO Owner Access</h1>
-    <p>Secure operations for people authorized to administer MOVO. Owner rights are never derived from a Pro subscription.</p>
+    <p>Secure operations for people authorized to administer MOVO. Owner access requires separate authorization.</p>
     {!supabase?<div role="alert" className="occ-alert">Authentication is not configured. Add the MOVO Supabase public connection details before using this portal.</div>
     :!ready?<p>Checking session…</p>
     :!session?<form onSubmit={e=>{e.preventDefault();action(async()=>{await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:false}}).then(({error})=>{if(error)throw error;});setOtpSent(true);});}}>
@@ -137,7 +140,7 @@ function GrantForm({userId,session,onDone}) {
     }catch(e){setError(e.message);}finally{setBusy(false);}
   }
   return <form className="occ-grant-form" onSubmit={submit}>
-    <div className="occ-grant-fields"><label>Plan<select value={tier} onChange={e=>setTier(e.target.value)}><option value="pro">Pro</option><option value="pro_plus">Pro+</option></select></label>
+    <div className="occ-grant-fields"><label>Plan<select value={tier} onChange={e=>setTier(e.target.value)}><option value="pro">{PLAN_LABELS.pro}</option><option value="pro_plus">{PLAN_LABELS.pro_plus}</option></select></label>
     <label>Duration<select value={days} onChange={e=>setDays(Number(e.target.value))}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="365">365 days</option></select></label></div>
     <label>Reason (audit log)<input required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Complimentary support grant"/></label>
     <label className="occ-check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I verified this user's identity and approve the complimentary grant.</label>
@@ -189,7 +192,7 @@ function OwnerContent({session}) {
       <div className="occ-header-right"><Tag tone="occ-private">Owner only</Tag><button type="button" className="occ-icon-button" title="Refresh data" aria-label="Refresh data" disabled={busy} onClick={reload}><Glyph name="refresh"/></button><button className="occ-icon-button" title="Sign out" aria-label="Sign out" onClick={()=>supabase.auth.signOut()}><Glyph name="logout"/></button></div></header>
     <main className="occ-content"><div className="occ-page-heading"><div><span className="occ-eyebrow">MOVO / OWNER OPERATIONS</span><h1>{title[1]}</h1><p>{title[3]}</p></div><div className="occ-page-meta"><span className="occ-live-dot"/>{busy?'Refreshing…':'Restricted workspace'}</div></div>
     {banner&&<div className="occ-success" role="status">{banner}<button onClick={()=>setBanner('')} aria-label="Dismiss notification"><Glyph name="x" size={16}/></button></div>}
-    {error&&<div className="occ-alert" role="alert">This module cannot be loaded: {error}. No changes were made. <button type="button" onClick={reload}>Retry</button></div>}
+    {error&&view!=='branding'&&<div className="occ-alert" role="alert">This module cannot be loaded: {error}. No changes were made. <button type="button" onClick={reload}>Retry</button></div>}
     {(view==='overview'||view==='analytics')&&kpisReady(payload?.kpis)&&<>
       <KpiGrid kpis={payload.kpis}/>
       <div className="occ-two-col"><ActivityChart daily={payload.kpis.data.daily}/><PlanMix plans={payload.kpis.data.plans} trials={payload.kpis.data.trials}/></div>
@@ -205,6 +208,7 @@ function OwnerContent({session}) {
     </div>{view!=='billing'&&<OwnerSignupChart series={payload?.signupSeries}/>}<div className="occ-two-col"><Bars metrics={metrics}/><Surface><div className="occ-heading"><div><h3>Business intelligence</h3><p>Connection integrity</p></div><Tag>Read only</Tag></div>
       <div className="occ-health-rows">{[['Revenue and settlements','Not connected'],['User retention cohorts','Not connected'],['Trial conversions','Not connected'],['Refunds and chargebacks','Not connected'],['Database counts',metrics.accounts?.status==='verified'?'Verified':'Unavailable']].map(([a,b])=><div className="occ-health-row" key={a}><span>{a}</span><Tag tone={b==='Verified'?'occ-good':''}>{b}</Tag></div>)}</div>
     </Surface></div>{view==='billing'&&payload?.storeReadiness&&<Surface><div className="occ-heading"><div><h3>Store checkout readiness</h3><p>Whether the server lets the iPhone and Android apps sell subscriptions · setting names only, never values</p></div><Tag>Read only</Tag></div><div className="occ-table-scroll"><table><thead><tr><th>Store</th><th>Checkout</th><th>Settings to fix in Vercel</th></tr></thead><tbody>{[['apple','App Store (iPhone)'],['google','Google Play (Android)']].map(([key,name])=>{const r=payload.storeReadiness[key]||{};return <tr key={key}><td><strong>{name}</strong></td><td><Tag tone={r.enabled?'occ-good':''}>{r.enabled?'Ready':r.switchedOn?'Blocked':'Switched off'}</Tag></td><td>{(r.settingsToFix||[]).length?(r.settingsToFix||[]).join(', '):(r.switchedOn?'None':'MOVO_STORE_BILLING_ENABLED')}</td></tr>;})}</tbody></table></div></Surface>}{view==='billing'&&<Surface><div className="occ-heading"><div><h3>Store verification records</h3><p>Latest 100 Apple and Google purchase verifications · not settled revenue</p></div><Tag>Read only</Tag></div><div className="occ-table-scroll"><table><thead><tr><th>Account</th><th>Platform</th><th>Tier</th><th>Status</th><th>Expires</th></tr></thead><tbody>{(payload?.storeRecords||[]).map(record=><tr key={record.id}><td><strong>{record.user_id?.slice(0,8)}…</strong></td><td>{record.platform==='apple'?'Apple':record.platform==='google'?'Google':'Unknown'}</td><td>{label(record.tier)}</td><td><Tag tone={record.status==='active'?'occ-good':''}>{record.status}</Tag></td><td>{date(record.expires_at)}</td></tr>)}{!(payload?.storeRecords||[]).length&&<tr><td colSpan={5}><Empty title="No store verification records" desc="No verified store rows are available to this account."/></td></tr>}</tbody></table></div><p className="occ-chart-note">Actual App Store and Google Play revenue must come from verified settlement feeds. No estimated earnings or invented balances are displayed.</p></Surface>}</>}
+    {view==='billing'&&Array.isArray(payload?.storeCatalog)&&<Surface><div className="occ-heading"><div><h3>Expected subscription catalogue</h3><p>Repository product IDs and base plans · recent verification history only, not live store availability</p></div><Tag>Read only</Tag></div><div className="occ-table-scroll"><table><thead><tr><th>Product ID</th><th>Play base plan</th><th>Apple</th><th>Google</th></tr></thead><tbody>{payload.storeCatalog.map(product=><tr key={product.productId}><td>{product.productId}</td><td>{product.basePlanId}</td><td><Tag tone={product.appleSeen?'occ-good':''}>{product.appleSeen?'Seen':'Not observed'}</Tag></td><td><Tag tone={product.googleSeen?'occ-good':''}>{product.googleSeen?'Seen':'Not observed'}</Tag></td></tr>)}</tbody></table></div><p className="occ-chart-note">Seen means a matching record among the latest 100 verifications, not a currently purchasable offer. Confirm all four products in both store consoles and on a store-installed device.</p></Surface>}
     {view==='users'&&<><Surface><div className="occ-heading"><div><h3>User directory</h3><p>Verified account identities · {payload?.total??'Unknown'} total returned by Auth provider</p></div><Tag>50 per page</Tag></div>
       <div className="occ-toolbar"><label className="occ-search"><Glyph name="search" size={17}/><input aria-label="Search users on this page" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search email or user UID"/></label>
       <div className="occ-segmented" role="group" aria-label="Filter by plan">{PLAN_FILTERS.map(([id,name])=><button type="button" key={id} aria-pressed={planFilter===id} className={planFilter===id?'selected':''} onClick={()=>setPlanFilter(id)}>{name}</button>)}</div></div>
@@ -234,6 +238,8 @@ function OwnerContent({session}) {
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&
       <OwnerWorkBoard key={view} area={view} items={payload.items} action={request=>api(session,view,{},request)}
         onChanged={notice=>{setBanner(notice);reload();}}/>}
+    {view==='withdrawals'&&<OwnerWithdrawals payload={payload} actor={session.user.id} request={(params,action)=>api(session,'withdrawals',params,action)} refresh={reload}/>}
+    {view==='branding'&&<OwnerBranding payload={payload} error={error} loading={busy} request={(params,action)=>api(session,'branding',params,action)} refresh={reload}/>}
     <footer className="occ-footer">MOVO Owner Command Center · Restricted access · No simulated metrics</footer>
     </main></div></div>;
 }

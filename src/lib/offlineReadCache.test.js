@@ -4,11 +4,22 @@ import { cachedList, readCachedList, writeCachedList } from './offlineReadCache'
 import { supabase } from './supabaseClient';
 import { CACHE_PREFIX, encryptFinancialCache } from './financeCacheCrypto';
 
-jest.mock('./supabaseClient', () => ({ supabase: { auth: { getSession: jest.fn() } } }));
+jest.mock('./supabaseClient', () => {
+  let onAuthChange;
+  return { supabase: { auth: {
+    getSession: jest.fn(),
+    onAuthStateChange: callback => { onAuthChange = callback; },
+    emitSession: session => onAuthChange?.(session ? 'SIGNED_IN' : 'SIGNED_OUT', session),
+  } } };
+});
 jest.mock('./platform', () => ({ isNativeApp: () => false }));
 const OWNER = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
-const signedIn = id => supabase.auth.getSession.mockResolvedValue({ data: { session: id ? { user: { id } } : null } });
+const signedIn = id => {
+  const session = id ? { user: { id } } : null;
+  supabase.auth.getSession.mockResolvedValue({ data: { session } });
+  supabase.auth.emitSession(session);
+};
 const offline = () => Promise.reject(new TypeError('Failed to fetch'));
 
 beforeAll(() => {
@@ -87,6 +98,27 @@ test('signed-out and different owner sessions never read another account\'s cach
   await expect(cachedList('loans', offline)).rejects.toThrow('Failed to fetch');
   await cachedList('receivables', async () => [{ id: 'secret' }]);
   expect(Object.keys(localStorage).filter(k => k.includes('receivables'))).toEqual([]);
+});
+
+test('a cloud response crossing an account switch cannot replace the previous owner’s cache', async () => {
+  const original = [{ id: 'original' }];
+  await writeCachedList(OWNER, 'loans', original);
+  const pending = cachedList('loans', async () => {
+    signedIn(OTHER);
+    return [{ id: 'other-owner' }];
+  });
+  await expect(pending).rejects.toThrow(/session changed/i);
+  await expect(readCachedList(OWNER, 'loans')).resolves.toMatchObject({ rows: original });
+});
+
+test.each([null, OWNER])('a request interrupted by sign-out cannot return offline rows after transition to %s', async nextOwner => {
+  await writeCachedList(OWNER, 'loans', [{ id: 'original' }]);
+  const pending = cachedList('loans', () => {
+    signedIn(null);
+    if (nextOwner) signedIn(nextOwner);
+    return offline();
+  });
+  await expect(pending).rejects.toThrow(/session changed/i);
 });
 
 test('latest date-range fallback never substitutes another record\'s history', async () => {

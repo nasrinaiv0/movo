@@ -14,8 +14,20 @@ async function fixture(run, options = {}) {
   fs.writeFileSync(path.join(build, 'sw.js'), 'public-worker');
   fs.writeFileSync(path.join(root, 'private.txt'), 'synthetic outside-build secret');
   fs.writeFileSync(path.join(build, '.env'), 'synthetic hidden-file secret');
-  fs.symlinkSync(path.join(root, 'private.txt'), path.join(build, 'escape.txt'));
-  fs.symlinkSync(path.join(build, '.env'), path.join(build, 'hidden-alias.txt'));
+  if (process.platform === 'win32') {
+    // Directory junctions exercise realpath confinement without elevated Windows symlink privileges.
+    const outside = path.join(root, 'private-files');
+    const hidden = path.join(build, '.private');
+    fs.mkdirSync(outside);
+    fs.mkdirSync(hidden);
+    fs.writeFileSync(path.join(outside, 'private.txt'), 'synthetic outside-build secret');
+    fs.writeFileSync(path.join(hidden, 'secret.txt'), 'synthetic hidden-file secret');
+    fs.symlinkSync(outside, path.join(build, 'escape'), 'junction');
+    fs.symlinkSync(hidden, path.join(build, 'hidden-alias'), 'junction');
+  } else {
+    fs.symlinkSync(path.join(root, 'private.txt'), path.join(build, 'escape.txt'));
+    fs.symlinkSync(path.join(build, '.env'), path.join(build, 'hidden-alias.txt'));
+  }
   const server = createMovoServer({ buildDir: build, origins: 'https://movo.example', ...options });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const url = 'http://127.0.0.1:' + server.address().port;
@@ -39,7 +51,8 @@ test('portable server serves the public shell with security/worker headers, rang
     assert.equal(range.status, 206);
     assert.equal(await range.text(), 'public');
     assert.equal((await fetch(base + '/sw.js', { headers: { Range: 'bytes=999-' } })).status, 416);
-    for (const file of ['/escape.txt', '/.env', '/hidden-alias.txt', '/%2e%2e/private.txt', '/scripts/serve-movo.cjs', '/api/lib/iapSecurity.js', '/static/main.js.map']) {
+    const aliases = process.platform === 'win32' ? ['/escape/private.txt', '/hidden-alias/secret.txt'] : ['/escape.txt', '/hidden-alias.txt'];
+    for (const file of [...aliases, '/.env', '/%2e%2e/private.txt', '/scripts/serve-movo.cjs', '/api/lib/iapSecurity.js', '/static/main.js.map']) {
       assert.equal((await fetch(base + file)).status, 404, file);
     }
     assert.equal((await fetch(base + '/unknown-route')).status, 404);

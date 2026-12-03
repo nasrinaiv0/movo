@@ -79,10 +79,20 @@ class R8PassMarkerTests(unittest.TestCase):
         with patch.object(r8,'capture',side_effect=EvidenceError('missing screenshot')):
             with self.assertRaises(EvidenceError):r8.main()
         self.assertFalse((self.folder/'passed.txt').exists())
+    def write_launcher_fixtures(self, folder, missing=None):
+        self.assertFalse((folder/'passed.txt').exists())
+        screenshots=folder/'screenshots'
+        screenshots.mkdir()
+        for suffix in ('Default','Bronze','Silver','Gold','Platinum'):
+            if suffix != missing:
+                (screenshots/('launcher-'+suffix+'-resource.png')).write_bytes(tiny_png())
     def test_success_marker_after_capture(self):
-        def capture(folder):self.assertFalse((folder/'passed.txt').exists())
-        with patch.object(r8,'capture',side_effect=capture):r8.main()
+        with patch.object(r8,'capture',side_effect=self.write_launcher_fixtures):r8.main()
         self.assertTrue((self.folder/'passed.txt').is_file())
+    def test_missing_launcher_resource_cannot_write_marker(self):
+        with patch.object(r8,'capture',side_effect=lambda folder:self.write_launcher_fixtures(folder,'Gold')):
+            with self.assertRaisesRegex(EvidenceError,'launcher-Gold-resource.png'):r8.main()
+        self.assertFalse((self.folder/'passed.txt').exists())
     def test_primary_failure_preserved_even_if_capture_fails(self):
         r8.instrument.side_effect=RuntimeError('native assertion failed')
         with patch.object(r8,'capture',side_effect=EvidenceError('capture also failed')):

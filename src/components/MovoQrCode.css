@@ -1,0 +1,16 @@
+.movo-qr-trigger { display: block; min-width: 0; max-width: 100%; border: 0; color: inherit; line-height: 0; cursor: zoom-in; }
+.movo-qr-trigger:not(.referral-qr-code) { margin: 0; padding: 0; background: transparent; }
+.movo-qr-trigger:focus-visible { outline: 2px solid #0b7a54; outline-offset: 4px; border-radius: 12px; }
+.movo-qr-trigger svg { display: block; max-width: 100%; height: auto; }
+.movo-qr-dialog { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100% - 32px)); max-height: calc(100% - 32px); max-height: calc(100dvh - 32px); padding: 16px; border: 0; border-radius: 24px; background: #fff; color: #151716; overflow: auto; box-shadow: 0 16px 56px #0003; }
+.movo-qr-dialog::backdrop { background: rgba(0,0,0,.66); }
+.movo-qr-dialog-content { display: grid; justify-items: center; gap: 12px; }
+.movo-qr-dialog-header { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.movo-qr-dialog-header h2 { margin: 0; min-width: 0; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.movo-qr-dialog-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: #151716; background: #f0f2f0; cursor: pointer; }
+.movo-qr-dialog-close:focus-visible { outline: 2px solid #0b7a54; outline-offset: 2px; }
+.movo-qr-dialog-content > svg { display: block; width: min(100%, 360px); width: min(100%, 360px, 68dvh); height: auto; flex-shrink: 0; background: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .movo-qr-dialog[open] { animation: movo-qr-view-in 160ms ease-out both; }
+  @keyframes movo-qr-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

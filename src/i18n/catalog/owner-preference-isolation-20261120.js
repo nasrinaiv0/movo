@@ -1,6 +1,19 @@
 // Machine-assisted translations; verify in multilingual release acceptance.
 // English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean, Hindi.
 export default [[
+  'Device preferences recovery',
+  'Pagbawi sa mga kagustuhan sa device',
+  'استعادة تفضيلات الجهاز',
+  '恢复设备偏好设置',
+  'Recuperación de preferencias del dispositivo',
+  'Recupero delle preferenze del dispositivo',
+  'Geräteeinstellungen wiederherstellen',
+  'Récupération des préférences de l’appareil',
+  'Recuperação das preferências do dispositivo',
+  '端末設定の復元',
+  '기기 설정 복구',
+  'डिवाइस की प्राथमिकताओं की पुनर्प्राप्ति',
+], [
   'Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.',
   'Naka-save para sa pagbawi ang mga dating kagustuhan sa device at hindi pa itinalaga sa isang account. Makipag-ugnayan sa suporta para sa tulong.',
   'تم حفظ تفضيلات الجهاز القديمة لاستعادتها ولم تُربط بأي حساب. تواصل مع الدعم للحصول على المساعدة.',

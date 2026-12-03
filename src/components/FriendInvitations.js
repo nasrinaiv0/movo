@@ -1,7 +1,7 @@
 import React from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
+import MovoQrCode from './MovoQrCode';
 import { t as tr } from '../lib/i18n';
 import './FriendsConnect.css';
 
@@ -19,7 +19,7 @@ export default function FriendInvitations({ controller: c }) {
               <span className="friend-profile-initial" aria-hidden="true">{Array.from(invite.name || '')[0]?.toLocaleUpperCase()}</span>
               <h3 dir="auto">{invite.name}</h3>
               {directory?.handle && <span className="friend-profile-handle" dir="ltr">@{directory.handle}</span>}
-              <QRCodeSVG className="friends-qr" value={url} size={224} level="M" marginSize={4} title={tr('Friend invite QR code')} />
+              <MovoQrCode className="friends-qr" value={url} size={224} title={tr('Friend invite QR code')} />
               <span className="friend-profile-brand"><MovoMark size={21} tone="mono" />MOVO</span>
               <small className="friend-profile-expiry">{tr('An invite can be used once and expires after 24 hours.')}</small>
             </div>

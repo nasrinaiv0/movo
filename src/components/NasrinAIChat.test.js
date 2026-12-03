@@ -296,6 +296,47 @@ describe('NasrinAI consent and legal links', () => {
       await act(async () => { button('Talk with NasrinAI').click(); });
     };
 
+    test('manual dictation still records and submits a final clip when Web Audio cannot initialize', async () => {
+      window.AudioContext = class { constructor() { throw new Error('Web Audio unavailable'); } };
+      let now = 10000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'test dictation' }) });
+      await startCapture();
+      expect(recorders[0]?.state).toBe('recording');
+      now += 1000;
+      await act(async () => button('End voice conversation').click());
+      await settleVoice();
+      expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(container.querySelector('#movo-ai-prompt').value).toBe('test dictation');
+    });
+
+    test('a short recording is transcribed when the user taps Stop before 600 ms', async () => {
+      let now = 10000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'Yes' }) });
+      await startCapture();
+      now += 425;
+      await act(async () => button('End voice conversation').click());
+      await settleVoice();
+      expect(container.querySelector('#movo-ai-prompt').value).toBe('Yes');
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    test.each(['', 'application/octet-stream'])('uses the encoded MP4 type when the recorder reports %j', async reportedType => {
+      let now = 10000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      global.fetch.mockImplementationOnce(async (_url, options) => {
+        const valid = JSON.parse(options.body).mime === 'audio/mp4';
+        return { ok: valid, json: async () => valid ? { text: 'Lunch 250' } : { error: 'invalid_audio' } };
+      });
+      await startCapture();
+      recorders[0].mimeType = reportedType;
+      now += 1000;
+      await act(async () => button('End voice conversation').click());
+      await settleVoice();
+      expect(container.querySelector('#movo-ai-prompt').value).toBe('Lunch 250');
+    });
+
     test('withdrawing AI consent stops active voice and asks again before a new capture', async () => {
       await startCapture();
       await act(async () => setAIConsent('user-1', false));
@@ -366,7 +407,9 @@ describe('NasrinAI consent and legal links', () => {
       expect(oldTrack.stop).toHaveBeenCalledTimes(1);
       expect(track.stop).not.toHaveBeenCalled();
       expect(recorders).toHaveLength(1);
-      act(() => button('End voice conversation').click());
+      global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: '' }) });
+      await act(async () => button('End voice conversation').click());
+      await settleVoice();
       expect(track.stop).toHaveBeenCalledTimes(1);
     });
 
