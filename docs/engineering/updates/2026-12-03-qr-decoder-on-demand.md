@@ -24,3 +24,6 @@ The decoder now ships as its own chunk, fetched only when a QR is read.
 ## Not changed
 - `qrcode.react` (about 25 KB) stays in the main bundle: lazy-loading it would change three test files that read the QR SVG synchronously, for a small gain.
 - Supabase realtime (about 59 KB) is unused, but `@supabase/supabase-js` creates it inside `createClient`; removing it needs a different client setup and is left for a separate change.
+
+## Follow-up: referral visual acceptance harness
+`MOVO referral v2 visual acceptance` failed on f3f627b3: after an invalid payment QR upload it never showed "Could not read a supported payment QR." The QA fixture (`scripts/ui-qa/build.cjs`) bundles one `qa.js`, and its test server answers every path with that file, so the new decoder chunk request received `qa.js` again, which re-ran the app and reset the sheet. The fixture build now uses `LimitChunkCountPlugin({ maxChunks: 1 })`, so the decoder stays inside `qa.js` there. The server's path allowlist is unchanged. Production builds still split the decoder into its own chunk, which Vercel and the native apps serve like the existing lazy screens.

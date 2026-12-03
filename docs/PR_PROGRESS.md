@@ -2,6 +2,8 @@
 
 The QR decoder (jsQR) left the main bundle and now loads only when a QR image or camera frame is read (friend QR scanner, referral payment QR). Main bundle: 521.73 kB → 475.38 kB gzip. Decoding, validation and on-device handling are unchanged. Camera scanning on a real iPhone/Android is not yet verified. See `docs/engineering/updates/2026-12-03-qr-decoder-on-demand.md`.
 
+Follow-up: the referral visual-acceptance fixture builds as one file again (`LimitChunkCountPlugin`), because its test server only serves `qa.js`; production chunking is unchanged.
+
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
