@@ -30,3 +30,19 @@ The CI artifact with the failure screenshot cannot be downloaded from this envir
 - **Retry.** The first decode stalls and later ones load. With no page change, the retry delivers the real Back artwork, then stops.
 
 Also run: the full Jest suite, `tsc --noEmit` and the strict build. The Swift change is diagnostics only; it is compiled by the iOS workflow on this PR.
+
+## Data and security
+
+- No data, schema, API or permission change.
+- The native tap checks are unchanged. A tap still clicks only the live, enabled web control with the expected label, and never while a dialog is open.
+- The new log output in the XCUITest comes from a disposable CI simulator. That run uses a guest with no sign-in and no records.
+
+## Rollback
+
+Revert this commit. Only the icon deadline, the retry and the test diagnostics are removed.
+
+## Remaining release gates
+
+- The `MOVO iOS build` workflow must pass on this PR.
+- The cause is inferred, not observed (see Cause above). If "Appearance Back control is not actionable" happens again, the job log now contains the accessibility tree, which shows what the native bar was exposing.
+- Separate from this change, CoreSimulator `simctl launch` / `openurl` timeouts in `scripts/ios-simulator-smoke.py` still fail some runs, and some recent `main` runs were cancelled while waiting for a macOS runner.
