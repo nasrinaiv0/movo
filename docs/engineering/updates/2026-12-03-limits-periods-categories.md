@@ -40,3 +40,26 @@ Conflicting signals still return Needs review. "Uber Eats" is no longer read as 
 - i18n catalog rebuilt with 14 new strings in all 12 languages.
 
 No database, RLS or API change: limits remain preferences.
+
+## Paths
+
+`src/lib/spendingLimits.js`, `src/lib/categories.js`, `src/lib/categoryWords.js` (new), `src/lib/alerts.js`, `src/components/Budgets.js` (`SpendingLimitsSheet`), `src/components/TransactionSheet.js`, `src/screens/Notifications.js`, `src/App.js`, `src/i18n/catalog/zzzz-limits-periods-20261203.js` (new) and the regenerated locales.
+
+## Data and security
+
+- Limits stay in the existing `spendingLimits` preference. They gain two optional fields: `period` and `category`.
+- The category memory is built in memory from the person's own records on their device. It is not stored or sent anywhere.
+- No change to the database, RLS, APIs or what is sent to NasrinAI.
+
+## Rollback
+
+Revert the commit. Older code reads saved limits like this:
+- **Category limits:** the merchant scope with an empty merchant. They show 0 spent and never alert.
+- **Period limits:** treated as monthly.
+
+Nothing needs migrating.
+
+## Remaining release gates
+
+- The Vercel preview has not been checked by hand.
+- Word coverage in each language is a curated list, not a model. Uncommon phrasing still lands in Needs review, which is the intended safe result.
