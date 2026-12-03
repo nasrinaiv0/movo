@@ -1,3 +1,11 @@
+## 2026-12-02 — Development-tool advisories (cross-spawn and others)
+
+Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
+
+## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
+
+Baseline 6bbedc40173eef4f5e04179f9388bdbda12d2f83; iOS run 46545868035 job 142313720869 failed Appearance Back. Artifact 15441294318 ZIP integrity and three provenance manifests verified against PR head (50 assets each); screenshots show stale Menu toolbar over Appearance content. Native chrome source schedules every subtree mutation with a resettable 50ms trailing timer. Isolated Node deterministic clock replay of the exact old/new scheduling expressions: 500ms continuous 10ms mutations, old 0 updates vs bounded coalescing 8 updates. Correct scheduler starvation; refresh button references even for equal mirrored payloads. Add Jest regressions for continuous mutations and equivalent replaced controls. XCTest queries the whole app accessibility tree (UIKit Back or web fallback) and still asserts actual Back navigation to Settings, guest planning consent and Platinum/no-Log gate; no coordinate or state injection. This proves a scheduling defect and an overly narrow locator, not that either is the sole cause of the simulator failure. Native acceptance still mandatory. No production, payout, entitlement, SQL, signing or release gate changes. Independent review pending.
+
 ## 2026-12-02 — Plan & Usage: less text, cleaner layout
 
 Owner request: less text, cleaner and more organized. Usage is one compact two-by-two card; on the website each plan is one row with both prices and a "Current plan" badge; the long price and billing notes are now one short line each. The apps keep per-product Subscribe buttons. Restore purchases and Manage subscription stay always visible. Two new strings in 12 languages. See `docs/engineering/updates/2026-12-02-plan-usage-cleanup.md`.
@@ -8,14 +16,6 @@ Follow-up (2026-12-03), owner requests:
 - Small and older phones (≤374px wide, or ≤640px tall in portrait) get slightly smaller text automatically: 0.94, or 0.88 at ≤339px. This applies only at the Small/Default text sizes, and fields stay ≥16px on touch screens.
 - Available plans shows the Gold and Platinum badges beside each plan.
 See the same update file.
-
-## 2026-12-02 — Development-tool advisories (cross-spawn and others)
-
-Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
-
-## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
-
-Baseline 6bbedc40173eef4f5e04179f9388bdbda12d2f83; iOS run 46545868035 job 142313720869 failed Appearance Back. Artifact 15441294318 ZIP integrity and three provenance manifests verified against PR head (50 assets each); screenshots show stale Menu toolbar over Appearance content. Native chrome source schedules every subtree mutation with a resettable 50ms trailing timer. Isolated Node deterministic clock replay of the exact old/new scheduling expressions: 500ms continuous 10ms mutations, old 0 updates vs bounded coalescing 8 updates. Correct scheduler starvation; refresh button references even for equal mirrored payloads. Add Jest regressions for continuous mutations and equivalent replaced controls. XCTest queries the whole app accessibility tree (UIKit Back or web fallback) and still asserts actual Back navigation to Settings, guest planning consent and Platinum/no-Log gate; no coordinate or state injection. This proves a scheduling defect and an overly narrow locator, not that either is the sole cause of the simulator failure. Native acceptance still mandatory. No production, payout, entitlement, SQL, signing or release gate changes. Independent review pending.
 
 ## 2026-12-01 — PR #365 offline acceptance calendar rollover (before commit)
 
