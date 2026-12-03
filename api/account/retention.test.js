@@ -36,3 +36,14 @@ test('enabled retention still requires cron authentication before calling the ex
   expect((await invoke('a'.repeat(40))).statusCode).toBe(200);
   expect(billing.rpc).toHaveBeenCalledWith({}, 'movo_run_data_retention');
 });
+
+test('AI moderation cleanup is separately gated and bounded',async()=>{
+  process.env.MOVO_DATA_RETENTION_ENABLED='true';
+  process.env.MOVO_AI_MODERATION_RETENTION_ENABLED='false';
+  expect((await invoke('a'.repeat(40))).statusCode).toBe(200);
+  expect(billing.rpc).toHaveBeenCalledTimes(1);
+  billing.rpc.mockClear();
+  process.env.MOVO_AI_MODERATION_RETENTION_ENABLED='true';
+  expect((await invoke('a'.repeat(40))).statusCode).toBe(200);
+  expect(billing.rpc).toHaveBeenNthCalledWith(2,{},'movo_prune_ai_moderation',{p_limit:200});
+});

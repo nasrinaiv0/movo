@@ -25,6 +25,8 @@ function configuration() {
   const owners = new Set(String(process.env.MOVO_OWNER_USER_IDS || '').split(',').map(v => v.trim().toLowerCase()).filter(v => UUID.test(v)));
   return {url,anon,service,owners};
 }
+const moderatorAllowed = actor => process.env.MOVO_AI_MODERATION_ENABLED==='true'
+  && String(process.env.MOVO_MODERATOR_USER_IDS||'').split(',').map(v=>v.trim().toLowerCase()).filter(v=>UUID.test(v)).includes(actor.toLowerCase());
 const safeError = e => String(e?.code || 'unavailable').slice(0,40);
 async function collect(admin) {
   const count = async (table,field,eq) => {
@@ -69,6 +71,23 @@ async function handler(req,res) {
       const action=body.action,target=body.userId,tier=body.tier;
       if(typeof action==='string'&&action.startsWith('withdrawal_'))return await ownerWithdrawals(req,res,admin,reply,body,actor);
       if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
+      if(action==='ai_moderation_page'){
+        if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
+        if(body.cursor!==null&&(typeof body.cursor!=='string'||!UUID.test(body.cursor)))return reply(res,400,{error:'invalid_cursor'});
+        const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:body.cursor,p_expected:null});
+        if(error||!data)throw Error('moderation_unavailable');
+        if(data.error)return reply(res,409,{error:'cursor_unavailable'});
+        if(!Array.isArray(data.reports)||data.reports.length>50||(data.nextCursor!=null&&(typeof data.nextCursor!=='string'||!UUID.test(data.nextCursor))))throw Error('moderation_unavailable');
+        return reply(res,200,{reports:data.reports,nextCursor:data.nextCursor||null});
+      }
+      if(action==='ai_moderation'){
+        if(!moderatorAllowed(actor))return reply(res,403,{error:'moderation_unavailable'});
+        if(typeof body.reportId!=='string'||!UUID.test(body.reportId)||!['inspect','reviewed','dismissed','escalated'].includes(body.decision)
+          ||(body.decision!=='inspect'&&!['pending','escalated'].includes(body.expectedStatus)))return reply(res,400,{error:'invalid_moderation_action'});
+        const {data,error}=await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:body.decision,p_report:body.reportId,p_expected:body.decision==='inspect'?null:body.expectedStatus});
+        if(error||!data)throw Error('moderation_unavailable');
+        return reply(res,data.error?(data.error==='report_changed'?409:404):200,data);
+      }
       if(action==='work_create'){
         if(!WORK_AREAS.has(body.area)||typeof body.title!=='string'||body.title.trim().length<5||body.title.length>140
           ||typeof body.notes!=='string'||body.notes.length>3000||!WORK_PRIORITIES.has(body.priority))
@@ -206,7 +225,10 @@ async function handler(req,res) {
       if(view==='support'){
         const {data:reports,error}=await admin.from('movo_friend_reports').select('id,reason,reported,created_at')
           .order('created_at',{ascending:false}).limit(100);
-        return reply(res,200,{items:items||[],reports:reports||[],reportsAvailable:!error,limitedTo:100,status:'ready',externalIntegration:'not_integrated'});
+        const moderation=moderatorAllowed(actor)?await admin.rpc('movo_ai_moderation_action',{p_actor:actor,p_action:'list',p_report:null,p_expected:null}):null;
+        return reply(res,200,{items:items||[],reports:reports||[],reportsAvailable:!error,limitedTo:100,status:'ready',externalIntegration:'not_integrated',
+          aiModerationAvailable:!!moderation&&!moderation.error&&Array.isArray(moderation.data?.reports),
+          aiReports: Array.isArray(moderation?.data?.reports)?moderation.data.reports:[],aiNextCursor:moderation?.data?.nextCursor||null});
       }
       if(view==='health'){
         const {error}=await admin.from('movo_plan_grants').select('user_id',{head:true,count:'exact'}).limit(1);

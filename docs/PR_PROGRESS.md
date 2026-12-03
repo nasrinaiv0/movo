@@ -6,6 +6,17 @@ Newly published advisories against development-only packages made the dependency
 
 Baseline 6bbedc40173eef4f5e04179f9388bdbda12d2f83; iOS run 46545868035 job 142313720869 failed Appearance Back. Artifact 15441294318 ZIP integrity and three provenance manifests verified against PR head (50 assets each); screenshots show stale Menu toolbar over Appearance content. Native chrome source schedules every subtree mutation with a resettable 50ms trailing timer. Isolated Node deterministic clock replay of the exact old/new scheduling expressions: 500ms continuous 10ms mutations, old 0 updates vs bounded coalescing 8 updates. Correct scheduler starvation; refresh button references even for equal mirrored payloads. Add Jest regressions for continuous mutations and equivalent replaced controls. XCTest queries the whole app accessibility tree (UIKit Back or web fallback) and still asserts actual Back navigation to Settings, guest planning consent and Platinum/no-Log gate; no coordinate or state injection. This proves a scheduling defect and an overly narrow locator, not that either is the sole cause of the simulator failure. Native acceptance still mandatory. No production, payout, entitlement, SQL, signing or release gate changes. Independent review pending.
 
+## 2026-12-02 — Plan & Usage: less text, cleaner layout
+
+Owner request: less text, cleaner and more organized. Usage is one compact two-by-two card; on the website each plan is one row with both prices and a "Current plan" badge; the long price and billing notes are now one short line each. The apps keep per-product Subscribe buttons. Restore purchases and Manage subscription stay always visible. Two new strings in 12 languages. See `docs/engineering/updates/2026-12-02-plan-usage-cleanup.md`.
+
+Follow-up (2026-12-03), owner requests:
+- The Upgrade MOVO panel drops the wordmark and extra notes and keeps one size whichever plan or period is chosen.
+- Dark-theme secondary buttons ("Allocate funds", "Add plan") have dark text on white again.
+- Small and older phones (≤374px wide, or ≤640px tall in portrait) get slightly smaller text automatically: 0.94, or 0.88 at ≤339px. This applies only at the Small/Default text sizes, and fields stay ≥16px on touch screens.
+- Available plans shows the Gold and Platinum badges beside each plan.
+See the same update file.
+
 ## 2026-12-01 — PR #365 offline acceptance calendar rollover (before commit)
 
 Baseline 371bd7bcdd6c6d23a3bd70183dda1272d1e3c1eb. December 1 hosted failures in AppOfflineFirst.test.js (PR #363 AAB run 46545302623; PR #365 Phase 1 46545327913 and hybrid 46545328339). Log explicitly shows default current billing cycle Dec 2026 and fixed November Bakery/Jollibee fixtures filtered out; Grab is recorded in December. Three affected end-to-end tests now select All through the actual billing-cycle control and assert that choice before checking historical records. Preserve all original financial write, CAS/tombstone, import, explicit sync consent, balance and idempotency assertions; no test removed, no date or production filtering change. Fresh exact-head CI required. No merge, production activation or signing.
@@ -56,17 +67,132 @@ Baseline b382ef2460317592b489848cd94e65ab993eb632; controlled rerun 46488984879:
 
 Also reuse the exact verified provenance scripts and insert the same fail-closed checks around the unchanged native assertions. No release workflow changes outside the iOS verification steps.
 
+## 2026-12-01 — PR #363 offline acceptance calendar rollover (before commit)
+
+Baseline 4ca141fea6c4ee27b280097dc457dac34f13596c. December 1 hosted failures in AppOfflineFirst.test.js (PR #363 AAB run 46545302623; PR #365 Phase 1 46545327913 and hybrid 46545328339). Log explicitly shows default current billing cycle Dec 2026 and fixed November Bakery/Jollibee fixtures filtered out; Grab is recorded in December. Three affected end-to-end tests now select All through the actual billing-cycle control and assert that choice before checking historical records. Preserve all original financial write, CAS/tombstone, import, explicit sync consent, balance and idempotency assertions; no test removed, no date or production filtering change. Fresh exact-head CI required. No merge, production activation or signing.
+
+## 2026-12-01 — PR #363 shared native acceptance harness (before commit)
+
+Baseline 4d37a84298c9dd7fef77c8cecb7adfa02e2b1324; run 46537575862: all 51 copied/compiled/XCTest web assets verified; guest planning and Appearance reached, but the older harness queried entitlement before interactive relaunch readiness; accessibility failure hierarchy contained no WebView content. Reuse the exact Swift test blob cd9e0e7a5be0897014f6d417caa5731632ec18b5 from PR #348 e6b6a04b9dbd164cdade6f9516d854abb282c2cb, whose actual iPhone 17 and iPad A16 acceptance passed in run 46537558339, artifacts 15436880078 and 15437901553. Scope limited to test orchestration: explicitly cancel only the stale smoke URL prompt, poll visible and enabled real controls, restore Back visibility and assert return to Settings, wait for interactive content on deep-link relaunch. Keep actual guest setup/consent, financial-record sign-in, Platinum entitlement and no-Log assertions; retain real screenshots and failure diagnostics. No product business logic, payout, signing, production flags or release gates changed. This is a proven harness improvement, not evidence that this branch has passed. Fresh exact-head CI and independent review required.
+
+## 2026-12-01 — PR #363 native bundle provenance (before commit)
+
+Baseline 88432b0ab455dce4a57c524b1ed5c8550342de5a. Actual failed iPhone #348 artifact 15432232884 and iPad #363 artifact 15433526566 show Appearance controls beneath a Menu header; no Back control visible. Source Settings.js and ui.js declare a Back button, so a source/bundle/runtime mismatch remains possible. Add identical fail-closed SHA-256 comparison of generated entrypoint, asset manifest and every generated JS/CSS chunk after Capacitor sync, simulator compilation, and XCTest compilation. Local isolated Python fixtures: 5/5 passed (matching, stale, missing, empty generated category, symlink). Capture hashes with checkout/PR head; no user data. Do not change Back, legal, planning, entitlement, simulator screenshot or XCTest assertions. No claim that the navigation defect is fixed, no production changes, no merge. Exact-head native execution and independent review remain required.
+
+## 2026-12-01 — PR #363 consolidated main reconciliation (before commit)
+
+- Reconcile against main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c and PR head 5e37b34f44c5f583367b645a3c90144e97b02dc7. Preserve merged #362 readiness/error/loading UI; combine with automatic source/artwork/version preparation, explicit approval and existing private storage and MFA. Retain all main-only changes and exact PR-only blobs. No main write, dispatch, signing or activation. Fresh hosted acceptance required; independently verify manual reservation coordination and protected environment floors.
+
+## 2026-11-30 — Owner release parameters marker integrity (before commit)
+
+Contributor: ChatGPT. Parent `9437fcee9e909f5acd18d1b01ba8c71b7d2b5656`. Python/Pillow found the original default reservation PNG marker had a malformed IDAT checksum; generated and verified a valid 69-byte RGB PNG and added Node CRC regression. Fresh exact-head CI required. No production change.
+
+## 2026-11-30 — Owner release parameter management (before commit)
+
+Contributor: ChatGPT. Parent `f1683240d08164a745cb5ec448a55b65cc446fbc`. Auto-calculate source/artwork/next Android code, explicit confirmation, cross-artwork reservation and protected floor check; no store publishing. Open #362 overlaps branding and must be reconciled before merge. Eight isolated synthetic contract groups passed with Node shims; exact-head CI, actual screenshots, native/storage acceptance and independent Claude review pending. [Engineering update](engineering/updates/2026-11-30-owner-release-parameters.md).
+
 ## 2026-12-01 — Referral System 2.0 user and owner UI candidate (before commit)
 
 Single code field, single redemption panel, local QR image decode, owner-only review and settlement workflow. Draft only; hosted CI, actual rendered application previews, migration validation, policy/legal approval and independent review outstanding. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
+## 2026-12-01 — PR #348 isolated report race role context (before commit)
+
+Baseline 4c9c54e6418b3466bc893cb529f632cb402a3ee2. Finance run 46565510002 on PG17/18 now passes AI reporting SQL fixture and reaches concurrent report race, then fails both connections with service_role_required. New authorization requires both current_user and auth.jwt role. Each psql child starts a separate session; the seed session's claims cannot propagate. Set transaction-local synthetic service_role claims alongside SET LOCAL ROLE in both independent report connections and freeze connection. Preserve mismatched-role denials, real concurrent receipt/debit checks, freeze interleaving, canonical erase assertions and all 18 compliance gates. No change to production RPC, auth policy, migration or data. Fresh exact-head PG17/18 CI required. Latest iOS failure is HTTP 618 fetching pinned frameworks, not proof of a code defect.
+
+## 2026-12-01 — PR #348 AI reporting fixture syntax repair (before commit)
+
+Baseline c11431d07a1c23a164e20b4d513b6d4d63c038f9. Finance isolation run 46551258649 fails identically on PostgreSQL 17.11 and 18: two newly added DO blocks in supabase/tests/ai_reporting_candidate.test.sql use invalid single-dollar delimiters. Replace both opening and closing delimiters with matching named $freeze$ tags. Preserve every role mismatch, frozen account, authorization, retention and rollback assertion, and all 18 release gates. No application SQL, migration, production data or deployment changes. Fresh PG17/18 acceptance required; native iPad query timeout remains a separate unresolved gate.
+
+# PR progress
+
+## 2026-12-01 — PR #348 focused follow-up (before commit)
+
+# PR #348 focused moderation, retention and visual remediation — pre-commit
+
+Baseline c64ba2062767da1cb5dc23d1b7f97ffd2c388b11; all 8 completed GitHub workflows and both Vercel checks passed at inspection. Native run 46547878128 compiled unsigned iOS/watch and verified web provenance; iPhone smoke in progress, no new native screenshots at time of preparation. Existing native concurrency policy does not cancel running job; its results are baseline-only. Preserve all 18 pending gates.
+
+Changes: explicit role/claim agreement, deterministic moderator/reporter freeze locking, frozen-reporter escalation exclusion, proposed preservation of unresolved-case audit events, tests for frozen users, malformed UUID arrays and separate bounded cron flag; compact accessible queue text and controls, full wrapped translated selected reason, stronger browser assertions. No user data, no production migration. Maximum retention/legal holds, two-session races, legacy provenance and comprehensive moderation remain outstanding. Do not interpret these changes as legal approval.
+
+Dependency modernization remains diagnostic only: no package.json or package-lock change. Refresh exact input blob pins and fix webpack-dev-middleware candidate to 7.4.6 (GHSA-g84c-rxfj-3j2c; 7.4.5 remains affected). SVGO candidate 2.8.4 addresses the published advisory range. Run scratch experiments with isolated HOME, no production secrets, pinned tools, lock graph comparison, actual audits, tests, build and loopback acceptance before proposing lock changes. No npm audit fix --force. The full experiment has not been executed here.
+
+Independent reviewer: inspect actual new artifacts, focus on source-to-render provenance, responsive typography, keyboard accessibility, error recovery, frozen-account races and retention/deletion. Preserve exact head and independently review all 18 evidence gates. No merge, signing, publishing, paid provisioning or flag changes.
+
+---
+## 2026-12-01 — PR #348 P0–P5 remediation and acceptance correction (before commit)
+
+Contributor: ChatGPT. Original parent e6b6a04b9dbd164cdade6f9516d854abb282c2cb; staging-only implementation batches 9400b00c11d13993a93c889fefa8fd299903bf2b and a8b7e125b3ee11608a8b5f6cd7f1a076fbd2d5d1 are consolidated to repair the per-commit documentation gate (run 46547414525, missing docs/PR_PROGRESS.md in both). Preserve every pre-existing commit and use an exact expected-head lease; no main mutation. Changes: seasonal preflight, protected Ed25519 manifest signature, cursor pagination, bounded system escalation, conservative multilingual moderation, new fixtures, proposed referral withdrawal/QR and legal revision r2. Local isolated tests verified two exact source blobs: attestation 5 assertions; moderation 22 assertions on the pre-correction helper. Hosted PG17/18 run 46547414542 exposed malformed SQL test dollar quoting; correct the fixture delimiters and retain all assertions. Hybrid/Android logs reproduced three AppOfflineFirst failures on December 1 because Bakery and CSV dates were hard-coded in November. Anchor fictional transactions and revision timestamps to each test's current local calendar; retain UI, synchronization, deletion and CAS assertions. Preserve all 18 pending release gates. No migration, feature activation, production signing, store publication, approval, or paid provisioning. Fresh hosted CI and actual rendered previews required. No independent Claude review claimed.
+
+## 2026-12-01 — PR #348 native bundle provenance (before commit)
+
+Baseline cb23fa3975a194518e42256aa53ee0ffe9610783. Actual failed iPhone #348 artifact 15432232884 and iPad #363 artifact 15433526566 show Appearance controls beneath a Menu header; no Back control visible. Source Settings.js and ui.js declare a Back button, so a source/bundle/runtime mismatch remains possible. Add identical fail-closed SHA-256 comparison of generated entrypoint, asset manifest and every generated JS/CSS chunk after Capacitor sync, simulator compilation, and XCTest compilation. Local isolated Python fixtures: 5/5 passed (matching, stale, missing, empty generated category, symlink). Capture hashes with checkout/PR head; no user data. Do not change Back, legal, planning, entitlement, simulator screenshot or XCTest assertions. No claim that the navigation defect is fixed, no production changes, no merge. Exact-head native execution and independent review remain required.
+
+## 2026-12-01 — PR #348 consolidated main reconciliation (before commit)
+
+- Main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c; prior candidate 5c9e595b279553a3b561cd26096abebfba737b67. Preserve all main-only blobs, #364 reward-code terms, voice recovery, recognition fixture, branding readiness and canonical legal acceptance. Apply disjoint safety/moderation source changes; legal candidate date/revision 2026-12-01-r1 (proposed, not effective in production), regenerate standalone pages. All 18 evidence gates remain pending. Reuse #361 bounded native relaunch and consent fixture; prior iOS job 141537679820 failed actual Back assertion at line 61 after icon picker capture. Restore visible Back control by bounded scrolling/readiness, assert return to Settings and subsequent financial-planning/sign-in/Platinum gates. Candidate fixture repair requires native evidence; no runtime bug or pass claimed. No main write, production migration, activation, signing or publication. Independent legal and Claude approval pending.
+
+## 2026-11-30 — PR #348 reconcile merged #359 (before commit)
+
+Contributor: ChatGPT. Parents `58a03353f736dcdf35bba93966f21cc935803494` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. Preserve all 18 evidence gates, pre-upload checks, AI moderation authorization, isolated PostgreSQL candidate, branding authorization and storage checks, seasonal asset provenance, and both UI preview entry points. Seven overlapping files reconstructed exactly from each parent diff before combining disjoint edits and adjacent insertions; fixture selector merged explicitly. Both histories retained. Previous CI passed; integrated exact-head CI and genuine independent review required. No gate bypass, migrations, production changes or publication.
+
+## 2026-11-30 — PR #348 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `10a3f1cbd7a404dfd4bfae2fb7b12898f0346481` and `abb7c22a907d560024a07f683491aea7b454364a`. Preserve both documentation histories, legal/moderation protections and latest Gold/Platinum and owner-bound billing behavior. Reconcile generated terms referral labels exactly with main, and disjoint source edits. All 18 evidence gates stay fail-closed; fresh full CI, regenerated legal equality, actual screenshots, owner and independent review remain required. No production activation or store publication.
+
+## 2026-11-30 - PR #348 billing fixture collision repair (before commit)
+
+Contributor: ChatGPT. Parent 536c0e4bb93c2e44c49567d660aac3296b9d5336. Explicit owner regression failed 1/17 because the public product prefix collided with an invalid Apple ID fixture. Distinct fictional sentinel preserves redaction and readiness; add cron and overview catalog negative assertions. Isolated helper passed. Fresh hosted CI pending. [Engineering update](engineering/updates/2026-11-30-pr348-billing-fixture-collision.md).
+
+## 2026-11-30 — PR #348 reconcile merged billing (before commit)
+
+Contributor: ChatGPT. Parents `e5be71158cc0fb76bf9d49f7b2f024b737d73f84` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Owner API, owner tests and UI deltas merged with disjoint base ranges; preserve all 18 release gates and both documentation histories. Fresh integrated CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr348-reconcile-merged-billing.md).
+
+## 2026-11-30 — PR #348 main conflict reconciliation (before commit)
+
+Contributor: ChatGPT. Parent `76b4533675d08132cb6b4033fea97475508ee841`, main `6439ee1c8415cd1858c84c79b3be554a4d882b55`. Compared both branches against common ancestor. Two overlaps reconciled: preserve launcher checks and signed-job compliance gate; retain both append-only histories. Other 51 exact candidate blobs carried forward. All 18 evidence gates remain pending. New CI and review required. [Engineering update](engineering/updates/2026-11-30-pr348-main-conflict-reconciliation.md).
+
+## 2026-11-29 — PR #348 explicit owner moderation API acceptance (before commit)
+
+Contributor: ChatGPT. Parent 70ae698ad5ec4107780a56f70b7a507fdbe73f39. Seven of eight exact-head workflows passed; Android disposable signing completed, actual Play release job skipped; iOS unsigned watchOS/iOS simulator and physical Release compilation passed, XCTest still running at observation. Both CLI-generated PostgreSQL artifacts passed ZIP integrity and SHA-256 verification: SQL digest da27733bef0b28642d795e98e86434cb4e5ed1833682a12e37de29dd080d584a. Unwrapped SQL Git blob 76b5b2810c01611edf9c7f1f8e6b268d04f51376 matches parent. Visual archive integrity passed, 171 screenshots, 34/34 safety scenarios. GitHub records zero submitted reviews; no independent Claude approval. All 18 evidence entries pending. Reproduced acceptance coverage gap: CRA default src root omits api/owner/index.test.js; existing Phase 1 explicitly runs only api/account/retention.test.js outside src. Add a dedicated explicit invocation of the existing 17 owner API tests (including the two moderation tests) immediately after locked dependency installation. No application code, SQL, dependency, flag, release gate or production settings changed. Preserve full regression and retention tests. Run existing authorized CI and inspect actual logs; no assertion of pass before evidence. No new PR, merge, paid provisioning, remote migration or store submission.
+
+## 2026-11-29 — PR #348 verified baseline and isolated acceptance preparation (before commit)
+
+Contributor: ChatGPT. Parent 174929d1e865505c28483737914b791ba907a719; seven workflows passed. Both PG17.11 and PG18 reporting/provenance/moderation/retention/erasure suites succeeded (jobs 140992047369 and 140992047583). PR merge-test tree ed917e76edf3adecca6cd3d917026347ab745870 exactly matches head; Phase1 1854/1854 tests and 21 localization tests passed. iOS simulator/unsigned Release and XCTest passed; Android disposable signing passed, real signed bundle skipped. Browser artifact 15265017339 contained 101 screenshots; inspected actual Friends reporting light/dark/RTL; manifest uncommitted, not full app or multilingual AI evidence. No reproducible runtime failure in baseline; limit production source changes to named exports of existing actual controls for visual testing. Reuse pinned browser workflow, exact source hashes and local synthetic auth/API fixture, 13 locales, 320px, light/dark, RTL, 200% text, owner queue/review/denial/decision; screenshots on CI, not claimed before completion. Prepare migration via hash-pinned official Supabase CLI v2.122.1 only in isolated CI scratch folder with empty inherited credentials, run exact wrapped bytes in existing PG17/18 database, upload candidate SQL and checksum only after success. No migration enters repository migrations directory; no link/push/apply or remote DB. Separate legal retention and moderation staffing approval required. Preserve all 18 pending gates. No new PR, merge, paid provisioning, store submission or production changes.
+
+## 2026-11-28 — PR #348 retention privilege correction (before commit)
+
+Contributor: ChatGPT. Parent 30f2460c42c5f4b28f20e808ce525279fadb9a1d. Preflight review found access-log cleanup used SELECT FOR UPDATE SKIP LOCKED despite intentionally withholding UPDATE on the audit table. PostgreSQL 17 documented this requirement (https://www.postgresql.org/docs/17/ddl-priv.html). Preserve audit immutability: serialize cleanup batches with a transaction advisory try-lock and select only bounded expired access IDs without row-locking SELECT. Report and rate cleanup retain their original locking clauses and update grants. No migration/flag activation; fresh hosted CI required. Existing audit-event cascades are separately reviewed; bounded counts describe direct deletes. No new PR, production changes or approval.
+
+## 2026-11-28 — PR #348 reporting provenance and moderation candidate (before commit)
+
+Contributor: ChatGPT. Parent 9373bc0c59f63d2ee34c8ee5394a4a67da34bfdf. Five of seven workflows passed; iOS running, both disposable PG jobs failed at synthetic AI conversation insertion with enforce_movo_cloud_plan sign_in_required (jobs 140981657975 and 140981658180). Correct fixtures using existing service JWT test context; do not disable triggers. Downloaded artifact 15262889849 (101 images): inspect light/dark report selection at 320/390/768/1280, 320px 200% and RTL; contact name now wraps. Manifest says head 9373bc0 but workingTree uncommitted; no multilingual AI report images. Add service-only atomic verified turn provenance, legacy row rejection, freeze lock, restricted MFA owner moderation API and queue, bounded retention draft. Add synthetic provenance/authorization/moderation and concurrent freeze tests. Existing SQL draft stays outside migrations; hosted PG and new exact-head browser evidence pending. No approvals changed, no flags, production changes, new PR, paid provisioning, remote migrations or store submissions. Independent Claude review required before migration or activation.
+
+## 2026-11-28 — PR #348 localization and isolated reporting acceptance candidate (before commit)
+
+Contributor: ChatGPT. Parent 9a39022b0f577f034a5757929d411aaebb73cbfa. Three CI failures share five missing catalogue strings (jobs 140980273928, 140980272786, 140980273378); previous legal assertions now pass. 1,853/1,854 regression tests passed. Finance PG17.11/18, Cloud Run and Friends visual jobs passed. Downloaded artifact 15263875731 (101 screenshots; workspace results identifies exact clean head); visually inspected report-selection light/dark at 320,390,768,1280 and 320px/200% text. Narrow contact name truncation observed. Vercel exact-head canceled by ignored build step, no fresh Vercel screenshots. Add 14 canonical translation rows (11 translations each) and Cebuano supplemental entries; route reporting UI through translator and improve narrow header wrapping. Strengthen inactive SQL candidate with composite owner FK and durable bounded rate window; add disposable PostgreSQL test and concurrency/erasure suite through existing matrix at end only. No actual migration generated (local CLI absent); no production DB or flag activation. Report provenance, race during erasure freeze, staff queue, bounded cleanup and actual moderation operations remain release blockers. Existing CI must verify exact source and actual screenshots; no assertion of new-head pass before results. No new PR, paid provisioning, merge or store submission.
+
+## 2026-11-28 — PR #348 compliance continuation (before commit)
+
+Contributor: ChatGPT. Parent b633fd26e638a9068e279b131a5add3703149f7c. CI jobs 140978394800 and 140978395214 failed the same stale Terms date assertion; the next sticker assertion also referred to removed text. 1,853/1,854 tests passed; account deletion, consent, Friend API/validation and NasrinAI tests explicitly passed. Isolated PG 17.11 and 18 finance/retention/restore jobs succeeded. Vercel exact-head deployment dpl_3roF5pYxrt9CPChxn94uw58Cr4Do CANCELED, not screenshot acceptance; no existing running sandbox, local GitHub DNS unavailable. Fix both stale date assertions and sticker text, share narrow high-risk text validation for Friends and AI chat, add gated report API and compact accessible UI, provider/privacy evidence draft, inactive SQL design (CLI/PostgreSQL absent; no remote migration). Six isolated Node contract tests passed on tested module and tests; full integration pending fresh exact-head CI. Report DB design is NOT operational: verify ownership, concurrent rate limit durability, role provenance, erasure, grants, human moderation workflow and localization before enabling. No release gate approved. No new PR, merge, production modification, paid provisioning, signing or store submission.
+
+## 2026-11-28 — Store compliance P0–P4 initial candidate (before commit)
+
+Contributor: ChatGPT. Baseline a9688176401aef0fbb3495241f4e7201b0e86c57. No open PRs at baseline. Add draft dual-store metadata and 18-item pending evidence register, candidate fingerprint/hash gate, Node tests, existing CI and protected release preflight hooks, canonical Terms sticker correction and Friends disclosures. Proposed legal date 2026-11-28; owner/legal and locale review required before publication. Isolated Node 22: six standalone test cases passed for the local gate, metadata limits and synthetic evidence; actual full MOVO build unavailable in container due GitHub DNS. Verify exact remote blob identity and fresh hosted CI; no claim of integrated test pass, store approval or signed physical evidence. Message report flag and AI moderation, rights, deletion, subscription, console and territory acceptance remain blocked. No production, merge, paid provisioning, store upload or signing. See docs/store-compliance/README.md.
 
 ## 2026-12-01 — Referral System 2.0 backend candidate (before commit)
 
 Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
 
+## 2026-11-28 — Standalone Aries wardrobe example (draft)
+
+Codex prepared an isolated example in `examples/aries-wardrobe/` using the original MOVO Aries sources. It includes the five-look catalog, a reference-style expression grid, right-side clothing buttons and an offline build. Lockfile install, build, byte-for-byte mascot comparison and four Chromium viewport checks passed locally. GitHub checks and independent review remain pending for the draft. [Engineering update](engineering/updates/2026-11-28-standalone-aries-wardrobe.md).
+
 ## 2026-11-30 — Rewards codes for existing accounts
 
 Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
+
+## 2026-11-29 — Separate articulated 3D zodiac prototype (before commit)
+
+Contributor: ChatGPT. Owner authorized separate stacked draft from #350 exact head 8fc285578af650369c31b2523d9ffac7e5e30c60; do not alter #350. Added reproducible 12-sign GLB generator with independent head/eye pivots and gaze constraint solver. Isolated Node 3/3, Python GLB decode and winding 12/12; rendered actual geometry. Art is provisional, not the approved plush likeness; no live integration or authored expression clips yet. Locked build, Three.js/browser/native runtime, performance, art approval, independent Claude review and exact-head CI remain pending. No dependency or production changes. See [engineering update](engineering/updates/2026-11-29-articulated-zodiac-prototype.md).
 
 ## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
 

@@ -131,7 +131,7 @@ test('billing view reports store checkout readiness by setting NAME only, never 
   const keys=['MOVO_STORE_BILLING_ENABLED','APPLE_IAP_SIGNING_KEY','APPLE_IAP_KEY_ID','APPLE_IAP_ISSUER_ID','APPLE_APP_ID','MOVO_IAP_TOKEN_ENCRYPTION_KEY','CRON_SECRET'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
   Object.assign(process.env,{MOVO_STORE_BILLING_ENABLED:'true',APPLE_IAP_SIGNING_KEY:'SECRET-SIGNING-VALUE',APPLE_IAP_KEY_ID:'SECRET-KEY-ID',
-    APPLE_IAP_ISSUER_ID:'SECRET-ISSUER',APPLE_APP_ID:'com.nasrinai.movo',MOVO_IAP_TOKEN_ENCRYPTION_KEY:'a'.repeat(64),CRON_SECRET:'c'.repeat(40)});
+    APPLE_IAP_ISSUER_ID:'SECRET-ISSUER',APPLE_APP_ID:'INVALID-APPLE-APP-ID-PRIVATE-FIXTURE',MOVO_IAP_TOKEN_ENCRYPTION_KEY:'a'.repeat(64),CRON_SECRET:'c'.repeat(40)});
   try{
     createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(admin());
     const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'billing'}},response);
@@ -144,12 +144,62 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     expect(body.storeCatalog.every(item=>Object.keys(item).length===6)).toBe(true);
     expect(body.storeReadiness.google.settingsToFix).toEqual(expect.arrayContaining(['GOOGLE_PLAY_SERVICE_ACCOUNT_JSON']));
     const text=JSON.stringify(body);
-    ['SECRET-SIGNING-VALUE','SECRET-KEY-ID','SECRET-ISSUER','com.nasrinai.movo','private-test-key','a'.repeat(64)].forEach(v=>expect(text).not.toContain(v));
+    ['SECRET-SIGNING-VALUE','SECRET-KEY-ID','SECRET-ISSUER','INVALID-APPLE-APP-ID-PRIVATE-FIXTURE','private-test-key','a'.repeat(64),'c'.repeat(40)].forEach(v=>expect(text).not.toContain(v));
     // Other views never include it.
     createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(admin());
     const other=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'overview'}},other);
     expect(other.json.mock.calls[0][0].storeReadiness).toBeUndefined();
+    expect(other.json.mock.calls[0][0].storeCatalog).toBeUndefined();
   } finally {
     keys.forEach(k=>{ if(saved[k]===undefined) delete process.env[k]; else process.env[k]=saved[k]; });
+  }
+});
+
+test('AI moderation requires a distinct explicit allowlist even for MFA owners',async()=>{
+  const a=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+  const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation',reportId:OTHER,decision:'inspect'}},response);
+  expect(response.status).toHaveBeenCalledWith(403);expect(a.rpc).not.toHaveBeenCalled();
+});
+test('authorized MFA moderator can inspect only an explicit report and cannot supply actor identity',async()=>{
+  const oldFlag=process.env.MOVO_AI_MODERATION_ENABLED,oldIds=process.env.MOVO_MODERATOR_USER_IDS;
+  process.env.MOVO_AI_MODERATION_ENABLED='true';process.env.MOVO_MODERATOR_USER_IDS=OWNER;
+  try{
+    const a=admin();a.rpc.mockResolvedValue({data:{id:OTHER,response:'Fictional',status:'pending'},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation',reportId:OTHER,decision:'inspect',actor:OTHER}},response);
+    expect(a.rpc).toHaveBeenCalledWith('movo_ai_moderation_action',{p_actor:OWNER,p_action:'inspect',p_report:OTHER,p_expected:null});
+    expect(response.status).toHaveBeenCalledWith(200);
+    const invalid=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(invalid);
+    const invalidResponse=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation',reportId:[OTHER],decision:'inspect'}},invalidResponse);
+    expect(invalidResponse.status).toHaveBeenCalledWith(400);expect(invalid.rpc).not.toHaveBeenCalled();
+  }finally{
+    if(oldFlag===undefined)delete process.env.MOVO_AI_MODERATION_ENABLED;else process.env.MOVO_AI_MODERATION_ENABLED=oldFlag;
+    if(oldIds===undefined)delete process.env.MOVO_MODERATOR_USER_IDS;else process.env.MOVO_MODERATOR_USER_IDS=oldIds;
+  }
+});
+
+test('moderation pagination requires the distinct moderator allowlist, validates cursor and binds server actor',async()=>{
+  const oldFlag=process.env.MOVO_AI_MODERATION_ENABLED,oldIds=process.env.MOVO_MODERATOR_USER_IDS;
+  try{
+    process.env.MOVO_AI_MODERATION_ENABLED='true';process.env.MOVO_MODERATOR_USER_IDS='';
+    let a=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    let response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:null}},response);
+    expect(response.status).toHaveBeenCalledWith(403);expect(a.rpc).not.toHaveBeenCalled();
+    process.env.MOVO_MODERATOR_USER_IDS=OWNER;
+    a=admin();createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:[OTHER]}},response);
+    expect(response.status).toHaveBeenCalledWith(400);expect(a.rpc).not.toHaveBeenCalled();
+    a=admin();a.rpc.mockResolvedValue({data:{reports:[],nextCursor:null},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:OTHER,actor:OTHER}},response);
+    expect(a.rpc).toHaveBeenCalledWith('movo_ai_moderation_action',{p_actor:OWNER,p_action:'list',p_report:OTHER,p_expected:null});
+    expect(response.status).toHaveBeenCalledWith(200);
+    a=admin();a.rpc.mockResolvedValue({data:{error:'cursor_unavailable'},error:null});
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+    response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body:{action:'ai_moderation_page',cursor:OTHER}},response);
+    expect(response.status).toHaveBeenCalledWith(409);
+  }finally{
+    if(oldFlag===undefined)delete process.env.MOVO_AI_MODERATION_ENABLED;else process.env.MOVO_AI_MODERATION_ENABLED=oldFlag;
+    if(oldIds===undefined)delete process.env.MOVO_MODERATOR_USER_IDS;else process.env.MOVO_MODERATOR_USER_IDS=oldIds;
   }
 });

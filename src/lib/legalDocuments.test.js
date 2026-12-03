@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 describe('public app-store legal documents', () => {
-  for (const [route, date] of [['terms', 'November 30, 2026'], ['privacy', 'November 30, 2026']]) {
+  for (const [route, date] of [['terms', 'December 1, 2026'], ['privacy', 'December 1, 2026']]) {
     test(route + ' is a standalone HTML legal page rather than the SPA shell', () => {
       const html = fs.readFileSync(path.join(process.cwd(), 'public', route + '.html'), 'utf8');
       expect(html).toMatch(/<!doctype html>/i);
@@ -48,4 +48,21 @@ test('critical corrected disclosures are canonical, noncontradictory and idempot
   expect(legalCore.privacyLocal.join(' ')).toContain('not all protected');
   expect(legalCore.privacyPurchase.join(' ')).toContain('encrypted copy');
   expect(legalCore.privacyRetention.join(' ')).toContain('not guaranteed on day 90');
+});
+
+test('Terms and Privacy agree on cloud sticker copies and Friends disclosures', () => {
+  expect(legalCore.termsArtwork.join(' ')).toContain('cloud account');
+  expect(legalCore.privacyArtworkBullet.join(' ')).toContain('cloud account');
+  expect(legalSupplement.privacy.find(s => s.heading === '20. Private friend invites').paragraphs.join(' ')).toContain('selected financial fields');
+  expect(legalSupplement.terms.find(s => s.heading === '18. Sharing with friends').paragraphs.join(' ')).toContain('nonconsensual intimate imagery');
+});
+
+test('proposed referral 2.0 withdrawal terms match the canonical privacy disclosure',()=>{
+  const terms=legalSupplement.terms.find(s=>s.heading.startsWith('20. Proposed referral')).paragraphs.join(' ');
+  const privacy=legalSupplement.privacy.find(s=>s.heading.startsWith('22. Proposed referral')).paragraphs.join(' ');
+  expect(terms).toContain('at most one successful referral-code claim');
+  expect(terms).toContain('1,000 points = PHP 100');
+  expect(terms).toContain('Gold or Platinum');
+  expect(privacy).toContain('payment QR image');
+  expect(privacy).toContain('not authorized by this draft');
 });
