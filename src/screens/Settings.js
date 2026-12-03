@@ -3,6 +3,7 @@ import { MovoMark } from '../components/MovoLogo';
 import LaunchRecognition from '../components/LaunchRecognition';
 import AppIconPicker from '../components/AppIconPicker';
 import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
+import PlanBadge from '../components/PlanBadge';
 import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
 import { catalogAction } from '../lib/storeOperationQueue';
 import React, { useEffect, useRef, useState } from 'react';
@@ -242,6 +243,7 @@ export function UsageSheet({ c, onClose }) {
         const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
         const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
         return <div className="settings-row" key={product.productIdentifier}>
+          <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={product.tier} size={32} /></span>
           <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
           <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
             onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
@@ -250,7 +252,10 @@ export function UsageSheet({ c, onClose }) {
     </div> : <ul className="card plan-tier-prices">
       {/* Website: one row per plan with both billing periods; subscribing happens in the apps. */}
       {[...new Set(priceRows.map(product => product.tier))].map(planTier => <li key={planTier} className={tier === planTier ? 'is-current' : undefined}>
-        <span className="plan-tier-name"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
+        <span className="plan-tier-name">
+          <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={planTier} size={32} /></span>
+          <span className="plan-tier-label"><strong>{PLAN_LABELS[planTier]}</strong>{tier === planTier && <em>{tr('Current plan')}</em>}</span>
+        </span>
         <span className="plan-tier-amounts">{priceRows.filter(product => product.tier === planTier).map(product =>
           <span key={product.productIdentifier}><b>{product.priceString}</b> {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</span>)}</span>
       </li>)}

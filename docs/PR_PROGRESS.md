@@ -6,6 +6,7 @@ Follow-up (2026-12-03), owner requests:
 - The Upgrade MOVO panel drops the wordmark and extra notes and keeps one size whichever plan or period is chosen.
 - Dark-theme secondary buttons ("Allocate funds", "Add plan") have dark text on white again.
 - Small and older phones (≤374px wide, or ≤640px tall in portrait) get slightly smaller text automatically: 0.94, or 0.88 at ≤339px. This applies only at the Small/Default text sizes, and fields stay ≥16px on touch screens.
+- Available plans shows the Gold and Platinum badges beside each plan.
 See the same update file.
 
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)

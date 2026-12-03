@@ -9808,3 +9808,10 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 :root { --screen-text-scale: 1; }
 @media (max-width: 374px), (max-height: 640px) and (orientation: portrait) { :root { --screen-text-scale: 0.94; } }
 @media (max-width: 339px) { :root { --screen-text-scale: 0.88; } }
+
+/* ---- Plan & Usage: Gold and Platinum badges beside each plan (owner, 2026-12-03) ----
+   The same metallic MOVO badge used on Profile and Menu (components/PlanBadge.js). */
+.movo-app.movo-app .plan-usage-sheet .plan-tier-name { flex-wrap: nowrap; gap: 12px; }
+.movo-app.movo-app .plan-usage-sheet .plan-tier-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.movo-app.movo-app .plan-usage-sheet .plan-tier-logo { display: inline-flex; flex: none; }
+.movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { gap: 12px; }

@@ -96,6 +96,9 @@ test('on the website each plan is one row with both prices, the current plan is 
   const rows = [...document.querySelectorAll('.plan-tier-prices li')];
   expect(rows.map(row => row.querySelector('strong').textContent)).toEqual(['Gold', 'Platinum']);
   expect(rows.map(row => row.querySelectorAll('.plan-tier-amounts > span').length)).toEqual([2, 2]);
+  // Each plan carries its metallic badge (Gold, Platinum), decorative beside the visible name.
+  expect(rows.map(row => row.querySelector('.plan-tier-logo .plan-badge-mark').className)).toEqual([expect.stringContaining('tone-gold'), expect.stringContaining('tone-platinum')]);
+  expect(rows.every(row => row.querySelector('.plan-tier-logo').getAttribute('aria-hidden') === 'true')).toBe(true);
   expect(rows[1].className).toBe('is-current');
   expect(rows[1].textContent).toContain('Current plan');
   expect(rows[0].textContent).not.toContain('Current plan');

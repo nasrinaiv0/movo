@@ -54,3 +54,7 @@ Three more owner requests in the same branch.
 - Browser check: 430×932 and 375×667 are unchanged. 360×640 scales 12px text to 11.28px; 320×568 scales it to 10.56px. Largest stays 15.6px everywhere, with no horizontal scroll.
 
 Validation: Jest 287 suites / 1,949 tests, `tsc --noEmit`, strict build. Not run: real old devices.
+
+**Plan badges in Available plans (2026-12-03).** Each row in Plan & Usage → Available plans now starts with that plan's metallic MOVO badge: Gold for Gold, Platinum for Platinum. This is the same `PlanBadge` used on Profile and Menu. It appears both in the website list and in the app's store rows. The badge is decorative (`aria-hidden`) because the plan name is already beside it. Checked at 390px in light and dark, and at 320px with the Largest text.
+
+**CI.** "Automated verification" failed on this branch because of the new cross-spawn advisory (`new affected dependency: cross-spawn`). That failure is not from this PR's code. The branch now merges #368 (`fix/cross-spawn-advisory-20261202`), which carries the fix. Once #368 lands on main, that merge changes nothing.
