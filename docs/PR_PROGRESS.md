@@ -1,7 +1,3 @@
-## 2026-11-28 — Standalone Aries wardrobe example (draft)
-
-Codex prepared an isolated example in `examples/aries-wardrobe/` using the original MOVO Aries sources. It includes the five-look catalog, a reference-style expression grid, right-side clothing buttons and an offline build. Lockfile install, build, byte-for-byte mascot comparison and four Chromium viewport checks passed locally. GitHub checks and independent review remain pending for the draft. [Engineering update](engineering/updates/2026-11-28-standalone-aries-wardrobe.md).
-
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
@@ -27,6 +23,10 @@ Single code field, single redemption panel, local QR image decode, owner-only re
 ## 2026-12-01 — Referral System 2.0 backend candidate (before commit)
 
 Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
+
+## 2026-11-28 — Standalone Aries wardrobe example (draft)
+
+Codex prepared an isolated example in `examples/aries-wardrobe/` using the original MOVO Aries sources. It includes the five-look catalog, a reference-style expression grid, right-side clothing buttons and an offline build. Lockfile install, build, byte-for-byte mascot comparison and four Chromium viewport checks passed locally. GitHub checks and independent review remain pending for the draft. [Engineering update](engineering/updates/2026-11-28-standalone-aries-wardrobe.md).
 
 ## 2026-11-30 — Rewards codes for existing accounts
 
