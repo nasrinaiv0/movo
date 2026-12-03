@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
+import { loadQrDecoder } from '../lib/qrDecoder';
 import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
 
@@ -11,6 +11,7 @@ export default function FriendQrScanner({ onScan, onClose }) {
   const stream = useRef(null);
   const alive = useRef(true);
   const attempt = useRef(0);
+  const decoder = useRef(null);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState('');
   const stop = () => {
@@ -35,6 +36,7 @@ export default function FriendQrScanner({ onScan, onClose }) {
   }
   useEffect(() => {
     alive.current = true;
+    loadQrDecoder().then(jsQR => { decoder.current = jsQR; }).catch(() => { /* a photo choice retries the load */ });
     start();
     const hide = () => { if (document.hidden) stop(); };
     document.addEventListener('visibilitychange', hide);
@@ -44,7 +46,8 @@ export default function FriendQrScanner({ onScan, onClose }) {
   const decode = useCallback(source => {
     const width = source.videoWidth || source.naturalWidth;
     const height = source.videoHeight || source.naturalHeight;
-    if (!width || !height || width * height > 32e6) return '';
+    const jsQR = decoder.current;
+    if (!jsQR || !width || !height || width * height > 32e6) return '';
     const scale = Math.min(1, 1024 / Math.max(width, height));
     const target = canvas.current;
     target.width = Math.round(width * scale); target.height = Math.round(height * scale);
@@ -67,6 +70,7 @@ export default function FriendQrScanner({ onScan, onClose }) {
     stop(); setError('');
     const url = URL.createObjectURL(chosen);
     try {
+      if (!decoder.current) decoder.current = await loadQrDecoder();
       const image = new Image(); image.src = url;
       await image.decode();
       if (!alive.current) return;

@@ -1,5 +1,7 @@
 import { monthKey } from './format';
 import { isNativeApp } from './platform';
+import { limitName } from './spendingLimits';
+import { categoryId } from './categories';
 import { nativeNotifyPermission, requestNativeNotify, showNativeNotification } from './native';
 
 /*
@@ -13,7 +15,18 @@ export const APP_UPDATES = [
 ];
 
 const DAY = 86400000;
+const LIMIT_BODIES = {
+  daily: { over: '{name} is over its daily limit: {spent} of {limit}.', warn: '{name} has used {percent}% of its daily limit.' },
+  weekly: { over: '{name} is over its weekly limit: {spent} of {limit}.', warn: '{name} has used {percent}% of its weekly limit.' },
+  monthly: { over: '{name} is over its monthly limit: {spent} of {limit}.', warn: '{name} has used {percent}% of its monthly limit.' },
+  yearly: { over: '{name} is over its yearly limit: {spent} of {limit}.', warn: '{name} has used {percent}% of its yearly limit.' },
+};
 const startOfWeek = (d) => { const x = new Date(d); x.setHours(9, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+
+/** A notice's message variables, with the ones it lists in `trVars` (built-in names) translated by `tr`. */
+export const noticeVars = (notice, tr) => (Array.isArray(notice?.trVars) && notice.vars
+  ? { ...notice.vars, ...Object.fromEntries(notice.trVars.filter(k => notice.vars[k] != null).map(k => [k, tr(String(notice.vars[k]))])) }
+  : notice?.vars);
 
 export function buildSystemNotices({ txs = [], now = new Date(), subs = null, budgets = [], spendingLimits = [], bills = [], billOccurrences = [], tips = [], devices = [], deviceId = '', fmt = (n) => String(n) }) {
   const out = [];
@@ -23,18 +36,22 @@ export function buildSystemNotices({ txs = [], now = new Date(), subs = null, bu
     if (days < 0 || days > 1) return;
     out.push({ id: `renew-${s.id}-${s.next}`, kind: 'System', cat: 'catTransactions', icon: 'calendar', tone: 'violet', at: new Date(new Date(now).setHours(8, 0, 0, 0)).toISOString(), title: 'Renewal due', body: days === 0 ? '{name} renews today: {amount}.' : '{name} renews tomorrow: {amount}.', vars: { name: s.name, amount: fmt(Number(s.amount) || 0, s.currency) } });
   });
-  // Account and merchant limits alert when their configured monthly threshold is reached.
+  // Account, merchant and category limits alert when their threshold is reached in the current day, week, month or
+  // year. The id carries the period, so each new period can alert again.
   const limitMonth = new Date(now).toISOString().slice(0, 7);
   (spendingLimits || []).forEach(limit => {
     if (!['warn', 'over'].includes(limit.level)) return;
-    const name = limit.scope === 'account' ? (limit.account_name || 'Account') : (limit.merchant || 'Merchant');
+    const period = LIMIT_BODIES[limit.period] ? limit.period : 'monthly';
+    const name = limitName(limit) || (limit.scope === 'account' ? 'Account' : limit.scope === 'category' ? 'Category' : 'Merchant');
     out.push({
-      id: `spending-limit-${limit.id}-${limitMonth}-${limit.level}`,
+      id: period === 'monthly' ? `spending-limit-${limit.id}-${limitMonth}-${limit.level}` : `spending-limit-${limit.id}-${limit.periodKey || limitMonth}-${limit.level}`,
       kind: 'System', cat: 'catTransactions', icon: 'target', tone: limit.level === 'over' ? 'red' : 'orange',
       at: new Date(now).toISOString(),
       title: limit.level === 'over' ? 'Spending limit exceeded' : 'Spending limit almost reached',
-      body: limit.level === 'over' ? '{name} is over its monthly limit: {spent} of {limit}.' : '{name} has used {percent}% of its monthly limit.',
+      body: LIMIT_BODIES[period][limit.level],
       vars: { name, spent: fmt(limit.spent, limit.currency), limit: fmt(limit.monthly_limit, limit.currency), percent: limit.percent },
+      // A built-in category name is shown in the reader's language; account, merchant and typed names stay as written.
+      ...(limit.scope === 'category' && categoryId(limit.category) ? { trVars: ['name'] } : {}),
     });
   });
 

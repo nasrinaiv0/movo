@@ -10,6 +10,8 @@
  * subcategories are offered once a category is chosen. Income and Transfer are directions, not expense categories.
  */
 
+import { foldText, wordHits } from './categoryWords';
+
 /* The 12 compact categories for quick entry (§5): id, label, icon, tone. */
 export const PRIMARY = [
   { id: 'food', label: 'Food & Dining', icon: 'utensils', tone: 'orange' },
@@ -123,7 +125,7 @@ export const RULES = [
   ['shopping:clothing', /\bclothes\b|\bclothing\b|\bshirts?\b|\bpants\b|\bdress(es)?\b|\bdamit\b/i],
   ['food:food_delivery', /grab ?food|food ?panda|foodpanda|food ?delivery|lalafood/i],
   ['transport:fuel_gas', /\b(shell|petron|caltex|seaoil|phoenix fuel|cleanfuel)\b|gasolina|\bfuel\b|gas station/i],
-  ['transport:ride_hailing', /\bgrab\b(?! ?(food|mart|pay))|angkas|joyride|move ?it|\buber\b|\bindrive\b/i],
+  ['transport:ride_hailing', /\bgrab\b(?! ?(food|mart|pay))|angkas|joyride|move ?it|\buber\b(?! ?eats)|\bindrive\b/i],
   ['transport:toll_fees', /\btoll\b|easytrip|autosweep/i],
   ['transport:parking', /parking/i],
   ['transport:taxi', /\btaxi\b/i],
@@ -161,10 +163,35 @@ export const RULES = [
   ['travel:flights', /cebu pacific|philippine airlines|airasia|airfare|\bflight/i],
 ];
 
-/** Best category id for a description, or NEEDS_REVIEW when nothing (or more than one compact category) matches. */
-export function guessCategory(text = '') {
-  const hits = RULES.filter(([, re]) => re.test(text)).map(([id]) => id);
+/**
+ * Remembers how the person categorised each description before: folded description → their category (newest record
+ * first). Built on the device from their own records; nothing is sent anywhere.
+ */
+export function buildCategoryMemory(records = []) {
+  const memory = new Map();
+  (records || []).forEach(t => {
+    if (!t || t.type !== 'expense') return;
+    const key = foldText(t.merchant);
+    const cat = String(t.category || '').trim();
+    if (!key || !cat || memory.has(key) || categoryId(cat) === NEEDS_REVIEW || categoryId(cat) === 'income' || categoryId(cat) === 'transfer') return;
+    memory.set(key, categoryId(cat) || cat);
+  });
+  return memory;
+}
+
+/**
+ * Best category id for a description, or NEEDS_REVIEW when nothing (or more than one compact category) matches.
+ * Order of evidence: the person's own earlier choice for the same description (`memory`), then merchant rules,
+ * then everyday words in any of MOVO's languages (categoryWords.js).
+ */
+export function guessCategory(text = '', { memory } = {}) {
+  const remembered = memory && memory.get ? memory.get(foldText(text)) : '';
+  if (remembered) return remembered;
+  const hits = [...RULES.filter(([, re]) => re.test(text)).map(([id]) => id), ...wordHits(text).map(h => h.id)];
   if (!hits.length) return NEEDS_REVIEW;
   const primaries = new Set(hits.map(id => categoryOf(id).primary));
-  return primaries.size === 1 ? hits[0] : NEEDS_REVIEW;
+  if (primaries.size !== 1) return NEEDS_REVIEW;
+  // Meal words ("dinner", "almuerzo") only say food was bought; a delivery app or café says more.
+  return hits.find(id => !GENERIC.has(id)) || hits[0];
 }
+const GENERIC = new Set(['food:restaurants']);
