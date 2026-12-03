@@ -1,3 +1,7 @@
+## 2026-12-03 — Client ACL hardening applied to production
+
+`20261203000000` was applied to production on the owner's request and verified afterwards: `anon` has no privileges on `payment_attempts`, and signed-in users have SELECT/INSERT/UPDATE/DELETE only on the five tables. The catalog gate's `public` differences against production are adjudicated by exact key in `supabase/tests/client_acl_live_adjudication.json`; any other difference still fails. See `docs/engineering/updates/2026-12-03-client-acl-hardening.md`.
+
 ## 2026-12-02 — #367 ACL regression fixture signs in as the foreign owner
 
 Both PostgreSQL regressions failed with `sign_in_required`: the cross-tenant fixture row was inserted with no JWT claims, so the existing plan trigger rejected it. The fixture now creates user B's row with B's authenticated claims (B holds the fictional Pro grant). Test-only; migration and assertions unchanged.

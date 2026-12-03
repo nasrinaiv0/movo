@@ -17,6 +17,7 @@ db, alt = h["DATABASE"], h["RESTORE_DATABASE"]
 bootstrap = h["BOOTSTRAP"]
 catalog_sql = (ROOT / "supabase/tests/client_acl_catalog.sql").read_text()
 live = json.loads((ROOT / "supabase/tests/client_acl_live_catalog.json").read_text())
+adjudication = json.loads((ROOT / "supabase/tests/client_acl_live_adjudication.json").read_text())
 candidate = "20261203000000"
 paths = sorted((ROOT / "supabase/migrations").glob("*.sql"))
 assert len(paths) == 59 and paths[-1].name[:14] == candidate
@@ -32,6 +33,33 @@ def catalog(name):
 def snapshot(name):
     raw=command("pg_dump",*conn,"--schema-only","--quote-all-identifiers","-d",name).stdout
     return tokens(raw)
+REPLAY_ONLY_SQL = r"""
+SELECT coalesce(jsonb_agg(k ORDER BY k), '[]'::jsonb) FROM (
+ SELECT 'routine:'||n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')' AS k
+ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+ JOIN pg_depend d ON d.classid='pg_proc'::regclass AND d.objid=p.oid AND d.deptype='e'
+ JOIN pg_extension e ON e.oid=d.refobjid AND e.extname='pgcrypto'
+ WHERE n.nspname='public'
+ UNION ALL
+ SELECT 'constraint:'||n.nspname||'.'||c.relname||'.'||k.conname
+ FROM pg_constraint k JOIN pg_class c ON c.oid=k.conrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname='public' AND k.contype::text='n' AND current_setting('server_version_num')::int>=180000
+) keys;
+"""
+def replay_only(name):
+    raw=command("psql",*conn,"-X","-v","ON_ERROR_STOP=1","-Atq","-d",name,stdin=REPLAY_ONLY_SQL).stdout
+    return set(json.loads(raw))
+def unresolved(d,allowed_right):
+    """Public live differences not covered by an exact adjudicated key on the expected side or a replay-derived rule."""
+    left=[]
+    for side,keys in d.items():
+        for k in keys:
+            if not k.split(":",1)[1].startswith("public."): continue
+            entry=adjudication["keys"].get(k)
+            if entry and entry["side"]==side: continue
+            if side=="only_right" and k in allowed_right: continue
+            left.append(side+" "+k)
+    return left
 def delta(a,b):
     return {"only_left":sorted(a.keys()-b.keys()),"only_right":sorted(b.keys()-a.keys()),"changed":sorted(k for k in a.keys()&b.keys() if a[k]!=b[k])}
 def digest(values):
@@ -50,6 +78,10 @@ try:
             dump=snapshot(name)
             states[label]=(before,dump)
             report[label]={"server_major":before["server_major"],"catalog_objects":len(before["objects"]),"schema_digest":digest(dump),"live_catalog_delta":delta(live["objects"],before["objects"])}
+            allowed=replay_only(name)
+            if before["server_major"]<=live["server_major"]:
+                allowed={k for k in allowed if not k.startswith("constraint:")}
+            report[label]["unresolved_public_live_delta"]=unresolved(report[label]["live_catalog_delta"],allowed)
             sql(paths[-1].read_text(),label+" forward ACL",name)
             after=catalog(name)
             change=delta(before["objects"],after["objects"])
@@ -66,13 +98,15 @@ try:
         report["full_schema_delta"]={"staged_only":list((Counter(left)-Counter(right)).elements()),"chronological_only":list((Counter(right)-Counter(left)).elements())}
         if left!=right: report["errors"].append("Chronological and staged full schema differ; independent adjudication required")
     else: report["errors"].append("Both complete schema replays required")
-    # Hosted Auth/Storage stubs and PostgreSQL version can differ. Record every
-    # live fingerprint discrepancy without filtering it or claiming equivalence.
-    # Any public-schema difference must be independently adjudicated before release.
+    # Hosted Auth/Storage stubs and PostgreSQL version can differ. The full live
+    # fingerprint delta stays in the artifact unfiltered. A public-schema difference
+    # passes only when it is adjudicated in client_acl_live_adjudication.json (exact
+    # key and side, with a reason) or is replay-only pgcrypto/PostgreSQL 18 metadata.
     for label in states:
-        d=report[label]["live_catalog_delta"]
-        if any(k.split(":",1)[1].startswith("public.") for keys in d.values() for k in keys):
-            report["errors"].append(label+": unresolved public live catalog differences (see artifact)")
+        left=report[label]["unresolved_public_live_delta"]
+        if left:
+            print(label+" unresolved public live differences:\n  "+"\n  ".join(left[:200]))
+            report["errors"].append(label+": "+str(len(left))+" unresolved public live catalog differences (listed above and in the artifact)")
 finally:
     for name in (alt,db):
         command("dropdb",*conn,"--if-exists","--force",name)
