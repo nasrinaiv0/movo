@@ -1,3 +1,7 @@
+## 2026-12-04 — Refer MOVO opens with its final layout
+
+Refer MOVO no longer grows after it opens. The points row, Redeem button and rules show at once, with only the numbers (and the code, if not yet known) as static placeholders until `/api/referrals/status` answers. Redeem stays disabled until then. Reopening the sheet shows the last numbers from memory, per account, while they refresh. See [engineering update](engineering/updates/2026-12-04-refer-movo-steady-layout.md).
+
 ## 2026-12-03 — Spending limits by period and category; multilingual auto-categorization
 
 Limits can now cover a category: one of the 11 compact categories, or any category typed under "Other (type your own)". Each limit can be daily, weekly (Monday to Sunday), monthly or yearly; older limits stay monthly. Alerts are worded per period and can fire again in each new period. Add transaction's auto-category reuses the person's own earlier choice for the same description, then the merchant rules, then everyday words in all 12 app languages, with matching that depends on the script. Conflicting signals still ask for review. Preferences only, with no database change. See [engineering update](engineering/updates/2026-12-03-limits-periods-categories.md).
