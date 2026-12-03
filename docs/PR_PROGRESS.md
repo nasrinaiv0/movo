@@ -27,6 +27,30 @@ Baseline b382ef2460317592b489848cd94e65ab993eb632; controlled rerun 46488984879:
 
 Also reuse the exact verified provenance scripts and insert the same fail-closed checks around the unchanged native assertions. No release workflow changes outside the iOS verification steps.
 
+## 2026-12-01 — PR #363 offline acceptance calendar rollover (before commit)
+
+Baseline 4ca141fea6c4ee27b280097dc457dac34f13596c. December 1 hosted failures in AppOfflineFirst.test.js (PR #363 AAB run 46545302623; PR #365 Phase 1 46545327913 and hybrid 46545328339). Log explicitly shows default current billing cycle Dec 2026 and fixed November Bakery/Jollibee fixtures filtered out; Grab is recorded in December. Three affected end-to-end tests now select All through the actual billing-cycle control and assert that choice before checking historical records. Preserve all original financial write, CAS/tombstone, import, explicit sync consent, balance and idempotency assertions; no test removed, no date or production filtering change. Fresh exact-head CI required. No merge, production activation or signing.
+
+## 2026-12-01 — PR #363 shared native acceptance harness (before commit)
+
+Baseline 4d37a84298c9dd7fef77c8cecb7adfa02e2b1324; run 46537575862: all 51 copied/compiled/XCTest web assets verified; guest planning and Appearance reached, but the older harness queried entitlement before interactive relaunch readiness; accessibility failure hierarchy contained no WebView content. Reuse the exact Swift test blob cd9e0e7a5be0897014f6d417caa5731632ec18b5 from PR #348 e6b6a04b9dbd164cdade6f9516d854abb282c2cb, whose actual iPhone 17 and iPad A16 acceptance passed in run 46537558339, artifacts 15436880078 and 15437901553. Scope limited to test orchestration: explicitly cancel only the stale smoke URL prompt, poll visible and enabled real controls, restore Back visibility and assert return to Settings, wait for interactive content on deep-link relaunch. Keep actual guest setup/consent, financial-record sign-in, Platinum entitlement and no-Log assertions; retain real screenshots and failure diagnostics. No product business logic, payout, signing, production flags or release gates changed. This is a proven harness improvement, not evidence that this branch has passed. Fresh exact-head CI and independent review required.
+
+## 2026-12-01 — PR #363 native bundle provenance (before commit)
+
+Baseline 88432b0ab455dce4a57c524b1ed5c8550342de5a. Actual failed iPhone #348 artifact 15432232884 and iPad #363 artifact 15433526566 show Appearance controls beneath a Menu header; no Back control visible. Source Settings.js and ui.js declare a Back button, so a source/bundle/runtime mismatch remains possible. Add identical fail-closed SHA-256 comparison of generated entrypoint, asset manifest and every generated JS/CSS chunk after Capacitor sync, simulator compilation, and XCTest compilation. Local isolated Python fixtures: 5/5 passed (matching, stale, missing, empty generated category, symlink). Capture hashes with checkout/PR head; no user data. Do not change Back, legal, planning, entitlement, simulator screenshot or XCTest assertions. No claim that the navigation defect is fixed, no production changes, no merge. Exact-head native execution and independent review remain required.
+
+## 2026-12-01 — PR #363 consolidated main reconciliation (before commit)
+
+- Reconcile against main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c and PR head 5e37b34f44c5f583367b645a3c90144e97b02dc7. Preserve merged #362 readiness/error/loading UI; combine with automatic source/artwork/version preparation, explicit approval and existing private storage and MFA. Retain all main-only changes and exact PR-only blobs. No main write, dispatch, signing or activation. Fresh hosted acceptance required; independently verify manual reservation coordination and protected environment floors.
+
+## 2026-11-30 — Owner release parameters marker integrity (before commit)
+
+Contributor: ChatGPT. Parent `9437fcee9e909f5acd18d1b01ba8c71b7d2b5656`. Python/Pillow found the original default reservation PNG marker had a malformed IDAT checksum; generated and verified a valid 69-byte RGB PNG and added Node CRC regression. Fresh exact-head CI required. No production change.
+
+## 2026-11-30 — Owner release parameter management (before commit)
+
+Contributor: ChatGPT. Parent `f1683240d08164a745cb5ec448a55b65cc446fbc`. Auto-calculate source/artwork/next Android code, explicit confirmation, cross-artwork reservation and protected floor check; no store publishing. Open #362 overlaps branding and must be reconciled before merge. Eight isolated synthetic contract groups passed with Node shims; exact-head CI, actual screenshots, native/storage acceptance and independent Claude review pending. [Engineering update](engineering/updates/2026-11-30-owner-release-parameters.md).
+
 ## 2026-12-01 — Referral System 2.0 user and owner UI candidate (before commit)
 
 Single code field, single redemption panel, local QR image decode, owner-only review and settlement workflow. Draft only; hosted CI, actual rendered application previews, migration validation, policy/legal approval and independent review outstanding. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
