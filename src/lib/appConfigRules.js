@@ -10,15 +10,18 @@
  *   announcement    public  One dismissible message card on Home, shown exactly as the owner wrote it.
  *   review_prompt   public  When the phone apps may ask for a store rating (lib/reviewPrompt.js), inside the stores'
  *                           own limits (Apple allows at most 3 requests a year).
+ *   loading_screen  public  The launch (loading) screen: its name line, tagline, colours and holiday decorations, applied
+ *                           from the device copy at the next launch (public/splash.js, lib/loadingScreen.js).
  *   owner_dashboard owner   Which Overview cards the owner console shows, their order, refresh and landing page.
  *
  * This file is CommonJS so the serverless API can require it; the app imports it through webpack's interop.
  */
-const PUBLIC_KEYS = ['seasonal_theme', 'announcement', 'review_prompt'];
+const PUBLIC_KEYS = ['seasonal_theme', 'announcement', 'review_prompt', 'loading_screen'];
 const OWNER_KEYS = ['owner_dashboard'];
 const CONFIG_KEYS = [...PUBLIC_KEYS, ...OWNER_KEYS];
 const SEASON_IDS = ['christmas', 'new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali'];
 const SEASON_MODES = ['off', 'auto', 'theme'];
+const LOADING_PALETTES = ['system', 'mint', 'midnight', 'sunrise', 'ocean', 'rose', 'gold'];
 const ANNOUNCEMENT_TONES = ['info', 'celebrate', 'notice'];
 const DASHBOARD_CARDS = ['kpis', 'activity', 'plans', 'signups', 'channels', 'stores'];
 const DASHBOARD_LANDINGS = ['overview', 'analytics', 'users', 'stores', 'experience', 'support'];
@@ -32,6 +35,7 @@ const DEFAULTS = Object.freeze({
   seasonal_theme: Object.freeze({ mode: 'off', theme: 'christmas', startsOn: '', endsOn: '', holidays: SEASON_IDS }),
   announcement: Object.freeze({ enabled: false, title: '', body: '', tone: 'info', startsOn: '', endsOn: '' }),
   review_prompt: Object.freeze({ enabled: true, minDays: 7, minActiveDays: 5, minRecords: 10, gapDays: 120, maxPerYear: 3 }),
+  loading_screen: Object.freeze({ enabled: false, title: '', tagline: '', palette: 'system', holiday: true, startsOn: '', endsOn: '' }),
   owner_dashboard: Object.freeze({ cards: DASHBOARD_CARDS, landing: 'overview', refreshMinutes: 0 }),
 });
 
@@ -80,6 +84,15 @@ function validateConfig(key, raw) {
     }
     return { ok: true, value };
   }
+  if (key === 'loading_screen') {
+    const title = text(raw.title ?? '', 24), tagline = text(raw.tagline ?? '', 80);
+    const startsOn = day(raw.startsOn), endsOn = day(raw.endsOn);
+    if (typeof raw.enabled !== 'boolean' || typeof raw.holiday !== 'boolean' || title === null || tagline === null
+      || !LOADING_PALETTES.includes(raw.palette) || startsOn === null || endsOn === null)
+      return { ok: false, error: 'invalid_loading_screen' };
+    if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
+    return { ok: true, value: { enabled: raw.enabled, title, tagline, palette: raw.palette, holiday: raw.holiday, startsOn, endsOn } };
+  }
   // owner_dashboard
   const cards = Array.isArray(raw.cards) ? raw.cards.filter((id, i, all) => DASHBOARD_CARDS.includes(id) && all.indexOf(id) === i) : null;
   if (!cards || !DASHBOARD_LANDINGS.includes(raw.landing) || !REFRESH_MINUTES.includes(raw.refreshMinutes))
@@ -94,6 +107,6 @@ function configValue(key, raw) {
 }
 
 module.exports = {
-  PUBLIC_KEYS, OWNER_KEYS, CONFIG_KEYS, SEASON_IDS, SEASON_MODES, ANNOUNCEMENT_TONES, DASHBOARD_CARDS,
+  PUBLIC_KEYS, OWNER_KEYS, CONFIG_KEYS, SEASON_IDS, SEASON_MODES, ANNOUNCEMENT_TONES, LOADING_PALETTES, DASHBOARD_CARDS,
   DASHBOARD_LANDINGS, REFRESH_MINUTES, REVIEW_BOUNDS, DEFAULTS, isDay, validateConfig, configValue,
 };

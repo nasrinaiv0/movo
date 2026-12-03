@@ -23,7 +23,7 @@ const type = (el, value) => act(() => {
   el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
 });
 const button = (node, text) => [...node.querySelectorAll('button')].find(b => b.textContent.trim() === text);
-const settings = () => Object.fromEntries(['seasonal_theme', 'announcement', 'review_prompt'].map(k => [k, { value: DEFAULTS[k], updatedAt: null }]));
+const settings = () => Object.fromEntries(['seasonal_theme', 'announcement', 'review_prompt', 'loading_screen'].map(k => [k, { value: DEFAULTS[k], updatedAt: null }]));
 
 test('holiday decorations are decorative only', () => {
   const node = render(<SeasonalDecor season={{ id: 'christmas' }} />);
@@ -51,7 +51,7 @@ test('App experience: choose a holiday theme with a preview and publish it', asy
 test('App experience: an announcement needs a message, and a conflicting save is reported', async () => {
   const request = jest.fn().mockRejectedValue(Object.assign(new Error('setting_changed_reload'), { status: 409 }));
   const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
-  const card = node.querySelectorAll('.occ-studio-card')[1];
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Home announcement');
   click(card.querySelector('input[type=checkbox]'));
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).not.toHaveBeenCalled();
@@ -61,6 +61,30 @@ test('App experience: an announcement needs a message, and a conflicting save is
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).toHaveBeenCalledWith(expect.objectContaining({ key: 'announcement', value: expect.objectContaining({ enabled: true, body: 'Spending limits now work by week.' }) }));
   expect(card.textContent).toContain('Another owner changed this setting');
+});
+
+test('App experience: design the loading screen with a live preview and publish it', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-04T03:00:00.000Z', value: {} });
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Loading screen');
+  expect(card.textContent).toContain('Standard screen');
+  const preview = () => card.querySelector('.occ-splash-preview');
+  expect(preview().textContent).toContain('MOVO');
+  expect(card.querySelector('input[placeholder="MOVO"]').disabled).toBe(true);
+  click(card.querySelector('input[type=checkbox]'));
+  type(card.querySelector('input[placeholder="MOVO"]'), 'MOVO Holidays');
+  type(card.querySelector('input[maxlength="80"]'), 'Happy holidays from the MOVO team');
+  click([...card.querySelectorAll('.occ-palette')].find(b => b.textContent.includes('Midnight')));
+  expect(preview().textContent).toContain('MOVO Holidays');
+  expect(preview().textContent).toContain('Happy holidays from the MOVO team');
+  expect(preview().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
+  type(card.querySelector('.occ-preview-select select'), 'christmas');
+  expect(preview().getAttribute('data-season')).toBe('christmas');
+  expect(preview().querySelector('svg.season-decor')).not.toBeNull();
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'loading_screen', expectedUpdatedAt: null,
+    value: { enabled: true, title: 'MOVO Holidays', tagline: 'Happy holidays from the MOVO team', palette: 'midnight', holiday: true, startsOn: '', endsOn: '' } });
+  expect(card.textContent).toContain('Published');
 });
 
 test('Downloads & reviews: summary with changes, validated entry form and history', async () => {

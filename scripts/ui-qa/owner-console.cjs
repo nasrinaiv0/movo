@@ -42,7 +42,8 @@ async function run(){
           view==='experience'?{status:'ready',settings:{
             seasonal_theme:{value:{mode:'off',theme:'christmas',startsOn:'',endsOn:'',holidays:['christmas','new_year','lunar_new_year','valentines','eid','halloween','diwali']},updatedAt:null},
             announcement:{value:{enabled:false,title:'',body:'',tone:'info',startsOn:'',endsOn:''},updatedAt:null},
-            review_prompt:{value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:3},updatedAt:null}}}:
+            review_prompt:{value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:3},updatedAt:null},
+            loading_screen:{value:{enabled:false,title:'',tagline:'',palette:'system',holiday:true,startsOn:'',endsOn:''},updatedAt:null}}}:
           view==='stores'?{status:'ready',rows:[
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',platform:'apple',day:'2026-12-01',downloads:1520,rating:4.8,ratings:310,reviews:92,note:''},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:4210,rating:4.6,ratings:980,reviews:240,note:''},
@@ -95,6 +96,15 @@ async function run(){
       await page.locator('.occ-theme-option',{hasText:'Christmas'}).click();
       assert.equal(await page.locator('.occ-preview-wrap .occ-season-preview').first().getAttribute('data-season'),'christmas');
       assert.ok(await page.locator('.occ-preview-wrap .season-decor').count()>0,'holiday preview decorations');
+      // Loading screen: switch it on, name it, pick colours and preview a holiday decoration.
+      const splashCard=page.locator('.occ-studio-card',{has:page.getByRole('heading',{name:'Loading screen',exact:true})});
+      await splashCard.getByLabel('Use a custom loading screen').check();
+      await splashCard.getByLabel(/^Name line/).fill('MOVO Holidays');
+      await splashCard.getByRole('radio',{name:/Midnight/}).click();
+      await splashCard.locator('.occ-preview-select select').selectOption('christmas');
+      assert.equal(await splashCard.locator('.occ-splash-preview').getAttribute('data-season'),'christmas');
+      assert.match(await splashCard.locator('.occ-splash-preview').innerText(),/MOVO Holidays/);
+      await splashCard.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-loading-'+width+'.png'});
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
       if(width<=760)await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Downloads & Reviews/}).first().click();
@@ -110,7 +120,7 @@ async function run(){
       assert.ok(overflowAfter[0]<=overflowAfter[1]+1,'page overflow after studio '+width+': '+overflowAfter);
       assert.deepEqual(errors,[],'browser javascript errors');
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-'+width+'.png',fullPage:true});
-      console.log('PASS '+width+'px: dashboard, user grant guard, support form, holiday theme, store figures, settings, no horizontal overflow or obstructed controls');
+      console.log('PASS '+width+'px: dashboard, user grant guard, support form, holiday theme, loading screen, store figures, settings, no horizontal overflow or obstructed controls');
       await page.close();
     }
   } finally{await browser.close();}

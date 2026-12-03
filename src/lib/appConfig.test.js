@@ -23,7 +23,7 @@ test('reads from the database, caches the last good copy, and keeps it when a re
   const client = { from: jest.fn(() => query) };
   const config = await fetchAppConfig({ client, storage });
   expect(client.from).toHaveBeenCalledWith('movo_app_config');
-  expect(query.in).toHaveBeenCalledWith('key', ['seasonal_theme', 'announcement', 'review_prompt']);
+  expect(query.in).toHaveBeenCalledWith('key', ['seasonal_theme', 'announcement', 'review_prompt', 'loading_screen']);
   expect(config.announcement.body).toBe('Limits now work by week.');
   expect(readCachedAppConfig(storage).announcement.title).toBe('Holiday update');
   query.in.mockResolvedValueOnce({ data: null, error: { code: 'offline' } });

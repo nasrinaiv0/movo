@@ -2,7 +2,7 @@
 -- Requires 20261108232950_owner_console_security_audit.sql and 20261109000432_owner_operations_workspaces.sql.
 --
 --   movo_app_config          owner-managed settings. Clients (anon and authenticated) may READ only the public keys
---                            (holiday theme, Home announcement, rating request rules); nobody but the service role
+--                            (holiday theme, Home announcement, rating request rules, loading screen); nobody but the service role
 --                            writes, and only through movo_owner_config_set, which audits every change.
 --   movo_owner_store_metrics downloads and ratings the owner copies from App Store Connect / Google Play Console.
 --                            Service role only; never visible to clients.
@@ -10,7 +10,7 @@
 begin;
 
 create table if not exists public.movo_app_config (
-  key text primary key check (key in ('seasonal_theme','announcement','review_prompt','owner_dashboard')),
+  key text primary key check (key in ('seasonal_theme','announcement','review_prompt','loading_screen','owner_dashboard')),
   value jsonb not null check (jsonb_typeof(value) = 'object' and pg_column_size(value) <= 8192),
   updated_at timestamptz not null default now(),
   updated_by uuid references auth.users(id) on delete set null
@@ -24,7 +24,7 @@ grant select, insert, update on public.movo_app_config to service_role;
 drop policy if exists movo_app_config_public_read on public.movo_app_config;
 create policy movo_app_config_public_read on public.movo_app_config
   for select to anon, authenticated
-  using (key in ('seasonal_theme','announcement','review_prompt'));
+  using (key in ('seasonal_theme','announcement','review_prompt','loading_screen'));
 
 create table if not exists public.movo_owner_store_metrics (
   id uuid primary key default gen_random_uuid(),
@@ -60,7 +60,7 @@ begin
     raise exception 'service_role_required' using errcode = '42501';
   end if;
   if not exists(select 1 from auth.users where id = p_actor)
-     or p_key not in ('seasonal_theme','announcement','review_prompt','owner_dashboard')
+     or p_key not in ('seasonal_theme','announcement','review_prompt','loading_screen','owner_dashboard')
      or p_value is null or jsonb_typeof(p_value) <> 'object' or pg_column_size(p_value) > 8192 then
     raise exception 'invalid_config' using errcode = '22023';
   end if;

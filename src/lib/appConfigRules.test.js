@@ -1,4 +1,4 @@
-import { DEFAULTS, configValue, validateConfig } from './appConfigRules';
+import { DEFAULTS, PUBLIC_KEYS, configValue, validateConfig } from './appConfigRules';
 
 test('unknown keys and non-object values are refused', () => {
   expect(validateConfig('api_keys', {})).toEqual({ ok: false, error: 'unknown_key' });
@@ -36,6 +36,18 @@ test('owner dashboard keeps known cards once, in the chosen order', () => {
     .toEqual({ cards: ['stores', 'kpis'], landing: 'stores', refreshMinutes: 5 });
   expect(validateConfig('owner_dashboard', { cards: [], landing: 'billing', refreshMinutes: 5 }).ok).toBe(false);
   expect(validateConfig('owner_dashboard', { cards: [], landing: 'overview', refreshMinutes: 3 }).ok).toBe(false);
+});
+
+test('loading screen: short plain text, known colours, real dates in order', () => {
+  const ok = { enabled: true, title: '  MOVO\u0007  Holidays ', tagline: 'Happy\nholidays', palette: 'midnight', holiday: false, startsOn: '2026-12-20', endsOn: '2027-01-02' };
+  expect(validateConfig('loading_screen', ok)).toEqual({ ok: true, value: { enabled: true, title: 'MOVO Holidays', tagline: 'Happy holidays', palette: 'midnight', holiday: false, startsOn: '2026-12-20', endsOn: '2027-01-02' } });
+  expect(validateConfig('loading_screen', { ...ok, title: 'x'.repeat(40) }).value.title).toHaveLength(24);
+  expect(validateConfig('loading_screen', { ...ok, palette: 'neon' }).error).toBe('invalid_loading_screen');
+  expect(validateConfig('loading_screen', { ...ok, holiday: 'yes' }).error).toBe('invalid_loading_screen');
+  expect(validateConfig('loading_screen', { ...ok, title: 7 }).error).toBe('invalid_loading_screen');
+  expect(validateConfig('loading_screen', { ...ok, startsOn: '2027-01-05' }).error).toBe('invalid_dates');
+  expect(PUBLIC_KEYS).toContain('loading_screen');
+  expect(configValue('loading_screen', null)).toEqual(DEFAULTS.loading_screen);
 });
 
 test('configValue falls back to defaults for missing or malformed settings', () => {

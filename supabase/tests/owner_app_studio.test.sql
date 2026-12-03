@@ -19,6 +19,7 @@ begin
   v_again:=public.movo_owner_config_set('00000000-0000-4000-8000-00000000c001','seasonal_theme','{"mode":"auto"}',v_at);
   if v_again is null or v_again <= v_at then raise exception 'conflict-checked save failed'; end if;
   perform public.movo_owner_config_set('00000000-0000-4000-8000-00000000c001','owner_dashboard','{"cards":["kpis"],"landing":"overview","refreshMinutes":0}',null);
+  perform public.movo_owner_config_set('00000000-0000-4000-8000-00000000c001','loading_screen','{"enabled":true,"title":"MOVO","tagline":"","palette":"midnight","holiday":true,"startsOn":"","endsOn":""}',null);
   begin
     perform public.movo_owner_config_set('00000000-0000-4000-8000-00000000c001','api_keys','{"secret":"x"}',null);
     raise exception 'unknown setting key accepted';
@@ -28,7 +29,7 @@ begin
     raise exception 'non-object setting accepted';
   exception when invalid_parameter_value then null; end;
   select count(*) into v_n from public.movo_owner_audit_log where action='config_update';
-  if v_n<>3 then raise exception 'config audit rows: %',v_n; end if;
+  if v_n<>4 then raise exception 'config audit rows: %',v_n; end if;
 
   v_id:=public.movo_owner_store_metric_save('00000000-0000-4000-8000-00000000c001','apple',current_date,1200,4.8,310,95,'App Store Connect');
   if public.movo_owner_store_metric_save('00000000-0000-4000-8000-00000000c001','apple',current_date,1250,4.8,312,96,'corrected')<>v_id
@@ -58,7 +59,7 @@ begin
     perform set_config('request.jwt.claims',format('{"role":"%s","sub":"00000000-0000-4000-8000-00000000c002"}',r),true);
     execute format('set local role %I',r);
     select count(*) into n from public.movo_app_config;
-    if n<>1 then raise exception '% sees % settings (expected the public holiday theme only)',r,n; end if;
+    if n<>2 then raise exception '% sees % settings (expected the public holiday theme and loading screen only)',r,n; end if;
     if exists(select 1 from public.movo_app_config where key='owner_dashboard') then raise exception '% read owner settings',r; end if;
     begin perform updated_by from public.movo_app_config; raise exception '% read updated_by',r; exception when insufficient_privilege then null; end;
     begin update public.movo_app_config set value='{}' where key='seasonal_theme'; raise exception '% updated settings',r; exception when insufficient_privilege then null; end;

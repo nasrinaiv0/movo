@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import SeasonalDecor from '../components/SeasonalDecor';
-import { ANNOUNCEMENT_TONES, DEFAULTS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
+import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
+import { MovoMark } from '../components/MovoLogo';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, splashStyle } from '../lib/loadingScreen';
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
 import { dayKey } from '../lib/format';
 
 /*
  * Owner console → App experience (2026-12-04). Changes here reach every MOVO app within about 15 minutes of the next
- * launch or return to the app, with no release: the holiday theme, the Home announcement and the rating request
- * rules. Each card saves on its own and refuses to overwrite a change another owner made meanwhile.
+ * launch or return to the app, with no release: the holiday theme, the loading screen, the Home announcement and the
+ * rating request rules. Each card saves on its own and refuses to overwrite a change another owner made meanwhile.
  */
 const ERRORS = {
   setting_changed_reload: 'Another owner changed this setting. The latest version is loaded; review it and save again.',
@@ -117,6 +119,66 @@ function HolidayTheme({ setting, request, refresh, today }) {
   </section>;
 }
 
+export function SplashPreview({ value, season }) {
+  const colors = value.enabled ? LOADING_PALETTES[value.palette]?.colors : null;
+  return <div className={'occ-splash-preview' + (colors ? '' : ' system')} style={splashStyle(colors)} data-season={season?.id || 'none'}>
+    {season && <SeasonalDecor season={season} className="occ-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" />}
+    <MovoMark size={64} />
+    <strong>{(value.enabled && value.title.trim()) || DEFAULT_TITLE}</strong>
+    <small>{(value.enabled && value.tagline.trim()) || DEFAULT_TAGLINE}</small>
+  </div>;
+}
+
+function LoadingScreenSettings({ setting, holidaySetting, request, refresh, today }) {
+  const [draft, setDraft, version, setVersion] = useSetting(setting);
+  const value = draft || DEFAULTS.loading_screen;
+  const { busy, status, save } = useSaver('loading_screen', request, refresh, version, setVersion);
+  const dirty = JSON.stringify(value) !== JSON.stringify(setting?.value);
+  const set = patch => setDraft({ ...value, ...patch });
+  const [previewSeason, setPreviewSeason] = useState('today');
+  const saved = setting?.value || DEFAULTS.loading_screen;
+  const live = saved.enabled && !(saved.startsOn && today < saved.startsOn) && !(saved.endsOn && today > saved.endsOn);
+  const todaySeason = activeSeason(holidaySetting?.value, today);
+  const season = !value.enabled || !value.holiday || previewSeason === 'none' ? null
+    : previewSeason === 'today' ? todaySeason : { id: previewSeason, ...SEASONS[previewSeason] };
+  return <section className="occ-card occ-studio-card">
+    <div className="occ-heading"><div><h3>Loading screen</h3><p>What everyone sees while MOVO opens. Apps save it after they load your change and show it from their next launch, even offline.</p></div>
+      <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? 'Custom screen live' : 'Standard screen'}</span></div>
+    <label className="occ-check"><input type="checkbox" checked={value.enabled} onChange={e => set({ enabled: e.target.checked })} /> Use a custom loading screen</label>
+    <div className="occ-splash-layout">
+      <div className="occ-studio-fields">
+        <label>Name line<input value={value.title} maxLength={24} disabled={!value.enabled} onChange={e => set({ title: e.target.value })} placeholder={DEFAULT_TITLE} /><small className="occ-counter">{value.title.length}/24 · empty shows {DEFAULT_TITLE}</small></label>
+        <label>Tagline<input value={value.tagline} maxLength={80} disabled={!value.enabled} onChange={e => set({ tagline: e.target.value })} placeholder={DEFAULT_TAGLINE} /><small className="occ-counter">{value.tagline.length}/80 · shown exactly as written in every language</small></label>
+        <fieldset className="occ-fieldset" disabled={!value.enabled}>
+          <legend>Colours</legend>
+          <div className="occ-palette-grid" role="radiogroup" aria-label="Loading screen colours">
+            {PALETTE_IDS.map(id => <button type="button" key={id} role="radio" aria-checked={value.palette === id} className={'occ-palette' + (value.palette === id ? ' selected' : '')} onClick={() => set({ palette: id })}>
+              <span className={'occ-swatch' + (LOADING_PALETTES[id].colors ? '' : ' system')} style={LOADING_PALETTES[id].colors ? { background: LOADING_PALETTES[id].colors.bg, color: LOADING_PALETTES[id].colors.title } : undefined} aria-hidden="true">Aa</span>
+              {LOADING_PALETTES[id].name}
+            </button>)}
+          </div>
+        </fieldset>
+        <label className="occ-check"><input type="checkbox" checked={value.holiday} disabled={!value.enabled} onChange={e => set({ holiday: e.target.checked })} /> Add the holiday theme's decorations while one is live</label>
+        <div className="occ-grant-fields">
+          <label>Show from (optional)<input type="date" value={value.startsOn} disabled={!value.enabled} onChange={e => set({ startsOn: e.target.value })} /></label>
+          <label>Show until (optional)<input type="date" value={value.endsOn} disabled={!value.enabled} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
+        </div>
+      </div>
+      <div className="occ-preview-wrap">
+        <span className="occ-preview-label">Preview</span>
+        <SplashPreview value={value} season={season} />
+        {value.enabled && value.holiday && <label className="occ-preview-select">Decoration
+          <select value={previewSeason} onChange={e => setPreviewSeason(e.target.value)}>
+            <option value="today">{todaySeason ? `Today: ${todaySeason.name}` : 'Today: no holiday'}</option>
+            {SEASON_IDS.map(id => <option key={id} value={id}>{SEASONS[id].name}</option>)}
+            <option value="none">None</option>
+          </select></label>}
+      </div>
+    </div>
+    <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save({ ...value, title: value.title.trim(), tagline: value.tagline.trim() })} onReset={() => setDraft(setting?.value)} />
+  </section>;
+}
+
 function Announcement({ setting, request, refresh, today }) {
   const [draft, setDraft, version, setVersion] = useSetting(setting);
   const value = draft || DEFAULTS.announcement;
@@ -169,6 +231,7 @@ export default function OwnerExperience({ payload, request, refresh }) {
   return <div className="occ-studio">
     {payload.status === 'unavailable' && <div className="occ-alert" role="alert">App settings storage is not available yet: apply migration 20261204090000_owner_app_studio.sql, then refresh. Defaults are shown and nothing can be saved.</div>}
     <HolidayTheme setting={settings.seasonal_theme} request={request} refresh={refresh} today={today} />
+    <LoadingScreenSettings setting={settings.loading_screen} holidaySetting={settings.seasonal_theme} request={request} refresh={refresh} today={today} />
     <Announcement setting={settings.announcement} request={request} refresh={refresh} today={today} />
     <ReviewPrompt setting={settings.review_prompt} request={request} refresh={refresh} />
   </div>;

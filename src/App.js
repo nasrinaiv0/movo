@@ -139,6 +139,8 @@ import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
 import { activeSeason } from './lib/seasonalThemes';
+import { loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './lib/loadingScreen';
+import LoadingScreen from './components/LoadingScreen';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { listBills, listOccurrences, createBill } from './lib/billsRepository';
@@ -1312,6 +1314,10 @@ function App() {
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
+  // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
+  // public/splash.js shows it from the very first frame of the next launch.
+  const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
+  useEffect(() => { saveSplashSnapshot(splashSnapshot(appConfig, todayKey, { decor: prefs.seasonalDecor !== false })); }, [appConfig, todayKey, prefs.seasonalDecor]);
   const dismissAnnouncement = useCallback(version => {
     setAnnouncementDismissed(version);
     try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
@@ -3108,12 +3114,7 @@ function App() {
   const pillIdx = lastTab.current;
 
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
-    <div className="movo-brand-splash movo-session-splash" data-theme={resolved} role="status">
-      <MovoMark size={92} />
-      <span className="w">MOVO</span>
-      <span className="s">Money Organizer &amp; Visual Outflow</span>
-      <span className="movo-splash-status">{tr('Preparing your secure MOVO space…')}</span>
-    </div>
+    <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const formAccounts = accountsView.filter(a => !a.is_archived);
