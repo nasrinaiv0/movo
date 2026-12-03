@@ -33,3 +33,4 @@ Review exact commit and archived artifacts; verify no unrelated changes or privi
   - `pgcrypto` routines that the bootstrap installs into `public`; production keeps them in `extensions`.
   - NOT NULL constraints that only PostgreSQL 18 records in its catalog.
 - **What still fails:** any other `public` difference, which the gate now also prints. The full unfiltered delta is still kept as the artifact.
+- Branch note: this work moved from `staging/movo-client-acl-20261203` (#367) to `staging/movo-client-acl-20261203b`. On the old branch, a commit that removed stray Python bytecode lacked its documentation, which fails the per-commit documentation gate, and the repository forbids rewriting pushed history. The content is identical apart from this note.
