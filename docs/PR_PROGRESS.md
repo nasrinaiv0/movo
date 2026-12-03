@@ -1,3 +1,7 @@
+## 2026-12-03 — Spending limits by period and category; multilingual auto-categorization
+
+Limits can now cover a category: one of the 11 compact categories, or any category typed under "Other (type your own)". Each limit can be daily, weekly (Monday to Sunday), monthly or yearly; older limits stay monthly. Alerts are worded per period and can fire again in each new period. Add transaction's auto-category reuses the person's own earlier choice for the same description, then the merchant rules, then everyday words in all 12 app languages, with matching that depends on the script. Conflicting signals still ask for review. Preferences only, with no database change. See [engineering update](engineering/updates/2026-12-03-limits-periods-categories.md).
+
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
