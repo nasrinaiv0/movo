@@ -26,7 +26,11 @@ const mockServer = { accounts: [], transactions: [] };
 const mockOffline = () => Object.assign(new TypeError('Failed to fetch'), {});
 const mockCopy = value => JSON.parse(JSON.stringify(value));
 let mockRevision = 0;
-const mockStamp = () => `2026-11-09T00:00:00.${String(++mockRevision).padStart(6, '0')}+00:00`;
+let mockFixtureDate;
+// These assertions exercise the current-month UI. Anchor fictional records to
+// the local calendar on each test, not a historical month that expires in CI.
+const mockLocalDay = () => [mockFixtureDate.getFullYear(), String(mockFixtureDate.getMonth()+1).padStart(2,'0'), String(mockFixtureDate.getDate()).padStart(2,'0')].join('-');
+const mockStamp = () => `${mockFixtureDate.toISOString().slice(0,19)}.${String(++mockRevision).padStart(6, '0')}+00:00`;
 
 jest.mock('./lib/usePlanEntitlement', () => {
   const entitlement = { tier: 'pro', active: true, expiresAt: '2099-01-01T00:00:00Z' };
@@ -55,7 +59,7 @@ jest.mock('./lib/financeRepository', () => {
       if (mockCreate.mode !== 'gate') throw mockOffline();
       options.onLocal?.({ ...row });
       await new Promise((resolve, reject) => { mockGate.resolve = resolve; mockGate.reject = reject; });
-      const saved = { ...row, user_id: '123e4567-e89b-42d3-a456-426614174000', source: 'manual', created_at: '2026-11-12T00:00:00Z', updated_at: mockStamp() };
+      const saved = { ...row, user_id: '123e4567-e89b-42d3-a456-426614174000', source: 'manual', created_at: mockFixtureDate.toISOString(), updated_at: mockStamp() };
       mockServer.transactions.push(saved); return saved;
     },
     deleteTransaction: async id => { if (mockNet.down) throw mockOffline(); mockServer.transactions = mockServer.transactions.filter(t => t.id !== id); return id; },
@@ -143,10 +147,11 @@ describe('offline-first with Cloud Sync on', () => {
   let container; let root;
   beforeEach(async () => {
     await clearHybridOwner(OWNER);
+    mockFixtureDate = new Date(); mockFixtureDate.setMilliseconds(0);
     mockNet.down = false; mockRevision = 0; mockCalls.create = []; mockCalls.insert = []; mockCalls.remove = []; mockCalls.signOut = 0;
     mockCreate.mode = 'offline'; mockGate.resolve = null; mockGate.reject = null;
-    mockServer.accounts = [{ id: ACCOUNT, user_id: OWNER, name: 'BPI', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', opening_balance: 5000, is_archived: false, display_order: 0, created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }];
-    mockServer.transactions = [{ id: EXISTING, user_id: OWNER, account_id: ACCOUNT, transfer_to_account_id: null, transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Bakery', category: 'Food', note: null, occurred_at: '2026-11-08T03:00:00+00:00', source: 'manual', external_reference: null, is_pending: false, created_at: '2026-11-08T03:00:00Z', updated_at: mockStamp(), payment_reference: null, receipt_note: null, receipt_path: null, schedule_id: null }];
+    mockServer.accounts = [{ id: ACCOUNT, user_id: OWNER, name: 'BPI', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', opening_balance: 5000, is_archived: false, display_order: 0, created_at: mockFixtureDate.toISOString(), updated_at: mockFixtureDate.toISOString() }];
+    mockServer.transactions = [{ id: EXISTING, user_id: OWNER, account_id: ACCOUNT, transfer_to_account_id: null, transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Bakery', category: 'Food', note: null, occurred_at: mockFixtureDate.toISOString(), source: 'manual', external_reference: null, is_pending: false, created_at: mockFixtureDate.toISOString(), updated_at: mockStamp(), payment_reference: null, receipt_note: null, receipt_path: null, schedule_id: null }];
     window.localStorage.clear();
     seedPreferenceFixture(OWNER, JSON.stringify({ planWelcomeSeen: true, onboarded: true, tutorialSeen: true }));
     container = document.createElement('div'); document.body.appendChild(container);
@@ -233,7 +238,7 @@ describe('offline-first with Cloud Sync on', () => {
     await click(container, 'More');
     await click(container, 'Import CSV');
     const input = container.querySelector('input[type="file"][accept=".csv,text/csv"]');
-    const file = new File(['Date,Description,Type,Amount,Account\n2026-11-08,Jollibee,expense,199,BPI\n'], 'import.csv', { type: 'text/csv' });
+    const file = new File(['Date,Description,Type,Amount,Account\n'+mockLocalDay()+',Jollibee,expense,199,BPI\n'], 'import.csv', { type: 'text/csv' });
     Object.defineProperty(input, 'files', { value: [file], configurable: true });
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
     await waitFor(() => container.textContent.includes('Preview · 1 valid row(s)'), 'the CSV preview');

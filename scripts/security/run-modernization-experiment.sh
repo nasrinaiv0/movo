@@ -10,8 +10,8 @@ MODE=$1; ROOT=$(realpath "$2"); OUT=$(realpath -m "$3"); HERE=$(cd -- "$(dirname
 [[ "$OUT" != "$ROOT" && "$OUT" != "$ROOT/"* && ! -e "$OUT" ]]
 [[ -z $(git -C "$ROOT" status --porcelain) ]]
 HEAD_EXPECTED=$(git -C "$ROOT" rev-parse HEAD)
-[[ $(git -C "$ROOT" rev-parse HEAD:package-lock.json) == f927898143d02498c439139f701bc2413c2672f1 ]]
-[[ $(git -C "$ROOT" rev-parse HEAD:package.json) == 085daebe465abe238547a57afc419b71ce57c13f ]]
+[[ $(git -C "$ROOT" rev-parse HEAD:package-lock.json) == 7345947352651df5db196daecbf67ad92ae2996d ]]
+[[ $(git -C "$ROOT" rev-parse HEAD:package.json) == 171383f52836d441d74cc98ebe55ab6c77c58b35 ]]
 node -e 'if(Number(process.versions.node.split(".")[0])!==26)process.exit(1)'
 [[ $(npm --version) == 11.19.1 ]]
 mkdir -m 700 "$OUT"

@@ -7,3 +7,5 @@ test('reject unknown mode or override conflict',()=>{assert.throws(()=>prepare('
 test('reject production lock drift and no resolution',()=>{assert.throws(()=>checkLock(lock,lock));const c=structuredClone(lock);const p=Object.keys(c.packages).find(p=>p&&!c.packages[p].dev);c.packages[p].version='0.0.0';assert.throws(()=>checkLock(lock,c));});
 test('allow dev-only graph change for experiment',()=>{const c=structuredClone(lock);c.packages['node_modules/svgo'].version='2.8.4';checkLock(lock,c);});
 test('reject remaining targets even if audit format valid',()=>{for(const mode of Object.keys(plans))assert.throws(()=>audit(mode,before,before,prod,lock),/target remains/);});
+
+test('webpack experiment targets patched middleware rather than vulnerable predecessor',()=>{assert.equal(plans.webpack.overrides['webpack-dev-server@5.2.6']['webpack-dev-middleware'],'7.4.6');});
