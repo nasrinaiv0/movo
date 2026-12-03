@@ -5,10 +5,11 @@ import { money, shown, timeLabel, longDate, chipLabel, chipTone, dayKey, relativ
 import { t as tr } from '../lib/i18n';
 import { BriefingNote } from '../components/Briefing';
 import BrandLogo from '../components/BrandLogo';
+import { noticeVars } from '../lib/alerts';
 
 const FILTERS = [{ key: 'All', label: 'All' }, { key: 'Unread', label: 'Unread', dot: true }, { key: 'Transactions', label: 'Transactions' }, { key: 'Account', label: 'Account' }, { key: 'System', label: 'System' }];
 
-const noteBody = (n) => tr(n.body, n.vars);
+const noteBody = (n) => tr(n.body, noticeVars(n, tr));
 
 /** Build the notification feed from real transactions plus any sample system notices. */
 export function buildNotifications(txs, extras, show = true) {

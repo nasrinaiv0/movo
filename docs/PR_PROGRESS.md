@@ -1,3 +1,7 @@
+## 2026-12-03 — Spending limits by period and category; multilingual auto-categorization
+
+Limits can now cover a category: one of the 11 compact categories, or any category typed under "Other (type your own)". Each limit can be daily, weekly (Monday to Sunday), monthly or yearly; older limits stay monthly. Alerts are worded per period and can fire again in each new period. Add transaction's auto-category reuses the person's own earlier choice for the same description, then the merchant rules, then everyday words in all 12 app languages, with matching that depends on the script. Conflicting signals still ask for review. Preferences only, with no database change. See [engineering update](engineering/updates/2026-12-03-limits-periods-categories.md).
+
 ## 2026-12-03 — Performance: QR decoder loads on demand
 
 The QR decoder (jsQR) left the main bundle and now loads only when a QR image or camera frame is read (friend QR scanner, referral payment QR). Main bundle: 521.73 kB → 475.38 kB gzip. Decoding, validation and on-device handling are unchanged. Camera scanning on a real iPhone/Android is not yet verified. See `docs/engineering/updates/2026-12-03-qr-decoder-on-demand.md`.
