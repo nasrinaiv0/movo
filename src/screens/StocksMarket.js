@@ -1,9 +1,10 @@
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { SubHeader } from '../components/ui';
 import { t as tr } from '../lib/i18n';
 import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { createPrivateStockFeed, isPrivateStockKey, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 import { TOP_GLOBAL_STOCKS, TOP_GLOBAL_STOCKS_SNAPSHOT, TOP_GLOBAL_STOCKS_SOURCE } from '../data/topGlobalStocks';
 import './StocksMarket.css';
 
@@ -127,8 +128,55 @@ export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
   </span>;
 }
 
+function stockError(code) {
+  if (code === 'private_stock_key_rejected') return tr('Market Data rejected this key. Check it in your provider dashboard.');
+  if (code === 'private_stock_access_restricted') return tr('Market Data restricted this request. Check your account and data access.');
+  if (code === 'private_stock_rate_limit') return tr('Market Data has reached its request limit. Try again later.');
+  if (code === 'stocks_provider_not_configured') return tr('The licensed price feed is unavailable. Company search is still available.');
+  return tr('Stock quotes are temporarily unavailable.');
+}
+
+function StockDataConnection({ connected, onConnect, onDisconnect }) {
+  const inputId = useId();
+  const field = useRef(null);
+  const [invalid, setInvalid] = useState(false);
+  return <details className="card stock-provider" open={connected || undefined}>
+    <summary>{connected ? tr('Market Data · Previous session') : tr('Free stock prices')}</summary>
+    <p>{tr('Use your own free Market Data key for U.S. closing prices. MOVO clears the key when you leave Stocks.')}</p>
+    <a href="https://www.marketdata.app/signup/" target="_blank" rel="noopener noreferrer">{tr('Get a free Market Data account')}</a>
+    <form onSubmit={event => {
+      event.preventDefault();
+      const key = field.current.value.trim();
+      if (!isPrivateStockKey(key)) { setInvalid(true); field.current.focus(); return; }
+      field.current.value = '';
+      onConnect(key);
+    }}>
+      <label htmlFor={inputId}>{tr('Market Data API key')}</label>
+      <div className="stock-provider-input">
+        <input ref={field} id={inputId} type="password" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={512}
+          aria-invalid={invalid || undefined} onChange={() => { if (invalid) setInvalid(false); }} />
+        <button type="submit" className="primary-button">{connected ? tr('Replace key') : tr('Connect')}</button>
+      </div>
+      {invalid && <p role="alert">{tr('Enter a valid Market Data key.')}</p>}
+    </form>
+    {connected && <button type="button" className="link-button" onClick={onDisconnect}>{tr('Disconnect')}</button>}
+  </details>;
+}
+
 export default function StocksMarket({ c }) {
-  const quote = String(c.base || c.prefs?.currency || 'USD').toUpperCase();
+  return <StockMarketOwner key={c.session?.user?.id || 'guest'} c={c} />;
+}
+
+function StockMarketOwner({ c }) {
+  const [connection, setConnection] = useState({ feed: null, generation: 0 });
+  const changeFeed = feed => setConnection(previous => ({ feed, generation: previous.generation + 1 }));
+  return <StockMarketView key={connection.generation} c={c} stockFeed={connection.feed}
+    onConnect={key => changeFeed(createPrivateStockFeed(key))} onDisconnect={() => changeFeed(null)} />;
+}
+
+function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
+  const getQuote = stockFeed?.loadStockQuote || loadStockQuote;
+  const getHistory = stockFeed?.loadStockHistory || loadStockHistory;
   const saved = Array.isArray(c.prefs?.stockWatchlist) ? c.prefs.stockWatchlist : ['AAPL', 'MSFT', 'NVDA'];
   const savedKey = saved.join('|');
   const [watchQuotes, setWatchQuotes] = useState([]);
@@ -140,7 +188,9 @@ export default function StocksMarket({ c }) {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [error, setError] = useState('');
+  const [detailError, setDetailError] = useState('');
   const [range, setRange] = useState(90);
   const [lastUpdated, setLastUpdated] = useState(null);
   const requestId = useRef(0);
@@ -155,20 +205,33 @@ export default function StocksMarket({ c }) {
     }
     try {
       // Avoid fetching quotes for all 100 companies and exhausting the provider quota.
-      const rows = await Promise.all(saved.slice(0, 20).map(async symbol => {
-        try { return await loadStockQuote(symbol, { force }); } catch { return null; }
-      }));
+      const load = async symbol => {
+        try { return { data: await getQuote(symbol, { force }) }; }
+        catch (cause) { return { error: cause?.code || cause?.message }; }
+      };
+      const symbols = saved.slice(0, 20);
+      let rows;
+      if (stockFeed) {
+        rows = [];
+        for (const symbol of symbols) {
+          if (id !== requestId.current) return;
+          const row = await load(symbol);
+          rows.push(row);
+          if (['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted'].includes(row.error)) break;
+        }
+      } else rows = await Promise.all(symbols.map(load));
       if (id !== requestId.current) return;
-      const successes = rows.filter(Boolean);
+      const successes = rows.flatMap(row => row.data ? [row.data] : []);
       setWatchQuotes(successes.map(row => row.quote));
-      setError(successes.length ? '' : 'Stock quotes are temporarily unavailable.');
+      const failure = rows.find(row => ['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted', 'stocks_provider_not_configured'].includes(row.error));
+      setError(failure ? stockError(failure.error) : successes.length ? '' : stockError());
       const newest = successes.filter(row => !row.stale && Number.isFinite(Date.parse(row.fetchedAt)))
         .map(row => row.fetchedAt).sort().at(-1);
       if (newest) setLastUpdated(newest);
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [savedKey]);
+  }, [savedKey, getQuote, stockFeed]);
 
   useEffect(() => {
     refresh();
@@ -176,20 +239,23 @@ export default function StocksMarket({ c }) {
   }, [refresh]);
 
   useEffect(() => {
+    if (stockFeed) return undefined; // Initial load and manual refresh keep the free allowance available.
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible' && !loading) refresh(true);
     }, 3 * 60 * 1000);
     return () => window.clearInterval(timer);
-  }, [refresh, loading]);
+  }, [refresh, loading, stockFeed]);
 
   useEffect(() => {
     let active = true;
     const q = search.trim();
-    if (!q) { setResults([]); setSearching(false); return () => { active = false; }; }
+    setSearchError(false);
+    setResults([]);
+    if (!q) { setSearching(false); return () => { active = false; }; }
+    setSearching(true);
     const timer = window.setTimeout(() => {
-      setSearching(true);
       searchStocks(q).then(rows => { if (active) setResults(rows); })
-        .catch(() => { if (active) setResults([]); })
+        .catch(() => { if (active) setSearchError(true); })
         .finally(() => { if (active) setSearching(false); });
     }, 300);
     return () => { active = false; window.clearTimeout(timer); };
@@ -199,34 +265,32 @@ export default function StocksMarket({ c }) {
     if (!selected) { setHistory([]); setSelectedQuote(null); return; }
     let active = true;
     setHistory([]);
-    loadStockHistory(selected.symbol, range).then(data => {
+    getHistory(selected.symbol, range).then(data => {
       if (active) setHistory(data.points);
     }).catch(() => { if (active) setHistory([]); });
     return () => { active = false; };
-  }, [selected?.symbol, range]);
+  }, [selected?.symbol, range, getHistory]);
 
   useEffect(() => {
     if (!selected) return;
     let active = true;
+    setDetailError('');
     const inWatchlist = watchQuotes.find(row => row.symbol === selected.symbol);
     if (inWatchlist) { setSelectedQuote(inWatchlist); setSelectedLoading(false); return; }
     setSelectedQuote(null);
     setSelectedLoading(true);
-    loadStockQuote(selected.symbol).then(data => {
+    getQuote(selected.symbol).then(data => {
       if (active) setSelectedQuote(data.quote);
-    }).catch(() => {
-      if (active) setSelectedQuote(null);
+    }).catch(cause => {
+      if (active) { setSelectedQuote(null); setDetailError(cause?.code || cause?.message || ''); }
     }).finally(() => { if (active) setSelectedLoading(false); });
     return () => { active = false; };
-  }, [selected?.symbol, watchQuotes]);
+  }, [selected?.symbol, watchQuotes, getQuote]);
 
   const toggle = symbol => c.setPref?.('stockWatchlist', saved.includes(symbol)
     ? saved.filter(x => x !== symbol)
     : [...saved, symbol].slice(0, 50));
-  const ordered = useMemo(
-    () => [...watchQuotes].sort((a, b) => saved.indexOf(a.symbol) - saved.indexOf(b.symbol)),
-    [watchQuotes, savedKey]
-  );
+  const ordered = useMemo(() => saved.map(symbol => watchQuotes.find(item => item.symbol === symbol) || { symbol }), [watchQuotes, savedKey]);
   const points = history.map(p => p.price);
   const min = points.length ? Math.min(...points) : 0;
   const max = points.length ? Math.max(...points) : 1;
@@ -234,7 +298,7 @@ export default function StocksMarket({ c }) {
   const path = points.map((v, i) =>
     (i ? 'L' : 'M') + (8 + i / Math.max(1, points.length - 1) * 304).toFixed(1) + ' ' + (92 - (v - min) / span * 78).toFixed(1)
   ).join(' ');
-  const displayQuote = selected ? (watchQuotes.find(item => item.symbol === selected.symbol) || selectedQuote) : null;
+  const displayQuote = selected ? (watchQuotes.find(item => item.symbol === selected.symbol) || (selectedQuote?.symbol === selected.symbol ? selectedQuote : null)) : null;
   const noteDirectoryQuote = useCallback(data => {
     if (data?.stale || !data?.fetchedAt || !Number.isFinite(Date.parse(data.fetchedAt))) return;
     setLastUpdated(old => !old || data.fetchedAt > old ? data.fetchedAt : old);
@@ -264,26 +328,28 @@ export default function StocksMarket({ c }) {
           </div>
         }
       />
+      {supportsPrivateStockFeed() && <StockDataConnection connected={!!stockFeed} onConnect={onConnect} onDisconnect={onDisconnect} />}
       {selected ? (
         <section className="stock-detail">
           <button type="button" className="stock-back" onClick={() => setSelected(null)}>‹ Back to watchlist</button>
           <div className="card stock-detail-card">
             <div className="stock-identity"><StockLogo symbol={selected.symbol}/><span>
               <strong>{selected.name || selected.symbol}</strong>
-              <small>{selected.symbol}{selected.exchange ? ' · ' + selected.exchange : ''}</small>
+              <small>{selected.displaySymbol || selected.symbol}{selected.exchange ? ' · ' + selected.exchange : ''}</small>
             </span></div>
             <strong className="stock-detail-price">
-              {selectedLoading ? 'Loading quote…' : money(displayQuote?.price, displayQuote?.currency || quote)}
+              {selectedLoading ? 'Loading quote…' : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
             </strong>
             {displayQuote && Number.isFinite(displayQuote.changePercent) && (
               <p className={'stock-change ' + (displayQuote.changePercent >= 0 ? 'up' : 'down')}>
-                {displayQuote.changePercent.toFixed(2)}% today
+                {formatStockMove(displayQuote.changePercent)} {stockFeed ? tr('since the previous close') : 'today'}
               </p>
             )}
-            {!selectedLoading && !displayQuote && <p className="stock-muted">A current quote is not available for this listing.</p>}
+            {!!stockFeed && displayQuote?.timestamp && <p className="stock-muted">{tr('Market Data close')}{' · '}<time dateTime={displayQuote.timestamp}>{displayQuote.timestamp}</time></p>}
+            {!selectedLoading && !displayQuote && <p className="stock-muted" role="status">{detailError ? stockError(detailError) : tr('A current quote is not available for this listing.')}</p>}
             <div className="stock-ranges">
-              {[[30,'1M'],[90,'3M'],[180,'6M'],[365,'1Y'],[500,'ALL']].map(([n, label]) => (
-                <button type="button" key={n} className={range === n ? 'active' : ''} onClick={() => setRange(n)}>
+              {(stockFeed ? [[30,'1M'],[90,'3M'],[180,'6M'],[365,'1Y']] : [[30,'1M'],[90,'3M'],[180,'6M'],[365,'1Y'],[500,'ALL']]).map(([n, label]) => (
+                  <button type="button" key={n} className={range === n ? 'active' : ''} aria-pressed={range === n} onClick={() => setRange(n)}>
                   {label}
                 </button>
               ))}
@@ -299,7 +365,7 @@ export default function StocksMarket({ c }) {
         <>
           <div className="stock-search">
             <Icon name="search" size={17}/>
-            <input value={search} onChange={e => setSearch(e.target.value)}
+            <input value={search} maxLength={80} onChange={e => setSearch(e.target.value)}
               placeholder="Search global stocks by company or ticker" aria-label="Search global stocks"/>
           </div>
           {search.trim() && (
@@ -308,15 +374,17 @@ export default function StocksMarket({ c }) {
               {results.map(item => (
                 <div className="stock-row" key={item.id || item.symbol + item.exchange}>
                   <StockLogo symbol={item.symbol}/>
-                  <span className="stock-row-main"><strong>{item.name}</strong>
-                    <small>{item.symbol} · {item.exchange} · {item.country}</small></span>
+                  <button type="button" className="stock-row-main stock-search-detail"
+                    onClick={() => setSelected({ ...item, displaySymbol: item.symbol, symbol: item.id || item.symbol })}>
+                    <strong>{item.name}</strong><small>{[item.symbol, item.exchange, item.country].filter(Boolean).join(' · ')}</small>
+                  </button>
                   <button type="button" className="stock-add" onClick={() => toggle(item.id || item.symbol)}
                     aria-label={saved.includes(item.id || item.symbol) ? 'Remove from watchlist' : 'Add to watchlist'}>
                     {saved.includes(item.id || item.symbol) ? '✓' : '+'}
                   </button>
                 </div>
               ))}
-              {!searching && !results.length && <p className="stock-muted">No matching stocks found.</p>}
+              {!searching && !results.length && <p className="stock-muted" role="status">{searchError ? tr('Company search is temporarily unavailable.') : tr('No matching stocks found.')}</p>}
             </section>
           )}
           <section className="stock-section">
@@ -325,15 +393,15 @@ export default function StocksMarket({ c }) {
               <button type="button" className="stock-row stock-watch-row" key={item.symbol} onClick={() => setSelected(item)}>
                 <StockLogo symbol={item.symbol}/>
                 <span className="stock-row-main"><strong>{item.name || item.symbol}</strong>
-                  <small>{item.symbol} · {item.exchange}</small></span>
-                <span className="stock-row-price"><strong>{money(item.price, item.currency || quote)}</strong>
+                  <small>{[item.symbol, item.exchange].filter(Boolean).join(' · ')}</small></span>
+                <span className="stock-row-price"><strong>{formatLicensedQuotePrice(item.price, item.currency)}</strong>
                   <small className={item.changePercent >= 0 ? 'up' : 'down'}>
                     {Number.isFinite(item.changePercent) ? (item.changePercent > 0 ? '+' : '') + item.changePercent.toFixed(2) + '%' : '—'}
                   </small>
                 </span>
               </button>
             ))}
-            {loading && !ordered.length && <p className="stock-muted">Loading watchlist…</p>}
+            {loading && !watchQuotes.length && <p className="stock-muted">Loading watchlist…</p>}
             {!loading && !ordered.length && <p className="stock-muted">Search for a company and add it to your watchlist.</p>}
             {error && <p className="stock-muted">{error}</p>}
           </section>
@@ -342,7 +410,7 @@ export default function StocksMarket({ c }) {
             <p className="stock-ranking-note">
               Market-cap ranking snapshot: {new Date(TOP_GLOBAL_STOCKS_SNAPSHOT + 'T12:00:00Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
               {' · '}<a href={TOP_GLOBAL_STOCKS_SOURCE} target="_blank" rel="noreferrer noopener">Source</a>
-              {' · '}{tr('Quotes load as you browse; delayed or unavailable listings show —.')}
+              {' · '}{stockFeed ? tr('Open a company to load its closing prices.') : tr('Quotes load as you browse; delayed or unavailable listings show —.')}
             </p>
             <div className="stock-top-global-list">
               {TOP_GLOBAL_STOCKS.map(item => (
@@ -353,7 +421,7 @@ export default function StocksMarket({ c }) {
                     <StockLogo symbol={item.symbol}/>
                     <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
                   </button>
-                  <GlobalStockPrice symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />
+                  {!stockFeed && <GlobalStockPrice symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
                   <button type="button" className="stock-add stock-global-add"
                     onClick={() => toggle(item.symbol)}
                     aria-label={saved.includes(item.symbol) ? tr('Remove {name} from watchlist', {name:item.name}) : tr('Add {name} to watchlist', {name:item.name})}>

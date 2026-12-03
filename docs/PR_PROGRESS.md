@@ -21,6 +21,46 @@ See the same update file.
 
 Baseline 371bd7bcdd6c6d23a3bd70183dda1272d1e3c1eb. December 1 hosted failures in AppOfflineFirst.test.js (PR #363 AAB run 46545302623; PR #365 Phase 1 46545327913 and hybrid 46545328339). Log explicitly shows default current billing cycle Dec 2026 and fixed November Bakery/Jollibee fixtures filtered out; Grab is recorded in December. Three affected end-to-end tests now select All through the actual billing-cycle control and assert that choice before checking historical records. Preserve all original financial write, CAS/tombstone, import, explicit sync consent, balance and idempotency assertions; no test removed, no date or production filtering change. Fresh exact-head CI required. No merge, production activation or signing.
 
+## 2026-12-02 — PR #361 reconcile latest main (before commit)
+
+Contributor: ChatGPT. Parents `6d0f7b5e87ffaaf5f0b3ff01251eb8d6bcecb9c2` and `1013c2af22f21605b7957fcea3b2c791d63fa47c`. Full Git-tree comparison: 35 PR paths, 49 main paths, three overlaps. Preserve both fail-closed configuration sets and all progress histories; retain main's stronger iOS acceptance harness, which includes the PR checks. Previous four Actions workflows passed; fresh exact-head CI and independent review required. Local checkout blocked by DNS; no full local test claim. [Engineering update](engineering/updates/2026-12-02-pr361-main-conflict-resolution.md). No production change, payout activation, migration replay or PR merge.
+
+## 2026-12-01 — PR #361 stock API test runtime (before commit)
+
+Exact head 9213d90e503d7ab74a101a7cfdb8f02c0bced94d, Phase 1 run 46530160406 job 142241804376: five stock API tests returned 502/undefined while the unrelated retention suite passed. Server code calls native Node AbortSignal.timeout before fetch. CRA's default browser/jsdom environment does not reliably implement that API; server tests must run in Node, matching production Node 26. Use per-file Node Jest environment, preserve all original assertions, add real bounded signal and SEC fair-access header checks, restore original global fetch after tests. This is a test-environment correction, not a provider behavior change; verify with fresh exact-head CI. SEC company directory is not quotes; Twelve Data shared display remains explicitly license-gated. No production keys, activation, or merge. Independent review pending.
+
+## 2026-12-01 — PR #361 explicit API regression acceptance (before commit)
+
+- Source 9d3b203d8c0e386854c97b76ff72b0fcc6f76d45: confirmed CRA default root excludes the stock API tests; append api/stocks.test.js to the existing explicit API test invocation, preserving retention coverage. Exact-source synthetic isolated V8 checks passed for unapproved key rejection, SEC fallback, approved quote and redirect refusal option; these are not hosted Node/browser results. Fresh CI required. Preserve all existing gates; reconcile with #348 owner API gate at eventual integration. No production change.
+
+## 2026-12-01 — PR #361 commercial stock-feed fail-closed gate (before commit)
+
+- Baseline af547b9b576f5624579d01f90425890d866fdcb8: Phase 1, finance and container passed; iOS pending. Official Twelve Data commercial/personal guidance denies personal-key redistribution or third-party commercial display. An API key alone is insufficient evidence. Require explicit server-only MOVO_TWELVE_DATA_DISPLAY_APPROVED=true in addition to a configured key, default false. Keep SEC directory and native per-user Market Data BYOK path; reject redirects on licensed provider requests; add regressions for unapproved key and SEC fallback. No production env change, new provider, paid license, scraping or store publication. Approval must cover actual exchange/territory and display/redistribution scope; operator must verify contract, provider conditions and distributed SEC fair-access before enabling. Existing licensed deployments require approved configuration in a separate rollout. Fresh exact-head CI and independent review required.
+
+## 2026-12-01 — PR #361 consolidated main reconciliation (before commit)
+
+- Merge current main 38ae89298fffa2d64cff72bfbc6e4405cd24f26c into 326b820e6b58d17c4f70b385ef18d3199961dcbb, preserve all newer recognition, branding, voice and referral changes. Insert 19 stock strings into all 11 canonical generated dictionaries in stock catalogue order; verify baseline hash b3e92d843a22 and recompute 7211ac9d3f8c. Keep the existing native relaunch and entitlement acceptance tests. No production activation. Fresh exact-head CI and provider authorization/device review pending.
+
+## 2026-11-30 — PR #361 reconcile merged #359 (before commit)
+
+Contributor: ChatGPT. Parents `ec1cf284afaac52e0210be32612d919e20838f0b` and `e8862b7263add5b7e17ea5251958e6848cc2dc8c`. Previous exact-head Actions and Vercel passed. Retain the guest icon picker acceptance, stale URL prompt dismissal, bounded relaunch readiness, consent, sign-in and Platinum entitlement assertions. Both progress histories retained. Fresh exact-head CI and independent review required. No production activation or publication.
+
+## 2026-11-30 — PR #361 reconcile latest main and iPad fixture (before commit)
+
+Contributor: ChatGPT. Parents `8cedc7a9232a2aa640acb1cc7648be364a692a34` and `abb7c22a907d560024a07f683491aea7b454364a`. Keep both histories, all 19 stock keys across 11 generated dictionaries in catalogue order and the Gold/Platinum translations; recomputed canonical i18n fingerprint d40008c6c3e9, verified generated blob hashes. iOS run 46307445468 job 141490816976 failed initial guest navigation after a pre-existing SpringBoard Open in MOVO alert interrupted Skip; default XCTest handler cancelled it and another Skip consumed the remaining bounded readiness budget. Explicitly cancel only the stale MOVO URL prompt during initial setup, check real controls without waiting for absent ones, attach failure evidence; the actual later deep link, age acknowledgement, financial sign-in and Platinum entitlement/no-posting assertions remain mandatory. This is a fixture correction candidate, not a demonstrated runtime fix; fresh iOS CI and artifact inspection, exact generated locale verification, independent review and provider-key acceptance required. No production activation or release.
+
+## 2026-11-30 — PR #361 reconcile merged billing (before commit)
+
+Contributor: ChatGPT. Parents `116f9662e199c74bfcf4234d35966de531c69ac5` and `8ce3af7c7635751942bf73b08e19190687baa8b7`. Verified one documentation-only overlap and 18 unchanged incoming blob identities. Preserve all current main billing work and original market/native test candidate. Fresh exact-head CI and independent review pending. [Engineering update](engineering/updates/2026-11-30-pr361-reconcile-merged-billing.md).
+
+## 2026-11-30 — PR #361 native relaunch readiness (before commit)
+
+Contributor: ChatGPT. Parent `3a0a89a13d20088e170707bbd2aec311174a7731`. Verified actual iPad video from run 46300796258: blank WebView at 140–148s, branded startup at 150–152s, actual entitlement modal at 154–156s after failed 30s assertion. Add bounded post-relaunch interactive readiness and timing diagnostics, preserve existing exact entitlement/no-Log and consent assertions. Native rerun and independent review pending; slow startup is a separate unresolved performance finding. [Engineering update](engineering/updates/2026-11-30-pr361-ipad-relaunch-readiness.md).
+
+## 2026-11-29 — Free stock-data access and the exchange-rate overview
+
+Contributor: Codex. The stock search can use the public SEC directory while the existing licensed provider handles configured quotes. Android and iOS can use a personal Market Data key for U.S. historical closing prices. The key and prices stay in the Stocks session on the device. Exchange rates now places the converter and reference chart in one panel above tracked pairs, with two side-by-side currency selectors. Local verification passed 286 suites, 1,892 app tests, six API tests, the strict compiler, and four Chromium layouts. Hosted CI, independent review, and the personal-key flow on a physical device remain pending. See the [engineering update](engineering/updates/2026-11-29-stock-data-exchange-overview.md).
+
 ## 2026-12-01 — PR #365 shared native acceptance harness (before commit)
 
 Baseline b382ef2460317592b489848cd94e65ab993eb632; controlled rerun 46488984879: stale SpringBoard Open in MOVO prompt interrupted Skip at 150s, onboarding deadline expired and guest navigation did not become ready. Reuse the exact Swift test blob cd9e0e7a5be0897014f6d417caa5731632ec18b5 from PR #348 e6b6a04b9dbd164cdade6f9516d854abb282c2cb, whose actual iPhone 17 and iPad A16 acceptance passed in run 46537558339, artifacts 15436880078 and 15437901553. Scope limited to test orchestration: explicitly cancel only the stale smoke URL prompt, poll visible and enabled real controls, restore Back visibility and assert return to Settings, wait for interactive content on deep-link relaunch. Keep actual guest setup/consent, financial-record sign-in, Platinum entitlement and no-Log assertions; retain real screenshots and failure diagnostics. No product business logic, payout, signing, production flags or release gates changed. This is a proven harness improvement, not evidence that this branch has passed. Fresh exact-head CI and independent review required.

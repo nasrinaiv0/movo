@@ -181,3 +181,15 @@
   .movo-app .stock-global-price strong { font-size: 10px; letter-spacing: -.2px; }
   .movo-app .stock-global-add { flex-basis: 30px; width: 30px; height: 32px; }
 }
+
+.movo-app .stock-provider { margin: 0 0 12px; padding: 4px 14px 10px; }
+.movo-app .stock-provider summary { padding-block: 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.movo-app .stock-provider:not([open]) { padding-block-end: 4px; }
+.movo-app .stock-provider :is(p, a, label) { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.movo-app .stock-provider a { display: inline-block; margin-block: 6px; color: var(--accent); }
+.movo-app .stock-provider label { display: block; margin-block-end: 4px; }
+.movo-app .stock-provider-input { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.movo-app .stock-provider-input input { width: 100%; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--surface); font-size: 16px; }
+.movo-app .stock-provider-input button { min-height: 44px; padding-inline: 12px; }
+.movo-app .stock-provider .link-button { min-height: 44px; }
+.movo-app .stock-search-detail { min-height: 44px; padding: 0; text-align: start; border: 0; background: transparent; color: inherit; }
