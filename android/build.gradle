@@ -24,6 +24,21 @@ allprojects {
     }
 }
 
+// Capacitor's bundled consumer rules keep every member of every plugin class
+// ({ *; }), so R8 can neither optimize nor shrink plugin code. The app's
+// proguard-rules.pro keeps exactly what Capacitor reflects on instead, so the
+// bundled rules are dropped here. -PmovoCapacitorUpstreamKeepRules=true keeps
+// them (the baseline of the isolated R8 experiment workflow).
+def keepCapacitorUpstreamRules = (findProperty('movoCapacitorUpstreamKeepRules') ?: 'false').toString() == 'true'
+subprojects { sub ->
+    if (sub.path != ':capacitor-android' || keepCapacitorUpstreamRules) return
+    sub.plugins.withId('com.android.library') {
+        sub.extensions.getByName('androidComponents').finalizeDsl { extension ->
+            extension.defaultConfig.consumerProguardFiles.clear()
+        }
+    }
+}
+
 // Gradle 9 removed Project.buildDir; the layout API is the supported equivalent.
 tasks.register('clean', Delete) {
     delete rootProject.layout.buildDirectory

@@ -62,5 +62,26 @@ class RepositoryBackoffTests(unittest.TestCase):
             process.stdout.close.assert_called_once()
 
 
+class CandidateRuleTests(unittest.TestCase):
+    NARROW = "-keep public class * extends com.getcapacitor.Plugin {\n    public <init>();\n}\n"
+    BROAD = "# from capacitor-android\n -keep public class * extends com.getcapacitor.Plugin { *; }\n"
+
+    def test_accepts_narrow_rule_without_upstream_broad_rule(self):
+        experiment.check_candidate_rules("# app rules\n" + self.NARROW)
+
+    def test_rejects_merged_upstream_broad_rule(self):
+        with self.assertRaisesRegex(RuntimeError, "Gradle override did not apply"):
+            experiment.check_candidate_rules(self.NARROW + self.BROAD)
+
+    def test_rejects_missing_narrow_rule(self):
+        with self.assertRaisesRegex(RuntimeError, "narrow Capacitor plugin rule"):
+            experiment.check_candidate_rules("-keepattributes Signature\n")
+
+    def test_checked_in_rules_print_configuration_and_hold_the_narrow_rule(self):
+        rules = experiment.RULES.read_text()
+        self.assertIn(experiment.PRINT_CONFIGURATION, rules)
+        experiment.check_candidate_rules(rules)
+
+
 if __name__ == "__main__":
     unittest.main()

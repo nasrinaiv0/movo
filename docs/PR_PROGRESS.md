@@ -1,3 +1,9 @@
+## 2026-12-03 — Android R8: narrow Capacitor keep rules (draft)
+
+The owner asked to raise Play Console's R8 optimization, obfuscation and shrinking (84%/86%/86% on build 31). 100% is not achievable because of reflection, manifest entry points and library rules. The largest rule MOVO controls, Capacitor's bundled `{ *; }` keep on every plugin, is replaced by rules that keep only what Capacitor reflects on: plugin class names, constructors, `@PluginMethod` and callback method names, and annotations.
+
+The R8 experiment now compares main (with the bundled rules) against this branch, and fails the candidate if the bundled rule is still merged. The release smoke test also checks the MovoSpeech and LocalNotifications reflected methods. Native builds, analyzer scores and emulator acceptance are proven only by CI on this PR. See [engineering update](engineering/updates/2026-12-03-android-r8-narrow-keep-rules.md).
+
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.

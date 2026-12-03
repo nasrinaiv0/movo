@@ -282,7 +282,8 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
     private void assertBridgeContracts() throws Exception {
         JSONObject result = asyncJs("(async () => {const C=window.Capacitor; const required={" +
             "MovoNative:['secureSet','secureGet','secureRemove','installReferrer','requestReview','shareFriendInvite','copyFriendInvite']," +
-            "MovoWindow:['getWindowLayout']," +
+            "MovoWindow:['getWindowLayout'],MovoSpeech:['speak','stop']," +
+            "LocalNotifications:['schedule','cancel','getPending','checkPermissions','requestPermissions','addListener']," +
             "App:['getLaunchUrl','addListener'],Preferences:['get','set','remove'],Browser:['open','close']," +
             "NativePurchases:['getProducts','getPurchases','purchaseProduct','restorePurchases']};" +
             "for(const [name,methods] of Object.entries(required)){const header=C.PluginHeaders?.find(p=>p.name===name);" +
