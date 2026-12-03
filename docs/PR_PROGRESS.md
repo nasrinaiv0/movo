@@ -1,7 +1,3 @@
-## 2026-11-29 — Separate articulated 3D zodiac prototype (before commit)
-
-Contributor: ChatGPT. Owner authorized separate stacked draft from #350 exact head 8fc285578af650369c31b2523d9ffac7e5e30c60; do not alter #350. Added reproducible 12-sign GLB generator with independent head/eye pivots and gaze constraint solver. Isolated Node 3/3, Python GLB decode and winding 12/12; rendered actual geometry. Art is provisional, not the approved plush likeness; no live integration or authored expression clips yet. Locked build, Three.js/browser/native runtime, performance, art approval, independent Claude review and exact-head CI remain pending. No dependency or production changes. See [engineering update](engineering/updates/2026-11-29-articulated-zodiac-prototype.md).
-
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 
 Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
@@ -31,6 +27,10 @@ Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests pas
 ## 2026-11-30 — Rewards codes for existing accounts
 
 Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
+
+## 2026-11-29 — Separate articulated 3D zodiac prototype (before commit)
+
+Contributor: ChatGPT. Owner authorized separate stacked draft from #350 exact head 8fc285578af650369c31b2523d9ffac7e5e30c60; do not alter #350. Added reproducible 12-sign GLB generator with independent head/eye pivots and gaze constraint solver. Isolated Node 3/3, Python GLB decode and winding 12/12; rendered actual geometry. Art is provisional, not the approved plush likeness; no live integration or authored expression clips yet. Locked build, Three.js/browser/native runtime, performance, art approval, independent Claude review and exact-head CI remain pending. No dependency or production changes. See [engineering update](engineering/updates/2026-11-29-articulated-zodiac-prototype.md).
 
 ## 2026-11-30 — App Branding readiness and short voice dictation (before commit)
 
