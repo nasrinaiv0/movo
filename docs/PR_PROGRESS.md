@@ -142,6 +142,10 @@ Contributor: ChatGPT. Baseline a9688176401aef0fbb3495241f4e7201b0e86c57. No open
 
 Baseline `38ae89298fffa2d64cff72bfbc6e4405cd24f26c`. Local QR contract tests passed 3/3; hosted/database integration and independent review pending. Cash remains off; no production changes. [Engineering update](engineering/updates/2026-12-01-referral-system-v2.md).
 
+## 2026-11-28 — Standalone Aries wardrobe example (draft)
+
+Codex prepared an isolated example in `examples/aries-wardrobe/` using the original MOVO Aries sources. It includes the five-look catalog, a reference-style expression grid, right-side clothing buttons and an offline build. Lockfile install, build, byte-for-byte mascot comparison and four Chromium viewport checks passed locally. GitHub checks and independent review remain pending for the draft. [Engineering update](engineering/updates/2026-11-28-standalone-aries-wardrobe.md).
+
 ## 2026-11-30 — Rewards codes for existing accounts
 
 Contributor: ChatGPT. Baseline `9f7921e893cb88899d3a786dd7717c33bf5cb151`. Add free campaign codes to the shared rewards balance with one claim per account, configurable caps, expiry and a rollout switch. Verified in isolated PostgreSQL 17 and Chromium, with TypeScript, strict compilation, 287 app suites and focused checks. [Engineering update](engineering/updates/2026-11-30-rewards-codes.md). Hosted CI, installed-device acceptance and independent review are pending.
