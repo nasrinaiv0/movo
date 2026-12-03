@@ -34,6 +34,19 @@ const names = ["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lid
       await dialog.waitFor();
       assert.equal(await dialog.locator('.sheet-title').count(), 0);
       assert.equal(await dialog.locator('.launch-celebration-kicker').textContent(), 'MOVO Launch Recognition');
+      // Measure the settled sheet: wait for its opening animation and lazily loaded styles, then for two identical
+      // layout frames, so a slow runner never measures a half-drawn card. The assertion itself is unchanged.
+      await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 10000 });
+      const boxes = () => dialog.evaluate(el => ['.sheet-close', '.launch-celebration'].map(sel => {
+        const r = el.querySelector(sel)?.getBoundingClientRect();
+        return r ? [r.x, r.y, r.width, r.height].map(Math.round).join(',') : '';
+      }).join('|'));
+      for (let i = 0, last = ''; i < 40; i++) {
+        const now = await boxes();
+        if (now && now === last) break;
+        last = now;
+        await page.waitForTimeout(100);
+      }
       const close = await dialog.locator('.sheet-close').boundingBox();
       const hero = await dialog.locator('.launch-celebration').boundingBox();
       assert.ok(close && hero && hero.y >= close.y + close.height, 'Close control must not overlap recognition card');
