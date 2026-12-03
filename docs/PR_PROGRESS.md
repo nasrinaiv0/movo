@@ -30,6 +30,10 @@ Head 9848865d54907f7540e41aaa7f42a2b8d3580716: PG17.11 and PG18 finance tests pa
 
 Pinned main 1013c2af22f21605b7957fcea3b2c791d63fa47c; acceptance archive CRC and SHA verified. Read-only live history comparison covered 17 unmatched repository versions and remote-only rows; six aliases differ only by known transaction-local timeouts; remaining equivalence held. Source inspection of all 18 authenticated SECURITY DEFINER RPCs. Synchronize applied validation migration; forward restore automation search paths and historical bounded Auth/storage contracts; guard plan redemption against pending account erasure under existing points lock. Extend existing isolated finance/referral suites and concurrency, no gate removed. Local PostgreSQL/Docker unavailable; fresh exact-head hosted CI and independent Claude review pending. Auth warning is managed configuration, not modified. No production writes, payout, merge, or publish. [Engineering update](engineering/updates/2026-12-01-final-db-hardening.md).
 
+## 2026-12-02 — Development-tool advisories (cross-spawn and others)
+
+Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
+
 ## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
 
 Baseline 6bbedc40173eef4f5e04179f9388bdbda12d2f83; iOS run 46545868035 job 142313720869 failed Appearance Back. Artifact 15441294318 ZIP integrity and three provenance manifests verified against PR head (50 assets each); screenshots show stale Menu toolbar over Appearance content. Native chrome source schedules every subtree mutation with a resettable 50ms trailing timer. Isolated Node deterministic clock replay of the exact old/new scheduling expressions: 500ms continuous 10ms mutations, old 0 updates vs bounded coalescing 8 updates. Correct scheduler starvation; refresh button references even for equal mirrored payloads. Add Jest regressions for continuous mutations and equivalent replaced controls. XCTest queries the whole app accessibility tree (UIKit Back or web fallback) and still asserts actual Back navigation to Settings, guest planning consent and Platinum/no-Log gate; no coordinate or state injection. This proves a scheduling defect and an overly narrow locator, not that either is the sole cause of the simulator failure. Native acceptance still mandatory. No production, payout, entitlement, SQL, signing or release gate changes. Independent review pending.
@@ -617,7 +621,6 @@ Native UIKit navigation now follows system text/appearance/accessibility setting
 
 Full local regression: 256 suites / 1,682 tests; focused interface/bridge/font tests: 23. Exact-head native and hosted acceptance remain required. [Review and screenshots](audits/2026-11-20-ios-interface-review.md) · [Engineering record](engineering/updates/2026-11-20-ios-system-interface.md). Vercel's API now confirms the team has an overdue balance; unpause alone did not restore service.
 
-
 ## 2026-11-20 — PR #329 follow-up: device cleanup, navigation and financial submission
 
 Re-audited the #329 source, whose complete changes shipped through #327/main `73e293bf`; keep #329 closed as superseded. Extended #330 with selective owner-bound device cleanup, visible cleanup failure/retry, translated accessible tab names with stable highlight matching, and submission of the amount actually displayed on the keypad. Preserve guest/foreign caches, files, profile photos, chat state and unassigned recovery. No schema, record/API format, navigation or visual redesign.
@@ -625,7 +628,6 @@ Re-audited the #329 source, whose complete changes shipped through #327/main `73
 Final local source: 255 suites / 1,670 tests, type checking and strict build pass on Node 26.13.1; 140 responsive measurements and eight browser interaction assertions pass. [Audit report and inspected synthetic screenshots](audits/2026-11-20-pr329-remediation-review.md). [Separate #331](https://github.com/nasrinaiv0/movo/pull/331) patches compatible build-tool advisories (31→19; production zero).
 
 Release held: Vercel account blocked and public MOVO HTTP 402 DEPLOYMENT_DISABLED; fresh exact-head CI and hosted acceptance required. Prior #330 paired R8 run failed Maven HTTP 429, not a passing emulator result. #274 production erasure/retention approval and native/store/device acceptance remain separate. [Engineering record](engineering/updates/2026-11-20-pr329-followup-remediation.md).
-
 
 - Reconciled historical Claude handoffs with the November 20 audit and current execution matrix. Corrected shared-cache, password-auth and already deployed finance-rollout guidance; retained all historical evidence and superseded-plan context.
 - Reproduced two destructive preference-reset failures with synthetic data. Clearing one scope now retains other guest/account preference copies and unassigned recovery. Delayed clear/deletion results check their captured account before affecting the active device view. Reused #291's confirmed-owner deletion request guard without changing its HTTP payload.
@@ -689,18 +691,15 @@ The owner requests merging all draft source. Added default-disabled server-only 
 
 Owner request: while swiping back on iPhone, the previous page now shows underneath, blurred, dimmed and parallaxed, clearing as the swipe completes; it is a static copy taken when the page was left. The returned page opens without an entrance animation at its previous scroll position, with no flash (per-frame browser check). Validation: Jest 203 suites / 1,237 tests, tsc, strict build (see `docs/engineering/updates/2026-11-12-swipe-back-preview.md`). Not run: a real iPhone.
 
-
 ## 2026-11-12 — CI-only PR #279: isolate synthetic stage data from existing regression tests
 
 Disposable PostgreSQL CI **fully applied** all baseline migrations, PR274's three security/erasure/retention migrations, post-upgrade legacy-denial tests, and successfully restored a pre-upgrade snapshot into a separate database. The next pre-existing SQL suite failed because it assumed user_preferences contained exactly one row; our earlier synthetic stage fixture deliberately persisted a second unrelated user's row. Fix the **test harness**, not production SQL: take a clean schema snapshot before seeding staging users; after the staging and rollback assertions, recreate ONLY the randomly named disposable test database from its pristine snapshot, apply the same three PR migrations, then run the original seven SQL regressions against uncontaminated data. Keep the separate snapshot rollback database and owner-safe test coverage. Test contracts ensure the reset is bound to a generated database and an explicit GitHub Actions service container. No customer schema/data or real Supabase account changes.
 
 The prior disposable commit b40b18e8 lacks a per-commit dated engineering note, despite the latest commit having one. To pass the **existing** per-commit documentation gate without weakening it, replace only the disposable CI-only branch's history with one two-parent integration merge commit containing the final verified source tree and dated engineering notes. **Never** force-update `main` or canonical PR #274. Fresh exact-commit CI must pass before any release approval.
 
-
 ## 2026-11-12 — CI-only PR279: payment-aware synthetic migration data
 
 The second exact integration CI finance run advanced through all baseline migrations but rejected the unprivileged synthetic account seeds with `sign_in_required` from `enforce_movo_cloud_plan()`. This is expected real authorization behavior, **not** a defect to bypass in production. Seed two synthetic owners as a service-role data fixture with Pro+ manual grant rows, then explicitly switch to the `authenticated` test role and owner JWT for the legacy direct-write compatibility test. Add an isolated test contract checking both grants precede protected rows. The last integration commit also failed documentation gates because it did not include a new dated engineering update; the new dated note and PR progress are included before this commit. No production, main, PR274, cloud entitlement, schema or store configuration changed.
-
 
 ## 2026-11-12 — CI-only PR279: fix stale finance-service-ID assertion
 
@@ -718,7 +717,6 @@ First exact integration CI run (commit fa05f490) ran finance safety contract tes
 
 **Safety:** no paid Supabase staging branch, no production migrations, no customer records, no main commits, and no merge of PR #274. Migration-history drift, old signed app ledger write behavior, and real Auth/Storage plus rollback remain blockers for production release.
 
-
 ## 2026-11-12 — Disposable PR #274 + #276 integration review (precommit)
 
 **Source:** `main` at 43efeee64fa058c214edd5b1cc7f6e208d26fbf6; PR #274 at 8422adea30aaa64788e1abc2504ae36673141be6; merge base `166dbd1271fc21bde29025be93f321c205c7566b`. Branch: `ci-only/integrate-pr274-with-pr276-20261112`. This is **NOT** a production release or merge of PR #274.
@@ -729,14 +727,11 @@ First exact integration CI run (commit fa05f490) ran finance safety contract tes
 
 **Release holds:** Android/iOS release versions not validated; Supabase production migration history does not match repository (40 local vs 35 remote, only 19 timestamp matches); PR274 ledger write revocation can reject old installed clients; user declined paid staging; keep main, PR274, production database and store territories unchanged. Branch CI and conflict checks must pass, and human signed-device/production-shaped validation remains necessary before merging the canonical PR.
 
-
-
 ## 2026-11-12 — Fail-closed disposable PostgreSQL execution gate
 
 A second-stage CI safety audit found that the synthetic migration harness creates PostgreSQL cluster-global mock auth roles. Merely restricting `PGHOST` to loopback could still modify a developer's persistent local PostgreSQL cluster when copied outside CI. Restrict its entrypoint to **GitHub Actions with the disposable Postgres service container ID**, in addition to the existing loopback and generated-database restrictions. Add subprocess regression cases proving that an ordinary local run, a CI flag without a service, a whitespace-only service ID, and a remote database host all fail before any database command is executed. An isolated Python reproduction verified 5/5 access-gate cases before commit. This change applies only to the disposable test harness; no MOVO app or production database behavior changes.
 
 Canonical PR #274 is open and unmerged. GitHub API-created commits are not producing fresh Actions runs; a CI-only duplicate PR #277 was opened then closed without merge after it also failed to trigger checks. The Vercel preview is READY but cannot substitute for a real PostgreSQL integration run. Staging branch cost is declined; no paid branch should be created.
-
 
 ## 2026-11-12 — PR #274 premerge staging and migration-history safety gate
 
@@ -746,46 +741,37 @@ The disposable PostgreSQL CI harness now splits the exact three PR migrations fr
 
 Critical billing hardening: the 7-day retention job now deletes only *completed* acknowledgement jobs older than 7 days, never pending Google Play acknowledgement work regardless of age. Extended SQL assertions cover overdue pending, overdue completed, and recently completed jobs. Require actual Supabase production-schema staging branch + Auth/Storage/API flows and version-distribution evidence before merging. Supabase quoted staging branch cost $0.01344/hour; creation requires owner cost approval, so no paid branch was started.
 
-
 ## 2026-11-12 — iOS smoke-test path trigger correction
 
 The existing iOS workflow PR/push path filters did not include the smoke driver or its host tests, so a standalone simulator recovery patch would not automatically rerun iOS. Added both script paths to both trigger lists. The actual macOS simulator launch/deep-link/screenshot remains mandatory, with no soft-fail. The host-side selection/recovery tests were run before commit; verify new exact-head CI following push.
-
 
 ## 2026-11-12 — PR #274 iOS simulator launch recovery and runtime matching
 
 The exact-head iOS CI compiled and installed the signed-off debug simulator build, but `simctl launch` hung twice for 180 seconds after a slow (>8-minute) first boot; a subsequent retry was started on the unchanged head to distinguish a runner flake. This patch changes **only macOS CI smoke-test tooling**: select the newest available iOS Simulator runtime (avoid Xcode/older runtime mismatch), and restart only the selected simulator after a genuine launch timeout before the single bounded retry. No erase, no skipping launch/deep-link/screenshot, no soft-failing app crash, no native/app/security/finance code changes. Added selection and fail-closed restart tests; a standalone local Python test harness passed 9 tests before commit. The macOS-host tests and actual launch must still pass after the PR push.
 
-
 ## 2026-11-12 — Repair native finance encrypted vault test fixture
 
 Jest jsdom omits structuredClone needed by fake-indexeddb for JSON-only encrypted envelopes. The new test fixture adds a narrowly scoped structuredClone polyfill without modifying production code or cipher behavior. Exact-head CI must pass; this does not activate the native encrypted vault as the authoritative finance store.
-
 
 ## 2026-11-12 — Country-specific Play compliance worksheet and port-free finance CI
 
 Google Play jurisdiction-specific release matrix added for 25 initial jurisdictions, explicitly BLOCKED pending console territory eligibility, local legal review, merchant verification and consumer/security evidence; this is not 176-country legal clearance. Added structured Play Financial features and Data safety declaration worksheet, using MOVO features and avoiding unsupported claims. Finance test CI uses docker exec into its disposable PostgreSQL service; removed unneeded host port 55432 mapping after a concurrent CI runner job failed binding an already-in-use port. Test logic and database data unchanged.
 
-
 ## 2026-11-12 — Native vault Jest environment compatibility
 
 Initial vault test suite failed to initialize in jsdom because browser TextEncoder was instantiated at module import time. Resolve WebCrypto text codecs lazily on encryption/decryption and inject Node's standard TextEncoder/TextDecoder into the isolated jsdom test environment. No runtime data path or cryptography semantics changed; complete tests must pass on exact head before release.
-
 
 ## 2026-11-12 — Staged native encrypted finance snapshots (not yet primary ledger)
 
 Introduced an additive, native-only, non-destructive finance snapshot store using AES-256-GCM with owner/group authenticated data and device-only Keychain/Keystore key wrapping. No automatic import or deletion of existing browser/Preferences/IndexedDB records. Added cryptographic tamper, key-failure, IV-randomness, web isolation and round-trip migration-stage tests plus native allowlist contracts. This is a migration prerequisite, **NOT** proof that MOVO's production local finance records are encrypted; authoritative localStorage and IndexedDB journals remain plaintext until a subsequent rigorously tested switchover. Full privacy disclosure and NO-GO stay in force.
 
-
 ## 2026-11-12 — PR 274: finance card name fallback and legacy logo test coverage
 
 Exact-head CI exposed six test suites still asserting remote unreviewed favicons and a functional regression: the MOVO-face fallback masked bank names in Wallet filters. Keep the local MOVO artwork while showing the underlying account/institution label in the fallback subtitle, without changing card balances, visibility settings, or color themes. Update UI and logo tests to assert offline icons, no unreviewed network fetch, visible institution labels, and unchanged finance metrics. Re-run the complete CI suite on this new commit before merge.
 
-
 ## 2026-11-12 — PR #274: verified mailing address, Google Play declarations and fail-closed logos
 
 Published developer-supplied privacy correspondence address in web/in-app legal pages and external deletion page; explicitly did not invent the legal controller's business registration. Blocked all unreviewed Google favicon, direct site favicon and payment network external requests with generic local fallback; added tests that default and legacy owner approval do not authorize artwork. Added Google Play financial features, Data Safety and regional merchant/availability review checklists. Complete native finance encryption/migration, legal counsel approvals and Google Play Console submissions remain pending. No production data, store settings, billing or migrations modified.
-
 
 ## 2026-11-11 — PR #274: DPO disclosure and 176-market compliance gate
 
@@ -817,7 +803,6 @@ Validation: original branch source reported 1,190 Jest tests across 194 suites, 
 Pinned patched development-only transitive packages without replacing Create React App or changing application/native code: serialize-javascript 7.1.4, underscore 1.13.8 and SockJS UUID 11.1.1. The clean-install production dependency graph is unchanged. npm audit falls from 31 findings (16 high) to 19 (9 high); production audit remains zero. The remaining development-tool advisories require a separate compatibility-reviewed toolchain upgrade.
 
 Node 26.13.1: clean install, full build (including offline-worker, localization and email checks), type checking and 252 suites / 1,644 tests pass. New compatibility regressions exercise actual serializer, UUID undersized buffers, SockJS and JSONPath contracts. Hosted checks remain pending; Vercel reports the account blocked. See [engineering record](engineering/updates/2026-11-20-build-tool-security.md).
-
 
 - #328 merged as `45b9e968` after its explicitly approved production migration and green hosted checks. Catalog verification confirms raw transaction writes denied and anonymous reset denied.
 - #327 integrates the complete #326 harness, current main accounting fixes and #329 setup/accessibility changes. Both source PR records are preserved. Final integrated CI must pass before merge.
@@ -949,7 +934,6 @@ Node 26.13.1: clean install, full build (including offline-worker, localization 
 - Updated privacy disclosures and translation catalogs. Browser, regression and native/SQL CI evidence is linked in the PR. No production or store release is performed here.
 - Final visual review separated plan amounts into a readable two-column grid and compacted the loan consent rows. Integrated local verification passes 248 suites / 1,572 tests; QR PNG export-to-scan and offline reload checks pass. The original isolated finance, sync and purchase integrity checks passed. Final exact-head CI is tracked on PR #323.
 - [Implementation, validation and rollout details](engineering/updates/2026-11-19-offline-appearance-plans-friends-loans.md).
-
 
 ## 2026-11-18 — Start a fresh MOVO chat after 10 minutes idle
 
@@ -1485,7 +1469,6 @@ Owner request with a reference video: zodiac headers now use the same indigo-pur
 - Verified downloaded signed Google Play AAB run #43149512317 against actual project URL and active MOVO public key, Browser plugin and native auth callback. The broken installed Android version still needs identification; web authentication is not being modified.
 - Implemented: Android-only email-link callback to `movo://auth-callback`, safe native Browser/Keystore failure diagnostics, and tests for Android, web and iOS behavioral isolation, plus three new messages translated across 11 languages. Live Android device callback and delivery still not proven; keep website/iOS intact. See `docs/engineering/updates/2026-11-12-google-email-auth-recovery.md`. **No merge or production change.**
 
-
 ## 2026-11-12 — PR #282: Google and email sign-in recovery; Android public project binding
 - Investigated MOVO production Auth logs (Google redirects/login and limited email events) and Vercel/GitHub build-env separation; did not assume that Google or email is disabled globally.
 - Hardened signed Android AAB configuration: only the verified MOVO Supabase project origin is accepted, and unsafe/non-anon/mismatched legacy keys are rejected at build time. Public `sb_publishable_...` keys still require manual confirmation that they come from MOVO.
@@ -1656,7 +1639,6 @@ Validation: SQL suite (isolated PostgreSQL) passes, including deliberate-break c
 
 Verified MOVO Supabase Auth HTTP 500 on `POST /otp`: live Magic Link template fails Go `html/template` rendering in unclosed CSS double-quote context. Replaced committed OTP email with inline-style, text-only code interpolation and added static validation plus regression tests. **GitHub/Vercel deploy does not publish the Supabase email template**: update the live Magic Link body in the Supabase dashboard and verify a real owner OTP plus MFA before calling the incident resolved. See `docs/engineering/updates/2026-11-09-owner-otp-template-rendering.md`.
 
-
 ## 2026-11-09 — Memberships and rewards cards open Account details (review)
 
 Tapping a membership, loyalty, rewards, tokens or custom card opens the same Account details layout as other cards (card, Account overview / Transactions / Connected items / More, actions) with rewards-only figures, member code, earning account and purchases that earned points. Card face shows Valid thru and no longer truncates the program early. See `docs/engineering/updates/2026-11-09-loyalty-card-details.md`.
@@ -1681,11 +1663,9 @@ With Cloud Sync on, saves that cannot reach the cloud (offline or >12 s) land on
 
 Restores same-name accounts by stable source identifiers rather than rejecting multiple BPI/GoTyme accounts or connecting payments to the first matching name. Guest and signed-in offline saves read back persisted accounts/transactions, then refresh Home, Wallet, Transactions and Menu-derived financial state and return to Home. Cloud accounting rows no longer leak into local transactions. Import preview rows use content-height grid tracks to avoid overlapping on small screens. Added malicious/ambiguous ID, idempotency, transfer and end-to-end reload regression coverage. No cloud writes or production migration. See docs/engineering/updates/2026-11-09-identity-safe-local-backup-dashboard-refresh.md. Full CI/preview and signed iPhone verification remain release gates. The follow-up CI localization correction restores the existing 11-language-confirmed confirmation copy; import behavior is unchanged.
 
-
 ## 2026-11-09 — PR #252 documented import verification and manual plan grants
 
 Confirmed local backups are read back from device storage before Home/Wallet/Transactions show success; zero-row imports keep a retryable preview. New administrator-only, expiring and revocable Pro/Pro+ grants integrate into server-side status, with disposable PostgreSQL tests and no purchase fabrication. Vercel Sandbox previously passed 936/936 frontend tests, TypeScript and isolated SQL. The earlier incremental implementation commits omitted per-commit register/dated updates, so this PR is consolidated into one documented implementation commit rather than weakening the guard. Exact rewritten-head CI, real-device tests and deployment-schema rehearsal remain required. No production data or billing configuration changed. Details: `docs/engineering/updates/2026-11-09-confirmed-import-and-owner-plan-grants.md`.
-
 
 ## 2026-11-09 — Vercel Sandbox access restored; PR #247 verification
 
@@ -1711,7 +1691,6 @@ See [dated audit](engineering/updates/2026-11-09-access-finance-ui-audit.md).
 **2026-11-09 — PR #245 render-loop fix:** the payment-link effect re-opened the plans sheet on every render in local mode (App tests hung). Links are now marked handled and cleared before the Pro+ check. App tests 49/49. See `docs/engineering/updates/2026-11-09-pr245-payment-link-loop-fix.md`.
 
 **2026-11-08 — PR #227 free security hardening:** New disposable-local PostgreSQL 18 runner applied all 28 MOVO migrations, verified all 12 privileged finance RPCs with two synthetic users and successful owner-only controls; no paid Supabase branch or production mutations. Added PR CI job, strict localhost-only runner and native OAuth/deep-link URL validation. See `docs/engineering/updates/2026-11-08-pr227-free-local-security.md`; remain DRAFT pending exact-head CI and signed-device checks.
-
 
 **2026-11-08 — PR #227 localization CI correction:** Restored translation-catalog completeness for the new Profile remote-session-revocation controls: five strings in all 11 MOVO locales, regenerated locale dictionaries and version. Isolated Vercel Sandbox i18n and scope tests pass; require complete final-head CI before merger. See dated PR227 security implementation note.
 
@@ -1856,7 +1835,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 5. Merge only after checks pass and the PR is conflict-free. Verify the merge commit and resulting deployment separately.
 6. Never include secrets, credentials, private financial data, or unverifiable legal details in code or documentation.
 
-
 ## Latest current-main snapshot — 2026-10-30 09:35 Asia/Manila
 
 - **Main / production:** `277051e4ec2216a6b598c784a50b32ba37b89dee`; deployment [dpl_FRVNFKYmKHcrhnfvF8uhi7fwELVh](https://vercel.com/nasrin-ai/movo/FRVNFKYmKHcrhnfvF8uhi7fwELVh) READY.
@@ -1868,7 +1846,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Production chat:** no-token POST returns 401 `sign_in_required`. This is an auth-gate check, not proof of authenticated MOVO context isolation. Protected preview SSO prevented the exact-head scoped POST/canary test.
 - Full detailed snapshot: `docs/engineering/updates/2026-10-30-0935-production-demo-disclosure-and-chat-checks.md`.
 
-
 ## Current main and release-gate snapshot — 2026-10-30 10:10 Asia/Manila
 
 - **Main:** `ca1a680c78baf7c87347c960d56c7bc207041bc3`. PR #58 is merged (not open).
@@ -1879,14 +1856,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Security/legal:** full dependency tree still has 34 findings (16 low, 5 moderate, 13 high); production-only audit reports zero. Supabase leaked-password protection remains reported disabled. Legal publication warning remains.
 - Detailed update: `docs/engineering/updates/2026-10-30-1010-monitoring-delta.md`.
 
-
-
 ### Exact-head follow-up — 2026-10-30 10:11 Asia/Manila
 
 - PR #56 head `30aaaf0fedb50e7b73bb36f285c5b744247a2c0c`: run [40990086352](https://github.com/nasrinaiv0/movo/actions/runs/40990086352) completed successfully; 18 suites / 103 tests, typecheck, production-only audit (0 vulnerabilities), and production build passed. Vercel check [CaaFALv6sPd7vWa1xRFqUwDRiHh2](https://vercel.com/nasrin-ai/movo/CaaFALv6sPd7vWa1xRFqUwDRiHh2) is successful.
 - Full install still reports 34 findings (16 low, 5 moderate, 13 high), plus glob/eslint and Node.js 20 action deprecation warnings.
 - Context-isolation release gate remains open: no authenticated scoped POST and unrelated-project canary evidence yet.
-
 
 ## 2026-10-30 10:35 Asia/Manila — branch protection/release-control audit
 - Main branch API reports protected=false, required status checks enforcement off, and no configured contexts/checks; repository rulesets endpoint returned []. External organization/user-level policy was not separately verified.
@@ -1921,7 +1895,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Governance/dependencies/legal:** main still reports unprotected with no repository rulesets (rechecked after PR #63); full dependency tree has 34 findings (16 low, 5 moderate, 13 high), distinct from zero production-only findings. Legal publication warning remains until operator/controller identity/address, retention/deletion schedule, provider/data-recipient disclosures, and jurisdiction review are confirmed.
 - No database schema/RLS/grants, production financial records, Auth settings, or secrets changed.
 
-
 ## Post-disclosure monitoring checkpoint — 2026-10-30 12:06 Asia/Manila
 
 - **Main / production:** current main `9438e7c01c916a6b27f62e026fe9b4a4f6952f94`; Vercel production deployment [dpl_3kHKpwFatSAawrVCtU19XNEECR3E](https://vercel.com/nasrin-ai/movo/3kHKpwFatSAawrVCtU19XNEECR3E) is READY at the same SHA.
@@ -1931,14 +1904,12 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Security:** each latest checked install log reports 34 full-tree dependency findings (16 low, 5 moderate, 13 high), while production-only audit reports 0. Fresh merged ledger evidence: 7/7 checked tables RLS enabled; 22/22 user-facing policies reference `auth.uid()`; no checked anon/PUBLIC grants; upstream mapping remains service-role-only. Leaked-password protection remains disabled; main branch protection/rulesets remain absent.
 - **Do not overclaim:** PR #63 is a disclosure correction, not a fix for issue #47. Authenticated scoped POST/canary, finance CRUD/CSV/currency isolation, chart provenance, manual accessibility, legal publication facts, leaked-password protection, branch governance and full-tree dependency remediation remain open.
 
-
 ## 2026-10-30 12:52 Asia/Manila — latest implementation follow-up
 
 - [PR #56](https://github.com/nasrinaiv0/movo/pull/56): added missing/blank upstream-key fail-closed guard and regression test. Exact-head CI [41004999162](https://github.com/nasrinaiv0/movo/actions/runs/41004999162): 18 suites / 104 tests, typecheck, production-only audit (0), build passed; Vercel preview READY/root 200. Authenticated scope canary still unverified; historical upstream 401 requires authorized credential remediation.
 - [PR #60](https://github.com/nasrinaiv0/movo/pull/60): added tests for disabled/explained unsupported settings and functional In-App Alerts. Exact-head CI [41005003149](https://github.com/nasrinaiv0/movo/actions/runs/41005003149): 20 suites / 113 tests, typecheck, `audit:controls`, production-only audit (0), build passed; Vercel preview READY/root 200.
 - Full dependency tree still has 34 findings (16 low, 5 moderate, 13 high); leaked-password protection, branch governance, legal publication facts, authenticated finance/chart checks, and manual accessibility remain open.
 - Detailed trace: `docs/engineering/updates/2026-10-30-1252-frontend-hardening.md`.
-
 
 ## Fresh Supabase read-only security recheck — 2026-10-30 12:54 Asia/Manila
 
@@ -1975,7 +1946,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - **Verified:** Jest 318/318; `tsc`; strict build; `supabase/tests/automation_dedup.test.sql` plus the existing SQL tests on a local Postgres 16 copy of all migrations (bug reproduced before the migration; mutation of the dedup rule makes the test fail).
 - **Not done:** migration not applied to production (needs owner confirmation); no physical iPhone/Android test; Android relies on third-party automation apps (no native app/App Actions).
 
-
 ## Unified MOVO automation prompts — 2026-11-03
 
 - Branch: `feat/unified-automation-shortcut-prompts`.
@@ -1983,7 +1953,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Added prompt safety requirements for server-confirmed success, non-financial notification filtering, no fabricated transaction details, and no POST on Skip.
 - Added regression tests for the new recipe variants and updated Siri progress documentation.
 - Pending: exact-head CI/typecheck/build, review of the shared-preference wiring, actual iPhone trigger-variable validation and While You Were Away end-to-end test. No Supabase migration, production data change, deployment or merge performed.
-
 
 ## Crypto portfolio implementation — 2026-11-04 Asia/Manila
 
@@ -1995,7 +1964,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - No implicit FX conversion is performed. Portfolio values are reference estimates, not exchange execution quotes. Exchange/wallet integrations, fees, realized P/L and custody/trading remain out of scope.
 - Validation on the new head is pending GitHub Actions; live Vercel preview and device smoke testing are still required.
 
-
 ## Crypto portfolio implementation — 2026-11-04
 
 - Added manual crypto holding records with validated asset IDs, positive quantities, optional non-negative average acquisition price, quote currency, and stable IDs. Added edit/remove and portfolio valuation/unrealized P/L helpers with regression tests.
@@ -2004,9 +1972,7 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Exact-head CI [41745638862](https://github.com/nasrinaiv0/movo/actions/runs/41745638862) failed at translation catalogue coverage because the new accessible tab label “Crypto sections” was not in the English-first exclusion set. Production audit (0), typecheck passed; test/build stages were skipped by fail-fast. Added the missing label to `scripts/i18n-extract.js` in commit 8de5520. Re-run exact-head CI is pending.
 - Vercel preview remains unverified: the prior Vercel commit status was canceled by an ignored build step; do not treat this as a successful deployment. Keep PR #177 open and do not merge until exact-head CI and a real preview smoke test pass.
 
-
 2026-11-04 — Crypto API routing fix: `src/lib/crypto.js` now uses the shared `apiUrl()` helper. This is important for the Capacitor iOS app, where a relative `/api/crypto` URL would resolve against the bundled `capacitor://localhost` origin rather than MOVO production. Commit `5583368`. The market still requires `COINPAPRIKA_API_KEY` configured in Vercel; verify the production endpoint and preview after that server-side setting is present.
-
 
 ## Crypto market provider outage follow-up — 2026-11-04
 - Confirmed PR #179 is merged; native iOS market requests now route through the production MOVO API.
@@ -2024,7 +1990,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Validation in Vercel Sandbox: actual React component fixtures with synthetic data, 36 screen/width/theme combinations (320/390/430px, light/dark, green/orange); no page/dialog overflow; header dimensions checked; screenshots reviewed. Store-table SQL privilege assertions passed in isolated PostgreSQL 18. Full production build and exact head test results are recorded in the PR.
 - Store checkout remains disabled until credentials, database migration and signed-device purchase/refund/restore tests are complete. Native store tests use mocked SDK responses; no customer payment was made. New release copy currently has English fallbacks pending native-language review.
 - PR175 was rechecked: closed without merging on 5 November; its historical audit follow-up remains documented. No other open PR was returned at publication time. No production database data was modified.
-
 
 ## 2026-11-06 — Production accounting and commercial blocker remediation
 - Branch fix/release-accounting-security-20261106, base main 703f31f. Release NOT CLEARED.
@@ -2044,25 +2009,21 @@ These are not resolved by a green frontend CI run or a READY deployment:
 
 - PR #226 exact-head CI caught a missing in-app Legal screen change in the initial Git tree; restored src/screens/Legal.js (November 6 effective date and canonical supplements) in the same commit as this update and the dated engineering note. Retest before merging.
 
-
 ## PR #225 — Wallet/Transactions adaptive icons, compact summary and billing-cycle dues (2026-11-06)
 - Base: refreshed to main 9c423c71. Scope: Wallet edit and Transactions quick-action SVGs use adaptive accent ink; compact Total Spent card aligns comparison with month axis.
 - Bills/Financial Planning: overdue unpaid obligations plus one current billing cycle per bill; future periods are not counted as currently due; duplicate occurrences do not inflate totals. No ledger data is changed.
 - Regressions: cycle/deduplication/cents and icon rendering tests, plus all 11 locale outputs. Source documentation: docs/engineering/2026-11-06-wallet-transactions-compact-summary.md.
 - Validation: initial Vercel Sandbox 108 suites / 618 tests, typecheck, production build passed; deployment/preview requires separate verification. PR remains open.
 
-
 ## PR #225 — Mascot bubble text-link border follow-up (2026-11-06)
 - In the Home header, exempt only `Change mascot` (`.ram-bubble-link`) from MOVO's global 0.25px button hairline; preserve accent color, callback, keyboard focus and card panels.
 - Added `RamMascot.test.js` regression and updated the detailed engineering documentation alongside this code change.
 - Vercel Sandbox: 108 suites / 619 tests, typecheck and build passed before rebasing. Live PR CI/preview must verify the rebased revision.
 
-
 ## PR #225 — Empty-only record surfaces across MOVO (2026-11-06)
 - Removed decorative horizontal background/border/shadow on **empty-only** record lists: Scheduled payments/transfers, overdue obligations, reminders, Cashback lists and other empty-single-paragraph cards.
 - CSS limits selection to direct empty children or empty categories; populated cards, buttons, charts and onboarding CTAs retain their styling. Truly empty list cards render no blank capsule. No changes to financial calculations or storage.
 - Regression test: `EmptyRecordSurfaces.test.js`; full Vercel Sandbox 109 suites / 622 tests plus TypeScript check and production build passed. Rebased exact-head CI and preview validation remain the merge gates.
-
 
 ## PR #225 — Consistent headers, legal spacing and Vercel-configured social profiles (2026-11-06)
 - Root and back-navigation headers use 10px upper/lower internal padding with 10px bottom separation. Home mascot/header row is more compact while retaining 45px actions and safe-area spacing.
@@ -2073,20 +2034,17 @@ These are not resolved by a green frontend CI run or a READY deployment:
 
 - Social-env deployment clarification: setting or editing MOVO social profile URLs in Vercel Project Settings requires a new deployment, because previously deployed functions retain their old environment. Links remain hidden until a valid URL is present in the running deployment. Cached public profile output may take up to five minutes to refresh.
 
-
 ## PR #225 — Equal header button insets and responsive action groups (2026-11-06)
 - Home Search/Bell/Settings capsule and the shared root-screen utility capsule now use symmetric 5px interior padding, 4px inter-button gaps and 45px circles with centered 22px icons. This preserves theme-specific icon colors, notifications dots and selection backgrounds.
 - Separately grouped Plus controls stay outside their utility capsule with 8px header spacing. On screens narrower than 360px, the Home action pill moves to its own right-aligned grid row rather than clipping the greeting or shrinking 45px hit targets.
 - Additional regression coverage in src/components/HeaderButtonSpacing.test.js checks equal geometry, responsive grid and real button callbacks. No financial, legal or social-link runtime calculations change.
 - Previous Vercel env redeployment documentation correction and this change are documented in dated notes and verified against the exact PR head.
 
-
 ## PR #225 — Chat status, solid More icon, and edge-to-edge Google favicons (2026-11-06)
 - Removed chat status pill and green badge background, leaving only the animated NasrinAI dot mark in adaptive accent and accessible progress text.
 - Replaced outlined More dots with three solid currentColor dots.
 - Eliminated CSS padding/percentage insets from Google S2 fetched favicons, scoped to true images and matching catalog wrapper; restored full logo area in account, transaction, subscriptions, crypto and stocks lists while leaving other images intact.
 - New ChatMoreFavicons.test.js regression coverage. Engineering update: docs/engineering/updates/2026-11-06-pr225-chat-more-favicons.md. Require full GitHub CI and sandbox build at this commit before merging.
-
 
 ## PR #228 — Borderless controls across all MOVO screens (2026-11-07)
 - Eliminated visual borders and faux inset-shadow outlines on buttons, tabs, calendar days, clickable rows, action links, header controls and bottom navigation in light and dark appearances.
@@ -2095,13 +2053,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Implementation, automated regression checks, this PR progress entry, and `docs/engineering/updates/2026-11-07-borderless-controls.md` are included in the same commit to satisfy per-commit documentation gates.
 - Keep independent security PR #227 unchanged. Merge only after exact-head GitHub CI and deployment checks succeed.
 
-
 ## Header 0.5px padding and back navigation — 2026-11-07
 - On latest merged main, use 0.5px internal padding for header buttons without changing the established 45px touch targets, 22px icons, utility group spacing, colors or states.
 - Cashback and Scheduled (entered from Menu) gain an optional Back button returning to Menu, while retaining original large titles and all actions, including Scheduled Plus. At narrow widths (<360px), only these pages' header utilities wrap to a second row.
 - Broad MOVO button border removal is already in main. Preserve CSS icon pseudo-element borders needed to draw indicators while removing decorative shadows.
 - Added navigation, responsive CSS, exact padding and icon safety tests; a dated engineering update accompanies this single code commit.
-
 
 ## PR #229 — Unified Settings icon across MOVO (2026-11-07)
 - Profile header, Profile Financial Settings row and sidebar now use the same solid Settings gear already shown on Home and shared headers.
@@ -2109,13 +2065,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - The legacy gear icon name aliases to canonical gearSolid in the shared Icon component to prevent a second design recurring. Other icons such as shield and sliders remain distinct.
 - New SettingsIconConsistency.test.js covers matching SVG artwork, click routing and existing size contracts. Dated engineering documentation accompanies this commit.
 
-
 ## PR #229 — Adaptive Financial Planning filters, 10px headers and scrolling mascot (2026-11-07)
 - Shared filter buttons now show the application's main foreground color when unselected; selected chips use contrast-safe white text on the light-mode dark sliding pill, or dark text on the dark-mode white pill. Preserve button sizes and tap behavior.
 - Standardized all direct root/sub/Home/Wallet/Transactions/Menu headers at exactly 10px top/bottom internal padding and 10px lower separation. Preserve the iPhone safe-area inset on screen, existing icon sizes and 0.5px button interior padding.
 - Home ram avatar slot compacted from 80px to 68px (60px on narrow phones). Animated artwork scales to 88% on scroll, photo mascot to 90%, while retaining the existing interaction target; reduced-motion disables transitions.
 - Added AdaptiveFilterHeaderMascot.test.js with CSS cascade, real tab-click, scroll integration, responsive and accessibility checks. Dated engineering documentation included. No financial/data logic changes.
-
 
 ## PR #229 — Transactions filters spacing (2026-11-07)
 - Standardized Transactions type filters and billing selector onto one aligned row, with consistent gaps, no negative inherited margins, and clear 16px separation beneath the row.
@@ -2123,11 +2077,9 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Narrow <=390px spacing retains click targets, accessible labels and no overlaps. Preserved existing theme, colors, selection indicator, filter/sort logic and all other pages.
 - Added TransactionFilterSpacing.test.js plus a dated engineering record in this same code commit. Gate on Vercel Sandbox full CI/build and exact-head GitHub CI before merging.
 
-
 ## PR #229 — Compact Wallet card actions and enlarged icons (2026-11-07)
 - For View Details / Add amount / Limits / More beneath the selected card, decrease vertical bar padding from 14px to 8px, enlarge each icon from 20px to 26px and reduce icon/label gap from 7px to 5px. Keep the 4-column arrangement, horizontal padding, 11px labels and 44px minimum touch target.
 - No changes to click actions, labels, card boundaries, outline-free button styling, themes or financial functionality. Added WalletCardActionSpacing.test.js and dated engineering record. Require Vercel Sandbox test/build and GitHub CI before merging.
-
 
 ## PR #229 — Financial Planning: Collect, Edit and Delete in Owed to you (2026-11-07)
 - Each receivable now uses the Loans & Debts three-action card, preserving compact layout and icons. Collect reuses the existing record_receivable_event SQL RPC (account- and owner-validated) and is disabled on settled or fully collected records.
@@ -2168,7 +2120,6 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Implemented account-scoped local browser workspace, complete-snapshot-gated cloud toggle, offline transaction support after verified Pro expiry, and masked email in Profile.
 - Production release blocked pending full offline record coverage, signed device and two-account security tests; see docs/security/2026-11-08-offline-cloud-handoff-and-email-masking.md.
 
-
 ### 2026-11-08 — Offline storage mode pauses plan-access features
 - Proposed policy: Cloud Sync off -> local features only; Pro/Pro+ effective access paused while existing verified subscription/billing remain unaffected.
 - Cloud Sync on -> verified, active, unexpired entitlements only; UI premium content and cloud sync writes are mode-gated.
@@ -2204,14 +2155,11 @@ These are not resolved by a green frontend CI run or a READY deployment:
 - Exact candidate Vercel Sandbox tree tests: 55/55 in 8 suites plus TypeScript passed; production merge remains blocked by broader accounting/multi-device/signed-device privacy requirements.
 - Engineering evidence: docs/engineering/updates/2026-11-08-offline-online-reconciliation-design.md.
 
-
 ### 2026-11-09 — PR #246 cloud/offline guard (still draft)
 Required financial cloud reads now fail closed rather than silently returning empty records, and Cloud Sync off requires a last-confirmed matching device workspace. See `docs/engineering/updates/2026-11-09-offline-snapshot-read-and-handoff-guard.md`. Incomplete domain coverage, non-atomic cloud snapshots and signed-device verification remain blockers; no production release authorized.
 
-
 ### 2026-11-09 — PR #246 translation catalog release gate
 Regenerated 11 language catalogs (2,543 keys each) and catalog version with exact byte-for-byte SHA parity to Vercel Sandbox. Restores release-gate coverage for the three sync reconnect strings and the 67 inherited local-mode/import strings. See the 2026-11-09 sync guard evidence; full new-head CI and device QA remain mandatory.
-
 
 ### 2026-11-09 — PR #245 localization CI repair
 Regenerated all 11 locale catalogs + version from branch source (2,540 strings). Focused i18n (2) and import/plan/walkthrough (15) tests pass in Vercel Sandbox. Exact new-head CI and device verification still required; PR #246 remains separate draft synchronization work. See `docs/engineering/updates/2026-11-09-pr245-localization-gate.md`.
@@ -2220,7 +2168,6 @@ Regenerated all 11 locale catalogs + version from branch source (2,540 strings).
 A second network-offline transition now checks the last confirmed owner-scoped baseline rather than overwriting it with UI rows. Dirty local journals restore device mode; stale views show the last confirmed local copy; missing/unsafe caches block local editing and pause paid UI. Focused regression and exact-head verification required; release remains blocked.
 
 **2026-11-09 — PR #248 Apple SDK & native simulator validation:** Consolidated Siri App Intents expense-review flow, native Keychain bridge, authenticated cloud-load guard, verified StoreKit/Google Play environment names, and simulator-install/deep-link test workflow. Native Xcode Simulator compile succeeded on run #119; additional simulator smoke test pending exact-head result. The simulator stage was time-bounded to fail diagnostically instead of hang. The PR remains draft until true native smoke, full CI, and real-device verification are green. Details: `docs/engineering/updates/2026-11-09-apple-sdk-native-build-ci.md` and `docs/APPLE_SDK_INTEGRATION.md`.
-
 
 **2026-11-09 simulator CI correction:** Exact-head iOS run #122 failed in the macOS runner's first-boot CoreSimulator migration (`com.apple.locationd.migrator`), with `simctl bootstatus` exceeding 180 seconds; all Xcode compilation had passed. The workflow allows a bounded 600-second boot initialization for cold runners, retaining installation/launch timeouts and a mandatory smoke-test pass. See the engineering update; exact-head rerun remains required.
 
@@ -2249,7 +2196,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 - PR #260 integration with PR #258: 173 suites / 1,063 tests, typecheck and build passed in Vercel Sandbox. Atomic referral awards/refund reversals and points-to-Pro plan access passed PostgreSQL regressions. The GitHub source tree matches the tested Sandbox tree. No production changes.
 
-
 ## 2026-11-10 — Google Play Android OAuth release audit (PR #266)
 - Registered restricted browser-resolvable Android `movo://auth-callback` and `movo://log` native intent filters to match existing Supabase PKCE and log handlers; no extra permissions or broad catch-all schemes.
 - Added Android manifest deep-link and backup regression tests.
@@ -2257,7 +2203,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Vercel Sandbox on unchanged production base SHA plus these files: 185 Jest suites / 1,123 tests passed, typecheck/optimized build passed; XML parser passed; production dependency advisory count zero. Browser smoke at phone and desktop widths: HTTP 200, no JS exceptions or horizontal overflow. This does not certify native Android device behavior.
 - Full evidence and pending *NO-GO* gates: `docs/audits/2026-11-10-google-play-release-audit.md` and `docs/engineering/updates/2026-11-10-google-play-native-oauth-release-audit.md`.
 - PR #264 signed AAB pipeline remains separately reviewed; cannot publish without signing secrets/real device testing. PR #261 hybrid sync remains draft. Production unchanged.
-
 
 ## 2026-11-11 — PR #272 iOS release pipeline hardening (not yet App Store certified)
 - Keep the existing React/Capacitor/Swift architecture, product screens, financial calculations, sync/RLS and StoreKit production entitlement verification unchanged.
@@ -2372,12 +2317,10 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Report: Google and email sign-in still fail in the Android Play app. Previous OAuth repair is unmerged/unreleased; existing automated success does not prove installed-device success. MOVO active public key matches the build-time file; 24h Auth logs show PKCE callbacks but not email OTP requests. Full diagnosis documented **before code** in `docs/engineering/updates/2026-11-14-android-auth-device-test-bridge.md`.
 - Add a separate, debug-signed `com.nasrinai.movo.authcheck` artifact on PR Android CI so a tester can exercise the current OAuth/OTP code without overwriting the Play app or accessing protected signing secrets. No merge, Play upload, migration or production change. Device acceptance is outstanding.
 
-
 ## 2026-11-14 — Reconcile latest main into isolated PR #298 (pre-commit review)
 - Main `86873236e62c` introduced receipt-scanning code and appended its progress log since base `5b616ce88e64`. Compared the complete path sets before integration: **only** `docs/PR_PROGRESS.md` overlaps; both sides append to the same common baseline without editing earlier lines.
 - Create a two-parent reconciliation commit on PR branch; use the exact **main tree** as base, replay only the 26 non-overlapping changed files from isolated PR #298 as their original Git blob hashes, and concatenate the branch progress suffix to the latest main progress. No application code from main is overwritten; no changes to main itself, production, store uploads or Supabase.
 - This unlocks the branch's PR CI and test-only Android APK artifact. Re-run all exact-head gates; remaining live device and Play license tests must not be waived.
-
 
 ## 2026-11-14 — Android native login secure-store cleanup hardening
 - Owner received the generic Android `Secure sign-in storage is unavailable` error. Documented the reproducible redundant legacy-delete code path and remaining unknown root-cause possibilities in `docs/engineering/updates/2026-11-14-android-auth-storage-cleanup-p0.md` **before changing app code**.
@@ -2387,26 +2330,22 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 - Security hardening follow-up before acceptance: require Capacitor Preferences `{ value: null }` as explicit proof of absence and reject malformed/undefined read responses; never silently treat bridge failure as an empty legacy store. Two fail-closed tests added. The diagnostic and sign-in tests remain device-gated.
 
-
 ## 2026-11-14 — Android ST-KEY Supabase PKCE per-flow vault compatibility (isolated PR)
 - **Pre-commit audit:** `@supabase/auth-js@2.119.0` adds pending-flow index and per-flow verifier keys beyond MOVO's older JavaScript secure-auth allowlist; existing native iOS/Android vaults already accept these under 128 characters. Old adapter rejects the newer names and raises `ST-KEY` before native encryption, a reproducible source-level defect; physical device cause not yet proven.
 - Narrow JavaScript allowlist and unit regressions only; no token/key logging, plaintext fallback, keystore reset, account-data deletion, native signing edits, or server configuration changes.
 - Local Python contract verification: 11 formats passed. Require exact-head CI, Android/iOS native builds, Vercel preview and physical Android Google/email login/session acceptance. **NO MERGE / NO STORE RELEASE until human device evidence.**
 - Full engineering record: `docs/engineering/updates/2026-11-14-supabase-pkce-st-key-allowlist.md`.
 
-
 ## 2026-11-14 — PR #302 ST-KEY recurrence: safe diagnostic split (pre-commit)
 - Owner continues to see `ST-KEY` on Android despite the first PR #302 APK. Inspected bundled `@supabase/auth-js@2.119.0` flow storage key factories; all five expected key formats match current adapter including 64-character flow ids. Widening the native allowlist is not justified.
 - Split **only** existing fixed storage diagnostic labels into `ST-KEY-NAME`, `ST-KEY-VALUE`, `ST-KEY-CONTEXT` and test no raw native messages or secrets reach the UI. No auth/session/storage changes; still fails closed. See `docs/engineering/updates/2026-11-14-android-st-key-recurrence.md`.
 - Prior exact head: Android, Phase 1 and tenant isolation passed, Vercel preview READY; iOS simulator smoke failed due to CoreSimulator screenshot/shutdown timeout after successful native builds. New exact-head CI and physical Android acceptance required. NO MERGE or store upload.
-
 
 ## 2026-11-14 — Android Google OAuth return: same-owner navigation and safe callback diagnostics (isolated PR)
 - Owner reports OTP working but Google account selection not completing visible login in `com.nasrinai.movo.authcheck`. PR #302 was already merged into main at the read-only audit; new work isolated from main at `775b69378e4941a51a7bf134a491d45652c2565a`.
 - Live Supabase Android-browser authorization and callback redirects (HTTP 302), and one token HTTP 200 were observed, without proof of which installed package received the callback. The same-owner `applySession` early return reproducibly bypasses Sign In → Home navigation after successful session state. Repair navigation before identity fast path without changing owner finance reloads; add fixed `OA-*` callback error labels and tests.
 - The Play and test APKs still share the `movo://auth-callback` deep link, a separate real-device acceptance risk; no Supabase redirect or production changes authorized. Record: `docs/engineering/updates/2026-11-14-android-google-oauth-return-same-owner.md`.
 - Require exact-head mobile/CI/preview and physical Android Google callback, OTP/session and tenant isolation evidence. **NO MERGE, NO STORE UPLOAD, NO PRODUCTION CHANGE.**
-
 
 ## 2026-11-15 — Android OAuth debug/Play callback collision (documented before implementation)
 - Read-only Supabase logs at 2026-11-14 22:50 UTC show Android authorization and provider callback 302, with no same-bucket token exchange; sanitized authorize redirect `movo://auth-callback`. The identity of the Android recipient cannot be determined from server logs.
@@ -2423,13 +2362,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - Old `androidManifestRelease.test.js` assumed `android:scheme="movo"` was hardcoded twice in source, but new secure build contract uses a placeholder for the auth callback. Retain strict security assertions: placeholder is present, production and authTest build types use **distinct exact values**, quick-log scheme remains `movo`, no wildcard/catchall/secret payload, and backups disabled.
 - Native build's `aapt` manifest verification remains mandatory; this is not a test bypass. Require exact-head full CI rerun and Android real-device acceptance. No production changes.
 
-
 ## 2026-11-20 — PR #326 stalled emulator continuation (pre-implementation)
 - Run 44620678294 completed compiler comparisons, but its emulator step remained active for over 30 minutes; the precise command is unconfirmed because live logs are unavailable.
 - Preserve the explicit WebView frame/screenshot assertions, remove the newly added unbounded post-frame idle wait, bound ADB/instrumentation and the workflow step, and retain partial timeout output plus independent diagnostics.
 - Every timeout remains a hard failure. New Python regressions and exact-head native CI are required; no store upload or broader release approval. See the Android R8 engineering update.
 - Local validation after implementation: all 18 R8 Python tests and whitespace checks pass. Native exact-head evidence is pending; no timeout is converted into success.
-
 
 ## 2026-11-20 — R8 synthetic fixture startup race (pre-implementation)
 - Completed run 44627570656 shows a first-run tour instead of restored synthetic settings/account after an in-app fixture write.
@@ -2437,11 +2374,8 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - After implementation: 18 R8 Python tests and whitespace checks pass; native fixture compilation and paired emulator acceptance remain pending.
 - PR #326 at 56b36b10 passed both emulator variants. This additional fixture repair is for PR #327 only and does not move the verified #326 head.
 
-
 ## 2026-11-29 — PR #354 R8 disk-space repair (before commit)
 - Exact head bf5621a47d5395bd302626a9e6c4daa2b282a459: 7/8 Actions and Vercel passed, R8 46224680651 failed before both boots with 3 GB free versus 7.37 GB required. Scoped hosted cleanup, preinstall image, 9 GiB preflight and stopped baseline AVD cleanup. Five local preflight tests passed; paired emulator gates unchanged. See dated Aries engineering update. Fresh exact-head CI required; no merge or production change.
-
-
 
 ## 2026-11-29 — Separate cross-platform billing recovery candidate (documented before commit)
 - Owner-authorized separate draft PR from main `f19e6304670dfadb341795e9a2f85260f4ffacaf`; contributor ChatGPT. See `docs/engineering/updates/2026-11-29-cross-platform-billing-recovery.md`. Existing frozen PRs unchanged.
