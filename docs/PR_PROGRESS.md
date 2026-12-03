@@ -2,7 +2,7 @@
 
 The owner asked to raise Play Console's R8 optimization, obfuscation and shrinking (84%/86%/86% on build 31). 100% is not achievable because of reflection, manifest entry points and library rules. The largest rule MOVO controls, Capacitor's bundled `{ *; }` keep on every plugin, is replaced by rules that keep only what Capacitor reflects on: plugin class names, constructors, `@PluginMethod` and callback method names, and annotations.
 
-The R8 experiment now compares main (with the bundled rules) against this branch, and fails the candidate if the bundled rule is still merged. The release smoke test also checks the MovoSpeech and LocalNotifications reflected methods. Native builds, analyzer scores and emulator acceptance are proven only by CI on this PR. See [engineering update](engineering/updates/2026-12-03-android-r8-narrow-keep-rules.md).
+The R8 experiment now compares main (with the bundled rules) against this branch, and fails the candidate if the bundled rule is still merged. The release smoke test also checks the MovoSpeech and LocalNotifications reflected methods. Native builds, analyzer scores and emulator acceptance are proven only by CI on this PR. Python bytecode caches committed by mistake are removed and ignored. See [engineering update](engineering/updates/2026-12-03-android-r8-narrow-keep-rules.md).
 
 ## 2026-12-02 — Development-tool advisories (cross-spawn and others)
 

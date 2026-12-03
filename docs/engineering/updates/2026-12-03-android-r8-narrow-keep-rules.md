@@ -45,3 +45,7 @@ Revert the commit. Alternatively, build with `-PmovoCapacitorUpstreamKeepRules=t
 - The R8 experiment workflow must be green on this head: both builds, the analyzer, and both emulator acceptance runs.
 - The new Play Console percentages show only after a build with this change is uploaded. The expected gain is a few points, not 100%.
 - A store-signed build has not been checked on a physical device.
+
+## Follow-up (2026-12-03)
+- Removed 15 `scripts/**/__pycache__/*.pyc` files committed by mistake and added `__pycache__/` and `*.pyc` to `.gitignore`. No behaviour change.
+- `build-ios` on this PR failed in the iOS simulator smoke (`simctl launch` timed out after 180 s). This PR changes no iOS file, and the same smoke step also fails on `main` (`93904cf6`, `simctl openurl` timed out), so it is not caused by this change.
