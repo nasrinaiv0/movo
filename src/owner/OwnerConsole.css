@@ -115,6 +115,13 @@
 
 .occ-brand-selection{display:grid;gap:10px;min-width:0}.occ-brand-selection label{display:grid;gap:5px;min-width:0}.occ-brand-selection label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}.occ-brand-selection select,.occ-brand-selection input[type=number]{min-height:44px;width:100%;max-width:100%;border:1px solid var(--occ-line);border-radius:10px;background:var(--occ-surface);color:var(--occ-ink);padding:8px}.occ-branding button{min-height:44px;white-space:normal}.occ-branding input[type=checkbox]{flex:0 0 auto}.occ-branding a{overflow-wrap:anywhere}@media(prefers-reduced-motion:reduce){.occ-branding button{transition:none}}
 
+.occ-ai-report-list{display:grid;gap:8px}.occ-ai-report-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--occ-line,currentColor)}.occ-ai-report-row>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.occ-ai-moderation button{font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;min-height:44px;padding:8px 12px}.occ-ai-moderation button:focus-visible{outline:2px solid currentColor;outline-offset:3px}.occ-ai-report-detail{padding-block:12px;overflow-wrap:anywhere}.occ-ai-report-detail p{white-space:pre-wrap}.occ-ai-report-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:420px){.occ-ai-report-row{flex-wrap:wrap}}
+
+.occ-ai-report-pagination{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-block:12px}.occ-ai-report-pagination span{flex:1 1 100%;overflow-wrap:anywhere}.occ-ai-report-pagination button{min-width:44px}.occ-ai-report-pagination button:disabled{opacity:.55}
+
+.occ-ai-report-reason,.occ-ai-report-status{text-transform:capitalize}.occ-ai-report-status[data-status=escalated]{font-weight:700;text-decoration:underline}.occ-ai-moderation .occ-ai-report-row button,.occ-ai-moderation .occ-ai-report-actions button{min-width:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}.occ-ai-moderation .occ-ai-report-detail{border-top:1px solid var(--occ-line,currentColor);margin-top:12px}.occ-ai-moderation .occ-ai-report-actions button{flex:1 1 auto}.occ-ai-moderation .occ-ai-report-pagination span{flex:1 1 100%;font-size:.875rem}@media(prefers-reduced-motion:reduce){.occ-ai-moderation,.occ-ai-moderation *{animation:none!important;transition:none!important}}
+
 .occ-withdrawals,.occ-withdrawal-review { min-width:0; }
 .occ-withdrawal-review { display:grid; gap:12px; margin-top:16px; padding-top:16px; border-top:1px solid currentColor; }
 .occ-withdrawal-actions { display:flex; flex-wrap:wrap; gap:10px; }
