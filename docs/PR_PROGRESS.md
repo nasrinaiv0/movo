@@ -1,3 +1,7 @@
+## 2026-12-02 — Development-tool advisories (cross-spawn and others)
+
+Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
+
 ## 2026-12-03 — Client ACL hardening applied to production
 
 `20261203000000` was applied to production on the owner's request and verified afterwards: `anon` has no privileges on `payment_attempts`, and signed-in users have SELECT/INSERT/UPDATE/DELETE only on the five tables. The catalog gate's `public` differences against production are adjudicated by exact key in `supabase/tests/client_acl_live_adjudication.json`; any other difference still fails. See `docs/engineering/updates/2026-12-03-client-acl-hardening.md`.
@@ -41,10 +45,6 @@ Head 9848865d54907f7540e41aaa7f42a2b8d3580716: PG17.11 and PG18 finance tests pa
 ## 2026-12-01 — Final database hardening and migration reconciliation (before commit)
 
 Pinned main 1013c2af22f21605b7957fcea3b2c791d63fa47c; acceptance archive CRC and SHA verified. Read-only live history comparison covered 17 unmatched repository versions and remote-only rows; six aliases differ only by known transaction-local timeouts; remaining equivalence held. Source inspection of all 18 authenticated SECURITY DEFINER RPCs. Synchronize applied validation migration; forward restore automation search paths and historical bounded Auth/storage contracts; guard plan redemption against pending account erasure under existing points lock. Extend existing isolated finance/referral suites and concurrency, no gate removed. Local PostgreSQL/Docker unavailable; fresh exact-head hosted CI and independent Claude review pending. Auth warning is managed configuration, not modified. No production writes, payout, merge, or publish. [Engineering update](engineering/updates/2026-12-01-final-db-hardening.md).
-
-## 2026-12-02 — Development-tool advisories (cross-spawn and others)
-
-Newly published advisories against development-only packages made the dependency gate fail on every PR: cross-spawn (critical), websocket-driver (critical), tar, ws, http-proxy-middleware, minimatch, glob, terser and node-forge. Scoped `overrides` move each to its patched release; the lockfile was regenerated with npm 11.19.1. Production dependencies were already clean. Tests (287 suites), strict build, the dev server websocket and the Capacitor CLI tar path were verified. See `docs/engineering/updates/2026-12-02-dev-dependency-advisories.md`.
 
 ## 2026-12-01 — PR #365 native toolbar synchronization (before commit)
 
