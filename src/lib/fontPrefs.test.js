@@ -1,4 +1,4 @@
-import { FONT_SIZES, enableFontScaling, fontScaleOf, fontStyleOf, loadFontStyle, scaleRules, scaledFontSize } from './fontPrefs';
+import { FONT_SIZES, SMALL_SCREEN_QUERY, enableFontScaling, fontScaleCss, fontScaleOf, fontStyleOf, isSmallScreen, loadFontStyle, scaleRules, scaledFontSize } from './fontPrefs';
 
 const rule = (selectorText, fontSize, priority = '') => {
   const props = { 'font-size': fontSize }; const prio = { 'font-size': priority };
@@ -46,4 +46,19 @@ test('Google-hosted fonts load once and only when chosen', () => {
   const links = document.querySelectorAll('link#movo-font-rounded');
   expect(links).toHaveLength(1);
   expect(links[0].href).toContain('fonts.googleapis.com/css2?family=Nunito');
+});
+
+test('small screens shrink text only at the Small and Default sizes', () => {
+  expect(fontScaleCss(1)).toBe('calc(1 * var(--ios-text-scale, 1) * var(--screen-text-scale, 1))');
+  expect(fontScaleCss(0.9)).toContain('--screen-text-scale');
+  expect(fontScaleCss(1.3)).toBe('calc(1.3 * var(--ios-text-scale, 1))');
+});
+
+test('isSmallScreen reads the shared media query and tolerates missing matchMedia', () => {
+  const seen = [];
+  const win = { matchMedia: (q) => { seen.push(q); return { matches: true }; } };
+  expect(isSmallScreen(win)).toBe(true);
+  expect(seen).toEqual([SMALL_SCREEN_QUERY]);
+  expect(isSmallScreen({})).toBe(false);
+  expect(isSmallScreen({ matchMedia: () => { throw new Error('x'); } })).toBe(false);
 });

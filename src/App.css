@@ -9764,3 +9764,47 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-usage-note { margin: 8px 0 4px; font-size: 11.5px; text-align: center; }
 /* The mode pill wraps at large text sizes instead of being cut off ("On this …"). */
 .movo-app.movo-app .plan-usage-sheet .plan-usage-current .plan-usage-mode { max-width: 46%; white-space: normal; overflow: visible; text-overflow: clip; text-align: center; line-height: 1.25; }
+
+/* ===== Plans panel: fixed size and less text (owner request 2026-12-02: "less text, more clean and organized;
+   fix the height and width so it does not change when I choose another plan").
+   All three plan views share one grid cell; only the selected one is visible, so the panel always has the size
+   of the tallest plan. ===== */
+.movo-app.movo-app .plan-panel .plan-stage { display: grid; min-width: 0; margin-top: 6px; }
+.movo-app.movo-app .plan-panel .plan-stage > .plan-view { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; opacity: 1; visibility: visible; transition: opacity 160ms ease-out; }
+.movo-app.movo-app .plan-panel .plan-stage > .plan-view:not(.is-active) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 120ms ease-out, visibility 0s linear 120ms; }
+.movo-app.movo-app .plan-panel .plan-view .plan-price { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 6px; row-gap: 2px; min-height: 0; margin: 0; text-align: center; animation: none; }
+.movo-app.movo-app .plan-panel .plan-view .plan-price .movo-mark { align-self: center; }
+.movo-app.movo-app .plan-panel .plan-view .plan-price small { flex-basis: 100%; color: var(--pp-muted); font-size: 12.5px; line-height: 1.35; }
+.movo-app.movo-app .plan-panel .plan-view .plan-features { margin: 0; }
+.movo-app.movo-app .plan-panel .plan-view .plan-features li { animation: none; }
+.movo-app.movo-app .plan-panel .plan-view .plan-referral-input { margin: 0; }
+.movo-app.movo-app .plan-panel .plan-view .plan-fine { margin: 0; color: var(--pp-muted); font-size: 11.5px; line-height: 1.45; text-align: center; }
+.movo-app.movo-app .plan-panel .plan-view .plan-fine:empty { display: none; }
+.movo-app.movo-app .plan-panel .plan-panel-head { display: flex; align-items: center; gap: 10px; }
+.movo-app.movo-app .plan-panel .plan-panel-brand { flex: none; }
+.movo-app.movo-app .plan-panel .plan-panel-foot { gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app.movo-app .plan-panel .plan-stage > .plan-view { transition: none; }
+}
+/* Narrow phones and large text: plan names shrink instead of breaking mid-word ("Platinu / m"). */
+.movo-app.movo-app .plan-panel .plan-tile strong { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+@media (max-width: 359px) {
+  .movo-app.movo-app .plan-panel .plan-tile strong { font-size: 13px; }
+  .movo-app.movo-app .plan-panel .plan-tile .plan-tile-price { font-size: 11px; }
+}
+
+/* ---- Dark-theme secondary buttons keep dark ink (2026-12-03) ----
+   The shared button rule paints `color: var(--button-ink) !important`, and
+   dark theme sets --button-ink to white. Secondary buttons stay white in dark
+   theme, so "Allocate funds" / "Add plan" became white on white. Scope the
+   ink token to the button itself so the shared rule resolves to dark text. */
+.movo-app.movo-app.theme-dark .secondary-button:not(:disabled) { --button-ink: #14161f; }
+.movo-app.movo-app.theme-dark .secondary-button:disabled { --button-ink: #3a3f4b; }
+
+/* ---- Small screens read smaller text (owner, 2026-12-03) ----
+   Compact and older phones (320-374px wide, or short portrait screens such as 360x640)
+   get a slightly smaller text scale. lib/fontPrefs.js multiplies --font-scale by this
+   factor only at the Small/Default text sizes; form fields stay at 16px or more. */
+:root { --screen-text-scale: 1; }
+@media (max-width: 374px), (max-height: 640px) and (orientation: portrait) { :root { --screen-text-scale: 0.94; } }
+@media (max-width: 339px) { :root { --screen-text-scale: 0.88; } }
