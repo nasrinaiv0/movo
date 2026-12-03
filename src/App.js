@@ -105,7 +105,7 @@ import { addToArchive, archiveEntry, purgeArchive, removeFromArchive } from './l
 import { listenForAndroidBack, listenForAppUrls, listenForWearActions } from './lib/native';
 import { startNativeChrome } from './lib/nativeChrome';
 import { startIosInterface } from './lib/iosInterface';
-import { enableFontScaling, fontScaleOf, fontStyleOf, loadFontStyle } from './lib/fontPrefs';
+import { enableFontScaling, fontScaleCss, fontScaleOf, fontStyleOf, isSmallScreen, loadFontStyle, SMALL_SCREEN_QUERY } from './lib/fontPrefs';
 import RecentLogsSheet, { SOURCE_LABEL } from './components/RecentLogsSheet';
 import { AUTOMATION_SOURCES } from './lib/transactionSources';
 import { BudgetsSheet, SpendingLimitsSheet, budgetProgress } from './components/Budgets';
@@ -3062,11 +3062,16 @@ function App() {
   const fontScale = fontScaleOf(prefs.fontSize);
   const fontStack = fontStyleOf(nativePlatform() === 'ios' && prefs.fontStyle === 'default' ? 'system' : prefs.fontStyle).stack;
   useEffect(() => {
-    if (fontScale !== 1 || nativePlatform() === 'ios') enableFontScaling();
+    if (fontScale !== 1 || nativePlatform() === 'ios' || isSmallScreen()) enableFontScaling();
     loadFontStyle(prefs.fontStyle);
     const root = document.documentElement.style;
-    root.setProperty('--font-scale', `calc(${fontScale} * var(--ios-text-scale, 1))`);
+    root.setProperty('--font-scale', fontScaleCss(fontScale));
     root.setProperty('--app-font', fontStack);
+    // A rotation or resize into a small viewport turns the (one-time) stylesheet rewrite on.
+    const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(SMALL_SCREEN_QUERY) : null;
+    const onChange = () => { if (mq?.matches) enableFontScaling(); };
+    mq?.addEventListener?.('change', onChange);
+    return () => mq?.removeEventListener?.('change', onChange);
   }, [fontScale, fontStack, prefs.fontStyle]);
   // Bottom navigation (owner, 2026-11-12): the tapped tab is marked active on touch-down without a React render (see
   // pressNav) and painted before the new screen renders, so a heavy screen (Home, Wallet) never freezes the bar on

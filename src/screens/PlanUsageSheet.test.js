@@ -90,3 +90,29 @@ test('an expired Play offer on Plan & Usage can refresh without restarting check
   expect(action().textContent).toBe('Subscribe');
   expect(text()).toContain('₱109.00');
 });
+
+test('on the website each plan is one row with both prices, the current plan is marked, and notes stay short', () => {
+  open({ session: { access_token: 't' }, entitlementReady: true, entitlement: { active: true, tier: 'pro_plus', expiresAt: '2027-11-09T00:00:00Z', source: 'store' } });
+  const rows = [...document.querySelectorAll('.plan-tier-prices li')];
+  expect(rows.map(row => row.querySelector('strong').textContent)).toEqual(['Gold', 'Platinum']);
+  expect(rows.map(row => row.querySelectorAll('.plan-tier-amounts > span').length)).toEqual([2, 2]);
+  // Each plan carries its metallic badge (Gold, Platinum), decorative beside the visible name.
+  expect(rows.map(row => row.querySelector('.plan-tier-logo .plan-badge-mark').className)).toEqual([expect.stringContaining('tone-gold'), expect.stringContaining('tone-platinum')]);
+  expect(rows.every(row => row.querySelector('.plan-tier-logo').getAttribute('aria-hidden') === 'true')).toBe(true);
+  expect(rows[1].className).toBe('is-current');
+  expect(rows[1].textContent).toContain('Current plan');
+  expect(rows[0].textContent).not.toContain('Current plan');
+  expect(document.querySelector('.plan-store-prices')).toBeNull();
+  expect(text()).toContain('Prices may vary by store and region.');
+  expect(text()).toContain('Subscribe in the MOVO iOS or Android app.');
+  expect(text()).not.toContain('Reference or last store prices');
+  expect(text()).not.toContain('Subscriptions are billed and managed by Apple or Google');
+});
+
+test('in the apps the short billing note replaces the long one', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  await act(async () => root.render(<UsageSheet c={{ ...base, session: { access_token: 't' } }} onClose={() => {}} />));
+  expect(text()).toContain('Billed by Apple or Google. Cancel anytime in your store account.');
+  expect(text()).not.toContain('Subscribe in the MOVO iOS or Android app.');
+  expect(document.querySelectorAll('.plan-store-prices button')).toHaveLength(4);
+});

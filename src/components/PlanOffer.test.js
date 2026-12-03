@@ -40,9 +40,9 @@ test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles 
   expect(tiles.map(t => t.textContent)).toEqual(['CurrentFree₱0.00', 'Gold₱99.00/mo', 'Platinum₱149.00/mo']);
   expect(tiles[1].getAttribute('aria-checked')).toBe('true');
   // On the web no price is invented: paid tiles say "Price in app"; the only amount is Free's ₱0.
-  expect(el.textContent).toContain('PHP reference prices');
+  expect(el.querySelector('.plan-view.is-active').textContent).toContain('Prices may vary by store and region.');
   expect(el.textContent).toContain('₱99.00');
-  expect(el.querySelector('.plan-price')).not.toBeNull();
+  expect(el.querySelector('.plan-view.is-active .plan-price')).not.toBeNull();
   // "Save 20%" sits on the Pro and Pro+ plans once Annual is chosen (owner, 2026-11-12): the owner's annual pricing,
   // since the website has no store prices. Free keeps its "Current" badge; Monthly shows no saving.
   const saves = () => Array.from(el.querySelectorAll('.plan-tile')).map(t => t.querySelector('.plan-tile-badge.is-save')?.textContent || '');
@@ -62,11 +62,12 @@ test('a first-time person gets the free month with the white MOVO mark and no au
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: true } });
   expect(el.textContent).toContain('1 month free');
   expect(el.textContent).toContain('no automatic charge');
-  expect(fills(el.querySelector('.plan-price'))).toContain('#e9e9ec'); // white mark
+  expect(fills(el.querySelector('.plan-view.is-active .plan-price'))).toContain('#e9e9ec'); // white mark
   expect(el.querySelector('.plan-cta').textContent).toBe('Start my free month');
   // The free month never renews, so the fine print must not say it does.
-  expect(el.textContent).toContain('The free month ends on its own; nothing renews.');
-  expect(el.textContent).not.toContain('Auto-renews');
+  const shown = el.querySelector('.plan-view.is-active');
+  expect(shown.textContent).toContain('The free month ends on its own; nothing renews.');
+  expect(shown.textContent).not.toContain('Auto-renews');
   cleanup();
 });
 
@@ -104,9 +105,9 @@ test('in the app, the store price drives the panel and Continue buys the selecte
   const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'pro', active: true, expiresAt: future, trialEligible: false } });
   await act(async () => el.querySelectorAll('.plan-tile')[2].click());
   expect(el.querySelector('.plan-tile.selected strong').textContent).toBe('Platinum');
-  expect(el.querySelector('.plan-price').textContent).toContain('₱349.00');
-  expect(el.querySelector('.plan-price').textContent).toContain('or ₱3,490.00 / year');
-  expect(el.querySelector('.plan-price').textContent).toContain('(save 17%)');
+  expect(el.querySelector('.plan-view.is-active .plan-price').textContent).toContain('₱349.00');
+  expect(el.querySelector('.plan-view.is-active .plan-price').textContent).toContain('or ₱3,490.00 / year');
+  expect(el.querySelector('.plan-view.is-active .plan-price').textContent).toContain('(save 17%)');
   // The tiles carry the store amount for the chosen period, and Annual shows the saving.
   expect(el.querySelectorAll('.plan-tile-price')[2].textContent).toBe('₱349.00/mo');
   const annualButton = Array.from(el.querySelectorAll('.plan-period button')).find(b => b.textContent.startsWith('Annual'));
@@ -114,7 +115,7 @@ test('in the app, the store price drives the panel and Continue buys the selecte
   // With store prices the plan's own saving shows (17% here); the current plan (Pro) keeps "Current" instead.
   expect(el.querySelectorAll('.plan-tile')[2].querySelector('.plan-tile-badge.is-save').textContent).toBe('Save 17%');
   expect(el.querySelectorAll('.plan-tile')[1].querySelector('.plan-tile-badge').textContent).toBe('Current');
-  expect(el.querySelector('.plan-price strong').textContent).toBe('₱3,490.00');
+  expect(el.querySelector('.plan-view.is-active .plan-price strong').textContent).toBe('₱3,490.00');
   expect(el.querySelectorAll('.plan-tile-price')[2].textContent).toBe('₱3,490.00/yr');
   await act(async () => el.querySelector('.plan-cta').click());
   expect(purchaseStoreProduct).toHaveBeenCalledWith(expect.objectContaining({ productIdentifier: 'com.nasrinai.movo.proplus.annual', priceString: '₱3,490.00' }), session);
@@ -205,3 +206,16 @@ test.each([['receiptScan', 'Gold'], ['automation', 'Platinum']])(
     cleanup();
   },
 );
+
+test('every plan view shares one stage, so choosing another plan cannot change the panel size', async () => {
+  const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: false } });
+  const views = Array.from(el.querySelectorAll('.plan-stage > .plan-view'));
+  expect(views.map(v => v.className)).toEqual(['plan-view tier-free', 'plan-view tier-pro is-active', 'plan-view tier-pro_plus']);
+  expect(views.filter(v => v.getAttribute('aria-hidden') === 'true')).toHaveLength(2);
+  await act(async () => el.querySelectorAll('.plan-tile')[2].click());
+  const after = Array.from(el.querySelectorAll('.plan-stage > .plan-view'));
+  expect(after).toHaveLength(3);
+  expect(after[2].classList.contains('is-active')).toBe(true);
+  expect(after[1].getAttribute('aria-hidden')).toBe('true');
+  cleanup();
+});

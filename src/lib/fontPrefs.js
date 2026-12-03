@@ -28,6 +28,20 @@ export const FONT_STYLES = [
 export const fontScaleOf = (key) => (FONT_SIZES.find(s => s.key === key) || FONT_SIZES[1]).scale;
 export const fontStyleOf = (key) => FONT_STYLES.find(s => s.key === key) || FONT_STYLES[0];
 
+/*
+ * Small screens (owner, 2026-12-03): older and compact phones (iPhone SE 1st gen, 360x640 Androids) get slightly
+ * smaller text automatically. App.css sets --screen-text-scale from the viewport; it applies only at the Small and
+ * Default sizes, so a person who picked a larger size keeps it. Form fields still never go below 16px.
+ */
+export const SMALL_SCREEN_QUERY = '(max-width: 374px), (max-height: 640px) and (orientation: portrait)';
+export const isSmallScreen = (win = typeof window === 'undefined' ? null : window) => {
+  try { return Boolean(win?.matchMedia?.(SMALL_SCREEN_QUERY)?.matches); } catch { return false; }
+};
+/** The --font-scale value for a chosen size: the screen factor applies only at Small/Default. */
+export const fontScaleCss = (scale) => (scale <= 1
+  ? `calc(${scale} * var(--ios-text-scale, 1) * var(--screen-text-scale, 1))`
+  : `calc(${scale} * var(--ios-text-scale, 1))`);
+
 const PX = /^(\d*\.?\d+)px$/;
 const FIELD = /\b(input|textarea|select)\b|composer|prompt-input/;
 
