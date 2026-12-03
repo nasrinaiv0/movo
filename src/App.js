@@ -136,7 +136,9 @@ import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope } fr
 import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
 import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
-import { noteActiveDay, readReviewState, requestStoreReview, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
+import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
+import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
+import { activeSeason } from './lib/seasonalThemes';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { listBills, listOccurrences, createBill } from './lib/billsRepository';
@@ -193,7 +195,7 @@ const DEFAULTS = {
   theme: 'system', glass: true, clarity: 55, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'plan', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: false, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
-  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
+  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
 };
 const ROOT_FOR = { ScheduledTransactions: 'Menu', Archive: 'Menu', FinancialPlanning: 'Menu', Cashback: 'Menu', ExchangeRates: 'Menu', CryptoMarket: 'Menu', StocksMarket: 'Menu', Home: 'Home', Notifications: 'Home', NotificationDetail: 'Home', NotificationSettings: 'Home', Wallet: 'Wallet', Transactions: 'Transactions', NasrinAI: 'NasrinAI', Menu: 'Menu', Profile: 'Menu', Friends: 'Menu', FriendConversation: 'Menu', FriendProfile: 'Menu', FriendsProfile: 'Menu', FriendsDiscovery: 'Menu', FriendsInvite: 'Menu', FriendsJoin: 'Menu', FriendsSettings: 'Menu', FriendSummary: 'Menu', Subscriptions: 'Menu', Settings: 'Menu', Appearance: 'Menu', EditProfile: 'Menu', HelpCenter: 'Menu', TermsOfService: 'Menu', PrivacyPolicy: 'Menu' };
 // Screens reachable while setup is unfinished (see setupDone in App).
@@ -466,8 +468,12 @@ function App() {
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
   const reviewGateRef = useRef({ ready: false, sheet: false });
+  // Owner-managed settings (lib/appConfig.js): holiday theme, Home announcement and the rating request rules.
+  const appConfig = useAppConfig();
+  const reviewRulesRef = useRef(null);
+  reviewRulesRef.current = reviewRules(appConfig.review_prompt);
   const maybeAskForReview = useCallback((records) => {
-    if (!shouldAskForReview({ platform: nativePlatform(), state: readReviewState(), records })) return;
+    if (!shouldAskForReview({ platform: nativePlatform(), state: readReviewState(), records, rules: reviewRulesRef.current })) return;
     window.setTimeout(() => { const gate = reviewGateRef.current; if (gate.ready && !gate.sheet) requestStoreReview(); }, 1800);
   }, []);
   const endBurst = useCallback(() => setBurst(null), []);
@@ -1301,6 +1307,15 @@ function App() {
   /* ---------- subscriptions (saved on this device) and NasrinAI's daily briefing ---------- */
   const subscriptions = useMemo(() => (Array.isArray(prefs.subscriptions) ? prefs.subscriptions.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.id) : []), [prefs.subscriptions]);
   const todayKey = dayKey(new Date());
+  // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
+  // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
+  const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
+  const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
+  const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
+  const dismissAnnouncement = useCallback(version => {
+    setAnnouncementDismissed(version);
+    try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
+  }, []);
   const subSummary = useMemo(() => summarizeSubscriptions(subscriptions, new Date(`${todayKey}T12:00:00`), toBase), [subscriptions, toBase, todayKey]);
   const plans = useMemo(() => (prefs.plans || []).map(p => { const currency = p.currency || 'PHP'; const target = p.target ?? p.target_amount ?? p.amount; const saved = p.saved ?? p.saved_amount ?? 0; return { ...p, target: toBase(Number(target) || 0, currency), saved: toBase(Number(saved) || 0, currency), fundingAllocations: (Array.isArray(p.fundingAllocations) ? p.fundingAllocations : []).map(a => ({ ...a, amount: toBase(Number(a.amount) || 0, a.currency || currency), currency: base })), due: p.due || p.due_date || p.target_date || p.date || '', currency: base }; }), [prefs.plans, toBase, base]);
   const briefing = useMemo(() => buildBriefing({ txs, refDate, deltas, budgets: budgetList, plans, subs: subSummary }), [txs, refDate, deltas, budgetList, plans, subSummary]);
@@ -3007,7 +3022,7 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
-    openDeleteAccount,
+    openDeleteAccount, season, announcement, dismissAnnouncement,
     openFriends: () => go('Friends'),
     saveProfilePhoto: profilePhoto.savePhoto,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),

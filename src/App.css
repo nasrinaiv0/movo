@@ -9816,3 +9816,19 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app .plan-usage-sheet .plan-tier-label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .movo-app.movo-app .plan-usage-sheet .plan-tier-logo { display: inline-flex; flex: none; }
 .movo-app.movo-app .plan-usage-sheet .plan-store-prices .settings-row { gap: 12px; }
+
+/* ---------- Holiday themes and owner announcement (owner, 2026-12-04; lib/seasonalThemes.js, lib/appConfig.js) ----------
+ * The decoration sits behind the Home header's content (the sticky header is its own stacking context) and fades in
+ * once. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
+.movo-app .screen-header.home-header.has-season { isolation: isolate; }
+.movo-app .home-header .season-decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; opacity: .92; }
+@keyframes movo-season-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: .92; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .movo-app .home-header .season-decor { animation: movo-season-in .9s ease-out both; } }
+.movo-app .home-announcement { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; padding: 14px 12px 14px 14px; border-radius: var(--r-card, 22px); }
+.movo-app .home-announcement-icon { flex: 0 0 auto; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--accent, #13b45f) 16%, transparent); color: var(--accent, #13b45f); }
+.movo-app .home-announcement.tone-celebrate .home-announcement-icon { background: rgba(240, 177, 44, .18); color: #c98a06; }
+.movo-app .home-announcement.tone-notice .home-announcement-icon { background: rgba(59, 130, 246, .15); color: #2f6fd6; }
+.movo-app .home-announcement-text { flex: 1 1 auto; min-width: 0; display: grid; gap: 3px; overflow-wrap: anywhere; }
+.movo-app .home-announcement-text strong { font-size: 15px; line-height: 1.3; color: var(--text); }
+.movo-app .home-announcement-text p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.movo-app .home-announcement-close { flex: 0 0 auto; width: 36px; height: 36px; min-height: 36px; display: grid; place-items: center; margin: -4px -2px 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }

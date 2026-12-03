@@ -39,6 +39,16 @@ async function run(){
         const body=['overview','analytics','billing'].includes(view)?{metrics,storeRecords:[],signupSeries,kpis}:
           view==='users'?{users:[{id:recipient,email:'test@example.org',verified:true,createdAt:'2026-10-09T00:00:00Z',lastSignIn:'2026-11-08T00:00:00Z',plan:'pro',planSource:'trial',planExpiresAt:'2026-12-01T00:00:00Z'}],page:1,total:1,plans:'verified'}:
           view==='grants'?{grants:[]}:view==='security'?{events:[]}:
+          view==='experience'?{status:'ready',settings:{
+            seasonal_theme:{value:{mode:'off',theme:'christmas',startsOn:'',endsOn:'',holidays:['christmas','new_year','lunar_new_year','valentines','eid','halloween','diwali']},updatedAt:null},
+            announcement:{value:{enabled:false,title:'',body:'',tone:'info',startsOn:'',endsOn:''},updatedAt:null},
+            review_prompt:{value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:3},updatedAt:null}}}:
+          view==='stores'?{status:'ready',rows:[
+            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',platform:'apple',day:'2026-12-01',downloads:1520,rating:4.8,ratings:310,reviews:92,note:''},
+            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:4210,rating:4.6,ratings:980,reviews:240,note:''},
+            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd3',platform:'apple',day:'2026-11-24',downloads:1380,rating:4.7,ratings:290,reviews:85,note:''},
+            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd4',platform:'google',day:'2026-11-24',downloads:3900,rating:4.6,ratings:930,reviews:228,note:''}]}:
+          view==='settings'?{items:[],status:'ready',dashboard:{status:'ready',settings:{owner_dashboard:{value:{cards:['kpis','activity','plans','signups','channels','stores'],landing:'overview',refreshMinutes:0},updatedAt:null}}}}:
           {items:view==='support'?[item]:[],server:'reachable',database:'reachable',status:'ready'};
         return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
       });
@@ -54,8 +64,8 @@ async function run(){
       const overflow=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
       assert.ok(overflow[0]<=overflow[1]+1,'page overflow '+width+': '+overflow);
       if(width<=760)await page.locator('.occ-mobile-toggle').click();
-      await page.getByRole('button',{name:/Users/}).first().click();
-      await page.getByRole('heading',{name:'Users',exact:true}).waitFor();
+      await page.getByRole('button',{name:/Users & Access/}).first().click();
+      await page.getByRole('heading',{name:'Users & Access',exact:true}).waitFor();
       await page.getByText('te•••@example.org').first().waitFor({timeout:10000});
       assert.ok((await page.locator('.occ-table-scroll').innerText()).includes('te•••@example.org'));
       assert.ok((await page.locator('.occ-table-scroll').innerText()).includes('Free month'),'trial plan source');
@@ -77,9 +87,30 @@ async function run(){
         return e===hit||e.contains(hit)?null:(hit?.className||'unknown');
       });
       assert.equal(obstruction,null,'obstructed new-item button '+width);
+      // App Experience: choose a holiday theme and see its preview; Downloads & Reviews; Owner Settings.
+      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      await page.getByRole('button',{name:/App Experience/}).first().click();
+      await page.getByRole('heading',{name:'App Experience',exact:true}).waitFor();
+      await page.getByRole('radio',{name:'Choose a theme'}).click();
+      await page.locator('.occ-theme-option',{hasText:'Christmas'}).click();
+      assert.equal(await page.locator('.occ-preview-wrap .occ-season-preview').first().getAttribute('data-season'),'christmas');
+      assert.ok(await page.locator('.occ-preview-wrap .season-decor').count()>0,'holiday preview decorations');
+      await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
+      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      await page.getByRole('button',{name:/Downloads & Reviews/}).first().click();
+      await page.getByRole('heading',{name:'Downloads & Reviews',exact:true}).waitFor();
+      await page.locator('.occ-store-tile').first().waitFor();
+      assert.ok((await page.locator('.occ-store-summary').innerText()).includes('+140 vs last entry'),'store change since last entry');
+      await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-stores-'+width+'.png',fullPage:true});
+      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      await page.getByRole('button',{name:/Owner Settings/}).first().click();
+      await page.getByRole('heading',{name:'Console layout'}).waitFor();
+      await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-settings-'+width+'.png',fullPage:true});
+      const overflowAfter=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
+      assert.ok(overflowAfter[0]<=overflowAfter[1]+1,'page overflow after studio '+width+': '+overflowAfter);
       assert.deepEqual(errors,[],'browser javascript errors');
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-'+width+'.png',fullPage:true});
-      console.log('PASS '+width+'px: dashboard, user grant guard, support form, no horizontal overflow or obstructed controls');
+      console.log('PASS '+width+'px: dashboard, user grant guard, support form, holiday theme, store figures, settings, no horizontal overflow or obstructed controls');
       await page.close();
     }
   } finally{await browser.close();}

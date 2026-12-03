@@ -1,5 +1,6 @@
 import { MovoNative } from './native';
 import { nativePlatform } from './platform';
+import { configValue } from './appConfigRules';
 
 /*
  * Rate MOVO reminder (owner, 2026-11-12). On the iPhone and Android apps MOVO asks the store's own rating dialog to
@@ -15,6 +16,15 @@ import { nativePlatform } from './platform';
 export const REVIEW_KEY = 'movo.reviewPrompt.v1';
 export const REVIEW_RULES = { minDays: 7, minActiveDays: 5, minRecords: 10, gapDays: 120, maxPerYear: 3 };
 const DAY = 86400000;
+
+/**
+ * The rules in force: the owner can change them in the owner console (App experience → Rate MOVO prompt) within the
+ * stores' limits, or switch the request off (null). Anything unreadable keeps the defaults above.
+ */
+export function reviewRules(ownerSetting) {
+  const { enabled, ...rules } = configValue('review_prompt', ownerSetting);
+  return enabled ? rules : null;
+}
 
 const isDay = (value) => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
 
@@ -45,6 +55,7 @@ export function noteActiveDay(state, day) {
 /** True when this is a good moment to request the store rating dialog. */
 export function shouldAskForReview({ platform, state, records, now = Date.now(), rules = REVIEW_RULES }) {
   if (platform !== 'ios' && platform !== 'android') return false;
+  if (!rules) return false;
   if (!state.since || Date.parse(`${state.since}T00:00:00`) > now - rules.minDays * DAY) return false;
   if (state.days < rules.minActiveDays || records < rules.minRecords) return false;
   const asks = state.asks.map(Date.parse).filter(Number.isFinite);

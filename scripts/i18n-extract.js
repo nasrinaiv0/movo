@@ -13,7 +13,7 @@ const DATA_FILES = /(screens|components)\/|lib\/(format|stickers|autoLog|ocr|csv
 const human = (s) => /[A-Za-z]{2}/.test(s) && !/^[a-z0-9_.\-/#:@%]+$/.test(s.trim()) && !/^[A-Z][a-z]+([A-Z][a-z]*)+$/.test(s.trim()) && !/^[A-Z0-9_]+$/.test(s.trim()) && !/^(https?:|mailto:|data:|\/|\.|#|var\(|rgba?\(|[a-z-]+:)/.test(s.trim()) && !/[{}<>=]|=>|\$\{/.test(s) && !/^[a-z]+[A-Z][A-Za-z]*$/.test(s.trim()) && !/^[a-z]{2}-[A-Z]{2}$/.test(s.trim()) && !/^\S+\.\S+$/.test(s.trim());
 // Names, brands, sample merchants and internal identifiers that are never translated.
 const IGNORE = new Set(['Apple', 'Facebook', 'Google', 'Apple Pay', 'Google Pay', 'GCash', 'Visa', 'Mastercard', 'NasrinAI', 'NasrinAI.com', 'PHP', 'DELETE', 'English',
-  'Nasrin Abubakar', 'Metrobank', 'Metrobank Savings', 'BPI Savings', 'GoTyme Bank', 'Asia/Manila', 'xMidYMid slice', 'input, textarea, select', 'MOVO App', 'Version 1.0.0',
+  'Nasrin Abubakar', 'Metrobank', 'Metrobank Savings', 'BPI Savings', 'GoTyme Bank', 'Asia/Manila', 'xMidYMid slice', 'xMaxYMin slice', 'input, textarea, select', 'MOVO App', 'Version 1.0.0',
   'Sample', 'Manual', 'CSV Import', 'Automation', 'Philippines Data Privacy Act of 2012', 'Amex', 'Tonik', 'PESONet',
   // FX copy remains English-first until its reviewed 11-language translation pass is completed.
   // Crypto market and portfolio UI is English-first pending reviewed translations.

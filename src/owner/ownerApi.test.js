@@ -154,3 +154,68 @@ test('billing view reports store checkout readiness by setting NAME only, never 
     Object.keys(process.env).forEach(k=>{ if(!(k in saved)) delete process.env[k]; }); Object.assign(process.env,saved);
   }
 });
+
+const post=async(a,body)=>{createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+  const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body},response);return response;};
+const holiday={mode:'theme',theme:'christmas',startsOn:'2026-12-01',endsOn:'2026-12-26',holidays:['christmas']};
+test('owner settings are validated, sanitized and saved through the audited function with the server actor',async()=>{
+  const a=admin();a.rpc.mockResolvedValue({data:'2026-12-04T03:00:00.000Z',error:null});
+  const response=await post(a,{action:'config_set',key:'seasonal_theme',value:{...holiday,actor:OTHER,extra:'x'},expectedUpdatedAt:null});
+  expect(response.status).toHaveBeenCalledWith(200);
+  expect(a.rpc).toHaveBeenCalledWith('movo_owner_config_set',{p_actor:OWNER,p_key:'seasonal_theme',p_value:holiday,p_expected:null});
+  for(const body of [{action:'config_set',key:'service_keys',value:{}},{action:'config_set',key:'seasonal_theme',value:{...holiday,theme:'easter'}},
+    {action:'config_set',key:'review_prompt',value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:9}},
+    {action:'config_set',key:'seasonal_theme',value:holiday,expectedUpdatedAt:'yesterday'}]){
+    const b=admin();const r=await post(b,body);
+    expect(r.status).toHaveBeenCalledWith(400);expect(b.rpc).not.toHaveBeenCalled();
+  }
+});
+test('a setting changed by another owner is not overwritten',async()=>{
+  const a=admin();a.rpc.mockResolvedValue({data:null,error:null});
+  const response=await post(a,{action:'config_set',key:'seasonal_theme',value:holiday,expectedUpdatedAt:'2026-12-04T01:00:00Z'});
+  expect(response.status).toHaveBeenCalledWith(409);expect(response.json).toHaveBeenCalledWith({error:'setting_changed_reload'});
+});
+test('store figures need a store, a real date and at least one valid figure',async()=>{
+  const a=admin();
+  const ok=await post(a,{action:'store_metric_save',platform:'google',day:'2026-12-03',downloads:15000,rating:4.756,ratingsCount:null,reviewsCount:88,note:'  Play  Console '});
+  expect(ok.status).toHaveBeenCalledWith(200);
+  expect(a.rpc).toHaveBeenCalledWith('movo_owner_store_metric_save',{p_actor:OWNER,p_platform:'google',p_day:'2026-12-03',p_downloads:15000,p_rating:4.76,p_ratings:null,p_reviews:88,p_note:'Play Console'});
+  for(const body of [{platform:'amazon',day:'2026-12-03',downloads:1},{platform:'apple',day:'2099-01-01',downloads:1},{platform:'apple',day:'2026-12-03'},
+    {platform:'apple',day:'2026-12-03',downloads:-4},{platform:'apple',day:'2026-12-03',rating:5.5},{platform:'apple',day:'2026-12-03',downloads:1.5}]){
+    const b=admin();const r=await post(b,{action:'store_metric_save',...body});
+    expect(r.status).toHaveBeenCalledWith(400);expect(b.rpc).not.toHaveBeenCalled();
+  }
+  const d=admin();d.rpc.mockResolvedValue({data:true,error:null});
+  const del=await post(d,{action:'store_metric_delete',id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'});
+  expect(del.status).toHaveBeenCalledWith(200);expect(d.rpc).toHaveBeenCalledWith('movo_owner_store_metric_delete',{p_actor:OWNER,p_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'});
+});
+test('user search covers every account through the Auth admin API and returns plans, never raw Auth records',async()=>{
+  const original=global.fetch;
+  global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({users:[
+    {id:OTHER,email:'maria.santos@example.com',email_confirmed_at:'2026-01-01',created_at:'2026-01-01',raw_user_meta_data:{full_name:'Maria'}},
+    {id:'33333333-3333-4333-8333-333333333333',email:'someone@else.com',created_at:'2026-01-01'}]})});
+  try{
+    const a=admin();a.rpc.mockResolvedValue({data:[{userId:OTHER,tier:'pro',source:'trial',expiresAt:'2026-12-31'}],error:null});
+    const response=await post(a,{action:'users_search',query:'Maria.Santos'});
+    expect(response.status).toHaveBeenCalledWith(200);
+    const url=global.fetch.mock.calls[0][0];
+    expect(url).toBe('https://example.supabase.co/auth/v1/admin/users?filter=maria.santos&page=1&per_page=50');
+    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer private-test-key');
+    const body=response.json.mock.calls[0][0];
+    expect(body.users).toEqual([expect.objectContaining({id:OTHER,plan:'pro',planSource:'trial',verified:true})]);
+    expect(JSON.stringify(body)).not.toContain('raw_user_meta_data');
+    const short=await post(admin(),{action:'users_search',query:'ma'});
+    expect(short.status).toHaveBeenCalledWith(400);
+  }finally{global.fetch=original;}
+});
+test('App experience view returns each public setting with its version, defaults when never saved',async()=>{
+  const a=admin();
+  a.from.mockImplementation(()=>{const q={select:jest.fn(()=>q),in:jest.fn(async()=>({data:[{key:'seasonal_theme',value:holiday,updated_at:'2026-12-04T03:00:00Z'}],error:null}))};return q;});
+  createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
+  const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'experience'}},response);
+  const body=response.json.mock.calls[0][0];
+  expect(body.status).toBe('ready');
+  expect(body.settings.seasonal_theme).toEqual({value:holiday,updatedAt:'2026-12-04T03:00:00Z'});
+  expect(body.settings.announcement.updatedAt).toBeNull();
+  expect(body.settings.owner_dashboard).toBeUndefined();
+});

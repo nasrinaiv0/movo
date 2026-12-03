@@ -1,0 +1,76 @@
+import { useEffect, useState } from 'react';
+import { supabase } from './supabaseClient';
+import { PUBLIC_KEYS, configValue } from './appConfigRules';
+
+/*
+ * Owner-managed app settings (lib/appConfigRules.js), read by everyone, signed in or not, from
+ * public.movo_app_config (read-only for clients; only the owner API writes it). The last good copy is cached on the
+ * device so holiday themes and the announcement appear at launch and offline; a failed read keeps that copy.
+ * The cache holds only these public settings, never anything about the person.
+ */
+export const APP_CONFIG_CACHE = 'movo.appConfig.v1';
+const REFRESH_MS = 15 * 60 * 1000;
+
+const emptyConfig = () => Object.fromEntries(PUBLIC_KEYS.map(key => [key, configValue(key, null)]));
+
+/** Builds the settings object from stored rows: { key: value, versions: { key: updatedAt } }. */
+export function configFromRows(rows) {
+  const config = emptyConfig();
+  const versions = {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (!PUBLIC_KEYS.includes(row?.key)) continue;
+    config[row.key] = configValue(row.key, row.value);
+    if (typeof row.updated_at === 'string') versions[row.key] = row.updated_at;
+  }
+  return { ...config, versions };
+}
+
+export function readCachedAppConfig(storage = globalThis.localStorage) {
+  try {
+    const cached = JSON.parse(storage?.getItem(APP_CONFIG_CACHE) || 'null');
+    if (cached && Array.isArray(cached.rows)) return configFromRows(cached.rows);
+  } catch { /* unreadable cache: defaults */ }
+  return configFromRows([]);
+}
+
+export async function fetchAppConfig({ client = supabase, storage = globalThis.localStorage } = {}) {
+  if (!client) return null;
+  const { data, error } = await client.from('movo_app_config').select('key,value,updated_at').in('key', PUBLIC_KEYS);
+  if (error || !Array.isArray(data)) return null;
+  const rows = data.filter(row => PUBLIC_KEYS.includes(row?.key)).map(({ key, value, updated_at }) => ({ key, value, updated_at }));
+  try { storage?.setItem(APP_CONFIG_CACHE, JSON.stringify({ rows, at: new Date().toISOString() })); } catch { /* storage full or blocked */ }
+  return configFromRows(rows);
+}
+
+/** The owner's app settings, starting from the device copy and refreshed at launch and when MOVO comes back. */
+export function useAppConfig() {
+  const [config, setConfig] = useState(readCachedAppConfig);
+  useEffect(() => {
+    if (!supabase) return undefined;
+    let alive = true, last = 0;
+    const refresh = () => {
+      if (Date.now() - last < REFRESH_MS) return;
+      last = Date.now();
+      fetchAppConfig().then(next => { if (alive && next) setConfig(next); }).catch(() => {});
+    };
+    const timer = window.setTimeout(refresh, 1200); // after first paint, so launch is never slower
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { alive = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
+  return config;
+}
+
+/** The announcement to show on `today`, or null (switched off, outside its dates, or dismissed on this device). */
+export function activeAnnouncement(config, today, dismissed = '') {
+  const a = configValue('announcement', config?.announcement);
+  if (!a.enabled || !a.body) return null;
+  if (a.startsOn && today < a.startsOn) return null;
+  if (a.endsOn && today > a.endsOn) return null;
+  // A new save by the owner (new updated_at) shows the card again even if the previous one was dismissed.
+  const version = config?.versions?.announcement || `${a.title}|${a.body}`;
+  if (dismissed === version) return null;
+  return { ...a, version };
+}
+
+export const ANNOUNCEMENT_DISMISSED = 'movo.announcement.dismissed.v1';

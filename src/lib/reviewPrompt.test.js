@@ -1,4 +1,4 @@
-import { REVIEW_KEY, noteActiveDay, readReviewState, requestStoreReview, shouldAskForReview, writeReviewState } from './reviewPrompt';
+import { REVIEW_KEY, REVIEW_RULES, noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './reviewPrompt';
 
 jest.mock('./platform', () => ({ nativePlatform: () => mockPlatform }));
 jest.mock('./native', () => ({ MovoNative: { requestReview: (...args) => mockRequestReview(...args) } }));
@@ -58,4 +58,16 @@ test('records the request and calls the store dialog on the phone; the website n
   mockPlatform = 'android';
   mockRequestReview.mockRejectedValueOnce(new Error('no Play Store'));
   await expect(requestStoreReview({ storage: store, now: NOW })).resolves.toBe(false);
+});
+
+test('the owner can switch the request off or change its rules within the store limits', () => {
+  expect(reviewRules(null)).toEqual(REVIEW_RULES);
+  expect(reviewRules({ enabled: 'maybe' })).toEqual(REVIEW_RULES); // unreadable setting: defaults
+  expect(reviewRules({ ...REVIEW_RULES, enabled: false })).toBeNull();
+  const stricter = reviewRules({ enabled: true, minDays: 7, minActiveDays: 5, minRecords: 40, gapDays: 120, maxPerYear: 1 });
+  const ask = (rules, over = {}) => shouldAskForReview({ platform: 'ios', state: ready, records: 12, now: NOW, rules, ...over });
+  expect(ask(reviewRules({ ...REVIEW_RULES, enabled: false }))).toBe(false);
+  expect(ask(stricter)).toBe(false);
+  expect(ask(stricter, { records: 40 })).toBe(true);
+  expect(ask(stricter, { records: 40, state: { ...ready, asks: ['2026-01-02T00:00:00Z'] } })).toBe(false);
 });
