@@ -11,6 +11,10 @@ test('clamps monthly dates to the last day of shorter months', () => {
   expect(nextScheduledDate('2027-03-31','monthly')).toBe('2027-04-30');
 });
 
+test('a leap-day yearly schedule stays due in February the following year', () => {
+  expect(nextScheduledDate('2028-02-29', 'yearly')).toBe('2029-02-28');
+});
+
 test('one-time schedules do not advance', () => {
   expect(nextScheduledDate('2026-11-04','once')).toBe('2026-11-04');
 });

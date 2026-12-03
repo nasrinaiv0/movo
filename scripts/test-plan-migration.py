@@ -6,6 +6,8 @@ then executes the real entitlement migration and adversarial SQL assertions.
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -62,4 +64,62 @@ sql((root/'supabase/migrations/20261109160000_iap_integrity.sql').read_text())
 sql((root/'supabase/migrations/20261113000000_google_play_test_purchase_isolation.sql').read_text())
 sql(next((root/'supabase/migrations').glob('*_movo_referral_plan_rewards.sql')).read_text())
 sql((root/'supabase/tests/referral_plan_rewards.test.sql').read_text())
-print('PASS: plan migrations, referral points and adversarial SQL checks in isolated PostgreSQL')
+sql((root/'supabase/migrations/20261130140000_movo_referral_reward_codes.sql').read_text())
+sql((root/'supabase/tests/referral_reward_codes.test.sql').read_text())
+# Minimal isolated fixture of the previously deployed account-erasure contract.
+sql("""create table public.movo_account_erasure_requests(user_id uuid primary key references auth.users(id) on delete cascade,requested_at timestamptz not null default now());
+alter table public.movo_account_erasure_requests enable row level security;
+grant select,insert on public.movo_account_erasure_requests to service_role;""")
+sql((root/'supabase/migrations/20261201003000_movo_referral_withdrawals.sql').read_text())
+sql((root/'supabase/tests/referral_withdrawals.test.sql').read_text())
+# Two genuinely separate PostgreSQL connections for each contested operation.
+# The barrier aligns submissions; the shared advisory lock decides the winner.
+users = ['00000000-0000-0000-0000-00000000071' + str(i) for i in range(1,4)]
+for uid in users:
+    sql(f"""insert into auth.users(id,email_confirmed_at,created_at) values ('{uid}',now(),now());
+    insert into public.movo_withdrawal_eligibility(user_id,country,verified_by,expires_at)
+      values ('{uid}','PH','00000000-0000-0000-0000-000000000702',now()+interval '1 day');
+    insert into public.movo_reward_code_claims(code_id,user_id,points)
+      select id,'{uid}',750 from public.movo_reward_codes where code_hash in (repeat('d',64),repeat('e',64));""")
+
+def contend(commands):
+    barrier = Barrier(len(commands))
+    def run(stmt):
+        barrier.wait(timeout=10)
+        return subprocess.run(['psql','-X','-v','ON_ERROR_STOP=1','-At','-c',
+            "set role service_role; select set_config('request.jwt.claim.role','service_role',false); set statement_timeout='15s'; "+stmt],
+            env=env,capture_output=True,text=True,timeout=25)
+    with ThreadPoolExecutor(max_workers=len(commands)) as pool:
+        return list(pool.map(run,commands))
+
+def request(uid, n):
+    return f"select public.movo_request_referral_withdrawal('{uid}','00000000-0000-4000-8000-{n:012d}',1000,repeat('x',80),repeat('f',64));"
+
+def verify_pair(results, allowed):
+    assert sorted(r.returncode == 0 for r in results) == [False,True], [(r.returncode,r.stderr) for r in results]
+    assert any(reason in next(r.stderr for r in results if r.returncode != 0) for reason in allowed), [(r.returncode,r.stderr) for r in results]
+
+verify_pair(contend([request(users[0],711), request(users[0],712)]),['withdrawal_pending'])
+verify_pair(contend([request(users[1],713),f"select public.movo_redeem_referral_points('{users[1]}',1,'pro_plus','00000000-0000-4000-8000-000000000714');"]),['not_enough_points'])
+verify_pair(contend([request(users[2],715),f"insert into public.movo_account_erasure_requests(user_id) values('{users[2]}');"]),['account_erasure_pending','withdrawal_pending'])
+sql(f"""do $race$ begin
+ if (select count(*) from public.movo_referral_withdrawals where user_id='{users[0]}')<>1
+ or public.movo_referral_points_balance('{users[0]}')<>500 then raise exception 'duplicate withdrawal race invariant'; end if;
+ if public.movo_referral_points_balance('{users[1]}') not in (500,750) then raise exception 'plan race balance invariant'; end if;
+ if (select count(*) from public.movo_referral_withdrawals where user_id='{users[2]}')+
+    (select count(*) from public.movo_account_erasure_requests where user_id='{users[2]}')<>1 then raise exception 'erasure race invariant'; end if;
+end $race$;""")
+# Different codes submitted concurrently for one account: one award only.
+code_user='00000000-0000-0000-0000-000000000719'
+sql(f"""insert into auth.users(id,email_confirmed_at,created_at) values ('{code_user}',now(),now());
+insert into public.movo_reward_codes(code_hash,points,max_claims) values (repeat('1',64),100,5),(repeat('2',64),100,5);""")
+results=contend([f"select public.movo_claim_reward_code('{code_user}',repeat('{code}',64));" for code in ['1','2']])
+assert all(r.returncode==0 for r in results),[(r.returncode,r.stderr) for r in results]
+assert sum('referral_code_already_used' in r.stdout for r in results)==1, [r.stdout for r in results]
+sql(f"""do $code_race$ begin
+ if public.movo_referral_points_balance('{code_user}')<>100 or
+ (select count(*) from public.movo_reward_code_claims where user_id='{code_user}')<>1 then raise exception 'single code race invariant'; end if;
+end $code_race$;""")
+print('PASS: one-time referral code concurrency')
+print('PASS: three real concurrent PostgreSQL withdrawal/plan/erasure contests')
+print('PASS: plan migrations, referral points, rewards codes, withdrawals and adversarial SQL checks in isolated PostgreSQL')

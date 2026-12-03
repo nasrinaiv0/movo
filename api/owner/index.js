@@ -1,14 +1,17 @@
 'use strict';
 // MOVO Owner Command Center. This endpoint is never authorized by client-supplied
 // role, email, plan, query string, or public REACT_APP configuration.
+const ownerWithdrawals = require('../lib/ownerWithdrawals');
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
+const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
+const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TIER = new Set(['pro','pro_plus']);
 const WORK_AREAS = new Set(['sync','support','compliance','promotions','settings','health']);
 const WORK_STATUSES = new Set(['pending','in_progress','blocked','complete']);
 const WORK_PRIORITIES = new Set(['low','medium','high','critical']);
-const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings']);
+const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding']);
 function reply(res,code,data) {
   res.setHeader('Cache-Control','no-store, private');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -47,6 +50,10 @@ async function handler(req,res) {
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   try {
     const auth=createClient(url,anon,opts),admin=createClient(url,service,opts);
+    if(req.method==='GET'&&req.query?.view==='branding_build'){
+      if(!buildAuthorized(req))return reply(res,403,{error:'branding_build_denied'});
+      return await buildRead(req,res,admin,reply);
+    }
     const token=bearer[1];
     const {data:authData,error:authError}=await auth.auth.getUser(token);
     const actor=authData?.user?.id;
@@ -60,6 +67,8 @@ async function handler(req,res) {
     if(req.method==='POST'){
       const body=req.body && typeof req.body==='object' && !Array.isArray(req.body) ? req.body : {};
       const action=body.action,target=body.userId,tier=body.tier;
+      if(typeof action==='string'&&action.startsWith('withdrawal_'))return await ownerWithdrawals(req,res,admin,reply,body,actor);
+      if(typeof action==='string'&&action.startsWith('branding_'))return await ownerBranding(req,res,admin,reply,body,actor,verified.claims);
       if(action==='work_create'){
         if(!WORK_AREAS.has(body.area)||typeof body.title!=='string'||body.title.trim().length<5||body.title.length>140
           ||typeof body.notes!=='string'||body.notes.length>3000||!WORK_PRIORITIES.has(body.priority))
@@ -108,7 +117,9 @@ async function handler(req,res) {
       return reply(res,400,{error:'invalid_action'});
     }
     const view=String(req.query.view||'overview');
+    if(view==='withdrawals')return await ownerWithdrawals(req,res,admin,reply,{},actor);
     if(!VIEWS.has(view))return reply(res,400,{error:'unknown_view'});
+    if(view==='branding')return await ownerBranding(req,res,admin,reply,{},actor);
     if(view==='users') {
       const page=Math.min(100,Math.max(1,Number.parseInt(req.query.page,10)||1));
       const {data,error}=await admin.auth.admin.listUsers({page,perPage:50});
@@ -176,7 +187,13 @@ async function handler(req,res) {
         const issues=billingConfigurationIssues(process.env,platform);
         return [platform,{enabled:process.env.MOVO_STORE_BILLING_ENABLED==='true'&&issues.length===0,switchedOn:process.env.MOVO_STORE_BILLING_ENABLED==='true',settingsToFix:issues}];
       })):undefined;
-      return reply(res,200,{metrics,signupSeries,kpis,...(view==='billing'?{storeRecords,storeReadiness,limitedTo:100}:{}),
+      // Configuration and historical verification do not prove live storefront availability.
+      const storeCatalog = view==='billing' ? Object.entries(configuredStoreProducts).map(([productId, config]) => ({
+        productId, basePlanId:config.basePlanId, tier:config.tier, period:config.period,
+        appleSeen:storeRecords.some(record=>record.platform==='apple'&&record.product_id===productId),
+        googleSeen:storeRecords.some(record=>record.platform==='google'&&record.product_id===productId),
+      })) : undefined;
+      return reply(res,200,{metrics,signupSeries,kpis,...(view==='billing'?{storeRecords,storeReadiness,storeCatalog,limitedTo:100}:{}),
         revenue:{status:'not_integrated'},
         storeSettlements:{status:'not_integrated'},currency:'PHP',
         message:'Only database-backed counts are shown. Revenue and retention require verified integrations.'});

@@ -1,4 +1,49 @@
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { speechChunks, startDeviceSpeech, pickVoice, setAudioSessionType } from './deviceSpeech';
+
+jest.mock('@capacitor/core', () => {
+  const bridge = { speak: jest.fn(), stop: jest.fn() };
+  return {
+    Capacitor: { isNativePlatform: jest.fn(), getPlatform: jest.fn(), isPluginAvailable: jest.fn() },
+    registerPlugin: () => bridge,
+  };
+});
+
+test('Android can read aloud without Web Speech and cancelling ignores the old native result', async () => {
+  Capacitor.isNativePlatform.mockReturnValue(true);
+  Capacitor.getPlatform.mockReturnValue('android');
+  Capacitor.isPluginAvailable.mockReturnValue(true);
+  const native = registerPlugin('MovoSpeech');
+  let finished;
+  native.speak.mockImplementation(() => new Promise(resolve => { finished = resolve; }));
+  native.stop.mockResolvedValue(undefined);
+  const onEnd = jest.fn();
+  const controller = startDeviceSpeech('Read **this** aloud.', { language: 'en-US', onEnd });
+  expect(controller).toBeTruthy();
+  const request = native.speak.mock.calls[0][0];
+  expect(request).toMatchObject({ text: 'Read this aloud.', language: 'en-US' });
+  controller.cancel();
+  expect(native.stop).toHaveBeenCalledWith({ id: request.id });
+  finished();
+  await Promise.resolve();
+  expect(onEnd).not.toHaveBeenCalled();
+});
+
+test('Android stops the remaining reply when the activity interrupts playback', async () => {
+  Capacitor.isNativePlatform.mockReturnValue(true);
+  Capacitor.getPlatform.mockReturnValue('android');
+  Capacitor.isPluginAvailable.mockReturnValue(true);
+  const native = registerPlugin('MovoSpeech');
+  native.speak.mockRejectedValue({ code: 'SPEECH_INTERRUPTED' });
+  const outcome = await new Promise(resolve => {
+    startDeviceSpeech('word '.repeat(1000), {
+      onEnd: () => resolve('stopped'),
+      onError: () => resolve('error'),
+    });
+  });
+  expect(outcome).toBe('stopped');
+  expect(native.speak).toHaveBeenCalledTimes(1);
+});
 
 describe('device speech fallback', () => {
   let originalSynth;

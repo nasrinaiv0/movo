@@ -3,6 +3,14 @@ name: MOVO Google Play signed AAB (manual)
 on:
   workflow_dispatch:
     inputs:
+      expected_source_sha:
+        description: Reviewed main commit SHA (required for seasonal builds)
+        type: string
+        required: false
+      branding_sha:
+        description: "Optional approved artwork SHA-256 (blank retains repository icon)"
+        type: string
+        required: false
       version_code:
         description: "Android Play versionCode (1–2100000000, greater than latest uploaded)"
         type: string
@@ -12,6 +20,15 @@ on:
     paths:
       - ".github/workflows/google-play-release.yml"
       - "android/app/build.gradle"
+      - "android/app/src/main/res/**"
+      - "android/app/src/main/AndroidManifest.xml"
+      - "scripts/app-icons/generate-branding.py"
+      - "scripts/app-icons/fetch-branding.py"
+      - "scripts/app-icons/android-launcher*"
+      - "scripts/app-icons/android-badge-icons*"
+      - "scripts/app-icons/LauncherIconSelectionTest.java"
+      - "scripts/app-icons/LauncherIconCompatibilityTest.java"
+      - "public/favicon.svg"
 
 permissions:
   contents: read
@@ -52,6 +69,15 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize native Android assets
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
+      - name: Verify Android launcher switch safety policy (host Java)
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
       - name: Install Android API 36 SDK
         shell: bash
         run: |
@@ -114,12 +140,35 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
+      - name: Verify reviewed source for seasonal build
+        if: inputs.branding_sha != ''
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+      - name: Verify baseline icon resources before seasonal overlay
+        if: inputs.branding_sha != ''
+        run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
+      - name: Fetch approved artwork and generate release assets
+        if: inputs.branding_sha != ''
+        env:
+          BRANDING_SHA: ${{ inputs.branding_sha }}
+          MOVO_BRANDING_ORIGIN: ${{ vars.MOVO_BRANDING_ORIGIN }}
+          MOVO_BRANDING_READ_TOKEN: ${{ secrets.MOVO_BRANDING_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 scripts/app-icons/fetch-branding.py --sha "$BRANDING_SHA" --out "$RUNNER_TEMP/branding-master.png"
+          python3 -m venv "$RUNNER_TEMP/branding-venv"
+          "$RUNNER_TEMP/branding-venv/bin/pip" install 'Pillow==12.3.0'
+          "$RUNNER_TEMP/branding-venv/bin/python" scripts/app-icons/generate-branding.py --sha "$BRANDING_SHA" --master "$RUNNER_TEMP/branding-master.png" --out "$RUNNER_TEMP/branding-assets"
+          cp -R "$RUNNER_TEMP/branding-assets/android/." android/
+          cp -R "$RUNNER_TEMP/branding-assets/public/." public/
       # The signed AAB packages the local CRA build; Vercel env vars are NOT inherited.
       # Set these in GitHub's protected google-play-release environment:
       # REACT_APP_SUPABASE_URL (environment variable) and
       # REACT_APP_SUPABASE_ANON_KEY (environment secret, public anon key only).
       - name: Validate Android sign-in configuration and build MOVO web assets
         env:
+          REACT_APP_MOVO_SEASONAL_BRANDING: ${{ inputs.branding_sha != '' && 'true' || 'false' }}
           REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL }}
           REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY }}
         shell: bash
@@ -131,6 +180,35 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize Android native assets
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        if: inputs.branding_sha == ''
+        run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
+      - name: Verify seasonal overlay before signing
+        if: inputs.branding_sha != ''
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,pathlib,os
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'branding-assets'
+          for name,sha in json.loads((p/'branding-provenance.json').read_text())['files'].items():
+              if name.startswith(('android/','public/')):
+                  assert hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest()==sha,name
+          PY
+      - name: Upload seasonal store assets and provenance (not published)
+        if: inputs.branding_sha != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: movo-branding-assets
+          path: |
+            ${{ runner.temp }}/branding-assets/store/
+            ${{ runner.temp }}/branding-assets/branding-provenance.json
+          if-no-files-found: error
+      - name: Verify Android launcher switch safety policy (host Java)
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
       - name: Validate requested Play versionCode
         shell: bash
         run: |

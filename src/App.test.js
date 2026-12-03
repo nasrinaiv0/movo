@@ -607,11 +607,11 @@ describe('MOVO finance frontend', () => {
     openProfile(container);
     clickButton(container, 'Terms of Service');
     expect(container.querySelector('h1').textContent).toBe('Terms of Service');
-    expect(container.textContent).toContain('Effective date: November 20, 2026');
+    expect(container.textContent).toContain('Effective date: November 30, 2026');
     expect(container.textContent).toContain('Custom card-sticker artwork is cropped in your browser');
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
-    expect(container.textContent).toContain('Effective date: November 20, 2026');
+    expect(container.textContent).toContain('Effective date: November 30, 2026');
     expect(container.textContent).not.toContain('not yet been published');
     expect(container.textContent).toContain('removal is not guaranteed on day 90');
     expect(container.textContent).toContain('Data Privacy Act of 2012');
@@ -835,7 +835,7 @@ describe('MOVO finance frontend', () => {
     const sheet = container.querySelector('[role="dialog"][aria-label="Plan & Usage"]');
     // The account in these tests is Pro+: the sheet shows it at once from the plan verified at launch, never "Free".
     expect(sheet.querySelector('.plan-usage-current').className).toContain('tier-pro_plus');
-    expect(sheet.textContent).toContain('Pro+');
+    expect(sheet.textContent).toContain('Platinum');
     expect(sheet.textContent).not.toMatch(/\bFree\b/);
     expect(sheet.textContent).toMatch(/\d+Transactions/);
     expect(sheet.textContent).toContain('Subscribe in the MOVO iOS or Android app.');

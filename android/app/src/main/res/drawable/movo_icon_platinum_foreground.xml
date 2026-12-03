@@ -1,0 +1,62 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.48" android:scaleY="0.48" android:translateX="24.24" android:translateY="27.6">
+        <path android:pathData="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="4" android:startY="10" android:endX="116" android:endY="100">
+                    <item android:color="#b9bec2" android:offset="0" />
+                    <item android:color="#b49aae" android:offset="0.2" />
+                    <item android:color="#86b3b9" android:offset="0.4" />
+                    <item android:color="#b9ab86" android:offset="0.6" />
+                    <item android:color="#9a95b6" android:offset="0.8" />
+                    <item android:color="#a3a8ac" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="4" android:startY="10" android:endX="60" android:endY="56">
+                    <item android:color="#ffffff" android:offset="0" />
+                    <item android:color="#fbe9f1" android:offset="0.25" />
+                    <item android:color="#e8f8fb" android:offset="0.5" />
+                    <item android:color="#fff7e6" android:offset="0.75" />
+                    <item android:color="#ffffff" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="60" android:startY="10" android:endX="116" android:endY="56">
+                    <item android:color="#eceef0" android:offset="0" />
+                    <item android:color="#f1d3e2" android:offset="0.2" />
+                    <item android:color="#cdeef2" android:offset="0.4" />
+                    <item android:color="#f3e7c8" android:offset="0.6" />
+                    <item android:color="#ddd6f1" android:offset="0.8" />
+                    <item android:color="#e6e8ea" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="80" android:startY="64" android:endX="120" android:endY="88">
+                    <item android:color="#eceef0" android:offset="0" />
+                    <item android:color="#f1d3e2" android:offset="0.2" />
+                    <item android:color="#cdeef2" android:offset="0.4" />
+                    <item android:color="#f3e7c8" android:offset="0.6" />
+                    <item android:color="#ddd6f1" android:offset="0.8" />
+                    <item android:color="#e6e8ea" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M99 76A5 5 0 1 0 89 76A5 5 0 1 0 99 76Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="89" android:startY="71" android:endX="99" android:endY="81">
+                    <item android:color="#ffffff" android:offset="0" />
+                    <item android:color="#fbe9f1" android:offset="0.25" />
+                    <item android:color="#e8f8fb" android:offset="0.5" />
+                    <item android:color="#fff7e6" android:offset="0.75" />
+                    <item android:color="#ffffff" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

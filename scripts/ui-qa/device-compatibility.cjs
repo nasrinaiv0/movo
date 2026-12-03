@@ -24,7 +24,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
     await context.addInitScript(({ id, language, fontSize }) => {
       if (localStorage.getItem('movo.finance.vault.initialized.v1')) return;
-      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted: '2026-11-20', legalAcceptedRevision: '2026-11-20-r1' } }));
+      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted: '2026-11-30', legalAcceptedRevision: '2026-11-30-r1' } }));
       localStorage.setItem('movo.local.accounts.v1', JSON.stringify([{ id, name: 'Synthetic adaptive cash', account_type: 'cash', opening_balance: 100.25, currency: 'PHP' }]));
     }, { id: account, language, fontSize });
     const page = await context.newPage();

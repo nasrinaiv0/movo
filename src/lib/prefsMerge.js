@@ -29,6 +29,8 @@ export function cloudSafePreferences(prefs) {
   const safe = isObj(prefs) ? { ...prefs } : {};
   delete safe.autoLogKey;
   delete safe.cloudSyncEnabled;
+  // Native launcher selection belongs to the active owner's device, not another device's cloud copy.
+  delete safe.appIcon;
   delete safe.profilePhoto;
   delete safe.accountQrPending;
   // Device-only data URLs are never sent to the 256 KB preferences row; cloud entries are storage paths.

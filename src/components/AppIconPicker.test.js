@@ -16,7 +16,7 @@ function render(c) {
 }
 const option = (el, name) => Array.from(el.querySelectorAll('.app-icon-option')).find(b => b.querySelector('strong').textContent === name);
 
-test('a Pro subscriber switches the iPhone icon to an unlocked badge; Platinum stays locked with its streak', async () => {
+test('a Gold subscriber switches the iPhone icon to an unlocked badge; Platinum stays locked with its streak', async () => {
   isNativeApp.mockReturnValue(true); setNativeAppIcon.mockResolvedValue(true);
   const c = { prefs: { appIcon: 'default', streak: { count: 2, best: 2 } }, setPref: jest.fn(), plan: 'pro', openPlans: jest.fn() };
   const { el, cleanup } = render(c);
@@ -35,10 +35,50 @@ test('without a plan, badge icons are locked and open the plans panel', async ()
   isNativeApp.mockReturnValue(false);
   const c = { prefs: { appIcon: 'default', streak: { count: 30, best: 30 } }, setPref: jest.fn(), plan: 'free', openPlans: jest.fn() };
   const { el, cleanup } = render(c);
-  expect(option(el, 'Bronze').textContent).toContain('Pro or Pro+');
+  expect(option(el, 'Bronze').textContent).toContain('Gold or Platinum');
   await act(async () => option(el, 'Bronze').click());
   expect(c.openPlans).toHaveBeenCalled();
   expect(c.setPref).not.toHaveBeenCalled();
   expect(option(el, 'MOVO').getAttribute('aria-checked')).toBe('true');
+  cleanup();
+});
+
+test('native rejection does not save a false selection; default remains usable', async () => {
+  isNativeApp.mockReturnValue(true); setNativeAppIcon.mockReset(); setNativeAppIcon.mockResolvedValue(false);
+  const c = { prefs: { appIcon: 'default', streak: { count: 0, best: 0 } }, setPref: jest.fn(), plan: 'pro_plus' };
+  const { el, cleanup } = render(c);
+  await act(async () => option(el, 'Platinum').click());
+  expect(c.setPref).not.toHaveBeenCalled();
+  expect(option(el, 'MOVO').getAttribute('aria-checked')).toBe('true');
+  expect(el.textContent).toContain('This device could not change the app icon.');
+  setNativeAppIcon.mockResolvedValue(true);
+  await act(async () => option(el, 'MOVO').click());
+  expect(setNativeAppIcon).toHaveBeenLastCalledWith(null);
+  expect(c.setPref).toHaveBeenCalledWith('appIcon', 'default');
+  cleanup();
+});
+test('rapid taps cannot overlap two native icon switches', async () => {
+  isNativeApp.mockReturnValue(true); setNativeAppIcon.mockReset();
+  let finish;
+  setNativeAppIcon.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  const c = { prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'pro_plus' };
+  const { el, cleanup } = render(c);
+  act(() => { option(el, 'Gold').click(); option(el, 'Platinum').click(); });
+  expect(setNativeAppIcon).toHaveBeenCalledTimes(1);
+  expect(c.setPref).not.toHaveBeenCalled();
+  await act(async () => finish(true));
+  expect(c.setPref).toHaveBeenCalledWith('appIcon', 'gold');
+  cleanup();
+});
+
+test('browser preference never claims the installed home screen icon changed', async () => {
+  isNativeApp.mockReturnValue(false); setNativeAppIcon.mockClear();
+  const c = { prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'pro_plus' };
+  const { el, cleanup } = render(c);
+  expect(option(el, 'MOVO').textContent).toContain('Saved');
+  expect(el.textContent).toContain('saves your preference only');
+  await act(async () => option(el, 'Gold').click());
+  expect(c.setPref).toHaveBeenCalledWith('appIcon', 'gold');
+  expect(setNativeAppIcon).not.toHaveBeenCalled();
   cleanup();
 });

@@ -7,22 +7,24 @@ import { apiUrl } from '../lib/platform';
 import { MovoMark } from './MovoLogo';
 import AriesMascot from './AriesMascot';
 import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
-import { STORE_PRODUCT_BY_ID, annualSavingPercent, displayStoreProducts } from '../lib/storeProducts';
-import { effectivePlan } from '../lib/planAccess';
+import { STORE_OFFER_CHANGED, STORE_PRODUCT_BY_ID, annualSavingPercent, displayStoreProducts } from '../lib/storeProducts';
+import { catalogAction } from '../lib/storeOperationQueue';
+import { effectivePlan, PLAN_LABELS, PLUS_FEATURES } from '../lib/planAccess';
 import SubscriptionLinks from './SubscriptionLinks';
 import { t as tr } from '../lib/i18n';
 import { money } from '../lib/format';
 
 /*
  * MOVO plans: a compact comparison (swipe or tap a tab) and the first-month-free offer. Every verified first-time
- * account gets one month of Pro (server rule: claim_movo_trial); App.js starts it automatically after this sheet
+ * account gets one month of Gold (server rule: claim_movo_trial); App.js starts it automatically after this sheet
  * if the person did not claim it here, so a referral code can still be entered first.
  */
 const PLAN_CARDS = [
-  { name: 'Free', tagline: 'On this device', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
-  { name: 'Pro', tagline: 'Sync and insights', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Portrait cards & animations', 'Custom Money Flow', 'Premium card styles & uploads', 'Gold badges'] },
-  { name: 'Pro+', tagline: 'Everything, automated', features: ['Everything in Pro', 'Automatic logging', 'Glow and motion finish', 'Platinum badges'], future: 'Premium mascots and advanced widgets arrive in a future release. The current ram stays the same.' },
+  { tier: 'free', style: 'plan-free', tagline: 'On this device', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
+  { tier: 'pro', style: 'plan-pro', tagline: 'Sync and insights', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Portrait cards & animations', 'Custom Money Flow', 'Premium card styles & uploads', 'Gold badges'] },
+  { tier: 'pro_plus', style: 'plan-plus', tagline: 'Everything, automated', features: ['Everything in Gold', 'Automatic logging', 'Glow and motion finish', 'Premium zodiac mascots', 'Platinum badges'], future: 'Advanced widgets arrive in a future release.' },
 ];
+const planLabel = tier => tier === 'free' ? tr(PLAN_LABELS.free) : PLAN_LABELS[tier];
 // Aries is included on every plan; the pose celebrates the selection, never an unverified purchase.
 const PLAN_ARIES = ['welcome', 'cheering', 'celebrate'];
 
@@ -32,10 +34,10 @@ export function PlanComparison() {
   const select = index => { setActive(index); rail.current?.children[index]?.scrollIntoView?.({ behavior: canAnimate() ? 'smooth' : 'auto', block: 'nearest', inline: 'center' }); };
   return <div className="plan-selector">
     <div className="plan-comparison-companion" aria-hidden="true"><AriesMascot state={PLAN_ARIES[active]} size={88} /></div>
-    <div className="plan-tabs" role="group" aria-label={tr('Compare plans')}>{PLAN_CARDS.map((plan, index) => <button type="button" key={plan.name} aria-pressed={active === index} onClick={() => select(index)}>{tr(plan.name)}</button>)}</div>
+    <div className="plan-tabs" role="group" aria-label={tr('Compare plans')}>{PLAN_CARDS.map((plan, index) => <button type="button" key={plan.tier} aria-pressed={active === index} onClick={() => select(index)}>{planLabel(plan.tier)}</button>)}</div>
     <div className="plan-comparison" ref={rail} onScroll={event => { const node = event.currentTarget; const index = Math.round(node.scrollLeft / (node.firstElementChild?.getBoundingClientRect().width + 12 || 1)); setActive(Math.max(0, Math.min(2, index))); }} aria-label={tr('MOVO plans')}>
-      {PLAN_CARDS.map(plan => <section className={`plan-detail-card plan-${plan.name === 'Pro+' ? 'plus' : plan.name.toLowerCase()}`} key={plan.name} aria-label={tr('{plan} plan', { plan: tr(plan.name) })}>
-        <h3>{tr(plan.name)}</h3><p className="plan-tagline">{tr(plan.tagline)}</p>
+      {PLAN_CARDS.map(plan => <section className={`plan-detail-card ${plan.style}`} key={plan.tier} aria-label={tr('{plan} plan', { plan: planLabel(plan.tier) })}>
+        <h3>{planLabel(plan.tier)}</h3><p className="plan-tagline">{tr(plan.tagline)}</p>
         <ul>{plan.features.map(feature => <li key={feature}><Icon name="check" size={14} strokeWidth={2.4} />{tr(feature)}</li>)}</ul>
         {plan.future && <small>{tr(plan.future)}</small>}
       </section>)}
@@ -44,24 +46,22 @@ export function PlanComparison() {
 }
 
 const PLANS = [
-  { tier: 'free', name: 'Free', tone: 'color', heading: 'Included:', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
-  { tier: 'pro', name: 'Pro', tone: 'gold', heading: 'Everything in Free, plus:', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Custom Money Flow', 'Zodiac & glow Home headers', 'Gold badges & app icons'] },
-  { tier: 'pro_plus', name: 'Pro+', tone: 'platinum', heading: 'Everything in Pro, plus:', features: ['Automatic logging', 'Glow and motion finish', 'Premium card styles & uploads', 'Platinum badges & app icons'] },
+  { tier: 'free', tone: 'color', heading: 'Included:', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
+  { tier: 'pro', tone: 'gold', heading: 'Everything in Free, plus:', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Custom Money Flow', 'Zodiac & glow Home headers', 'Gold badges & app icons'] },
+  { tier: 'pro_plus', tone: 'platinum', heading: 'Everything in Gold, plus:', features: ['Automatic logging', 'Glow and motion finish', 'Premium card styles & uploads', 'Platinum badges & app icons'] },
 ];
-const PLUS_ONLY = ['automation', 'premiumMascots', 'premiumUI'];
 
 /*
- * One compact panel (2026-11-09 reference): MOVO mark, Monthly/Annual, Free (green MOVO) · Pro (gold MOVO) · Pro+ (platinum MOVO),
- * the store's own localized price, what the plan adds, one action. Free is the green mark, the free month white,
- * Pro gold, Pro+ platinum. Live store quotes take priority over cached quotes and the published PHP reference prices.
+ * One compact panel shows the billing period, plan features, and one action. Live store prices take priority over
+ * cached prices and the PHP reference prices.
  */
 export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, cloudMode = true, feature, currency = 'PHP' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('monthly');
   const [products, setProducts] = useState([]);
-  // Why the store returned nothing ('' while loading or when products arrived), and a counter to ask again.
   const [storeIssue, setStoreIssue] = useState('');
+  const [storeLoading, setStoreLoading] = useState(true);
   const [storeTry, setStoreTry] = useState(0);
   // A friend's code from a download link (?ref=M78038) is filled in, ready to use.
   // The field is part of the panel from the first frame (owner, 2026-11-12): no "Have a referral code?" step and no
@@ -76,23 +76,30 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const eligible = !entitlement || entitlement.trialEligible;
   const plan = effectivePlan(entitlement);
   const onTrial = entitlement?.source === 'trial' && plan === 'pro';
-  const [index, setIndex] = useState(() => (PLUS_ONLY.includes(feature) || plan === 'pro_plus' ? 2 : 1));
+  const requiredTier = PLUS_FEATURES.includes(feature) ? 'pro_plus' : 'pro';
+  const [index, setIndex] = useState(() => (requiredTier === 'pro_plus' || plan === 'pro_plus' ? 2 : 1));
   const native = isNativePurchasePlatform();
   useEffect(() => {
     let live = true;
     if (native) {
       setStoreIssue('');
+      setStoreLoading(true);
+      setProducts([]);
       getStoreProducts()
         .then(items => { if (!live) return; setProducts(items || []); setStoreIssue(items?.length ? '' : 'empty'); })
-        .catch(() => { if (live) { setProducts([]); setStoreIssue('failed'); } });
+        .catch(() => { if (live) { setProducts([]); setStoreIssue('failed'); } })
+        .finally(() => { if (live) setStoreLoading(false); });
     }
     return () => { live = false; };
-  }, [native, storeTry]);
+  }, [native, storeTry, session?.user?.id]);
   const selected = PLANS[index];
+  const selectedName = planLabel(selected.tier);
   const displayed = displayStoreProducts(products);
   const productFor = (tier, which) => displayed.find(item => item.tier === tier && item.period === which);
   const price = selected.tier === 'free' ? null : productFor(selected.tier, period);
   const product = products.find(item => STORE_PRODUCT_BY_ID[item.productIdentifier]?.tier === selected.tier && STORE_PRODUCT_BY_ID[item.productIdentifier]?.period === period);
+  const catalog = catalogAction({ native, loading: storeLoading, hasProduct: !!product });
+  const retryStore = () => { setError(''); setStoreLoading(true); setProducts([]); setStoreTry(n => n + 1); };
   const other = selected.tier === 'free' ? null : productFor(selected.tier, period === 'monthly' ? 'annual' : 'monthly');
   const monthly = selected.tier === 'free' ? null : productFor(selected.tier, 'monthly');
   const annual = selected.tier === 'free' ? null : productFor(selected.tier, 'annual');
@@ -101,7 +108,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const tilePrice = (tier) => {
     if (tier === 'free') return money(0, currency);
     const item = productFor(tier, period);
-    return item ? `${item.priceString}/${tr(period === 'monthly' ? 'mo' : 'yr')}` : tr('Price in app');
+    return item ? <>{item.priceString}<wbr />/{tr(period === 'monthly' ? 'mo' : 'yr')}</> : tr('Price in app');
   };
   // "Save 20%" on each paid plan once Annual is chosen (owner, 2026-11-12); worked out from that plan's store prices
   // whenever they are loaded, else the owner's annual pricing.
@@ -130,10 +137,15 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   };
   const purchase = async () => {
     if (!session?.access_token) { onSignIn(); return; }
-    if (!product) return;
+    if (catalog !== 'purchase') return;
     setBusy(true); setError('');
     try { await purchaseStoreProduct(product, session); await onRefresh(); onClose(); }
-    catch (cause) { setError(cause?.message || tr('Purchase could not be verified.')); } finally { setBusy(false); }
+    catch (cause) {
+      if (cause?.code === STORE_OFFER_CHANGED) {
+        setProducts([]);
+        setStoreIssue('');
+      } else setError(cause?.message || tr('Purchase could not be verified.'));
+    } finally { setBusy(false); }
   };
   // A request to write remotely needs the cloud connection.
   if (feature === 'cloudWrite' && !cloudMode) return <Sheet title={tr('Local mode active')} label={tr('Offline feature access')} className="local-mode-sheet" onClose={onClose}>
@@ -152,20 +164,22 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   else if (selected.tier === 'free') action = plan === 'free' ? { label: tr('Current plan'), disabled: true } : { label: tr('Plans & purchases'), run: onPlans };
   else if (trialOffer) action = { label: busy ? tr('Starting…') : session?.access_token ? tr('Start my free month') : tr('Sign in to claim my free month'), run: claim };
   else if (!session?.access_token) action = { label: tr('Sign in to continue'), run: onSignIn };
-  else if (product) action = { label: busy ? tr('Please wait…') : tr('Continue with {plan}', { plan: selected.name }), run: purchase };
+  else if (catalog === 'purchase') action = { label: busy ? tr('Please wait…') : tr('Continue with {plan}', { plan: selectedName }), run: purchase };
   // On a phone, say why the store had nothing to sell and let the person ask again, instead of a silent grey button.
-  else if (native && storeIssue) action = { label: tr('Try again'), run: () => setStoreTry(n => n + 1),
+  else if (catalog === 'retry') action = { label: tr('Try again'), run: retryStore,
     note: storeIssue === 'failed'
       ? tr('The store could not load MOVO subscriptions. Check your connection and that MOVO was installed from the App Store or Google Play, then try again.')
-      : tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.') };
-  else action = { label: tr('Continue with {plan}', { plan: selected.name }), disabled: true, note: native ? tr('Store subscription products are not available yet.') : tr('Subscribe in the MOVO iOS or Android app.') };
+      : storeIssue === 'empty'
+        ? tr('The store has no MOVO subscriptions for this account yet. Install MOVO from its App Store or Google Play listing (testers: use the testing link), then try again.')
+        : tr('Store products are not available right now.') };
+  else action = { label: catalog === 'loading' ? tr('Checking…') : tr('Continue with {plan}', { plan: selectedName }), disabled: true, note: native ? tr('Store subscription products are not available yet.') : tr('Subscribe in the MOVO iOS or Android app.') };
   const markTone = trialOffer || (selected.tier === 'pro' && onTrial) ? 'white' : selected.tone;
 
   return <Sheet center label={tr('MOVO plans')} size="wide" className="plan-offer-sheet plan-panel" onClose={onClose}>
     <div className="plan-panel-welcome">
       <div className="plan-panel-head">
         <span className="plan-panel-brand"><MovoMark size={30} tone={markTone} /><b>MOVO</b></span>
-        <h2>{feature ? tr('Unlock with Pro') : tr('Upgrade MOVO')}</h2>
+        <h2>{feature ? tr('Unlock with {plan}', { plan: PLAN_LABELS[requiredTier] }) : tr('Upgrade MOVO')}</h2>
       </div>
       <AriesMascot className="plan-aries" state={busy ? 'thinking' : error ? 'reminder' : PLAN_ARIES[index]} size={100} />
     </div>
@@ -177,7 +191,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
         {item.tier === plan ? <small className="plan-tile-badge">{onTrial && item.tier === 'pro' ? tr('Free month') : tr('Current')}</small>
           : tileSaving(item.tier) > 0 && <small className="plan-tile-badge is-save" key="save">{tr('Save {n}%', { n: tileSaving(item.tier) })}</small>}
         <MovoMark size={26} tone={item.tone} />
-        <strong>{tr(item.name)}</strong>
+        <strong>{planLabel(item.tier)}</strong>
         <span className={`plan-tile-price${item.tier !== 'free' && !productFor(item.tier, period) ? ' is-note' : ''}`}>{tilePrice(item.tier)}</span>
       </button>)}
     </div>
@@ -197,8 +211,8 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     <div className="plan-panel-foot">
     {price?.priceSource !== 'store' && <p className="plan-fine" role="status">{price?.priceSource === 'cached' ? tr('Last store price. Reconnect to confirm the current price before subscribing.') : tr('PHP reference prices. Your store confirms local pricing and taxes before purchase.')}</p>}
     {error && <p role="alert" className="form-error">{error}</p>}
-    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} onClick={action.run}>{action.label}</button>
-    {action.note && <p className="plan-fine">{action.note}</p>}
+    <button type="button" key={selected.tier} className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || catalog === 'loading'} onClick={action.run}>{action.label}</button>
+    {action.note && <p className="plan-fine" role="status" aria-live="polite">{action.note}</p>}
     <p className="plan-fine">{selected.tier === 'free' ? tr('Your records stay on this device unless you turn on Cloud Sync.') : trialOffer ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')} {onOpenTerms ? <button type="button" className="link-button" onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}
       {onPlans && selected.tier !== 'free' && <> · <button type="button" className="link-button" onClick={onPlans}>{tr('Plans & purchases')}</button></>}</p>
     <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />

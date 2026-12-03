@@ -1,0 +1,3 @@
+# QR upload hint localization
+
+Exact-head baseline 089bfc91286ffd5f58f2b564d7f9de435074c74f. Enhanced referral browser acceptance run 46488603648 passed, finance PG17/18 and referral SQL/IAP passed. Phase 1 job 142094763817 failed translation catalogue coverage: missing "PNG / JPEG · 2 MB". Translate the file format/size hint through the existing catalogue with all 11 full locale values. No exemption or reduced coverage. No change to upload size/type constraints, privacy, accounting, or owner authorization. iOS still pending with no latest artifacts. Recheck fresh CI. No merge or production activation; independent review pending.

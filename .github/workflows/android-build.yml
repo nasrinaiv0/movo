@@ -5,6 +5,11 @@ on:
     branches: [main]
     paths:
       - "android/**"
+      - "scripts/app-icons/android-launcher*"
+      - "scripts/app-icons/android-badge-icons*"
+      - "scripts/app-icons/LauncherIconSelectionTest.java"
+      - "scripts/app-icons/LauncherIconCompatibilityTest.java"
+      - "public/favicon.svg"
       - "src/lib/native*"
       - "src/lib/supabaseClient.js"
       - "capacitor.config.json"
@@ -65,6 +70,15 @@ jobs:
         run: node scripts/check-bundled-cloud-config.cjs build
       - name: Synchronize Capacitor Android project
         run: npx cap sync android
+      - name: Verify canonical Android launcher and native splash resources
+        run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
+      - name: Verify Android launcher switch safety policy (host Java)
+        shell: bash
+        run: |
+          set -euo pipefail
+          javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
+          java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
       - name: Compile debug, isolated auth-test and R8 release variants (unsigned)
         working-directory: android
         shell: bash

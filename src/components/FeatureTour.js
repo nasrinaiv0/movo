@@ -14,7 +14,7 @@ import manifest from '../lib/tourManifest.json';
  *
  *  - Screenshots show invented sample records only ("Ana"); they are made by scripts/tutorial-guide/capture.cjs, which
  *    also records where each highlight sits (src/lib/tourManifest.json), so the pictures and highlights never drift.
- *  - Narration: one clip per step in a clear female voice made with the open Kokoro model
+ *  - Narration: clips in a clear female voice made with the open Kokoro model
  *    (scripts/tutorial-guide/narrate.py). English only; the captions are translated so every language can follow.
  *  - Sound starts on its own where the platform allows it; otherwise the steps still advance on their timing and the
  *    sound button (or any tap on Next) turns it on. Tap the right side for next, the left for back, hold to pause.
@@ -32,9 +32,9 @@ export const TOUR_STEPS = [
   { id: 'wallet', title: 'Your cards in Wallet', text: 'Add your banks, cards, e-wallets and cash. You enter the balances. MOVO never connects to your bank.' },
   { id: 'accounts', title: 'Accounts and store cards', text: 'Every account has its own card. Keep loyalty and membership cards here too, with their points.' },
   { id: 'add', title: 'Log in seconds', text: 'Tap plus, enter the amount and pick a category. You can add a receipt too.' },
-  { id: 'scan', title: 'Scan receipts with AI', text: 'With your permission, AI reads the store, total and items from a photo. Check them, choose the account and log it. Included in Pro.' },
+  { id: 'scan', title: 'Scan receipts with AI', text: 'With your permission, AI reads the store, total and items from a photo. Check them, choose the account and log it. Included in Gold.' },
   { id: 'chat', title: 'Or tell NasrinAI', text: 'Type “Mang Inasal 250” and it is logged for you. Ask about your spending any time.' },
-  { id: 'automation', title: 'Automatic logging', text: 'Phone automations can log your Apple Pay and Google Pay payments, bank app messages and voice entries. Included in Pro+.' },
+  { id: 'automation', title: 'Automatic logging', text: 'Phone automations can log your Apple Pay and Google Pay payments, bank app messages and voice entries. Included in Platinum.' },
   { id: 'transactions', title: 'Every record in one list', text: 'Search and filter your transactions. Each row shows the balance after it.' },
   { id: 'subscriptions', title: 'Never miss a renewal', text: 'Track your subscriptions and see what renews next.' },
   { id: 'menu', title: 'More tools in Menu', text: 'Cashback, scheduled payments, exchange rates, crypto and stock watchlists, spending limits and your archive.' },
@@ -42,7 +42,7 @@ export const TOUR_STEPS = [
   { id: 'security', title: 'Your data stays yours', text: 'Lock the app with a passcode. Clear your data or delete your account any time.' },
   { id: 'sync', title: 'Sync across devices', text: 'Cloud Sync keeps your records up to date on every device you sign in to.' },
   { id: 'logos', title: 'About logos', text: 'Bank and brand logos only help you recognise your accounts. MOVO is not affiliated with them, and never moves your money.' },
-  { id: 'pro', title: 'Your first month of Pro is free', text: 'Cloud Sync, insights and full NasrinAI. No payment needed.' },
+  { id: 'pro', title: 'Your first month of Gold is free', text: 'Cloud Sync, insights and full NasrinAI. No payment needed.' },
   { id: 'done', title: 'You’re all set', text: 'Replay this tour any time from Settings.' },
 ];
 
@@ -53,10 +53,12 @@ export const tourPose = (id) => TOUR_POSES[id] || 'point';
 const ASPECT = manifest.size[1] / manifest.size[0]; // screenshot height / width
 const TAIL_MS = 900;      // a breath after each spoken line
 const WAIT_MS = 2500;     // how long a step waits for its clip to load before carrying on without it
-const STILL_MS = 5200;    // a step with no clip length (never the case for shipped steps)
+const STILL_MS = 5200;    // a step with no clip length
+// These steps use captions while their narration is being updated.
+const CAPTION_ONLY_STEPS = new Set(['scan', 'automation', 'pro']);
 const base = () => (typeof process !== 'undefined' && process.env.PUBLIC_URL) || '';
 export const tourImage = (name, dark) => originalOnlyAssets() ? originalArtwork('tour-' + name, dark ? 'light' : 'dark') : `${base()}/tutorial/${name}-${dark ? 'dark' : 'light'}.webp`;
-export const tourAudio = (id) => `${base()}/tutorial/${id}.mp3`;
+export const tourAudio = (id) => CAPTION_ONLY_STEPS.has(id) ? null : `${base()}/tutorial/${id}.mp3`;
 const entry = (id) => manifest.steps[id] || { image: '', rect: [0, 0, 1, 1], ms: 0 };
 const isWhole = (rect) => rect[2] >= 0.999 && rect[3] >= 0.999;
 
@@ -110,10 +112,11 @@ export default function FeatureTour({ onDone, dark = false, steps = TOUR_STEPS }
   // Called straight from tap handlers too, so browsers that need a tap before sound accept it.
   const playClip = useCallback((i) => {
     if (originalOnlyAssets()) return;
+    const url = tourAudio(steps[i].id);
+    if (!url) { stopClip(); return; }
     const audio = audioRef.current;
     if (!audio || typeof audio.play !== 'function') { setBlocked(true); return; }
     try {
-      const url = tourAudio(steps[i].id);
       if (audio.getAttribute('src') !== url) audio.setAttribute('src', url);
       audio.currentTime = 0;
     } catch { /* not seekable yet */ }
@@ -121,7 +124,7 @@ export default function FeatureTour({ onDone, dark = false, steps = TOUR_STEPS }
     try { started = audio.play(); } catch { setBlocked(true); return; }
     if (started && typeof started.then === 'function') started.then(() => setBlocked(false), () => setBlocked(true));
     else setBlocked(false);
-  }, [steps]);
+  }, [steps, stopClip]);
 
   const show = useCallback((next, { speak = true } = {}) => {
     if (next >= steps.length) { stopClip(); onDone('finished'); return; }
@@ -157,9 +160,10 @@ export default function FeatureTour({ onDone, dark = false, steps = TOUR_STEPS }
   const pause = useCallback(() => { setPaused(true); stopClip(); }, [stopClip]);
   const resume = useCallback(() => {
     setPaused(false);
+    if (!tourAudio(steps[indexRef.current].id)) return;
     const audio = audioRef.current;
     if (wantRef.current && audio && !audio.ended && typeof audio.play === 'function') { try { const p = audio.play(); if (p && p.catch) p.catch(() => {}); } catch { /* stays silent */ } }
-  }, []);
+  }, [steps]);
   const toggleSound = () => {
     if (audible) { wantRef.current = false; setWantSound(false); stopClip(); return; }
     wantRef.current = true; setWantSound(true);

@@ -93,6 +93,7 @@ module.exports = action => async function handler(req, res) {
       stage = 'request_account_erasure';
       const { error: requestError } = await api.admin.from('movo_account_erasure_requests')
         .upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true });
+      if (requestError?.message === 'withdrawal_pending') return json(res,409,{error:'withdrawal_pending'});
       if (requestError) throw requestError;
     }
 

@@ -70,6 +70,9 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
                 case "offlineWalletLogoStyleAndSyntheticOAuthCallback":
                     offlineWalletLogoStyleAndSyntheticOAuthCallback();
                     break;
+                case "launcherIconSwitches":
+                    launcherIconSwitches();
+                    break;
                 case "processPersistencePhase":
                     processPersistencePhase(phase);
                     break;
@@ -156,6 +159,50 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
         assertTrue("secureGet must return null after removal", removed.isNull("value"));
         assertFalse("secureRemove must remove the persisted ciphertext",
             target.getSharedPreferences("movo_auth_ciphertext", Context.MODE_PRIVATE).contains(VAULT_KEY));
+    }
+
+    /** Installed package resolution and actual Android drawable render, not a launcher UI screenshot. */
+    private void launcherIconSwitches() throws Exception {
+        awaitJs("synthetic guest ready", "document.querySelector('main')?.dataset.view==='Home'", 45000);
+        String[] suffixes = {"Default", "Bronze", "Silver", "Gold", "Platinum"};
+        android.content.pm.PackageManager pm = target.getPackageManager();
+        Intent query = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(PACKAGE);
+        try {
+            for (String suffix : suffixes) {
+                String value = suffix.equals("Default") ? "null" : quote("AppIcon-" + suffix);
+                JSONObject confirmation = asyncJs("(async()=>{return await window.Capacitor.nativePromise('MovoNative','setAppIcon',{name:" + value + "});})()");
+                assertEquals("Bridge confirms actual launcher", suffix.equals("Default") ? "default" : "AppIcon-" + suffix, confirmation.getString("name"));
+                JSONObject state = asyncJs("(async()=>{return await window.Capacitor.nativePromise('MovoNative','getAppIconState',{});})()");
+                assertTrue("Native icon capability", state.getBoolean("supported"));
+                assertEquals("Read-only native icon confirmation", confirmation.getString("name"), state.getString("name"));
+                java.util.List<android.content.pm.ResolveInfo> found = pm.queryIntentActivities(query, 0);
+                assertEquals("Exactly one active launcher", 1, found.size());
+                android.content.pm.ResolveInfo resolved = found.get(0);
+                assertEquals("Selected launcher alias", PACKAGE + ".Launcher" + suffix, resolved.activityInfo.name);
+                assertEquals("All aliases open the real MainActivity", PACKAGE + ".MainActivity", resolved.activityInfo.targetActivity);
+                String resource = target.getResources().getResourceEntryName(resolved.getIconResource());
+                String expected = suffix.equals("Default") ? "ic_launcher" : "movo_icon_" + suffix.toLowerCase(java.util.Locale.ROOT);
+                assertTrue("Selected launcher artwork resource", resource.equals(expected) || resource.equals(expected + "_round"));
+                android.graphics.drawable.Drawable drawable = resolved.loadIcon(pm);
+                Bitmap image = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888);
+                try {
+                    drawable.setBounds(0, 0, 192, 192);
+                    drawable.draw(new android.graphics.Canvas(image));
+                    File folder = new File(target.getExternalFilesDir(null), "r8-smoke");
+                    assertTrue("Launcher resource output directory", folder.isDirectory() || folder.mkdirs());
+                    try (FileOutputStream stream = new FileOutputStream(new File(folder, "launcher-" + suffix + "-resource.png"))) {
+                        assertTrue("Actual installed launcher resource render", image.compress(Bitmap.CompressFormat.PNG, 100, stream));
+                    }
+                } finally { image.recycle(); }
+            }
+            JSONObject invalid = asyncJs("(async()=>{try{await window.Capacitor.nativePromise('MovoNative','setAppIcon',{name:'com.other.Activity'});return {rejected:false};}catch(_){return {rejected:true};}})()");
+            assertTrue("Unknown launcher name must be rejected", invalid.getBoolean("rejected"));
+        } finally {
+            asyncJs("(async()=>{await window.Capacitor.nativePromise('MovoNative','setAppIcon',{name:null});return {};})()");
+        }
+        java.util.List<android.content.pm.ResolveInfo> restored = pm.queryIntentActivities(query, 0);
+        assertEquals("Exactly one restored launcher", 1, restored.size());
+        assertEquals(PACKAGE + ".LauncherDefault", restored.get(0).activityInfo.name);
     }
 
     private String savedWalletCondition() {

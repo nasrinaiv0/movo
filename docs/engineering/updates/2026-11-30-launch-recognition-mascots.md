@@ -1,0 +1,3 @@
+# Launch recognition mascot selection
+
+Date: 2026-11-30 PHT. Contributor: ChatGPT. Parent `9962764d116c291f28a5fc52c58238954118a201`. Owner requested Libra, Aquarius, Gemini and Leo. Replace the four celebration portraits with their existing original happy WebP variants in supplied order. All four files were verified in the parent tree; no new assets or dependencies. Preserve hero mark, layout, motion, accessibility, all 11 names and trophies; decorative artwork does not unlock premium mascot selection. Add explicit mascot-order assertions in Settings regression and browser acceptance. Prior trophy head had five passing workflows, Phase 1 running and iOS pending at inspection. Fresh exact-head evidence and independent review pending. No merge or production change.

@@ -1,5 +1,7 @@
 # MOVO
 
+[Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
+
 [Adaptive device compatibility](docs/engineering/updates/2026-11-22-adaptive-device-compatibility.md) adds fold-aware window handling, adaptive UIKit navigation, iPad/landscape packaging and accessible Apple Watch/Wear OS companions. Source and browser checks do not certify physical devices or store releases; native CI and device acceptance are tracked in that handover.
 
 [Verified tester subscriptions](docs/engineering/updates/2026-11-22-verified-tester-subscriptions.md) are merged in #333 with six passing workflows. The owner-approved billing migration is deployed in production as `20261122064410`, with exact function/permission/RLS verification. Genuine store verification, account binding, expiry/refunds and zero paid-referral rewards remain mandatory. Live API recovery is still required: the billing endpoint returns HTTP 402, so real tester purchase and second-device acceptance remain unverified.
@@ -120,6 +122,8 @@ Wallet → Cards → **Card style** lets users dress each card with a sticker. T
 ## Home ram mascot
 
 Home shows Aries, MOVO’s soft cream ram with curled horns, fluffy wool, little arms and hooves, and a green scarf. The shared vector character (`src/components/AriesMascot.js`, artwork in `src/lib/ariesArt.js`) also welcomes people at sign-in, reacts to plan selection, accompanies bill reminders and savings goals, and guides the welcome tour and Help Center. Fourteen expressions are available in Home → tap Aries → Change mascot → Aries. The gallery is a preview: it never changes financial records or overrides spending moods. On Home, the existing spending thresholds (`src/lib/mascotMood.js`) still select happy, cheerful, disappointed or upset; the feet stay grounded on the balance card and tapping briefly waves and opens the existing message. Photo mascots and the saved `mascotStyle: 'ram'` preference remain compatible. Motion pauses off screen and in background tabs, respects live reduced-motion changes, and can be paused in the expression preview. Aries needs no WebGL, model download or external image service.
+
+Home → mascot → **Plush Zodiac** previews all 12 signs with Calm, Happy and Concerned expressions. Plush Aries is included on every plan. Equipping the other signs uses the existing Pro+ mascot entitlement. Once equipped, a plush portrait reacts to the same Home spending moods as classic Aries. Portraits are bundled with the app, and reduced motion keeps every expression visible without movement.
 
 ## Motion
 

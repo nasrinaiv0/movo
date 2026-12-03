@@ -232,12 +232,30 @@ export async function nativeAuthenticate(reason) {
 // movo-autolog-key, allowlisted by MovoNativePlugin.swift); auth tokens in lib/nativeSecureAuthStorage.js.
 
 /**
- * iPhone app: switch the home-screen icon to an unlocked badge icon (an alternate icon set compiled into the app).
- * `name` null restores the standard icon. Resolves false where the platform cannot change the icon.
+ * Native app: switch to a compiled badge icon. Null restores the standard icon.
+ * Serialize calls so a later owner/entitlement reconciliation cannot be overtaken by an older request.
  */
-export async function setNativeAppIcon(name) {
-  if (!isNativeApp()) return false;
-  try { await MovoNative.setAppIcon({ name: name || null }); return true; } catch { return false; }
+export async function getNativeAppIconState() {
+  if (!isNativeApp()) return { supported: false };
+  try {
+    const state = await MovoNative.getAppIconState();
+    if (typeof state?.supported !== 'boolean') return null;
+    const name = state.name;
+    return { supported: state.supported, name: ['default', 'AppIcon-Bronze', 'AppIcon-Silver', 'AppIcon-Gold', 'AppIcon-Platinum'].includes(name) ? name : null };
+  } catch { return null; } // Older native bridge or temporarily unavailable; preserve existing switch contract.
+}
+let iconSwitch = Promise.resolve(false);
+export function setNativeAppIcon(name) {
+  if (!isNativeApp()) return Promise.resolve(false);
+  iconSwitch = iconSwitch.then(async () => {
+    try {
+      const state = await getNativeAppIconState();
+      if (state?.supported === false) return false;
+      const result = await MovoNative.setAppIcon({ name: name || null });
+      return result?.name === (name || 'default');
+    } catch { return false; }
+  });
+  return iconSwitch;
 }
 
 /*
