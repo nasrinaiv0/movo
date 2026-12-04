@@ -1,3 +1,7 @@
+## 2026-12-04 — iOS top bar no longer waits on a stalled icon
+
+The flaky iOS acceptance failure "Appearance Back control is not actionable": no Back control existed because the native top bar was still waiting to draw its icons. Icon rendering for the native bars now has a 1.2 s deadline. After it, the bar shows its built-in chevron (or a label-only action), then retries the artwork up to 3 times, without delaying a real screen change. On a Back failure, the XCUITest now prints the accessibility tree to the log. See [engineering update](engineering/updates/2026-12-04-ios-native-chrome-icon-stall.md).
+
 ## 2026-12-04 — Refer MOVO opens with its final layout
 
 Refer MOVO no longer grows after it opens. The points row, Redeem button and rules show at once, with only the numbers (and the code, if not yet known) as static placeholders until `/api/referrals/status` answers. Redeem stays disabled until then. Reopening the sheet shows the last numbers from memory, per account, while they refresh. See [engineering update](engineering/updates/2026-12-04-refer-movo-steady-layout.md).

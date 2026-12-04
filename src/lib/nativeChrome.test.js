@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { readChrome, startNativeChrome } from './nativeChrome';
+import { ICON_TIMEOUT_MS, readChrome, startNativeChrome } from './nativeChrome';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -151,6 +151,56 @@ describe('native bridge startup and fallback', () => {
       expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
     } finally {
       stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
+  test('an icon image that never loads cannot keep the native Back control off screen', async () => {
+    // jsdom never fires load or error for these data-URL images, like a stalled WKWebView decode.
+    jest.useFakeTimers();
+    try {
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Appearance</h1><div class="header-actions"><button class="round-button" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/></svg></button></div></header>';
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome).not.toHaveBeenCalled();
+      jest.advanceTimersByTime(ICON_TIMEOUT_MS); await flush();
+      const top = MovoNative.setChrome.mock.calls.at(-1)[0].top;
+      expect(top).toMatchObject({ title: 'Appearance', back: true, backLabel: 'Back', backIcon: undefined });
+      expect(top.actions).toEqual([expect.objectContaining({ label: 'Search', icon: undefined })]);
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      // The stalled artwork is not cached as final: the next screen still reaches the native bar within the deadline.
+      document.querySelector('main.screen h1').textContent = 'Settings'; await flush();
+      jest.advanceTimersByTime(60); await flush();
+      jest.advanceTimersByTime(ICON_TIMEOUT_MS); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ title: 'Settings', back: true });
+    } finally {
+      stop?.(); stop = null;
+      for (let i = 0; i < 6; i++) { jest.advanceTimersByTime(2500); await flush(); } // settle cached icon deadlines
+      jest.useRealTimers();
+    }
+  });
+
+  test('artwork that missed the deadline is drawn on a later retry without another page change', async () => {
+    jest.useFakeTimers();
+    const RealImage = global.Image;
+    let made = 0;
+    // The first decode stalls; later ones load normally.
+    global.Image = class { set src(_) { made += 1; if (made > 1) Promise.resolve().then(() => this.onload?.()); } };
+    canvas.mockReturnValue({ drawImage: jest.fn() });
+    const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
+    try {
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><h1>Appearance</h1></header>';
+      stop = startNativeChrome(); await flush();
+      jest.advanceTimersByTime(ICON_TIMEOUT_MS); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ back: true, backIcon: undefined });
+      jest.advanceTimersByTime(1000); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ back: true, backIcon: 'QUJD' });
+      const calls = MovoNative.setChrome.mock.calls.length;
+      jest.advanceTimersByTime(10000); await flush();
+      expect(MovoNative.setChrome.mock.calls).toHaveLength(calls); // nothing left to retry
+    } finally {
+      stop?.(); stop = null;
+      for (let i = 0; i < 6; i++) { jest.advanceTimersByTime(2500); await flush(); } // settle cached icon deadlines
+      global.Image = RealImage; png.mockRestore();
       jest.useRealTimers();
     }
   });

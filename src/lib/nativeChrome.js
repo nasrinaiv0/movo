@@ -11,6 +11,9 @@ import { applyIosInterface } from './iosInterface';
  */
 
 const ICON_PX = 72; // 24pt at 3x
+// WKWebView can leave a data-URL image without load or error. The bars must never wait on artwork:
+// after this deadline the native side draws its fallback (chevron for Back, label-only actions) and a later sync retries.
+export const ICON_TIMEOUT_MS = 1200;
 
 /** What the native bars should show, read from the current page. Pure apart from the DOM, so it is unit-tested. */
 export function readChrome(doc = document) {
@@ -70,14 +73,22 @@ function iconPng(svg, original = false) {
   if (iconCache.has(markup)) return iconCache.get(markup);
   const job = new Promise((resolve) => {
     const img = new Image();
+    let settled = false;
+    const finish = (png, keep = true) => {
+      if (settled) return;
+      settled = true; clearTimeout(deadline);
+      if (!keep && iconCache.get(markup) === job) iconCache.delete(markup);
+      resolve(png);
+    };
+    const deadline = setTimeout(() => finish(undefined, false), ICON_TIMEOUT_MS);
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas'); canvas.width = ICON_PX; canvas.height = ICON_PX;
         canvas.getContext('2d').drawImage(img, 0, 0, ICON_PX, ICON_PX);
-        resolve(canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
-      } catch { resolve(undefined); }
+        finish(canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
+      } catch { finish(undefined); }
     };
-    img.onerror = () => resolve(undefined);
+    img.onerror = () => finish(undefined);
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   });
   iconCache.set(markup, job);
@@ -93,6 +104,7 @@ export function startNativeChrome() {
   let generation = 0;
   let buttons = { back: null, actions: [], tabs: [] };
   let timer = 0; let last = '';
+  let iconRetries = 0; // syncs repeated only because artwork missed ICON_TIMEOUT_MS; reset by any page change
 
   const sync = async () => {
     if (stopped) return;
@@ -114,6 +126,10 @@ export function startNativeChrome() {
       dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i] })) },
     };
     if (stopped || current !== generation) return;
+    const missingIcon = (state.top.backSvg && !backIcon)
+      || state.top.actions.some((a, i) => a.svg && !actionIcons[i])
+      || state.dock.tabs.some((t, i) => t.svg && !tabIcons[i]);
+    if (missingIcon && iconRetries < 3) { iconRetries += 1; schedule(true); }
     // System mode keeps UIKit unspecified, but a resolved light/dark change must refresh its semantic colors.
     const key = JSON.stringify({ ...payload, resolvedTheme: dark ? 'dark' : 'light' });
     // React can replace equivalent controls without changing their mirrored payload.
@@ -133,12 +149,18 @@ export function startNativeChrome() {
   // Coalesce bursts without pushing the deadline back indefinitely. Animated
   // descendants and live financial content can mutate continuously while the
   // native header must still reflect a newly mounted screen.
-  const schedule = () => {
-    if (stopped || timer) return;
-    timer = setTimeout(() => { timer = 0; sync(); }, 50);
+  // A slow icon retry never delays a real page change: a mutation replaces it with the short timer.
+  let timerIsRetry = false;
+  const schedule = (iconRetry = false) => {
+    if (!iconRetry) iconRetries = 0;
+    if (stopped) return;
+    if (timer && (iconRetry || !timerIsRetry)) return;
+    clearTimeout(timer);
+    timerIsRetry = iconRetry;
+    timer = setTimeout(() => { timer = 0; timerIsRetry = false; sync(); }, iconRetry ? 1000 : 50);
   };
 
-  const observer = new MutationObserver(schedule);
+  const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance'] });
   const tap = MovoNative.addListener('chromeTap', ({ kind, index, label }) => {
     // A native event can arrive during a screen/rail replacement. Never route
