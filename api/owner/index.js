@@ -6,12 +6,13 @@ const { billingConfigurationIssues } = require('../lib/billingReadiness');
 const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
 const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
+const {studioView,studioAction,searchAuthUsers,readConfig,readStoreMetrics}=require('../lib/ownerStudio');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TIER = new Set(['pro','pro_plus']);
 const WORK_AREAS = new Set(['sync','support','compliance','promotions','settings','health']);
 const WORK_STATUSES = new Set(['pending','in_progress','blocked','complete']);
 const WORK_PRIORITIES = new Set(['low','medium','high','critical']);
-const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding']);
+const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding','experience','stores']);
 function reply(res,code,data) {
   res.setHeader('Cache-Control','no-store, private');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -40,6 +41,31 @@ async function collect(admin) {
     count('movo_store_entitlements','tier','pro'),count('movo_store_entitlements','tier','pro_plus')
   ]);
   return {accounts,transactions,subscriptions,grants,pro,plus};
+}
+// Each account's effective plan from the database rules (store, manual, trial, referral) in one aggregate call; before
+// the analytics migration, manual grants and store records only (trials not visible).
+async function withPlans(admin,authUsers){
+  const ids=authUsers.map(u=>u.id);
+  const base=u=>({id:u.id,email:u.email||'',verified:!!(u.email_confirmed_at||u.phone_confirmed_at),createdAt:u.created_at,lastSignIn:u.last_sign_in_at||null});
+  const planned=ids.length?await admin.rpc('movo_owner_user_plans',{p_users:ids}):{data:[],error:null};
+  if(!planned.error&&Array.isArray(planned.data)){
+    const byId=new Map(planned.data.map(row=>[row.userId,row]));
+    return {plans:'verified',users:authUsers.map(u=>{const p=byId.get(u.id);
+      return {...base(u),plan:p?(TIER.has(p.tier)?p.tier:'free'):'unknown',planSource:p?(p.source||'none'):'not_verified',planExpiresAt:p?.expiresAt||null};})};
+  }
+  const [{data:manual,error:manualError},{data:store,error:storeError}]=await Promise.all([
+    admin.from('movo_manual_plan_grants').select('user_id,tier,expires_at,revoked_at').in('user_id',ids.length?ids:['00000000-0000-0000-0000-000000000000']),
+    admin.from('movo_store_entitlements').select('user_id,tier,status,expires_at,environment').in('user_id',ids.length?ids:['00000000-0000-0000-0000-000000000000'])
+  ]);
+  if(manualError||storeError)throw Error('user_access_unavailable');
+  const now=Date.now();
+  return {plans:'partial',users:authUsers.map(u=>{
+    const active=[...(manual||[]).filter(g=>g.user_id===u.id&&!g.revoked_at&&Date.parse(g.expires_at)>now),
+      ...(store||[]).filter(s=>s.user_id===u.id&&s.environment==='production'&&['active','canceled','grace_period'].includes(s.status)&&Date.parse(s.expires_at)>now)];
+    active.sort((a,b)=>Number(b.tier==='pro_plus')-Number(a.tier==='pro_plus'));
+    return {...base(u),plan:active[0]?.tier||'unknown',
+      planSource:active[0]?(Object.hasOwn(active[0],'revoked_at')?'manual':'store'):'not_verified'};
+  })};
 }
 async function handler(req,res) {
   if(!['GET','POST'].includes(req.method)){
@@ -110,6 +136,15 @@ async function handler(req,res) {
         if(error)throw error;
         return reply(res,data?200:409,data?{ok:true}:{error:'work_item_changed_reload'});
       }
+      const studio=await studioAction(body,admin,actor);
+      if(studio)return reply(res,studio[0],studio[1]);
+      if(action==='users_search'){
+        let found;
+        try{found=await searchAuthUsers({url,service,admin,query:body.query});}
+        catch(e){if(e.status===400)return reply(res,400,{error:'invalid_search'});throw e;}
+        const {users,plans}=await withPlans(admin,found);
+        return reply(res,200,{users,plans,limitedTo:20});
+      }
       if(!UUID.test(target||'')||typeof body.reason!=='string'||body.reason.trim().length<5||body.reason.length>300)
         return reply(res,400,{error:'invalid_action_fields'});
       if(action==='grant'){
@@ -143,34 +178,10 @@ async function handler(req,res) {
       const page=Math.min(100,Math.max(1,Number.parseInt(req.query.page,10)||1));
       const {data,error}=await admin.auth.admin.listUsers({page,perPage:50});
       if(error)throw error;
-      const ids=(data.users||[]).map(u=>u.id);
-      // Effective plans come from the database rules (store, manual, trial, referral) in one aggregate call.
-      const planned=ids.length?await admin.rpc('movo_owner_user_plans',{p_users:ids}):{data:[],error:null};
-      if(!planned.error&&Array.isArray(planned.data)){
-        const byId=new Map(planned.data.map(row=>[row.userId,row]));
-        const users=(data.users||[]).map(u=>{const p=byId.get(u.id);
-          return {id:u.id,email:u.email||'',verified:!!(u.email_confirmed_at||u.phone_confirmed_at),
-            createdAt:u.created_at,lastSignIn:u.last_sign_in_at||null,
-            plan:p?(TIER.has(p.tier)?p.tier:'free'):'unknown',planSource:p?(p.source||'none'):'not_verified',planExpiresAt:p?.expiresAt||null};});
-        return reply(res,200,{users,page,total:data.total??null,perPage:50,plans:'verified'});
-      }
-      // Before the analytics migration is applied: manual grants and store records only (trials not visible).
-      const [{data:manual,error:manualError},{data:store,error:storeError}]=await Promise.all([
-        admin.from('movo_manual_plan_grants').select('user_id,tier,expires_at,revoked_at').in('user_id',ids.length?ids:['00000000-0000-0000-0000-000000000000']),
-        admin.from('movo_store_entitlements').select('user_id,tier,status,expires_at,environment').in('user_id',ids.length?ids:['00000000-0000-0000-0000-000000000000'])
-      ]);
-      if(manualError||storeError)throw Error('user_access_unavailable');
-      const now=Date.now();
-      const users=(data.users||[]).map(u=>{
-        const active=[...(manual||[]).filter(g=>g.user_id===u.id&&!g.revoked_at&&Date.parse(g.expires_at)>now),
-          ...(store||[]).filter(s=>s.user_id===u.id&&s.environment==='production'&&['active','canceled','grace_period'].includes(s.status)&&Date.parse(s.expires_at)>now)];
-        active.sort((a,b)=>Number(b.tier==='pro_plus')-Number(a.tier==='pro_plus'));
-        return {id:u.id,email:u.email||'',verified:!!(u.email_confirmed_at||u.phone_confirmed_at),
-          createdAt:u.created_at,lastSignIn:u.last_sign_in_at||null,plan:active[0]?.tier||'unknown',
-          planSource:active[0]?(Object.hasOwn(active[0],'revoked_at')?'manual':'store'):'not_verified'};
-      });
-      return reply(res,200,{users,page,total:data.total??null,perPage:50,plans:'partial'});
+      const {users,plans}=await withPlans(admin,data.users||[]);
+      return reply(res,200,{users,page,total:data.total??null,perPage:50,plans});
     }
+    if(view==='experience'||view==='stores')return reply(res,200,await studioView(view,admin));
     if(view==='grants'){
       const {data,error}=await admin.from('movo_manual_plan_grants')
         .select('id,user_id,tier,expires_at,granted_at,revoked_at,reason')
@@ -212,7 +223,9 @@ async function handler(req,res) {
         appleSeen:storeRecords.some(record=>record.platform==='apple'&&record.product_id===productId),
         googleSeen:storeRecords.some(record=>record.platform==='google'&&record.product_id===productId),
       })) : undefined;
-      return reply(res,200,{metrics,signupSeries,kpis,...(view==='billing'?{storeRecords,storeReadiness,storeCatalog,limitedTo:100}:{}),
+      // Owner console layout and the latest store figures for the Overview cards (failures show as unavailable).
+      const [dashboard,stores]=view==='overview'?await Promise.all([readConfig(admin,['owner_dashboard']),readStoreMetrics(admin,60)]):[undefined,undefined];
+      return reply(res,200,{metrics,signupSeries,kpis,...(view==='overview'?{dashboard,stores}:{}),...(view==='billing'?{storeRecords,storeReadiness,storeCatalog,limitedTo:100}:{}),
         revenue:{status:'not_integrated'},
         storeSettlements:{status:'not_integrated'},currency:'PHP',
         message:'Only database-backed counts are shown. Revenue and retention require verified integrations.'});
@@ -235,7 +248,8 @@ async function handler(req,res) {
         return reply(res,200,{items:items||[],database:error?'degraded':'reachable',server:'reachable',
           deployment:{status:'not_integrated'},mobileCrashes:{status:'not_integrated'},schema:{status:'requires_verification'}});
       }
-      return reply(res,200,{items:items||[],limitedTo:100,status:'ready',externalIntegration:'not_integrated'});
+      const dashboard=view==='settings'?await readConfig(admin,['owner_dashboard']):undefined;
+      return reply(res,200,{items:items||[],limitedTo:100,status:'ready',externalIntegration:'not_integrated',...(dashboard?{dashboard}:{})});
     }
     return reply(res,200,{status:'not_integrated',
       message:'This module is included in the owner workspace, but no verified provider or backend feed is connected yet.'});
