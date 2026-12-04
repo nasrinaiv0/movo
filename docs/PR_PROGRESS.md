@@ -6,6 +6,12 @@ The iPad acceptance test on `main` failed with "Guest navigation did not become 
 
 The owner console gains App Experience (holiday theme with seven code-drawn themes and a holiday calendar, a loading screen the owner can change at any time, Home announcement, Rate MOVO request rules), Downloads & Reviews (owner-entered App Store / Google Play figures with history, change since last entry and trend), server-wide user search and custom grant lengths, grouped navigation with a "Jump to" search (`/`), and a customizable Overview (cards, order, landing page, auto-refresh) in Owner Settings. New migration `20261204090000_owner_app_studio.sql` (not applied to production): `movo_app_config` readable by clients for the four public keys only (column grants hide `updated_by`), writes only through audited, conflict-checked service-role functions; `movo_owner_store_metrics` service-role only. Test `supabase/tests/owner_app_studio.test.sql` is added to the isolated PostgreSQL run; the chronological ACL gate now replays migrations after its candidate. Store figures are never fetched or estimated: App Store Connect and Play Console APIs are not connected. The launch recognition visual test now measures the sheet only after it settles (it failed once on a slow runner and passed on re-run). See [the update](docs/engineering/updates/2026-12-04-owner-console-studio.md).
 
+Merged as #375 (67772471). On 2026-12-04 the owner asked for migration `20261204090000_owner_app_studio` to be applied to production, and it was applied and verified there:
+- Row-level security is on for both tables.
+- Anon and signed-in users can read only `key`, `value` and `updated_at`, for the four public keys. They cannot write, and cannot see the store metrics.
+- Only `service_role` can run the owner functions.
+- The audit log accepts the three new actions.
+
 ## 2026-12-04 — iOS top bar no longer waits on a stalled icon
 
 The flaky iOS acceptance failure "Appearance Back control is not actionable": no Back control existed because the native top bar was still waiting to draw its icons. Icon rendering for the native bars now has a 1.2 s deadline. After it, the bar shows its built-in chevron (or a label-only action), then retries the artwork up to 3 times, without delaying a real screen change. On a Back failure, the XCUITest now prints the accessibility tree to the log. See [engineering update](engineering/updates/2026-12-04-ios-native-chrome-icon-stall.md).
