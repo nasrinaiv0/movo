@@ -62,10 +62,7 @@ test('the original-only guide keeps navigation without offering unavailable audi
   const el = document.createElement('div'), root = createRoot(el);
   act(() => root.render(<FeatureTour onDone={jest.fn()} />));
   expect(el.querySelector('.ft-sound')).toBeNull();
-  // the welcome lens draws only MOVO's own code-generated art (Aries and generated glyphs), never a bundled image
-  expect(el.querySelector('.glass-lens')).not.toBeNull();
-  expect(el.querySelector('.glass-lens img')).toBeNull();
-  expect(el.querySelector('.ft-sheet')).toBeNull();
+  expect(el.querySelector('.ft-sheet').className).toContain('is-whole');
   const next = [...el.querySelectorAll('.ft-actions button')].find(button => button.textContent === 'Next');
   act(() => next.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   expect(el.querySelector('h2').textContent).toBe('Your balance at a glance');

@@ -384,6 +384,10 @@ describe('MOVO finance frontend', () => {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
+  test('figures with records keep their colour; only empty figures are muted', () => {
+    expect(container.querySelector('.stat-card.tint-red').classList.contains('is-zero')).toBe(false);
+  });
+
   test('ships no demo mode or sample data: a first visit starts empty with no demo banner', () => {
     act(() => root.unmount());
     window.localStorage.clear();
@@ -402,6 +406,9 @@ describe('MOVO finance frontend', () => {
     window.localStorage.clear();
     root = createRoot(container);
     act(() => root.render(<App />));
+    // Nothing to compare yet: no "0% vs last month" pills, and empty figures are muted rather than red.
+    expect(container.textContent).not.toMatch(/vs last month/);
+    expect(container.querySelector('.stat-card.tint-red').classList.contains('is-zero')).toBe(true);
     const homeEmpty = container.querySelector('[aria-label="Recent transactions"] .empty-action');
     expect(homeEmpty.textContent).toContain('No transactions yet.');
     expect(container.textContent).not.toContain('from the Transactions tab');

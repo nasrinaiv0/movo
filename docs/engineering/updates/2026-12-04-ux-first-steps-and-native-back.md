@@ -1,4 +1,4 @@
-# 2026-12-04 — Clearer first steps, holiday art at any width, and a self-correcting iOS top bar
+# 2026-12-04 — Clearer first steps, calmer empty figures, holiday art at any width, and a self-correcting iOS top bar
 
 ## Purpose
 
@@ -50,6 +50,31 @@ No data, storage, API, permission or preference changes. The new buttons open ex
 ## Rollback
 
 Revert this commit: the empty states, the holiday art sizing and the native bar mirror return to their previous behaviour.
+
+## Glass effect removed, calmer empty figures (follow-up commit)
+
+The owner asked to remove the recently added glass effect and keep improving where MOVO is strongest.
+
+- **Removed:** the WebGL welcome lens (`GlassLens.js`, `.css`, its test, its docs and screenshots) and the glass light block in `App.css` (rim, sheen, lower edge). Both were never merged.
+  - The MOVO guide's welcome step shows its screenshot again.
+  - `FeatureTour.js`, `FeatureTour.test.js`, `assetRights.test.js` and `README.md` are back to `main`.
+  - The existing Liquid Glass setting and clarity slider are unchanged.
+- **No comparison without anything to compare** (`lib/trend.js`): when a figure is zero this month and last month, there is no trend pill. Before, a new person saw "0% vs last month" on the balance and every tile.
+  - This follows the existing rule that growth from nothing shows no percentage.
+  - Transactions shows "No previous cycle" in that case.
+  - A real "no change" between two non-zero months still shows its flat pill.
+- **Empty figures are not warnings:** a zero in the Income, Expenses, Savings or Transfers tiles on Home and Transactions reads in muted ink, not red or green (`is-zero`). Figures with records keep their colours.
+
+![Zero figures, Home and Transactions](2026-12-04-ux-calm-zero-figures.png)
+
+Considered and left as is: on a 320 px phone at 130 % text, a transaction row ellipsizes long merchant names because the bold amount alone is about 116 px wide. It already shortens instead of widening the page, which is the project's rule. A real fix would mean redesigning the row.
+
+Tests:
+- `trend.test.js`: zero against zero gives no indicator.
+- `App.test.js`:
+  - a first visit shows no "vs last month" text and a muted zero Expenses tile;
+  - with records, the Expenses tile keeps its colour.
+- Full Jest suite (296 suites, 2014 tests), `tsc` and the strict build.
 
 ## iOS acceptance diagnostics (follow-up commit)
 

@@ -1,10 +1,6 @@
 ## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
 
-Empty lists now offer the action that fills them: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
-
-## 2026-12-04 — Liquid Glass: welcome lens and glass light
-
-The MOVO guide's welcome step now shows a drop of liquid glass slowly drifting over Aries and a field of money things drawn in code, bending what lies beneath it. It uses WebGL, with a still CSS version when WebGL is missing and for reduced motion, and pauses off screen. Liquid Glass cards, sheets, the dock and buttons gain a thin rim light, a soft top sheen and a faint lower edge. Everything is original MOVO work: the shared artifact was third-party, with no licence, so none of its code or art was used. See [engineering update](engineering/updates/2026-12-04-liquid-glass-lens.md).
+Empty lists now offer the action that fills them, and a new person no longer sees "0% vs last month" pills or red zeros: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. The recently added glass effect (welcome lens and glass light) was removed at the owner's request before merging. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
 
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
