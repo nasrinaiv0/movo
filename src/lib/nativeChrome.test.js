@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { ICON_TIMEOUT_MS, readChrome, startNativeChrome } from './nativeChrome';
+import { CONFIRM_MS, ICON_TIMEOUT_MS, readChrome, startNativeChrome } from './nativeChrome';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -149,6 +149,30 @@ describe('native bridge startup and fallback', () => {
       }
       expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ title: 'Appearance', back: true });
       expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
+  test('a new screen is mirrored once more even when its update looks unchanged, so a lost update cannot strand the bar', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      jest.advanceTimersByTime(CONFIRM_MS * 2); await flush();
+      const settled = MovoNative.setChrome.mock.calls.length;
+      expect(settled).toBe(1); // the same screen is not resent
+      const old = document.querySelector('main.screen');
+      // The next screen, whose payload the bridge lost: the mirror believes it already sent it.
+      const next = old.cloneNode(true); old.replaceWith(next);
+      jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(settled); // identical payload: deduplicated
+      jest.advanceTimersByTime(CONFIRM_MS); await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(settled + 1);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Wallet');
+      jest.advanceTimersByTime(CONFIRM_MS * 3); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(settled + 1); // once per screen, not a poll of the bridge
     } finally {
       stop?.(); stop = null;
       jest.useRealTimers();

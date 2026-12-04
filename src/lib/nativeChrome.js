@@ -11,6 +11,10 @@ import { applyIosInterface } from './iosInterface';
  */
 
 const ICON_PX = 72; // 24pt at 3x
+// Each new screen is mirrored once more after it appears, even when its payload looks unchanged. iOS acceptance
+// (main, 2026-12-04) caught the web view on Appearance while the native bar still showed Menu (no Back): whichever
+// update was missed or lost, this resend restores the bar within a moment.
+export const CONFIRM_MS = 700;
 // WKWebView can leave a data-URL image without load or error. The bars must never wait on artwork:
 // after this deadline the native side draws its fallback (chevron for Back, label-only actions) and a later sync retries.
 export const ICON_TIMEOUT_MS = 1200;
@@ -160,6 +164,14 @@ export function startNativeChrome() {
     timer = setTimeout(() => { timer = 0; timerIsRetry = false; sync(); }, iconRetry ? 1000 : 50);
   };
 
+  let shown = document.querySelector('main.screen'); // the screen element the last confirmation saw (keyed per view)
+  const confirm = setInterval(() => {
+    if (stopped || document.hidden) return;
+    const main = document.querySelector('main.screen');
+    if (main === shown) return;
+    shown = main; last = ''; schedule();
+  }, CONFIRM_MS);
+
   const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance'] });
   const tap = MovoNative.addListener('chromeTap', ({ kind, index, label }) => {
@@ -179,7 +191,7 @@ export function startNativeChrome() {
 
   return () => {
     stopped = true; ++generation;
-    clearTimeout(timer); observer.disconnect();
+    clearTimeout(timer); clearInterval(confirm); observer.disconnect();
     Promise.resolve(tap).then(h => h?.remove()).catch(() => {});
     root.classList.remove('native-chrome');
     MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});

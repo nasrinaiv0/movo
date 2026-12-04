@@ -9868,3 +9868,12 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.glass-on .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), 0 -14px 50px rgba(var(--glass-ink), .2); }
 .movo-app.theme-dark.glass-on .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), 0 -14px 50px rgba(0, 0, 0, .45); }
 .movo-app.glass-on:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), var(--elev-3); }
+
+/* ---------- Clearer first steps and holiday art at any width (owner request "improve the overall UX", 2026-12-04) ----------
+ * Empty lists offer the one action that fills them (components/ui.js EmptyAction) instead of pointing to another tab.
+ * The holiday art scales with the header's width only: on a narrow phone, or with large text, the header grows taller
+ * (its buttons wrap under the greeting) and a height-based "slice" pushed the baubles over the greeting. */
+.movo-app .empty-action { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 12px; text-align: center; }
+.movo-app .empty-action p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.movo-app .empty-action .link-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; font-weight: 600; }
+.movo-app .home-header .season-decor { inset: 0 0 auto 0; height: auto; max-height: 100%; aspect-ratio: 4 / 1; }
