@@ -9,6 +9,7 @@ import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
 import RamMascot from '../components/RamMascot';
+import SeasonalDecor from '../components/SeasonalDecor';
 import AriesExpressions from '../components/AriesExpressions';
 import { PlushCollection, PlushPortrait, plushExpressionForMood, resolveHomeMascot } from '../components/PlushMascots';
 import { mascotMood, moodMessage } from '../lib/mascotMood';
@@ -56,6 +57,7 @@ function toMascot(file) {
 }
 
 export default function Home({ c }) {
+  const { season = null, announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
@@ -182,8 +184,9 @@ export default function Home({ c }) {
     const firstBox = arrange(boxes.filter(b => b.node), homeLayout).find(b => !hiddenBoxes.includes(b.id));
     const hoist = !!hero && !editing && firstBox?.id === 'balance';
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
-    const header = <header className={`screen-header home-header${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
+    const header = <header className={`screen-header home-header${season ? ' has-season' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
+      {season && <SeasonalDecor season={season} />}
       {ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
         : plush ? <button type="button" className="mascot plush-home-mascot" ref={plushTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
           <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} lookAt blink={!mascotTab && !periodSheet} />
@@ -191,7 +194,7 @@ export default function Home({ c }) {
         : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
           {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}
         </button>}
-      <div className="hello home-greeting" aria-live="polite"><small>{tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush ? ramMessage : subline}</p></div>
+      <div className="hello home-greeting" aria-live="polite"><small>{season ? tr(season.greeting) : tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush ? ramMessage : subline}</p></div>
       <div className="header-actions">
         <div className="header-action-buttons home-utility-pill header-utility-group" role="group" aria-label={tr('Utilities')}>
           <IconButton icon="search" label={tr('Search')} onClick={c.openSearch} size={24} className="home-header-action" />
@@ -207,6 +210,11 @@ export default function Home({ c }) {
         {header}
         <div className={`box-slot size-${sizeOf(firstBox, homeLayout)}`}>{firstBox.node({ size: sizeOf(firstBox, homeLayout), style: styleOf(firstBox, homeLayout) })}</div>
       </div> : header}
+      {announcement && !editing && <section className={`card home-announcement tone-${announcement.tone}`} aria-label={announcement.title || tr('Announcement')}>
+        <span className="home-announcement-icon" aria-hidden="true"><Icon name={announcement.tone === 'celebrate' ? 'gift' : announcement.tone === 'notice' ? 'info' : 'spark'} size={20} /></span>
+        <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
+        <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
+      </section>}
       <EditableBoxes title={tr('Home')} boxes={boxes} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}
