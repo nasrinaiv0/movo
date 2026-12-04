@@ -36,7 +36,10 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout: 40), "MOVO WebView did not appear")
         // Follow real first-run controls. Do not inject local storage or bypass consent.
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Menu")).firstMatch
-        let deadline = Date().addingTimeInterval(90)
+        // A budget for the whole first run (guide, tour, plans sheets, Terms), not a wait for one control. The loop
+        // leaves as soon as Menu is usable, so fast runs are unaffected; a cold CI iPad simulator can take 25-30 s
+        // per real tap and needs the longer window to finish the same steps.
+        let deadline = Date().addingTimeInterval(180)
         let staleOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         while Date() < deadline {
             // The preceding simulator smoke can leave an unrelated URL prompt.

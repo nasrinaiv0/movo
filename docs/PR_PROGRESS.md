@@ -1,3 +1,7 @@
+## 2026-12-04 — iOS acceptance: time budget for the first-run steps
+
+The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).
+
 ## 2026-12-04 — iOS top bar no longer waits on a stalled icon
 
 The flaky iOS acceptance failure "Appearance Back control is not actionable": no Back control existed because the native top bar was still waiting to draw its icons. Icon rendering for the native bars now has a 1.2 s deadline. After it, the bar shows its built-in chevron (or a label-only action), then retries the artwork up to 3 times, without delaying a real screen change. On a Back failure, the XCUITest now prints the accessibility tree to the log. See [engineering update](engineering/updates/2026-12-04-ios-native-chrome-icon-stall.md).
