@@ -1,3 +1,7 @@
+## 2026-12-04 — Liquid Glass: welcome lens and glass light
+
+The MOVO guide's welcome step now shows a drop of liquid glass slowly drifting over Aries and a field of money things drawn in code, bending what lies beneath it. It uses WebGL, with a still CSS version when WebGL is missing and for reduced motion, and pauses off screen. Liquid Glass cards, sheets, the dock and buttons gain a thin rim light, a soft top sheen and a faint lower edge. Everything is original MOVO work: the shared artifact was third-party, with no licence, so none of its code or art was used. See [engineering update](engineering/updates/2026-12-04-liquid-glass-lens.md).
+
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
 The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. If a Back step fails, the test also prints a short summary of the Back and native chrome buttons after the accessibility tree. The job log keeps only its last 120 lines, which had cut the top bar out of the tree. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).

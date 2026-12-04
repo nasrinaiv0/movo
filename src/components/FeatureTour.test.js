@@ -114,12 +114,16 @@ test('shows one step at a time with Next and Back, in the light or dark screensh
   expect(container.querySelector('video')).toBeNull();
   expect(container.querySelector('h2').textContent).toBe('Welcome to MOVO');
   expect(container.textContent).toContain('1 of 20');
-  expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage('home-top', false));
-  expect(container.querySelector('.ft-sheet').className).toContain('is-whole');
+  // The welcome step shows the glass lens (its still CSS version in tests) instead of a screenshot.
+  expect(container.querySelector('.glass-lens.is-css')).not.toBeNull();
+  expect(container.querySelector('.glass-lens').getAttribute('aria-hidden')).toBe('true');
+  expect(container.querySelector('.ft-sheet')).toBeNull();
   expect(button('Back').disabled).toBe(true);
 
   click(button('Next'));
   expect(container.querySelector('h2').textContent).toBe('Your balance at a glance');
+  expect(container.querySelector('.glass-lens')).toBeNull();
+  expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage('home-top', false));
   expect(container.querySelector('.ft-sheet').className).not.toContain('is-whole');
   // The highlight ring and the sharp cut-out sit where the manifest says.
   const [x, y, w, h] = manifest.steps.balance.rect;
@@ -141,7 +145,15 @@ test('shows one step at a time with Next and Back, in the light or dark screensh
   act(() => root.unmount()); root = createRoot(container);
   mount({ dark: true });
   expect(container.querySelector('.ft-panel').className).toContain('is-dark');
+  expect(container.querySelector('.glass-lens').className).toContain('is-dark');
+  click(button('Next'));
   expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage('home-top', true));
+});
+
+test('a whole-screen step shows its screenshot uncut', () => {
+  mount({ steps: TOUR_STEPS.filter(s => s.id === 'done') });
+  expect(container.querySelector('.ft-sheet').className).toContain('is-whole');
+  expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage(manifest.steps.done.image, false));
 });
 
 test('Skip, Escape and Continue on the last step end the tour', () => {
