@@ -48,3 +48,19 @@ App Store Connect and Google Play Console do not share figures with MOVO's serve
 - `scripts/ui-qa/recognition.cjs` (launch recognition visual acceptance) measured the close control and the recognition card as soon as the dialog appeared. On a slow runner it sometimes measured a half-drawn card and reported "Close control must not overlap recognition card", although the same head passed on re-run and locally. The test now waits for running animations to finish and for two identical layout frames before measuring; the assertion itself is unchanged.
 - `build-ios` on `93ce78c6` failed once ("Guest navigation did not become ready") and passed on its one re-run with no code change; earlier failures on this branch and on `main` were the simulator deep-link timeout. No iOS change was made.
 
+## Production (2026-12-04)
+
+Merged as #375 (squash 67772471). The owner then asked for the migration to be applied to production. `20261204090000_owner_app_studio` was applied, and its version recorded as `20261204090000`.
+
+What was checked there:
+- **Before applying:**
+  - Both required migrations were already applied.
+  - The existing audit constraint allowed only `grant`, `revoke`, `work_create` and `work_update`, and every existing row was `grant`. The new constraint is a superset of that list.
+  - `service_role` can read `auth.users.id`, the only column the new functions read.
+- **After applying:**
+  - Row-level security is on for both tables.
+  - Anon and signed-in users cannot insert or update, cannot read `updated_by`, and cannot read `movo_owner_store_metrics`.
+  - They cannot run `movo_owner_config_set` or `movo_owner_store_metric_save`; `service_role` can.
+  - The read policy covers only the four public keys.
+  - The owner's first saves from the console appear in the audit log as `config_update`.
+
