@@ -23,6 +23,17 @@ The loop has a fixed 90 s budget, and it ran out just after the last Close. Menu
   - Every later assertion and its timeout.
   - The job's 60-minute limit.
 
+## Back failure diagnostics
+
+On #373 (an Android-only change, head 99fe683d), the iPhone run failed with "Appearance Back control is not actionable", even though #376's fix was included. `main`'s iOS run on 67772471 passed the same test. The full accessibility tree that #376 prints did reach the job log. The workflow, though, keeps only the log's last 120 lines, so the top of the tree was cut off. That top part shows whether the native top bar was hidden.
+
+When either Back step fails, the test now also prints a short summary after the tree:
+- every button labelled Back, with its frame and whether it is hittable;
+- every native chrome button (`movo.chrome.*`);
+- the screen's title text.
+
+The next failure will then show which part was missing. Assertions and timeouts are unchanged.
+
 ## Tests
 
 - This is a test-only change in Swift. It cannot be compiled outside the macOS runner; the `MOVO iOS build` workflow on this PR compiles it and runs it on iPhone and iPad.

@@ -24,6 +24,23 @@ final class MOVOAcceptance: XCTestCase {
         return false
     }
 
+    /// A short summary printed after the full tree: the CI log keeps only its last lines, which cut off the top bar.
+    @MainActor
+    private func chromeSummary(_ app: XCUIApplication, title: String) -> String {
+        func describe(_ query: XCUIElementQuery) -> String {
+            let items = query.allElementsBoundByIndex.prefix(8).map { element in
+                "[\(element.identifier.isEmpty ? "-" : element.identifier) '\(element.label)' \(element.frame) hittable=\(element.isHittable)]"
+            }
+            return items.isEmpty ? "none" : items.joined(separator: " ")
+        }
+        return """
+        MOVO chrome summary (\(title))
+          Back buttons: \(describe(app.buttons.matching(NSPredicate(format: "label == %@", "Back"))))
+          Native chrome buttons: \(describe(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome."))))
+          Title texts: \(describe(app.staticTexts.matching(NSPredicate(format: "label == %@", title))))
+        """
+    }
+
     @MainActor
     func testGuestPlanningAndDeepLinkEntitlementGate() throws {
         continueAfterFailure = false
@@ -106,6 +123,7 @@ final class MOVOAcceptance: XCTestCase {
             attach("MOVO-appearance-back-not-ready")
             // CI artifacts are not always retrievable; keep the controls actually exposed in the job log.
             print("MOVO accessibility tree without Appearance Back:\n\(app.debugDescription)")
+            print(chromeSummary(app, title: "Appearance"))
         }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
@@ -114,6 +132,7 @@ final class MOVOAcceptance: XCTestCase {
         if !leftSettings {
             attach("MOVO-settings-back-not-ready")
             print("MOVO accessibility tree without Settings Back:\n\(app.debugDescription)")
+            print(chromeSummary(app, title: "Settings"))
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch

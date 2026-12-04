@@ -1,6 +1,6 @@
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
-The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).
+The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. If a Back step fails, the test also prints a short summary of the Back and native chrome buttons after the accessibility tree. The job log keeps only its last 120 lines, which had cut the top bar out of the tree. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).
 
 ## 2026-12-04 — Owner console studio: holiday themes, app settings, downloads & reviews
 
