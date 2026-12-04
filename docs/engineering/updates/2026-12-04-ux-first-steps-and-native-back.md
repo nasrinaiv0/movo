@@ -88,6 +88,23 @@ PR #378's iOS runs on 3e28604c:
 
 It prints only on failure; passing runs are unchanged. This does not change the test's checks or budget. The next failure will show whether a first-run screen (guide, plans, Terms) or the native dock held Menu.
 
+## iOS top bar: one update at a time (follow-up commit)
+
+The iPad acceptance run on b80c1235 failed with "Appearance Back control is not actionable". Its new summary showed the web view on Appearance while the native top bar still showed "Menu" with Search/Notifications/Settings and no Back, for more than 100 s. The re-send from `CONFIRM_MS` did not help, because no update reached the bridge at all.
+
+### Root cause
+`startNativeChrome` started a new update on every DOM change, about every 50 ms, and dropped any older update still drawing its icons. A page that keeps changing (live content, or artwork whose markup changes) on a slow simulator, where icon drawing takes longer than 50 ms, cancelled every update before it was sent. The bar stayed on the last screen that settled.
+
+### Fix (`src/lib/nativeChrome.js`)
+- Updates now run one at a time. A change during an update marks one more update, which runs as soon as the current one finishes and reads the latest page. Every started update is sent, so the bar trails the page by at most one update.
+- A native call that never answers holds later updates only for `SYNC_DEADLINE_MS` (icon deadline + 3 s). Its late reply is ignored.
+- Native code and the mirrored payload are unchanged.
+
+### Tests (`nativeChrome.test.js`)
+- "an update in flight always reaches the native bar, even while slow artwork keeps changing": icons take 100 ms to draw and change every 40 ms. Without the fix the bar stays on "Wallet"; with it, it shows Appearance with Back.
+- "a native update that never answers holds the next one only until the deadline".
+- Both fail without the fix. All earlier nativeChrome tests still pass.
+
 ## Remaining release gates
 
 - iOS acceptance on CI must pass at the Appearance Back step. One run only shows that the failure did not recur, not that the race is gone.

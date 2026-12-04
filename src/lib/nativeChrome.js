@@ -18,6 +18,8 @@ export const CONFIRM_MS = 700;
 // WKWebView can leave a data-URL image without load or error. The bars must never wait on artwork:
 // after this deadline the native side draws its fallback (chevron for Back, label-only actions) and a later sync retries.
 export const ICON_TIMEOUT_MS = 1200;
+// The longest one update may hold the next: icon deadline plus a generous native round trip.
+export const SYNC_DEADLINE_MS = ICON_TIMEOUT_MS + 3000;
 
 /** What the native bars should show, read from the current page. Pure apart from the DOM, so it is unit-tested. */
 export function readChrome(doc = document) {
@@ -110,7 +112,23 @@ export function startNativeChrome() {
   let timer = 0; let last = '';
   let iconRetries = 0; // syncs repeated only because artwork missed ICON_TIMEOUT_MS; reset by any page change
 
+  // One update at a time. Superseding an update that is still drawing its icons let a page that never settles
+  // (live content, changing artwork) cancel every update before it was sent, stranding the bar on an old screen
+  // (iOS acceptance on #378, 2026-12-04). Now the update in flight is always sent, then one more reads the latest page.
+  let inFlight = false; let pending = false;
   const sync = async () => {
+    if (stopped) return;
+    if (inFlight) { pending = true; return; }
+    inFlight = true;
+    let release = 0;
+    // A native call that never answers must not hold every later update; its late reply is ignored (generation).
+    try { await Promise.race([syncOnce(), new Promise(done => { release = setTimeout(done, SYNC_DEADLINE_MS); })]); } finally {
+      clearTimeout(release);
+      inFlight = false;
+      if (pending && !stopped) { pending = false; schedule(); }
+    }
+  };
+  const syncOnce = async () => {
     if (stopped) return;
     const current = ++generation;
     const state = readChrome(document);

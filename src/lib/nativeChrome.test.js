@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { CONFIRM_MS, ICON_TIMEOUT_MS, readChrome, startNativeChrome } from './nativeChrome';
+import { CONFIRM_MS, ICON_TIMEOUT_MS, SYNC_DEADLINE_MS, readChrome, startNativeChrome } from './nativeChrome';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -199,6 +199,53 @@ describe('native bridge startup and fallback', () => {
     } finally {
       stop?.(); stop = null;
       for (let i = 0; i < 6; i++) { jest.advanceTimersByTime(2500); await flush(); } // settle cached icon deadlines
+      jest.useRealTimers();
+    }
+  });
+
+  test('an update in flight always reaches the native bar, even while slow artwork keeps changing', async () => {
+    // iOS acceptance (#378, 2026-12-04): on a slow simulator the bar kept showing Menu on Appearance. Each update
+    // was replaced by a newer one before its icons finished drawing, so none was ever sent.
+    jest.useFakeTimers();
+    const RealImage = global.Image;
+    global.Image = class { set src(_) { setTimeout(() => this.onload?.(), 100); } };
+    canvas.mockReturnValue({ drawImage: jest.fn() });
+    const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
+    try {
+      stop = startNativeChrome(); await flush();
+      jest.advanceTimersByTime(200); await flush();
+      const main = document.querySelector('main.screen');
+      main.innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Appearance</h1></header>';
+      const tab = document.querySelector('nav.bottom-nav .nav-item');
+      for (let i = 0; i < 60; i++) {
+        // a live icon whose drawing changes faster than it can be rendered
+        tab.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="${4 + i / 100}"/></svg>`;
+        await flush(); jest.advanceTimersByTime(40); await flush();
+      }
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ title: 'Appearance', back: true });
+    } finally {
+      stop?.(); stop = null;
+      for (let i = 0; i < 6; i++) { jest.advanceTimersByTime(2500); await flush(); }
+      global.Image = RealImage; png.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  test('a native update that never answers holds the next one only until the deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      MovoNative.setChrome.mockReturnValueOnce(new Promise(() => {}));
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome).toHaveBeenCalledTimes(1);
+      document.querySelector('main.screen h1').textContent = 'Appearance'; await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Appearance');
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+    } finally {
+      stop?.(); stop = null;
       jest.useRealTimers();
     }
   });
