@@ -99,12 +99,19 @@ final class MOVOAcceptance: XCTestCase {
             web.swipeDown()
         }
         let leftAppearance = tapIfVisible(back, timeout: 15)
-        if !leftAppearance { attach("MOVO-appearance-back-not-ready") }
+        if !leftAppearance {
+            attach("MOVO-appearance-back-not-ready")
+            // CI artifacts are not always retrievable; keep the controls actually exposed in the job log.
+            print("MOVO accessibility tree without Appearance Back:\n\(app.debugDescription)")
+        }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
         XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
-        if !leftSettings { attach("MOVO-settings-back-not-ready") }
+        if !leftSettings {
+            attach("MOVO-settings-back-not-ready")
+            print("MOVO accessibility tree without Settings Back:\n\(app.debugDescription)")
+        }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
