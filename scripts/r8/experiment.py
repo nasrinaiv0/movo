@@ -15,13 +15,36 @@ import urllib.request
 
 from metrics import build_metrics, compare
 
-BASELINE = "a3193b8361e32ea559d8350deaeb6a3e75041759"
+# main before Capacitor's bundled keep rules were replaced by the app's narrower ones.
+# The baseline build also passes -PmovoCapacitorUpstreamKeepRules=true, so it is
+# exactly what main ships; the candidate is this checkout.
+BASELINE = "93904cf648a1425f2f20fb7fb4d8c73447077548"
 SKILL_COMMIT = "c72942584fff970dac86ced78b367fce0c441e52"
 ANALYZER_R8 = "9.4.34"
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "android"
 RULES = ANDROID / "app/proguard-rules.pro"
 SETTINGS = ANDROID / "settings.gradle"
+MERGED_RULES = ANDROID / "app/build/outputs/r8-merged-configuration.txt"
+PRINT_CONFIGURATION = "-printconfiguration build/outputs/r8-merged-configuration.txt"
+# Capacitor's bundled rule that keeps every member of every plugin; the candidate must not contain it.
+UPSTREAM_BROAD_RULE = "-keep public class * extends com.getcapacitor.Plugin { *; }"
+NARROW_RULE = "-keep public class * extends com.getcapacitor.Plugin { public <init>(); }"
+
+
+def normalized_rules(text):
+    """R8 configuration text with comments removed and whitespace collapsed, one string."""
+    lines = [line.split("#", 1)[0] for line in text.splitlines()]
+    return " ".join(" ".join(lines).split())
+
+
+def check_candidate_rules(text):
+    """Fail unless the merged R8 configuration has the narrow plugin rule and not Capacitor's broad one."""
+    rules = normalized_rules(text)
+    if NARROW_RULE not in rules:
+        raise RuntimeError("Merged R8 configuration lacks the app's narrow Capacitor plugin rule")
+    if UPSTREAM_BROAD_RULE in rules:
+        raise RuntimeError("Capacitor's bundled { *; } plugin rule is still merged; the Gradle override did not apply")
 
 
 def interrupt_experiment(signum, _frame):
@@ -101,12 +124,10 @@ def main():
     original_rules, original_settings = RULES.read_bytes(), SETTINGS.read_bytes()
     baseline = subprocess.check_output(["git", "show", BASELINE + ":android/app/proguard-rules.pro"], cwd=ROOT)
     source = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    # Exactly one known redundant rule may change. Runtime/test infrastructure is
-    # identical in both builds; this is NOT a whole-old-commit/new-commit comparison.
-    active = lambda data: [line.strip() for line in data.decode().splitlines() if line.strip() and not line.lstrip().startswith("#")]
-    removed = "-keep class com.nasrinai.movo.MovoNativePlugin { *; }"
-    if active(original_rules) != [line for line in active(baseline) if line != removed]:
-        raise RuntimeError("Candidate contains an unexpected keep-rule change")
+    # Only the keep rules differ: the baseline uses main's rules plus Capacitor's bundled
+    # consumer rules; runtime/test infrastructure is identical in both builds.
+    if PRINT_CONFIGURATION not in original_rules.decode():
+        raise RuntimeError("Candidate rules must print the merged configuration for verification")
     if b"com.android.tools:r8:" in original_settings:
         raise RuntimeError("Refuse to overwrite an existing R8 override")
     skill = output / "official-skill"
@@ -132,6 +153,8 @@ def main():
             if args.mode == "default":
                 tasks.append(":app:assembleReleaseAndroidTest")
             gradle = ["bash", "gradlew", *tasks, "--no-daemon", "--stacktrace", "--no-build-cache", "--rerun-tasks", "-PmovoR8ReleaseSmoke=true"]
+            if label == "baseline":
+                gradle.append("-PmovoCapacitorUpstreamKeepRules=true")
             if args.mode == "analyzer":
                 gradle.append("-Dcom.android.tools.r8.dumpkeepradiustodirectory=" + str(report_dir))
             build_with_repository_backoff(gradle, folder / "build.log")
@@ -140,6 +163,11 @@ def main():
             if args.mode == "default":
                 shutil.copy2(ANDROID / "app/build/outputs/apk/androidTest/release/app-release-androidTest.apk", folder)
             shutil.copytree(ANDROID / "app/build/outputs/mapping/release", folder / "r8")
+            if label == "candidate":
+                if not MERGED_RULES.exists():
+                    raise RuntimeError("R8 did not print the merged configuration")
+                shutil.copy2(MERGED_RULES, folder / "r8-merged-configuration.txt")
+                check_candidate_rules(MERGED_RULES.read_text())
             if args.mode == "analyzer":
                 if not list(report_dir.glob("*.pb")):
                     raise RuntimeError("R8 analyzer produced no proto; no placeholder scores permitted")
