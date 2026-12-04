@@ -24,8 +24,46 @@
 # keep rules below preserve names required for dynamic lookup.
 -repackageclasses
 
-# Preserve Capacitor plugin classes and reflected JS bridge method names.
-# This includes the annotated MovoNativePlugin security vault; a separate
-# class-wide keep for that same class would add no protection.
--keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
--keepattributes RuntimeVisibleAnnotations,Signature,InnerClasses
+# Capacitor bridge contract. These replace Capacitor's bundled consumer rules,
+# which android/build.gradle drops: those also kept every field and helper of
+# every plugin ({ *; }), so R8 could not optimize, rename or remove that code.
+# Capacitor reaches a plugin only through:
+#  - Class.forName(name in capacitor.plugins.json) and the public no-arg
+#    constructor (PluginManager, PluginHandle);
+#  - the @CapacitorPlugin annotation and its @Permission entries;
+#  - public @PluginMethod methods, found by name with getMethods(), including
+#    inherited ones such as addListener and checkPermissions;
+#  - @PermissionCallback / @ActivityCallback methods, found by name on the
+#    plugin class and its superclasses.
+# Everything else in a plugin is ordinary code for R8. This includes the
+# MovoNativePlugin security vault; ReleaseBridgeSmokeTest checks every
+# plugin's reflected method names and calls on the minified release build.
+-keep public class * extends com.getcapacitor.Plugin {
+    public <init>();
+}
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * {
+    public <init>();
+    @com.getcapacitor.PluginMethod public <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+}
+-keepclassmembers class * extends com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod public <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+}
+-keepclassmembers class com.getcapacitor.Plugin {
+    @com.getcapacitor.PluginMethod public <methods>;
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+}
+# Annotation types are read at runtime; without these, R8 full mode can treat
+# them as never instantiated (see Capacitor's own rules).
+-keep @interface com.getcapacitor.annotation.** { *; }
+-keep @interface com.getcapacitor.PluginMethod { *; }
+-keep @interface com.getcapacitor.NativePlugin { *; }
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault,Signature,InnerClasses
+
+# Merged rule set for review and for scripts/r8/experiment.py, which checks
+# that Capacitor's broad bundled rule is really gone (path relative to this file).
+-printconfiguration build/outputs/r8-merged-configuration.txt

@@ -3,3 +3,7 @@ build/
 .env
 .env.local
 supabase/.temp/
+
+# Python bytecode caches (never commit)
+__pycache__/
+*.pyc
