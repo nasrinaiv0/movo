@@ -387,6 +387,15 @@ Suggested examples:
 - A bank transfer → determine whether it is internal, external, a purchase, a loan, or another transfer before categorizing
 - A credit-card settlement → debt settlement or transfer according to the account model, never a second copy of the original purchases
 
+### What MOVO implements (2026-12-03)
+
+`guessCategory` in `src/lib/categories.js` uses, in order:
+1. **The person's own history.** If they already saved an expense with the same description (case, accents and spacing ignored), their newest category for it is reused (`buildCategoryMemory`, built on the device from their own records).
+2. **Merchant rules** (`RULES`): local brands and services such as Grab, Jollibee, Meralco or Netflix.
+3. **Everyday words in all 12 app languages** (`src/lib/categoryWords.js`): English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean and Hindi. Matching depends on the script. Latin, Arabic and Devanagari match whole words, ignoring case and accents; Arabic also accepts the attached article. Korean matches the start of a word, so particles can follow. Chinese and Japanese match anywhere in the text. When a short word sits inside a longer matched word (医院 in 宠物医院), only the longer word counts. Words that often mean something else are left out, such as es "luz"/"te", hi "बस", "visa", bare "metro" and tax words.
+
+When the signals point at different compact categories, the result is still Needs review. A meal word such as "dinner" gives way to a more specific signal in the same category, such as a delivery app.
+
 ### Confidence and review
 - High-confidence, unambiguous matches may be categorized automatically.
 - Ambiguous or low-confidence matches should use Uncategorized / Needs review instead of pretending certainty.

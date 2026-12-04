@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import Icon from './Icon';
 import { Sheet, Money } from './ui';
 import { CATEGORY_ICONS } from './TransactionSheet';
-import { categoryOf } from '../lib/categories';
+import { PRIMARY, categoryId, categoryOf } from '../lib/categories';
+import { LIMIT_PERIODS, limitCategoryName, limitName, limitPeriod } from '../lib/spendingLimits';
 import { evaluate } from '../lib/calc';
 import { baseCurrency } from '../lib/format';
 import { estimateSavingsGrowth } from '../lib/savingsProjection';
@@ -103,40 +104,57 @@ export function BudgetsSheet({ progress, plans, show, cloudMode, onSaveBudget, o
 }
 
 
-export function SpendingLimitsSheet({ limits = [], accounts = [], show, onSave, onDelete, onClose }) {
+const LIMIT_PERIOD_LABELS = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+const CUSTOM_CATEGORY = '__custom__';
+const LIMIT_CATEGORIES = PRIMARY.filter(p => p.id !== 'other');
+
+export function SpendingLimitsSheet({ limits = [], accounts = [], categorySuggestions = [], show, onSave, onDelete, onClose }) {
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
   const startDraft = (row = null) => {
     setError('');
-    setDraft(row ? { ...row, limit: String(row.monthly_limit), alert_percent: String(row.alert_percent || 80) }
-      : { scope: accounts.length ? 'account' : 'merchant', account_id: accounts[0]?.id || '', merchant: '', limit: '', alert_percent: '80' });
+    if (row) {
+      const picked = row.scope === 'category' && LIMIT_CATEGORIES.some(p => p.id === row.category) ? row.category : CUSTOM_CATEGORY;
+      setDraft({ ...row, period: limitPeriod(row.period), category_pick: picked, custom_category: picked === CUSTOM_CATEGORY ? limitCategoryName(row.category) : '', limit: String(row.monthly_limit), alert_percent: String(row.alert_percent || 80) });
+      return;
+    }
+    setDraft({ scope: accounts.length ? 'account' : 'merchant', account_id: accounts[0]?.id || '', merchant: '', category_pick: LIMIT_CATEGORIES[0].id, custom_category: '', period: 'monthly', limit: '', alert_percent: '80' });
   };
   const save = async (event) => {
     event.preventDefault(); setError('');
     const amount = evaluate(String(draft.limit || ''));
     const threshold = Number(draft.alert_percent || 80);
-    if (!(amount > 0)) { setError(tr('Enter a monthly limit greater than zero.')); return; }
+    const typed = String(draft.custom_category || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+    // A typed name that matches a known category ("Groceries", "Other") is saved as its id, so it follows that category.
+    const category = draft.scope !== 'category' ? '' : draft.category_pick === CUSTOM_CATEGORY ? (categoryId(typed) || typed) : draft.category_pick;
+    if (!(amount > 0)) { setError(tr('Enter a limit greater than zero.')); return; }
     if (!(threshold >= 1 && threshold <= 100)) { setError(tr('Alert threshold must be between 1 and 100.')); return; }
     if (draft.scope === 'account' && !draft.account_id) { setError(tr('Choose an account.')); return; }
     if (draft.scope === 'merchant' && !String(draft.merchant || '').trim()) { setError(tr('Enter a merchant name')); return; }
-    await onSave({ id: draft.id, scope: draft.scope, account_id: draft.scope === 'account' ? draft.account_id : '', merchant: draft.scope === 'merchant' ? String(draft.merchant).trim().slice(0, 100) : '', monthly_limit: amount, alert_percent: threshold });
+    if (draft.scope === 'category' && !category) { setError(tr('Enter a category.')); return; }
+    await onSave({ id: draft.id, scope: draft.scope, period: limitPeriod(draft.period), account_id: draft.scope === 'account' ? draft.account_id : '', merchant: draft.scope === 'merchant' ? String(draft.merchant).trim().slice(0, 100) : '', category, monthly_limit: amount, alert_percent: threshold });
     setDraft(null);
   };
-  return <Sheet title={tr('Spending limits')} subtitle={tr('Set monthly caps for a specific account or merchant.')} onClose={onClose} label={tr('Spending limits')} center>
+  const nameOf = limit => (limit.scope === 'account' ? (limit.account_name || tr('Account')) : limit.scope === 'category' ? (categoryOf(limit.category).custom ? limitName(limit) : tr(limitName(limit))) : limit.merchant);
+  return <Sheet title={tr('Spending limits')} subtitle={tr('Set daily, weekly, monthly or yearly caps for an account, merchant or category.')} onClose={onClose} label={tr('Spending limits')} center>
     {!draft && <div className="sheet-list">
       {limits.map(limit => <button type="button" key={limit.id} className={`sheet-card budget-item ${limit.level}`} onClick={() => startDraft(limit)}>
         <span className="tx-chip-icon tone-blue"><Icon name="limits" size={14} /></span>
-        <span className="budget-main"><span><strong>{limit.scope === 'account' ? (limit.account_name || tr('Account')) : limit.merchant}</strong><small><Money value={limit.spent} show={show} /> {tr('of')} <Money value={limit.monthly_limit} show={show} /></small></span><span className="budget-meter"><i style={{ width: `${Math.min(100, limit.percent)}%` }} /></span></span>
+        <span className="budget-main"><span><strong>{nameOf(limit)}</strong><small><Money value={limit.spent} show={show} /> {tr('of')} <Money value={limit.monthly_limit} show={show} /> · {tr(LIMIT_PERIOD_LABELS[limitPeriod(limit.period)])}</small></span><span className="budget-meter"><i style={{ width: `${Math.min(100, limit.percent)}%` }} /></span></span>
         <b>{limit.percent}%</b>
       </button>)}
       {!limits.length && <p className="empty-state">{tr('No spending limits yet.')}</p>}
       <button type="button" className="manage-button" onClick={() => startDraft()}><Icon name="plus" size={18} /> {tr('Add spending limit')}</button>
     </div>}
     {draft && <form className="sheet-form" onSubmit={save}>
-      <label>{tr('Scope')}<select value={draft.scope} onChange={e => setDraft({ ...draft, scope: e.target.value })}><option value="account">{tr('Account')}</option><option value="merchant">{tr('Merchant')}</option></select></label>
-      {draft.scope === 'account' ? <label>{tr('Select an account')}<select value={draft.account_id} onChange={e => setDraft({ ...draft, account_id: e.target.value })}><option value="">{tr('Select an account')}</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-        : <label>{tr('Enter a merchant name')}<input autoFocus maxLength={100} value={draft.merchant} onChange={e => setDraft({ ...draft, merchant: e.target.value })} placeholder={tr('e.g. Grocery store')} /></label>}
-      <label>{tr('Monthly limit ({code})', { code: baseCurrency() })}<input inputMode="decimal" value={draft.limit} onChange={e => setDraft({ ...draft, limit: e.target.value.replace(/[^\d.]/g, '') })} placeholder="e.g. 5000" /></label>
+      <label>{tr('Scope')}<select value={draft.scope} onChange={e => setDraft({ ...draft, scope: e.target.value })}><option value="account">{tr('Account')}</option><option value="merchant">{tr('Merchant')}</option><option value="category">{tr('Category')}</option></select></label>
+      {draft.scope === 'account' && <label>{tr('Select an account')}<select value={draft.account_id} onChange={e => setDraft({ ...draft, account_id: e.target.value })}><option value="">{tr('Select an account')}</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+      {draft.scope === 'merchant' && <label>{tr('Enter a merchant name')}<input autoFocus maxLength={100} value={draft.merchant} onChange={e => setDraft({ ...draft, merchant: e.target.value })} placeholder={tr('e.g. Grocery store')} /></label>}
+      {draft.scope === 'category' && <label>{tr('Category')}<select value={draft.category_pick} onChange={e => setDraft({ ...draft, category_pick: e.target.value })}>{LIMIT_CATEGORIES.map(p => <option key={p.id} value={p.id}>{tr(p.label)}</option>)}<option value={CUSTOM_CATEGORY}>{tr('Other (type your own)')}</option></select></label>}
+      {draft.scope === 'category' && draft.category_pick === CUSTOM_CATEGORY && <label>{tr('Type a category')}<input autoFocus maxLength={60} list="limit-category-suggestions" value={draft.custom_category} onChange={e => setDraft({ ...draft, custom_category: e.target.value })} placeholder={tr('Type a category')} />
+        <datalist id="limit-category-suggestions">{categorySuggestions.map(name => <option key={name} value={name} />)}</datalist></label>}
+      <label>{tr('Period')}<select value={draft.period} onChange={e => setDraft({ ...draft, period: e.target.value })}>{LIMIT_PERIODS.map(p => <option key={p} value={p}>{tr(LIMIT_PERIOD_LABELS[p])}</option>)}</select></label>
+      <label>{tr('Limit ({code})', { code: baseCurrency() })}<input inputMode="decimal" value={draft.limit} onChange={e => setDraft({ ...draft, limit: e.target.value.replace(/[^\d.]/g, '') })} placeholder="e.g. 5000" /></label>
       <label>{tr('Alert threshold (%)')}<input inputMode="numeric" type="number" min="1" max="100" value={draft.alert_percent} onChange={e => setDraft({ ...draft, alert_percent: e.target.value })} /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="sheet-actions">

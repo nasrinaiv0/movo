@@ -1,4 +1,4 @@
-import { buildSystemNotices, isQuiet, deviceLabel } from './alerts';
+import { noticeVars, buildSystemNotices, isQuiet, deviceLabel } from './alerts';
 
 test('quiet hours handle same-day and overnight windows', () => {
   const at = (h, m = 0) => new Date(2026, 9, 30, h, m);
@@ -69,4 +69,26 @@ test('emits monthly account and merchant limit warnings at their configured thre
   expect(limitNotices.map(n => n.title)).toEqual(['Spending limit almost reached', 'Spending limit exceeded']);
   expect(limitNotices[0].vars).toMatchObject({ name: 'Main Bank', percent: 85 });
   expect(limitNotices[1].vars).toMatchObject({ name: 'Coffee Shop', spent: '₱1200', limit: '₱1000' });
+});
+
+test('daily, weekly and yearly limits alert once per period and translate built-in category names', () => {
+  const now = new Date('2026-12-03T12:00:00');
+  const notices = buildSystemNotices({
+    now,
+    spendingLimits: [
+      { id: 'd', scope: 'category', category: 'food', period: 'daily', periodKey: '2026-12-03', spent: 600, monthly_limit: 500, percent: 120, level: 'over', currency: 'PHP' },
+      { id: 'w', scope: 'category', category: 'Coffee runs', period: 'weekly', periodKey: '2026-11-30-week', spent: 850, monthly_limit: 1000, percent: 85, level: 'warn', currency: 'PHP' },
+      { id: 'y', scope: 'merchant', merchant: 'Store', period: 'yearly', periodKey: '2026', spent: 900, monthly_limit: 1000, percent: 90, level: 'warn', currency: 'PHP' },
+    ],
+    fmt: n => `₱${n}`,
+  });
+  const [daily, weekly, yearly] = notices.filter(n => n.id.startsWith('spending-limit-'));
+  expect(daily).toMatchObject({ id: 'spending-limit-d-2026-12-03-over', body: '{name} is over its daily limit: {spent} of {limit}.', trVars: ['name'] });
+  expect(daily.vars.name).toBe('Food & Dining');
+  expect(weekly).toMatchObject({ id: 'spending-limit-w-2026-11-30-week-warn', body: '{name} has used {percent}% of its weekly limit.' });
+  expect(weekly.vars.name).toBe('Coffee runs');
+  expect(weekly.trVars).toBeUndefined();
+  expect(yearly).toMatchObject({ id: 'spending-limit-y-2026-warn', body: '{name} has used {percent}% of its yearly limit.' });
+  expect(noticeVars(daily, s => (s === 'Food & Dining' ? 'Comida' : s)).name).toBe('Comida');
+  expect(noticeVars(weekly, () => 'x').name).toBe('Coffee runs');
 });
