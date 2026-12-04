@@ -1,0 +1,123 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react-dom/test-utils';
+import OwnerExperience from './OwnerExperience';
+import OwnerStores from './OwnerStores';
+import OwnerSettings from './OwnerSettings';
+import SeasonalDecor from '../components/SeasonalDecor';
+import { DEFAULTS } from '../lib/appConfigRules';
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+let mounted = [];
+function render(ui) {
+  const node = document.createElement('div'); document.body.appendChild(node);
+  const root = createRoot(node); act(() => root.render(ui));
+  mounted.push(() => { act(() => root.unmount()); node.remove(); });
+  return node;
+}
+afterEach(() => { mounted.forEach(f => f()); mounted = []; });
+const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+const type = (el, value) => act(() => {
+  const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+});
+const button = (node, text) => [...node.querySelectorAll('button')].find(b => b.textContent.trim() === text);
+const settings = () => Object.fromEntries(['seasonal_theme', 'announcement', 'review_prompt', 'loading_screen'].map(k => [k, { value: DEFAULTS[k], updatedAt: null }]));
+
+test('holiday decorations are decorative only', () => {
+  const node = render(<SeasonalDecor season={{ id: 'christmas' }} />);
+  const svg = node.querySelector('svg.season-decor');
+  expect(svg.getAttribute('aria-hidden')).toBe('true');
+  expect(svg.getAttribute('data-season')).toBe('christmas');
+  expect(render(<SeasonalDecor season={null} />).innerHTML).toBe('');
+});
+
+test('App experience: choose a holiday theme with a preview and publish it', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-04T03:00:00.000Z', value: {} });
+  const refresh = jest.fn();
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={refresh} />);
+  expect(node.textContent).toContain('Not showing today');
+  click([...node.querySelectorAll('[role=radio]')].find(b => b.textContent === 'Choose a theme'));
+  click([...node.querySelectorAll('.occ-theme-option')].find(b => b.textContent.includes('Lunar New Year')));
+  expect(node.querySelector('.occ-preview-wrap [data-season]').getAttribute('data-season')).toBe('lunar_new_year');
+  await act(async () => { button(node.querySelector('.occ-studio-card'), 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: null,
+    value: { mode: 'theme', theme: 'lunar_new_year', startsOn: '', endsOn: '', holidays: DEFAULTS.seasonal_theme.holidays } });
+  expect(node.textContent).toContain('Published');
+  expect(refresh).toHaveBeenCalled();
+});
+
+test('App experience: an announcement needs a message, and a conflicting save is reported', async () => {
+  const request = jest.fn().mockRejectedValue(Object.assign(new Error('setting_changed_reload'), { status: 409 }));
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Home announcement');
+  click(card.querySelector('input[type=checkbox]'));
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).not.toHaveBeenCalled();
+  expect(card.textContent).toContain('Write the message');
+  type(card.querySelector('textarea'), 'Spending limits now work by week.');
+  expect(card.querySelector('.occ-announcement-preview').textContent).toContain('Spending limits now work by week.');
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith(expect.objectContaining({ key: 'announcement', value: expect.objectContaining({ enabled: true, body: 'Spending limits now work by week.' }) }));
+  expect(card.textContent).toContain('Another owner changed this setting');
+});
+
+test('App experience: design the loading screen with a live preview and publish it', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-04T03:00:00.000Z', value: {} });
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Loading screen');
+  expect(card.textContent).toContain('Standard screen');
+  const preview = () => card.querySelector('.occ-splash-preview');
+  expect(preview().textContent).toContain('MOVO');
+  expect(card.querySelector('input[placeholder="MOVO"]').disabled).toBe(true);
+  click(card.querySelector('input[type=checkbox]'));
+  type(card.querySelector('input[placeholder="MOVO"]'), 'MOVO Holidays');
+  type(card.querySelector('input[maxlength="80"]'), 'Happy holidays from the MOVO team');
+  click([...card.querySelectorAll('.occ-palette')].find(b => b.textContent.includes('Midnight')));
+  expect(preview().textContent).toContain('MOVO Holidays');
+  expect(preview().textContent).toContain('Happy holidays from the MOVO team');
+  expect(preview().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
+  type(card.querySelector('.occ-preview-select select'), 'christmas');
+  expect(preview().getAttribute('data-season')).toBe('christmas');
+  expect(preview().querySelector('svg.season-decor')).not.toBeNull();
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'loading_screen', expectedUpdatedAt: null,
+    value: { enabled: true, title: 'MOVO Holidays', tagline: 'Happy holidays from the MOVO team', palette: 'midnight', holiday: true, startsOn: '', endsOn: '' } });
+  expect(card.textContent).toContain('Published');
+});
+
+test('Downloads & reviews: summary with changes, validated entry form and history', async () => {
+  const rows = [
+    { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', platform: 'apple', day: '2026-12-03', downloads: 1500, rating: 4.8, ratings: 320, reviews: 90, note: '' },
+    { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', platform: 'apple', day: '2026-11-26', downloads: 1200, rating: 4.7, ratings: 300, reviews: 80, note: 'first' },
+  ];
+  const request = jest.fn().mockResolvedValue({ ok: true });
+  const node = render(<OwnerStores payload={{ status: 'ready', rows }} request={request} refresh={jest.fn()} />);
+  expect(node.querySelector('.occ-store-summary').textContent).toContain('1,500');
+  expect(node.querySelector('.occ-store-summary').textContent).toContain('+300 vs last entry');
+  expect(node.querySelector('.occ-store-trend svg')).not.toBeNull();
+  const form = node.querySelector('form.occ-store-form');
+  const submit = form.querySelector('button[type=submit]');
+  expect(submit.disabled).toBe(true); // no figures yet
+  type(form.querySelectorAll('input[type=number]')[1], '6');
+  expect(submit.disabled).toBe(true); // rating above 5
+  type(form.querySelectorAll('input[type=number]')[1], '4.9');
+  type(form.querySelector('select'), 'google');
+  await act(async () => { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(request).toHaveBeenCalledWith(expect.objectContaining({ action: 'store_metric_save', platform: 'google', rating: 4.9, downloads: null }));
+  expect(node.querySelectorAll('tbody tr')).toHaveLength(2);
+});
+
+test('Owner Settings: reorder and hide Overview cards, then save', async () => {
+  const request = jest.fn(async ({ value }) => ({ ok: true, value, updatedAt: '2026-12-04T03:00:00Z' }));
+  const onSaved = jest.fn();
+  const node = render(<OwnerSettings setting={{ value: DEFAULTS.owner_dashboard, updatedAt: null }} request={request} onSaved={onSaved} />);
+  click(node.querySelector('[aria-label="Move Daily activity up"]'));
+  click([...node.querySelectorAll('.occ-card-order input')].find(i => i.closest('li').textContent.includes('Capture channels')));
+  type(node.querySelectorAll('select')[1], '5');
+  await act(async () => { button(node, 'Save settings').click(); });
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'owner_dashboard', expectedUpdatedAt: null,
+    value: { cards: ['activity', 'kpis', 'plans', 'signups', 'stores'], landing: 'overview', refreshMinutes: 5 } });
+  expect(onSaved).toHaveBeenCalled();
+});

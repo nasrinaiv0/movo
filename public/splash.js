@@ -1,0 +1,59 @@
+/*
+ * MOVO launch screen (owner setting `loading_screen`, src/lib/loadingScreen.js). Runs before the app's code loads and
+ * applies the owner's name line, tagline, colours and holiday decoration from the copy the app saved on this device at
+ * its last launch. Everything is checked here and written as plain text or allowlisted SVG shapes; anything
+ * unexpected leaves MOVO's standard screen. A same-origin file because the Content Security Policy blocks inline code.
+ */
+(function () {
+  try {
+    if (/^\/owner(\/|$)/.test(window.location.pathname)) return;
+    var el = document.getElementById('movo-splash');
+    var raw = el && window.localStorage.getItem('movo.splash.v1');
+    if (!raw || raw.length > 100000) return;
+    var s = JSON.parse(raw);
+    if (!s || s.v !== 1) return;
+    var now = new Date();
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    var DAY = /^\d{4}-\d{2}-\d{2}$/;
+    if (s.from && (!DAY.test(s.from) || today < s.from)) return;
+    if (s.to && (!DAY.test(s.to) || today > s.to)) return;
+    var text = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
+    var title = text(s.title, 24), tagline = text(s.tagline, 80);
+    var w = el.querySelector('.w'), sub = el.querySelector('.s');
+    if (title && w) { w.textContent = title; el.setAttribute('aria-label', 'Loading ' + title); }
+    if (tagline && sub) sub.textContent = tagline;
+    var HEX = /^#[0-9a-f]{6}$/i;
+    if (s.colors && typeof s.colors === 'object') {
+      ['bg', 'title', 'sub', 'd', 'l', 'm'].forEach(function (k) {
+        if (HEX.test(s.colors[k])) el.style.setProperty('--mv-splash-' + k, s.colors[k]);
+      });
+      el.setAttribute('data-palette', 'owner');
+    }
+    var id = s.days && typeof s.days === 'object' ? s.days[today] : '';
+    var shapes = typeof id === 'string' && /^[a-z_]{1,24}$/.test(id) && s.decor && Array.isArray(s.decor[id]) ? s.decor[id] : null;
+    if (!shapes || !shapes.length) return;
+    var NS = 'http://www.w3.org/2000/svg';
+    var TAGS = { path: 1, circle: 1, rect: 1, ellipse: 1 };
+    var ATTRS = { d: 1, cx: 1, cy: 1, r: 1, rx: 1, ry: 1, x: 1, y: 1, width: 1, height: 1, fill: 1, stroke: 1, 'stroke-width': 1, 'stroke-linecap': 1, opacity: 1 };
+    var VALUE = /^[#A-Za-z0-9 .,-]{1,4000}$/;
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'season-decor movo-splash-decor');
+    svg.setAttribute('data-season', id);
+    svg.setAttribute('viewBox', '200 0 200 100');
+    svg.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    for (var i = 0; i < shapes.length && i < 200; i++) {
+      var shape = shapes[i];
+      if (!Array.isArray(shape) || !TAGS[shape[0]] || !shape[1] || typeof shape[1] !== 'object') continue;
+      var node = document.createElementNS(NS, shape[0]);
+      for (var name in shape[1]) {
+        var value = shape[1][name];
+        if (Object.prototype.hasOwnProperty.call(ATTRS, name) && (typeof value === 'number' || typeof value === 'string') && VALUE.test(String(value))) node.setAttribute(name, String(value));
+      }
+      svg.appendChild(node);
+    }
+    el.insertBefore(svg, el.firstChild);
+  } catch (e) { /* the standard screen stays */ }
+}());

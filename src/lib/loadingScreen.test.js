@@ -1,0 +1,111 @@
+import fs from 'fs';
+import path from 'path';
+import { DEFAULT_TAGLINE, SPLASH_SNAPSHOT, loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './loadingScreen';
+
+const screen = (patch = {}) => ({ enabled: true, title: 'MOVO Holidays', tagline: '', palette: 'midnight', holiday: true, startsOn: '', endsOn: '', ...patch });
+const christmas = { mode: 'auto', theme: 'christmas', startsOn: '', endsOn: '', holidays: ['christmas', 'new_year'] };
+
+test('the standard screen shows unless the owner switched a custom one on, inside its dates', () => {
+  expect(loadingScreenFor({}, '2026-12-10')).toBeNull();
+  expect(loadingScreenFor({ loading_screen: screen({ enabled: false }) }, '2026-12-10')).toBeNull();
+  expect(loadingScreenFor({ loading_screen: screen({ startsOn: '2026-12-20' }) }, '2026-12-10')).toBeNull();
+  expect(loadingScreenFor({ loading_screen: screen({ endsOn: '2026-12-01' }) }, '2026-12-10')).toBeNull();
+  expect(loadingScreenFor({ loading_screen: { enabled: true, palette: 'neon' } }, '2026-12-10')).toBeNull(); // malformed → default
+  const s = loadingScreenFor({ loading_screen: screen(), seasonal_theme: christmas }, '2026-12-10');
+  expect(s).toMatchObject({ title: 'MOVO Holidays', tagline: DEFAULT_TAGLINE, palette: 'midnight', colors: { bg: '#0e1630' } });
+  expect(s.season.id).toBe('christmas');
+  expect(loadingScreenFor({ loading_screen: screen(), seasonal_theme: christmas }, '2026-12-10', { decor: false }).season).toBeNull();
+  expect(loadingScreenFor({ loading_screen: screen({ holiday: false }), seasonal_theme: christmas }, '2026-12-10').season).toBeNull();
+  expect(loadingScreenFor({ loading_screen: screen({ palette: 'system' }) }, '2026-12-10').colors).toBeNull();
+});
+
+test('the device copy lists the next three weeks of decorations with DOM attribute names', () => {
+  expect(splashSnapshot({}, '2026-12-10')).toBeNull();
+  const snap = splashSnapshot({ loading_screen: screen(), seasonal_theme: christmas }, '2026-12-20');
+  expect(snap).toMatchObject({ v: 1, title: 'MOVO Holidays', tagline: DEFAULT_TAGLINE, colors: { bg: '#0e1630' }, from: '', to: '' });
+  expect(snap.days['2026-12-20']).toBe('christmas');
+  expect(snap.days['2026-12-27']).toBe('new_year');
+  expect(snap.days['2027-01-09']).toBeUndefined(); // after New Year's window
+  expect(Object.keys(snap.days)).toHaveLength(19);
+  expect(Object.keys(snap.decor).sort()).toEqual(['christmas', 'new_year']);
+  const attrs = snap.decor.christmas.flatMap(([, a]) => Object.keys(a));
+  expect(attrs).toContain('stroke-width');
+  expect(attrs.some(k => /[A-Z]/.test(k))).toBe(false);
+  expect(splashSnapshot({ loading_screen: screen(), seasonal_theme: christmas }, '2026-12-20', { decor: false }).days).toEqual({});
+});
+
+test('the device copy is saved, left alone when unchanged, and removed when switched off', () => {
+  const store = new Map();
+  const storage = { getItem: k => store.get(k) ?? null, setItem: jest.fn((k, v) => store.set(k, v)), removeItem: k => store.delete(k) };
+  const snap = splashSnapshot({ loading_screen: screen() }, '2026-12-10');
+  saveSplashSnapshot(snap, storage);
+  saveSplashSnapshot(snap, storage);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(store.get(SPLASH_SNAPSHOT)).title).toBe('MOVO Holidays');
+  saveSplashSnapshot(null, storage);
+  expect(store.has(SPLASH_SNAPSHOT)).toBe(false);
+  expect(() => saveSplashSnapshot(snap, { getItem() { throw Error('blocked'); } })).not.toThrow();
+});
+
+describe('public/splash.js (first frame of the next launch)', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../public/splash.js'), 'utf8');
+  const html = '<div id="movo-splash" class="movo-brand-splash" aria-label="Loading MOVO"><svg></svg><span class="w">MOVO</span><span class="s">Money Organizer &amp; Visual Outflow</span></div>';
+  const run = () => new Function(source)(); // eslint-disable-line no-new-func
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  beforeEach(() => { document.body.innerHTML = html; localStorage.clear(); });
+  const el = () => document.getElementById('movo-splash');
+
+  test('applies the saved name, tagline, colours and today\'s decoration', () => {
+    const snap = splashSnapshot({ loading_screen: screen({ tagline: 'Happy holidays' }), seasonal_theme: { ...christmas, mode: 'theme' } }, today);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(snap));
+    run();
+    expect(el().querySelector('.w').textContent).toBe('MOVO Holidays');
+    expect(el().querySelector('.s').textContent).toBe('Happy holidays');
+    expect(el().getAttribute('aria-label')).toBe('Loading MOVO Holidays');
+    expect(el().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
+    const decor = el().querySelector('svg.movo-splash-decor');
+    expect(decor.getAttribute('data-season')).toBe('christmas');
+    expect(decor.getAttribute('aria-hidden')).toBe('true');
+    expect(decor.querySelectorAll('path,circle,rect,ellipse').length).toBeGreaterThan(5);
+  });
+
+  test('writes text as text and drops unexpected shapes, attributes and colours', () => {
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({
+      v: 1, title: '<img src=x onerror=alert(1)>', tagline: '', colors: { bg: 'url(javascript:x)', title: '#ffffff' },
+      from: '', to: '', days: { [today]: 'christmas' },
+      decor: { christmas: [['script', { src: 'x' }], ['circle', { cx: 1, cy: 2, r: 3, onload: 'alert(1)', fill: 'url(#x)', style: 'x' }], ['foreignObject', {}]] },
+    }));
+    run();
+    expect(el().querySelector('.w').textContent).toBe('<img src=x onerror=alert(1)>'.slice(0, 24));
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('.s').textContent).toBe('Money Organizer & Visual Outflow');
+    expect(el().style.getPropertyValue('--mv-splash-bg')).toBe('');
+    expect(el().style.getPropertyValue('--mv-splash-title')).toBe('#ffffff');
+    const decor = el().querySelector('svg.movo-splash-decor');
+    expect(decor.children).toHaveLength(1);
+    const circle = decor.querySelector('circle');
+    expect([...circle.attributes].map(a => a.name).sort()).toEqual(['cx', 'cy', 'r']);
+  });
+
+  test('keeps the standard screen outside the dates, for malformed copies and on the owner console', () => {
+    const snap = splashSnapshot({ loading_screen: screen() }, today);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({ ...snap, from: '2999-01-01' }));
+    run();
+    expect(el().querySelector('.w').textContent).toBe('MOVO');
+    localStorage.setItem(SPLASH_SNAPSHOT, '{not json');
+    expect(run).not.toThrow();
+    expect(el().querySelector('.w').textContent).toBe('MOVO');
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({ ...snap, v: 2 }));
+    run();
+    expect(el().querySelector('.w').textContent).toBe('MOVO');
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(snap));
+    window.history.pushState({}, '', '/owner');
+    run();
+    window.history.pushState({}, '', '/');
+    expect(el().querySelector('.w').textContent).toBe('MOVO');
+    run();
+    expect(el().querySelector('.w').textContent).toBe('MOVO Holidays');
+  });
+});

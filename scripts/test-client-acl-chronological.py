@@ -20,8 +20,11 @@ live = json.loads((ROOT / "supabase/tests/client_acl_live_catalog.json").read_te
 adjudication = json.loads((ROOT / "supabase/tests/client_acl_live_adjudication.json").read_text())
 candidate = "20261203000000"
 paths = sorted((ROOT / "supabase/migrations").glob("*.sql"))
-assert len(paths) == 59 and paths[-1].name[:14] == candidate
-old = paths[:-1]
+names = [p.name[:14] for p in paths]
+assert names.count(candidate) == 1 and names.index(candidate) == 58
+old = paths[:58]
+# Migrations added after the ACL candidate are replayed after its catalog checks, so the candidate delta stays exact.
+later = paths[59:]
 upgrade = ("20261111133000", "20261111133100", "20261111133200")
 pending = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001")
 staged = [p for p in old if p.name[:14] not in upgrade + pending] + [p for p in old if p.name[:14] in upgrade] + [p for p in old if p.name[:14] in pending]
@@ -82,7 +85,7 @@ try:
             if before["server_major"]<=live["server_major"]:
                 allowed={k for k in allowed if not k.startswith("constraint:")}
             report[label]["unresolved_public_live_delta"]=unresolved(report[label]["live_catalog_delta"],allowed)
-            sql(paths[-1].read_text(),label+" forward ACL",name)
+            sql(paths[58].read_text(),label+" forward ACL",name)
             after=catalog(name)
             change=delta(before["objects"],after["objects"])
             report[label]["candidate_delta"]=change
@@ -91,6 +94,8 @@ try:
                 raise RuntimeError("Unexpected candidate catalog delta")
             sql((ROOT/"supabase/tests/client_database_permission_hardening.test.sql").read_text(),label+" fictional ACL regression",name)
             report[label]["acl_regression"]="passed"
+            for p in later: sql(p.read_text(),label+" post-candidate: "+p.name,name)
+            report[label]["post_candidate"]=[p.name for p in later]
         except Exception as exc:
             report["errors"].append(label+": "+str(exc))
     if len(states)==2:
