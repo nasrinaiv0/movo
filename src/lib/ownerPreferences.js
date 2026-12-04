@@ -6,7 +6,7 @@ const RECOVERY_PENDING = 'movo.preferences.recovery.pending.v1';
 const DEVICE = 'movo.preferences.device.v1';
 const STICKERS = 'movo.customStickers.v1';
 const DEVICE_KEYS = new Set([
-  'theme', 'glass', 'clarity', 'sceneryVisibility', 'accent', 'customColor',
+  'theme', 'glass', 'glassEffect', 'clarity', 'sceneryVisibility', 'accent', 'customColor',
   'navAccent', 'showBalance', 'showBalanceAfterTransaction', 'compact',
   'fontStyle', 'fontSize', 'categoryColors', 'iconColors', 'language',
   'country', 'currency', 'onboarded', 'tutorialSeen', 'planWelcomeSeen',
