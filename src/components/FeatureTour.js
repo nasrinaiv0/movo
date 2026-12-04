@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
 import AriesMascot from './AriesMascot';
+import GlassLens from './GlassLens';
 import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import manifest from '../lib/tourManifest.json';
@@ -20,6 +21,8 @@ import manifest from '../lib/tourManifest.json';
  *    sound button (or any tap on Next) turns it on. Tap the right side for next, the left for back, hold to pause.
  *  - Reduced motion (and tests): nothing plays or moves by itself; Next and Back step through.
  *  - Aries, MOVO's welcoming mascot (AriesMascot), stands beside each caption in a pose that suits the step.
+ *  - With the Glass effect setting on (glassEffect), the welcome step shows the glass lens (GlassLens.js) over Aries
+ *    instead of a screenshot. Off by default.
  *  - Skip, or Continue on the last step, hands over to the spotlight walkthrough (Walkthrough.js) on first run.
  * `title` and `text` must match scripts/tutorial-guide/steps.cjs, which is what the narrator reads (a test checks).
  */
@@ -81,7 +84,7 @@ export function stageLayout(rect, stageW, stageH, aspect = ASPECT, margin = 10) 
 
 const pct = (v) => `${Math.round(v * 10000) / 100}%`;
 
-export default function FeatureTour({ onDone, dark = false, steps = TOUR_STEPS }) {
+export default function FeatureTour({ onDone, dark = false, glassEffect = false, steps = TOUR_STEPS }) {
   const original = originalOnlyAssets();
   const auto = canAnimate();
   const [index, setIndex] = useState(0);
@@ -225,7 +228,8 @@ export default function FeatureTour({ onDone, dark = false, steps = TOUR_STEPS }
         onPointerDown={() => { if (auto && !paused) { heldRef.current = true; pause(); } }}
         onPointerUp={() => { if (heldRef.current) { heldRef.current = false; resume(); } }}
         onPointerLeave={() => { if (heldRef.current) { heldRef.current = false; resume(); } }}>
-        {failed ? <div className="ft-missing" aria-hidden="true"><MovoMark size={64} /></div>
+        {glassEffect && step.id === 'welcome' ? <GlassLens dark={dark} className="ft-lens" />
+          : failed ? <div className="ft-missing" aria-hidden="true"><MovoMark size={64} /></div>
           : <div className={`ft-sheet${whole ? ' is-whole' : ''}`} style={{ width: `${stage.w}px`, height: `${shotH}px`, transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(4)})` }}>
             <img className="ft-shot ft-soft" src={src} alt="" aria-hidden="true" draggable="false" />
             <span className="ft-veil" aria-hidden="true" />

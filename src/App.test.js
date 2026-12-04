@@ -777,6 +777,30 @@ describe('MOVO finance frontend', () => {
     expect(container.firstChild.className).not.toContain('glass-on');
   });
 
+  test('the Glass effect is off by default, needs Liquid Glass and can be switched on and off', () => {
+    expect(container.firstChild.className).not.toContain('glass-fx');
+    openProfile(container);
+    clickButton(container, 'Settings');
+    const row = Array.from(container.querySelectorAll('button.menu-row')).find(b => b.textContent.startsWith('Liquid Glass'));
+    act(() => row.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const effect = () => container.querySelector('button[aria-label="Glass effect"][role="switch"]');
+    expect(effect().getAttribute('aria-checked')).toBe('false');
+    act(() => effect().dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(effect().getAttribute('aria-checked')).toBe('true');
+    expect(container.firstChild.className).toContain('glass-fx');
+    expect(JSON.parse(readPreferenceFixture(null)).glassEffect).toBe(true);
+    // without Liquid Glass the effect has nothing to light, so it is off and cannot be switched
+    const glass = container.querySelector('button[aria-label="Liquid Glass"][role="switch"]');
+    act(() => glass.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.firstChild.className).not.toContain('glass-fx');
+    expect(effect().disabled).toBe(true);
+    act(() => glass.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.firstChild.className).toContain('glass-fx');
+    act(() => effect().dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(container.firstChild.className).not.toContain('glass-fx');
+    expect(JSON.parse(readPreferenceFixture(null)).glassEffect).toBe(false);
+  });
+
   test('NasrinAI chat works locally for logging and offers sign-in for questions', () => {
     nav(container, 'NasrinAI');
     expect(container.querySelector('h1').textContent).toBe('NasrinAI');

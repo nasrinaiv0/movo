@@ -1,3 +1,7 @@
+## 2026-12-04 — Glass effect: an optional switch in Settings
+
+Settings → Appearance → Liquid Glass gains a **Glass effect** switch, off by default and per person (preference `glassEffect`, saved and synced like the other appearance settings; no database change). When it is on, Liquid Glass cards, sheets, the dock and buttons catch the light with a thin rim, a soft top sheen and a faint lower edge, and the MOVO guide's welcome step shows a drop of liquid glass drifting over Aries (WebGL, with a still CSS version). The switch needs Liquid Glass on. The installed iPhone app's native top bar and dock (`GlassChrome.swift`) keep their system glass whatever the setting. All art is original MOVO work drawn in code. See [engineering update](engineering/updates/2026-12-04-glass-effect-setting.md).
+
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
 The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. If a Back step fails, the test also prints a short summary of the Back and native chrome buttons after the accessibility tree. The job log keeps only its last 120 lines, which had cut the top bar out of the tree. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).
