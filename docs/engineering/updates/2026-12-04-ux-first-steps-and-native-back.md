@@ -51,6 +51,18 @@ No data, storage, API, permission or preference changes. The new buttons open ex
 
 Revert this commit: the empty states, the holiday art sizing and the native bar mirror return to their previous behaviour.
 
+## iOS acceptance diagnostics (follow-up commit)
+
+PR #378's iOS runs on 3e28604c:
+- **First run:** the iPhone XCTest acceptance passed, including Settings → Appearance → Back. The job then failed at the iPad simulator smoke: `simctl launch` and `openurl` timed out, then `simctl list devices` timed out after 20 s.
+- **Re-run:** about twenty CoreSimulator timeouts. XCTest then failed earlier, at "Guest navigation did not become ready", after the 180 s first-run budget. The failure screenshot is in an artifact this session cannot download, and the CI log starts 178 s into the test, so it does not show which first-run screen held the app.
+
+`ios/App/UITests/MOVOAcceptance.swift` now prints, when that step fails:
+- the full accessibility tree;
+- a short first-run summary: app state, every Menu control (exists, enabled, hittable, frame), the texts and buttons the WebView exposes, and the native chrome buttons.
+
+It prints only on failure; passing runs are unchanged. This does not change the test's checks or budget. The next failure will show whether a first-run screen (guide, plans, Terms) or the native dock held Menu.
+
 ## Remaining release gates
 
 - iOS acceptance on CI must pass at the Appearance Back step. One run only shows that the failure did not recur, not that the race is gone.

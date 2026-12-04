@@ -1,6 +1,6 @@
 ## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
 
-Empty lists now offer the action that fills them: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
+Empty lists now offer the action that fills them: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
 
 ## 2026-12-04 — Liquid Glass: welcome lens and glass light
 
