@@ -8,4 +8,4 @@ Security remediation reused ONLY seven exact dependency/compatibility/build-supp
 
 Visual follow-up: raise Cancer and Aquarius hats clear of eyes, distinguish published and unsaved owner status. Add repeatable exact-head browser workflow and artifact including sign-in row. These final changes still require exact-head tests and actual final screenshot review. Independent Claude Opus 5.5 review requested, not obtained. Keep draft, no merge, production activation or publication.
 
-Rollback: revert this commit; prior bonnet implementation remains, with original strict advisory gate. If rolling back for release, the underlying advisory must still be resolved. Preserve existing entitlements, photos, animations and app config security. 
+Rollback: revert this commit; prior bonnet implementation remains, with original strict advisory gate. If rolling back for release, the underlying advisory must still be resolved. Preserve existing entitlements, photos, animations and app config security.

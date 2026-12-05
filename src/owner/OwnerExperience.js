@@ -116,7 +116,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
       <label>Show from (optional)<input type="date" value={value.startsOn} onChange={e => set({ startsOn: e.target.value })} /></label>
       <label>Show until (optional)<input type="date" value={value.endsOn} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
     </div>}
-    <label className="occ-check"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
+    <label className="occ-check occ-bonnet-toggle"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
     <div className="occ-bonnet-preview">
       <ChristmasBonnetContext.Provider value={value.christmasBonnets === true}><AriesMascot animated={false} size={72} /></ChristmasBonnetContext.Provider>
       <span><strong>{setting?.value?.christmasBonnets === true ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong><br />{value.christmasBonnets !== (setting?.value?.christmasBonnets === true) && (value.christmasBonnets === true || setting?.value?.christmasBonnets === true) ? (value.christmasBonnets === true ? 'Preview: enabled. Save to apply. ' : 'Preview: disabled. Save to apply. ') : ''}All built-in mascots. Independent of Home decorations; user holiday opt-out still applies.</span>
