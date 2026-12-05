@@ -1,3 +1,7 @@
+## 2026-12-05 — Shadow Edition: harden exact asset provenance and reproduce CI advisory
+
+Pinned full 85-asset provenance manifest and added fail-closed regression tests. Restricted exact-head Vercel sandbox independently reproduced the new dev-only Glob 7.2.3 advisory (GHSA-c6wh-w8c3-cv3g) and confirmed a blanket upgrade to 14.0.7 breaks the legacy callable API. Six launcher checks and 15 advisory gate unit tests passed locally there; release runtime and full acceptance remain outstanding. Dependency lock and baseline untouched. Exact PNG Git import remains blocked. See [engineering update](engineering/updates/2026-12-05-shadow-provenance-pin.md).
+
 ## 2026-12-05 — Shadow Edition: exact artwork staging checkpoint
 
 Recovered original ZIP, verified its pinned SHA-256, CRC and 106 PNGs. Staged 85 destination assets outside GitHub (52 exact; 33 platform-derived). Added offline staged-asset verifier with eight pinned master hashes and explicit destination dimensions; corruption rejected locally. Actual isolated Chromium fixture screenshots cover phone/tablet/desktop, not MOVO itself. Phase 1 CI failed at the development advisory baseline (`@jest/core`); no gate weakened. Binary transfer to GitHub remains blocked; integration, actual app/native screenshots, Vercel and independent review remain mandatory. See [checkpoint](engineering/updates/2026-12-05-shadow-exact-import-checkpoint.md).

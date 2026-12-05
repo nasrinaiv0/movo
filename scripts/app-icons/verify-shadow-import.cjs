@@ -5,6 +5,7 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 const ARCHIVE_SHA = '985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec';
+const MANIFEST_SHA = '5a6744c8381cb6b1344558d5f6784cf1215d981ad8848403bc213d8c01a4e5b3';
 const MASTERS = {
   bronze:'27db347aa51bf4f5b63d366d634cd0b24d98e198e36eafbea5986fca0c1032ff',
   christmas:'8d646c0100f402e1e8237e3d7565993ca76a7cbfb9323a5657c7a4502958a565',
@@ -16,10 +17,15 @@ const MASTERS = {
   white:'9d7d1a576a0f2755abdbd654461c1aa95d443eba217af0e21bc92957d604cd66',
 };
 const hash = data => createHash('sha256').update(data).digest('hex');
+function verifyManifest(raw) {
+  assert.equal(hash(raw), MANIFEST_SHA, 'Unapproved asset provenance manifest');
+  const manifest = JSON.parse(raw.toString('utf8'));
+  assert.equal(manifest.archiveSha256, ARCHIVE_SHA);
+  return manifest;
+}
 function verify(dir) {
   const root=fs.realpathSync(path.join(dir,'overlay'));
-  const manifest=JSON.parse(fs.readFileSync(path.join(dir,'asset-provenance.json'),'utf8'));
-  assert.equal(manifest.archiveSha256,ARCHIVE_SHA);
+  const manifest=verifyManifest(fs.readFileSync(path.join(dir,'asset-provenance.json')));
   const expected=new Map(), res='android/app/src/main/res/', ios='ios/App/App/Assets.xcassets/';
   for(const tone of Object.keys(MASTERS)){
     expected.set(`branding/shadow/${tone}-1024.png`,1024);
@@ -48,4 +54,4 @@ function verify(dir) {
   return expected.size;
 }
 if(require.main===module){if(process.argv.length!==3)throw Error('Pass staging directory');console.log(`Verified ${verify(process.argv[2])} staged PNG assets`);}
-module.exports={verify,ARCHIVE_SHA,MASTERS};
+module.exports={verify,verifyManifest,ARCHIVE_SHA,MANIFEST_SHA,MASTERS};
