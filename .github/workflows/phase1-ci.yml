@@ -60,6 +60,8 @@ jobs:
           node scripts/update-legal-pages.cjs --check
       - name: Install locked dependencies (pinned npm 11)
         run: npx --yes npm@11.19.1 ci
+      - name: Verify patched Glob compatibility and original advisory gate
+        run: node --test scripts/security/glob-legacy-compat.test.cjs scripts/security/check-advisory-regression.test.cjs
       - name: Explicit owner moderation API regression (fictional sessions only)
         run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js
       - name: Verify installed proxy compatibility (loopback fixtures only)

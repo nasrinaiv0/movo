@@ -1,0 +1,22 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { promisify } = require('node:util');
+const glob = require('./glob-legacy-compat.cjs');
+test('legacy callable/sync and modern API use patched implementation, with absolute ignores in brace cwd', async t => {
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'movo-glob-'));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const cwd=path.join(root,'{workspace}'); fs.mkdirSync(cwd);
+  fs.writeFileSync(path.join(cwd,'safe.js'),'');fs.writeFileSync(path.join(cwd,'secret.js'),'');
+  const opts={cwd,nodir:true,ignore:path.join(cwd,'secret.js').split(path.sep).join('/')};
+  assert.deepEqual(glob.sync('*.js',opts),['safe.js']);
+  assert.deepEqual(await promisify(glob)('*.js',opts),['safe.js']);
+  assert.deepEqual(await require('glob').glob('*.js',opts),['safe.js']);
+  assert.equal(glob.hasMagic('{a,b}'),true);
+  const rimraf=require('../../node_modules/@jest/core/node_modules/rimraf');
+  await promisify(rimraf)(path.join(cwd,'*.js'));
+  assert.deepEqual(fs.readdirSync(cwd),[]);
+});
