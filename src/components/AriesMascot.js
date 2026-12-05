@@ -3,6 +3,7 @@ import { canAnimate } from '../lib/motion';
 import { ariesInner, states, POSE_STATES } from '../lib/ariesArt';
 import { t as tr } from '../lib/i18n';
 import './AriesMascot.css';
+import { useChristmasBonnet } from './ChristmasBonnet';
 
 export const ARIES_STATES = states;
 
@@ -12,6 +13,7 @@ export const ARIES_STATES = states;
  * keeps gradients separate even when many expressions appear on the same page or during SSR.
  */
 export default function AriesMascot({ state, pose = 'home', size = 120, className = '', label, animated = true, walking = false }) {
+  const christmasBonnet = useChristmasBonnet();
   const host = useRef(null);
   const id = useId();
   const [motion, setMotion] = useState(() => animated && canAnimate());
@@ -47,8 +49,8 @@ export default function AriesMascot({ state, pose = 'home', size = 120, classNam
   }, [resolvedState]);
 
   const markup = useMemo(() => ({ __html: ariesInner(resolvedState, {
-    idPrefix: id, animated: motion, decorative: true, pose,
-  }) }), [resolvedState, id, motion, pose]);
+    idPrefix: id, animated: motion, decorative: true, pose, christmasBonnet,
+  }) }), [resolvedState, id, motion, pose, christmasBonnet]);
   const classes = ['aries-mascot', `pose-${pose}`, 'aries', `aries--${resolvedState}`, motion ? 'is-animated' : '',
     walking ? 'aries--walking' : '', active ? '' : 'is-paused', className].filter(Boolean).join(' ');
 

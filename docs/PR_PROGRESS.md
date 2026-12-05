@@ -1,3 +1,15 @@
+## 2026-12-05 — Christmas bonnet isolated acceptance
+
+Vercel Sandbox: baseline 47/47 targeted tests and 8/8 responsive component fixtures; actual 36 expressions inspected. Security-only reuse of proven Glob fix from #380: 163 production records unchanged, original advisory gate passed, 16 security tests, typecheck, 2,017/2,017 regression tests, production audit clean. Remaining eight high dev baseline findings. Refine eye clearance and owner preview/live status; add dedicated exact-head screenshot CI. Final-head verification and Claude review pending; no merge or production changes. [Acceptance record](engineering/updates/2026-12-05-christmas-bonnet-acceptance.md).
+
+## 2026-12-05 — Christmas bonnet geometry follow-up
+
+Isolated Python conservative rotated-bound check identified potential top-edge clipping in the initial artwork. Adjusted fitted coordinates and added regression checks for all portrait/guardian viewBoxes; retained monochrome sign-in styling and tested owner API boolean pass-through/rejection in source. Full browser, native and hosted CI pending. [Engineering update](engineering/updates/2026-12-05-christmas-bonnet-bounds.md).
+
+## 2026-12-05 — Owner-controlled Christmas mascot bonnets
+
+Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
+
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
 The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. If a Back step fails, the test also prints a short summary of the Back and native chrome buttons after the accessibility tree. The job log keeps only its last 120 lines, which had cut the top bar out of the tree. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).

@@ -8,6 +8,7 @@ import leo from '../assets/plush-zodiac/leo-happy.webp';
 import gemini from '../assets/plush-zodiac/gemini-happy.webp';
 import names from '../lib/launchContributors.json';
 import './LaunchRecognition.css';
+import { FestivePortrait } from './ChristmasBonnet';
 
 // Owner-provided acknowledgements. Names are displayed verbatim and in supplied order.
 export const LAUNCH_CONTRIBUTORS = Object.freeze(names);
@@ -17,11 +18,11 @@ export default function LaunchRecognition({ onClose }) {
     <div className="launch-recognition">
       <header className="launch-celebration">
         <div className="launch-celebration-art" aria-hidden="true">
-          <img className="launch-mascot launch-mascot-outer" data-launch-sign="libra" src={libra} alt="" width="320" height="320" decoding="async" draggable={false} />
-          <img className="launch-mascot" data-launch-sign="aquarius" src={aquarius} alt="" width="320" height="320" decoding="async" draggable={false} />
+          <FestivePortrait sign="libra" className="launch-mascot launch-mascot-outer" data-launch-sign="libra" src={libra} alt="" width="320" height="320" decoding="async" draggable={false} />
+          <FestivePortrait sign="aquarius" className="launch-mascot" data-launch-sign="aquarius" src={aquarius} alt="" width="320" height="320" decoding="async" draggable={false} />
           <span className="launch-celebration-mark"><MovoMark size={44} /><span className="launch-spark launch-spark-one">✦</span><span className="launch-spark launch-spark-two">✧</span></span>
-          <img className="launch-mascot" data-launch-sign="gemini" src={gemini} alt="" width="320" height="320" decoding="async" draggable={false} />
-          <img className="launch-mascot launch-mascot-outer" data-launch-sign="leo" src={leo} alt="" width="320" height="320" decoding="async" draggable={false} />
+          <FestivePortrait sign="gemini" className="launch-mascot" data-launch-sign="gemini" src={gemini} alt="" width="320" height="320" decoding="async" draggable={false} />
+          <FestivePortrait sign="leo" className="launch-mascot launch-mascot-outer" data-launch-sign="leo" src={leo} alt="" width="320" height="320" decoding="async" draggable={false} />
         </div>
         <p className="launch-celebration-kicker">{tr('MOVO Launch Recognition')}</p>
         <h3>{tr('Thank you for being part of MOVO’s beginning.')}</h3>

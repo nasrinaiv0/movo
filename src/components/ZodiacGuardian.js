@@ -1,5 +1,7 @@
 import React from 'react';
 import atlas from '../assets/movo-zodiac-guardians.webp';
+import { BonnetShapes, useChristmasBonnet } from './ChristmasBonnet';
+import { GUARDIAN_BONNETS } from '../lib/christmasBonnet';
 
 const SIZE = 128;
 const COLUMNS = 4;
@@ -21,6 +23,7 @@ const TRAILS = {
 };
 
 export function ZodiacGuardian({ sign, index }) {
+  const christmasBonnet = useChristmasBonnet();
   const x = (index % COLUMNS) * SIZE;
   const y = Math.floor(index / COLUMNS) * SIZE;
   const [stroke, path] = TRAILS[sign];
@@ -30,6 +33,7 @@ export function ZodiacGuardian({ sign, index }) {
       <svg width="128" height="128" viewBox={`${x} ${y} 128 128`} overflow="hidden">
         <image href={atlas} width={SIZE * COLUMNS} height={HEIGHT} />
       </svg>
+      {christmasBonnet && <BonnetShapes positions={GUARDIAN_BONNETS[sign]} />}
     </g>
     <path className="zodiac-trail" d={path} fill="none" stroke={stroke} strokeWidth="1.5"
       strokeLinecap="round" strokeLinejoin="round" opacity="0" />
