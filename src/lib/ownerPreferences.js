@@ -6,7 +6,7 @@ const RECOVERY_PENDING = 'movo.preferences.recovery.pending.v1';
 const DEVICE = 'movo.preferences.device.v1';
 const STICKERS = 'movo.customStickers.v1';
 const DEVICE_KEYS = new Set([
-  'theme', 'glass', 'glassEffect', 'clarity', 'sceneryVisibility', 'accent', 'customColor',
+  'theme', 'glass', 'clarity', 'sceneryVisibility', 'accent', 'customColor',
   'navAccent', 'showBalance', 'showBalanceAfterTransaction', 'compact',
   'fontStyle', 'fontSize', 'categoryColors', 'iconColors', 'language',
   'country', 'currency', 'onboarded', 'tutorialSeen', 'planWelcomeSeen',
@@ -39,7 +39,7 @@ function preserveUnassigned(storage) {
   if (!raw && (!stickers || stickers === '[]')) return;
   let prefs;
   try { prefs = JSON.parse(raw); } catch { prefs = null; }
-  if (object(prefs) && Object.keys(prefs).every(key => DEVICE_KEYS.has(key))
+  if (object(prefs) && Object.keys(prefs).every(key => DEVICE_KEYS.has(key) || key === 'glassEffect')
     && (!stickers || stickers === '[]' || storage.getItem(DEVICE))) return;
   const backup = storage.getItem(PREFERENCE_RECOVERY);
   const entries = backup ? JSON.parse(backup) : [];

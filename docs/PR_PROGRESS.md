@@ -1,3 +1,7 @@
+## 2026-12-06 — Keep Glass effect opt-in within each MOVO account
+
+PR #379 now keeps the optional Glass effect in the guest or owner preference scope that enabled it. The shared device fallback no longer enables it for another person. See [engineering update](engineering/updates/2026-12-06-glass-effect-preference-scope.md).
+
 ## 2026-12-06 — PR #379 conflict reconciliation
 
 Reconciled PR #379 (optional Glass effect) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 28 main-only paths, preserved 29 feature-only paths byte-for-byte, and retained 0 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-379-conflict-reconciliation.md).
