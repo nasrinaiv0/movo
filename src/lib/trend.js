@@ -15,6 +15,9 @@ const cents = (v) => Math.round(v * 100) / 100;
 export function trend(now, before, goodWhen = 'up') {
   const a = Number(now); const b = Number(before);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  // Nothing in either period is not "no change": with nothing to compare, show no indicator (a new person would
+  // otherwise see "0% vs last month" on every figure).
+  if (cents(a) === 0 && cents(b) === 0) return null;
   const diff = cents(a - b);
   if (diff === 0) return { direction: 'flat', percent: 0, tone: 'neutral' };
   if (cents(b) === 0) return null; // growth from nothing has no meaningful percentage
