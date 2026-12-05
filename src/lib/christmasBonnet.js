@@ -1,20 +1,20 @@
 // Original, local-only decorative SVG geometry. Coordinates are in the source art's viewBox.
 // [centre x, brim y, width, tilt]. Twin mascots receive two fitted hats.
 export const PLUSH_BONNETS = Object.freeze({
-  aries: [[160, 52, 132, -9]], taurus: [[159, 61, 122, -5]],
+  aries: [[160, 67, 90, -7]], taurus: [[159, 68, 96, -5]],
   gemini: [[108, 108, 81, -12], [219, 104, 79, 10]],
-  cancer: [[160, 113, 85, -8]], leo: [[177, 61, 136, 7]],
-  virgo: [[169, 64, 111, -12]], libra: [[165, 70, 110, 5]],
-  scorpio: [[113, 149, 88, -9]], sagittarius: [[212, 59, 108, 7]],
-  capricorn: [[106, 79, 101, -12]], aquarius: [[146, 54, 121, -9]],
+  cancer: [[160, 113, 85, -8]], leo: [[177, 71, 98, 7]],
+  virgo: [[169, 74, 94, -8]], libra: [[165, 74, 100, 5]],
+  scorpio: [[113, 149, 88, -9]], sagittarius: [[212, 70, 94, 7]],
+  capricorn: [[106, 79, 101, -12]], aquarius: [[146, 65, 89, -7]],
   pisces: [[165, 79, 84, -13], [153, 202, 88, 10]],
 });
 export const GUARDIAN_BONNETS = Object.freeze({
   taurus: [[64, 29, 42, -5]], gemini: [[43, 28, 31, -8], [83, 29, 31, 9]],
-  cancer: [[64, 27, 43, -7]], leo: [[64, 29, 46, 7]],
-  virgo: [[64, 29, 43, -8]], libra: [[64, 30, 43, 5]],
-  scorpio: [[64, 30, 42, -6]], sagittarius: [[64, 29, 44, 7]],
-  capricorn: [[65, 30, 42, -9]], aquarius: [[65, 29, 42, -5]], pisces: [[65, 28, 43, 8]],
+  cancer: [[64, 32, 41, -7]], leo: [[64, 33, 43, 7]],
+  virgo: [[64, 33, 42, -8]], libra: [[64, 30, 43, 5]],
+  scorpio: [[64, 30, 42, -6]], sagittarius: [[64, 33, 43, 7]],
+  capricorn: [[65, 32, 42, -9]], aquarius: [[65, 29, 42, -5]], pisces: [[65, 33, 42, 8]],
 });
 export function christmasBonnetsEnabled(config, seasonalDecor) {
   return config?.christmasBonnets === true && seasonalDecor !== false;

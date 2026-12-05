@@ -1,3 +1,7 @@
+## 2026-12-05 — Christmas bonnet geometry follow-up
+
+Isolated Python conservative rotated-bound check identified potential top-edge clipping in the initial artwork. Adjusted fitted coordinates and added regression checks for all portrait/guardian viewBoxes; retained monochrome sign-in styling and tested owner API boolean pass-through/rejection in source. Full browser, native and hosted CI pending. [Engineering update](engineering/updates/2026-12-05-christmas-bonnet-bounds.md).
+
 ## 2026-12-05 — Owner-controlled Christmas mascot bonnets
 
 Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).

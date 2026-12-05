@@ -17,3 +17,17 @@ test('all signs have fitted hats, with two on Gemini and plush Pisces', () => {
   for (const p of Object.values(PLUSH_BONNETS).flat()) expect(bonnetTransform(p)).not.toMatch(/NaN|Infinity/);
   expect(classicBonnetMarkup()).toContain('data-christmas-bonnet="true"');
 });
+
+test('fitted hats stay inside their source viewBox, including rotated brim and pom-pom', () => {
+  for (const [map, size] of [[PLUSH_BONNETS, 320], [GUARDIAN_BONNETS, 128]]) {
+    for (const [x,y,w,tilt] of Object.values(map).flat()) {
+      const a = tilt * Math.PI / 180;
+      for (const i of [-50,65]) for (const j of [-62,17]) {
+        const px = x + w/100 * (i*Math.cos(a)-j*Math.sin(a));
+        const py = y + w/100 * (i*Math.sin(a)+j*Math.cos(a));
+        expect(px).toBeGreaterThanOrEqual(0); expect(px).toBeLessThanOrEqual(size);
+        expect(py).toBeGreaterThanOrEqual(0); expect(py).toBeLessThanOrEqual(size);
+      }
+    }
+  }
+});
