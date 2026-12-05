@@ -56,3 +56,10 @@ test('configValue falls back to defaults for missing or malformed settings', () 
   expect(DEFAULTS.seasonal_theme.mode).toBe('off'); // nothing changes in the app until the owner chooses
   expect(DEFAULTS.announcement.enabled).toBe(false);
 });
+
+test('Christmas bonnet setting is optional, strictly boolean, and preserved', () => {
+  const base = DEFAULTS.seasonal_theme;
+  for (const christmasBonnets of [true, false]) expect(validateConfig('seasonal_theme', { ...base, christmasBonnets }).value.christmasBonnets).toBe(christmasBonnets);
+  for (const christmasBonnets of ['true', 1, null, {}]) expect(validateConfig('seasonal_theme', { ...base, christmasBonnets }).ok).toBe(false);
+  expect(configValue('seasonal_theme', base).christmasBonnets).toBeUndefined();
+});

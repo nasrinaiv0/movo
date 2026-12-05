@@ -1,11 +1,13 @@
 import React, { useId } from 'react';
 import portrait from '../assets/movo-guardian-aries.webp';
+import { BonnetShapes, useChristmasBonnet } from './ChristmasBonnet';
 
 const ARM = 'M119 209Q130 204 136 213L140 224 135 232Q141 238 136 247Q133 256 124 256Q111 254 109 246Q107 240 111 233L111 223Q113 212 119 209Z';
 const NEAR_EYE = 'M122 132Q126 126 129 121Q136 114 145 114Q155 113 160 121Q165 129 158 139Q150 147 138 144Q128 143 122 132Z';
 const FAR_EYE = 'M186 131Q185 119 191 112Q200 107 207 113Q213 117 213 126Q211 137 203 141Q192 142 186 131Z';
 
 export function GuardianAries() {
+  const christmasBonnet = useChristmasBonnet();
   const id = useId();
   const source = `${id}-portrait`;
   const arm = `${id}-arm`;
@@ -28,6 +30,7 @@ export function GuardianAries() {
     <g className="aries-figure">
       <g transform="translate(37 12)">
         <use href={`#${source}`} />
+        {christmasBonnet && <BonnetShapes positions={[[158, 58, 96, -7]]} />}
         <g className="guardian-wave-layer" opacity="0">
           <path d={ARM} fill={`url(#${id}-sleeve-reveal)`} stroke="#50231a" strokeWidth="1.8" />
           <g className="aries-arm-right guardian-free-arm">

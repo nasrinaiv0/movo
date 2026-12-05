@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Icon from './Icon';
 import PlushBlink from './PlushBlink';
+import { FestivePortrait } from './ChristmasBonnet';
 import { ZODIAC } from '../lib/homeHero';
 import { t as tr } from '../lib/i18n';
 import { PLAN_LABELS } from '../lib/planAccess';
@@ -74,7 +75,7 @@ export function plushExpressionForMood(mood) {
 }
 
 export function PlushPortrait({ mascot, expression = 'calm', lazy = false, lookAt = false, blink = false }) {
-  const portrait = <img className="plush-portrait" data-expression={expression} src={mascot.portraits[expression]} alt="" width="320" height="320"
+  const portrait = <FestivePortrait sign={mascot.id} className="plush-portrait" data-expression={expression} src={mascot.portraits[expression]} alt="" width="320" height="320"
     loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} />;
   if (!lookAt) return portrait;
   return <span className="plush-look-at" onPointerDown={trackPlushLook} onPointerMove={trackPlushLook}

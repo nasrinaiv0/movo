@@ -1,3 +1,7 @@
+## 2026-12-06 — PR #383 documentation conflict reconciliation
+
+Reconciled the single overlapping progress register against main `a285db7bd7353e9be32f00c449aaf6de41068611`, preserving both prior branch histories and all non-overlapping files. Recovered sandbox snapshot confirms 296/296 Jest suites, 2013/2013 tests, 21/21 backend contracts and 48/48 targeted browser profiles on the previous tested implementation; all five implementation/CI/test blob hashes matched `b9fc5646535b6af84a636c7be84b0f2fd7144682`. Fresh combined-head CI remains required. No merge into main, production mutation, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-conflict-reconciliation.md).
+
 ## 2026-12-06 — PR #383 preflight recovery and accessibility acceptance
 
 Recovered 32-profile before/after evidence: 16 contrast and 8 stale-success profiles corrected to zero; expanded 48-profile light/dark four-width state/recovery/dispatch-expiry suite and 21 backend contract tests passed on isolated working tree. Added persistent browser regression workflow, retained all approval and signing gates. Sandbox timed out before export/full Jest completion; reconstructed tested patch and require fresh exact-head CI. Vercel Git-source error and independent Claude review remain open. No merge, production changes, live signing or publication. See [engineering update](engineering/updates/2026-12-06-play-preflight-accessibility.md).
@@ -5,6 +9,10 @@ Recovered 32-profile before/after evidence: 16 contrast and 8 stale-success prof
 ## 2026-12-06 — Google Play signed AAB preflight recovery (draft)
 
 Recovered by reconstruction after the original ephemeral sandbox expired; 21/21 isolated backend contract tests passed and CLI missing-floor rejection verified. Existing historical baseline, owner MFA, immutable artwork, reservation and protected signing/compliance gates remain required. Optional GET-only Play snapshot verification and Owner Console diagnostics staged. Open PRs #378, #379 and #381 preserved; exact-head CI, browser screenshot acceptance, live Play evidence and independent Claude review outstanding. No production changes, merge or publication. See [engineering update](engineering/updates/2026-12-06-google-play-preflight-recovery.md).
+
+## 2026-12-06 — PR #381 conflict reconciliation
+
+Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
 
 ## 2026-12-05 — Launch contributor credit and open PR review
 
@@ -25,6 +33,18 @@ Recovered original ZIP, verified its pinned SHA-256, CRC and 106 PNGs. Staged 85
 ## 2026-12-05 — MOVO Shadow Edition (draft)
 
 Add opt-in depth to the existing icon picker, a soft-shadow SVG favicon, and layered vector shadows to standard and badge Android adaptive launchers. Keep canonical paths and colors, existing plan and streak gates, monochrome themed icon, launcher aliases, authentication routing, and owner seasonal branding checks unchanged. The source archive was inspected and passed ZIP integrity (114 entries); SHA-256: `985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec`. The vector implementation is an approximation, not the original raster artwork. Exact PNG import, legacy launcher parity, iOS icons, splash, web PNGs and actual responsive/device screenshots are outstanding. Do not merge or publish until accepted. See [engineering update](engineering/updates/2026-12-05-shadow-edition.md).
+
+## 2026-12-05 — Christmas bonnet isolated acceptance
+
+Vercel Sandbox: baseline 47/47 targeted tests and 8/8 responsive component fixtures; actual 36 expressions inspected. Security-only reuse of proven Glob fix from #380: 163 production records unchanged, original advisory gate passed, 16 security tests, typecheck, 2,017/2,017 regression tests, production audit clean. Remaining eight high dev baseline findings. Refine eye clearance and owner preview/live status; add dedicated exact-head screenshot CI. Final-head verification and Claude review pending; no merge or production changes. [Acceptance record](engineering/updates/2026-12-05-christmas-bonnet-acceptance.md).
+
+## 2026-12-05 — Christmas bonnet geometry follow-up
+
+Isolated Python conservative rotated-bound check identified potential top-edge clipping in the initial artwork. Adjusted fitted coordinates and added regression checks for all portrait/guardian viewBoxes; retained monochrome sign-in styling and tested owner API boolean pass-through/rejection in source. Full browser, native and hosted CI pending. [Engineering update](engineering/updates/2026-12-05-christmas-bonnet-bounds.md).
+
+## 2026-12-05 — Owner-controlled Christmas mascot bonnets
+
+Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
 
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
