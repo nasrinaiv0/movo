@@ -1,3 +1,7 @@
+## 2026-12-05 — Shadow Edition: remove vulnerable Glob dependency
+
+Fixed the reproduced development advisory at the dependency root, replacing Glob 7.2.3 with 14.0.7 and a hash-checked temporary compatibility bridge for nine legacy dev-tool consumers. Preserved all 163 production records and the strict advisory gate. Isolated Node 26/npm 11.19.1 candidate passed 296 suites / 2012 tests, typecheck, production build, offline worker, clean install, production-only install, Glob regression and original advisory gate; audit fell from 44 to 8 known dev findings, production audit zero. Exact-head remote CI and independent review pending; no merge, publication or production changes. See [engineering update](engineering/updates/2026-12-05-shadow-glob-remediation.md).
+
 ## 2026-12-05 — Shadow Edition: harden exact asset provenance and reproduce CI advisory
 
 Pinned full 85-asset provenance manifest and added fail-closed regression tests. Restricted exact-head Vercel sandbox independently reproduced the new dev-only Glob 7.2.3 advisory (GHSA-c6wh-w8c3-cv3g) and confirmed a blanket upgrade to 14.0.7 breaks the legacy callable API. Six launcher checks and 15 advisory gate unit tests passed locally there; release runtime and full acceptance remain outstanding. Dependency lock and baseline untouched. Exact PNG Git import remains blocked. See [engineering update](engineering/updates/2026-12-05-shadow-provenance-pin.md).
