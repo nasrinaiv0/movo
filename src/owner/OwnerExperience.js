@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import SeasonalDecor from '../components/SeasonalDecor';
+import AriesMascot from '../components/AriesMascot';
+import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
 import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
 import { MovoMark } from '../components/MovoLogo';
 import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, splashStyle } from '../lib/loadingScreen';
@@ -114,6 +116,11 @@ function HolidayTheme({ setting, request, refresh, today }) {
       <label>Show from (optional)<input type="date" value={value.startsOn} onChange={e => set({ startsOn: e.target.value })} /></label>
       <label>Show until (optional)<input type="date" value={value.endsOn} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
     </div>}
+    <label className="occ-check"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
+    <div className="occ-bonnet-preview">
+      <ChristmasBonnetContext.Provider value={value.christmasBonnets === true}><AriesMascot animated={false} size={72} /></ChristmasBonnetContext.Provider>
+      <span><strong>{setting?.value?.christmasBonnets === true ? 'Bonnets enabled' : 'Bonnets disabled'}</strong><br />All built-in mascots. Independent of Home decorations; user holiday opt-out still applies.</span>
+    </div>
     <div className="occ-preview-wrap"><span className="occ-preview-label">Preview of Home {value.mode === 'auto' ? 'today' : ''}</span><SeasonPreview id={value.mode === 'off' ? '' : shown} /></div>
     <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save(value)} onReset={() => setDraft(setting?.value)} />
   </section>;

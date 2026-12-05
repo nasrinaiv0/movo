@@ -62,7 +62,10 @@ function validateConfig(key, raw) {
     const holidays = Array.isArray(raw.holidays) ? SEASON_IDS.filter(id => raw.holidays.includes(id)) : null;
     if (!mode || !theme || startsOn === null || endsOn === null || !holidays) return { ok: false, error: 'invalid_season' };
     if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
-    return { ok: true, value: { mode, theme, startsOn, endsOn, holidays } };
+    if (raw.christmasBonnets !== undefined && typeof raw.christmasBonnets !== 'boolean') return { ok: false, error: 'invalid_season' };
+    // Optional for backward compatibility with older rows and clients; absent means off.
+    return { ok: true, value: { mode, theme, startsOn, endsOn, holidays,
+      ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }) } };
   }
   if (key === 'announcement') {
     const title = text(raw.title ?? '', 60), body = text(raw.body ?? '', 240);

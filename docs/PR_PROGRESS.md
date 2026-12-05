@@ -1,3 +1,7 @@
+## 2026-12-05 — Owner-controlled Christmas mascot bonnets
+
+Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
+
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
 The iPad acceptance test on `main` failed with "Guest navigation did not become ready". Every first-run tap worked, but a slow iPad simulator took about 30 s per tap and ran past the loop's 90 s budget. The budget is now 180 s. The loop still exits as soon as Menu is usable, and every step and assertion is unchanged. If a Back step fails, the test also prints a short summary of the Back and native chrome buttons after the accessibility tree. The job log keeps only its last 120 lines, which had cut the top bar out of the tree. See [engineering update](engineering/updates/2026-12-04-ios-acceptance-first-run-budget.md).
