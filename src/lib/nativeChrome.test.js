@@ -250,6 +250,27 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('a stalled update restores web navigation after native navigation was active and ignores late replies', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      let acknowledge;
+      MovoNative.setChrome.mockImplementation(payload => payload.top.hidden ? Promise.resolve({}) : new Promise(resolve => { acknowledge ??= resolve; }));
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button">Back</button><h1>Appearance</h1></header>';
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Appearance');
+      jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      expect(MovoNative.setChrome).toHaveBeenCalledWith({ top: { hidden: true }, dock: { hidden: true } });
+      acknowledge({}); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
   test('artwork that missed the deadline is drawn on a later retry without another page change', async () => {
     jest.useFakeTimers();
     const RealImage = global.Image;

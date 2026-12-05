@@ -1,3 +1,7 @@
+## 2026-12-06 — Restore web Back when the iOS bridge stops responding
+
+PR #378 now restores web navigation when an active native bridge reaches its deadline and rejects late acknowledgments. All 21 focused native chrome tests passed locally. Hosted checks and physical iPhone Back acceptance remain pending for the updated commit. See [engineering update](engineering/updates/2026-12-06-native-chrome-deadline-fallback.md).
+
 ## 2026-12-05 — Launch contributor credit and open PR review
 
 Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).

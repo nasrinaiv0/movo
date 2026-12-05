@@ -111,6 +111,12 @@ export function startNativeChrome() {
   let buttons = { back: null, actions: [], tabs: [] };
   let timer = 0; let last = '';
   let iconRetries = 0; // syncs repeated only because artwork missed ICON_TIMEOUT_MS; reset by any page change
+  const restoreWebChrome = () => {
+    last = '';
+    buttons = { back: null, actions: [], tabs: [] };
+    root.classList.remove('native-chrome');
+    MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
+  };
 
   // One update at a time. Superseding an update that is still drawing its icons let a page that never settles
   // (live content, changing artwork) cancel every update before it was sent, stranding the bar on an old screen
@@ -122,7 +128,13 @@ export function startNativeChrome() {
     inFlight = true;
     let release = 0;
     // A native call that never answers must not hold every later update; its late reply is ignored (generation).
-    try { await Promise.race([syncOnce(), new Promise(done => { release = setTimeout(done, SYNC_DEADLINE_MS); })]); } finally {
+    const timeout = new Promise(done => {
+      release = setTimeout(() => {
+        if (!stopped) { ++generation; restoreWebChrome(); }
+        done();
+      }, SYNC_DEADLINE_MS);
+    });
+    try { await Promise.race([syncOnce(), timeout]); } finally {
       clearTimeout(release);
       inFlight = false;
       if (pending && !stopped) { pending = false; schedule(); }
@@ -161,11 +173,7 @@ export function startNativeChrome() {
       if (!stopped && current === generation && settings?.supportsSystemAppearance === true) applyIosInterface(settings, root);
       if (!stopped && current === generation) { buttons = state.buttons; last = key; root.classList.add('native-chrome'); }
     } catch {
-      if (!stopped && current === generation) {
-        last = '';
-        if (root.classList.contains('native-chrome')) root.classList.remove('native-chrome');
-        MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
-      }
+      if (!stopped && current === generation) restoreWebChrome();
     }
   };
   // Coalesce bursts without pushing the deadline back indefinitely. Animated
