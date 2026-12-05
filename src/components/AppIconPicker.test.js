@@ -82,3 +82,17 @@ test('browser preference never claims the installed home screen icon changed', a
   expect(setNativeAppIcon).not.toHaveBeenCalled();
   cleanup();
 });
+
+test('ordinary icon previews opt into depth without changing icon selection semantics', () => {
+  isNativeApp.mockReturnValue(false);
+  const { el, cleanup } = render({ prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'free' });
+  const previews = [...el.querySelectorAll('.app-icon-preview')];
+  expect(previews).toHaveLength(5);
+  for (const preview of previews) {
+    const svg = preview.querySelector('svg');
+    if (svg) expect(svg.getAttribute('data-depth')).toBe('shadow');
+    else expect(preview.querySelector('img')).not.toBeNull();
+  }
+  expect(option(el, 'Bronze').classList.contains('locked')).toBe(true);
+  cleanup();
+});

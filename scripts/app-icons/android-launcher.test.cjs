@@ -68,3 +68,10 @@ test('launcher aliases never disable MainActivity or carry auth filters; exactly
     assert.ok(alias.includes('android:roundIcon="@mipmap/'+id+'_round"'));
   }
 });
+
+test('adaptive shadow layers preserve canonical geometry and themed monochrome', () => {
+  const vector = read('drawable-v24/ic_launcher_foreground.xml');
+  assert.match(vector, /android:translateY="3"/);
+  assert.match(vector, /android:translateY="2"/);
+  assert.doesNotMatch(read('drawable/ic_launcher_monochrome.xml'), /#20000000|#30000000/);
+});
