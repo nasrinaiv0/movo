@@ -139,6 +139,8 @@ import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
 import { activeSeason } from './lib/seasonalThemes';
+import { ChristmasBonnetContext } from './components/ChristmasBonnet';
+import { christmasBonnetsEnabled } from './lib/christmasBonnet';
 import { loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './lib/loadingScreen';
 import LoadingScreen from './components/LoadingScreen';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
@@ -3179,7 +3181,7 @@ function App() {
   const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
-  return <PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
+  return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className="scenery" aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className="app-shell">
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
@@ -3500,7 +3502,7 @@ function App() {
       <p className="preference-recovery-note">{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')}</p>
       <a href="mailto:support@nasrinai.com">support@nasrinai.com</a>
     </Sheet>}
-  </div></ConfirmProvider></PlanProvider>;
+  </div></ConfirmProvider></PlanProvider></ChristmasBonnetContext.Provider>;
 }
 export default App;
 

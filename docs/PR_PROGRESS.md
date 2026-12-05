@@ -1,3 +1,7 @@
+## 2026-12-06 — PR #381 conflict reconciliation
+
+Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
+
 ## 2026-12-06 — Keep Glass effect opt-in within each MOVO account
 
 PR #379 now keeps the optional Glass effect in the guest or owner preference scope that enabled it. The shared device fallback no longer enables it for another person. See [engineering update](engineering/updates/2026-12-06-glass-effect-preference-scope.md).
@@ -25,6 +29,18 @@ Recovered original ZIP, verified its pinned SHA-256, CRC and 106 PNGs. Staged 85
 ## 2026-12-05 — MOVO Shadow Edition (draft)
 
 Add opt-in depth to the existing icon picker, a soft-shadow SVG favicon, and layered vector shadows to standard and badge Android adaptive launchers. Keep canonical paths and colors, existing plan and streak gates, monochrome themed icon, launcher aliases, authentication routing, and owner seasonal branding checks unchanged. The source archive was inspected and passed ZIP integrity (114 entries); SHA-256: `985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec`. The vector implementation is an approximation, not the original raster artwork. Exact PNG import, legacy launcher parity, iOS icons, splash, web PNGs and actual responsive/device screenshots are outstanding. Do not merge or publish until accepted. See [engineering update](engineering/updates/2026-12-05-shadow-edition.md).
+
+## 2026-12-05 — Christmas bonnet isolated acceptance
+
+Vercel Sandbox: baseline 47/47 targeted tests and 8/8 responsive component fixtures; actual 36 expressions inspected. Security-only reuse of proven Glob fix from #380: 163 production records unchanged, original advisory gate passed, 16 security tests, typecheck, 2,017/2,017 regression tests, production audit clean. Remaining eight high dev baseline findings. Refine eye clearance and owner preview/live status; add dedicated exact-head screenshot CI. Final-head verification and Claude review pending; no merge or production changes. [Acceptance record](engineering/updates/2026-12-05-christmas-bonnet-acceptance.md).
+
+## 2026-12-05 — Christmas bonnet geometry follow-up
+
+Isolated Python conservative rotated-bound check identified potential top-edge clipping in the initial artwork. Adjusted fitted coordinates and added regression checks for all portrait/guardian viewBoxes; retained monochrome sign-in styling and tested owner API boolean pass-through/rejection in source. Full browser, native and hosted CI pending. [Engineering update](engineering/updates/2026-12-05-christmas-bonnet-bounds.md).
+
+## 2026-12-05 — Owner-controlled Christmas mascot bonnets
+
+Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
 
 ## 2026-12-04 — Glass effect: an optional switch in Settings
 

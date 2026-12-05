@@ -157,13 +157,13 @@ test('billing view reports store checkout readiness by setting NAME only, never 
 
 const post=async(a,body)=>{createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(a);
   const response=res();await handler({method:'POST',headers:{authorization:'Bearer test'},body},response);return response;};
-const holiday={mode:'theme',theme:'christmas',startsOn:'2026-12-01',endsOn:'2026-12-26',holidays:['christmas']};
+const holiday={mode:'theme',theme:'christmas',startsOn:'2026-12-01',endsOn:'2026-12-26',holidays:['christmas'],christmasBonnets:true};
 test('owner settings are validated, sanitized and saved through the audited function with the server actor',async()=>{
   const a=admin();a.rpc.mockResolvedValue({data:'2026-12-04T03:00:00.000Z',error:null});
   const response=await post(a,{action:'config_set',key:'seasonal_theme',value:{...holiday,actor:OTHER,extra:'x'},expectedUpdatedAt:null});
   expect(response.status).toHaveBeenCalledWith(200);
   expect(a.rpc).toHaveBeenCalledWith('movo_owner_config_set',{p_actor:OWNER,p_key:'seasonal_theme',p_value:holiday,p_expected:null});
-  for(const body of [{action:'config_set',key:'service_keys',value:{}},{action:'config_set',key:'seasonal_theme',value:{...holiday,theme:'easter'}},
+  for(const body of [{action:'config_set',key:'service_keys',value:{}},{action:'config_set',key:'seasonal_theme',value:{...holiday,theme:'easter'}},{action:'config_set',key:'seasonal_theme',value:{...holiday,christmasBonnets:'true'}},
     {action:'config_set',key:'review_prompt',value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:9}},
     {action:'config_set',key:'seasonal_theme',value:holiday,expectedUpdatedAt:'yesterday'}]){
     const b=admin();const r=await post(b,body);

@@ -121,3 +121,21 @@ test('Owner Settings: reorder and hide Overview cards, then save', async () => {
     value: { cards: ['activity', 'kpis', 'plans', 'signups', 'stores'], landing: 'overview', refreshMinutes: 5 } });
   expect(onSaved).toHaveBeenCalled();
 });
+
+test('Owner can preview and save Christmas bonnets independently of the holiday mode', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-05T03:00:00.000Z' });
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = node.querySelector('.occ-studio-card');
+  const checkbox = card.querySelector('input[type=checkbox]');
+  expect(checkbox.checked).toBe(false);
+  expect(card.querySelector('[data-christmas-bonnet]')).toBeNull();
+  click(checkbox);
+  expect(card.querySelector('[data-christmas-bonnet]')).not.toBeNull();
+  expect(card.textContent).toContain('Live: bonnets disabled');
+  expect(card.textContent).toContain('Preview: enabled. Save to apply.');
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: null,
+    value: { ...DEFAULTS.seasonal_theme, christmasBonnets: true } });
+  click(checkbox);
+  expect(card.querySelector('[data-christmas-bonnet]')).toBeNull();
+});

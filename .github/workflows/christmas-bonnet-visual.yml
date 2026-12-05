@@ -1,0 +1,49 @@
+name: MOVO Christmas bonnet visual acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/components/ChristmasBonnet*'
+      - 'src/components/PlushMascots*'
+      - 'src/components/AriesMascot*'
+      - 'src/components/Zodiac*'
+      - 'src/lib/christmasBonnet*'
+      - 'src/owner/OwnerExperience.js'
+      - 'scripts/ui-qa/bonnet*'
+      - '.github/workflows/christmas-bonnet-visual.yml'
+permissions:
+  contents: read
+concurrency:
+  group: movo-bonnets-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Install pinned browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render all expressions and owner controls offline
+        env:
+          MOVO_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          npm run i18n
+          MOVO_UI_QA_ENTRY=bonnet NODE_ENV=development node scripts/ui-qa/build.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-bonnet" node scripts/ui-qa/bonnet.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-christmas-bonnet-rendered
+          path: ${{ runner.temp }}/movo-bonnet/
+          if-no-files-found: error
+          retention-days: 7
