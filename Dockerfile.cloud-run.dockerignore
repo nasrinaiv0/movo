@@ -19,6 +19,9 @@
 !scripts/generate-third-party-notices.cjs
 !scripts/validate-public-api-origin.cjs
 !scripts/serve-movo.cjs
+!scripts/security
+!scripts/security/install-glob-compat.cjs
+!scripts/security/glob-legacy-compat.cjs
 !docs
 !docs/legal
 !docs/legal/upstream

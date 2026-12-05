@@ -1,3 +1,23 @@
+## 2026-12-05 — Launch contributor credit and open PR review
+
+Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).
+
+## 2026-12-05 — Shadow Edition: remove vulnerable Glob dependency
+
+Fixed the reproduced development advisory at the dependency root, replacing Glob 7.2.3 with 14.0.7 and a hash-checked temporary compatibility bridge for nine legacy dev-tool consumers. Preserved all 163 production records and the strict advisory gate. Isolated Node 26/npm 11.19.1 candidate passed 296 suites / 2012 tests, typecheck, production build, offline worker, clean install, production-only install, Glob regression and original advisory gate; audit fell from 44 to 8 known dev findings, production audit zero. Exact-head remote CI and independent review pending; no merge, publication or production changes. See [engineering update](engineering/updates/2026-12-05-shadow-glob-remediation.md).
+
+## 2026-12-05 — Shadow Edition: harden exact asset provenance and reproduce CI advisory
+
+Pinned full 85-asset provenance manifest and added fail-closed regression tests. Restricted exact-head Vercel sandbox independently reproduced the new dev-only Glob 7.2.3 advisory (GHSA-c6wh-w8c3-cv3g) and confirmed a blanket upgrade to 14.0.7 breaks the legacy callable API. Six launcher checks and 15 advisory gate unit tests passed locally there; release runtime and full acceptance remain outstanding. Dependency lock and baseline untouched. Exact PNG Git import remains blocked. See [engineering update](engineering/updates/2026-12-05-shadow-provenance-pin.md).
+
+## 2026-12-05 — Shadow Edition: exact artwork staging checkpoint
+
+Recovered original ZIP, verified its pinned SHA-256, CRC and 106 PNGs. Staged 85 destination assets outside GitHub (52 exact; 33 platform-derived). Added offline staged-asset verifier with eight pinned master hashes and explicit destination dimensions; corruption rejected locally. Actual isolated Chromium fixture screenshots cover phone/tablet/desktop, not MOVO itself. Phase 1 CI failed at the development advisory baseline (`@jest/core`); no gate weakened. Binary transfer to GitHub remains blocked; integration, actual app/native screenshots, Vercel and independent review remain mandatory. See [checkpoint](engineering/updates/2026-12-05-shadow-exact-import-checkpoint.md).
+
+## 2026-12-05 — MOVO Shadow Edition (draft)
+
+Add opt-in depth to the existing icon picker, a soft-shadow SVG favicon, and layered vector shadows to standard and badge Android adaptive launchers. Keep canonical paths and colors, existing plan and streak gates, monochrome themed icon, launcher aliases, authentication routing, and owner seasonal branding checks unchanged. The source archive was inspected and passed ZIP integrity (114 entries); SHA-256: `985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec`. The vector implementation is an approximation, not the original raster artwork. Exact PNG import, legacy launcher parity, iOS icons, splash, web PNGs and actual responsive/device screenshots are outstanding. Do not merge or publish until accepted. See [engineering update](engineering/updates/2026-12-05-shadow-edition.md).
+
 ## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
 
 Empty lists now offer the action that fills them, and a new person no longer sees "0% vs last month" pills or red zeros: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. Its updates now also run one at a time, so a page that keeps changing can no longer cancel every update before it reaches the bar (the iPad run on this PR showed Menu over Appearance). iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. The recently added glass effect (welcome lens and glass light) was removed at the owner's request before merging. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).

@@ -4,7 +4,7 @@ const { execFileSync } = require('node:child_process');
 const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
 assert.equal(head, process.env.MOVO_EXPECTED_HEAD || head);
 const out = process.env.QA_OUTPUT || '/tmp/movo-recognition-evidence';
-const names = ["El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lidasan","Rasty Pacultad","Herbert Baylon","Zoren Gales","Edel Vise Cordero","Queenie Rose Vaporoso","Ashley Andre Candido","Kashmier Abubakar","Malaija Abubakar"];
+const names = ["Edwin Mitchell Agayan","El John Aranas Tindogan","John Sheldon Medalla","Greg Calibo Lidasan","Rasty Pacultad","Herbert Baylon","Zoren Gales","Edel Vise Cordero","Queenie Rose Vaporoso","Ashley Andre Candido","Kashmier Abubakar","Malaija Abubakar"];
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const server = http.createServer((req, res) => {

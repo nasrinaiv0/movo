@@ -33,18 +33,19 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test --watchAll=false",
-    "prebuild": "node scripts/validate-public-api-origin.cjs && node --test scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs && node scripts/validate-supabase-email-template.cjs && npm run i18n && npm run typecheck && react-scripts test --watchAll=false --runInBand",
+    "prebuild": "node scripts/security/install-glob-compat.cjs && node scripts/validate-public-api-origin.cjs && node --test scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs && node scripts/validate-supabase-email-template.cjs && npm run i18n && npm run typecheck && react-scripts test --watchAll=false --runInBand",
     "typecheck": "tsc --noEmit",
     "audit:production": "npm audit --omit=dev",
     "i18n": "node scripts/i18n-build.js",
     "brands": "node scripts/fetch-brand-logos.mjs",
     "ios:sync": "npm run build:app-store && cap sync ios",
-    "prestart": "npm run i18n",
-    "pretest": "npm run i18n",
+    "prestart": "node scripts/security/install-glob-compat.cjs && npm run i18n",
+    "pretest": "node scripts/security/install-glob-compat.cjs && npm run i18n",
     "postbuild": "node scripts/build-offline-worker.cjs",
     "build:app-store": "node scripts/build-app-store.cjs",
     "ios:submission-check": "node scripts/check-app-store-rights.cjs --submission",
-    "start:server": "node scripts/serve-movo.cjs"
+    "start:server": "node scripts/serve-movo.cjs",
+    "postinstall": "node -e \"if (require('node:fs').existsSync('node_modules/glob/package.json') || process.env.NODE_ENV !== 'production') require('./scripts/security/install-glob-compat.cjs')\""
   },
   "browserslist": {
     "production": [
@@ -93,6 +94,7 @@
     "minimatch@>=11 <12": "11.0.10",
     "rimraf@>=6 <7": {
       "glob": "14.0.7"
-    }
+    },
+    "glob@>=7 <8": "14.0.7"
   }
 }
