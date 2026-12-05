@@ -1,3 +1,7 @@
+## 2026-12-05 — Launch contributor credit and open PR review
+
+Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).
+
 ## 2026-12-05 — Shadow Edition: remove vulnerable Glob dependency
 
 Fixed the reproduced development advisory at the dependency root, replacing Glob 7.2.3 with 14.0.7 and a hash-checked temporary compatibility bridge for nine legacy dev-tool consumers. Preserved all 163 production records and the strict advisory gate. Isolated Node 26/npm 11.19.1 candidate passed 296 suites / 2012 tests, typecheck, production build, offline worker, clean install, production-only install, Glob regression and original advisory gate; audit fell from 44 to 8 known dev findings, production audit zero. Exact-head remote CI and independent review pending; no merge, publication or production changes. See [engineering update](engineering/updates/2026-12-05-shadow-glob-remediation.md).
