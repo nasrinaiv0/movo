@@ -1,3 +1,7 @@
+## 2026-12-06 — Google Play signed AAB preflight recovery (draft)
+
+Recovered by reconstruction after the original ephemeral sandbox expired; 21/21 isolated backend contract tests passed and CLI missing-floor rejection verified. Existing historical baseline, owner MFA, immutable artwork, reservation and protected signing/compliance gates remain required. Optional GET-only Play snapshot verification and Owner Console diagnostics staged. Open PRs #378, #379 and #381 preserved; exact-head CI, browser screenshot acceptance, live Play evidence and independent Claude review outstanding. No production changes, merge or publication. See [engineering update](engineering/updates/2026-12-06-google-play-preflight-recovery.md).
+
 ## 2026-12-05 — Launch contributor credit and open PR review
 
 Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).

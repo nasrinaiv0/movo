@@ -7,11 +7,12 @@ const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
 const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,1024,1024);ctx.fillStyle='#126f48';ctx.fillRect(240,270,544,480);ctx.fillStyle='#36b97b';ctx.beginPath();ctx.moveTo(240,270);ctx.lineTo(512,510);ctx.lineTo(784,270);ctx.closePath();ctx.fill();ctx.fillStyle='#c12838';ctx.beginPath();ctx.moveTo(650,270);ctx.lineTo(750,100);ctx.lineTo(860,270);ctx.closePath();ctx.fill();
 const png=canvas.toDataURL('image/png').split(',')[1];
 function Fixture(){
-  const [payload,setPayload]=useState({drafts:[{sha,stage:'drafts',createdAt:'2026-11-30'}],approved:[{sha:old,stage:'approved',createdAt:'2026-10-31'}],dispatchReady:true});
+  const [payload,setPayload]=useState({drafts:[{sha,stage:'drafts',createdAt:'2026-11-30'}],approved:[{sha:old,stage:'approved',createdAt:'2026-10-31'}],dispatchReady:true,playPreflight:{mode:'edit',configured:true,floor:120,verifiedAt:1796000000}});
   async function request(params,action){
     if(!action)return {png,sha:params.sha};
     if(action.action==='branding_upload')return {sha};
     if(action.action==='branding_approve'){setPayload(p=>({...p,approved:[{sha,stage:'approved',createdAt:'2026-11-30'},...p.approved]}));return {sha};}
+    if(action.action==='branding_preflight'){window.__brandingPreflight=action;return {plan:{versionCode:123,playFloor:122,verifiedAt:1796000000,verification:'edit',historicalFloor:120,observedFloor:122}};}
     if(action.action==='branding_prepare')return {plan:{sha:action.sha,target:action.target,source:'c'.repeat(40),...(action.target==='android'?{versionCode:123,playFloor:122,verifiedAt:1796000000}:{})}};
     if(action.action==='branding_dispatch'){window.__brandingRequest=action;return {runId:42};}
     throw Error('Unsupported fixture request');
