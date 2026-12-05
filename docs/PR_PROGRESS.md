@@ -1,3 +1,27 @@
+## 2026-12-06 — PR #381 conflict reconciliation
+
+Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
+
+## 2026-12-05 — Launch contributor credit and open PR review
+
+Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).
+
+## 2026-12-05 — Shadow Edition: remove vulnerable Glob dependency
+
+Fixed the reproduced development advisory at the dependency root, replacing Glob 7.2.3 with 14.0.7 and a hash-checked temporary compatibility bridge for nine legacy dev-tool consumers. Preserved all 163 production records and the strict advisory gate. Isolated Node 26/npm 11.19.1 candidate passed 296 suites / 2012 tests, typecheck, production build, offline worker, clean install, production-only install, Glob regression and original advisory gate; audit fell from 44 to 8 known dev findings, production audit zero. Exact-head remote CI and independent review pending; no merge, publication or production changes. See [engineering update](engineering/updates/2026-12-05-shadow-glob-remediation.md).
+
+## 2026-12-05 — Shadow Edition: harden exact asset provenance and reproduce CI advisory
+
+Pinned full 85-asset provenance manifest and added fail-closed regression tests. Restricted exact-head Vercel sandbox independently reproduced the new dev-only Glob 7.2.3 advisory (GHSA-c6wh-w8c3-cv3g) and confirmed a blanket upgrade to 14.0.7 breaks the legacy callable API. Six launcher checks and 15 advisory gate unit tests passed locally there; release runtime and full acceptance remain outstanding. Dependency lock and baseline untouched. Exact PNG Git import remains blocked. See [engineering update](engineering/updates/2026-12-05-shadow-provenance-pin.md).
+
+## 2026-12-05 — Shadow Edition: exact artwork staging checkpoint
+
+Recovered original ZIP, verified its pinned SHA-256, CRC and 106 PNGs. Staged 85 destination assets outside GitHub (52 exact; 33 platform-derived). Added offline staged-asset verifier with eight pinned master hashes and explicit destination dimensions; corruption rejected locally. Actual isolated Chromium fixture screenshots cover phone/tablet/desktop, not MOVO itself. Phase 1 CI failed at the development advisory baseline (`@jest/core`); no gate weakened. Binary transfer to GitHub remains blocked; integration, actual app/native screenshots, Vercel and independent review remain mandatory. See [checkpoint](engineering/updates/2026-12-05-shadow-exact-import-checkpoint.md).
+
+## 2026-12-05 — MOVO Shadow Edition (draft)
+
+Add opt-in depth to the existing icon picker, a soft-shadow SVG favicon, and layered vector shadows to standard and badge Android adaptive launchers. Keep canonical paths and colors, existing plan and streak gates, monochrome themed icon, launcher aliases, authentication routing, and owner seasonal branding checks unchanged. The source archive was inspected and passed ZIP integrity (114 entries); SHA-256: `985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec`. The vector implementation is an approximation, not the original raster artwork. Exact PNG import, legacy launcher parity, iOS icons, splash, web PNGs and actual responsive/device screenshots are outstanding. Do not merge or publish until accepted. See [engineering update](engineering/updates/2026-12-05-shadow-edition.md).
+
 ## 2026-12-05 — Christmas bonnet isolated acceptance
 
 Vercel Sandbox: baseline 47/47 targeted tests and 8/8 responsive component fixtures; actual 36 expressions inspected. Security-only reuse of proven Glob fix from #380: 163 production records unchanged, original advisory gate passed, 16 security tests, typecheck, 2,017/2,017 regression tests, production audit clean. Remaining eight high dev baseline findings. Refine eye clearance and owner preview/live status; add dedicated exact-head screenshot CI. Final-head verification and Claude review pending; no merge or production changes. [Acceptance record](engineering/updates/2026-12-05-christmas-bonnet-acceptance.md).

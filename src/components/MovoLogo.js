@@ -29,19 +29,21 @@ export const MARK_PATHS = {
   clasp: 'M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z',
 };
 
-export function MovoMark({ size = 40, tone = 'color', className = '', title }) {
+export function MovoMark({ size = 40, tone = 'color', className = '', title, depth = false }) {
   const t = LOGO_TONES[tone] || LOGO_TONES.color;
   const uid = useId().replace(/:/g, '');
   const metal = t.metal;
   const paint = key => (metal ? `url(#mm-${key}-${uid})` : t[key]);
-  return <svg className={`movo-mark${metal ? ' is-metal' : ''} ${className}`.trim()} width={size} height={Math.round(size * 104 / 120)} viewBox={MARK_VIEWBOX} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+  return <svg className={`movo-mark${metal ? ' is-metal' : ''} ${className}`.trim()} width={size} height={Math.round(size * 104 / 120)} viewBox={MARK_VIEWBOX} data-depth={depth ? 'shadow' : undefined} style={depth ? { overflow: 'visible' } : undefined} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
     {metal && <defs>{['light', 'mid', 'dark'].map(key => <linearGradient key={key} id={`mm-${key}-${uid}`} x1="0" y1="0" x2="1" y2="1">
       {metal[key].map((color, i) => <stop key={i} offset={`${(i / (metal[key].length - 1)) * 100}%`} stopColor={color} />)}
     </linearGradient>)}</defs>}
+    <g style={depth ? { filter: 'drop-shadow(0px 3px 3px rgba(0,0,0,.22))' } : undefined}>
     <path className="mm-dark" d={MARK_PATHS.body} fill={paint('dark')} data-tone={t.dark} />
     <path className="mm-light" d={MARK_PATHS.flapLeft} fill={paint('light')} data-tone={t.light} />
     <path className="mm-mid" d={MARK_PATHS.flapRight} fill={paint('mid')} data-tone={t.mid} />
-    <path className="mm-mid" d={MARK_PATHS.clasp} fill={paint('mid')} data-tone={t.mid} />
+    <path className="mm-mid" d={MARK_PATHS.clasp} fill={paint('mid')} data-tone={t.mid} style={depth ? { filter: 'drop-shadow(0px 2px 1px rgba(0,0,0,.24))' } : undefined} />
     <circle className="mm-light" cx="94" cy="76" r="5" fill={paint('light')} data-tone={t.light} />
+    </g>
   </svg>;
 }

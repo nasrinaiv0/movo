@@ -14,13 +14,20 @@ const ns = 'xmlns:android="http://schemas.android.com/apk/res/android"';
 const shapes = PATHS.map(([,d],i) => [ ['dark','light','mid','mid'][i], d ]).concat([['light','M99 76A5 5 0 1 0 89 76A5 5 0 1 0 99 76Z']]);
 const bounds = [[4,10,116,100],[4,10,60,56],[60,10,116,56],[80,64,120,88],[89,71,99,81]];
 function foreground(tone) {
+  const bodyShadow = `        <group android:translateY="3">
+            <path android:fillColor="#20000000" android:pathData="${PATHS[0][1]}" />
+            <path android:fillColor="#20000000" android:pathData="${PATHS[3][1]}" />
+        </group>`;
+  const claspShadow = `        <group android:translateY="2">
+            <path android:fillColor="#30000000" android:pathData="${PATHS[3][1]}" />
+        </group>`;
   const paths = shapes.map(([key,d],i) => {
     if (!tone.metal) return `        <path android:fillColor="${tone[key]}" android:pathData="${d}" />`;
     const [x1,y1,x2,y2] = bounds[i];
     const colors = tone.metal[key];
     return `        <path android:pathData="${d}">\n            <aapt:attr name="android:fillColor">\n                <gradient android:type="linear" android:startX="${x1}" android:startY="${y1}" android:endX="${x2}" android:endY="${y2}">\n${colors.map((color,j)=>`                    <item android:color="${color}" android:offset="${j/(colors.length-1)}" />`).join('\n')}\n                </gradient>\n            </aapt:attr>\n        </path>`;
   });
-  return `<vector ${ns} xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n    <group android:scaleX="0.48" android:scaleY="0.48" android:translateX="24.24" android:translateY="27.6">\n${paths.join('\n')}\n    </group>\n</vector>\n`;
+  return `<vector ${ns} xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">\n    <group android:scaleX="0.48" android:scaleY="0.48" android:translateX="24.24" android:translateY="27.6">\n${[bodyShadow, ...paths.slice(0,3), claspShadow, ...paths.slice(3)].join('\n')}\n    </group>\n</vector>\n`;
 }
 function resources() {
   const files = {'values/movo_badge_icon.xml':'<resources>\n    <color name="movo_badge_icon_background">#121213</color>\n</resources>\n'};
