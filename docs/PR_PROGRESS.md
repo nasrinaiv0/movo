@@ -1,3 +1,7 @@
+## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
+
+PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).
+
 ## 2026-12-06 — PR #381 conflict reconciliation
 
 Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
