@@ -131,6 +131,8 @@ test('Owner can preview and save Christmas bonnets independently of the holiday 
   expect(card.querySelector('[data-christmas-bonnet]')).toBeNull();
   click(checkbox);
   expect(card.querySelector('[data-christmas-bonnet]')).not.toBeNull();
+  expect(card.textContent).toContain('Live: bonnets disabled');
+  expect(card.textContent).toContain('Preview: enabled. Save to apply.');
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: null,
     value: { ...DEFAULTS.seasonal_theme, christmasBonnets: true } });

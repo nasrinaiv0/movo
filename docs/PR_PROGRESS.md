@@ -1,3 +1,7 @@
+## 2026-12-05 — Christmas bonnet isolated acceptance
+
+Vercel Sandbox: baseline 47/47 targeted tests and 8/8 responsive component fixtures; actual 36 expressions inspected. Security-only reuse of proven Glob fix from #380: 163 production records unchanged, original advisory gate passed, 16 security tests, typecheck, 2,017/2,017 regression tests, production audit clean. Remaining eight high dev baseline findings. Refine eye clearance and owner preview/live status; add dedicated exact-head screenshot CI. Final-head verification and Claude review pending; no merge or production changes. [Acceptance record](engineering/updates/2026-12-05-christmas-bonnet-acceptance.md).
+
 ## 2026-12-05 — Christmas bonnet geometry follow-up
 
 Isolated Python conservative rotated-bound check identified potential top-edge clipping in the initial artwork. Adjusted fitted coordinates and added regression checks for all portrait/guardian viewBoxes; retained monochrome sign-in styling and tested owner API boolean pass-through/rejection in source. Full browser, native and hosted CI pending. [Engineering update](engineering/updates/2026-12-05-christmas-bonnet-bounds.md).

@@ -3,10 +3,10 @@
 export const PLUSH_BONNETS = Object.freeze({
   aries: [[160, 67, 90, -7]], taurus: [[159, 68, 96, -5]],
   gemini: [[108, 108, 81, -12], [219, 104, 79, 10]],
-  cancer: [[160, 113, 85, -8]], leo: [[177, 71, 98, 7]],
+  cancer: [[160, 99, 85, -8]], leo: [[177, 71, 98, 7]],
   virgo: [[169, 74, 94, -8]], libra: [[165, 74, 100, 5]],
   scorpio: [[113, 149, 88, -9]], sagittarius: [[212, 70, 94, 7]],
-  capricorn: [[106, 79, 101, -12]], aquarius: [[146, 65, 89, -7]],
+  capricorn: [[106, 79, 101, -12]], aquarius: [[146, 56, 78, -7]],
   pisces: [[165, 79, 84, -13], [153, 202, 88, 10]],
 });
 export const GUARDIAN_BONNETS = Object.freeze({
