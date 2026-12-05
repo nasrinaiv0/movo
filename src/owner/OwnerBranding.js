@@ -5,6 +5,7 @@ export default function OwnerBranding({payload,request,refresh,error,loading}){
   const [target,setTarget]=useState('android'),[plan,setPlan]=useState(null),[confirmed,setConfirmed]=useState(false),[runId,setRunId]=useState(null);
   const running=useRef(false);
   const [preflight,setPreflight]=useState(null);
+  const versionError=e=>String(e?.message||'').startsWith('play_')||e?.message==='version_reservations_unavailable';
   if(error||!Array.isArray(payload?.approved)||!Array.isArray(payload?.drafts)){
     const setup=error==='branding_disabled';
     const storage=error==='branding_storage_unavailable';
@@ -30,9 +31,9 @@ export default function OwnerBranding({payload,request,refresh,error,loading}){
   const approve=()=>run(async()=>{const result=await request({}, {action:'branding_approve',sha:selected.sha,confirm:true});resetPlan();setSelected({sha:result.sha,stage:'approved'});setMessage('Approved for a future build. No store or installed app changed.');refresh();});
   const copy=()=>run(async()=>{await navigator.clipboard.writeText(selected.sha);setMessage('Build SHA copied. Paste into the protected AAB or iOS workflow.');});
   const useDefault=()=>{resetPlan();setSelected({sha:'',stage:'default'});setTarget('android');setPreview('');setMessage('Repository icon selected.');};
-  const checkVersion=()=>run(async()=>{resetPlan();setPreflight(null);try{const result=await request({}, {action:'branding_preflight'});setPreflight({plan:result.plan});}catch(e){setPreflight({error:e.message||'play_snapshot_unavailable'});}});
-  const prepare=()=>run(async()=>{resetPlan();const result=await request({}, {action:'branding_prepare',sha:selected.sha,target});setPlan(result.plan);if(result.plan.target==='android')setPreflight({plan:result.plan});});
-  const build=()=>run(async()=>{if(!plan||!confirmed)return;resetPlan();const result=await request({}, {action:'branding_dispatch',sha:plan.sha,target:plan.target,source:plan.source,...(plan.target==='android'?{versionCode:plan.versionCode}:{}),confirm:true});setRunId(result.runId||null);setMessage('Build requested. Review status in GitHub Actions. No publication requested.');});
+  const checkVersion=()=>run(async()=>{resetPlan();setPreflight(null);try{const result=await request({}, {action:'branding_preflight'});setPreflight({plan:result.plan});if(payload?.playPreflight?.error)await refresh();}catch(e){setPreflight({error:e.message||'play_snapshot_unavailable'});}});
+  const prepare=()=>run(async()=>{resetPlan();if(target==='android')setPreflight(null);try{const result=await request({}, {action:'branding_prepare',sha:selected.sha,target});setPlan(result.plan);if(result.plan.target==='android')setPreflight({plan:result.plan});}catch(e){if(target==='android'&&versionError(e))setPreflight({error:e.message});throw e;}});
+  const build=()=>run(async()=>{if(!plan||!confirmed)return;resetPlan();if(plan.target==='android')setPreflight(null);try{const result=await request({}, {action:'branding_dispatch',sha:plan.sha,target:plan.target,source:plan.source,...(plan.target==='android'?{versionCode:plan.versionCode}:{}),confirm:true});setRunId(result.runId||null);setMessage('Build requested. Review status in GitHub Actions. No publication requested.');}catch(e){if(plan.target==='android'&&versionError(e))setPreflight({error:e.message});throw e;}});
   const canBuild=selected?.stage==='approved'||selected?.stage==='default';
   return <section className="occ-card occ-branding"><div className="occ-heading"><div><h3>App Icon &amp; Release Manager</h3><p>One master. Versioned drafts. Approved artwork only.</p></div></div>
     <PlayReleasePreflight configuration={payload?.playPreflight} result={preflight} busy={busy} onCheck={checkVersion}/>
@@ -43,7 +44,7 @@ export default function OwnerBranding({payload,request,refresh,error,loading}){
     {canBuild&&<div className="occ-brand-selection"><h3>Prepare build</h3>
       <p>Reviewed main and approved artwork are checked on the server. Android signing still needs protected environment approval. iOS here is unsigned validation.</p>
       <label>Platform<select value={target} onChange={e=>{setTarget(e.target.value);resetPlan();}} disabled={busy||selected.stage==='default'}><option value="android">Android AAB</option><option value="ios">iPhone / iPad validation</option><option value="store">Store icon package (no signing)</option></select></label>
-      <button type="button" className="occ-small-button" disabled={busy||!payload?.dispatchReady||(target==='android'&&Boolean(payload?.playPreflight?.error))} onClick={prepare}>Calculate release parameters</button>
+      <button type="button" className="occ-small-button" disabled={busy||!payload?.dispatchReady||(target==='android'&&Boolean(payload?.playPreflight?.error||preflight?.error))} onClick={prepare}>Calculate release parameters</button>
       {target==='android'&&<p>Android uses the verified historical Play floor, optional Google Play snapshot, and private reservations. Missing or stale evidence blocks the request.</p>}
       {plan&&<div className="occ-brand-selection">
         <p>Reviewed main commit</p><code>{plan.source}</code>

@@ -1,3 +1,7 @@
+## 2026-12-06 — PR #383 preflight recovery and accessibility acceptance
+
+Recovered 32-profile before/after evidence: 16 contrast and 8 stale-success profiles corrected to zero; expanded 48-profile light/dark four-width state/recovery/dispatch-expiry suite and 21 backend contract tests passed on isolated working tree. Added persistent browser regression workflow, retained all approval and signing gates. Sandbox timed out before export/full Jest completion; reconstructed tested patch and require fresh exact-head CI. Vercel Git-source error and independent Claude review remain open. No merge, production changes, live signing or publication. See [engineering update](engineering/updates/2026-12-06-play-preflight-accessibility.md).
+
 ## 2026-12-06 — Google Play signed AAB preflight recovery (draft)
 
 Recovered by reconstruction after the original ephemeral sandbox expired; 21/21 isolated backend contract tests passed and CLI missing-floor rejection verified. Existing historical baseline, owner MFA, immutable artwork, reservation and protected signing/compliance gates remain required. Optional GET-only Play snapshot verification and Owner Console diagnostics staged. Open PRs #378, #379 and #381 preserved; exact-head CI, browser screenshot acceptance, live Play evidence and independent Claude review outstanding. No production changes, merge or publication. See [engineering update](engineering/updates/2026-12-06-google-play-preflight-recovery.md).
