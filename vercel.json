@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "fix/movo-audit-client-acl-followup-20261207": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

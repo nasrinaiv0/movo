@@ -83,6 +83,11 @@ jobs:
           MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
           PGPASSWORD: movo-isolated-ci-only
         run: python3 scripts/test-finance-rpc-isolation-local.py
+      - name: Generate review-only ACL migration using pinned Supabase CLI
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: bash scripts/prepare-client-acl-followup.sh
       - name: Chronological replay and live metadata differential (no production access)
         if: ${{ !cancelled() }}
         env:
@@ -97,7 +102,9 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: movo-client-acl-catalog-pg${{ matrix.postgres }}
-          path: ${{ runner.temp }}/movo-client-acl-catalog.json
+          path: |
+            ${{ runner.temp }}/movo-client-acl-catalog.json
+            ${{ runner.temp }}/movo-client-acl-followup/evidence/
           if-no-files-found: error
           retention-days: 7
 

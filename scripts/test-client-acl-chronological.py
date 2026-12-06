@@ -8,6 +8,7 @@ import runpy
 from collections import Counter
 from pathlib import Path
 from security.historical_migration_equivalence import tokens
+from security.client_acl_followup import verify_followup
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = Path(os.environ["RUNNER_TEMP"]) / "movo-client-acl-catalog.json"
@@ -96,6 +97,7 @@ try:
             report[label]["acl_regression"]="passed"
             for p in later: sql(p.read_text(),label+" post-candidate: "+p.name,name)
             report[label]["post_candidate"]=[p.name for p in later]
+            report[label]["acl_followup"]=verify_followup(ROOT,name,sql,command,conn)
         except Exception as exc:
             report["errors"].append(label+": "+str(exc))
     if len(states)==2:

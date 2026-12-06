@@ -1,3 +1,7 @@
+## 2026-12-07 — MOVO audit: review-only client ACL follow-up
+
+Prepared a forward-only ACL candidate for three reminder/schedule tables and twelve additional authenticated MAINTAIN grants, preserving owner CRUD, RLS, all unrelated effective privileges and service-role rights. Added exact-byte CLI generation and two-order isolated catalog and synthetic financial isolation tests using the existing PostgreSQL 17/18 matrix. No local PostgreSQL/CLI available; hosted acceptance and independent review pending. Branch-only automatic Vercel deployment guard; no live database, deployment, signing or merge. See [engineering update](engineering/updates/2026-12-07-audit-client-acl-followup.md).
+
 ## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
 
 PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).
