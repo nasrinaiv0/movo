@@ -3,6 +3,9 @@ name: MOVO Finance Tenant Isolation (local PostgreSQL)
 on:
   pull_request:
     branches: [main]
+  # Exact isolated audit branch; no native jobs, deployment or artifact storage on push.
+  push:
+    branches: ["fix/movo-audit-client-acl-followup-20261207"]
 
 permissions:
   contents: read
@@ -15,7 +18,7 @@ jobs:
   finance-authorization:
     name: Isolated financial RPC regression (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -83,11 +86,6 @@ jobs:
           MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
           PGPASSWORD: movo-isolated-ci-only
         run: python3 scripts/test-finance-rpc-isolation-local.py
-      - name: Generate review-only ACL migration using pinned Supabase CLI
-        env:
-          MOVO_TEST_PGHOST: 127.0.0.1
-          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
-        run: bash scripts/prepare-client-acl-followup.sh
       - name: Chronological replay and live metadata differential (no production access)
         if: ${{ !cancelled() }}
         env:
@@ -97,8 +95,29 @@ jobs:
           MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
           PGPASSWORD: movo-isolated-ci-only
         run: python3 scripts/test-client-acl-chronological.py
+      - name: Generate review-only ACL migration using pinned Supabase CLI
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash supabase/prepare-client-acl-followup.sh
+      - name: Verify follow-up ACL in both complete disposable replay orders
+        env:
+          MOVO_TEST_PGHOST: 127.0.0.1
+          MOVO_TEST_PGPORT: "5432"
+          MOVO_TEST_PGUSER: postgres
+          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PGPASSWORD: movo-isolated-ci-only
+        run: |
+          set -euo pipefail
+          python3 supabase/tests/replay_client_acl_followup.py
+          cat "$RUNNER_TEMP/movo-client-acl-followup/evidence/SHA256SUMS"
+          cat "$RUNNER_TEMP/movo-client-acl-followup/evidence/provenance.txt"
+          cat "$RUNNER_TEMP/movo-client-acl-followup/evidence/replay-results.json"
       - name: Retain complete catalog differential for independent review
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: movo-client-acl-catalog-pg${{ matrix.postgres }}

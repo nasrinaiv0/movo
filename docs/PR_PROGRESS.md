@@ -1,3 +1,7 @@
+## 2026-12-07 — Audit ACL: signing-free isolated replay route
+
+Recovered all nine committed files and preserved the complete original documentation. Verified both prior PostgreSQL catalog artifacts and all 34 existing PR workflow runs; these do not establish acceptance of the new candidate. Prepared a database-only replay route using standard public-repository runners, without signing, deployments or new artifact storage on the audit branch push. Twelve offline replay-contract tests passed. Isolated PostgreSQL execution, exact-head evidence and independent review remain pending. See [engineering update](engineering/updates/2026-12-07-audit-acl-signing-free-replay.md).
+
 ## 2026-12-07 — MOVO audit: review-only client ACL follow-up
 
 Prepared a forward-only ACL candidate for three reminder/schedule tables and twelve additional authenticated MAINTAIN grants, preserving owner CRUD, RLS, all unrelated effective privileges and service-role rights. Added exact-byte CLI generation and two-order isolated catalog and synthetic financial isolation tests using the existing PostgreSQL 17/18 matrix. No local PostgreSQL/CLI available; hosted acceptance and independent review pending. Branch-only automatic Vercel deployment guard; no live database, deployment, signing or merge. See [engineering update](engineering/updates/2026-12-07-audit-client-acl-followup.md).
