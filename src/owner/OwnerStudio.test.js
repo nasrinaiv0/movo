@@ -81,6 +81,9 @@ test('App experience: design the loading screen with a live preview and publish 
   type(card.querySelector('.occ-preview-select select'), 'christmas');
   expect(preview().getAttribute('data-season')).toBe('christmas');
   expect(preview().querySelector('svg.season-decor')).not.toBeNull();
+  type(card.querySelector('.occ-preview-select select'), 'none');
+  expect(preview().getAttribute('data-season')).toBe('none');
+  type(card.querySelector('.occ-preview-select select'), 'christmas');
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'loading_screen', expectedUpdatedAt: null,
     value: { enabled: true, title: 'MOVO Holidays', tagline: 'Happy holidays from the MOVO team', palette: 'midnight', holiday: true, startsOn: '', endsOn: '' } });

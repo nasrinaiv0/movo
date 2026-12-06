@@ -1,3 +1,7 @@
+## 2026-12-06 — Christmas community loading screen (draft)
+
+Integrate the approved generated people artwork as a verified 118,158-byte local WebP on the shared Christmas cold-start, session-loading and owner preview surfaces. Preserve existing holiday opt-out, owner palette/title/tagline, safe startup, accessibility and offline boundaries. Local isolated Chromium layout fixtures passed 16/16 device/theme profiles and four owner-preview widths after fixing long-copy overlap; full app/native, exact-head CI and independent review remain pending. No production changes or publication. See [engineering update](engineering/updates/2026-12-06-christmas-community-loading-screen.md).
+
 ## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
 
 PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).

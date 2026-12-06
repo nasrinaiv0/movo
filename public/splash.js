@@ -55,5 +55,7 @@
       svg.appendChild(node);
     }
     el.insertBefore(svg, el.firstChild);
+    // A validated season selects only bundled decorative artwork; never use a URL from the device copy.
+    el.setAttribute('data-season', id);
   } catch (e) { /* the standard screen stays */ }
 }());

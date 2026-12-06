@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'crypto';
 import { DEFAULT_TAGLINE, SPLASH_SNAPSHOT, loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './loadingScreen';
 
 const screen = (patch = {}) => ({ enabled: true, title: 'MOVO Holidays', tagline: '', palette: 'midnight', holiday: true, startsOn: '', endsOn: '', ...patch });
@@ -67,6 +68,7 @@ describe('public/splash.js (first frame of the next launch)', () => {
     expect(el().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
     const decor = el().querySelector('svg.movo-splash-decor');
     expect(decor.getAttribute('data-season')).toBe('christmas');
+    expect(el().getAttribute('data-season')).toBe('christmas');
     expect(decor.getAttribute('aria-hidden')).toBe('true');
     expect(decor.querySelectorAll('path,circle,rect,ellipse').length).toBeGreaterThan(5);
   });
@@ -89,6 +91,24 @@ describe('public/splash.js (first frame of the next launch)', () => {
     expect([...circle.attributes].map(a => a.name).sort()).toEqual(['cx', 'cy', 'r']);
   });
 
+  test('Christmas artwork follows the existing holiday preference and owner holiday toggle', () => {
+    const config = { loading_screen: screen(), seasonal_theme: { ...christmas, mode: 'theme' } };
+    for (const snapshot of [
+      splashSnapshot(config, today, { decor: false }),
+      splashSnapshot({ ...config, loading_screen: screen({ holiday: false }) }, today),
+      splashSnapshot({ ...config, loading_screen: screen({ enabled: false }) }, today),
+    ]) {
+      localStorage.clear();
+      if (snapshot) localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(snapshot));
+      run();
+      expect(el().hasAttribute('data-season')).toBe(false);
+    }
+    const other = splashSnapshot({ ...config, seasonal_theme: { ...christmas, mode: 'theme', theme: 'new_year' } }, today);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(other));
+    run();
+    expect(el().getAttribute('data-season')).toBe('new_year');
+  });
+
   test('keeps the standard screen outside the dates, for malformed copies and on the owner console', () => {
     const snap = splashSnapshot({ loading_screen: screen() }, today);
     localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({ ...snap, from: '2999-01-01' }));
@@ -108,4 +128,14 @@ describe('public/splash.js (first frame of the next launch)', () => {
     run();
     expect(el().querySelector('.w').textContent).toBe('MOVO Holidays');
   });
+});
+
+test('the locally bundled Christmas community artwork matches the approved derived asset', () => {
+  const art = fs.readFileSync(path.join(__dirname, '../../public/movo-christmas-community.webp'));
+  expect(art.subarray(0, 4).toString()).toBe('RIFF');
+  expect(art.subarray(8, 12).toString()).toBe('WEBP');
+  expect(art.length).toBe(118158);
+  expect(createHash('sha256').update(art).digest('hex')).toBe('6eac3cc45faf0d0b006830d55605fc870ce56451430bda21e99b5b581886f14f');
+  const html = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8');
+  expect(html).toContain('url("%PUBLIC_URL%/movo-christmas-community.webp")');
 });
