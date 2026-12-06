@@ -59,7 +59,7 @@ describe('public/splash.js (first frame of the next launch)', () => {
   const el = () => document.getElementById('movo-splash');
 
   test('applies the saved name, tagline, colours and today\'s decoration', () => {
-    const snap = splashSnapshot({ loading_screen: screen({ tagline: 'Happy holidays' }), seasonal_theme: { ...christmas, mode: 'theme' } }, today);
+    const snap = splashSnapshot({ loading_screen: screen({ tagline: 'Happy holidays' }), seasonal_theme: { ...christmas, mode: 'theme', theme: 'new_year' } }, today);
     localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(snap));
     run();
     expect(el().querySelector('.w').textContent).toBe('MOVO Holidays');
@@ -67,8 +67,8 @@ describe('public/splash.js (first frame of the next launch)', () => {
     expect(el().getAttribute('aria-label')).toBe('Loading MOVO Holidays');
     expect(el().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
     const decor = el().querySelector('svg.movo-splash-decor');
-    expect(decor.getAttribute('data-season')).toBe('christmas');
-    expect(el().getAttribute('data-season')).toBe('christmas');
+    expect(decor.getAttribute('data-season')).toBe('new_year');
+    expect(el().getAttribute('data-season')).toBe('new_year');
     expect(decor.getAttribute('aria-hidden')).toBe('true');
     expect(decor.querySelectorAll('path,circle,rect,ellipse').length).toBeGreaterThan(5);
   });
@@ -76,8 +76,8 @@ describe('public/splash.js (first frame of the next launch)', () => {
   test('writes text as text and drops unexpected shapes, attributes and colours', () => {
     localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({
       v: 1, title: '<img src=x onerror=alert(1)>', tagline: '', colors: { bg: 'url(javascript:x)', title: '#ffffff' },
-      from: '', to: '', days: { [today]: 'christmas' },
-      decor: { christmas: [['script', { src: 'x' }], ['circle', { cx: 1, cy: 2, r: 3, onload: 'alert(1)', fill: 'url(#x)', style: 'x' }], ['foreignObject', {}]] },
+      from: '', to: '', days: { [today]: 'new_year' },
+      decor: { new_year: [['script', { src: 'x' }], ['circle', { cx: 1, cy: 2, r: 3, onload: 'alert(1)', fill: 'url(#x)', style: 'x' }], ['foreignObject', {}]] },
     }));
     run();
     expect(el().querySelector('.w').textContent).toBe('<img src=x onerror=alert(1)>'.slice(0, 24));
@@ -103,6 +103,14 @@ describe('public/splash.js (first frame of the next launch)', () => {
       run();
       expect(el().hasAttribute('data-season')).toBe(false);
     }
+    const active = splashSnapshot(config, today);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(active));
+    run();
+    expect(el().getAttribute('data-season')).toBe('christmas');
+    expect(el().querySelector('.w').textContent).toBe('MOVO');
+    expect(el().querySelector('.s').textContent).toBe('Merry Christmas');
+    expect(el().getAttribute('aria-label')).toBe('Loading MOVO. Merry Christmas');
+    expect(el().querySelectorAll('svg')).toHaveLength(1);
     const other = splashSnapshot({ ...config, seasonal_theme: { ...christmas, mode: 'theme', theme: 'new_year' } }, today);
     localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(other));
     run();
@@ -130,12 +138,18 @@ describe('public/splash.js (first frame of the next launch)', () => {
   });
 });
 
-test('the locally bundled Christmas community artwork matches the approved derived asset', () => {
-  const art = fs.readFileSync(path.join(__dirname, '../../public/movo-christmas-community.webp'));
-  expect(art.subarray(0, 4).toString()).toBe('RIFF');
-  expect(art.subarray(8, 12).toString()).toBe('WEBP');
-  expect(art.length).toBe(118158);
-  expect(createHash('sha256').update(art).digest('hex')).toBe('6eac3cc45faf0d0b006830d55605fc870ce56451430bda21e99b5b581886f14f');
+test('the locally bundled full-screen Christmas artwork matches the approved derived assets', () => {
   const html = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8');
-  expect(html).toContain('url("%PUBLIC_URL%/movo-christmas-community.webp")');
+  for (const [name, size, hash] of [
+    ['movo-christmas-full.webp', 144368, 'b65b3bb7dfe26509b8d978d690db27dcf15b0d530c0d72038adfeadb7d25c81a'],
+    ['movo-christmas-full-tall.webp', 146404, '5a081c3826444c66db6c9ad1abbf11d0e6ba7f483719d3f28e4fba902b419c04'],
+  ]) {
+    const art = fs.readFileSync(path.join(__dirname, '../../public', name));
+    expect(art.subarray(0, 4).toString()).toBe('RIFF');
+    expect(art.subarray(8, 12).toString()).toBe('WEBP');
+    expect(art.length).toBe(size);
+    expect(createHash('sha256').update(art).digest('hex')).toBe(hash);
+    expect(html).toContain('url("%PUBLIC_URL%/' + name + '")');
+  }
+  expect(html).not.toContain('movo-christmas-community.webp');
 });

@@ -1,3 +1,7 @@
+## 2026-12-06 — Full-screen Christmas correction, PR #385
+
+Recovered the exact approved correction ZIP and both pinned image blobs; reran 18/18 browser fixture profiles, nine identical light/dark pairs and four owner previews. Replace cropped artwork with full composition and live SVG only; maintain seasonal opt-out and fixed greeting fallback. Prior iOS/Cloud Run failures traced to the original-only unlisted-media check; pin both exact approved image hashes, reject missing/altered files, retain all submission gates. New-head application CI, native/actual browser renders, Vercel and independent review remain pending. No merge or production change. See [engineering update](engineering/updates/2026-12-06-christmas-fullscreen-correction.md).
+
 ## 2026-12-06 — Christmas community loading screen (draft)
 
 Integrate the approved generated people artwork as a verified 118,158-byte local WebP on the shared Christmas cold-start, session-loading and owner preview surfaces. Preserve existing holiday opt-out, owner palette/title/tagline, safe startup, accessibility and offline boundaries. Local isolated Chromium layout fixtures passed 16/16 device/theme profiles and four owner-preview widths after fixing long-copy overlap; full app/native, exact-head CI and independent review remain pending. No production changes or publication. See [engineering update](engineering/updates/2026-12-06-christmas-community-loading-screen.md).

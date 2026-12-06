@@ -80,9 +80,13 @@ test('App experience: design the loading screen with a live preview and publish 
   expect(preview().style.getPropertyValue('--mv-splash-bg')).toBe('#0e1630');
   type(card.querySelector('.occ-preview-select select'), 'christmas');
   expect(preview().getAttribute('data-season')).toBe('christmas');
-  expect(preview().querySelector('svg.season-decor')).not.toBeNull();
+  expect(preview().querySelector('svg.season-decor')).toBeNull();
+  expect(preview().querySelectorAll('svg')).toHaveLength(1);
+  expect(preview().textContent).toContain('Merry Christmas');
+  expect(preview().textContent).not.toContain('MOVO Holidays');
   type(card.querySelector('.occ-preview-select select'), 'none');
   expect(preview().getAttribute('data-season')).toBe('none');
+  expect(preview().textContent).toContain('MOVO Holidays');
   type(card.querySelector('.occ-preview-select select'), 'christmas');
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'loading_screen', expectedUpdatedAt: null,

@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..', 'build');
 const manifest = fs.readFileSync(path.join(root, 'asset-manifest.json'), 'utf8');
 const logos = fs.readdirSync(path.join(root, 'brands', 'offline')).map(name => '/brands/offline/' + name);
 const notices = fs.existsSync(path.join(root, 'third-party-notices.txt')) ? ['/third-party-notices.txt'] : [];
-const startup = ['/splash.js', '/movo-christmas-community.webp'];
+const startup = ['/splash.js', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp'];
 const assets = [...notices, '/index.html', ...startup, '/favicon.svg', '/icon-192.png', '/icon-512.png', ...logos,
   ...Object.values(JSON.parse(manifest).files).filter(file => /^\/static\/.+\.(?:js|css|woff2?|ttf|png|svg|webp)$/.test(file))];
 const digest = crypto.createHash('sha256').update(manifest);

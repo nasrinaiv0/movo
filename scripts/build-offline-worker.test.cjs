@@ -16,7 +16,8 @@ test('offline worker caches only public display assets and tolerates storage fai
     fs.writeFileSync(path.join(root, 'build/brands/offline/bank.png'), 'fixture');
     fs.writeFileSync(path.join(root, 'build/wallpapers/card.webp'), 'fixture');
     fs.writeFileSync(path.join(root, 'build/splash.js'), '/* startup fixture */');
-    fs.writeFileSync(path.join(root, 'build/movo-christmas-community.webp'), 'artwork fixture');
+    fs.writeFileSync(path.join(root, 'build/movo-christmas-full.webp'), 'artwork fixture');
+    fs.writeFileSync(path.join(root, 'build/movo-christmas-full-tall.webp'), 'tall artwork fixture');
     execFileSync(process.execPath, [path.join(root, 'scripts/build-offline-worker.cjs')]);
     const listeners = {};
     const context = { URL, Response, self: { location: { origin: 'https://movo.test' }, addEventListener: (name, fn) => { listeners[name] = fn; } },
@@ -42,9 +43,10 @@ test('offline worker caches only public display assets and tolerates storage fai
     listeners.install({ waitUntil: promise => { installation = promise; } });
     await installation;
     assert.ok(installed.includes('/splash.js'));
-    assert.ok(installed.includes('/movo-christmas-community.webp'));
+    assert.ok(installed.includes('/movo-christmas-full.webp'));
+    assert.ok(installed.includes('/movo-christmas-full-tall.webp'));
     const revision = worker.match(/movo-shell-[0-9a-f]+/)[0];
-    fs.writeFileSync(path.join(root, 'build/movo-christmas-community.webp'), 'new artwork fixture');
+    fs.writeFileSync(path.join(root, 'build/movo-christmas-full-tall.webp'), 'new artwork fixture');
     execFileSync(process.execPath, [path.join(root, 'scripts/build-offline-worker.cjs')]);
     assert.notEqual(fs.readFileSync(path.join(root, 'build/sw.js'), 'utf8').match(/movo-shell-[0-9a-f]+/)[0], revision);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
@@ -58,7 +60,8 @@ test('the installed public shell survives host 402/429/5xx and network failure w
     fs.copyFileSync(path.join(__dirname, '../public/sw.js'), path.join(root, 'public/sw.js'));
     fs.writeFileSync(path.join(root, 'build/asset-manifest.json'), JSON.stringify({ files: { main: '/static/js/main.outage.js' } }));
     fs.writeFileSync(path.join(root, 'build/splash.js'), '/* startup fixture */');
-    fs.writeFileSync(path.join(root, 'build/movo-christmas-community.webp'), 'artwork fixture');
+    fs.writeFileSync(path.join(root, 'build/movo-christmas-full.webp'), 'artwork fixture');
+    fs.writeFileSync(path.join(root, 'build/movo-christmas-full-tall.webp'), 'tall artwork fixture');
     execFileSync(process.execPath, [path.join(root, 'scripts/build-offline-worker.cjs')]);
     const listeners = {};
     const context = { URL, Response, self: { location: { origin: 'https://movo.test' }, addEventListener: (name, fn) => { listeners[name] = fn; } },

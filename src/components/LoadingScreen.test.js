@@ -10,7 +10,7 @@ test('the shared session loading screen exposes only the live holiday and keeps 
   document.body.appendChild(node);
   const root = createRoot(node);
   const config = {
-    loading_screen: { enabled: true, title: 'MOVO', tagline: 'Merry Christmas', palette: 'system', holiday: true, startsOn: '', endsOn: '' },
+    loading_screen: { enabled: true, title: 'Owner title', tagline: 'Owner tagline', palette: 'system', holiday: true, startsOn: '', endsOn: '' },
     seasonal_theme: { mode: 'theme', theme: 'christmas', startsOn: '', endsOn: '', holidays: ['christmas'] },
   };
   const draw = screen => act(() => root.render(<LoadingScreen screen={screen} theme="dark" status="Loading your workspace" />));
@@ -19,11 +19,15 @@ test('the shared session loading screen exposes only the live holiday and keeps 
     const surface = () => node.querySelector('.movo-brand-splash');
     expect(surface().getAttribute('data-season')).toBe('christmas');
     expect(surface().getAttribute('role')).toBe('status');
+    expect(surface().getAttribute('aria-label')).toBe('Loading MOVO. Merry Christmas');
+    expect(surface().querySelectorAll('svg')).toHaveLength(1);
     expect(surface().querySelector('.w').textContent).toBe('MOVO');
     expect(surface().querySelector('.s').textContent).toBe('Merry Christmas');
     expect(surface().querySelector('.movo-splash-status').textContent).toBe('Loading your workspace');
     draw(loadingScreenFor(config, '2026-12-06', { decor: false }));
     expect(surface().hasAttribute('data-season')).toBe(false);
+    expect(surface().querySelector('.w').textContent).toBe('Owner title');
+    expect(surface().querySelector('.s').textContent).toBe('Owner tagline');
     draw(null);
     expect(surface().hasAttribute('data-season')).toBe(false);
   } finally { act(() => root.unmount()); node.remove(); }

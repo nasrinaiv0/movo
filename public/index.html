@@ -32,17 +32,51 @@
       .movo-brand-splash { isolation: isolate; }
       .movo-brand-splash .movo-splash-decor { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(520px, 60vh, 100%); aspect-ratio: 2 / 1; height: auto; z-index: -1; pointer-events: none; }
       @media (prefers-reduced-motion: reduce) { .movo-brand-splash :is(.d, .l, .m, .mm-dark, .mm-light, .mm-mid) { animation: none; } .movo-brand-splash { transition: none; } }
-      /* Christmas community artwork is decorative, locally bundled and shared by the three loading surfaces. */
-      .movo-brand-splash[data-season="christmas"] { box-sizing: border-box; overflow: hidden; padding-block-end: min(18vh, 160px); }
-      .movo-brand-splash[data-season="christmas"] .w { max-width: calc(100vw - 40px); text-align: center; overflow-wrap: anywhere; }
-      .movo-brand-splash[data-season="christmas"] .s { overflow-wrap: anywhere; }
-      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"]::after { content: ''; position: absolute; inset: auto 0 0; height: clamp(0px, calc(59vh - 140px), 49%); max-height: 650px; background: url("%PUBLIC_URL%/movo-christmas-community.webp") center bottom / contain no-repeat; pointer-events: none; z-index: -1; }
-      .movo-brand-splash[data-season="christmas"]::after { animation: mv-community-reveal .36s ease-out both; }
-      .occ-splash-preview[data-season="christmas"] { padding-block-end: 96px; }
-      .occ-splash-preview[data-season="christmas"]::after { height: 30%; }
-      @keyframes mv-community-reveal { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
-      @media (max-height: 440px), (orientation: landscape) and (max-height: 600px) { .movo-brand-splash[data-season="christmas"] { padding-block-end: 0; } .movo-brand-splash[data-season="christmas"]::after { display: none; } }
-      @media (prefers-reduced-motion: reduce) { .movo-brand-splash[data-season="christmas"]::after { animation: none; } }
+      /* Fixed Christmas composition. Only the canonical wallet remains live. */
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] {
+        --mv-art-width: min(100%, 56.28vh);
+        --mv-logo-y: 35.5%;
+        --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full.webp");
+        --mv-splash-d: #128b56 !important;
+        --mv-splash-l: #68dc9c !important;
+        --mv-splash-m: #12c875 !important;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: linear-gradient(180deg, #030a12, #04151a 52%, #092b25);
+        isolation: isolate;
+      }
+      @supports (height: 100dvh) {
+        .movo-brand-splash[data-season="christmas"] { --mv-art-width: min(100%, 56.28dvh); }
+      }
+      .occ-splash-preview[data-season="christmas"] { --mv-art-width: 100%; }
+      @media (max-aspect-ratio: 1/2) {
+        .movo-brand-splash[data-season="christmas"] { --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full-tall.webp"); --mv-logo-y: 47.15%; }
+      }
+      /* Keep readable fallback text underneath the opaque image if the bundled asset cannot load. */
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"]::after {
+        content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+        background: var(--mv-art-image) center / var(--mv-art-width) 100% no-repeat;
+      }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > svg:not(.movo-splash-decor):not(.occ-splash-decor) {
+        position: absolute; top: var(--mv-logo-y); left: 50%; transform: translate(-50%, -50%);
+        width: calc(var(--mv-art-width) * .212); height: auto; aspect-ratio: 120 / 104;
+        margin: 0; z-index: 2;
+      }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] :is(.movo-splash-decor, .occ-splash-decor) { display: none; }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] :is(.w, .s, strong, small) { color: #fff; }
+      /* Text fallback remains behind the raster; keep it below the independently animated wallet. */
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] { --mv-fallback-title: clamp(16px, 4vh, 30px); }
+      .occ-splash-preview[data-season="christmas"] { --mv-fallback-title: 18px; }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > :is(.w, .s, strong, small) {
+        position: absolute; left: 50%; transform: translateX(-50%); width: var(--mv-art-width);
+        margin: 0; padding-inline: 8px; box-sizing: border-box; text-align: center;
+      }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > :is(.w, strong) {
+        top: calc(var(--mv-logo-y) + 12%); font-size: var(--mv-fallback-title); line-height: 1.25;
+      }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > :is(.s, small) {
+        top: calc(var(--mv-logo-y) + 12% + var(--mv-fallback-title) * 1.4); line-height: 1.4;
+      }
     </style>
   </head>
   <body>
