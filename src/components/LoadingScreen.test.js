@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
 import LoadingScreen from './LoadingScreen';
 import { loadingScreenFor } from '../lib/loadingScreen';
+import { t } from '../lib/i18n';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 test('the shared session loading screen exposes only the live holiday and keeps accessible branding', () => {
@@ -19,7 +20,7 @@ test('the shared session loading screen exposes only the live holiday and keeps 
     const surface = () => node.querySelector('.movo-brand-splash');
     expect(surface().getAttribute('data-season')).toBe('christmas');
     expect(surface().getAttribute('role')).toBe('status');
-    expect(surface().getAttribute('aria-label')).toBe('Loading MOVO. Merry Christmas');
+    expect(surface().getAttribute('aria-label')).toBe(`MOVO. ${t('Loading…')} ${t('Merry Christmas')}`);
     expect(surface().querySelectorAll('svg')).toHaveLength(1);
     expect(surface().querySelector('.w').textContent).toBe('MOVO');
     expect(surface().querySelector('.s').textContent).toBe('Merry Christmas');

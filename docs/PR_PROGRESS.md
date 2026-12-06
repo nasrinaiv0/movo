@@ -1,3 +1,7 @@
+## 2026-12-06 — PR #385 accessibility catalogue correction
+
+Cloud Run rights-gated build passed at 8ff3fd5. Phase 1 exposed a missing compound label; reuse existing translated Loading… and Merry Christmas strings without weakening coverage. Exact committed launch sources rendered in isolation: 14 profiles, 7 identical light/dark pairs, 6 behavior cases. Owner branding fixture artifact verified, not native or loading-screen proof. Fresh CI and independent review pending. [Details](engineering/updates/2026-12-06-christmas-fullscreen-accessibility-catalog.md).
+
 ## 2026-12-06 — PR #385 owner console browser assertion correction
 
 Reviewed the full-screen candidate and corrected the stale owner preview expectation; test the fixed artwork, canonical wallet only, and restoration of custom title outside Christmas. Actual owner browser acceptance remains pending. [Details](engineering/updates/2026-12-06-christmas-fullscreen-owner-qa.md).
