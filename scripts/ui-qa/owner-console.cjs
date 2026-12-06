@@ -103,7 +103,14 @@ async function run(){
       await splashCard.getByRole('radio',{name:/Midnight/}).click();
       await splashCard.locator('.occ-preview-select select').selectOption('christmas');
       assert.equal(await splashCard.locator('.occ-splash-preview').getAttribute('data-season'),'christmas');
-      assert.match(await splashCard.locator('.occ-splash-preview').innerText(),/MOVO Holidays/);
+      const preview=splashCard.locator('.occ-splash-preview');
+      assert.equal(await preview.locator('strong').innerText(),'MOVO');
+      assert.equal(await preview.locator('small').innerText(),'Merry Christmas');
+      assert.equal(await preview.locator('svg').count(),1,'only the wallet is an SVG');
+      assert.match(await preview.evaluate(el=>getComputedStyle(el,'::after').backgroundImage),/movo-christmas-full\.webp/,'full-screen Christmas artwork');
+      await splashCard.locator('.occ-preview-select select').selectOption('none');
+      assert.equal(await preview.locator('strong').innerText(),'MOVO Holidays','custom title restored outside Christmas');
+      await splashCard.locator('.occ-preview-select select').selectOption('christmas');
       await splashCard.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-loading-'+width+'.png'});
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
       if(width<=760)await page.locator('.occ-mobile-toggle').click();
