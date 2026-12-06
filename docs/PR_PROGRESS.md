@@ -1,3 +1,7 @@
+## 2026-12-07 — Audit ACL: repair synthetic SQL parser failure
+
+Isolated push run 47675476719 reproduced the same fixture parser error on PostgreSQL 17.11 and 18 after successful baseline finance/rollback and chronological catalog gates, exact CLI generation, candidate application and idempotency. Parenthesized the CASE expression in the row-count comparison without changing its expected values or any ACL, RLS, application code or safeguards. Fresh exact-head runtime acceptance and independent review pending; no artifact uploads, deployment, production migration, signing or merge. See [engineering update](engineering/updates/2026-12-07-acl-fixture-parser-fix.md).
+
 ## 2026-12-07 — Audit ACL: signing-free isolated replay route
 
 Recovered all nine committed files and preserved the complete original documentation. Verified both prior PostgreSQL catalog artifacts and all 34 existing PR workflow runs; these do not establish acceptance of the new candidate. Prepared a database-only replay route using standard public-repository runners, without signing, deployments or new artifact storage on the audit branch push. Twelve offline replay-contract tests passed. Isolated PostgreSQL execution, exact-head evidence and independent review remain pending. See [engineering update](engineering/updates/2026-12-07-audit-acl-signing-free-replay.md).

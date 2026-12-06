@@ -102,7 +102,7 @@ begin
   foreach t in array tables loop
     execute format('delete from public.%I where user_id=$1',t) using a;
     get diagnostics n=row_count;
-    if n<>case when t='scheduled_transactions' then 2 else 1 end then raise exception 'Own delete unavailable: %',t; end if;
+    if n<>(case when t='scheduled_transactions' then 2 else 1 end) then raise exception 'Own delete unavailable: %',t; end if;
   end loop;
   reset role;
   perform set_config('request.jwt.claim.sub','',true);
