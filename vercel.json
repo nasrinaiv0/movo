@@ -1,7 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
-      "fix/movo-audit-client-acl-followup-20261207": false
+      "fix/movo-audit-client-acl-followup-20261207": false,
+      "docs/claude-movo-independent-review-20261207": false
     }
   },
   "headers": [

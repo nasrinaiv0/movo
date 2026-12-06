@@ -1,3 +1,9 @@
+# Current handoff — 2026-12-07 (review only)
+
+Read [CLAUDE.md](CLAUDE.md) and [the current independent review roadmap](docs/engineering/handovers/movo-review-20261207/REVIEW.md) first. Implementation is paused by the owner. Preserve accepted ACL commit 036171d5743cbe176d365b81e8a02987969d310e and all branches, PRs and snapshots. The prior #347 staging instructions below are historical, not authority to implement, merge or deploy. No production migration, deployment, signing, paid execution or destructive operations. No implementation until independent review and renewed owner authorization.
+
+---
+
 # AGENTS.md — MOVO implementation entry point
 
 Read this file first. For current work on PR #347, the owner-authorized implementation brief is [MOVO_CODEX_HANDOVER.md](docs/engineering/handovers/MOVO_CODEX_HANDOVER.md). Read that entire file, CLAUDE.md, README.md, docs/PR_WORKFLOW.md, docs/PR_PROGRESS.md, and relevant nested instructions and engineering updates before editing. The latest handover controls the current staging scope; older handovers are historical, not authority to change release scope. Existing repository contracts remain binding.

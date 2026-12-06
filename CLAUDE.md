@@ -1,3 +1,15 @@
+# MOVO — current owner-authorized handoff (2026-12-07)
+
+**REVIEW HOLD.** The owner paused implementation and requested this documentation-only handoff. Read [the complete current review roadmap](docs/engineering/handovers/movo-review-20261207/REVIEW.md) first. It supersedes all historical task lists and commands in this file and AGENTS.md where they conflict. Preserve the original guidance below.
+
+- Independently review exact accepted ACL commit 036171d5743cbe176d365b81e8a02987969d310e, branch fix/movo-audit-client-acl-followup-20261207. Do not modify that branch. Successful isolated PG17.11/18.7 CI: run 47678754071. No independent approval yet.
+- Review the eight reproduced financial defects and existing PRs #378/#379/#383/#385, including frontend quality, typography, padding, layout, accessibility, motion, performance and actual screenshot evidence. Use Claude Opus 5.5 if available; report actual reviewer/model and version. Use the roadmap's source paths, hashes, test commands and acceptance criteria.
+- No further implementation until the independent review is delivered AND the owner explicitly authorizes resumption. Then isolate financial, frontend and security fixes in separate branches; avoid redundancy; preserve all existing branches, PRs, snapshots, historical migrations and documentation. Document before commits.
+- No merge, production migration, deployment (including previews), signing (including ad-hoc), publication, paid execution/provisioning, provider calls, snapshot deletion or production settings changes. No secrets or customer data. Verify automatic integrations and zero-cost/no-signing behavior before every branch push or PR. A draft PR is not a safe substitute for a verified execution boundary.
+- This documentation branch is not the accepted code head. Review original exact-head files, not a descendant as though it were tested. Historical commands below are not authority to execute during the hold.
+
+---
+
 # CLAUDE.md — MOVO
 
 Guidance for Claude Code in this repository. Read this first, then `README.md`, `docs/PR_WORKFLOW.md` and `docs/PR_PROGRESS.md`.

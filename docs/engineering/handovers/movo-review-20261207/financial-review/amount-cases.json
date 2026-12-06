@@ -1,0 +1,107 @@
+[
+  {
+    "label": "minimum",
+    "input": "0.01",
+    "expected": "0.01"
+  },
+  {
+    "label": "whole",
+    "input": "25",
+    "expected": "25.00"
+  },
+  {
+    "label": "one decimal",
+    "input": "25.2",
+    "expected": "25.20"
+  },
+  {
+    "label": "leading zeros",
+    "input": "0001.20",
+    "expected": "1.20"
+  },
+  {
+    "label": "ordinary",
+    "input": "1234.56",
+    "expected": "1234.56"
+  },
+  {
+    "label": "near max",
+    "input": "90071992547409.89",
+    "expected": "90071992547409.89"
+  },
+  {
+    "label": "largest allowed cent value",
+    "input": "90071992547409.90",
+    "expected": "90071992547409.90"
+  },
+  {
+    "label": "strict max rejected",
+    "input": "90071992547409.91",
+    "expected": null
+  },
+  {
+    "label": "above ceiling",
+    "input": "100000000000000",
+    "expected": null
+  },
+  {
+    "label": "zero",
+    "input": "0",
+    "expected": null
+  },
+  {
+    "label": "sub-cent",
+    "input": "0.001",
+    "expected": null
+  },
+  {
+    "label": "overprecision",
+    "input": "1.005",
+    "expected": null
+  },
+  {
+    "label": "negative",
+    "input": "-5",
+    "expected": null
+  },
+  {
+    "label": "exponent",
+    "input": "1e2",
+    "expected": null
+  },
+  {
+    "label": "blank",
+    "input": "",
+    "expected": null
+  },
+  {
+    "label": "whitespace",
+    "input": " 1.00",
+    "expected": null
+  },
+  {
+    "label": "non-finite",
+    "input": "Infinity",
+    "expected": null
+  },
+  {
+    "label": "comma",
+    "input": "1,000.00",
+    "expected": null
+  },
+  {
+    "label": "boolean",
+    "input": true,
+    "expected": null
+  },
+  {
+    "label": "numeric coercion",
+    "input": 12.5,
+    "expected": null
+  },
+  {
+    "label": "oversized digit string",
+    "input": "999999999999999999999999999999999",
+    "expected": null
+  }
+]
