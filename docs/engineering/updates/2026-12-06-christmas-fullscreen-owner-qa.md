@@ -1,0 +1,3 @@
+# Christmas full-screen owner preview acceptance — 2026-12-06
+
+Review of f270082aefbac21809d839f9d701a777fe981803 identified a stale assertion in scripts/ui-qa/owner-console.cjs: it expected MOVO Holidays while Christmas deliberately shows the approved fixed composition. Replace it with fixed MOVO / Merry Christmas, single SVG and full-artwork CSS assertions; verify the custom title returns when the preview is set to None, then restore Christmas for screenshots. No runtime, asset, rights, CI workflow, security, configuration or publication change. The actual browser run and screenshots remain required; this is a source-level correction, not a reported browser pass. Roll back this test-only commit if necessary. No merge or production deployment.

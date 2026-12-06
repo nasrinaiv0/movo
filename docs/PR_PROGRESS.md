@@ -1,3 +1,7 @@
+## 2026-12-06 — PR #385 owner console browser assertion correction
+
+Reviewed the full-screen candidate and corrected the stale owner preview expectation; test the fixed artwork, canonical wallet only, and restoration of custom title outside Christmas. Actual owner browser acceptance remains pending. [Details](engineering/updates/2026-12-06-christmas-fullscreen-owner-qa.md).
+
 ## 2026-12-06 — Full-screen Christmas correction, PR #385
 
 Recovered the exact approved correction ZIP and both pinned image blobs; reran 18/18 browser fixture profiles, nine identical light/dark pairs and four owner previews. Replace cropped artwork with full composition and live SVG only; maintain seasonal opt-out and fixed greeting fallback. Prior iOS/Cloud Run failures traced to the original-only unlisted-media check; pin both exact approved image hashes, reject missing/altered files, retain all submission gates. New-head application CI, native/actual browser renders, Vercel and independent review remain pending. No merge or production change. See [engineering update](engineering/updates/2026-12-06-christmas-fullscreen-correction.md).
