@@ -1,3 +1,7 @@
+## 2026-12-07 — Audit ACL: preserve scheduling entitlement in synthetic fixture
+
+Run 47675911865 passed baseline financial regression, historical catalog checks, CLI generation, forward ACL application and idempotency on PostgreSQL 17.11 and 18. Both jobs then failed with the expected production plan trigger error pro_plus_required because the fictional owners held Pro rather than Pro Plus. Corrected only the synthetic grant and added an assertion for the actual effective plan before testing owner CRUD. No plan trigger, ACL, historical migration or production data changed. Fresh exact-head acceptance remains pending. See [engineering update](engineering/updates/2026-12-07-acl-fixture-entitlement-fix.md).
+
 ## 2026-12-07 — Audit ACL: repair synthetic SQL parser failure
 
 Isolated push run 47675476719 reproduced the same fixture parser error on PostgreSQL 17.11 and 18 after successful baseline finance/rollback and chronological catalog gates, exact CLI generation, candidate application and idempotency. Parenthesized the CASE expression in the row-count comparison without changing its expected values or any ACL, RLS, application code or safeguards. Fresh exact-head runtime acceptance and independent review pending; no artifact uploads, deployment, production migration, signing or merge. See [engineering update](engineering/updates/2026-12-07-acl-fixture-parser-fix.md).

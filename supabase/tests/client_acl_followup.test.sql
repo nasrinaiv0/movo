@@ -4,7 +4,7 @@ insert into auth.users(id,email_confirmed_at,created_at) values
  ('00000000-0000-4000-8000-000000009951',now(),now()),
  ('00000000-0000-4000-8000-000000009952',now(),now());
 insert into public.movo_manual_plan_grants(user_id,tier,expires_at,reason)
-select id,'pro',now()+interval '1 day','fictional ACL follow-up'
+select id,'pro_plus',now()+interval '1 day','fictional ACL follow-up'
 from auth.users where id in ('00000000-0000-4000-8000-000000009951','00000000-0000-4000-8000-000000009952');
 do $test$
 declare
@@ -34,6 +34,10 @@ begin
     perform set_config('request.jwt.claim.sub',owner_id::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',owner_id,'role','authenticated')::text,true);
     set local role authenticated;
+    -- Establish the actual plan prerequisite before exercising owner isolation.
+    if (public.movo_plan_status(owner_id)->>'tier') is distinct from 'pro_plus' then
+      raise exception 'Synthetic owner lacks required scheduling entitlement';
+    end if;
     insert into public.financial_accounts(id,user_id,name,account_type,currency,opening_balance)
       values(bank_id,owner_id,'Fictional account','bank','PHP',100);
     if owner_id=a then
