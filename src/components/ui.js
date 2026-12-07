@@ -66,6 +66,14 @@ export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettin
   </header>;
 }
 
+/** An empty list that says what is missing and offers the one action that fills it (instead of pointing elsewhere). */
+export function EmptyAction({ text, action, onAction }) {
+  return <div className="empty-action">
+    <p>{text}</p>
+    {action && onAction && <button type="button" className="link-button" onClick={onAction}><Icon name="plus" size={15} /> {action}</button>}
+  </div>;
+}
+
 /** Back-arrow header used by sub-screens. */
 export function SubHeader({ title, onBack, right, className = '' }) {
   return <header className={('screen-header sub ' + className).trim()}>

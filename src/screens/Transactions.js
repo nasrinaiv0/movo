@@ -145,7 +145,7 @@ export default function Transactions({ c }) {
         </section>
         <section className="stat-grid" aria-label={tr('Income, expenses and transfers')}>
           {[['Income', 'arrowDown', 'green', monthStats.income, deltas.income], ['Expenses', 'arrowUp', 'red', monthStats.expenses, deltas.expenses], ['Transfers', 'transfer', 'blue', monthStats.transfers, deltas.transfers]].map(([label, icon, tone, value, d]) =>
-            <button type="button" className={`card stat-card is-link tint-${tone}${txFilter === label ? ' is-active' : ''}`} key={label} aria-pressed={txFilter === label} aria-label={tr('Show {label}', { label: tr(label) })} onClick={() => setTxFilter(label)}><div className="stat-head"><span className={`stat-icon tone-${tone}`}><Icon name={icon} size={15} strokeWidth={2.2} /></span><span>{tr(label)}</span></div>
+            <button type="button" className={`card stat-card is-link tint-${tone}${value ? '' : ' is-zero'}${txFilter === label ? ' is-active' : ''}`} key={label} aria-pressed={txFilter === label} aria-label={tr('Show {label}', { label: tr(label) })} onClick={() => setTxFilter(label)}><div className="stat-head"><span className={`stat-icon tone-${tone}`}><Icon name={icon} size={15} strokeWidth={2.2} /></span><span>{tr(label)}</span></div>
               <strong><Money value={value} show={show} /></strong>{isCurrent && <Trend value={d} />}</button>)}
         </section>
       </>}
@@ -179,7 +179,7 @@ export default function Transactions({ c }) {
         <div className="card list-card">{g.items.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} chip timeOnly={sort === 'Date'} accountLabel={txFilter === 'Transfers' ? `${t.accountName} → ${t.transferToAccountName || 'Unknown account'}` : t.type === 'allocation' ? t.accountName : undefined} onOpen={c.openTx} />)}</div>
       </section>)}
       {moreRows > 0 && !(txFilter === 'All' && !expanded) && <div ref={moreRef} className="tx-more"><button type="button" className="link-button" onClick={() => setShownRows(n => n + ROW_PAGE)}>{tr('Show more ({n} left)', { n: moreRows })}</button></div>}
-      {!monthTxs.length && <div className="card empty-card"><Icon name="list" size={28} /><h3>{tr('No transactions')}</h3><p>{tr('Nothing matches this view. Try another month or filter, or add a record.')}</p><button type="button" className="primary-button" onClick={() => c.setSheet({ name: 'transaction' })}><Icon name="plus" size={16} /> {tr('Add transaction')}</button></div>}
+      {!monthTxs.length && <div className="card empty-card"><Icon name="list" size={28} /><h3>{tr(c.txs?.length ? 'No transactions' : 'No transactions yet')}</h3>{c.txs?.length > 0 && <p>{tr('Nothing matches this view. Try another month or filter, or add a record.')}</p>}<button type="button" className="primary-button" onClick={() => c.setSheet({ name: 'transaction' })}><Icon name="plus" size={16} /> {tr('Add transaction')}</button></div>}
     </div>
   </>;
 }
