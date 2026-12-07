@@ -107,10 +107,10 @@ async function saveForReview(api, review, error) {
       p_account_hint: review.card || null, p_spoken_text: review.text || null, p_external_reference: review.reference || null,
       p_occurred_at: review.occurredAt || new Date().toISOString(),
     });
-    if (rpcError) { console.error('[movo-automation] review save failed', { message: String(rpcError.message || 'unknown').slice(0, 160) }); return false; }
+    if (rpcError) { console.error('[movo-automation] review save failed'); return false; }
     return Boolean(data);
-  } catch (cause) {
-    console.error('[movo-automation] review save failed', { message: String(cause?.message || 'unknown').slice(0, 160) });
+  } catch {
+    console.error('[movo-automation] review save failed');
     return false;
   }
 }
@@ -256,13 +256,13 @@ module.exports = async function handler(req, res) {
       throw rpcError;
     }
     const { error: usageError } = await api.admin.from('movo_automation_tokens').update({ last_used_at: new Date().toISOString() }).eq('token_hash', tokenHash);
-    if (usageError) console.error('[movo-automation] usage timestamp update failed', { message: String(usageError.message || 'unknown').slice(0, 160) });
-    console.info('[movo-automation] transaction persisted', { source, type, duplicate: Boolean(result?.duplicate), matchedBy: result?.matched_by || null, transactionIdPresent: Boolean(result?.transaction_id) });
+    if (usageError) console.error('[movo-automation] usage timestamp update failed');
+    console.info('[movo-automation] transaction persisted', { source, type, duplicate: Boolean(result?.duplicate), transactionIdPresent: Boolean(result?.transaction_id) });
     const cur = requestedCurrency || account.currency || 'PHP';
     const spoken = result?.duplicate ? `Already in MOVO: ${cur} ${amount.toFixed(2)} at ${merchant}. Not added twice.` : `Logged ${type === 'income' ? 'income ' : ''}${cur} ${amount.toFixed(2)} at ${merchant} in ${account.name}.`;
     return json(res, 200, { success: true, duplicate: Boolean(result?.duplicate), matchedBy: result?.matched_by || null, transactionId: result?.transaction_id || null, type, amount, currency: requestedCurrency || account.currency || 'PHP', merchant, source, message: spoken });
-  } catch (error) {
-    console.error('[movo-automation] request failed', { stage, message: String(error?.message || 'unknown').slice(0, 200) });
+  } catch {
+    console.error('[movo-automation] request failed', { stage });
     return fail(500, 'automation_request_failed');
   }
 };

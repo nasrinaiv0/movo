@@ -194,6 +194,14 @@ const SAFE_UPSTREAM_ERROR_CODES = new Set([
   'internal'
 ]);
 
+const SAFE_CHAT_FAILURES = new Set([
+  'conversation_lookup_failed',
+  'message_history_lookup_failed',
+  'financial_context_lookup_failed',
+  'conversation_create_failed',
+  'message_save_failed',
+]);
+
 function classifyUpstreamErrorCode(payload) {
   const candidate = payload?.error?.code;
   if (typeof candidate !== 'string') return 'unclassified';
@@ -531,8 +539,8 @@ module.exports = async function handler(req, res) {
     });
   } catch (error) {
     // Intentionally log only a stable code, never the prompt, token, or records.
-    const code = String(error?.message || 'request_failed').replace(/[^a-z0-9_]/gi, '').slice(0, 60);
-    console.error('[movo-nasrinai-chat]', code || 'request_failed');
+    const code = SAFE_CHAT_FAILURES.has(error?.message) ? error.message : 'request_failed';
+    console.error('[movo-nasrinai-chat]', code);
     return json(res, 500, { error: 'chat_request_failed', message: 'The chat request failed. Please try again.' });
   }
 };

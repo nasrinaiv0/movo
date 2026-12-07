@@ -321,6 +321,16 @@ describe('POST /api/log handler', () => {
     }
   });
 
+  test('retains a fixed diagnostic when storage errors include private text', async () => {
+    const handler = load();
+    rpcResult = { data: null, error: { message: 'SYNTHETIC_PRIVATE_PAYMENT_TEXT' } };
+    const res = await call(handler, { amount: 10, merchant: 'X', card: 'Cash', source: 'applepay' });
+    expect(res.statusCode).toBe(500);
+    expect(console.error).toHaveBeenCalledWith('[movo-automation] request failed', { stage: 'persist_transaction' });
+    expect(console.error).toHaveBeenCalledWith('[movo-automation] review save failed');
+    expect(JSON.stringify([console.error.mock.calls, res.body])).not.toContain('SYNTHETIC_PRIVATE_PAYMENT_TEXT');
+  });
+
   test('a Wallet payment without a merchant name is kept under a clear placeholder', async () => {
     const handler = load();
     const res = await call(handler, { amount: '₱99.00', merchant: '', card: 'BPI Visa', source: 'applepay' });

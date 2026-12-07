@@ -1,3 +1,7 @@
+## 2026-12-07 — Security audit follow-up for issue #143
+
+Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
+
 ## 2026-12-07 — PR #391 check the screen immediately before retrying Back
 
 The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
