@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { cachedList } from './offlineReadCache';
 import { nextScheduledDate } from './scheduleDates';
+import { positiveMoney } from './moneyMath';
 
 const db = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
@@ -69,9 +70,8 @@ export async function updateSchedule(id, userId, changes) {
   const next={...current,...patch};
   next.title=String(next.title||'').trim().slice(0,160);
   if(!next.title)throw new Error('Enter a schedule description.');
-  next.amount=Number(next.amount);
-  if(!Number.isFinite(next.amount)||next.amount<=0||next.amount>=1e16)throw new Error('Enter an amount greater than zero.');
-  next.amount=Math.round(next.amount*100)/100;
+  next.amount=positiveMoney(next.amount);
+  if(!Number.isFinite(next.amount))throw new Error('Enter an amount greater than zero.');
   if(!['expense','transfer'].includes(next.transaction_type))throw new Error('Choose a payment or transfer.');
   if(!['once','weekly','monthly','yearly'].includes(next.frequency))throw new Error('Choose a valid repeat interval.');
   const validDate=value=>typeof value==='string'&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;

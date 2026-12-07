@@ -5,6 +5,7 @@ import { CATEGORY_ICONS } from './TransactionSheet';
 import { PRIMARY, categoryId, categoryOf } from '../lib/categories';
 import { LIMIT_PERIODS, limitCategoryName, limitName, limitPeriod } from '../lib/spendingLimits';
 import { evaluate } from '../lib/calc';
+import { positiveMoney } from '../lib/moneyMath';
 import { baseCurrency } from '../lib/format';
 import { estimateSavingsGrowth } from '../lib/savingsProjection';
 import { t as tr, rich } from '../lib/i18n';
@@ -56,8 +57,8 @@ export function BudgetsSheet({ progress, plans, show, cloudMode, onSaveBudget, o
     e.preventDefault(); setErr('');
     try {
       if (tab === 'budgets') {
-        const limit = evaluate(String(draft.limit || ''));
-        if (!(limit > 0)) throw new Error(tr('Enter a monthly limit greater than zero.'));
+        const limit = positiveMoney(draft.limit);
+        if (!Number.isFinite(limit)) throw new Error(tr('Enter a monthly limit greater than zero.'));
         await onSaveBudget({ id: draft.id, category: draft.category, monthly_limit: limit });
       } else {
         const target = evaluate(String(draft.target || '')); const saved = evaluate(String(draft.saved || '0'));
@@ -122,12 +123,12 @@ export function SpendingLimitsSheet({ limits = [], accounts = [], categorySugges
   };
   const save = async (event) => {
     event.preventDefault(); setError('');
-    const amount = evaluate(String(draft.limit || ''));
+    const amount = positiveMoney(draft.limit);
     const threshold = Number(draft.alert_percent || 80);
     const typed = String(draft.custom_category || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     // A typed name that matches a known category ("Groceries", "Other") is saved as its id, so it follows that category.
     const category = draft.scope !== 'category' ? '' : draft.category_pick === CUSTOM_CATEGORY ? (categoryId(typed) || typed) : draft.category_pick;
-    if (!(amount > 0)) { setError(tr('Enter a limit greater than zero.')); return; }
+    if (!Number.isFinite(amount)) { setError(tr('Enter a limit greater than zero.')); return; }
     if (!(threshold >= 1 && threshold <= 100)) { setError(tr('Alert threshold must be between 1 and 100.')); return; }
     if (draft.scope === 'account' && !draft.account_id) { setError(tr('Choose an account.')); return; }
     if (draft.scope === 'merchant' && !String(draft.merchant || '').trim()) { setError(tr('Enter a merchant name')); return; }

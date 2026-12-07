@@ -10,6 +10,10 @@ The iOS Back event identifies the displayed screen. The bridge can route a tap w
 
 Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
 
+## 2026-12-07 — PR #387 decimal validation through the forms
+
+Transaction, budget and scheduled-payment edits now use the same decimal validation before writing. Decimal text stays intact until validation. Values that would lose a cent in the supported numeric representation are refused. See [engineering update](engineering/updates/2026-12-07-ledger-decimal-entrypoints.md).
+
 ## 2026-12-07 — PR #388 reject stale skip actions
 
 Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
@@ -2811,6 +2815,9 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — iOS acceptance Back press settles before tapping (before commit)
 - Branch fix/ios-acceptance-back-settle from main 7a513334. Test-only change to `MOVOAcceptance.swift`: wait for the Back button to stop moving after swipes, and press Back once more only while Appearance is still showing. Fixes the intermittent "Back must return to Settings" failure blocking #387/#388. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
+## 2026-12-07 — Independent-review amount validation (before commit)
+- Branch fix/finance-amount-validation-20261207 from main ab1e3ba5; owner granted the financial-fix phase locally (no merge, migration, deployment). JS only: new `positiveMoney` (moneyMath string-exponent rounding; rejects amounts that round to zero or reach the ledger CHECK bound 90071992547409.91) replaces `Math.round(n*100)/100` and the 1e16/1e17 ceilings in transaction, budget-limit and scheduled-transaction validation. Review findings #5, #6 (client side) and #7 are addressed; #8 is only reduced, because a `Number` cannot hold cents near 9e13 (the bound itself is not representable). Findings #1–#3 (atomic scheduled-log RPC through the hybrid sync contract) are NOT implemented: they need an owner design decision on the hybrid contract, old-client fencing and anchor backfill, and a PostgreSQL test run.
 
 ## 2026-12-07 — Scheduled-log occurrence guard (before commit)
 - Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
