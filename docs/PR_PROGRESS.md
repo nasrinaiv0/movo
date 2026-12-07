@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
+
+The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
+
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
 Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).

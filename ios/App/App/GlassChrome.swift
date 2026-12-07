@@ -156,6 +156,7 @@ final class GlassChrome: NSObject {
     private weak var host: UIView?
     private let emit: ([String: Any]) -> Void
     private var accent = UIColor.systemGreen
+    private var backTarget: String?
 
     private let topBar = UIView()
     private let topBlur = FadingBlur()
@@ -343,6 +344,7 @@ final class GlassChrome: NSObject {
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
         let hasBack = flag(top["back"])
+        backTarget = hasBack ? top["backTarget"] as? String : nil
         backGlass.isHidden = !hasBack
         titleAtEdge.isActive = !hasBack
         titleAfterBack.isActive = hasBack
@@ -445,7 +447,11 @@ final class GlassChrome: NSObject {
 
     // MARK: Taps
 
-    @objc private func tapBack() { emit(["kind": "back", "label": backButton.accessibilityLabel ?? "Back"]) }
+    @objc private func tapBack() {
+        var event: JSObject = ["kind": "back", "label": backButton.accessibilityLabel ?? "Back"]
+        if let backTarget = backTarget { event["backTarget"] = backTarget }
+        emit(event)
+    }
     @objc private func tapAction(_ sender: UIButton) { emit(["kind": "action", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
     @objc private func tapTab(_ sender: UIButton) { emit(["kind": "tab", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
 }

@@ -153,7 +153,13 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
-        XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
+        let settingsReturned = settingsTheme.waitForExistence(timeout: 15)
+        if !settingsReturned {
+            attach("MOVO-appearance-back-did-not-return")
+            print("MOVO accessibility tree after Appearance Back:\n\(app.debugDescription)")
+            print(chromeSummary(app, title: "Settings"))
+        }
+        XCTAssertTrue(settingsReturned, "Back must return to Settings")
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
         if !leftSettings {
             attach("MOVO-settings-back-not-ready")

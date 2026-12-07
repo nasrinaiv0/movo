@@ -316,6 +316,36 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('native Back works before acknowledgement and ignores taps from a previous screen', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      MovoNative.setChrome.mockReturnValueOnce(new Promise(() => {}));
+      const appearance = document.createElement('main');
+      appearance.className = 'screen';
+      appearance.innerHTML = '<header class="screen-header"><button class="back-button" aria-label="Back"></button><h1>Appearance</h1></header>';
+      document.querySelector('main.screen').replaceWith(appearance);
+      const back = jest.fn();
+      appearance.querySelector('button').onclick = back;
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      const { backTarget } = MovoNative.setChrome.mock.calls.at(-1)[0].top;
+      expect(backTarget).toEqual(expect.any(String));
+      tap({ kind: 'back', label: 'Back', backTarget });
+      expect(back).toHaveBeenCalledTimes(1);
+
+      const settings = appearance.cloneNode(true);
+      settings.querySelector('h1').textContent = 'Settings';
+      const stale = jest.fn();
+      settings.querySelector('button').onclick = stale;
+      appearance.replaceWith(settings);
+      tap({ kind: 'back', label: 'Back', backTarget });
+      expect(stale).not.toHaveBeenCalled();
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
   test('a delayed labeled native tap never clicks a different action or a replaced rail control', async () => {
     jest.useFakeTimers();
     try {
