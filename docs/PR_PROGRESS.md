@@ -2,6 +2,10 @@
 
 The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).
 
+## 2026-12-07 — Chosen card styles are kept on the device
+
+When someone picks a picture, Live or premium card style, MOVO downloads it once into on-device storage and shows it from there, so the card no longer loads from the network each time. Unused files are cleaned up oldest first. See [engineering update](engineering/updates/2026-12-07-card-styles-on-device.md).
+
 ## 2026-12-07 — Security audit follow-up for issue #143
 
 Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
