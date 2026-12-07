@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #379 match the current Menu tile edges on Home
+
+Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
+
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
 Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).
