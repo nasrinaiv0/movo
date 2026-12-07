@@ -18,3 +18,11 @@ test('shows upload and accurate empty history when the module is ready', () => {
   expect(html).toContain('Upload seasonal master');
   expect(html).toContain('No versions available');
 });
+
+test('release preflight shows missing configuration before selecting artwork',()=>{
+  const html=renderToStaticMarkup(<OwnerBranding payload={{approved:[],drafts:[],playPreflight:{mode:'manual',error:'play_version_floor_missing'}}}/>);
+  expect(html).toContain('Google Play version preflight');
+  expect(html).toContain('MOVO_PLAY_VERSION_FLOOR');
+  expect(html).toContain('Blocked');
+  expect(html).not.toContain('Version check passed');
+});
