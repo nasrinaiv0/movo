@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #388 reject stale skip actions
+
+Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
+
 ## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
 
 PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).
