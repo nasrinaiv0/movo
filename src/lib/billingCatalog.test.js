@@ -1,4 +1,5 @@
 import {recoverCatalogRead,inspectCatalog,safeBillingDiagnostic,createCheckoutGuard} from './billingCatalog';
+import { STORE_PRODUCTS } from './storeProducts';
 const config=[{productIdentifier:'pro.monthly',basePlanId:'monthly',period:'monthly'},{productIdentifier:'pro.annual',basePlanId:'annual',period:'annual'}];
 test('read retries once only after rejection',async()=>{let calls=0;const events=[];const value=await recoverCatalogRead(async()=>{events.push(++calls);if(calls===1)throw Error('transient');return 42},async ms=>events.push(ms));expect(value).toBe(42);expect(events).toEqual([1,350,2])});
 test('unsupported does not retry; repeated failure stops',async()=>{let calls=0;await expect(recoverCatalogRead(async()=>{calls++;throw Object.assign(Error(),{code:'MB-UNSUPPORTED'})},async()=>{})).rejects.toThrow();expect(calls).toBe(1);calls=0;await expect(recoverCatalogRead(async()=>{calls++;throw Error()},async()=>{})).rejects.toThrow();expect(calls).toBe(2)});
@@ -15,4 +16,19 @@ test('Android base plan remains purchasable with or without an eligible promotio
     expect(inspectCatalog(config, raw, 'android').products.map(p => [p.offerToken,p.priceString])).toEqual([['base','99']]);
   }
   expect(inspectCatalog(config,[promo],'android').products).toEqual([]);
+});
+
+test('Android accepts all four active Play Console base plans and uses their own tokens', () => {
+  const basePlans = [
+    ['pro.monthly', 'monthly', '₱99.00'],
+    ['pro.annual', 'gold-annual', '₱950.00'],
+    ['proplus.monthly', 'platinum-monthly', '₱149.00'],
+    ['proplus.annual', 'platinum-annual', '₱1,788.00'],
+  ].map(([product, identifier, priceString]) => ({
+    planIdentifier: `com.nasrinai.movo.${product}`, identifier, priceString, offerToken: `base-${identifier}`,
+  }));
+  const eligibilityOffer = { ...basePlans[2], offerId: 'platinum-first-month', offerToken: 'eligible-offer', priceString: '₱99.00' };
+  const result = inspectCatalog(STORE_PRODUCTS, [eligibilityOffer, ...basePlans], 'android');
+  expect(result.diagnostic).toMatchObject({ code: 'MB-READY', matched: 4, wrongBasePlan: 0 });
+  expect(result.products.map(product => product.offerToken)).toEqual(basePlans.map(product => product.offerToken));
 });
