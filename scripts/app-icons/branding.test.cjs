@@ -36,3 +36,16 @@ test('disabled, draft isolation, immutable approval, read-only token, tamper rej
     assert.deepEqual(unavailable.body,{error:'branding_storage_unavailable'});
   }finally{delete process.env.MOVO_BRANDING_ENABLED;delete process.env.MOVO_BRANDING_READ_TOKEN;}
 });
+
+test('branding configuration exposes fixed diagnostic codes, not secret values',async()=>{
+ const {admin}=setup();process.env.MOVO_BRANDING_ENABLED='true';
+ const keys=['MOVO_PLAY_VERSION_FLOOR','MOVO_PLAY_VERSION_VERIFIED_AT','MOVO_PLAY_VERIFY_MODE','MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON'];
+ const old=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
+ try{
+  delete process.env.MOVO_PLAY_VERSION_FLOOR;delete process.env.MOVO_PLAY_VERSION_VERIFIED_AT;
+  process.env.MOVO_PLAY_VERIFY_MODE='edit';process.env.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON='fictional-private-value';
+  const r=await ownerBranding({method:'GET',query:{}},response(),admin,reply,{},actor);
+  assert.equal(r.code,200);assert.deepEqual(r.body.playPreflight,{mode:'edit',error:'play_version_floor_missing'});
+  assert.ok(!JSON.stringify(r.body).includes('fictional-private-value'));
+ }finally{delete process.env.MOVO_BRANDING_ENABLED;for(const k of keys){if(old[k]===undefined)delete process.env[k];else process.env[k]=old[k];}}
+});

@@ -1,7 +1,8 @@
 'use strict';
 const {createHash,timingSafeEqual}=require('node:crypto');
 const {inflateSync,crc32}=require('node:zlib');
-const {dispatch,prepare,dispatchReady}=require('./branding-dispatch');
+const {dispatch,prepare,preflight,dispatchReady}=require('./branding-dispatch');
+const {configurationStatus}=require('./play-version');
 const BUCKET='movo-release-branding';
 const MAX=2500000;
 const SHA=/^[a-f0-9]{64}$/;
@@ -76,10 +77,10 @@ async function ownerBranding(req,res,admin,reply,body,actor,claims){
       if(error)throw error;
       return (data||[]).filter(x=>/^[a-f0-9]{64}\.png$/.test(x.name)).map(x=>({sha:x.name.slice(0,64),createdAt:x.created_at,stage}));
     };
-    return reply(res,200,{drafts:await list('drafts'),approved:await list('approved'),dispatchReady:dispatchReady()});
+    return reply(res,200,{drafts:await list('drafts'),approved:await list('approved'),dispatchReady:dispatchReady(),playPreflight:configurationStatus()});
   }
-  if(body.action==='branding_dispatch'||body.action==='branding_prepare'){
-    const operation=body.action==='branding_prepare'?prepare:dispatch;
+  if(body.action==='branding_dispatch'||body.action==='branding_prepare'||body.action==='branding_preflight'){
+    const operation=body.action==='branding_preflight'?preflight:body.action==='branding_prepare'?prepare:dispatch;
     const {code,...result}=await operation({body,actor,claims,bucket,readApproved:sha=>read(bucket,'approved',sha)});
     return reply(res,code,result);
   }
