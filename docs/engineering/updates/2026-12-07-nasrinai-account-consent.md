@@ -9,3 +9,5 @@ The migration `20261207054213_movo_ai_financial_consent.sql` was created with th
 Existing local flags do not seed the table. Users re-confirm in an updated client. Older installed clients cannot create a new grant, so coordinate the server cutover with native app availability. The updated policy describes account-wide revocation and advances the Privacy Policy effective date; Terms keep their prior effective date. No production migration or configuration was applied.
 
 Roll back by reverting the client and API before considering removal of the table. Verify the authenticated provider and cross-account canaries with synthetic data after the intended release. Already submitted requests and recorded chat history are outside revocation.
+
+Full-suite follow-up. The cloud-reset path revokes consent through the existing owner-scoped database client and only after the ledger reversal RPC succeeds. This preserves reset behavior independently of the AI endpoint. Transcription tests permit the consent lookup and still assert that the route reads no financial data or chat history. The acceptance revision test now accepts a new effective date's first revision.
