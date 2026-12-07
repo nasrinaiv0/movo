@@ -24,6 +24,26 @@ final class MOVOAcceptance: XCTestCase {
         return false
     }
 
+    /// What the first run was showing when Menu never became usable, printed last so the CI log tail keeps it.
+    @MainActor
+    private func firstRunSummary(_ app: XCUIApplication, web: XCUIElement, menu: XCUIElementQuery) -> String {
+        func labels(_ query: XCUIElementQuery, _ limit: Int) -> String {
+            let items = query.allElementsBoundByIndex.prefix(limit).map { "'\($0.label)'" }.filter { $0 != "''" }
+            return items.isEmpty ? "none" : items.joined(separator: " ")
+        }
+        let menus = menu.allElementsBoundByIndex.map { element in
+            "[\(element.identifier.isEmpty ? "-" : element.identifier) exists=\(element.exists) enabled=\(element.isEnabled) hittable=\(element.isHittable) \(element.frame)]"
+        }
+        return """
+        MOVO first-run summary (guest navigation not ready)
+          App state: \(app.state.rawValue) WebView exists=\(web.exists)
+          Menu controls: \(menus.isEmpty ? "none" : menus.joined(separator: " "))
+          Web texts: \(labels(web.staticTexts, 14))
+          Web buttons: \(labels(web.buttons, 14))
+          Native chrome buttons: \(labels(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.")), 10))
+        """
+    }
+
     /// A short summary printed after the full tree: the CI log keeps only its last lines, which cut off the top bar.
     @MainActor
     private func chromeSummary(_ app: XCUIApplication, title: String) -> String {
@@ -83,7 +103,13 @@ final class MOVOAcceptance: XCTestCase {
             Thread.sleep(forTimeInterval: 0.5)
         }
         let guestReady = tapIfVisible(menu, timeout: 10)
-        if !guestReady { attach("MOVO-guest-navigation-not-ready") }
+        if !guestReady {
+            attach("MOVO-guest-navigation-not-ready")
+            // The screenshot artifact is not always retrievable and the log can start mid-test: print which first-run
+            // screen held the app (texts and buttons the WebView exposed) and the state of every Menu control.
+            print("MOVO accessibility tree without guest navigation:\n\(app.debugDescription)")
+            print(firstRunSummary(app, web: web, menu: app.buttons.matching(NSPredicate(format: "label == %@", "Menu"))))
+        }
         XCTAssertTrue(guestReady, "Guest navigation did not become ready")
         // Require the actual Menu content before tapping Settings. Native rail
         // and top bar can otherwise expose two Settings controls on tablets.
@@ -127,7 +153,13 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
-        XCTAssertTrue(settingsTheme.waitForExistence(timeout: 15), "Back must return to Settings")
+        let settingsReturned = settingsTheme.waitForExistence(timeout: 15)
+        if !settingsReturned {
+            attach("MOVO-appearance-back-did-not-return")
+            print("MOVO accessibility tree after Appearance Back:\n\(app.debugDescription)")
+            print(chromeSummary(app, title: "Settings"))
+        }
+        XCTAssertTrue(settingsReturned, "Back must return to Settings")
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
         if !leftSettings {
             attach("MOVO-settings-back-not-ready")

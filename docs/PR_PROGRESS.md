@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
+
+The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
+
 ## 2026-12-07 — PR #379 match the current Menu tile edges on Home
 
 Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
@@ -42,6 +46,10 @@ PR #381 fixes the dark-mode label contrast found in the exact-head owner screens
 
 Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
 
+## 2026-12-06 — Restore web Back when the iOS bridge stops responding
+
+PR #378 now restores web navigation when an active native bridge reaches its deadline and rejects late acknowledgments. All 21 focused native chrome tests passed locally. Hosted checks and physical iPhone Back acceptance remain pending for the updated commit. See [engineering update](engineering/updates/2026-12-06-native-chrome-deadline-fallback.md).
+
 ## 2026-12-06 — Keep Glass effect opt-in within each MOVO account
 
 PR #379 now keeps the optional Glass effect in the guest or owner preference scope that enabled it. The shared device fallback no longer enables it for another person. See [engineering update](engineering/updates/2026-12-06-glass-effect-preference-scope.md).
@@ -81,6 +89,10 @@ Isolated Python conservative rotated-bound check identified potential top-edge c
 ## 2026-12-05 — Owner-controlled Christmas mascot bonnets
 
 Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
+
+## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
+
+Empty lists now offer the action that fills them, and a new person no longer sees "0% vs last month" pills or red zeros: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. Its updates now also run one at a time, so a page that keeps changing can no longer cancel every update before it reaches the bar (the iPad run on this PR showed Menu over Appearance). iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. The recently added glass effect (welcome lens and glass light) was removed at the owner's request before merging. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
 
 ## 2026-12-04 — Glass effect: an optional switch in Settings
 

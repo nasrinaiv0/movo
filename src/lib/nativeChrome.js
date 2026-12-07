@@ -11,9 +11,16 @@ import { applyIosInterface } from './iosInterface';
  */
 
 const ICON_PX = 72; // 24pt at 3x
+// Each new screen is mirrored once more after it appears, even when its payload looks unchanged. iOS acceptance
+// (main, 2026-12-04) caught the web view on Appearance while the native bar still showed Menu (no Back): whichever
+// update was missed or lost, this resend restores the bar within a moment.
+export const CONFIRM_MS = 700;
 // WKWebView can leave a data-URL image without load or error. The bars must never wait on artwork:
 // after this deadline the native side draws its fallback (chevron for Back, label-only actions) and a later sync retries.
 export const ICON_TIMEOUT_MS = 1200;
+// The longest one update may hold the next: icon deadline plus a generous native round trip.
+export const SYNC_DEADLINE_MS = ICON_TIMEOUT_MS + 3000;
+let nextBackTarget = 0;
 
 /** What the native bars should show, read from the current page. Pure apart from the DOM, so it is unit-tested. */
 export function readChrome(doc = document) {
@@ -103,13 +110,47 @@ export function startNativeChrome() {
   let stopped = false;
   let generation = 0;
   let buttons = { back: null, actions: [], tabs: [] };
+  const backTargets = new WeakMap();
+  let activeBackTarget;
   let timer = 0; let last = '';
   let iconRetries = 0; // syncs repeated only because artwork missed ICON_TIMEOUT_MS; reset by any page change
+  const restoreWebChrome = () => {
+    last = '';
+    buttons = { back: null, actions: [], tabs: [] };
+    activeBackTarget = undefined;
+    root.classList.remove('native-chrome');
+    MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
+  };
 
+  // One update at a time. Superseding an update that is still drawing its icons let a page that never settles
+  // (live content, changing artwork) cancel every update before it was sent, stranding the bar on an old screen
+  // (iOS acceptance on #378, 2026-12-04). Now the update in flight is always sent, then one more reads the latest page.
+  let inFlight = false; let pending = false;
   const sync = async () => {
     if (stopped) return;
+    if (inFlight) { pending = true; return; }
+    inFlight = true;
+    let release = 0;
+    // A native call that never answers must not hold every later update; its late reply is ignored (generation).
+    const timeout = new Promise(done => {
+      release = setTimeout(() => {
+        if (!stopped) { ++generation; restoreWebChrome(); }
+        done();
+      }, SYNC_DEADLINE_MS);
+    });
+    try { await Promise.race([syncOnce(), timeout]); } finally {
+      clearTimeout(release);
+      inFlight = false;
+      if (pending && !stopped) { pending = false; schedule(); }
+    }
+  };
+  const syncOnce = async () => {
+    if (stopped) return;
     const current = ++generation;
+    const screen = document.querySelector('main.screen');
     const state = readChrome(document);
+    const backTarget = state.top.back && screen ? backTargets.get(screen) ?? String(++nextBackTarget) : undefined;
+    if (backTarget) backTargets.set(screen, backTarget);
     const styles = getComputedStyle(document.querySelector('.movo-app') || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const [backIcon, actionIcons, tabIcons] = await Promise.all([
@@ -122,7 +163,7 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, primary: a.primary, icon: actionIcons[i] })) },
+      top: { hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, primary: a.primary, icon: actionIcons[i] })) },
       dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i] })) },
     };
     if (stopped || current !== generation) return;
@@ -135,15 +176,13 @@ export function startNativeChrome() {
     // React can replace equivalent controls without changing their mirrored payload.
     if (key === last) { buttons = state.buttons; return; }
     try {
+      // UIKit can receive a Back tap as soon as it draws the button, before this promise resolves.
+      activeBackTarget = backTarget;
       const settings = await MovoNative.setChrome(payload);
       if (!stopped && current === generation && settings?.supportsSystemAppearance === true) applyIosInterface(settings, root);
       if (!stopped && current === generation) { buttons = state.buttons; last = key; root.classList.add('native-chrome'); }
     } catch {
-      if (!stopped && current === generation) {
-        last = '';
-        if (root.classList.contains('native-chrome')) root.classList.remove('native-chrome');
-        MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
-      }
+      if (!stopped && current === generation) restoreWebChrome();
     }
   };
   // Coalesce bursts without pushing the deadline back indefinitely. Animated
@@ -160,13 +199,29 @@ export function startNativeChrome() {
     timer = setTimeout(() => { timer = 0; timerIsRetry = false; sync(); }, iconRetry ? 1000 : 50);
   };
 
+  let shown = document.querySelector('main.screen'); // the screen element the last confirmation saw (keyed per view)
+  const confirm = setInterval(() => {
+    if (stopped || document.hidden) return;
+    const main = document.querySelector('main.screen');
+    if (main === shown) return;
+    shown = main; last = ''; schedule();
+  }, CONFIRM_MS);
+
   const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance'] });
-  const tap = MovoNative.addListener('chromeTap', ({ kind, index, label }) => {
+  const tap = MovoNative.addListener('chromeTap', ({ kind, index, label, backTarget }) => {
+    if (stopped) return;
     // A native event can arrive during a screen/rail replacement. Never route
     // a positional event to a different or no-longer-current web control.
     const live = readChrome(document);
     if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) return;
+    if (kind === 'back' && typeof backTarget === 'string') {
+      const screen = document.querySelector('main.screen');
+      if (backTarget === activeBackTarget && backTarget === backTargets.get(screen)
+        && label === live.top.backLabel && !live.top.backDisabled) live.buttons.back?.click();
+      else schedule();
+      return;
+    }
     const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
     const target = select(buttons);
     const current = select(live.buttons);
@@ -179,7 +234,7 @@ export function startNativeChrome() {
 
   return () => {
     stopped = true; ++generation;
-    clearTimeout(timer); observer.disconnect();
+    clearTimeout(timer); clearInterval(confirm); observer.disconnect();
     Promise.resolve(tap).then(h => h?.remove()).catch(() => {});
     root.classList.remove('native-chrome');
     MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
