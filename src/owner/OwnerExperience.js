@@ -69,7 +69,7 @@ function useSaver(settingKey, request, refresh, version, setVersion) {
 export function SeasonPreview({ id, name = 'Alex', compact = false }) {
   const season = id ? { id, ...SEASONS[id] } : null;
   // Thumbnails show the decoration alone; the full preview is a phone-width Home header.
-  if (compact) return <div className="occ-season-preview compact" data-season={id || 'none'}>{season && <SeasonalDecor season={season} aspect="xMidYMid meet" />}</div>;
+  if (compact) return <div className="occ-season-preview compact" data-season={id || 'none'}>{season && <SeasonalDecor season={season} aspect="xMidYMid meet" flat />}</div>;
   return <div className="occ-season-preview" data-season={id || 'none'}>
     {season && <SeasonalDecor season={season} />}
     <span className="occ-season-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
@@ -121,6 +121,8 @@ function HolidayTheme({ setting, request, refresh, today }) {
       <ChristmasBonnetContext.Provider value={value.christmasBonnets === true}><AriesMascot animated={false} size={72} /></ChristmasBonnetContext.Provider>
       <span><strong>{setting?.value?.christmasBonnets === true ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong><br />{value.christmasBonnets !== (setting?.value?.christmasBonnets === true) && (value.christmasBonnets === true || setting?.value?.christmasBonnets === true) ? (value.christmasBonnets === true ? 'Preview: enabled. Save to apply. ' : 'Preview: disabled. Save to apply. ') : ''}All built-in mascots. Independent of Home decorations; user holiday opt-out still applies.</span>
     </div>
+    <label className="occ-check occ-snow-toggle"><input type="checkbox" checked={value.snow === true} onChange={e => set({ snow: e.target.checked })} /> Falling snow on Home and other pages</label>
+    <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow shows whenever this is on, whatever the date; people can turn it off with holiday themes in Settings, and it stays off with reduced motion.</p>
     <div className="occ-preview-wrap"><span className="occ-preview-label">Preview of Home {value.mode === 'auto' ? 'today' : ''}</span><SeasonPreview id={value.mode === 'off' ? '' : shown} /></div>
     <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save(value)} onReset={() => setDraft(setting?.value)} />
   </section>;

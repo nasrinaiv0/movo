@@ -1,0 +1,22 @@
+/* Falling snow (components/SnowLayer.js). It sits behind the page content: .app-shell.has-snow isolates the shell so
+   the layer's z-index of -1 paints above the shell background and below everything in it. Transform and opacity only. */
+.movo-app .app-shell.has-snow { isolation: isolate; }
+.movo-snow { position: fixed; inset: 0; z-index: -1; max-width: 430px; margin: 0 auto; overflow: hidden; pointer-events: none; contain: strict; }
+.movo-snow .flake { position: absolute; top: 0; left: var(--x); width: var(--size); height: var(--size); opacity: var(--o);
+  will-change: transform; animation: movo-snow-fall var(--fall) linear var(--delay) infinite; }
+.movo-snow .flake b { display: block; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff 0 45%, rgba(255, 255, 255, .82) 62%, rgba(255, 255, 255, 0) 74%);
+  box-shadow: 0 0 0 .5px rgba(112, 132, 162, .3);
+  animation: movo-snow-sway var(--sway-time) ease-in-out calc(var(--delay) / 3) infinite alternate; }
+/* Near flakes are softer, as if slightly out of focus; far flakes are crisp but faint. */
+.movo-snow .flake.near b { background: radial-gradient(circle, rgba(255, 255, 255, .95) 0 36%, rgba(255, 255, 255, .45) 60%, rgba(255, 255, 255, 0) 74%); box-shadow: none; }
+@keyframes movo-snow-fall { from { transform: translate3d(0, -4vh, 0); } to { transform: translate3d(var(--drift), 104vh, 0); } }
+@keyframes movo-snow-sway { from { transform: translate3d(calc(var(--sway) * -1), 0, 0); } to { transform: translate3d(var(--sway), 0, 0); } }
+.movo-snow.is-paused .flake, .movo-snow.is-paused .flake b { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .movo-snow { display: none; } }
+/* On light backgrounds white flakes vanish: use a soft, cool grey-blue with a faint edge. Dark themes keep white. */
+.movo-app:not(.theme-dark) .movo-snow .flake b {
+  background: radial-gradient(circle at 38% 34%, #f4f8fd 0 22%, #b7c6da 48%, rgba(160, 178, 204, .55) 64%, rgba(160, 178, 204, 0) 74%);
+  box-shadow: 0 0 0 .5px rgba(96, 118, 150, .22);
+}
+.movo-app:not(.theme-dark) .movo-snow .flake.near b { background: radial-gradient(circle, rgba(176, 192, 214, .85) 0 34%, rgba(176, 192, 214, .4) 58%, rgba(176, 192, 214, 0) 74%); }
