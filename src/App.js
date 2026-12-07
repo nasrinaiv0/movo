@@ -1,4 +1,5 @@
 import { useProfilePhoto } from './lib/useProfilePhoto';
+import { keepChosenCardStyles } from './lib/cardStyleDownloads';
 import { rawLedgerTimestamp, sharedCalendarDate, sharedLedgerDisplayDate, sharedLedgerEditedTimestamp } from './lib/sharedLedgerDate';
 import { Preferences } from '@capacitor/preferences';
 import FriendsWorkspace from './components/FriendsWorkspace';
@@ -470,6 +471,9 @@ function App() {
     } catch { setPreferencePersistenceWarning(true); }
   }, [prefs, preferenceOwner]);
   const layout = useLayout();
+  // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
+  const keepPremiumStyles = can('premiumStickers');
+  useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
   const [burst, setBurst] = useState(null);
   const celebrate = useCallback((label, badge) => setBurst({ id: Date.now(), label, badge }), []);
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
