@@ -2749,3 +2749,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 upload localization gate repair (before commit)
 - Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.
+
+## 2026-12-07 — Holiday 2.5D decorations and owner-controlled snow (before commit)
+- Branch ui/holiday-2-5d-snow from main 21941246; owner request. Home holiday art becomes a calm 2.5D scene (depth layers with slow parallax drift, swinging ornaments and lanterns, shaded baubles, twinkling sparkles); falling snow in three depths behind every page's content, switched by the owner (`seasonal_theme.snow`, App Experience) and still off when the person turns off holiday themes or uses reduced motion. Launch screen and thumbnails stay flat. Jest, typecheck, strict build and Playwright screenshots (390px, light and dark) pass locally.

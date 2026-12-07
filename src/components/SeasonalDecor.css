@@ -1,0 +1,15 @@
+/* Holiday decoration motion (components/SeasonalDecor.js). Calm and slow: transform and opacity only, never bouncy.
+   Far sparkles drift and twinkle, floating pieces drift the opposite way (parallax), hanging ornaments swing a few
+   degrees from their string. Everything stops while the page is hidden and with reduced motion. */
+.season-decor .sd-far, .season-decor .sd-mid, .season-decor .sd-swing { transform-box: view-box; }
+@keyframes sd-drift-far { from { transform: translate3d(-2px, 0, 0); } to { transform: translate3d(2px, 1.5px, 0); } }
+@keyframes sd-drift-mid { from { transform: translate3d(2.5px, 0, 0); } to { transform: translate3d(-2.5px, -1.5px, 0); } }
+@keyframes sd-swing { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
+@keyframes sd-twinkle { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .season-decor.sd-live .sd-far { animation: sd-drift-far 13s ease-in-out infinite alternate; }
+  .season-decor.sd-live .sd-mid { animation: sd-drift-mid 9s ease-in-out infinite alternate; }
+  .season-decor.sd-live .sd-swing { animation: sd-swing 3.8s ease-in-out calc(var(--sd-i, 0) * -1.3s) infinite alternate; }
+  .season-decor.sd-live .sd-twinkle { animation: sd-twinkle 2.6s ease-in-out calc(var(--sd-i, 0) * -.7s) infinite alternate; }
+}
+.season-decor.sd-paused, .season-decor.sd-paused * { animation-play-state: paused !important; }

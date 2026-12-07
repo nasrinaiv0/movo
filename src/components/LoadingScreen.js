@@ -9,7 +9,7 @@ import { DEFAULT_TAGLINE, DEFAULT_TITLE, splashStyle } from '../lib/loadingScree
  */
 export default function LoadingScreen({ screen, theme, status }) {
   return <div className="movo-brand-splash movo-session-splash" data-theme={theme} data-palette={screen?.colors ? 'owner' : undefined} style={splashStyle(screen?.colors)} role="status">
-    {screen?.season && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" />}
+    {screen?.season && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" flat />}
     <MovoMark size={92} />
     <span className="w">{screen?.title || DEFAULT_TITLE}</span>
     <span className="s">{screen?.tagline || DEFAULT_TAGLINE}</span>

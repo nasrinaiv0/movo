@@ -63,3 +63,10 @@ test('Christmas bonnet setting is optional, strictly boolean, and preserved', ()
   for (const christmasBonnets of ['true', 1, null, {}]) expect(validateConfig('seasonal_theme', { ...base, christmasBonnets }).ok).toBe(false);
   expect(configValue('seasonal_theme', base).christmasBonnets).toBeUndefined();
 });
+
+test('snow is an optional boolean on the holiday theme; absent means off', () => {
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, snow: true }).value.snow).toBe(true);
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, snow: false }).value.snow).toBe(false);
+  expect(validateConfig('seasonal_theme', DEFAULTS.seasonal_theme).value).not.toHaveProperty('snow');
+  expect(validateConfig('seasonal_theme', { ...DEFAULTS.seasonal_theme, snow: 'yes' }).ok).toBe(false);
+});
