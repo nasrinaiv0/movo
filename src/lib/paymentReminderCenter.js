@@ -111,10 +111,15 @@ export async function setScheduleState(id, userId, action) {
 
 export async function skipScheduleOccurrence(item, userId) {
   if (!item?.id || !userId) throw new Error('Scheduled occurrence not found.');
-  if (item.frequency === 'once') return setScheduleState(item.id,userId,'cancel');
   const date = nextScheduledDate(item.scheduled_for, item.frequency);
-  if (item.ends_on && date > item.ends_on) return setScheduleState(item.id,userId,'cancel');
-  return unwrap(await db().from('scheduled_transactions').update({scheduled_for:date,snoozed_until:null,updated_at:new Date().toISOString()}).eq('id',item.id).eq('user_id',userId).eq('status','scheduled').select().single());
+  const endsSchedule = item.frequency === 'once' || (item.ends_on && date > item.ends_on);
+  const patch = endsSchedule ? { status: 'cancelled' } : { scheduled_for: date, snoozed_until: null };
+  const skipped = unwrap(await db().from('scheduled_transactions')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', item.id).eq('user_id', userId).eq('status', 'scheduled')
+    .eq('scheduled_for', item.scheduled_for).select().maybeSingle());
+  if (!skipped) throw new Error('This schedule is no longer available.');
+  return skipped;
 }
 
 export async function snoozeSchedule(id, userId, until) {
