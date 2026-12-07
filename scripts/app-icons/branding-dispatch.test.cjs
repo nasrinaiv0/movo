@@ -82,3 +82,18 @@ test('default reservation marker is a real PNG with valid chunk CRCs',async()=>{
   }
   assert.ok(ended);assert.equal(p,b.length);
 });
+
+test('preflight requires recent TOTP and remains read-only while dispatch is disabled',async()=>{
+ const {preflight}=require('../../api/lib/branding-dispatch');
+ const f=fixture();f.args.env.MOVO_BRANDING_DISPATCH_ENABLED='false';
+ assert.deepEqual(await preflight(f.args),{code:200,plan:{versionCode:12,playFloor:11,verifiedAt:now-100}});
+ assert.equal(f.uploads.size,0);assert.equal(f.calls.length,0);
+ f.args.claims.amr[0].timestamp=1;
+ assert.equal((await preflight(f.args)).error,'recent_totp_required');
+});
+test('automatic verification failure blocks owner prepare and dispatch with no reservation',async()=>{
+ const f=fixture();f.args.env.MOVO_PLAY_VERIFY_MODE='edit';
+ assert.equal((await prepare(f.args)).error,'play_edit_id_missing');
+ assert.equal((await dispatch(f.args)).error,'play_edit_id_missing');
+ assert.equal(f.uploads.size,0);assert.equal(f.calls.length,0);
+});

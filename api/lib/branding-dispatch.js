@@ -3,21 +3,18 @@ const {createHash}=require('node:crypto');
 const ROOT='https://api.github.com/repos/nasrinaiv0/movo';
 const SHA=/^[a-f0-9]{64}$/;
 const COMMIT=/^[a-f0-9]{40}$/;
-const MAX_VERSION=2100000000;
+const {MAX_VERSION,manualBaseline,resolvePlayFloor}=require('./play-version');
 const WORKFLOWS=Object.freeze({android:'google-play-release.yml',ios:'ios-build.yml',store:'branding-store-assets.yml'});
 const recentMfa=(claims,now)=>Array.isArray(claims?.amr)&&claims.amr.some(m=>m?.method==='totp'&&Number.isInteger(m.timestamp)&&m.timestamp<=now&&now-m.timestamp<=300);
 function dispatchReady(env=process.env){return env.MOVO_BRANDING_ENABLED==='true'&&env.MOVO_BRANDING_DISPATCH_ENABLED==='true'&&COMMIT.test(env.MOVO_BRANDING_REVIEWED_SHA||'')&&Boolean(env.MOVO_BRANDING_GITHUB_TOKEN);}
-// Operator-verified Play Console maximum, not a live Play API observation.
+// Retain the synchronous manual baseline contract for existing callers.
 function verifiedFloor(env,now){
-  const raw=env.MOVO_PLAY_VERSION_FLOOR,stamp=env.MOVO_PLAY_VERSION_VERIFIED_AT;
-  if(typeof raw!=='string'||!/^(0|[1-9][0-9]{0,9})$/.test(raw)||typeof stamp!=='string'||!/^[1-9][0-9]{0,11}$/.test(stamp))return null;
-  const floor=Number(raw),verifiedAt=Number(stamp);
-  if(floor>MAX_VERSION||verifiedAt>now||now-verifiedAt>86400)return null;
-  return {floor,verifiedAt};
+  const result=manualBaseline(env,now);
+  return result.error?null:result;
 }
-async function nextVersion(bucket,env,now){
-  const baseline=verifiedFloor(env,now);
-  if(!baseline)return {code:503,error:'play_version_baseline_unverified'};
+async function nextVersion(bucket,env,now,playFetcher,clock){
+  const baseline=await resolvePlayFloor(env,now,playFetcher,clock);
+  if(baseline.error)return {code:503,error:baseline.error};
   // Fixed-width filenames make descending name order a high-water mark, with no paging.
   const {data,error}=await bucket.list('android-versions',{limit:1,sortBy:{column:'name',order:'desc'}});
   if(error||!Array.isArray(data)||data.length>1)return {code:503,error:'version_reservations_unavailable'};
@@ -25,24 +22,30 @@ async function nextVersion(bucket,env,now){
   if(data.length&&(!/^\d{10}\.png$/.test(name||'')||!Number.isSafeInteger(Number(name.slice(0,10)))||Number(name.slice(0,10))<1||Number(name.slice(0,10))>MAX_VERSION))return {code:503,error:'version_reservations_unavailable'};
   const high=Math.max(baseline.floor,data.length?Number(name.slice(0,10)):0);
   if(high>=MAX_VERSION)return {code:409,error:'play_version_code_exhausted'};
-  return {versionCode:high+1,playFloor:baseline.floor,verifiedAt:baseline.verifiedAt};
+  return {versionCode:high+1,playFloor:baseline.floor,verifiedAt:baseline.verifiedAt,...(baseline.verification==='edit'?{verification:'edit',historicalFloor:baseline.historicalFloor,observedFloor:baseline.observedFloor}:{})};
 }
 function validSelection(body){
   return typeof body?.target==='string'&&Object.hasOwn(WORKFLOWS,body.target)&&typeof body.sha==='string'&&
     (SHA.test(body.sha)||(body.target==='android'&&body.sha===''));
 }
 function headersFor(env){return {Authorization:'Bearer '+env.MOVO_BRANDING_GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'};}
-async function resolvePlan({body,claims,bucket,readApproved,env=process.env,fetcher=fetch,now=Math.floor(Date.now()/1000)}){
+async function resolvePlan({body,claims,bucket,readApproved,env=process.env,fetcher=fetch,playFetcher=fetch,clock,now=Math.floor(Date.now()/1000)}){
   if(!dispatchReady(env))return {code:503,error:'dispatch_disabled'};
   if(!recentMfa(claims,now))return {code:403,error:'recent_totp_required'};
   if(!validSelection(body))return {code:400,error:'invalid_build_request'};
   const {sha,target}=body,source=env.MOVO_BRANDING_REVIEWED_SHA;
-  const version=target==='android'?await nextVersion(bucket,env,now):{};
+  const version=target==='android'?await nextVersion(bucket,env,now,playFetcher,clock):{};
   if(version.error)return version;
   const approved=sha?await readApproved(sha):null;
   const get=await fetcher(ROOT+'/git/ref/heads/main',{headers:headersFor(env),redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!get.ok||(await get.json()).object?.sha!==source)return {code:409,error:'reviewed_main_changed'};
   return {code:200,plan:{sha,target,source,...version},approved};
+}
+// Read-only version diagnostics, independent of the dispatch enable switch.
+async function preflight({claims,bucket,env=process.env,playFetcher=fetch,clock,now=Math.floor(Date.now()/1000)}){
+  if(!recentMfa(claims,now))return {code:403,error:'recent_totp_required'};
+  const plan=await nextVersion(bucket,env,now,playFetcher,clock);
+  return plan.error?plan:{code:200,plan};
 }
 async function prepare(args){
   const {approved,...result}=await resolvePlan(args);
@@ -72,4 +75,4 @@ async function dispatch(args){
   }catch{/* Provider may have accepted the request. Do not retry. */}
   return {code:409,error:'dispatch_outcome_unknown_check_actions',requestId:key};
 }
-module.exports={dispatch,prepare,dispatchReady,recentMfa,verifiedFloor,nextVersion};
+module.exports={dispatch,prepare,preflight,dispatchReady,recentMfa,verifiedFloor,nextVersion};

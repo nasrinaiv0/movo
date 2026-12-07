@@ -54,6 +54,14 @@
       }
       svg.appendChild(node);
     }
-    el.insertBefore(svg, el.firstChild);
+    if (id === 'christmas') {
+      if (w) w.textContent = 'MOVO';
+      if (sub) sub.textContent = 'Merry Christmas';
+      el.setAttribute('aria-label', 'Loading MOVO. Merry Christmas');
+    } else {
+      el.insertBefore(svg, el.firstChild);
+    }
+    // A validated season selects only bundled decorative artwork; never use a URL from the device copy.
+    el.setAttribute('data-season', id);
   } catch (e) { /* the standard screen stays */ }
 }());

@@ -23,7 +23,7 @@ jobs:
       - run: npx --yes npm@11.19.1 ci
       - name: Install isolated browser tooling
         run: |
-          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1
+          npm install --prefix "$RUNNER_TEMP/movo-ui-tools" --no-save --ignore-scripts playwright@1.65.1 @axe-core/playwright@4.10.2
           "$RUNNER_TEMP/movo-ui-tools/node_modules/.bin/playwright" install --with-deps chromium
       - name: Render actual branding component with synthetic callbacks
         env:
@@ -31,6 +31,7 @@ jobs:
         run: |
           MOVO_UI_QA_ENTRY=branding NODE_ENV=development node scripts/ui-qa/build.cjs
           NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-branding-ui" node scripts/ui-qa/branding.cjs
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" QA_OUTPUT="$RUNNER_TEMP/movo-branding-ui" node scripts/ui-qa/play-preflight.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

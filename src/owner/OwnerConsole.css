@@ -131,3 +131,11 @@
 
 /* Actual 320/390px acceptance revealed a clipped, horizontally scrolled queue. */
 @media(max-width:760px){.occ-withdrawals .occ-table-scroll table{min-width:0;white-space:normal}.occ-withdrawals thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.occ-withdrawals tbody,.occ-withdrawals tr{display:block;width:100%}.occ-withdrawals tbody tr{padding:10px 0;border-bottom:1px solid var(--occ-line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}.occ-withdrawals td{display:block;padding:6px 0;border:0;overflow-wrap:anywhere}.occ-withdrawals td[data-label]::before{content:attr(data-label);display:block;font-size:10px;color:var(--occ-muted);margin-bottom:4px}.occ-withdrawals td:last-child{grid-column:1/-1}.occ-withdrawals .occ-small-button{min-height:44px}}
+
+/* Release version preflight: use existing owner surfaces and keyboard focus rules. */
+.occ-play-preflight{display:grid;gap:12px;min-width:0;overflow-wrap:anywhere}.occ-play-preflight .occ-small-button{min-height:44px;justify-self:start;max-width:100%;white-space:normal}.occ-play-preflight a{color:var(--occ-green);justify-self:start}.occ-play-preflight [role=alert]{padding:12px;border-radius:10px;background:#faecec;color:#923839}.occ-play-preflight [role=alert] p{color:inherit}.occ-play-version-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px;margin:12px 0}.occ-play-version-details div{min-width:0;padding:12px;border:1px solid var(--occ-line);border-radius:10px}.occ-play-version-details dt{font-size:12px;color:var(--occ-muted)}.occ-play-version-details dd{margin:4px 0 0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.occ-play-preflight button{transition:none}}
+
+/* Scoped preflight text meets the normal-text AA contrast threshold in both schemes. */
+.occ-play-preflight{--occ-preflight-muted:#586960}.occ-play-preflight p,.occ-play-version-details dt{color:var(--occ-preflight-muted)}
+@media(prefers-color-scheme:dark){.occ-play-preflight{--occ-preflight-muted:var(--occ-muted)}}
