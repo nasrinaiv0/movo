@@ -5,9 +5,28 @@
  * unexpected leaves MOVO's standard screen. A same-origin file because the Content Security Policy blocks inline code.
  */
 (function () {
+  /*
+   * Instant app shell (owner, 2026-12-07): the standard first frame is a skeleton of Home. Paint it in the person's
+   * saved theme and accent (device appearance settings only, from the allowlisted copy) so it never flashes the wrong
+   * theme. Anything unexpected keeps the device's light/dark setting and a neutral accent.
+   */
   try {
-    if (/^\/owner(\/|$)/.test(window.location.pathname)) return;
+    var shell = document.getElementById('movo-splash');
+    var saved = shell && window.localStorage.getItem('movo.preferences.v3');
+    if (saved && saved.length < 100000) {
+      var p = JSON.parse(saved);
+      var THEMES = { light: 'light', blue: 'light', purple: 'light', orange: 'light', dark: 'dark' };
+      if (p && typeof p.theme === 'string' && Object.prototype.hasOwnProperty.call(THEMES, p.theme)) shell.setAttribute('data-theme', THEMES[p.theme]);
+      var ACCENTS = { green: '#086b3a', blue: '#2f6bff', purple: '#7c4dff', orange: '#ff8a1f', red: '#d32f2f', yellow: '#f4d81c', slate: '#334155' };
+      var accent = p && p.accent === 'custom' && /^#[0-9a-f]{6}$/i.test(p.customColor) ? p.customColor
+        : p && typeof p.accent === 'string' && Object.prototype.hasOwnProperty.call(ACCENTS, p.accent) ? ACCENTS[p.accent] : '';
+      if (accent) shell.style.setProperty('--mv-sk-accent', accent);
+    }
+  } catch (e) { /* the device theme and a neutral accent stay */ }
+  try {
     var el = document.getElementById('movo-splash');
+    // The owner console is not Home: it keeps MOVO's standard branded screen.
+    if (/^\/owner(\/|$)/.test(window.location.pathname)) { if (el) el.setAttribute('data-mode', 'brand'); return; }
     var raw = el && window.localStorage.getItem('movo.splash.v1');
     if (!raw || raw.length > 100000) return;
     var s = JSON.parse(raw);
@@ -18,6 +37,8 @@
     var DAY = /^\d{4}-\d{2}-\d{2}$/;
     if (s.from && (!DAY.test(s.from) || today < s.from)) return;
     if (s.to && (!DAY.test(s.to) || today > s.to)) return;
+    // The owner's loading screen is on for today: show it instead of the app shell.
+    el.setAttribute('data-mode', 'brand');
     var text = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
     var title = text(s.title, 24), tagline = text(s.tagline, 80);
     var w = el.querySelector('.w'), sub = el.querySelector('.s');

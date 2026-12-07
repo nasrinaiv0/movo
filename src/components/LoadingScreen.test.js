@@ -29,7 +29,14 @@ test('the shared session loading screen exposes only the live holiday and keeps 
     expect(surface().hasAttribute('data-season')).toBe(false);
     expect(surface().querySelector('.w').textContent).toBe('Owner title');
     expect(surface().querySelector('.s').textContent).toBe('Owner tagline');
+    expect(surface().getAttribute('data-mode')).toBe('brand');
+    expect(surface().querySelector('.mv-sk')).toBeNull();
     draw(null);
     expect(surface().hasAttribute('data-season')).toBe(false);
+    // Standard: the instant app shell, with no names, numbers or records and the status still announced.
+    expect(surface().hasAttribute('data-mode')).toBe(false);
+    expect(surface().querySelector('.mv-sk').getAttribute('aria-hidden')).toBe('true');
+    expect(surface().querySelector('.mv-sk').textContent).toBe('');
+    expect(surface().querySelector('.movo-splash-status').textContent).toBe('Loading your workspace');
   } finally { act(() => root.unmount()); node.remove(); }
 });
