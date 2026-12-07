@@ -2733,3 +2733,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 upload localization gate repair (before commit)
 - Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.
+
+## 2026-12-07 — Independent-review frontend fixes (before commit)
+- Branch fix/frontend-touch-targets-20261207 from main ab1e3ba5; owner granted the frontend-fix phase after the HOLD review (no merge, deployment, migration or signing). Review correction: the existing 44×44 `::before` hit-area block already covers plain icons, chips, links and the wallet arrow, so only `.round-button` (36–40px) lacked one, and the single sub-16px field is the invisible billing-cycle select (14.5px). Fix is two CSS rules at the end of App.css; visuals unchanged. The GlassLens reduced-motion fix belongs to #379 (ui/glass-effect) and is not on main.
