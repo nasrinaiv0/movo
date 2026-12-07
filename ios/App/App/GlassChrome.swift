@@ -151,6 +151,19 @@ private final class ChromeButton: UIButton {
     }
 }
 
+/// Keep native buttons interactive while letting the web view receive taps through the bar's background.
+private final class ChromeTopBar: UIView {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        var target = hit
+        while let view = target, view !== self {
+            if view is UIControl { return hit }
+            target = view.superview
+        }
+        return nil
+    }
+}
+
 /// MOVO's native top bar and dock, drawn over the web view. The web app sends what to show; taps go back to it.
 final class GlassChrome: NSObject {
     private weak var host: UIView?
@@ -158,7 +171,7 @@ final class GlassChrome: NSObject {
     private var accent = UIColor.systemGreen
     private var backTarget: String?
 
-    private let topBar = UIView()
+    private let topBar = ChromeTopBar()
     private let topBlur = FadingBlur()
     // Top bar buttons stand on the page with no capsule or border (owner, 2026-11-12); the soft blur behind the bar
     // keeps them readable over content.
