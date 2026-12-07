@@ -25,9 +25,16 @@ describe('positiveMoney (ledger-acceptable amounts)', () => {
   });
   it('rejects what the ledger CHECK (< 90071992547409.91) would reject', () => {
     expect(positiveMoney(90071992547409.9)).toBe(90071992547409.9);
-    expect(positiveMoney(90071992547410)).toBeNaN(); // the .91 literal is not representable as a double
+    expect(positiveMoney('90071992547409.91')).toBeNaN();
+    expect(positiveMoney('90071992547409.905')).toBeNaN();
+    expect(positiveMoney(90071992547410)).toBeNaN();
     expect(positiveMoney(1e16)).toBeNaN();
     expect(positiveMoney(1e17)).toBeNaN();
   });
+  it('never substitutes another cent for an unrepresentable input', () => {
+    expect(positiveMoney('90071992547409.87')).toBeNaN();
+    expect(positiveMoney('90071992547409.89')).toBe(90071992547409.89);
+    expect(positiveMoney('1.005e0')).toBe(1.01);
+    expect(positiveMoney('000.005')).toBe(0.01);
+  });
 });
-

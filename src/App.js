@@ -104,6 +104,7 @@ import { getCurrentSession, listAccounts, listTransactions, createAccount, updat
 import { addToArchive, archiveEntry, purgeArchive, removeFromArchive } from './lib/archive';
 import { listenForAndroidBack, listenForAppUrls, listenForWearActions } from './lib/native';
 import { startNativeChrome } from './lib/nativeChrome';
+import { positiveMoney } from './lib/moneyMath';
 import { startIosInterface } from './lib/iosInterface';
 import { enableFontScaling, fontScaleCss, fontScaleOf, fontStyleOf, isSmallScreen, loadFontStyle, SMALL_SCREEN_QUERY } from './lib/fontPrefs';
 import RecentLogsSheet, { SOURCE_LABEL } from './components/RecentLogsSheet';
@@ -1534,8 +1535,8 @@ function App() {
     const draft = receiptDraft || form;
     e.preventDefault(); setError('');
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
-    const amount = Number(draft.amount); const type = draft.transaction_type;
-    if (!draft.merchant.trim() || !Number.isFinite(amount) || amount <= 0 || amount >= 1e17) { setError(tr('Enter a description and a valid positive amount.')); return false; }
+    const amount = positiveMoney(draft.amount); const type = draft.transaction_type;
+    if (!draft.merchant.trim() || !Number.isFinite(amount)) { setError(tr('Enter a description and a valid positive amount.')); return false; }
     // Every record belongs to an account: nothing is logged until an account or card exists.
     if (!formAccounts.length) { setError(tr('Add an account or card in Wallet first, then log this transaction.')); return false; }
     if (!draft.account_id) { setError(tr('Choose an account before saving this transaction.')); return false; }
@@ -1659,7 +1660,7 @@ function App() {
         const existing = editingId ? (cloudMode ? ownerCopy?.working.transactions : rawTxs)?.find(x => x.id === editingId) : null;
         if (editingId && !existing) throw new Error(tr('This record is not on this device yet. Try again when you are back online.'));
         const auto = !editingId && AUTOMATION_SOURCES.includes(draft.source);
-        const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount: Math.round(amount * 100) / 100, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
+        const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
         const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
         if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[transactionRow]);
         savedTransaction = transactionRow;
