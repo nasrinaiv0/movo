@@ -26,7 +26,8 @@ describe('trend', () => {
   test('no change is flat and neutral; no baseline gives no indicator; bad input is ignored', () => {
     expect(trend(100, 100)).toEqual({ direction: 'flat', percent: 0, tone: 'neutral' });
     expect(trend(0.1 + 0.2, 0.3)).toEqual({ direction: 'flat', percent: 0, tone: 'neutral' });
-    expect(trend(0, 0)).toEqual({ direction: 'flat', percent: 0, tone: 'neutral' });
+    expect(trend(0, 0)).toBeNull(); // nothing in either period: nothing to compare
+    expect(trend(0.001, 0)).toBeNull();
     expect(trend(500, 0)).toBeNull();
     expect(trend(NaN, 10)).toBeNull();
     expect(trend(10, undefined)).toBeNull();

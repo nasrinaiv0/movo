@@ -6,7 +6,7 @@ import CardArt from '../components/CardArt';
 import LoyaltyCardFace from '../components/LoyaltyCardFace';
 import CardDeck, { CardPile, LANDSCAPE_FX, PORTRAIT_FX } from '../components/CardDeck';
 import CardStyleSheet from '../components/CardStyleSheet';
-import { RootHeader, Chips, SectionTitle, Sparkline, MiniBars, Tile, TransactionRow, Sheet, Money, Trend } from '../components/ui';
+import { RootHeader, Chips, SectionTitle, Sparkline, MiniBars, Tile, TransactionRow, Sheet, Money, Trend, EmptyAction } from '../components/ui';
 import AccountTile, { styleFor } from '../components/AccountTile';
 import AccountBrandMark from '../components/AccountBrandMark';
 import EditableBoxes from '../components/EditableBoxes';
@@ -183,11 +183,12 @@ export default function Wallet({ c }) {
     </section> },
     { id: 'accounts', sizes: ['M'], label: tr('Accounts'), node: <section aria-label={tr('Accounts')}>
       <SectionTitle>{tr('Accounts')}</SectionTitle>
-      {(list.some(a => a.account_type !== 'card') || loyaltyCards.length) ? renderAccounts(list.filter(a => a.account_type !== 'card'), true) : <p className="empty">{tr('No bank, e-wallet or cash accounts yet.')}</p>}
+      {(list.some(a => a.account_type !== 'card') || loyaltyCards.length) ? renderAccounts(list.filter(a => a.account_type !== 'card'), true) : <EmptyAction text={tr('No bank, e-wallet or cash accounts yet.')} action={tr('Add account')} onAction={() => setAddPick(true)} />}
     </section> },
     { id: 'recent', label: tr('Recent activity'), node: ({ size }) => <section aria-label={tr('Recent activity')}>
       <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Activity')}</SectionTitle>
-      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}</div>
+      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
+        {!txs.length && <p className="empty">{tr('No transactions yet.')}</p>}</div>
     </section> },
   ];
 
