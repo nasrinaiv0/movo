@@ -69,7 +69,7 @@ export function ReceiptField({ form, setForm, cloudMode }) {
 /** Calculator-first add/edit transaction sheet: type the amount on the keypad, pick a category, save. */
 export default function TransactionSheet({ currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, showBalance = true }) {
   // Auto categorization: suggest a category from the description until the person picks one themselves.
-  const [expr, setExpr] = useState(form.amount ? String(Number(form.amount)) : '');
+  const [expr, setExpr] = useState(form.amount ? String(form.amount) : '');
   const [allCats, setAllCats] = useState(false);
   const [padOpen, setPadOpen] = useState(true);
   const [now, setNow] = useState(() => new Date().toLocaleTimeString(getFormatLocale(), { hour: 'numeric', minute: '2-digit', second: '2-digit' }));
@@ -82,7 +82,8 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
   const hasOp = /[+−×÷]/.test(expr.replace(/^−/, ''));
   const type = form.transaction_type;
 
-  useEffect(() => { setForm(f => ({ ...f, amount: Number.isFinite(value) && value > 0 ? String(value) : '' })); }, [value, setForm]);
+  const draftAmount = Number.isFinite(value) && value > 0 ? (hasOp ? String(value) : expr) : '';
+  useEffect(() => { setForm(f => ({ ...f, amount: draftAmount })); }, [draftAmount, setForm]);
   const tap = (k) => setExpr(cur => press(cur, k));
   useEffect(() => {
     const onKey = (e) => {
@@ -104,7 +105,7 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
     if (hasOp) setExpr(String(amount));
     // The displayed calculator is authoritative; a parent draft can still be
     // catching up with its effect when another field changes or Save is pressed.
-    onSave(e, { ...form, amount: String(amount) });
+    onSave(e, { ...form, amount: draftAmount });
   };
 
   return <Sheet label={label} onClose={onClose} size="wide" hideClose className={`tx-sheet tone-${type}`}>{(close) => <form className="tx-form" onSubmit={submit}>
