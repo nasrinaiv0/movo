@@ -2752,3 +2752,4 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — Holiday 2.5D decorations and owner-controlled snow (before commit)
 - Branch ui/holiday-2-5d-snow from main 21941246; owner request. Home holiday art becomes a calm 2.5D scene (depth layers with slow parallax drift, swinging ornaments and lanterns, shaded baubles, twinkling sparkles); falling snow in three depths behind every page's content, switched by the owner (`seasonal_theme.snow`, App Experience) and still off when the person turns off holiday themes or uses reduced motion. Launch screen and thumbnails stay flat. Jest, typecheck, strict build and Playwright screenshots (390px, light and dark) pass locally.
+- Follow-up: the snow checkbox gets its own `occ-snow-toggle` class so the Christmas bonnet visual check (strict single-match locator) passes; bonnet script passes 8 profiles locally.

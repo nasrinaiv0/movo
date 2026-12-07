@@ -9,3 +9,7 @@ Date 2026-12-07. Owner request: livelier, 2.5D holiday vectors and snow on Home 
 `seasonal_theme.snow` is an optional boolean validated in `src/lib/appConfigRules.js` (shared by the owner API), set from a new checkbox in `/owner` → App Experience, and applied by `snowEnabled()` together with the person's holiday-theme switch. No schema, RLS or API route change: the value lives in the existing public `seasonal_theme` row.
 
 Tests: `seasonalThemes.test.js`, `appConfigRules.test.js`, `SeasonalDecor.test.js`, `SnowLayer.test.js`; full Jest, typecheck and strict build; Playwright at 390px in light and dark (37 flakes, two swinging ornaments, no horizontal overflow). Rollback: revert the commit; saved `snow` values are ignored by older clients.
+
+## Follow-up
+
+The owner snow checkbox uses its own `occ-snow-toggle` class (same 44px styling) so the Christmas bonnet visual acceptance check still finds exactly one bonnet switch.
