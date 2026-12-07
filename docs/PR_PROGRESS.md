@@ -1,6 +1,6 @@
 ## 2026-12-07 — NasrinAI account-wide consent
 
-The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The migration and release sequence are described in the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
+The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
 
 ## 2026-12-07 — Security audit follow-up for issue #143
 
