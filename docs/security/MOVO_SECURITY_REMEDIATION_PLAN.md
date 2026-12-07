@@ -10,6 +10,18 @@ This document gives Claude Code a concrete, test-driven remediation plan. It rec
 ## Executive summary
 The source review found useful defensive controls, but production security is not yet demonstrated. Highest priorities are database isolation/RLS and grants, atomic transaction idempotency across automation sources, authenticated NasrinAI data access and explicit consent, and verification of production configuration. Do not mark the application production-ready until required tests and deployment checks pass.
 
+## 2026-12-07 evidence and remaining verification
+
+| Area | Evidence and remaining work |
+| --- | --- |
+| Database isolation | Isolated finance tenant isolation passed for the latest scheduled-log draft on PostgreSQL 17 and 18 ([run 47742195313](https://github.com/nasrinaiv0/movo/actions/runs/47742195313)). Review the current production catalog and remaining RPCs before closing this item. |
+| Automation idempotency | The automation endpoint fails closed if the v2 RPC is unavailable. The second guard for scheduled ledger logs is in [PR #388](https://github.com/nasrinaiv0/movo/pull/388). Its insert and schedule advance are separate client operations. Recurrence-anchor policy for existing schedules and the full write-path review remain open. |
+| Fuzzy matching, app lock, retention | Existing controls have changed since November. Reconcile the current duplicate, device-lock, deletion, storage and export behavior with the current product and disclosures. |
+| NasrinAI | The upstream source at `a8c2082` passed two isolated MOVO context tests, including the portfolio canary. MOVO uses authenticated owner-scoped queries and requires the request flag `consent: true`. The API does not yet enforce independently stored, revocable server consent. Authenticated production cross-user and cross-project checks remain open under [issue #47](https://github.com/nasrinaiv0/movo/issues/47). |
+| Logs | This change removes free-form storage and exception text from the automation and NasrinAI chat API logs. Two synthetic error-path regressions passed as part of 72 focused tests. |
+| Dependencies | The lockfile's production audit returned zero advisories. The full audit returned eight known high-severity development entries and passed the tracked advisory baseline. Review disposition and secret-scan evidence are still required. |
+| Production CORS and CSP | Public root returned HTTP 200 with site-wide CSP, HSTS and wildcard CORS. The production chat API did not send a wildcard or reflected CORS header on the checked requests. It returned 401/405 to the trusted origin for unauthenticated GET/OPTIONS and 403 to the unrelated origin for both. Extend checks to the other authenticated routes and preview deployments. |
+
 ## Findings and required remediation
 
 ### P0 — Verify and enforce Supabase isolation (not yet verified)

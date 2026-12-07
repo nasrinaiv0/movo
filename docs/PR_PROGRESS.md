@@ -14,6 +14,10 @@ Home's boxes use the borderless, rounded edges of the current Menu tiles in both
 
 Transaction, budget and scheduled-payment edits now use the same decimal validation before writing. Decimal text stays intact until validation. Values that would lose a cent in the supported numeric representation are refused. See [engineering update](engineering/updates/2026-12-07-ledger-decimal-entrypoints.md).
 
+## 2026-12-07 — Security audit follow-up for issue #143
+
+Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
+
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
 Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).
