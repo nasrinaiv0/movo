@@ -6,6 +6,8 @@ The iOS acceptance retry now checks that Appearance is still active after settli
 
 The post-merge iPad run still reported that Back left Appearance visible. Use Appearance controls near the top to identify the active screen before retrying, and measure content movement while it settles. Keep the Settings navigation assertion and record the retry and screen controls on failure. See [engineering update](engineering/updates/2026-12-07-ios-appearance-back-markers.md).
 
+The iPhone run of #392 reached the same assertion with a web Back button underneath the surviving native utility bar. The native top bar now receives touches on its controls and lets the web view receive touches through the rest of its area. The toolbar layout and styling are preserved.
+
 ## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
 
 The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
