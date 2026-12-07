@@ -70,4 +70,10 @@ test('the original-only guide keeps navigation without offering unavailable audi
   expect(el.querySelector('audio').getAttribute('src')).toBeNull();
   expect(play).not.toHaveBeenCalled();
   act(() => root.unmount());
+  // with the Glass effect on, the welcome lens draws only MOVO's own code-generated art, never a bundled image
+  const lensRoot = createRoot(el);
+  act(() => lensRoot.render(<FeatureTour onDone={jest.fn()} glassEffect />));
+  expect(el.querySelector('.glass-lens')).not.toBeNull();
+  expect(el.querySelector('.glass-lens img')).toBeNull();
+  act(() => lensRoot.unmount());
 });

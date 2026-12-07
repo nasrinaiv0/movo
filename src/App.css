@@ -9859,3 +9859,45 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .home-header .season-decor { inset: 0 0 auto 0; height: auto; max-height: 100%; aspect-ratio: 4 / 1; }
 /* An empty figure is not a warning: a zero in Income, Expenses, Savings or Transfers reads in muted ink, not red or green. */
 .movo-app.movo-app .stat-card.is-zero strong, .movo-app.movo-app .stat-card.is-zero strong * { color: var(--muted); }
+/* ---------- Glass effect, a per-person switch (owner, 2026-12-04) ----------
+ * Settings → Appearance → Glass effect (pref glassEffect, off by default) adds the root class glass-fx, only while
+ * Liquid Glass is on. The installed iOS app's native bars (GlassChrome.swift) keep their own system glass either way.
+ * With it, glass surfaces catch the light like the welcome lens (components/GlassLens.js): a thin rim along the top edge,
+ * a soft sheen that fades a few pixels down, and a faint lower edge where light leaves the glass. Only the shared
+ * glass shadows gain these layers (same selectors as the rules they extend), so cards, sheets and buttons with
+ * their own look keep it. Reduced transparency drops the sheen. */
+.movo-app.glass-on.glass-fx {
+  --glass-rim: inset 0 .5px 0 rgba(255, 255, 255, .55);
+  --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .8);
+  --glass-floor: inset 0 -.5px 0 rgba(255, 255, 255, .18);
+  --btn-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), inset 0 12px 14px -14px rgba(255, 255, 255, .5), 0 1px 2px rgba(16, 24, 40, .06), 0 3px 8px -2px rgba(16, 24, 40, .08);
+}
+.movo-app.theme-dark.glass-on.glass-fx {
+  --glass-rim: inset 0 .5px 0 rgba(255, 255, 255, .14);
+  --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .18);
+  --glass-floor: inset 0 -.5px 0 rgba(255, 255, 255, .05);
+  --btn-shadow: inset 0 .5px 0 rgba(255, 255, 255, .14), inset 0 12px 14px -14px rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px -2px rgba(0, 0, 0, .35);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .movo-app.glass-on.glass-fx, .movo-app.theme-dark.glass-on.glass-fx { --glass-sheen: inset 0 0 0 transparent; }
+}
+.movo-app.glass-on.glass-fx :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: var(--glass-rim), var(--glass-sheen), var(--glass-floor), var(--elev-1); }
+.movo-app.theme-dark.glass-on.glass-fx :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: var(--glass-rim), var(--glass-sheen), var(--glass-floor); }
+.movo-app.glass-on.glass-fx .bottom-nav { box-shadow: var(--glass-rim), var(--glass-sheen), var(--glass-floor), var(--elev-3); }
+.movo-app.theme-dark.glass-on.glass-fx .bottom-nav { box-shadow: var(--glass-rim), var(--glass-sheen), var(--glass-floor), 0 10px 30px rgba(0, 0, 0, .55); }
+.movo-app.glass-on.glass-fx .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), 0 -14px 50px rgba(var(--glass-ink), .2); }
+.movo-app.theme-dark.glass-on.glass-fx .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), 0 -14px 50px rgba(0, 0, 0, .45); }
+.movo-app.glass-on.glass-fx:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), var(--elev-3); }
+.glass-settings .glass-fx-row { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* Home boxes use the flat edges of the main Menu tiles. */
+.movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
+  border: 0;
+  border-radius: var(--r-card, 22px) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *))::after {
+  box-shadow: none;
+}
