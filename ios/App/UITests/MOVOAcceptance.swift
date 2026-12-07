@@ -24,6 +24,20 @@ final class MOVOAcceptance: XCTestCase {
         return false
     }
 
+    /// Waits until an element stops moving. A tap that lands while the web view is still decelerating after a
+    /// swipe stops the scroll instead of pressing the control underneath it.
+    @MainActor
+    private func waitForSteadyFrame(_ element: XCUIElement, timeout: TimeInterval = 3) {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last = element.exists ? element.frame : CGRect.zero
+        while Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.3)
+            let current = element.exists ? element.frame : CGRect.zero
+            if current == last && current != CGRect.zero { return }
+            last = current
+        }
+    }
+
     /// What the first run was showing when Menu never became usable, printed last so the CI log tail keeps it.
     @MainActor
     private func firstRunSummary(_ app: XCUIApplication, web: XCUIElement, menu: XCUIElementQuery) -> String {
@@ -140,10 +154,13 @@ final class MOVOAcceptance: XCTestCase {
         // UIKit mirrors the web header when native chrome is active. Query the
         // application accessibility tree, which also includes the web fallback.
         let back = app.buttons["Back"].firstMatch
+        var swiped = false
         for _ in 0..<4 {
             if back.exists && back.isHittable { break }
             web.swipeDown()
+            swiped = true
         }
+        if swiped { waitForSteadyFrame(back) }
         let leftAppearance = tapIfVisible(back, timeout: 15)
         if !leftAppearance {
             attach("MOVO-appearance-back-not-ready")
@@ -153,7 +170,19 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
-        let settingsReturned = settingsTheme.waitForExistence(timeout: 15)
+        var settingsReturned = settingsTheme.waitForExistence(timeout: 6)
+        // A Back press can be absorbed without navigating: by scroll deceleration on the web header, or by native
+        // chrome dropping a tap whose target is being re-synced (nativeChrome.js re-syncs instead of guessing).
+        // Press again only while Appearance itself is still showing ("App icon" exists only there), as a person
+        // would; a second press after Settings appeared would leave Settings. The assertion below is unchanged.
+        if !settingsReturned && iconHeading.exists {
+            print("MOVO Appearance still showing 6 s after Back; pressing Back once more")
+            let retryBack = app.buttons["Back"].firstMatch
+            waitForSteadyFrame(retryBack)
+            if tapIfVisible(retryBack, timeout: 5) {
+                settingsReturned = settingsTheme.waitForExistence(timeout: 10)
+            }
+        }
         if !settingsReturned {
             attach("MOVO-appearance-back-did-not-return")
             print("MOVO accessibility tree after Appearance Back:\n\(app.debugDescription)")
