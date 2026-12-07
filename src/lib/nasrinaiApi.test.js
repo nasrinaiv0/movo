@@ -72,6 +72,18 @@ describe('MOVO chat history reads', () => {
 
   afterEach(() => { process.env = env; jest.clearAllMocks(); });
 
+  test('unexpected errors log a fixed code without provider text', async () => {
+    db.auth.getUser.mockRejectedValueOnce(new Error('SYNTHETIC_PRIVATE_PROVIDER_TEXT'));
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const res = response();
+      await handler({ method: 'GET', headers, query: { history: '1' } }, res);
+      expect(res.statusCode).toBe(500);
+      expect(log.mock.calls).toEqual([['[movo-nasrinai-chat]', 'request_failed']]);
+      expect(res.body).not.toContain('SYNTHETIC_PRIVATE_PROVIDER_TEXT');
+    } finally { log.mockRestore(); }
+  });
+
   test('lists a bounded page of the signed-in owner’s conversations without a model key', async () => {
     const conversations = query();
     conversations.range.mockResolvedValue({ data: Array.from({ length: 26 }, (_, i) => ({
