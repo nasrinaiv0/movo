@@ -528,6 +528,7 @@ export function Appearance({ c }) {
           <label className="clarity"><span className="clarity-top"><b>{tr('Glass clarity')}</b><em>{prefs.clarity <= 33 ? tr('Frosted') : prefs.clarity >= 67 ? tr('Clear') : tr('Balanced')} · {prefs.clarity}%</em></span>
             <input type="range" min="0" max="100" step="1" value={prefs.clarity} disabled={!prefs.glass} aria-label={tr('Glass clarity')} onChange={e => setPref('clarity', Number(e.target.value))} style={{ '--fill': `${prefs.clarity}%` }} />
             <span className="clarity-ends"><small>{tr('Frosted')}</small><small>{tr('Clear')}</small></span></label>
+          <div className="glass-head glass-fx-row"><span className="menu-main"><strong>{tr('Glass effect')}</strong><small>{tr('Light along glass edges and a moving lens in the MOVO guide')}</small></span><Toggle checked={!!(prefs.glass && prefs.glassEffect)} disabled={!prefs.glass} reason={tr('Turn on Liquid Glass first')} onChange={v => setPref('glassEffect', v)} label={tr('Glass effect')} /></div>
         </section>
       </section>
       <section className="settings-group">

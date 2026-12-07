@@ -23,6 +23,18 @@ test('a new owner inherits safe appearance and setup, with no guest finance, pro
   });
 });
 
+test('the optional glass effect stays in the scope that enabled it', () => {
+  const appearance = { ...defaults, glassEffect: false };
+  savePreferenceScope('owner-a', { ...appearance, glassEffect: true }, []);
+  expect(readPreferenceScope(appearance, 'owner-a').prefs.glassEffect).toBe(true);
+  expect(readPreferenceScope(appearance, 'owner-b').prefs.glassEffect).toBe(false);
+  expect(readPreferenceScope(appearance, null).prefs.glassEffect).toBe(false);
+  localStorage.removeItem('movo.preferences.device.v1');
+  localStorage.setItem(LEGACY_PREFERENCES, JSON.stringify({ theme: 'dark', glassEffect: true }));
+  expect(readPreferenceScope(appearance, 'owner-b').prefs).toMatchObject({ theme: 'dark', glassEffect: false });
+  expect(localStorage.getItem(PREFERENCE_RECOVERY)).toBeNull();
+});
+
 test('ambiguous legacy preferences and artwork survive byte-for-byte without being assigned to anyone', () => {
   const legacy = JSON.stringify({ theme: 'dark', subscriptions: [{ id: 'unknown-owner' }], phone: 'synthetic-phone' });
   const artwork = JSON.stringify([{ id: 'legacy-art', src: 'synthetic' }]);
