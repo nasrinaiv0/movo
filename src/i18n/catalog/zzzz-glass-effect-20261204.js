@@ -1,0 +1,6 @@
+/* Glass effect setting 2026-12-04. Order: en, fil, ar, zh, es, it, de, fr, pt, ja, ko, hi. */
+export default [
+  ["Glass effect", "Glass effect", "تأثير الزجاج", "玻璃效果", "Efecto de vidrio", "Effetto vetro", "Glaseffekt", "Effet verre", "Efeito de vidro", "ガラス効果", "유리 효과", "ग्लास इफ़ेक्ट"],
+  ["Light along glass edges and a moving lens in the MOVO guide", "Liwanag sa gilid ng glass at gumagalaw na lens sa MOVO guide", "ضوء على حواف الزجاج وعدسة متحركة في دليل MOVO", "玻璃边缘的光泽，以及 MOVO 指南中移动的透镜", "Luz en los bordes del vidrio y una lente en movimiento en la guía de MOVO", "Luce lungo i bordi del vetro e una lente in movimento nella guida MOVO", "Licht an Glaskanten und eine bewegte Linse im MOVO-Guide", "Lumière sur les bords du verre et une lentille mobile dans le guide MOVO", "Luz nas bordas do vidro e uma lente em movimento no guia do MOVO", "ガラスの縁に光、MOVO ガイドには動くレンズ", "유리 가장자리의 빛과 MOVO 가이드의 움직이는 렌즈", "ग्लास के किनारों पर रोशनी और MOVO गाइड में चलता लेंस"],
+  ["Turn on Liquid Glass first", "I-on muna ang Liquid Glass", "شغّل Liquid Glass أولًا", "请先开启 Liquid Glass", "Activa primero Liquid Glass", "Attiva prima Liquid Glass", "Schalte zuerst Liquid Glass ein", "Activez d'abord Liquid Glass", "Ative o Liquid Glass primeiro", "先に Liquid Glass をオンにしてください", "먼저 Liquid Glass를 켜세요", "पहले Liquid Glass चालू करें"],
+];

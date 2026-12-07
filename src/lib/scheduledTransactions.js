@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { createTransaction } from './financeRepository';
 import { cachedList } from './offlineReadCache';
+import { positiveMoney } from './moneyMath';
 import { nextScheduledDate } from './scheduleDates';
 
 export { nextScheduledDate } from './scheduleDates';
@@ -8,7 +9,7 @@ export { nextScheduledDate } from './scheduleDates';
 const client = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
 const validDate = value => { const date=String(value||''); const parsed=new Date(date+'T00:00:00Z'); if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw new Error('Choose a valid scheduled date.'); return date; };
-const validAmount = value => { const n=Number(value); if(!Number.isFinite(n)||n<=0||n>=1e16) throw new Error('Enter an amount greater than zero.'); return Math.round(n*100)/100; };
+const validAmount = value => { const n=positiveMoney(value); if(!Number.isFinite(n)) throw new Error('Enter an amount greater than zero.'); return n; };
 
 async function listScheduledTransactionsFromCloud() {
   return unwrap(await client().from('scheduled_transactions').select('*').in('status',['scheduled','paused']).order('scheduled_for').limit(500));
