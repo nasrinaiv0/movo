@@ -2831,3 +2831,4 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — Yellow accent and Financial planning accent icons
 - Branch claude/planning-accent-icons-20261207 from main 0e9f7601: Yellow accent preset; accent line icons in Home section titles (Financial planning, Upcoming Renewals, Spending, Recent Transactions); planning card accent bar and accent glyphs. No data, auth or schema change. See [engineering update](engineering/updates/2026-12-07-planning-accent-icons.md).
+- 2026-12-07 — PR #393 follow-up: light-mode Home boxes get a soft shadow beneath (owner). Dark mode stays flat. Same engineering update.

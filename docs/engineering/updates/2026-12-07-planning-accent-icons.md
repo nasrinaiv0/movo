@@ -11,3 +11,9 @@ Owner request (2026-12-07): build the accent and icons from the Financial planni
 ## Validation
 - `npx tsc --noEmit`, Jest (all suites) and `CI=true npx react-scripts build` pass.
 - Playwright screenshots at 430×932 in dark and light themes with the yellow accent: Home planning card, Upcoming Renewals, Spending and Recent Transactions. The signed-in planning tiles were not rendered locally because they need cloud data.
+
+## Follow-up: Home box shadows in light mode (owner, 2026-12-07)
+- The owner asked for a shadow beneath the Home boxes. In light mode only, the Home cards (every top-level `.card` except the balance card, plus `.budget-empty`) now get a short contact shadow and a soft drop: `0 1px 2px` at .05 and `0 10px 24px -12px` at .20.
+- This overrides the earlier flat "Menu tile" rule (`box-shadow: none !important`) for light mode only. Dark mode stays flat.
+- Validation: strict build, plus a Playwright light-mode screenshot showing the shadow under the planning and Money Flow boxes.
+- Rollback: delete the appended "Home boxes: soft shadow beneath in light mode" block.
