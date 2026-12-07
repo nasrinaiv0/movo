@@ -113,15 +113,22 @@ function seeded(seed) {
 const r1 = n => Math.round(n * 10) / 10;
 
 /*
- * The decoration as a list of SVG shapes in a 400 × 100 box (the Home header strip): [tag, attributes]. Shapes stay near the edges and the
- * top so the greeting, mascot and buttons remain readable. Rendered by components/SeasonalDecor.js.
+ * The decoration in a 400 × 100 box (the Home header strip). Shapes stay near the edges and the top so the greeting,
+ * mascot and buttons remain readable. Each shape carries its depth: `far` (small sparkles and flakes that drift
+ * slowly), `mid` (floating pieces) or `near` (the main objects), and hanging objects carry the point they swing
+ * from. components/SeasonalDecor.js turns that into the 2.5D scene; seasonShapes keeps the flat list the launch
+ * screen stores (public/splash.js accepts only plain shapes and attributes).
  */
-export function seasonShapes(id) {
+export function seasonScene(id) {
   const season = SEASONS[id];
   if (!season) return [];
   const rand = seeded(id);
   const [c1, c2, c3] = season.colors;
-  const shapes = [];
+  const items = [];
+  let layer = 'near';
+  let swing = null;
+  const shapes = { push: ([tag, attrs]) => items.push({ tag, attrs, layer, swing }) };
+  const at = (nextLayer, nextSwing = null) => { layer = nextLayer; swing = nextSwing; };
   /*
    * Free areas of the header (viewBox units, right-aligned): the gap between the greeting and the buttons, the corner
    * under the buttons and a thin band along the top. Nothing is drawn behind the search / bell / settings buttons.
@@ -135,6 +142,7 @@ export function seasonShapes(id) {
   const sparkle = (x, y, k, color) => shapes.push(['path', { d: `M${r1(x)} ${r1(y - k)}L${r1(x + k * 0.28)} ${r1(y - k * 0.28)}L${r1(x + k)} ${r1(y)}L${r1(x + k * 0.28)} ${r1(y + k * 0.28)}L${r1(x)} ${r1(y + k)}L${r1(x - k * 0.28)} ${r1(y + k * 0.28)}L${r1(x - k)} ${r1(y)}L${r1(x - k * 0.28)} ${r1(y - k * 0.28)}Z`, fill: color, opacity: 0.85 }]);
   switch (season.motif) {
     case 'snow':
+      at('far');
       for (let i = 0; i < 14; i++) {
         const { x, y } = spot();
         const size = 2.5 + rand() * 4;
@@ -148,15 +156,18 @@ export function seasonShapes(id) {
       }
       // Two ornaments hanging in the gap, a third resting in the corner.
       [[228, 16, c2], [256, 30, c3]].forEach(([x, len, color]) => {
+        at('near', [x, 0]);
         shapes.push(['path', { d: `M${x} 0V${len}`, stroke: c3, strokeWidth: 1, opacity: 0.5 }]);
         shapes.push(['rect', { x: x - 3, y: len - 1, width: 6, height: 4, rx: 1, fill: '#e2b24f' }]);
         shapes.push(['circle', { cx: x, cy: len + 9, r: 9, fill: color, opacity: 0.92 }]);
         shapes.push(['circle', { cx: x - 3, cy: len + 6, r: 2.2, fill: '#fff', opacity: 0.55 }]);
       });
+      at('near');
       shapes.push(['circle', { cx: 372, cy: 76, r: 7, fill: c2, opacity: 0.85 }]);
       shapes.push(['circle', { cx: 389, cy: 80, r: 5, fill: c3, opacity: 0.85 }]);
       break;
     case 'fireworks':
+      at('mid');
       [[242, 30, 20, c1], [340, 74, 10, c2], [384, 70, 8, c3]].forEach(([x, y, size, color]) => {
         const rays = Array.from({ length: 12 }, (_, k) => {
           const a = (k / 12) * Math.PI * 2;
@@ -165,10 +176,12 @@ export function seasonShapes(id) {
         shapes.push(['path', { d: rays, stroke: color, strokeWidth: 1.6, strokeLinecap: 'round', fill: 'none', opacity: 0.9 }]);
         shapes.push(['circle', { cx: x, cy: y, r: 2, fill: color }]);
       });
+      at('far');
       for (let i = 0; i < 9; i++) { const { x, y } = spot(); sparkle(x, y, 2 + rand() * 2.5, i % 2 ? c1 : c3); }
       break;
     case 'lanterns':
       [[230, 4, 13, c1], [259, 16, 11, c3]].forEach(([x, len, w, color]) => {
+        at('near', [x, 0]);
         shapes.push(['path', { d: `M${x} 0V${len}`, stroke: c2, strokeWidth: 1, opacity: 0.75 }]);
         shapes.push(['rect', { x: x - 5, y: len, width: 10, height: 3.5, rx: 1.5, fill: c2 }]);
         shapes.push(['ellipse', { cx: x, cy: len + 15, rx: w, ry: 12, fill: color }]);
@@ -177,48 +190,69 @@ export function seasonShapes(id) {
         shapes.push(['path', { d: `M${x} ${len + 30}V${len + 40}`, stroke: c2, strokeWidth: 2, strokeLinecap: 'round' }]);
       });
       // A small coin pair in the corner.
+      at('near');
       [[360, 76], [378, 80]].forEach(([x, y]) => {
         shapes.push(['circle', { cx: x, cy: y, r: 7, fill: c2, opacity: 0.9 }]);
         shapes.push(['rect', { x: x - 2, y: y - 2, width: 4, height: 4, fill: c1, opacity: 0.8 }]);
       });
+      at('far');
       for (let i = 0; i < 7; i++) { const { x, y } = spot(); sparkle(x, y, 2 + rand() * 2.2, c2); }
       break;
     case 'hearts':
       for (let i = 0; i < 11; i++) {
         const { x, y } = spot();
         const size = 3.5 + rand() * 5.5;
+        at(size < 6 ? 'far' : 'mid');
         shapes.push(['path', { d: `M${r1(x)} ${r1(y + size * 0.9)}C${r1(x - size * 1.4)} ${r1(y)} ${r1(x - size * 0.7)} ${r1(y - size)} ${r1(x)} ${r1(y - size * 0.35)}C${r1(x + size * 0.7)} ${r1(y - size)} ${r1(x + size * 1.4)} ${r1(y)} ${r1(x)} ${r1(y + size * 0.9)}Z`, fill: [c1, c2, c3][i % 3], opacity: 0.8 }]);
       }
       break;
     case 'crescent':
+      at('mid');
       shapes.push(['path', { d: 'M246 8A24 24 0 1 0 270 48A19 19 0 1 1 246 8Z', fill: c1, opacity: 0.95 }]);
+      at('far');
       for (let i = 0; i < 9; i++) { const { x, y } = spot(); sparkle(x, y, 2.2 + rand() * 3, i % 3 ? c3 : c2); }
+      at('near', [348, 54]);
       // A standing lantern (fanous) in the corner.
       shapes.push(['path', { d: 'M344 60L352 60L356 66L352 84H344L340 66Z', fill: c2, opacity: 0.85 }]);
       shapes.push(['path', { d: 'M348 60L340 66L348 84L356 66Z', fill: c3, opacity: 0.5 }]);
       shapes.push(['path', { d: 'M345 60Q348 54 351 60', stroke: c1, strokeWidth: 1.4, fill: 'none' }]);
       break;
     case 'pumpkins':
+      at('near');
       [[314, 76, 10], [342, 80, 8], [374, 74, 12]].forEach(([x, y, size]) => {
         shapes.push(['ellipse', { cx: x - size * 0.45, cy: y, rx: size * 0.6, ry: size * 0.75, fill: c1, opacity: 0.9 }]);
         shapes.push(['ellipse', { cx: x + size * 0.45, cy: y, rx: size * 0.6, ry: size * 0.75, fill: c1, opacity: 0.9 }]);
         shapes.push(['ellipse', { cx: x, cy: y, rx: size * 0.55, ry: size * 0.8, fill: c3, opacity: 0.85 }]);
         shapes.push(['path', { d: `M${x} ${y - size * 0.75}q1 -5 4 -6`, stroke: '#5b8c3a', strokeWidth: 2, strokeLinecap: 'round', fill: 'none' }]);
       });
+      at('mid');
       [[238, 20], [262, 46]].forEach(([x, y]) => {
         shapes.push(['path', { d: `M${x - 12} ${y}q4 -6 8 -1q2 -4 4 0q2 -4 4 0q4 -5 8 1q-6 0 -8 5q-2 -3 -4 0q-2 -5 -8 -5Z`, fill: c2, opacity: 0.85 }]);
       });
+      at('far');
       for (let i = 0; i < 6; i++) { const { x, y } = spot(); sparkle(x, y, 2 + rand() * 2, c3); }
       break;
     case 'diyas':
+      at('near');
       [[316, 80], [346, 84], [378, 78]].forEach(([x, y]) => {
         shapes.push(['circle', { cx: x, cy: y - 7, r: 11, fill: c3, opacity: 0.2 }]);
         shapes.push(['path', { d: `M${x - 11} ${y}Q${x} ${y + 11} ${x + 11} ${y}Z`, fill: c2, opacity: 0.95 }]);
         shapes.push(['path', { d: `M${x} ${y - 14}C${x + 5} ${y - 7} ${x + 3.5} ${y - 2} ${x} ${y - 1}C${x - 3.5} ${y - 2} ${x - 5} ${y - 7} ${x} ${y - 14}Z`, fill: c1 }]);
       });
+      at('far');
       for (let i = 0; i < 10; i++) { const { x, y } = spot(); sparkle(x, y, 2 + rand() * 2.6, i % 2 ? c1 : c3); }
       break;
     default:
   }
-  return shapes;
+  return items;
+}
+
+/** The flat [tag, attributes] list (launch screen, thumbnails): the same picture without depth or motion. */
+export function seasonShapes(id) {
+  return seasonScene(id).map(({ tag, attrs }) => [tag, attrs]);
+}
+
+/** Owner-controlled falling snow (`seasonal_theme.snow`), which people can still turn off with holiday themes. */
+export function snowEnabled(config, seasonalDecor) {
+  return config?.snow === true && seasonalDecor !== false;
 }
