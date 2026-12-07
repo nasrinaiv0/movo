@@ -1,7 +1,11 @@
 -- Scheduled-log guard: one log per occurrence (across accounts), active schedules only, current occurrence only.
 -- Synthetic fixtures in the disposable database; everything rolls back.
 begin;
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 insert into auth.users(id) values ('00000000-0000-0000-0000-00000000e001'), ('00000000-0000-0000-0000-00000000e002');
+insert into public.movo_manual_plan_grants(user_id,tier,expires_at,reason)
+ select id,'pro',now()+interval '1 day','isolated scheduled-log guard test' from auth.users
+ where id in ('00000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e002');
 insert into public.financial_accounts(id,user_id,name,account_type,opening_balance) values
  ('10000000-0000-0000-0000-00000000e001','00000000-0000-0000-0000-00000000e001','Bank A','bank',1000),
  ('10000000-0000-0000-0000-00000000e002','00000000-0000-0000-0000-00000000e001','Bank B','bank',1000),

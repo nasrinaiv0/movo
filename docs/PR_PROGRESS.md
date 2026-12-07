@@ -2736,3 +2736,4 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — Scheduled-log occurrence guard (before commit)
 - Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
+- 2026-12-07 — PG17/18 run 47741874317 failed in the new test's fixture (`sign_in_required` on account insert): the fixture now sets service-role claims and a manual plan grant like the other isolated suites. The guard migration itself applied cleanly in both versions.
