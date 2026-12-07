@@ -63,9 +63,11 @@ function validateConfig(key, raw) {
     if (!mode || !theme || startsOn === null || endsOn === null || !holidays) return { ok: false, error: 'invalid_season' };
     if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
     if (raw.christmasBonnets !== undefined && typeof raw.christmasBonnets !== 'boolean') return { ok: false, error: 'invalid_season' };
+    if (raw.snow !== undefined && typeof raw.snow !== 'boolean') return { ok: false, error: 'invalid_season' };
     // Optional for backward compatibility with older rows and clients; absent means off.
     return { ok: true, value: { mode, theme, startsOn, endsOn, holidays,
-      ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }) } };
+      ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }),
+      ...(raw.snow === undefined ? {} : { snow: raw.snow }) } };
   }
   if (key === 'announcement') {
     const title = text(raw.title ?? '', 60), body = text(raw.body ?? '', 240);

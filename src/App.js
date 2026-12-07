@@ -138,7 +138,8 @@ import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCus
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
-import { activeSeason } from './lib/seasonalThemes';
+import { activeSeason, snowEnabled } from './lib/seasonalThemes';
+import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
 import { christmasBonnetsEnabled } from './lib/christmasBonnet';
 import { loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './lib/loadingScreen';
@@ -196,7 +197,7 @@ export function contrastTextForAccent(hex) {
 const logStamp = (t) => Date.parse(t.created_at || t.occurred_at || t.date || '') || 0;
 const dupText = (d) => tr('Already logged: {merchant} · {amount} on {date}.', { merchant: d.merchant, amount: money(d.amount, d.currency), date: formatDate(d.occurred_at, { month: 'short', day: 'numeric' }, 'md') });
 const DEFAULTS = {
-  theme: 'system', glass: true, clarity: 55, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'plan', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
+  theme: 'system', glass: true, clarity: 55, glassEffect: false, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'plan', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: false, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
   accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
@@ -1318,6 +1319,7 @@ function App() {
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
+  const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
@@ -3113,7 +3115,7 @@ function App() {
   // Bottom navigation accent (owner, 2026-11-11): paid plans use their badge colour; Settings → Appearance
   // can switch it back to the app accent. Only a server-verified paid plan counts; the free month keeps the app accent.
   const navTier = prefs.navAccent !== 'app' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
-  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
+  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
   if (navIdx !== 2 && navIdx >= 0) lastTab.current = navIdx;
@@ -3183,7 +3185,8 @@ function App() {
 
   return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className="scenery" aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
-    <div className="app-shell">
+    <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
+      {snowOn && <SnowLayer />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
         inert={showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
@@ -3303,9 +3306,9 @@ function App() {
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {/* First run: the MOVO guide (screenshot tour), then (skipped or finished) the spotlight walkthrough, then the free month of Gold. */}
-      {showTour && !locked && !prefs.tutorialSeen && <FeatureTour dark={dark} onDone={() => setPref('tutorialSeen', true)} />}
+      {showTour && !locked && !prefs.tutorialSeen && <FeatureTour dark={dark} glassEffect={!!(prefs.glass && prefs.glassEffect)} onDone={() => setPref('tutorialSeen', true)} />}
       {showTour && !locked && prefs.tutorialSeen && <Walkthrough onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
-      {guideOpen && !locked && <FeatureTour dark={dark} onDone={() => setGuideOpen(false)} />}
+      {guideOpen && !locked && <FeatureTour dark={dark} glassEffect={!!(prefs.glass && prefs.glassEffect)} onDone={() => setGuideOpen(false)} />}
       {cloudPlanNotice && setupDone && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}

@@ -39,7 +39,7 @@ function preserveUnassigned(storage) {
   if (!raw && (!stickers || stickers === '[]')) return;
   let prefs;
   try { prefs = JSON.parse(raw); } catch { prefs = null; }
-  if (object(prefs) && Object.keys(prefs).every(key => DEVICE_KEYS.has(key))
+  if (object(prefs) && Object.keys(prefs).every(key => DEVICE_KEYS.has(key) || key === 'glassEffect')
     && (!stickers || stickers === '[]' || storage.getItem(DEVICE))) return;
   const backup = storage.getItem(PREFERENCE_RECOVERY);
   const entries = backup ? JSON.parse(backup) : [];

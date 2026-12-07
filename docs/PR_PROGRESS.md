@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #390 conflict reconciliation
+
+Reconciled the progress register with `main` at `ee85506e`, retaining the consent and log redaction records and the entries for #378 and #379. The consent release still depends on its database migration and a compatible native client rollout. See [engineering update](engineering/updates/2026-12-07-pr-390-conflict-reconciliation.md).
+
 ## 2026-12-07 — NasrinAI account-wide consent
 
 The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
@@ -5,6 +9,14 @@ The API now requires an account consent record for chat and voice. Settings revo
 ## 2026-12-07 — Security audit follow-up for issue #143
 
 Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
+
+## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
+
+The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
+
+## 2026-12-07 — PR #379 match the current Menu tile edges on Home
+
+Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
 
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
@@ -46,6 +58,18 @@ PR #381 fixes the dark-mode label contrast found in the exact-head owner screens
 
 Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 21 main-only paths, preserved 24 feature-only paths byte-for-byte, and retained 7 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-381-conflict-reconciliation.md).
 
+## 2026-12-06 — Restore web Back when the iOS bridge stops responding
+
+PR #378 now restores web navigation when an active native bridge reaches its deadline and rejects late acknowledgments. All 21 focused native chrome tests passed locally. Hosted checks and physical iPhone Back acceptance remain pending for the updated commit. See [engineering update](engineering/updates/2026-12-06-native-chrome-deadline-fallback.md).
+
+## 2026-12-06 — Keep Glass effect opt-in within each MOVO account
+
+PR #379 now keeps the optional Glass effect in the guest or owner preference scope that enabled it. The shared device fallback no longer enables it for another person. See [engineering update](engineering/updates/2026-12-06-glass-effect-preference-scope.md).
+
+## 2026-12-06 — PR #379 conflict reconciliation
+
+Reconciled PR #379 (optional Glass effect) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 28 main-only paths, preserved 29 feature-only paths byte-for-byte, and retained 0 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-379-conflict-reconciliation.md).
+
 ## 2026-12-05 — Launch contributor credit and open PR review
 
 Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).
@@ -77,6 +101,14 @@ Isolated Python conservative rotated-bound check identified potential top-edge c
 ## 2026-12-05 — Owner-controlled Christmas mascot bonnets
 
 Draft: optional owner-controlled seasonal flag and original fitted overlays for classic Aries, all plush zodiac portraits, sign-in guardians and recognition. Preserves existing preferences, animation, entitlements and owner save security. Visual/native and exact-head CI pending; no production writes. [Engineering update](engineering/updates/2026-12-05-christmas-mascot-bonnets.md).
+
+## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
+
+Empty lists now offer the action that fills them, and a new person no longer sees "0% vs last month" pills or red zeros: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. Its updates now also run one at a time, so a page that keeps changing can no longer cancel every update before it reaches the bar (the iPad run on this PR showed Menu over Appearance). iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. The recently added glass effect (welcome lens and glass light) was removed at the owner's request before merging. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
+
+## 2026-12-04 — Glass effect: an optional switch in Settings
+
+Settings → Appearance → Liquid Glass gains a **Glass effect** switch, off by default and per person (preference `glassEffect`, saved and synced like the other appearance settings; no database change). When it is on, Liquid Glass cards, sheets, the dock and buttons catch the light with a thin rim, a soft top sheen and a faint lower edge, and the MOVO guide's welcome step shows a drop of liquid glass drifting over Aries (WebGL, with a still CSS version). The switch needs Liquid Glass on. The installed iPhone app's native top bar and dock (`GlassChrome.swift`) keep their system glass whatever the setting. All art is original MOVO work drawn in code. See [engineering update](engineering/updates/2026-12-04-glass-effect-setting.md).
 
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
@@ -2773,3 +2805,10 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 upload localization gate repair (before commit)
 - Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.
+
+## 2026-12-07 — Independent-review frontend fixes (before commit)
+- Branch fix/frontend-touch-targets-20261207 from main ab1e3ba5; owner granted the frontend-fix phase after the HOLD review (no merge, deployment, migration or signing). Review correction: the existing 44×44 `::before` hit-area block already covers plain icons, chips, links and the wallet arrow, so only `.round-button` (36–40px) lacked one, and the single sub-16px field is the invisible billing-cycle select (14.5px). Fix is two CSS rules at the end of App.css; visuals unchanged. The GlassLens reduced-motion fix belongs to #379 (ui/glass-effect) and is not on main.
+
+## 2026-12-07 — Holiday 2.5D decorations and owner-controlled snow (before commit)
+- Branch ui/holiday-2-5d-snow from main 21941246; owner request. Home holiday art becomes a calm 2.5D scene (depth layers with slow parallax drift, swinging ornaments and lanterns, shaded baubles, twinkling sparkles); falling snow in three depths behind every page's content, switched by the owner (`seasonal_theme.snow`, App Experience) and still off when the person turns off holiday themes or uses reduced motion. Launch screen and thumbnails stay flat. Jest, typecheck, strict build and Playwright screenshots (390px, light and dark) pass locally.
+- Follow-up: the snow checkbox gets its own `occ-snow-toggle` class so the Christmas bonnet visual check (strict single-match locator) passes; bonnet script passes 8 profiles locally.
