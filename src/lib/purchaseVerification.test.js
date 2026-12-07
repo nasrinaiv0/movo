@@ -149,6 +149,15 @@ describe('MOVO store purchase verification', () => {
     expect((await verify()).paidVerified).toBe(false);
   });
 
+  test('keeps verified Google Play access when the separate Orders API is unavailable', async () => {
+    orderLookupFailure = true;
+    await expect(verifyGoogle('token', 'com.nasrinai.movo.proplus.monthly', userId)).resolves.toMatchObject({
+      status: 'active', environment: 'production', paidVerified: false, needsAcknowledgement: true,
+    });
+    googleOverrides.externalAccountIdentifiers = { obfuscatedExternalAccountId: 'another-owner' };
+    await expect(verifyGoogle('token', 'com.nasrinai.movo.proplus.monthly', userId)).rejects.toThrow('purchase_account_mismatch');
+  });
+
   test('uses the selected Google line item’s successful order and excludes a free-trial phase', async () => {
     const verify = () => verifyGoogle('token', 'com.nasrinai.movo.proplus.monthly', userId);
     googleOverrides.latestOrderId = undefined;
