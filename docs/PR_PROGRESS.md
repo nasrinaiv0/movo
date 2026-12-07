@@ -1,10 +1,10 @@
-## 2026-12-07 — PR #391 identify Appearance after scrolling to Back
-
-The post-merge iPad run still reported that Back left Appearance visible. Use Appearance controls near the top to identify the active screen before retrying, and measure content movement while it settles. Keep the Settings navigation assertion and record the retry and screen controls on failure. See [engineering update](engineering/updates/2026-12-07-ios-appearance-back-markers.md).
-
 ## 2026-12-07 — PR #391 check the screen immediately before retrying Back
 
 The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
+## 2026-12-07 — PR #391 identify Appearance after scrolling to Back
+
+The post-merge iPad run still reported that Back left Appearance visible. Use Appearance controls near the top to identify the active screen before retrying, and measure content movement while it settles. Keep the Settings navigation assertion and record the retry and screen controls on failure. See [engineering update](engineering/updates/2026-12-07-ios-appearance-back-markers.md).
 
 ## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
 
