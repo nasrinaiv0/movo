@@ -1,4 +1,7 @@
-import { isReminderActioned, reminderActionKey, reminderEventAllowsDisplay, reminderOccurrenceAllowsDisplay } from './paymentReminderCenter';
+import { isReminderActioned, reminderActionKey, reminderEventAllowsDisplay, reminderOccurrenceAllowsDisplay, updateSchedule } from './paymentReminderCenter';
+import { supabase } from './supabaseClient';
+
+jest.mock('./supabaseClient', () => ({ supabase: { from: jest.fn() } }));
 
 describe('persistent reminder actions',()=>{
   const entry={kind:'bill',item:{id:'bill-1'},date:'2026-11-05'};
@@ -24,5 +27,40 @@ describe('persistent reminder actions',()=>{
     const snoozed=[{...events[0],status:'snoozed',snoozed_until:'2099-01-01T00:00:00.000Z'}];
     expect(reminderOccurrenceAllowsDisplay(snoozed,entry,0)).toBe(false);
     expect(reminderOccurrenceAllowsDisplay([{...events[0],status:'sent'}],entry,0)).toBe(true);
+  });
+});
+
+describe('schedule edits', () => {
+  let write;
+
+  beforeEach(() => {
+    const current = {
+      id: 'schedule-1', title: 'Rent', amount: 10, currency: 'PHP',
+      transaction_type: 'expense', account_id: 'cash-1', scheduled_for: '2026-12-10', frequency: 'monthly',
+    };
+    const update = {
+      eq: () => update, in: () => update, select: () => update,
+      single: async () => ({ data: current }),
+    };
+    write = jest.fn(() => update);
+    const schedule = {
+      select: () => schedule, eq: () => schedule, in: () => schedule,
+      maybeSingle: async () => ({ data: current }), update: write,
+    };
+    const account = {
+      select: () => account, eq: () => account,
+      in: async () => ({ data: [{ id: 'cash-1', currency: 'PHP', account_type: 'cash' }] }),
+    };
+    supabase.from.mockImplementation(table => table === 'scheduled_transactions' ? schedule : account);
+  });
+
+  test.each(['0.004', '90071992547409.91', '90071992547409.87'])('rejects unsavable amount %s before updating', async amount => {
+    await expect(updateSchedule('schedule-1', 'person-1', { amount })).rejects.toThrow('Enter an amount');
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test('rounds an edited amount using the same rule as new schedules', async () => {
+    await updateSchedule('schedule-1', 'person-1', { amount: '1.005' });
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ amount: 1.01 }));
   });
 });

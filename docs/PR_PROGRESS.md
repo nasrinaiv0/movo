@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #391 check the screen immediately before retrying Back
+
+The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
 ## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
 
 The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
@@ -5,6 +9,10 @@ The iOS Back event identifies the displayed screen. The bridge can route a tap w
 ## 2026-12-07 — PR #379 match the current Menu tile edges on Home
 
 Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
+
+## 2026-12-07 — PR #387 decimal validation through the forms
+
+Transaction, budget and scheduled-payment edits now use the same decimal validation before writing. Decimal text stays intact until validation. Values that would lose a cent in the supported numeric representation are refused. See [engineering update](engineering/updates/2026-12-07-ledger-decimal-entrypoints.md).
 
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
@@ -2800,3 +2808,9 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Holiday 2.5D decorations and owner-controlled snow (before commit)
 - Branch ui/holiday-2-5d-snow from main 21941246; owner request. Home holiday art becomes a calm 2.5D scene (depth layers with slow parallax drift, swinging ornaments and lanterns, shaded baubles, twinkling sparkles); falling snow in three depths behind every page's content, switched by the owner (`seasonal_theme.snow`, App Experience) and still off when the person turns off holiday themes or uses reduced motion. Launch screen and thumbnails stay flat. Jest, typecheck, strict build and Playwright screenshots (390px, light and dark) pass locally.
 - Follow-up: the snow checkbox gets its own `occ-snow-toggle` class so the Christmas bonnet visual check (strict single-match locator) passes; bonnet script passes 8 profiles locally.
+
+## 2026-12-07 — iOS acceptance Back press settles before tapping (before commit)
+- Branch fix/ios-acceptance-back-settle from main 7a513334. Test-only change to `MOVOAcceptance.swift`: wait for the Back button to stop moving after swipes, and press Back once more only while Appearance is still showing. Fixes the intermittent "Back must return to Settings" failure blocking #387/#388. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
+## 2026-12-07 — Independent-review amount validation (before commit)
+- Branch fix/finance-amount-validation-20261207 from main ab1e3ba5; owner granted the financial-fix phase locally (no merge, migration, deployment). JS only: new `positiveMoney` (moneyMath string-exponent rounding; rejects amounts that round to zero or reach the ledger CHECK bound 90071992547409.91) replaces `Math.round(n*100)/100` and the 1e16/1e17 ceilings in transaction, budget-limit and scheduled-transaction validation. Review findings #5, #6 (client side) and #7 are addressed; #8 is only reduced, because a `Number` cannot hold cents near 9e13 (the bound itself is not representable). Findings #1–#3 (atomic scheduled-log RPC through the hybrid sync contract) are NOT implemented: they need an owner design decision on the hybrid contract, old-client fencing and anchor backfill, and a PostgreSQL test run.
