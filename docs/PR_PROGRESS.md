@@ -2733,3 +2733,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 upload localization gate repair (before commit)
 - Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.
+
+## 2026-12-07 — Scheduled-log occurrence guard (before commit)
+- Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.

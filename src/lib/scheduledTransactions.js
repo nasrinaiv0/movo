@@ -70,7 +70,9 @@ export async function logScheduledTransaction(item, accountId = item.account_id,
   const updated=await client().from('scheduled_transactions').update({
     scheduled_for:recurring?nextDate:occurrence,
     status:recurring?'scheduled':'completed',last_logged_at:new Date().toISOString(),last_transaction_id:transaction.id,snoozed_until:null,updated_at:new Date().toISOString(),
-  }).eq('id',item.id).eq('status','scheduled').select().single();
+  // Advance only from the occurrence just logged: a stale copy (another device already moved the schedule on)
+  // must never rewind it. No matching row means the schedule has already advanced; the log itself stands.
+  }).eq('id',item.id).eq('status','scheduled').eq('scheduled_for',occurrence).select().maybeSingle();
   if(updated.error) throw updated.error;
   return transaction;
 }
