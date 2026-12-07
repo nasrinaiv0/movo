@@ -384,6 +384,10 @@ describe('MOVO finance frontend', () => {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
+  test('figures with records keep their colour; only empty figures are muted', () => {
+    expect(container.querySelector('.stat-card.tint-red').classList.contains('is-zero')).toBe(false);
+  });
+
   test('ships no demo mode or sample data: a first visit starts empty with no demo banner', () => {
     act(() => root.unmount());
     window.localStorage.clear();
@@ -395,6 +399,32 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).not.toContain('SM Supermarket');
     nav(container, 'Wallet');
     expect(container.textContent).not.toContain('Metrobank');
+  });
+
+  test('a first visit offers the action each empty list needs instead of pointing elsewhere', () => {
+    act(() => root.unmount());
+    window.localStorage.clear();
+    root = createRoot(container);
+    act(() => root.render(<App />));
+    // Nothing to compare yet: no "0% vs last month" pills, and empty figures are muted rather than red.
+    expect(container.textContent).not.toMatch(/vs last month/);
+    expect(container.querySelector('.stat-card.tint-red').classList.contains('is-zero')).toBe(true);
+    const homeEmpty = container.querySelector('[aria-label="Recent transactions"] .empty-action');
+    expect(homeEmpty.textContent).toContain('No transactions yet.');
+    expect(container.textContent).not.toContain('from the Transactions tab');
+    act(() => homeEmpty.querySelector('button').click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    act(() => root.unmount());
+    root = createRoot(container);
+    act(() => root.render(<App />));
+    nav(container, 'Wallet');
+    const accountsEmpty = container.querySelector('[aria-label="Accounts"] .empty-action');
+    expect(accountsEmpty.querySelector('button').textContent).toContain('Add account');
+    expect(container.querySelector('[aria-label="Recent activity"] .empty').textContent).toBe('No transactions yet.');
+    nav(container, 'Transactions');
+    const txEmpty = container.querySelector('.empty-card');
+    expect(txEmpty.querySelector('h3').textContent).toBe('No transactions yet');
+    expect(txEmpty.textContent).not.toContain('Try another month or filter');
   });
 
   test('Cloud Sync in Profile opens the consent-aware sign-in screen', () => {

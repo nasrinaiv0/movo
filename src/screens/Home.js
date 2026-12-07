@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import NotchedBox from '../components/NotchedBox';
 import Icon from '../components/Icon';
-import { Chips, IconButton, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend } from '../components/ui';
+import { Chips, IconButton, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
 import { UpcomingList } from './Subscriptions';
 import { toDay } from '../lib/subscriptions';
@@ -139,7 +139,7 @@ export default function Home({ c }) {
       <button type="button" className="round-button balance-go" aria-label={tr('Open wallet')} onClick={() => go('Wallet')}><Icon name="chevron" size={20} /></button>
     </NotchedBox> },
     { id: 'summary', label: tr('Income, expenses & savings'), sizes: ['S', 'M'], node: ({ size }) => <section className={`stat-grid size-${size}`} aria-label={tr('Financial summary')}>
-      {tiles.map(t => <button type="button" className={`card stat-card is-link tint-${t.tone}`} key={t.label} onClick={t.open} aria-label={tr('Open {label}', { label: t.label })}>
+      {tiles.map(t => <button type="button" className={`card stat-card is-link tint-${t.tone}${t.value ? '' : ' is-zero'}`} key={t.label} onClick={t.open} aria-label={tr('Open {label}', { label: t.label })}>
         <div className="stat-head"><span className={`stat-icon tone-${t.tone}`}><Icon name={t.icon} size={15} strokeWidth={2.2} /></span><span>{tr(t.label)}</span></div>
         <strong><Money value={t.value} show={show} /></strong>
         {size !== 'S' && <Trend value={t.delta} />}
@@ -168,7 +168,7 @@ export default function Home({ c }) {
       <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
       <div className="card list-card">
         {list.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
-        {!list.length && <p className="empty">{tr('No transactions yet. Add your first record from the Transactions tab.')}</p>}
+        {!list.length && <EmptyAction text={tr('No transactions yet.')} action={tr('Add transaction')} onAction={() => c.setSheet({ name: 'transaction' })} />}
       </div>
     </section>; } },
   ];
