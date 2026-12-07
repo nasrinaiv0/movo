@@ -12,7 +12,15 @@ const {execFileSync}=require('node:child_process');
   for(const width of [320,390,768,1280]){
     const page=await browser.newPage({viewport:{width,height:960},reducedMotion:'reduce'});const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4189/')?r.continue():r.abort());
-    await page.goto('http://127.0.0.1:4189/');await page.getByRole('button',{name:/^aaaaaaaaaaaa/}).click();await page.getByRole('button',{name:'Approve this artwork'}).click();
+    await page.goto('http://127.0.0.1:4189/');
+    await page.getByRole('button',{name:'Check Android release version'}).click();
+    await page.getByText('Version check passed · not release approval',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'Request build'}).count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.__brandingPreflight),{action:'branding_preflight'});
+    assert.equal(await page.evaluate(()=>window.__brandingRequest),undefined);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'preflight horizontal overflow '+width);
+    await page.screenshot({path:path.join(out,'owner-play-preflight-'+width+'.png'),fullPage:true});
+    await page.getByRole('button',{name:/^aaaaaaaaaaaa/}).click();await page.getByRole('button',{name:'Approve this artwork'}).click();
     await page.getByRole('heading',{name:'Prepare build'}).waitFor();
     assert.equal(await page.getByRole('button',{name:'Request build'}).count(),0);
     await page.getByRole('button',{name:'Calculate release parameters'}).click();
