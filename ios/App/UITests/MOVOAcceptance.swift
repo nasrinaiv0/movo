@@ -139,8 +139,8 @@ final class MOVOAcceptance: XCTestCase {
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
         XCTAssertTrue(settingsOpened, "Settings action missing")
-        let appearance = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
-        let appearanceOpened = tapIfVisible(appearance, timeout: 20)
+        let settingsTheme = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        let appearanceOpened = tapIfVisible(settingsTheme, timeout: 20)
         if !appearanceOpened { attach("MOVO-appearance-action-not-ready") }
         XCTAssertTrue(appearanceOpened, "Appearance action missing")
         let iconHeading = web.staticTexts["App icon"].firstMatch
@@ -156,13 +156,17 @@ final class MOVOAcceptance: XCTestCase {
         // UIKit mirrors the web header when native chrome is active. Query the
         // application accessibility tree, which also includes the web fallback.
         let back = app.buttons["Back"].firstMatch
+        let allThemes = web.buttons["All themes"].firstMatch
+        let sceneryVisibility = web.sliders["Scenery visibility"].firstMatch
+        let stillOnAppearance = { !settingsTheme.exists && (allThemes.exists || sceneryVisibility.exists) }
         var swiped = false
         for _ in 0..<4 {
             if back.exists && back.isHittable { break }
             web.swipeDown()
             swiped = true
         }
-        if swiped { waitForSteadyFrame(back) }
+        // The Back header can stay pinned while the Appearance content is still scrolling.
+        if swiped { waitForSteadyFrame(allThemes.exists ? allThemes : sceneryVisibility) }
         let leftAppearance = tapIfVisible(back, timeout: 15)
         if !leftAppearance {
             attach("MOVO-appearance-back-not-ready")
@@ -171,17 +175,17 @@ final class MOVOAcceptance: XCTestCase {
             print(chromeSummary(app, title: "Appearance"))
         }
         XCTAssertTrue(leftAppearance, "Appearance Back control is not actionable")
-        let settingsTheme = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Theme")).firstMatch
         var settingsReturned = settingsTheme.waitForExistence(timeout: 6)
+        var retriedBack = false
         // A Back press can be absorbed without navigating: by scroll deceleration on the web header, or by native
         // chrome dropping a tap whose target is being re-synced (nativeChrome.js re-syncs instead of guessing).
-        // Press again only while Appearance itself is still showing ("App icon" exists only there), as a person
-        // would; a second press after Settings appeared would leave Settings. The assertion below is unchanged.
+        // Use Appearance controls near the top after scrolling away from the icon picker screenshot. A second
+        // press after Settings appeared would leave Settings, so recheck before tapping.
         if !settingsReturned {
-            let stillOnAppearance = { iconHeading.exists && !settingsTheme.exists }
             if stillOnAppearance() {
-                waitForSteadyFrame(back)
-                if tapIfVisible(back, timeout: 5, whileCurrent: stillOnAppearance) {
+                waitForSteadyFrame(allThemes.exists ? allThemes : sceneryVisibility)
+                retriedBack = tapIfVisible(back, timeout: 5, whileCurrent: stillOnAppearance)
+                if retriedBack {
                     print("MOVO Appearance still showing after Back; pressed Back once more")
                 }
             }
@@ -191,6 +195,7 @@ final class MOVOAcceptance: XCTestCase {
             attach("MOVO-appearance-back-did-not-return")
             print("MOVO accessibility tree after Appearance Back:\n\(app.debugDescription)")
             print(chromeSummary(app, title: "Settings"))
+            print("MOVO Appearance Back retry: pressed=\(retriedBack) allThemes=\(allThemes.exists) scenery=\(sceneryVisibility.exists) settingsTheme=\(settingsTheme.exists)")
         }
         XCTAssertTrue(settingsReturned, "Back must return to Settings")
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
