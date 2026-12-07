@@ -120,8 +120,8 @@ export function Chips({ items, value, onChange, trailing, label }) {
   </div>;
 }
 
-export function SectionTitle({ children, action, onAction }) {
-  return <div className="section-title"><h2>{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
+export function SectionTitle({ children, action, onAction, icon }) {
+  return <div className="section-title"><h2>{icon && <span className="section-title-icon" aria-hidden="true"><Icon name={icon} size={18} strokeWidth={2.1} /></span>}{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
 }
 
 export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false }) {

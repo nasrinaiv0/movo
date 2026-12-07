@@ -149,12 +149,12 @@ export default function Home({ c }) {
     { id: 'flow', label: tr('Money flow'), styles: FLOW_STYLES, node: ({ style }) => <MoneyFlow restrictCustom txs={txs} refDate={homeRefDate || refDate} show={show} variant={style} /> },
     { id: 'budgets', label: tr('Budgets & plans'), node: ({ size }) => <BudgetsCard progress={budgetList} plans={plans} show={show} onOpen={c.openBudgets} size={size} /> },
     { id: 'subscriptions', label: tr('Upcoming renewals'), node: ({ size }) => <section aria-label={tr('Upcoming renewals')}>
-      <SectionTitle action={c.subSummary?.activeCount ? tr('See All') : tr('Add')} onAction={() => go('Subscriptions')}>{tr('Upcoming Renewals')}</SectionTitle>
+      <SectionTitle action={c.subSummary?.activeCount ? tr('See All') : tr('Add')} onAction={() => go('Subscriptions')} icon="calendarClock">{tr('Upcoming Renewals')}</SectionTitle>
       {c.subSummary?.activeCount ? <UpcomingList upcoming={c.subSummary.upcoming} show={show} today={toDay(new Date())} onOpen={() => go('Subscriptions')} limit={{ S: 1, M: 3, L: 6 }[size]} />
         : <button type="button" className="budget-empty" onClick={() => go('Subscriptions')}><Icon name="refresh" size={20} /><span><strong>{tr('Track your subscriptions')}</strong><small>{tr('See every renewal before it charges.')}</small></span></button>}
     </section> },
     { id: 'spending', label: tr('Spending this month'), styles: SPENDING_STYLES, node: ({ size, style }) => <section aria-label={tr('Spending overview')}>
-      <SectionTitle action={tr('See All')} onAction={() => go('Transactions', { filter: 'Expenses' })}>{tr('Spending')} This Month · {monthName(homeMonthKey)}</SectionTitle>
+      <SectionTitle action={tr('See All')} onAction={() => go('Transactions', { filter: 'Expenses' })} icon="chart">{tr('Spending')} This Month · {monthName(homeMonthKey)}</SectionTitle>
       <div className={`card spending-card is-${style}`}>
         {!breakdown.data.length ? <p className="empty">{tr('Add expenses to see your category breakdown.')}</p>
           : style === 'bars' ? <CategoryBars data={size === 'S' ? byAmount.slice(0, 3) : byAmount} show={show} />
@@ -165,7 +165,7 @@ export default function Home({ c }) {
       </div>
     </section> },
     { id: 'recent', label: tr('Recent transactions'), node: ({ size }) => { const list = recentFor(size); return <section aria-label={tr('Recent transactions')}>
-      <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
+      <SectionTitle action={tr('See All')} onAction={() => go('Transactions')} icon="list">{tr('Recent Transactions')}</SectionTitle>
       <div className="card list-card">
         {list.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
         {!list.length && <EmptyAction text={tr('No transactions yet.')} action={tr('Add transaction')} onAction={() => c.setSheet({ name: 'transaction' })} />}

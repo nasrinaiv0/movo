@@ -22,7 +22,7 @@ import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStore
 import SubscriptionLinks from '../components/SubscriptionLinks';
 import { readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 
-export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['slate', '#334155']];
+export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
   ['system', 'System (Default)', 'Follows your device setting', 'contrast'],
   ['light', 'Light', 'Clean and minimal', 'sun'],
