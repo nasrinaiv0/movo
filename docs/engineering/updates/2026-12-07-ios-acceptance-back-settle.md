@@ -15,6 +15,9 @@ re-synced (`nativeChrome.js` re-syncs instead of guessing).
   note and press Back once more, as a person would. A second press is never sent once Settings is showing.
 - The "Back must return to Settings" assertion and its diagnostics are unchanged.
 
+The initial retry gate could become stale while waiting for the frame or the Back control. The retry now
+rechecks Appearance and Settings immediately before the tap. If the first navigation is already underway, the
+test still waits for Settings, preserving the previous minimum wait for slow navigation.
+
 ## Validation
-No Swift toolchain in this environment; the change uses only XCTest calls already in the file. Verified by the
-macOS `build-ios` job.
+The 22 native bridge Jest tests passed. The pending macOS `build-ios` job is the Swift compile and simulator check.
