@@ -1,3 +1,7 @@
+## 2026-12-07 — NasrinAI account-wide consent
+
+The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. The migration and release sequence are described in the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
+
 ## 2026-12-07 — Security audit follow-up for issue #143
 
 Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).

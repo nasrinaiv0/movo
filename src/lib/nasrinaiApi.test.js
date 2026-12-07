@@ -84,6 +84,51 @@ describe('MOVO chat history reads', () => {
     } finally { log.mockRestore(); }
   });
 
+  test('the verified owner can grant and revoke consent without a model key or paid plan', async () => {
+    let granted = false;
+    const consent = {
+      ...query(),
+      upsert: jest.fn(async () => { granted = true; return {}; }),
+      delete: jest.fn().mockReturnThis(),
+    };
+    consent.eq.mockImplementation(function () {
+      if (this.delete.mock.calls.length) granted = false;
+      return this;
+    });
+    consent.maybeSingle.mockImplementation(async () => ({ data: granted ? { user_id: 'owner-1' } : null }));
+    db.from.mockReturnValue(consent);
+    const set = async accepted => {
+      const res = response();
+      await handler({ method: 'POST', headers, body: { action: 'consent', accepted, user_id: 'another-owner' } }, res);
+      expect(res.statusCode).toBe(200);
+      expect(JSON.parse(res.body)).toEqual({ accepted });
+    };
+    await set(true);
+    expect(consent.upsert).toHaveBeenCalledWith({ user_id: 'owner-1' }, { onConflict: 'user_id', ignoreDuplicates: true });
+    const res = response();
+    await handler({ method: 'GET', headers, query: { consent: '1' } }, res);
+    expect(JSON.parse(res.body)).toEqual({ accepted: true });
+    await set(false);
+    expect(consent.delete).toHaveBeenCalledTimes(1);
+    expect(consent.eq).toHaveBeenLastCalledWith('user_id', 'owner-1');
+  });
+
+  test('a client flag cannot replace the current owner’s server consent', async () => {
+    process.env.NASRINAI_API_KEY = 'test-model-key';
+    db.rpc = jest.fn().mockResolvedValue({ data: { active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' } });
+    const consent = query();
+    consent.maybeSingle.mockResolvedValue({ data: null });
+    db.from.mockReturnValue(consent);
+    for (const body of [{ message: 'What did I spend?', consent: true }, { action: 'transcribe', consent: true }]) {
+      const res = response();
+      await handler({ method: 'POST', headers, body }, res);
+      expect(res.statusCode).toBe(403);
+      expect(JSON.parse(res.body)).toEqual({ error: 'financial_context_consent_required' });
+    }
+    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent'], ['movo_ai_financial_consent']]);
+    expect(consent.eq).toHaveBeenCalledWith('user_id', 'owner-1');
+  });
+
   test('lists a bounded page of the signed-in owner’s conversations without a model key', async () => {
     const conversations = query();
     conversations.range.mockResolvedValue({ data: Array.from({ length: 26 }, (_, i) => ({
@@ -148,7 +193,11 @@ describe('MOVO chat history reads', () => {
         { id: 'assistant-message', role: 'assistant', content: 'Here is your total.' },
       ] }),
     });
-    db.from.mockImplementation((name) => name === 'movo_ai_conversations' ? conversations : name === 'movo_ai_messages' ? messages : finance);
+    const consent = query();
+    consent.maybeSingle.mockResolvedValue({ data: { user_id: 'owner-1' } });
+    db.from.mockImplementation((name) => ({
+      movo_ai_conversations: conversations, movo_ai_messages: messages, movo_ai_financial_consent: consent,
+    }[name] || finance));
     const originalFetch = global.fetch;
     global.fetch = jest.fn().mockResolvedValue({
       ok: true, text: async () => JSON.stringify({ context_scope: 'movo', reply: 'Here is your total.' }),

@@ -611,7 +611,7 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Custom card-sticker artwork is processed and saved on your device');
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
-    expect(container.textContent).toContain('Effective date: December 1, 2026');
+    expect(container.textContent).toContain('Effective date: December 7, 2026');
     expect(container.textContent).not.toContain('not yet been published');
     expect(container.textContent).toContain('removal is not guaranteed on day 90');
     expect(container.textContent).toContain('Data Privacy Act of 2012');

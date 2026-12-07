@@ -15,7 +15,7 @@ import { MovoMark } from './MovoLogo';
 import { SubIcon } from '../screens/Subscriptions';
 import { catalogFor } from '../lib/subscriptions';
 import { MOVO_FINANCIAL_SUGGESTIONS, MOVO_PLACEHOLDER_EXAMPLES } from '../lib/movoPrompts';
-import { readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
+import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 import legalCore from '../lib/legalCore.json';
 
 const readAck = readAIConsent;
@@ -147,6 +147,8 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const privacyAcceptedRef = useRef(privacyAccepted);
   privacyAcceptedRef.current = privacyAccepted;
   const [consentOpen, setConsentOpen] = useState(false);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const [consentError, setConsentError] = useState('');
   const [listening, setListening] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [speaking, setSpeaking] = useState(-1);
@@ -305,6 +307,10 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       setDraft(message);
       // The short code lets support find the exact cause in the server log; it carries no personal data.
       const code = /^[a-z_]{3,60}$/.test(cause.message || '') ? cause.message : 'chat_request_failed';
+      if (code === 'financial_context_consent_required') {
+        setAIConsent(session.user.id, false);
+        setConsentOpen(true);
+      }
       setError(`${friendlyError(code)} ${tr('Error code: {code}', { code })}`);
     } finally {
       if (isCurrentRequest()) {
@@ -336,10 +342,20 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     finally { setRecordAction(false); }
   };
 
-  const accept = () => {
-    setAIConsent(session.user.id, true);
-    setPrivacyAccepted(true); setConsentOpen(false); setError('');
-    inputRef.current?.focus();
+  const accept = async () => {
+    if (!session?.user?.id || consentSaving) return;
+    const epoch = requestEpochRef.current;
+    setConsentSaving(true);
+    setConsentError('');
+    try {
+      await accountAIConsent(session, true);
+      if (epoch !== requestEpochRef.current) return;
+      setAIConsent(session.user.id, true);
+      setPrivacyAccepted(true); setConsentOpen(false); setError('');
+      inputRef.current?.focus();
+    } catch {
+      if (epoch === requestEpochRef.current) setConsentError(tr('Could not save. Please try again.'));
+    } finally { setConsentSaving(false); }
   };
 
   const append = (text) => setDraft((cur) => `${cur ? `${cur.trimEnd()}\n` : ''}${text}`.slice(0, MAX));
@@ -529,6 +545,11 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const failVoice = (cause) => {
     stopVoice(true);
     const code = cause?.message;
+    if (code === 'financial_context_consent_required') {
+      setAIConsent(session?.user?.id, false);
+      setConsentOpen(true);
+      return;
+    }
     setError(code === 'invalid_session' || code === 'sign_in_required' || code === 'pro_required'
       ? friendlyError(code)
       : code === 'transcription_busy' ? friendlyError('nasrinai_rate_limited')
@@ -906,7 +927,8 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         </ul>
         <p className="movo-ai-consent-legal">{rich('By continuing you consent to share limited financial context with NasrinAI, as described in the {privacy} and {terms}.', { privacy: <button type="button" onClick={() => onOpenLegal?.('PrivacyPolicy')}>{tr('Privacy Policy')}</button>, terms: <button type="button" onClick={() => onOpenLegal?.('TermsOfService')}>{tr('Terms')}</button> })}</p>
         <p className="movo-ai-consent-reason" lang="en">{legalCore.aiConsentShort[0]}</p>
-        <div className="sheet-actions"><button type="button" className="secondary-button" onClick={() => setConsentOpen(false)}>{tr('Not now')}</button><button type="button" className="primary-button" onClick={accept} autoFocus>{tr('I understand')}</button></div>
+        {consentError && <p className="form-error" role="alert">{consentError}</p>}
+        <div className="sheet-actions"><button type="button" className="secondary-button" disabled={consentSaving} onClick={() => { setConsentOpen(false); setConsentError(''); }}>{tr('Not now')}</button><button type="button" className="primary-button" disabled={consentSaving} onClick={accept} autoFocus>{tr('I understand')}</button></div>
       </div>
     </div>}
   </section>;

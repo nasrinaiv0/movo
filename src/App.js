@@ -54,7 +54,7 @@ import Walkthrough from './components/Walkthrough';
 import SetupAgreement from './components/SetupAgreement';
 import CloudPlanNotice from './components/CloudPlanNotice';
 import legalCore from './lib/legalCore.json';
-import { setAIConsent } from './lib/aiConsent';
+import { accountAIConsent, setAIConsent } from './lib/aiConsent';
 import { LEGAL_VERSION, LEGAL_ACCEPTANCE_DATE, hasAcceptedLegal } from './lib/legalVersion';
 import LockScreen from './components/LockScreen';
 import CardArt from './components/CardArt';
@@ -2085,7 +2085,11 @@ function App() {
     setBusy(true); setError('');
     try {
       const files = collectDeviceFiles(ownerId, { accounts: [...localAccounts, ...cloudAccounts], transactions: rawTxs, prefs: prefsRef.current, workspace: ownerId ? loadOfflineWorkspace(ownerId) : null });
-      if (cloudMode && session?.user) await deleteAllCloudData(ownerId);
+      if (cloudMode && session?.user) {
+        await accountAIConsent(session, false);
+        setAIConsent(ownerId, false);
+        await deleteAllCloudData(ownerId);
+      }
       if (preferenceOwnerRef.current !== ownerId || preferenceEpochRef.current !== epoch) throw new Error('account_changed');
       await Promise.all([
         clearOwnedAccountQr(ownerId, files.accountIds), removeLocalAttachments(files.receiptKeys),
