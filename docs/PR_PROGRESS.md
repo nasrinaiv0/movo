@@ -18,6 +18,22 @@ Recovered 32-profile before/after evidence: 16 contrast and 8 stale-success prof
 
 Recovered by reconstruction after the original ephemeral sandbox expired; 21/21 isolated backend contract tests passed and CLI missing-floor rejection verified. Existing historical baseline, owner MFA, immutable artwork, reservation and protected signing/compliance gates remain required. Optional GET-only Play snapshot verification and Owner Console diagnostics staged. Open PRs #378, #379 and #381 preserved; exact-head CI, browser screenshot acceptance, live Play evidence and independent Claude review outstanding. No production changes, merge or publication. See [engineering update](engineering/updates/2026-12-06-google-play-preflight-recovery.md).
 
+## 2026-12-06 — PR #385 accessibility catalogue correction
+
+Cloud Run rights-gated build passed at 8ff3fd5. Phase 1 exposed a missing compound label; reuse existing translated Loading… and Merry Christmas strings without weakening coverage. Exact committed launch sources rendered in isolation: 14 profiles, 7 identical light/dark pairs, 6 behavior cases. Owner branding fixture artifact verified, not native or loading-screen proof. Fresh CI and independent review pending. [Details](engineering/updates/2026-12-06-christmas-fullscreen-accessibility-catalog.md).
+
+## 2026-12-06 — PR #385 owner console browser assertion correction
+
+Reviewed the full-screen candidate and corrected the stale owner preview expectation; test the fixed artwork, canonical wallet only, and restoration of custom title outside Christmas. Actual owner browser acceptance remains pending. [Details](engineering/updates/2026-12-06-christmas-fullscreen-owner-qa.md).
+
+## 2026-12-06 — Full-screen Christmas correction, PR #385
+
+Recovered the exact approved correction ZIP and both pinned image blobs; reran 18/18 browser fixture profiles, nine identical light/dark pairs and four owner previews. Replace cropped artwork with full composition and live SVG only; maintain seasonal opt-out and fixed greeting fallback. Prior iOS/Cloud Run failures traced to the original-only unlisted-media check; pin both exact approved image hashes, reject missing/altered files, retain all submission gates. New-head application CI, native/actual browser renders, Vercel and independent review remain pending. No merge or production change. See [engineering update](engineering/updates/2026-12-06-christmas-fullscreen-correction.md).
+
+## 2026-12-06 — Christmas community loading screen (draft)
+
+Integrate the approved generated people artwork as a verified 118,158-byte local WebP on the shared Christmas cold-start, session-loading and owner preview surfaces. Preserve existing holiday opt-out, owner palette/title/tagline, safe startup, accessibility and offline boundaries. Local isolated Chromium layout fixtures passed 16/16 device/theme profiles and four owner-preview widths after fixing long-copy overlap; full app/native, exact-head CI and independent review remain pending. No production changes or publication. See [engineering update](engineering/updates/2026-12-06-christmas-community-loading-screen.md).
+
 ## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
 
 PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).
@@ -2761,3 +2777,6 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-01 — PR #365 upload localization gate repair (before commit)
 - Head 089bfc91286ffd5f58f2b564d7f9de435074c74f: enhanced referral browser acceptance run 46488603648 passed, referral SQL/IAP and PG17/18 finance passed. Phase 1 job 142094763817 failed only missing translation coverage for the new file format hint. Replace literal with translated string; add all 11 supported locales. Preserve gate and existing payload. iOS still pending. Fresh exact-head CI required; no production changes.
+
+## 2026-12-07 — Independent-review frontend fixes (before commit)
+- Branch fix/frontend-touch-targets-20261207 from main ab1e3ba5; owner granted the frontend-fix phase after the HOLD review (no merge, deployment, migration or signing). Review correction: the existing 44×44 `::before` hit-area block already covers plain icons, chips, links and the wallet arrow, so only `.round-button` (36–40px) lacked one, and the single sub-16px field is the invisible billing-cycle select (14.5px). Fix is two CSS rules at the end of App.css; visuals unchanged. The GlassLens reduced-motion fix belongs to #379 (ui/glass-effect) and is not on main.
