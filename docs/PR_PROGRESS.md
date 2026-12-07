@@ -1,3 +1,19 @@
+## 2026-12-06 — PR #383 final stabilization: reconcile progress register
+
+Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).
+
+## 2026-12-06 — PR #383 documentation conflict reconciliation
+
+Reconciled the single overlapping progress register against main `a285db7bd7353e9be32f00c449aaf6de41068611`, preserving both prior branch histories and all non-overlapping files. Recovered sandbox snapshot confirms 296/296 Jest suites, 2013/2013 tests, 21/21 backend contracts and 48/48 targeted browser profiles on the previous tested implementation; all five implementation/CI/test blob hashes matched `b9fc5646535b6af84a636c7be84b0f2fd7144682`. Fresh combined-head CI remains required. No merge into main, production mutation, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-conflict-reconciliation.md).
+
+## 2026-12-06 — PR #383 preflight recovery and accessibility acceptance
+
+Recovered 32-profile before/after evidence: 16 contrast and 8 stale-success profiles corrected to zero; expanded 48-profile light/dark four-width state/recovery/dispatch-expiry suite and 21 backend contract tests passed on isolated working tree. Added persistent browser regression workflow, retained all approval and signing gates. Sandbox timed out before export/full Jest completion; reconstructed tested patch and require fresh exact-head CI. Vercel Git-source error and independent Claude review remain open. No merge, production changes, live signing or publication. See [engineering update](engineering/updates/2026-12-06-play-preflight-accessibility.md).
+
+## 2026-12-06 — Google Play signed AAB preflight recovery (draft)
+
+Recovered by reconstruction after the original ephemeral sandbox expired; 21/21 isolated backend contract tests passed and CLI missing-floor rejection verified. Existing historical baseline, owner MFA, immutable artwork, reservation and protected signing/compliance gates remain required. Optional GET-only Play snapshot verification and Owner Console diagnostics staged. Open PRs #378, #379 and #381 preserved; exact-head CI, browser screenshot acceptance, live Play evidence and independent Claude review outstanding. No production changes, merge or publication. See [engineering update](engineering/updates/2026-12-06-google-play-preflight-recovery.md).
+
 ## 2026-12-06 — Make the Christmas bonnet switch readable in both themes
 
 PR #381 fixes the dark-mode label contrast found in the exact-head owner screenshot and verifies both contrast and a 44px touch target across eight local browser profiles. Updated CI and applicable preview and device acceptance remain pending. See [engineering update](engineering/updates/2026-12-06-christmas-bonnet-control-contrast.md).

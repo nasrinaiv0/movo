@@ -1,0 +1,19 @@
+# Owner release preflight state and accessibility acceptance — 2026-12-06
+
+PR #383; base of this follow-up 083471fa29c323c2797d8c06481d5ab5a6578401. Draft only. No production changes, Play mutation, live signing, release dispatch, merge or publication.
+
+## Reproductions and verified fixes
+
+Recovered sbx_DhfxTOpCFWDeqvFnQmwx5lMBShRQ with the original 32-profile Chromium comparison. Before: 16/32 profiles had automated color-contrast findings (#708078 on white, 4.16:1 rather than 4.5:1); 8/32 retained a successful version banner when Android preparation was rejected for stale evidence. After scoped text color and invalidation fixes: zero contrast findings, stale banners, horizontal overflow, unexpected dispatch or page errors across 32/32 profiles; visible keyboard outline in each. Additional mobile reproductions: a recovered configuration stayed blocked because the original payload was stale; expiry at dispatch left a successful preflight banner. After refreshing configuration on successful check and clearing/replacing Android evidence during preparation and dispatch, both probes passed. No server-side logic, signing or compliance policy changed.
+
+## Pre-commit verification
+
+Persistent browser suite extends the existing fictional branding acceptance without weakening its explicit build confirmation tests. Four widths (320,390,768,1280), two color schemes, six states (missing, stale, ready, expires after check, recovery, expiry during dispatch) = 48 profiles. All 48 passed on the isolated working tree; 0 failed, including targeted axe WCAG 2 A/AA and 2.1 AA rules for the preflight region, focus traversal, visible outline, minimum 44px check-button height, correct theme, no overflow/page error and no synthetic dispatch in the negative paths. Existing branding interaction script completed and produced its 12 PNGs and manifest; 21/21 backend Node contract tests passed. Pinned playwright 1.65.1 and axe-core playwright 4.10.2 are installed only in the existing CI test environment. Existing workflow permissions remain contents:read, pinned actions, exact PR head checkout, no live credentials. The CI job now exports 48 additional screenshots and results.json.
+
+The Vercel sandbox timed out before filesystem export or full Jest completion; no full Jest success claimed. The follow-up source was reconstructed from the exact recorded patch and test script, not represented as a byte-for-byte recovered working tree. Fresh CI on the committed head is mandatory. Original 32-profile screenshots and expanded 48-profile screenshots were generated in the sandbox but not yet exported; use fresh visual CI artifact for downloadable evidence. Original PR head 083471f had 10/10 GitHub workflows successful including iOS 47566017061. Do not transfer that status to this new head.
+
+## Remaining gates
+
+Vercel preview attempt dpl_Ftt2gyV42wNpjruan6QuGq6oZTsY failed git_info_fail before compilation; Git context reports the correct public repository and deployment protection remains enabled. Do not change linked production project settings, secrets, cron or aliases. Prefer isolated source-based static fixture preview with no production credentials, and distinguish from real project preview. Independent Claude Opus 5.5 and Haiku 5.5 requests rejected with 403 free-tier model restrictions; no credit purchase. Independent review remains required. Review only reproducible findings with exact references; verify frontend state recovery, contrast, keyboard, responsive behavior, code optimization, padding, fonts and touch targets, historical floor and reservation/MFA safeguards. Existing Play historical verification and explicit approval remain mandatory.
+
+No customer-facing behavior outside Owner Console, legal text, dependency lock or database migration changed. No merge authorization. 
