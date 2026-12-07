@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { createTransaction } from './financeRepository';
 import { cachedList } from './offlineReadCache';
+import { positiveMoney } from './moneyMath';
 import { nextScheduledDate } from './scheduleDates';
 
 export { nextScheduledDate } from './scheduleDates';
@@ -8,7 +9,7 @@ export { nextScheduledDate } from './scheduleDates';
 const client = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
 const validDate = value => { const date=String(value||''); const parsed=new Date(date+'T00:00:00Z'); if(!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw new Error('Choose a valid scheduled date.'); return date; };
-const validAmount = value => { const n=Number(value); if(!Number.isFinite(n)||n<=0||n>=1e16) throw new Error('Enter an amount greater than zero.'); return Math.round(n*100)/100; };
+const validAmount = value => { const n=positiveMoney(value); if(!Number.isFinite(n)) throw new Error('Enter an amount greater than zero.'); return n; };
 
 async function listScheduledTransactionsFromCloud() {
   return unwrap(await client().from('scheduled_transactions').select('*').in('status',['scheduled','paused']).order('scheduled_for').limit(500));
@@ -70,7 +71,9 @@ export async function logScheduledTransaction(item, accountId = item.account_id,
   const updated=await client().from('scheduled_transactions').update({
     scheduled_for:recurring?nextDate:occurrence,
     status:recurring?'scheduled':'completed',last_logged_at:new Date().toISOString(),last_transaction_id:transaction.id,snoozed_until:null,updated_at:new Date().toISOString(),
-  }).eq('id',item.id).eq('status','scheduled').select().single();
+  // Advance only from the occurrence just logged: a stale copy (another device already moved the schedule on)
+  // must never rewind it. No matching row means the schedule has already advanced; the log itself stands.
+  }).eq('id',item.id).eq('status','scheduled').eq('scheduled_for',occurrence).select().maybeSingle();
   if(updated.error) throw updated.error;
   return transaction;
 }

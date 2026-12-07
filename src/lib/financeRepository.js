@@ -6,6 +6,7 @@ import { TRANSACTION_SOURCES } from './transactionSources';
 import { apiUrl, appOrigin, isNativeApp, nativePlatform } from './platform';
 import { getNativeAuthCallback, openAuthBrowser } from './native';
 import { cachedList } from './offlineReadCache';
+import { positiveMoney } from './moneyMath';
 
 const requireClient = () => {
   if (!supabase) throw new Error('MOVO cloud storage is not configured. Add the MOVO Supabase URL and publishable key.');
@@ -141,10 +142,10 @@ export async function listTransactions({ from, to, accountId } = {}) {
 }
 export async function createTransaction(transaction, userId, { onLocal } = {}) {
   if (!userId) throw new Error('A signed-in user is required.');
-  const amount = Number(transaction?.amount);
+  const amount = positiveMoney(transaction?.amount);
   const merchant = typeof transaction?.merchant === 'string' ? transaction.merchant.trim() : '';
   const type = transaction?.transaction_type;
-  if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error('Transaction amount must be greater than zero.');
+  if (!Number.isFinite(amount)) throw new Error('Transaction amount must be greater than zero.');
   if (!merchant || merchant.length > 160) throw new Error('Description must be between 1 and 160 characters.');
   if (!['income', 'expense', 'transfer'].includes(type)) throw new Error('Choose a valid transaction type.');
   if (!transaction.account_id) throw new Error('Choose an account for this transaction.');
@@ -156,7 +157,7 @@ export async function createTransaction(transaction, userId, { onLocal } = {}) {
   const payload = {
     ...clientId(transaction?.id), user_id: userId, account_id: transaction.account_id, ...(transaction.schedule_id ? { schedule_id: transaction.schedule_id } : {}),
     transfer_to_account_id: type === 'transfer' ? transaction.transfer_to_account_id : null,
-    transaction_type: type, amount: Math.round(amount * 100) / 100, currency, merchant,
+    transaction_type: type, amount, currency, merchant,
     category: typeof transaction.category === 'string' ? transaction.category.trim().slice(0, 60) || 'Other' : 'Other',
     note: typeof transaction.note === 'string' ? transaction.note.trim().slice(0, 1000) || null : null,
     occurred_at: occurredAt,
@@ -179,10 +180,10 @@ export function watchAuth(callback) {
 
 export async function updateTransaction(transactionId, transaction, { onLocal } = {}) {
   if (typeof transactionId !== 'string' || !transactionId) throw new Error('A transaction ID is required.');
-  const amount = Number(transaction?.amount);
+  const amount = positiveMoney(transaction?.amount);
   const merchant = typeof transaction?.merchant === 'string' ? transaction.merchant.trim() : '';
   const type = transaction?.transaction_type;
-  if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error('Transaction amount must be greater than zero.');
+  if (!Number.isFinite(amount)) throw new Error('Transaction amount must be greater than zero.');
   if (!merchant || merchant.length > 160) throw new Error('Description must be between 1 and 160 characters.');
   if (!['income', 'expense', 'transfer'].includes(type)) throw new Error('Choose a valid transaction type.');
   if (!transaction.account_id) throw new Error('Choose an account for this transaction.');
@@ -194,7 +195,7 @@ export async function updateTransaction(transactionId, transaction, { onLocal } 
   const update = {
     account_id: transaction.account_id,
     transfer_to_account_id: type === 'transfer' ? transaction.transfer_to_account_id : null,
-    transaction_type: type, amount: Math.round(amount * 100) / 100, currency, merchant,
+    transaction_type: type, amount, currency, merchant,
     category: typeof transaction.category === 'string' ? transaction.category.trim().slice(0, 60) || 'Other' : 'Other',
     note: typeof transaction.note === 'string' ? transaction.note.trim().slice(0, 1000) || null : null,
     payment_reference: typeof transaction.payment_reference === 'string' ? transaction.payment_reference.trim().slice(0, 120) || null : null,
@@ -233,10 +234,10 @@ export async function updateAccount(accountId, account) {
 
 const validBudget = (category, limit) => {
   const name = typeof category === 'string' ? category.trim() : '';
-  const amount = Number(limit);
+  const amount = positiveMoney(limit);
   if (!name || name.length > 60) throw new Error('Choose a budget category.');
-  if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error('Budget limit must be greater than zero.');
-  return { category: name, monthly_limit: Math.round(amount * 100) / 100 };
+  if (!Number.isFinite(amount)) throw new Error('Budget limit must be greater than zero.');
+  return { category: name, monthly_limit: amount };
 };
 /* Phone automations that could not be logged (movo_automation_inbox): read and resolved by their owner only (RLS). */
 export async function listAutomationInbox() {

@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { cachedList } from './offlineReadCache';
 import { nextScheduledDate } from './scheduleDates';
+import { positiveMoney } from './moneyMath';
 
 const db = () => { if (!supabase) throw new Error('MOVO cloud storage is not configured.'); return supabase; };
 const unwrap = ({ data, error }) => { if (error) throw error; return data; };
@@ -69,9 +70,8 @@ export async function updateSchedule(id, userId, changes) {
   const next={...current,...patch};
   next.title=String(next.title||'').trim().slice(0,160);
   if(!next.title)throw new Error('Enter a schedule description.');
-  next.amount=Number(next.amount);
-  if(!Number.isFinite(next.amount)||next.amount<=0||next.amount>=1e16)throw new Error('Enter an amount greater than zero.');
-  next.amount=Math.round(next.amount*100)/100;
+  next.amount=positiveMoney(next.amount);
+  if(!Number.isFinite(next.amount))throw new Error('Enter an amount greater than zero.');
   if(!['expense','transfer'].includes(next.transaction_type))throw new Error('Choose a payment or transfer.');
   if(!['once','weekly','monthly','yearly'].includes(next.frequency))throw new Error('Choose a valid repeat interval.');
   const validDate=value=>typeof value==='string'&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
@@ -111,10 +111,15 @@ export async function setScheduleState(id, userId, action) {
 
 export async function skipScheduleOccurrence(item, userId) {
   if (!item?.id || !userId) throw new Error('Scheduled occurrence not found.');
-  if (item.frequency === 'once') return setScheduleState(item.id,userId,'cancel');
   const date = nextScheduledDate(item.scheduled_for, item.frequency);
-  if (item.ends_on && date > item.ends_on) return setScheduleState(item.id,userId,'cancel');
-  return unwrap(await db().from('scheduled_transactions').update({scheduled_for:date,snoozed_until:null,updated_at:new Date().toISOString()}).eq('id',item.id).eq('user_id',userId).eq('status','scheduled').select().single());
+  const endsSchedule = item.frequency === 'once' || (item.ends_on && date > item.ends_on);
+  const patch = endsSchedule ? { status: 'cancelled' } : { scheduled_for: date, snoozed_until: null };
+  const skipped = unwrap(await db().from('scheduled_transactions')
+    .update({ ...patch, updated_at: new Date().toISOString() })
+    .eq('id', item.id).eq('user_id', userId).eq('status', 'scheduled')
+    .eq('scheduled_for', item.scheduled_for).select().maybeSingle());
+  if (!skipped) throw new Error('This schedule is no longer available.');
+  return skipped;
 }
 
 export async function snoozeSchedule(id, userId, until) {

@@ -144,6 +144,22 @@ test('shows one step at a time with Next and Back, in the light or dark screensh
   expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage('home-top', true));
 });
 
+test('the welcome lens appears only with the Glass effect setting on', () => {
+  mount();
+  expect(container.querySelector('.glass-lens')).toBeNull();
+  act(() => root.unmount()); root = createRoot(container);
+  mount({ glassEffect: true, dark: true });
+  // the still CSS lens stands in for WebGL in tests; it is decorative and replaces only the welcome screenshot
+  const lens = container.querySelector('.glass-lens.is-css');
+  expect(lens).not.toBeNull();
+  expect(lens.getAttribute('aria-hidden')).toBe('true');
+  expect(lens.className).toContain('is-dark');
+  expect(container.querySelector('.ft-sheet')).toBeNull();
+  click(button('Next'));
+  expect(container.querySelector('.glass-lens')).toBeNull();
+  expect(container.querySelector('.ft-sharp').getAttribute('src')).toBe(tourImage('home-top', true));
+});
+
 test('Skip, Escape and Continue on the last step end the tour', () => {
   let onDone = mount();
   click(button('Skip'));

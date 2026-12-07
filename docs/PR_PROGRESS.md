@@ -6,6 +6,18 @@ The iOS acceptance retry now checks that Appearance is still active after settli
 
 The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).
 
+## 2026-12-07 — PR #379 match the current Menu tile edges on Home
+
+Home's boxes use the borderless, rounded edges of the current Menu tiles in both themes, including with the optional Glass effect enabled. See the [engineering update](engineering/updates/2026-12-07-home-finance-main-card-surfaces.md).
+
+## 2026-12-07 — PR #387 decimal validation through the forms
+
+Transaction, budget and scheduled-payment edits now use the same decimal validation before writing. Decimal text stays intact until validation. Values that would lose a cent in the supported numeric representation are refused. See [engineering update](engineering/updates/2026-12-07-ledger-decimal-entrypoints.md).
+
+## 2026-12-07 — PR #388 reject stale skip actions
+
+Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
+
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
 Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).
@@ -50,6 +62,14 @@ Reconciled PR #381 (Christmas mascot bonnets) with main at `463e7aa02775043097ff
 
 PR #378 now restores web navigation when an active native bridge reaches its deadline and rejects late acknowledgments. All 21 focused native chrome tests passed locally. Hosted checks and physical iPhone Back acceptance remain pending for the updated commit. See [engineering update](engineering/updates/2026-12-06-native-chrome-deadline-fallback.md).
 
+## 2026-12-06 — Keep Glass effect opt-in within each MOVO account
+
+PR #379 now keeps the optional Glass effect in the guest or owner preference scope that enabled it. The shared device fallback no longer enables it for another person. See [engineering update](engineering/updates/2026-12-06-glass-effect-preference-scope.md).
+
+## 2026-12-06 — PR #379 conflict reconciliation
+
+Reconciled PR #379 (optional Glass effect) with main at `463e7aa02775043097ff7155838317496ba91028`. The only conflicting path was `docs/PR_PROGRESS.md`. Preserved all entries from both branches and their common history exactly once. Carried forward 28 main-only paths, preserved 29 feature-only paths byte-for-byte, and retained 0 identical shared changes. Existing security and release checks are unchanged by this conflict resolution. Fresh CI, independent review and applicable preview/device acceptance remain required. No merge into main, production mutation or publication. See [engineering update](engineering/updates/2026-12-06-pr-379-conflict-reconciliation.md).
+
 ## 2026-12-05 — Launch contributor credit and open PR review
 
 Added Edwin Mitchell Agayan as the first Launch Contributors entry in the local roster. All 11 Settings tests and eight recognition browser profiles passed. Reviewed open PRs #378, #379, and #381 against `main`. All three are draft, have conflicts in the progress register, and have no submitted independent review. The combined local rehearsal also reconciled the overlapping CSS and regenerated the translation output. See [engineering update](engineering/updates/2026-12-05-launch-contributor-and-merge-review.md).
@@ -85,6 +105,10 @@ Draft: optional owner-controlled seasonal flag and original fitted overlays for 
 ## 2026-12-04 — Clearer first steps, holiday art at any width, self-correcting iOS top bar
 
 Empty lists now offer the action that fills them, and a new person no longer sees "0% vs last month" pills or red zeros: Add transaction on Home, Add account in Wallet, and Transactions no longer tells a new person to change filters. On narrow phones or with large text, the holiday art no longer covers the Home greeting. On iPhone, the native top bar now re-sends each new screen once, so a missed update cannot leave a screen without Back; main's iOS acceptance run caught that state. Its updates now also run one at a time, so a page that keeps changing can no longer cancel every update before it reaches the bar (the iPad run on this PR showed Menu over Appearance). iOS acceptance now prints which first-run screen held the app when guest navigation never becomes ready; a CoreSimulator-stalled re-run left no readable evidence. The recently added glass effect (welcome lens and glass light) was removed at the owner's request before merging. See [engineering update](engineering/updates/2026-12-04-ux-first-steps-and-native-back.md).
+
+## 2026-12-04 — Glass effect: an optional switch in Settings
+
+Settings → Appearance → Liquid Glass gains a **Glass effect** switch, off by default and per person (preference `glassEffect`, saved and synced like the other appearance settings; no database change). When it is on, Liquid Glass cards, sheets, the dock and buttons catch the light with a thin rim, a soft top sheen and a faint lower edge, and the MOVO guide's welcome step shows a drop of liquid glass drifting over Aries (WebGL, with a still CSS version). The switch needs Liquid Glass on. The installed iPhone app's native top bar and dock (`GlassChrome.swift`) keep their system glass whatever the setting. All art is original MOVO work drawn in code. See [engineering update](engineering/updates/2026-12-04-glass-effect-setting.md).
 
 ## 2026-12-04 — iOS acceptance: time budget for the first-run steps
 
@@ -2791,3 +2815,10 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — iOS acceptance Back press settles before tapping (before commit)
 - Branch fix/ios-acceptance-back-settle from main 7a513334. Test-only change to `MOVOAcceptance.swift`: wait for the Back button to stop moving after swipes, and press Back once more only while Appearance is still showing. Fixes the intermittent "Back must return to Settings" failure blocking #387/#388. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
+## 2026-12-07 — Independent-review amount validation (before commit)
+- Branch fix/finance-amount-validation-20261207 from main ab1e3ba5; owner granted the financial-fix phase locally (no merge, migration, deployment). JS only: new `positiveMoney` (moneyMath string-exponent rounding; rejects amounts that round to zero or reach the ledger CHECK bound 90071992547409.91) replaces `Math.round(n*100)/100` and the 1e16/1e17 ceilings in transaction, budget-limit and scheduled-transaction validation. Review findings #5, #6 (client side) and #7 are addressed; #8 is only reduced, because a `Number` cannot hold cents near 9e13 (the bound itself is not representable). Findings #1–#3 (atomic scheduled-log RPC through the hybrid sync contract) are NOT implemented: they need an owner design decision on the hybrid contract, old-client fencing and anchor backfill, and a PostgreSQL test run.
+
+## 2026-12-07 — Scheduled-log occurrence guard (before commit)
+- Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
+- 2026-12-07 — PG17/18 run 47741874317 failed in the new test's fixture (`sign_in_required` on account insert): the fixture now sets service-role claims and a manual plan grant like the other isolated suites. The guard migration itself applied cleanly in both versions.
