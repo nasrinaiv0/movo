@@ -18,6 +18,13 @@ test('App Store packaging removes unreviewed build copies, preserves repository 
     fs.writeFileSync(path.join(root, 'build/third-party-notices.txt'), 'license\n'.repeat(200));
     fs.writeFileSync(path.join(root, 'src/lib/brandMarks.js'), 'export const BRAND_MARKS = {};');
     prepare(root);
+    const approved = ['movo-christmas-full.webp', 'movo-christmas-full-tall.webp'];
+    assert.throws(() => checkBundle(root), /missing or changed approved artwork/);
+    for (const name of approved) fs.copyFileSync(path.join(__dirname, '../public', name), path.join(root, 'build', name));
+    assert.equal(checkBundle(root), true);
+    fs.appendFileSync(path.join(root, 'build', approved[0]), 'tampered');
+    assert.throws(() => checkBundle(root), /missing or changed approved artwork/);
+    fs.copyFileSync(path.join(__dirname, '../public', approved[0]), path.join(root, 'build', approved[0]));
     assert.equal(checkBundle(root), true);
     assert.equal(fs.readFileSync(path.join(root, 'public/wallpapers/old.webp'), 'utf8'), 'original repository bytes');
     fs.writeFileSync(path.join(root, 'build/unknown.webp'), 'unlisted artwork');
