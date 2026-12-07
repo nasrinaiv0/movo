@@ -138,7 +138,8 @@ import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCus
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
-import { activeSeason } from './lib/seasonalThemes';
+import { activeSeason, snowEnabled } from './lib/seasonalThemes';
+import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
 import { christmasBonnetsEnabled } from './lib/christmasBonnet';
 import { loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './lib/loadingScreen';
@@ -1318,6 +1319,7 @@ function App() {
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
+  const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
@@ -3183,7 +3185,8 @@ function App() {
 
   return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className="scenery" aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
-    <div className="app-shell">
+    <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
+      {snowOn && <SnowLayer />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
         inert={showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">

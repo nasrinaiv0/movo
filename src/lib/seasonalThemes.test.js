@@ -1,5 +1,5 @@
 import { SEASON_IDS } from './appConfigRules';
-import { SEASONS, activeSeason, calendarHoliday, inHolidayWindow, seasonShapes, upcomingHolidays } from './seasonalThemes';
+import { SEASONS, activeSeason, calendarHoliday, inHolidayWindow, seasonScene, seasonShapes, snowEnabled, upcomingHolidays } from './seasonalThemes';
 
 const auto = (holidays = SEASON_IDS) => ({ mode: 'auto', theme: 'christmas', startsOn: '', endsOn: '', holidays });
 
@@ -54,4 +54,26 @@ test('upcoming holidays list each window once, soonest first, marking the curren
   expect(list.find(h => h.id === 'new_year')).toMatchObject({ start: '2026-12-27', end: '2027-01-07', now: false });
   expect(list.find(h => h.id === 'lunar_new_year')).toMatchObject({ start: '2027-02-03', end: '2027-02-13' });
   expect(list.map(h => h.start)).toEqual([...list.map(h => h.start)].sort());
+});
+
+test('every theme has a layered 2.5D scene that flattens to the launch-screen shapes', () => {
+  for (const id of SEASON_IDS) {
+    const scene = seasonScene(id);
+    expect(scene.map(({ tag, attrs }) => [tag, attrs])).toEqual(seasonShapes(id));
+    for (const item of scene) {
+      expect(['far', 'mid', 'near']).toContain(item.layer);
+      if (item.swing) expect(item.swing).toEqual([expect.any(Number), expect.any(Number)]);
+    }
+    expect(new Set(scene.map(item => item.layer)).size).toBeGreaterThan(1);
+  }
+  // Hanging ornaments and lanterns swing from their strings.
+  expect(seasonScene('christmas').some(item => item.swing)).toBe(true);
+  expect(seasonScene('lunar_new_year').some(item => item.swing)).toBe(true);
+});
+
+test('snow follows the owner switch, and the person can still turn holiday themes off', () => {
+  expect(snowEnabled({ snow: true }, undefined)).toBe(true);
+  expect(snowEnabled({ snow: true }, false)).toBe(false);
+  expect(snowEnabled({}, true)).toBe(false);
+  expect(snowEnabled(null, true)).toBe(false);
 });
