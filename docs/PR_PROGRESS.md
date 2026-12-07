@@ -1,3 +1,7 @@
+## 2026-12-07 — PR #391 check the screen immediately before retrying Back
+
+The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
 ## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
 
 The iOS Back event identifies the displayed screen. The bridge can route a tap while UIKit's acknowledgement is pending and rejects a tap for a screen that was replaced. The simulator test captures the result when a tap fails to return to Settings. See [engineering update](engineering/updates/2026-12-07-ios-back-target.md).

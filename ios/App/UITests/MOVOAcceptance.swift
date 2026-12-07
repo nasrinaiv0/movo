@@ -12,10 +12,12 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     @MainActor
-    private func tapIfVisible(_ element: XCUIElement, timeout: TimeInterval = 2) -> Bool {
+    private func tapIfVisible(_ element: XCUIElement, timeout: TimeInterval = 2, whileCurrent: () -> Bool = { true }) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         repeat {
+            guard whileCurrent() else { return false }
             if element.exists && element.isHittable && element.isEnabled {
+                guard whileCurrent() else { return false }
                 element.tap()
                 return true
             }
@@ -175,13 +177,15 @@ final class MOVOAcceptance: XCTestCase {
         // chrome dropping a tap whose target is being re-synced (nativeChrome.js re-syncs instead of guessing).
         // Press again only while Appearance itself is still showing ("App icon" exists only there), as a person
         // would; a second press after Settings appeared would leave Settings. The assertion below is unchanged.
-        if !settingsReturned && iconHeading.exists {
-            print("MOVO Appearance still showing 6 s after Back; pressing Back once more")
-            let retryBack = app.buttons["Back"].firstMatch
-            waitForSteadyFrame(retryBack)
-            if tapIfVisible(retryBack, timeout: 5) {
-                settingsReturned = settingsTheme.waitForExistence(timeout: 10)
+        if !settingsReturned {
+            let stillOnAppearance = { iconHeading.exists && !settingsTheme.exists }
+            if stillOnAppearance() {
+                waitForSteadyFrame(back)
+                if tapIfVisible(back, timeout: 5, whileCurrent: stillOnAppearance) {
+                    print("MOVO Appearance still showing after Back; pressed Back once more")
+                }
             }
+            settingsReturned = settingsTheme.waitForExistence(timeout: 10)
         }
         if !settingsReturned {
             attach("MOVO-appearance-back-did-not-return")
