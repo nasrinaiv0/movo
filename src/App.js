@@ -2728,13 +2728,15 @@ function App() {
     const id = idle ? window.requestIdleCallback(() => { preloadScreens(); }, { timeout: 4000 }) : window.setTimeout(() => { preloadScreens(); }, 2500);
     return () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
   }, [authReady]);
-  /* Fade out the loading screen from index.html once the app is ready. It stays at least ~0.45s from launch so it never
-     flashes, and no longer: returning users reach their records as soon as the session is read. */
+  /* Fade out the loading screen from index.html once the app is ready. The owner's branded screen stays at least ~0.45s
+     from launch so it never flashes; the standard app shell (a skeleton of Home) hands over at once, since Home fills in
+     the same layout. Returning users reach their records as soon as the session is read. */
   useEffect(() => {
     if (!authReady) return undefined;
     const el = document.getElementById('movo-splash');
     if (!el) return undefined;
-    const t = setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, Math.max(0, 450 - (window.performance?.now?.() || 0)));
+    const hold = el.getAttribute('data-mode') === 'brand' ? 450 : 0;
+    const t = setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, Math.max(0, hold - (window.performance?.now?.() || 0)));
     return () => clearTimeout(t);
   }, [authReady]);
   /* First-run tour: only for people with no saved preferences, on Home, and never in tests. */
