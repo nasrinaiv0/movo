@@ -55,7 +55,7 @@ Use fictional records; never share production customer data or put reusable revi
 6. If presenting receipt capture, voice or NasrinAI, demonstrate the actual signed build and consent/review controls. Confirm provider availability and entitlements first. Do not send real financial records for demonstration.
 7. Show legal/contact/credits and account deletion entry points. Do not exercise destructive deletion on a real populated customer account to produce review evidence.
 
-The current Vercel production restriction and separate finance/encryption/erasure/device gates remain material. Review access and live backend operation must be restored before submission.
+The December 8 public privacy, terms and deletion pages respond, and the Apple checkout configuration reports disabled. Verify authenticated review access, eligible-device billing, and the finance, encryption and erasure contracts against the actual signed candidate before submission. See the [current readiness evidence](../compliance/2026-12-08-release-readiness.md).
 
 ## Metadata draft — not an availability or clearance claim
 

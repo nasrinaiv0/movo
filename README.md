@@ -4,13 +4,13 @@
 
 [Adaptive device compatibility](docs/engineering/updates/2026-11-22-adaptive-device-compatibility.md) adds fold-aware window handling, adaptive UIKit navigation, iPad/landscape packaging and accessible Apple Watch/Wear OS companions. Source and browser checks do not certify physical devices or store releases; native CI and device acceptance are tracked in that handover.
 
-[Verified tester subscriptions](docs/engineering/updates/2026-11-22-verified-tester-subscriptions.md) are merged in #333 with six passing workflows. The owner-approved billing migration is deployed in production as `20261122064410`, with exact function/permission/RLS verification. Genuine store verification, account binding, expiry/refunds and zero paid-referral rewards remain mandatory. Live API recovery is still required: the billing endpoint returns HTTP 402, so real tester purchase and second-device acceptance remain unverified.
+[Verified tester subscriptions](docs/engineering/updates/2026-11-22-verified-tester-subscriptions.md) merged in #333. The November rollout records the owner-approved tester migration `20261122064410` and verification of its function, permissions and RLS. On December 8 the public billing check reported Google Play enabled and Apple disabled. Real tester purchase, restore and second-device acceptance are still pending. See the [current release readiness evidence and decisions](docs/compliance/2026-12-08-release-readiness.md).
 
 MOVO is a financial-tracking web app prototype with a calm, iOS-inspired interface.
 
 2026-11-22: #330, #331, #291 and #274 are merged after their applicable checks passed. The [current source-merge and Android recovery handover](docs/engineering/handovers/2026-11-22-source-merges-android-recovery.md) records exact commits, 1,767 JavaScript tests and complete fresh-emulator acceptance. React/CRA, Supabase, Capacitor/UIKit, account identifiers and financial history are preserved.
 
-Android device-copy labels and server-denial classification are corrected in source. Installed build 21 needs a signed update. Public API hosting still returns 402; stock-provider configuration, authenticated Cloud Run deployment and the reported balance discrepancy remain unresolved. No destructive production migration, activation or store upload was performed.
+The November 22 handover records Android device-copy and server-denial fixes, an HTTP 402 hosting restriction, and the signed update still needed for installed build 21. It also tracks stock-provider configuration, authenticated Cloud Run deployment and a reported balance discrepancy.
 
 [Hosting resilience](docs/MOVO_HOSTING_RESILIENCE.md) · [Google Cloud Run deployment](docs/CLOUD_RUN_DEPLOYMENT.md) · [Full audit](docs/audits/2026-11-21-full-movo-audit.md) · [iOS interface review](docs/audits/2026-11-20-ios-interface-review.md) · [App Store review packet](docs/app-store/APP_REVIEW_PACKET.md). Source validation does not establish live availability or store acceptance.
 
@@ -61,7 +61,7 @@ Owner-preference isolation is being hardened in `fix/owner-preference-isolation`
 - Search and filter transactions, review recent activity, and view calculated totals and category breakdowns.
 - Import CSV statements through a local parsing and review step; export available records to CSV.
 - Passwordless email one-time-code, Google and eligible Apple authentication paths, subject to deployment configuration and provider availability.
-- Optional cloud account/transaction storage through the authenticated repository with Supabase Row Level Security (RLS); local-only mode remains browser-specific.
+- Optional cloud account/transaction storage through the authenticated repository with Supabase Row Level Security (RLS). Local-only mode is specific to the browser profile or native installation.
 - Financial integrity hardening (#328, merged as `45b9e968`; migration `20261119222104` applied after explicit approval): transaction updates/deletes use owner-checked sync/reversal RPCs, linked payments cannot change posting status without reversal, and account-backed allocations count only posted transactions. Cloud reset reverses transaction effects atomically and verifies the expected owner. See [validation and rollout](docs/engineering/updates/2026-11-19-finance-integrity-audit-fixes.md) and the [current execution handover](docs/engineering/handovers/2026-11-20-audit-gap-execution.md); do not replay repository migration history against production.
 - **Profile → Friends** includes QR invites, opt-in username search, and recipient-approved friend requests. Open a connection from the Friends page to see the sections they approved. Each person can preview, replace or revoke their own shared summary for that connection. Profile photos sync privately to the signed-in account and update the profile and menu avatars. Settings → Appearance → Colour-coded icons turns the Menu and Profile icon colours on or off.
 - Preferences follow the signed-in person: card styles, layouts, theme, accent, subscriptions, plans and custom sticker artwork are saved to `public.user_preferences` (owner-only RLS, migration `20261030160000_user_preferences.sql`, test `supabase/tests/user_preferences_isolation.test.sql`) and load on any device after sign-in. Local-only mode keeps them in this browser.
@@ -82,8 +82,8 @@ Owner-preference isolation is being hardened in `fix/owner-preference-isolation`
 - Baseline HTTP security headers on Vercel.
 
 ### Data and privacy boundaries
-- First-launch records are clearly marked **Sample** and can be removed from the Appearance menu.
-- Local-only records are stored in this browser's local storage and persist across reloads in the same browser profile. They are not encrypted by MOVO itself and do not sync to other devices. Clearing browser data can remove them.
+- New installations start empty. Synthetic records are used in tests. Legacy sample transactions are filtered when local records load.
+- Current clients encrypt local wallet accounts and transactions, the offline workspace and supported queued ledger writes at rest. Web keys are bound to the browser profile and native keys to the installation. Attachments, exported files and other preferences can fall outside the vault. Local-only records stay on that device. Clearing storage or losing its key can make unsynced records unrecoverable. [Finance vault](src/lib/financeVault.js)
 - In cloud mode, account and transaction requests use the authenticated MOVO repository; access depends on the deployed Supabase configuration and database RLS policies. Do not assume cloud access is available until sign-in and owner-isolation checks have been verified in the target deployment.
 - NasrinAI chat requires a signed-in cloud session and a separate, explicit consent step. The intended payload is the user's message plus a limited, user-scoped snapshot—not general database access. Production upstream authentication was returning HTTP 401 on 2026-10-29, so live chat must be treated as unverified until a successful authenticated request is confirmed.
 - MOVO does not currently connect to banks, read private Apple Pay history, initiate payments, or control/block cards. Push and email notification delivery are not connected; in-app notifications are not an urgent-alert service.
@@ -103,7 +103,11 @@ npm start
 
 Production builds run the test suite before building. GitHub Actions also runs the test suite and build on feature-branch pushes and pull requests targeting `main`.
 
-### Crypto market provider setup\n\nCrypto market data is proxied through `GET /api/crypto`; the provider key is never sent to the browser. Configure `COINPAPRIKA_API_KEY` as a Vercel server-side environment variable and use a CoinPaprika plan/licence that permits displaying market data inside MOVO. The keyless CoinPaprika tier is for personal exploration and is not licensed for redistribution in a customer-facing product. Without a configured licensed key, the screen shows a clear unavailable state and preserves the local watchlist. Provider responses are cached for three minutes and retain the upstream `last_updated` timestamp.\n\nThe first crypto phase includes market discovery, local watchlist, coin details and provider-supported history. Price alerts and manual portfolio holdings/valuation are implemented locally; no exchange connections, custody, private keys, deposits, withdrawals or trading are supported.\n\n## iOS app
+### Crypto market data
+
+`GET /api/crypto` uses a server-side `COINBEACON_API_KEY` and can fall back to Binance public market data after an upstream error. Quotes are delayed reference data. The client keeps a local watchlist and supports manual holdings and local price alerts. Commercial display, fallback rights and attribution are release decisions for the owner and counsel. See the [market data evidence](docs/compliance/2026-12-08-release-readiness.md#product-and-provider-boundaries).
+
+## iOS app
 The iOS app wraps this same code with Capacitor (`ios/`, `capacitor.config.json`, `src/lib/platform.js`); the website is unchanged. Builds run in the cloud, so no Mac is needed. See [docs/IOS_APP.md](docs/IOS_APP.md) for phases and prerequisites.
 
 ## Production readiness
