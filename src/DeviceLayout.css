@@ -7,6 +7,11 @@
 .native-chrome .movo-app:is(.layout-tablet, .layout-desktop) .screen {
   padding-block-end: max(32px, env(safe-area-inset-bottom));
 }
+.ios-interface .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-pane) > :is(.search-overlay, .confirm-layer) {
+  top: var(--ios-viewport-top, 0px);
+  bottom: auto;
+  height: var(--ios-viewport-height, 100dvh);
+}
 
 /* Native date inputs and translated clock labels must wrap before they widen a compact dialog. */
 .movo-app.movo-app .tx-sheet .tx-meta { flex-wrap: wrap; }
@@ -34,7 +39,7 @@
   position: fixed; inset: auto; left: var(--pane-x); top: var(--pane-y);
   width: var(--pane-width); height: var(--pane-height); min-height: 0;
   transform: translateZ(0); overflow: hidden;
-  --workspace-gutter: 18px; --dialog-gutter: 12px;
+  --workspace-gutter: 18px; --dialog-inline-gutter: 8px; --dialog-block-gutter: 8px;
 }
 .movo-app.layout-pane > .app-shell {
   height: 100%; min-height: 0; max-width: none; margin: 0;
@@ -48,12 +53,16 @@
 .movo-app.layout-pane .side-nav { max-height: 100%; overflow-y: auto; }
 .movo-app.layout-pane .bottom-nav { width: calc(100% - 24px); max-width: 456px; }
 .movo-app.layout-pane.movo-app > :is(.sheet-backdrop, .confirm-layer, .search-overlay) {
-  inset: 0; width: 100%; height: 100%; padding: 8px;
+  --dialog-max-height: 100%;
+  --dialog-outer-padding: 8px;
+  inset: 0; width: 100%; height: 100%; padding: var(--dialog-outer-padding);
 }
 .movo-app.layout-pane.movo-app > .sheet-backdrop > .sheet.sheet {
-  min-width: 0; max-width: min(100%, 696px); max-height: calc(100% - 16px);
+  min-width: 0; max-width: min(100%, var(--dialog-width, 430px)); max-height: var(--dialog-max-height);
   overflow: auto; overscroll-behavior: contain;
 }
+.movo-app.layout-pane .movo-ai-consent-backdrop { --dialog-max-height: 100%; grid-template-rows: minmax(0, 1fr); }
+.movo-app.layout-pane.movo-app :is(.confirm-dialog, .search-panel, .movo-ai-consent-dialog) { max-height: var(--dialog-max-height); }
 .movo-app.layout-pane.movo-app :is(.toast, .logged-burst) { left: 50%; max-width: calc(100% - 24px); }
 .movo-app.layout-pane.movo-app .movo-ai-chat .movo-ai-composer {
   left: 50%; width: calc(100% - 24px); max-width: 760px;
@@ -72,7 +81,7 @@
 @media (max-height: 500px) {
   .movo-app .side-nav { overflow-y: auto; }
   .movo-app .side-brand { margin-bottom: 4px; }
-  .movo-app .sheet.sheet { max-height: calc(100dvh - 16px); }
+  .movo-app.layout-phone .sheet.sheet { max-height: var(--dialog-max-height, calc(100dvh - 16px)); }
 }
 @media (pointer: coarse) {
   .movo-app :is(.side-item, .back-button, .round-button, .sheet-close) { min-width: 44px; min-height: 44px; }
