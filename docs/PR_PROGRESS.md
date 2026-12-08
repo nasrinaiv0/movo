@@ -2,6 +2,10 @@
 
 The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).
 
+## 2026-12-08 — Responsive panels for phone, tablet and desktop
+
+MOVO uses its existing window breakpoints to size centered panels, confirmations and Search. Desktop forms get more horizontal room, tablet panels use intermediate spacing, and phone sheets retain the portrait layout. Verified in the production build and across narrow, short, resized and simulated foldable browser windows. See the [engineering update](engineering/updates/2026-12-08-responsive-panels.md).
+
 ## 2026-12-07 — PR #390 retain the merged ledger validation and iOS test records
 
 Reconciled the draft with `main` at `0e9f7601` and retained the progress entries for amount validation and the iOS Back test. See [engineering update](engineering/updates/2026-12-07-pr-390-conflict-reconciliation.md).

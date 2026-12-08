@@ -8662,7 +8662,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app.movo-app.movo-app:not(.theme-dark) .sheet.plan-panel .plan-referral-input { background: #fff; }
 .movo-app.movo-app.movo-app:not(.theme-dark) .plan-tile .plan-tile-badge { background: var(--pp-ink); color: #fff; }
 /* The plans panel sizes to its content (it was a fixed 800px tall with an empty band above the button). */
-.movo-app.movo-app.movo-app .sheet.plan-offer-sheet.plan-panel { height: auto; max-height: 94dvh; }
+.movo-app.movo-app.movo-app .sheet.plan-offer-sheet.plan-panel { height: auto; max-height: var(--dialog-max-height, 94dvh); }
 .movo-app.movo-app.movo-app .plan-panel .plan-panel-foot { margin-top: 4px; }
 .movo-app.movo-app.movo-app:not(.theme-dark) .plan-tile.selected.tier-free { border-color: #3dba78; }
 .movo-app.movo-app.movo-app:not(.theme-dark) .plan-tile.selected.tier-pro { border-color: #d9ac45; }
@@ -8680,7 +8680,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app.movo-app .sheet-backdrop.center:has(> .tx-detail-sheet, > .plan-panel) {
   align-items: center; justify-content: center;
   --tx-pop-gap: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom));
-  padding: var(--tx-pop-gap) 16px;
+  padding: var(--dialog-outer-padding, var(--tx-pop-gap) 16px);
 }
 .movo-app.movo-app.movo-app .sheet.sheet-center.tx-detail-sheet {
   margin: auto; border: 0 !important; outline: 0;
@@ -8695,13 +8695,13 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
    (the backdrop rule above). No drag handle; no bottom safe-area padding, since it no longer touches the screen edge;
    the sticky Continue footer stays inside the rounded corners; a soft shadow instead of an upward one. */
 .movo-app.movo-app.movo-app.movo-app .sheet.sheet-center.plan-panel {
-  width: 100%; max-width: 420px; max-height: calc(100dvh - 2 * var(--tx-pop-gap, 16px)); margin: auto;
-  border: 0; border-radius: 28px; padding: 18px 18px 0;
+  width: 100%; max-width: var(--dialog-width, 420px); max-height: var(--dialog-max-height, calc(100dvh - 2 * var(--tx-pop-gap, 16px))); margin: auto;
+  border: 0; border-radius: 28px; padding: var(--dialog-top, 18px) var(--dialog-padding, 18px) 0;
   box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .6);
 }
 .movo-app.movo-app.movo-app.movo-app:not(.theme-dark) .sheet.sheet-center.plan-panel { box-shadow: 0 18px 50px -12px rgba(16, 24, 40, .28); }
 .movo-app.movo-app.movo-app .sheet.sheet-center.plan-panel .plan-panel-foot { padding-bottom: 16px; border-radius: 0 0 28px 28px; }
-.movo-app.movo-app.movo-app .sheet.sheet-center.plan-panel .sheet-close { top: 14px; right: 14px; }
+.movo-app.movo-app.movo-app .sheet.sheet-center.plan-panel .sheet-close { inset-block-start: var(--dialog-top, 14px); inset-inline: auto var(--dialog-padding, 14px); }
 /* "Save 20%" on Annual (owner, 2026-11-12): one line, compact, never pushes the toggle wider than the panel. */
 .movo-app.movo-app .plan-period { width: max-content; min-width: min(100%, 240px); max-width: 100%; grid-template-columns: repeat(2, minmax(max-content, 1fr)); }
 .movo-app.movo-app .plan-period button { min-width: 0; padding-inline: 12px; white-space: nowrap; }
@@ -8728,7 +8728,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app.movo-app .sheet.sheet-center.reconnect-sheet { max-width: 380px; padding: 24px 20px 20px; border: 0 !important; background: var(--card-solid, #fff) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 18px 50px -12px rgba(16, 24, 40, .28) !important; }
 .movo-app.movo-app.movo-app.theme-dark .sheet.sheet-center.reconnect-sheet { box-shadow: 0 24px 60px -10px rgba(0, 0, 0, .7) !important; }
 .movo-app.movo-app .sheet.reconnect-sheet::before, .movo-app.movo-app .sheet.reconnect-sheet::after { opacity: 0 !important; }
-.movo-app.movo-app .sheet-backdrop.center:has(> .reconnect-sheet) { align-items: center; padding: max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom)) 16px; }
+.movo-app.movo-app .sheet-backdrop.center:has(> .reconnect-sheet) { align-items: center; padding: var(--dialog-outer-padding, max(16px, env(safe-area-inset-top), env(safe-area-inset-bottom)) 16px); }
 .movo-app .reconnect-hero { display: grid; justify-items: center; gap: 8px; text-align: center; }
 .movo-app .reconnect-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--r-tile, 30%); background: color-mix(in srgb, var(--accent, #10a866) 14%, transparent); color: var(--accent-ink, var(--accent, #10a866)); }
 .movo-app .reconnect-hero h2 { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: var(--text); }
@@ -9088,7 +9088,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 /* Phones: bottom sheets float above the home indicator instead of touching the screen edges. */
 .movo-app:not(.layout-tablet):not(.layout-desktop) .sheet-backdrop:not(.center) { padding: 0 8px calc(8px + env(safe-area-inset-bottom)); }
 .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet):not(.layout-desktop) .sheet:not(.sheet-center) {
-  max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height: var(--dialog-max-height, calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   padding-bottom: 24px;
 }
 /* The sticky Save bar of the composer sheets follows the new bottom padding and keeps the rounded corners. */
@@ -9445,13 +9445,13 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .ios-interface .movo-app.movo-app.movo-app .sheet-backdrop {
   top: var(--ios-viewport-top, 0px); bottom: auto;
   height: var(--ios-viewport-height, 100dvh); box-sizing: border-box;
-  padding-top: max(8px, env(safe-area-inset-top));
-  padding-left: max(8px, env(safe-area-inset-left));
-  padding-right: max(8px, env(safe-area-inset-right));
-  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-top: max(var(--dialog-block-gutter, 8px), env(safe-area-inset-top));
+  padding-left: max(var(--dialog-inline-gutter, 8px), env(safe-area-inset-left));
+  padding-right: max(var(--dialog-inline-gutter, 8px), env(safe-area-inset-right));
+  padding-bottom: max(var(--dialog-block-gutter, 8px), env(safe-area-inset-bottom));
 }
 .ios-interface .movo-app.movo-app.movo-app.movo-app .sheet.sheet.sheet {
-  max-height: calc(var(--ios-viewport-height, 100dvh) - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+  max-height: var(--dialog-max-height, calc(var(--ios-viewport-height, 100dvh) - max(8px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom))));
   min-width: 0; overscroll-behavior: contain;
 }
 .ios-interface .movo-app .sheet :is(.sheet-title, .sheet-sub, .field-label, .settings-row-main) {
