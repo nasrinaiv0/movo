@@ -1170,26 +1170,33 @@ function App() {
 
   // A protected device credential is not proof that it belongs to this account.
   // The registration endpoint verifies the captured JWT and rejects another owner's key.
+  const automationOpen = sheet?.name === 'autolog';
+  const automationEntitled = canUseFeature(entitlement, 'automation');
+  const automationAvailable = can('automation');
   useEffect(() => {
     const owner = session?.user?.id;
     const candidate = isNativeApp() ? nativeAutomationKey() : '';
-    if (!owner || !session?.access_token || !candidate || !prefs.autoLog || prefs.autoLogKey
-      || !canUseFeature(entitlement, 'automation') || preferenceOwner !== owner) return undefined;
+    if (!owner || !session?.access_token || !candidate || (!prefs.autoLog && !automationOpen) || prefs.autoLogKey
+      || !automationEntitled || preferenceOwner !== owner) return undefined;
     const controller = new AbortController();
     let live = true;
+    if (automationOpen) setAutomationStatus('registering');
     const timeout = setTimeout(() => controller.abort(), CLOUD_WRITE_TIMEOUT_MS);
     fetch(apiUrl('/api/log'), {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ action: 'register', deviceKey: candidate, ...(prefs.autoLogAccount ? { defaultAccountId: prefs.autoLogAccount } : {}) }),
       signal: controller.signal,
     }).then(async response => {
-      if (!response.ok) return;
+      if (!response.ok) throw new Error('registration_failed');
       const result = await response.json();
-      if (live && result.registered === true && preferenceOwnerRef.current === owner
+      if (result.registered !== true) throw new Error('registration_failed');
+      if (live && preferenceOwnerRef.current === owner
         && nativeAutomationKey() === candidate) setPrefs(current => ({ ...current, autoLogKey: candidate }));
-    }).catch(() => {}).finally(() => clearTimeout(timeout));
+    }).catch(() => {
+      if (live && automationOpen && preferenceOwnerRef.current === owner) setAutomationStatus('error');
+    }).finally(() => clearTimeout(timeout));
     return () => { live = false; clearTimeout(timeout); controller.abort(); };
-  }, [session?.user?.id, session?.access_token, preferenceOwner, prefs.autoLog, prefs.autoLogKey, prefs.autoLogAccount, entitlement, setPrefs]);
+  }, [automationOpen, session?.user?.id, session?.access_token, preferenceOwner, prefs.autoLog, prefs.autoLogKey, prefs.autoLogAccount, automationEntitled, setPrefs]);
 
   /* ---------- derived data ---------- */
   const baseAccounts = cloudMode ? cloudAccounts : localAccounts;
@@ -2800,7 +2807,8 @@ function App() {
   }, [authReady, todayKey, celebrate, setPrefs]);
   useEffect(() => {
     if (sheet?.name !== 'autolog') return undefined;
-    if (!can('automation') || !session?.access_token || !prefs.autoLogKey) {
+    if (!prefs.autoLogKey && isNativeApp() && nativeAutomationKey()) return undefined;
+    if (!automationAvailable || !session?.access_token || !prefs.autoLogKey) {
       setAutomationStatus('needs-signin');
       return undefined;
     }
@@ -2819,7 +2827,7 @@ function App() {
       if (!cancelled) setAutomationStatus('error');
     });
     return () => { cancelled = true; };
-  }, [sheet?.name, cloudMode, session?.access_token, prefs.autoLogKey, prefs.autoLogAccount, entitlement]);
+  }, [sheet?.name, automationAvailable, session?.access_token, prefs.autoLogKey, prefs.autoLogAccount]);
 
   const handledLink = useRef('');
   const recordsRef = useRef(rawTxs);
@@ -3082,7 +3090,11 @@ function App() {
     sceneryPhoto, setSceneryPhoto,
     toBase, base, lang, country: prefs.country, openCountry: () => setSheet({ name: 'country' }), openLanguage: () => setSheet({ name: 'language' }), openCurrency: () => setSheet({ name: 'currency' }),
     planTab, budgetList, spendingLimitList, plans, openBudgets: (tab = 'budgets') => setSheet({ name: 'budgets', tab }),
-    subscriptions, subSummary, subsBadge, saveSubscription, deleteSubscription, logSubscription, archive: prefs.archive || [], archivedAutomations, loadArchivedAutomations, restoreArchived, deleteArchived, emptyArchive, briefing: can('insights') ? briefing : null, openBriefing: () => setSheet({ name: can('insights') ? 'briefing' : 'planOffer', feature: 'insights' }), openScanner: () => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' }), openAutoLog: () => { if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; } if (!prefs.autoLogKey) setPref('autoLogKey', newKey()); setSheet({ name: 'autolog' }); },
+    subscriptions, subSummary, subsBadge, saveSubscription, deleteSubscription, logSubscription, archive: prefs.archive || [], archivedAutomations, loadArchivedAutomations, restoreArchived, deleteArchived, emptyArchive, briefing: can('insights') ? briefing : null, openBriefing: () => setSheet({ name: can('insights') ? 'briefing' : 'planOffer', feature: 'insights' }), openScanner: () => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' }), openAutoLog: () => {
+      if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
+      if (!prefs.autoLogKey && !(isNativeApp() && nativeAutomationKey())) setPref('autoLogKey', newKey());
+      setSheet({ name: 'autolog' });
+    },
   };
   c.txBreakdown = txBreakdown;
   const txScreen = { ...c, breakdown: txBreakdown };
@@ -3453,7 +3465,7 @@ function App() {
         <button type="button" className="secondary-button" onClick={() => setPendingLog(null)} aria-label={tr('Dismiss payment')}>{tr('Skip')}</button>
         <button type="button" className="primary-button" onClick={reviewPending}>{tr('Log')}</button>
       </div>}
-      {sheet?.name === 'autolog' && can('automation') && <AutoLogSheet showBalance={show} prefs={prefs} setPref={setPref} status={automationStatus} accounts={formAccounts} cloudMode={cloudMode} notify={notify} onClose={() => setSheet(null)} onResetKey={async () => {
+      {sheet?.name === 'autolog' && can('automation') && <AutoLogSheet showBalance={show} prefs={prefs} setPref={setPref} status={automationStatus} accounts={formAccounts} cloudMode={cloudMode} session={session} notify={notify} onClose={() => setSheet(null)} onResetKey={async () => {
         const oldKey = prefs.autoLogKey;
         const replacement = newKey();
         // Persist the replacement BEFORE revoking the old automation device.

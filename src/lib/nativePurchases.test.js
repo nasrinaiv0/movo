@@ -91,7 +91,7 @@ describe('native store purchase lifecycle', () => {
   test('maps Google Play base-plan identifiers to configured MOVO product IDs', async () => {
     Capacitor.getPlatform.mockReturnValue('android');
     NativePurchases.getProducts.mockResolvedValue({ products: [{
-      identifier: 'annual',
+      identifier: 'platinum-annual',
       planIdentifier: 'com.nasrinai.movo.proplus.annual',
       title: 'MOVO Max Annual',
       priceString: '1999.00',
@@ -101,7 +101,7 @@ describe('native store purchase lifecycle', () => {
     expect(products).toHaveLength(1);
     expect(products[0]).toMatchObject({
       productIdentifier: 'com.nasrinai.movo.proplus.annual',
-      basePlanId: 'annual',
+      basePlanId: 'platinum-annual',
       priceString: '1999.00',
     });
   });
@@ -175,13 +175,13 @@ describe('native store purchase lifecycle', () => {
       .mockResolvedValueOnce({ ok: true, json: async () => ({ verified: true, acknowledged: true, tier: 'pro_plus', status: 'active' }) });
     await purchaseStoreProduct({
       productIdentifier: 'com.nasrinai.movo.proplus.annual',
-      basePlanId: 'annual',
+      basePlanId: 'platinum-annual',
       priceString: '₱1,788.00',
       offerToken: 'exact-quoted-offer-token',
     }, session);
     expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({
       productIdentifier: 'com.nasrinai.movo.proplus.annual',
-      planIdentifier: 'annual',
+      planIdentifier: 'platinum-annual',
       offerToken: 'exact-quoted-offer-token',
     }));
     expect(global.fetch.mock.calls[0][0]).toBe('/api/purchases/config?platform=google');
@@ -194,7 +194,7 @@ describe('native store purchase lifecycle', () => {
     const productIdentifier = 'com.nasrinai.movo.proplus.annual';
     NativePurchases.purchaseProduct.mockRejectedValueOnce(new Error('Offer token not found for product: ' + productIdentifier));
     global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ enabled: true }) });
-    await expect(purchaseStoreProduct({ productIdentifier, basePlanId: 'annual', offerToken: 'expired' }, session))
+    await expect(purchaseStoreProduct({ productIdentifier, basePlanId: 'platinum-annual', offerToken: 'expired' }, session))
       .rejects.toMatchObject({ code: 'store_offer_changed' });
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
@@ -227,12 +227,12 @@ describe('native store purchase lifecycle', () => {
     });
 
     const result = await purchaseStoreProduct({
-      productIdentifier: 'com.nasrinai.movo.proplus.annual', basePlanId: 'annual', offerToken: 'fresh-play-offer',
+      productIdentifier: 'com.nasrinai.movo.proplus.annual', basePlanId: 'platinum-annual', offerToken: 'fresh-play-offer',
     }, session);
     expect(NativePurchases.purchaseProduct).toHaveBeenCalledWith(expect.objectContaining({
       productIdentifier: 'com.nasrinai.movo.proplus.annual',
       productType: 'subs',
-      planIdentifier: 'annual',
+      planIdentifier: 'platinum-annual',
       autoAcknowledgePurchases: false,
     }));
     expect(global.fetch).toHaveBeenCalledTimes(2);
@@ -261,7 +261,7 @@ test('Android catalog and native restore queries never overlap even when callbac
   NativePurchases.getProducts.mockImplementation(operation({products:[
     { identifier:'monthly', planIdentifier:'com.nasrinai.movo.pro.monthly', priceString:'₱99', offerToken:'synthetic-quote' },
     { identifier:'wrong', planIdentifier:'com.nasrinai.movo.pro.annual', priceString:'₱950', offerToken:'mismatch' },
-    { identifier:'annual', planIdentifier:'com.nasrinai.movo.proplus.annual', priceString:'₱1430' },
+    { identifier:'platinum-annual', planIdentifier:'com.nasrinai.movo.proplus.annual', priceString:'₱1430' },
   ]}));
   NativePurchases.getUnfinishedTransactions.mockImplementation(operation({transactions:[]}));
   NativePurchases.getPurchases.mockImplementation(operation({purchases:[]}));
