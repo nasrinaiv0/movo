@@ -10071,3 +10071,8 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media (prefers-reduced-motion: reduce) {
   .movo-app .movo-guide, .movo-app .movo-guide *, .movo-app .getting-started * { animation: none !important; transition: none !important; }
 }
+
+/* Search follows the same reduced-motion preference as the underlying screen. */
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .search-overlay :is(.search-panel, .search-scrim, .search-bar, .search-cancel, .search-row) { animation: none; }
+}
