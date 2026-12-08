@@ -55,6 +55,7 @@ The source review found useful defensive controls, but production security is no
 ### P1 — Verify NasrinAI proxy authentication, scope, and consent
 - Audit api/nasrinai/chat.js end to end. Require a valid Supabase user on every request; derive user ID from verified auth, never untrusted request fields.
 - Enforce separate, explicit, revocable consent on the server before sending financial context upstream. Do not infer consent from client UI state.
+- The 2026-12-08 follow-up rechecks consent after finance reads and before retrying chat or voice with a fallback provider. Three fictional-data regressions cover revocation at those points. A request already submitted to a provider may still complete. [Engineering update](../engineering/updates/2026-12-08-nasrinai-consent-handoff.md)
 - Send only the minimum user-scoped context needed; exclude other users' data, general database access, secrets, and unrelated conversations. Keep MOVO conversation history isolated from provider-side memory.
 - Ensure NASRINAI_API_KEY and Supabase service credentials remain server-side. Redact request/response bodies and sensitive financial data from logs.
 - Test unauthorized/expired tokens, cross-user access, missing/revoked consent, upstream 401/429/5xx, timeout, oversized payload, and successful authenticated production requests without exposing secrets.

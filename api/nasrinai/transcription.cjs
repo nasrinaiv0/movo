@@ -30,7 +30,7 @@ async function requestTranscript(url, options, timeoutMs, fetchImpl) {
   }
 }
 
-async function transcribeAudio({ audio, mime, nasrinKey, nasrinBase, env = process.env, fetchImpl = globalThis.fetch }) {
+async function transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent, env = process.env, fetchImpl = globalThis.fetch }) {
   let primary = { error: 'transcription_unavailable' };
   if (nasrinKey) {
     primary = await requestTranscript(nasrinBase + '/v1/transcriptions?name=movo-voice.' + FORMATS[mime], {
@@ -41,6 +41,7 @@ async function transcribeAudio({ audio, mime, nasrinKey, nasrinBase, env = proce
     if (!primary.error || primary.noFallback) return primary;
   }
   if (!openRouterConfigured(env)) return primary;
+  if (nasrinKey && hasConsent && !(await hasConsent())) return { error: 'financial_context_consent_required' };
   const configured = String(env.OPENROUTER_TRANSCRIPTION_MODEL || '').trim();
   const model = configured.length <= 120 && /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i.test(configured) ? configured : DEFAULT_STT_MODEL;
   const fallback = await requestTranscript(OPENROUTER_STT_URL, {

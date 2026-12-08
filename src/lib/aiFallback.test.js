@@ -7,7 +7,7 @@ jest.mock('../../api/lib/planAccess', () => ({ hasPlan: async () => true }));
 const USER = '11111111-1111-4111-8111-111111111111';
 let mockCreateClient;
 let saved;
-const fakeDb = () => {
+const fakeDb = (hasConsent = () => true) => {
   const rows = {
     financial_accounts: [{ id: 'a1', name: 'Main', account_type: 'bank', currency: 'PHP', opening_balance: 1000, is_archived: false }],
     transactions: [{ account_id: 'a1', transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Groceries', category: 'Food', occurred_at: '2026-11-01T00:00:00Z' }],
@@ -25,6 +25,7 @@ const fakeDb = () => {
       }
       if (state.op === 'delete') { saved.push({ table, deleted: true }); return { data: null, error: null }; }
       if (state.op === 'update') return { data: null, error: null };
+      if (table === 'movo_ai_financial_consent') return { data: hasConsent() ? { user_id: USER } : null };
       return { data: rows[table] || [], error: null };
     };
     const b = {
@@ -86,6 +87,29 @@ test('NasrinAI stays first: a good NasrinAI reply never calls OpenRouter', async
   const result = await ask();
   expect(result.body.reply).toBe('From NasrinAI.');
   expect(global.fetch.mock.calls.some(([u]) => String(u).includes('openrouter.ai'))).toBe(false);
+});
+
+test('revocation while loading context prevents the first provider handoff', async () => {
+  let consentReads = 0;
+  mockCreateClient = () => fakeDb(() => ++consentReads === 1);
+  global.fetch = jest.fn(async () => reply({ context_scope: 'movo', reply: 'Unexpected reply.' }));
+  const result = await ask();
+  expect(result).toMatchObject({ status: 403, body: { error: 'financial_context_consent_required' } });
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(saved).toEqual([]);
+});
+
+test('revocation during the first provider call prevents the fallback handoff', async () => {
+  let accepted = true;
+  mockCreateClient = () => fakeDb(() => accepted);
+  global.fetch = jest.fn(async () => {
+    accepted = false;
+    return reply({ error: { code: 'service_unavailable' } }, false, 503);
+  });
+  const result = await ask();
+  expect(result).toMatchObject({ status: 403, body: { error: 'financial_context_consent_required' } });
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(saved).toEqual([]);
 });
 
 test('chat works with only OpenRouter configured', async () => {

@@ -26,6 +26,10 @@ Reconciled the progress register with `main` at `ee85506e`, retaining the consen
 
 The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
 
+## 2026-12-08 — NasrinAI consent at provider handoff
+
+Codex reproduced three revocation windows after #390 using fictional data. The chat API now rechecks the signed-in account's consent after loading financial context and before a second provider call. The voice transcription route also checks consent before resending audio. All six focused Jest suites passed with 65 tests, and typecheck passed on Node 26.14.0. Hosted schema and installed native compatibility remain separate release gates. See the [engineering update](engineering/updates/2026-12-08-nasrinai-consent-handoff.md).
+
 ## 2026-12-08 — Google Pay connector and bank alert automation
 
 Automatic logging now offers Android setup for Wallet, bank notifications and SMS, plus iPhone setup for Bank SMS and Apple Pay issuer alerts. A device-owner Google Pay switch controls writes before parsing or inbox creation. The message parser handles explicit foreign currency, transaction IDs, pending or declined alerts, and ambiguous payment amounts. Follow-up billing review preserves previously verified paid evidence for the same order during an Orders API outage. See [engineering update](engineering/updates/2026-12-08-payment-alert-connectors.md).
