@@ -153,3 +153,55 @@ test('the locally bundled full-screen Christmas artwork matches the approved der
   }
   expect(html).not.toContain('movo-christmas-community.webp');
 });
+
+describe('public/splash.js app shell (owner, 2026-12-07)', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../../public/splash.js'), 'utf8');
+  const html = '<div id="movo-splash" class="movo-brand-splash" aria-label="Loading MOVO"><svg></svg><span class="w">MOVO</span><span class="s">Money Organizer &amp; Visual Outflow</span></div>';
+  const run = () => new Function(source)(); // eslint-disable-line no-new-func
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  beforeEach(() => { document.body.innerHTML = html; localStorage.clear(); });
+  const el = () => document.getElementById('movo-splash');
+
+  test('the standard first frame is the app shell, painted in the saved theme and accent', () => {
+    run();
+    expect(el().hasAttribute('data-mode')).toBe(false);
+    expect(el().hasAttribute('data-theme')).toBe(false);
+    localStorage.setItem('movo.preferences.v3', JSON.stringify({ theme: 'dark', accent: 'blue' }));
+    document.body.innerHTML = html; run();
+    expect(el().getAttribute('data-theme')).toBe('dark');
+    expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('#2f6bff');
+    localStorage.setItem('movo.preferences.v3', JSON.stringify({ theme: 'orange', accent: 'custom', customColor: '#12ab34' }));
+    document.body.innerHTML = html; run();
+    expect(el().getAttribute('data-theme')).toBe('light');
+    expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('#12ab34');
+  });
+
+  test('ignores unexpected saved appearance values', () => {
+    localStorage.setItem('movo.preferences.v3', JSON.stringify({ theme: 'url(x)', accent: 'custom', customColor: 'red;background:url(x)' }));
+    run();
+    expect(el().hasAttribute('data-theme')).toBe(false);
+    expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('');
+    localStorage.setItem('movo.preferences.v3', '{not json');
+    document.body.innerHTML = html;
+    expect(run).not.toThrow();
+    expect(el().hasAttribute('data-theme')).toBe(false);
+  });
+
+  test('switches to the branded screen only while the owner screen applies, and on the owner console', () => {
+    const snap = splashSnapshot({ loading_screen: screen() }, today);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify({ ...snap, from: '2999-01-01' }));
+    run();
+    expect(el().hasAttribute('data-mode')).toBe(false);
+    localStorage.setItem(SPLASH_SNAPSHOT, JSON.stringify(snap));
+    document.body.innerHTML = html; run();
+    expect(el().getAttribute('data-mode')).toBe('brand');
+    localStorage.removeItem(SPLASH_SNAPSHOT);
+    document.body.innerHTML = html;
+    window.history.pushState({}, '', '/owner');
+    run();
+    window.history.pushState({}, '', '/');
+    expect(el().getAttribute('data-mode')).toBe('brand');
+  });
+});

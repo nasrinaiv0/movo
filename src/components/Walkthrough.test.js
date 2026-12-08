@@ -72,3 +72,13 @@ test('onboarding discard requires confirmation and cannot call save handler',asy
  expect(onImport).not.toHaveBeenCalled();
  act(()=>root.unmount());node.remove();
 });
+
+test('with no spotlight steps, continuing on this device finishes the welcome (owner, 2026-12-07)', () => {
+  const app = document.createElement('div'); document.body.appendChild(app);
+  const root = createRoot(app); const onDone = jest.fn();
+  act(() => root.render(<Walkthrough steps={[]} onDone={onDone} />));
+  act(() => Array.from(app.querySelectorAll('button')).find(b => b.textContent.startsWith('Continue with local')).click());
+  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(app.querySelector('.tour-spot')).toBeNull();
+  act(() => root.unmount()); app.remove();
+});

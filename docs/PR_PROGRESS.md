@@ -1,3 +1,15 @@
+## 2026-12-07 — Premium MOVO guide and Get started checklist
+
+The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).
+
+## 2026-12-07 — Chosen card styles are kept on the device
+
+When someone picks a picture, Live or premium card style, MOVO downloads it once into on-device storage and shows it from there, so the card no longer loads from the network each time. Unused files are cleaned up oldest first. See [engineering update](engineering/updates/2026-12-07-card-styles-on-device.md).
+
+## 2026-12-07 — Security audit follow-up for issue #143
+
+Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
+
 ## 2026-12-07 — PR #391 check the screen immediately before retrying Back
 
 The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
@@ -2832,3 +2844,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Yellow accent and Financial planning accent icons
 - Branch claude/planning-accent-icons-20261207 from main 0e9f7601: Yellow accent preset; accent line icons in Home section titles (Financial planning, Upcoming Renewals, Spending, Recent Transactions); planning card accent bar and accent glyphs. No data, auth or schema change. See [engineering update](engineering/updates/2026-12-07-planning-accent-icons.md).
 - 2026-12-07 — PR #393 follow-up: light-mode Home boxes get a soft shadow beneath (owner). Dark mode stays flat. Same engineering update.
+
+## 2026-12-07 — Instant app shell (skeleton loading screen)
+- Branch claude/startup-skeleton-20261207 from main 08ae98c7.
+- The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
