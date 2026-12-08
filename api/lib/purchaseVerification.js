@@ -169,10 +169,15 @@ async function verifyGoogle(purchaseToken, productId, userId, { skipPaymentCheck
   const orderId = lineItem.latestSuccessfulOrderId || data.latestOrderId;
   let paidVerified = false;
   if (!isLicenseTest && !skipPaymentCheck && ['active', 'grace_period'].includes(status) && !lineItem.offerPhase?.freeTrial && orderId && publisher.orders?.get) {
-    // Only an actual positive, processed order qualifies; free trials do not.
-    const order = (await publisher.orders.get({ packageName, orderId }, { timeout: 15000 }))?.data;
+    // Subscription access is verified above. Order details are separate evidence for paid rewards.
+    let order;
+    try {
+      order = (await publisher.orders.get({ packageName, orderId }, { timeout: 5000 }))?.data;
+    } catch {
+      console.warn('[movo-purchases] Google Play paid order evidence unavailable');
+    }
     const purchasedLine = order?.lineItems?.find(item => item.productId === productId);
-    paidVerified = order?.state === 'PROCESSED' && !!purchasedLine && (Number(purchasedLine.total?.units || 0) > 0 || Number(purchasedLine.total?.nanos || 0) > 0);
+    paidVerified = order ? order.state === 'PROCESSED' && !!purchasedLine && (Number(purchasedLine.total?.units || 0) > 0 || Number(purchasedLine.total?.nanos || 0) > 0) : null;
   }
   return {
     replaceLinked: ['SUBSCRIPTION_STATE_ACTIVE','SUBSCRIPTION_STATE_IN_GRACE_PERIOD','SUBSCRIPTION_STATE_ON_HOLD','SUBSCRIPTION_STATE_PAUSED','SUBSCRIPTION_STATE_CANCELED','SUBSCRIPTION_STATE_EXPIRED'].includes(state),

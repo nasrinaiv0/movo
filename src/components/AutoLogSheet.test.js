@@ -1,6 +1,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import AutoLogSheet from './AutoLogSheet';
+import { nativePlatform } from '../lib/platform';
+
+jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), nativePlatform: jest.fn(() => 'web') }));
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const KEY = 'c33352427f9f5a1b2c3d4e5f60718293';
@@ -16,7 +19,7 @@ test('opens on bank notifications, shows a masked key, copies the real one, and 
   render(true);
   expect(el.textContent).toContain('Registered for background logging');
   expect(el.textContent).not.toContain(KEY);
-  // Bank notifications are the default; payment texts are no longer offered.
+  // Bank notifications are the default.
   expect(button('Bank notifications').getAttribute('aria-checked')).toBe('true');
   expect(el.textContent).not.toContain('Bank texts');
   expect(el.textContent).toContain('MOVO Bank Notifications');
@@ -31,6 +34,9 @@ test('opens on bank notifications, shows a masked key, copies the real one, and 
   expect(el.textContent).toContain('Format Date');
   text = await copyPrompt();
   expect(text).toContain('source = applepay');
+  await act(async () => { button('Apple Pay issuer alerts').click(); });
+  expect(el.textContent).toContain('including online and in-app purchases when the issuer reports them');
+  expect(el.textContent).toContain('source = notification');
   await act(async () => { button('Siri voice').click(); });
   expect(el.textContent).toContain('Dictate Text');
   text = await copyPrompt();
@@ -60,5 +66,56 @@ test('independent API recipes use the reviewed backend while review links keep t
   } finally {
     act(() => root.unmount()); el.remove();
     if (saved === undefined) delete process.env.REACT_APP_API_ORIGIN; else process.env.REACT_APP_API_ORIGIN = saved;
+  }
+});
+
+test('Android loads the Google Pay setting, confirms each toggle with the server and copies setup with a placeholder key', async () => {
+  nativePlatform.mockReturnValue('android');
+  const originalFetch = global.fetch;
+  let enabled = false;
+  let completeEnable;
+  global.fetch = jest.fn(async (_url, request) => {
+    const body = JSON.parse(request.body);
+    if (body.enabled === true) await new Promise(resolve => { completeEnable = resolve; });
+    if (typeof body.enabled === 'boolean') enabled = body.enabled;
+    return { ok: true, json: async () => ({ success: true, enabled }) };
+  });
+  const copied = [];
+  Object.assign(navigator, { clipboard: { writeText: async text => { copied.push(text); } } });
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const renderSheet = () => act(() => root.render(<AutoLogSheet prefs={{ autoLogKey: KEY }} setPref={() => {}} status="ready" cloudMode session={{ access_token: 'session' }} notify={() => {}} onResetKey={() => {}} onClose={() => {}} />));
+  try {
+    renderSheet();
+    const button = label => [...el.querySelectorAll('button')].find(item => item.textContent.includes(label));
+    await act(async () => button('Google Pay').click());
+    const toggle = el.querySelector('[role="switch"][aria-label="Google Pay connector"]');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect(button('Copy key').disabled).toBe(true);
+    await act(async () => toggle.click());
+    await act(async () => button('Bank SMS').click());
+    act(() => root.render(null));
+    renderSheet();
+    await act(async () => button('Google Pay').click());
+    const reopenedToggle = el.querySelector('[role="switch"][aria-label="Google Pay connector"]');
+    expect(reopenedToggle.disabled).toBe(true);
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    await act(async () => completeEnable());
+    expect(reopenedToggle.getAttribute('aria-checked')).toBe('true');
+    expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({ action: 'google_pay', deviceKey: KEY, enabled: true });
+    await act(async () => button('Copy setup').click());
+    expect(copied[0]).toContain('app: Google Wallet · source: googlepay');
+    expect(copied[0]).not.toContain(KEY);
+    await act(async () => reopenedToggle.click());
+    expect(reopenedToggle.getAttribute('aria-checked')).toBe('false');
+    expect(JSON.parse(global.fetch.mock.calls[3][1].body).enabled).toBe(false);
+    await act(async () => button('Bank notifications').click());
+    await act(async () => button('Copy setup').click());
+    expect(copied[1]).toContain('source: notification.');
+    await act(async () => button('Bank SMS').click());
+    expect(el.textContent).toContain('known bank sender');
+  } finally {
+    act(() => root.unmount()); el.remove();
+    global.fetch = originalFetch; nativePlatform.mockReturnValue('web');
   }
 });

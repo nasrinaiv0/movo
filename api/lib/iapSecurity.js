@@ -265,6 +265,24 @@ async function acknowledge(db, hash) {
 async function commit(db, user, verified, fence, eventId = null) {
   const { purchaseToken, ...safe } = verified;
   safe.referralPointsEnabled = process.env.MOVO_REFERRAL_POINTS_ENABLED === "true";
+  // The caller holds the subscription lease. Missing Orders evidence can keep only an already verified payment for this same order.
+  if (
+    safe.platform === "google" && safe.paidVerified === null && user &&
+    safe.environment === "production" && ["active", "grace_period"].includes(safe.status)
+  ) {
+    const { data, error } = await db.from("movo_store_entitlements")
+      .select("paid_verified")
+      .eq("platform", "google")
+      .eq("user_id", user)
+      .eq("store_subscription_key", safe.storeSubscriptionKey)
+      .eq("store_transaction_id", safe.storeTransactionId)
+      .eq("product_id", safe.productId)
+      .eq("environment", "production")
+      .in("status", ["active", "grace_period"])
+      .maybeSingle();
+    if (error) throw new Error("iap_database_unavailable");
+    safe.paidVerified = data?.paid_verified === true;
+  }
   if (
     verified.platform === "google" &&
     verified.needsAcknowledgement &&

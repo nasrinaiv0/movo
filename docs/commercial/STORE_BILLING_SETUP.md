@@ -11,9 +11,9 @@ Create the following **current** subscription product IDs in Google Play Console
 | Product ID | MOVO tier | Google Play base plan |
 |---|---|---|
 | com.nasrinai.movo.pro.monthly | Pro | monthly |
-| com.nasrinai.movo.pro.annual | Pro | annual |
-| com.nasrinai.movo.proplus.monthly | Pro+ | monthly |
-| com.nasrinai.movo.proplus.annual | Pro+ | annual |
+| com.nasrinai.movo.pro.annual | Pro | gold-annual |
+| com.nasrinai.movo.proplus.monthly | Pro+ | platinum-monthly |
+| com.nasrinai.movo.proplus.annual | Pro+ | platinum-annual |
 
 Prices are loaded from the stores and must not be hardcoded in the app. Configure product descriptions, localized prices, subscription group, billing periods, grace period, tax settings, and availability in each store console.
 

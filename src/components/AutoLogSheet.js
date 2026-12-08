@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Icon from './Icon';
 import AccountPicker from './AccountPicker';
 import { Sheet, Toggle } from './ui';
-import { shortcutRecipe, shortcutPrompt, linkTemplate } from '../lib/autoLog';
+import { androidAlertRecipe, copyAlertRecipe, shortcutRecipe, shortcutPrompt, linkTemplate } from '../lib/autoLog';
 import { t as tr } from '../lib/i18n';
-import { apiOrigin, appOrigin } from '../lib/platform';
+import { apiOrigin, apiUrl, appOrigin, nativePlatform } from '../lib/platform';
 
 /*
  * Automatic logging: registration status, the default account for unmatched card names, and the exact iPhone
@@ -13,15 +13,22 @@ import { apiOrigin, appOrigin } from '../lib/platform';
  * screen and the copied prompt come from the same source (lib/autoLog.js); the device key is masked on screen and only
  * included in what is copied.
  */
+const BANK_NOTIFICATIONS = ['notifications', 'bell', 'Bank notifications', 'GCash, Maya and bank apps'];
+const BANK_SMS = ['sms', 'message', 'Bank SMS', 'Payment messages from selected senders'];
 const MODES = [
-  ['notifications', 'bell', 'Bank notifications', 'GCash, Maya and bank apps'],
-  ['applepay', 'card', 'Apple Pay', 'Logs every payment'],
+  BANK_NOTIFICATIONS,
+  ['applepay', 'card', 'Apple Pay', 'Wallet transaction trigger'],
+  ['applepay-alerts', 'card', 'Apple Pay issuer alerts', 'Online and in-app payments reported by your card issuer'],
+  BANK_SMS,
   ['voice', 'mic', 'Siri voice', '“Hey Siri, Log to MOVO”'],
 ];
+const ANDROID_MODES = [BANK_NOTIFICATIONS, ['googlepay', 'card', 'Google Pay', 'Google Wallet notification connector'], BANK_SMS];
+// A reopened sheet waits for the preceding sheet's write before reading the device state.
+const googlePayWrites = new Map();
 export const recipeMode = (source, automatic) => {
   if (source === 'applepay') return automatic ? 'automatic' : 'interactive';
   if (source === 'voice') return automatic ? 'voice' : 'voice-interactive';
-  return automatic ? 'notifications-automatic' : 'notifications';
+  return `${source}${automatic ? '-automatic' : ''}`;
 };
 const STATUS = {
   ready: ['tone-green', 'check', 'Registered for background logging'],
@@ -30,22 +37,70 @@ const STATUS = {
   'needs-signin': ['tone-gray', 'cloud', 'Sign in with cloud storage to use background logging'],
 };
 
-export default function AutoLogSheet({ showBalance = true, prefs, setPref, status, accounts = [], cloudMode, notify, onResetKey, onClose }) {
+async function googlePayState(token, deviceKey, enabled, signal) {
+  const response = await fetch(apiUrl('/api/log'), {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action: 'google_pay', deviceKey, enabled }),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success || typeof result.enabled !== 'boolean') throw new Error('connector_settings_unavailable');
+  return result.enabled;
+}
+
+export default function AutoLogSheet({ showBalance = true, prefs, setPref, status, accounts = [], cloudMode, session, notify, onResetKey, onClose }) {
   const [mode, setMode] = useState('notifications');
+  const [connector, setConnector] = useState(null);
+  const android = nativePlatform() === 'android';
   const selectedRecipeMode = recipeMode(mode, Boolean(prefs.autoLog));
   const key = prefs.autoLogKey || '';
+  const token = session?.access_token;
+  useEffect(() => {
+    if (!android || status !== 'ready' || !cloudMode || !token || !key) return undefined;
+    const request = new AbortController();
+    setConnector({ key, token, pending: true });
+    Promise.resolve(googlePayWrites.get(key)).catch(() => {}).then(() => {
+      if (!request.signal.aborted) return googlePayState(token, key, undefined, request.signal);
+      return undefined;
+    }).then(enabled => {
+      if (!request.signal.aborted) setConnector({ key, token, enabled });
+    }).catch(() => {
+      if (!request.signal.aborted) setConnector({ key, token, failed: true });
+    });
+    return () => request.abort();
+  }, [android, status, cloudMode, token, key]);
+  const current = connector?.key === key && connector?.token === token && status === 'ready' && cloudMode ? connector : null;
+  const changeGooglePay = async enabled => {
+    const captured = current;
+    if (!captured || googlePayWrites.has(key) || captured.pending || typeof captured.enabled !== 'boolean') return;
+    const pending = { ...captured, pending: true };
+    setConnector(pending);
+    const write = googlePayState(token, key, enabled);
+    googlePayWrites.set(key, write);
+    try {
+      const saved = await write;
+      setConnector(previous => previous === pending ? { key, token, enabled: saved } : previous);
+    } catch {
+      setConnector(previous => previous === pending ? { ...captured, failed: true } : previous);
+    } finally {
+      googlePayWrites.delete(key);
+    }
+  };
   const origin = appOrigin();
   const backendOrigin = apiOrigin();
   const masked = key ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '…';
-  const recipe = shortcutRecipe(backendOrigin, masked, selectedRecipeMode);
+  const recipeFor = value => android ? androidAlertRecipe(backendOrigin, value, mode) : shortcutRecipe(backendOrigin, value, selectedRecipeMode);
+  const recipe = recipeFor(masked);
+  const manual = android || mode === 'sms' || mode === 'applepay-alerts';
+  const canCopyKey = !!key && (mode !== 'googlepay' || current?.enabled === true);
   const copy = (text, done) => navigator.clipboard?.writeText(text).then(() => notify(done), () => notify(tr('Could not copy the prompt. Please try again.')));
   const [tone, icon, label] = STATUS[status] || STATUS['needs-signin'];
   const cloudAccounts = accounts.filter(a => /^[0-9a-f-]{36}$/i.test(String(a.id)));
 
-  return <Sheet title={tr('Automatic logging')} subtitle={tr('Log Apple Pay payments, Siri voice entries and bank notifications straight into MOVO.')} onClose={onClose} label={tr('Automatic logging')} className="autolog-sheet">
+  return <Sheet title={tr('Automatic logging')} subtitle={tr('Choose which payment alerts to send to MOVO.')} onClose={onClose} label={tr('Automatic logging')} className="autolog-sheet">
     <section className="card al-card al-status">
       <div className={`al-chip ${tone}`} role="status" aria-live="polite"><Icon name={icon} size={14} strokeWidth={2.4} /> {tr(label)}</div>
-      <div className="al-row"><span className="al-row-text"><strong>{tr('Log without asking')}</strong><small>{prefs.autoLog ? tr('Payments are added instantly.') : tr('MOVO asks you to confirm each payment.')}</small></span><Toggle checked={prefs.autoLog} onChange={v => setPref('autoLog', v)} label={tr('Log without asking')} /></div>
+      {!android && <div className="al-row"><span className="al-row-text"><strong>{tr('Log without asking')}</strong><small>{prefs.autoLog ? tr('Payments are added instantly.') : tr('MOVO asks you to confirm each payment.')}</small></span><Toggle checked={prefs.autoLog} onChange={v => setPref('autoLog', v)} label={tr('Log without asking')} /></div>}
     </section>
 
     {cloudMode && cloudAccounts.length > 0 && <section className="al-default">
@@ -54,13 +109,17 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
     </section>}
 
     <div className="al-modes" role="radiogroup" aria-label={tr('Choose automation style')}>
-      {MODES.map(([id, ic, title, sub]) => <button type="button" role="radio" key={id} aria-checked={mode === id} className={`al-mode${mode === id ? ' selected' : ''}`} onClick={() => setMode(id)}>
+      {(android ? ANDROID_MODES : MODES).map(([id, ic, title, sub]) => <button type="button" role="radio" key={id} aria-checked={mode === id} className={`al-mode${mode === id ? ' selected' : ''}`} onClick={() => setMode(id)}>
         <span className="al-mode-icon"><Icon name={ic} size={18} /></span><strong>{tr(title)}</strong><small>{tr(sub)}</small>
       </button>)}
     </div>
 
     <section className="card al-card al-recipe" aria-label={tr('Shortcut steps')}>
       <div className="al-recipe-head"><span className="al-name"><Icon name="spark" size={14} strokeWidth={2.2} /> {recipe.name}</span></div>
+      {mode === 'googlepay' && <>
+        <div className="al-row"><span className="al-row-text"><strong>{tr('Google Pay connector')}</strong><small>{tr('Controls Google Wallet alerts sent using this device key.')}</small></span><Toggle checked={current?.enabled === true} disabled={current?.pending || typeof current?.enabled !== 'boolean'} onChange={changeGooglePay} label={tr('Google Pay connector')} /></div>
+        {current?.failed && <small role="status">{tr('Could not update the Google Pay connector. Reopen the setup and try again.')}</small>}
+      </>}
       <ol className="al-steps">
         <li className="al-trigger"><span>{recipe.trigger}</span></li>
         {recipe.steps.map(step => {
@@ -71,10 +130,12 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
         })}
       </ol>
       <div className="al-actions">
-        <button type="button" className="primary-button" disabled={!key} onClick={() => copy(shortcutPrompt(backendOrigin, key, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr('Copy prompt')}</button>
-        <button type="button" className="secondary-button" disabled={!key} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
+        <button type="button" className="primary-button" disabled={!manual && !key} onClick={() => manual
+          ? copy(copyAlertRecipe(recipeFor('<device key>')), tr('Setup copied.'))
+          : copy(shortcutPrompt(backendOrigin, key, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
+        <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
-      <small className="al-hint">{tr('Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
+      <small className="al-hint">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : manual ? 'Set up this automation manually in Shortcuts.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
     </section>
 
     <details className="al-more">
@@ -82,7 +143,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
       <small className="al-hint">{tr('Review link: opens MOVO to confirm instead of logging in the background.')}</small>
       <code className="al-code">{linkTemplate(origin, masked)}</code>
       <div className="al-actions">
-        <button type="button" className="secondary-button" onClick={onResetKey}><Icon name="refresh" size={16} /> {tr('Reset key')}</button>
+        <button type="button" className="secondary-button" disabled={!key} onClick={onResetKey}><Icon name="refresh" size={16} /> {tr('Reset key')}</button>
         <button type="button" className="secondary-button" disabled={!key} onClick={() => copy(linkTemplate(origin, key), tr('Review link copied.'))}><Icon name="doc" size={16} /> {tr('Copy review link')}</button>
       </div>
     </details>
