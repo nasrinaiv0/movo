@@ -1,3 +1,7 @@
+## 2026-12-08 — Cashback screen layout and controls
+
+The owner asked for a better Cashback layout. Every expand control showed a sparkle because `chevron-down` and `chevron-up` were missing from the icon set; Financial planning had the same fallback. Both arrows now exist, and the Cashback ones rotate with a calm ease-out. The selected preset chip was blank in dark mode (white text on a white pill from an undefined `--background` token); it now uses `--bg`. Your records and estimates come first, then one Earning rules section, then the Philippine presets. Each account or card row opens its rule from the whole row, with Auto kept separate. Fields use 16px text with no focus ring, small type is larger, and Expand all is a quiet text action. No rule, estimate or stored preference changed. See [engineering update](engineering/updates/2026-12-08-cashback-layout.md).
+
 ## 2026-12-08 — Google Pay connector and bank alert automation
 
 Automatic logging now offers Android setup for Wallet, bank notifications and SMS, plus iPhone setup for Bank SMS and Apple Pay issuer alerts. A device-owner Google Pay switch controls writes before parsing or inbox creation. The message parser handles explicit foreign currency, transaction IDs, pending or declined alerts, and ambiguous payment amounts. Follow-up billing review preserves previously verified paid evidence for the same order during an Orders API outage. See [engineering update](engineering/updates/2026-12-08-payment-alert-connectors.md).
