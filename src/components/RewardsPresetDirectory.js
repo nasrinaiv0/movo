@@ -11,6 +11,7 @@ const FILTERS = [
   { id:'miles', label:'Miles' },
   { id:'offers', label:'Offers' },
 ];
+const KIND_LABELS = { points:'Points', stamps:'Stamps', cashback:'Cashback', miles:'Miles', offers:'Offers', membership:'Membership' };
 const matchesType = (p, value) => value === 'all'
   || (value === 'points' && ['points','stamps'].includes(p.kind))
   || (value === p.kind)
@@ -61,13 +62,13 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
       return <section className="rewards-group" key={group.id} aria-label={group.name}>
         <button type="button" aria-expanded={open} aria-controls={'reward-group-'+group.id}
           className="rewards-group-toggle" onClick={()=>setExpanded(old=>({...old,[group.id]:!old[group.id]}))}>
-          <span><strong>{group.name}</strong><small>{items.length} programs</small></span>
-          <Icon name={open?'chevron-up':'chevron-down'} size={18}/>
+          <span><strong>{group.name}</strong><small>{tr('{count} programs',{count:items.length})}</small></span>
+          <Icon name="chevron-down" size={18} className="reward-chevron"/>
         </button>
         {open && <div id={'reward-group-'+group.id} className="rewards-preset-list">
           {items.map(preset=><article className="rewards-preset-row" key={preset.id} data-preset={preset.id}>
             <div className="rewards-preset-name">
-              <span><strong>{preset.name}</strong><small>{preset.kind} · directory p. {preset.page}</small></span>
+              <span><strong>{preset.name}</strong><small>{tr(KIND_LABELS[preset.kind] || 'Points')} · p. {preset.page}</small></span>
             </div>
             <p>{preset.earning}</p>
             <small className="rewards-preset-redemption">{preset.redemption}</small>
