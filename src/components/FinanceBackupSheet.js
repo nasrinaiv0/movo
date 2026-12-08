@@ -79,7 +79,7 @@ export default function FinanceBackupSheet({ c, onClose }) {
   const hasExtras = !!(backup?.tables?.local_preferences?.length || backup?.tables?.user_preferences?.length || backup?.attachments?.length);
   const summaryAccounts = (backup?.tables?.financial_accounts?.length || backup?.accounts?.length || 0);
   const summaryTransactions = (backup?.tables?.transactions?.length || backup?.transactions?.length || 0);
-  return <Sheet title="Import & Export" label="Financial backups" className="movo-import-export-sheet" onClose={onClose}>
+  return <Sheet title="Import & Export" label="Financial backups" size="wide" className="movo-import-export-sheet" onClose={onClose}>
     <div className="movo-backup-layout">
       <section className="movo-backup-section" aria-label="Export records">
         <div className="movo-backup-heading"><strong>Export records</strong><small>Download a personal copy of your MOVO data.</small></div>
