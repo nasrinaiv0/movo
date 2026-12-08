@@ -24,7 +24,7 @@ describe('cloud reset transaction reversals', () => {
     await deleteAllCloudData('owner');
     expect(supabase.rpc).toHaveBeenCalledWith('delete_all_transactions_with_reversals', { p_expected_user_id: 'owner' });
     expect(supabase.from.mock.calls.map(([table]) => table)).toEqual([
-      'budgets', 'financial_accounts', 'movo_ai_conversations', 'user_preferences',
+      'movo_ai_financial_consent', 'budgets', 'financial_accounts', 'movo_ai_conversations', 'user_preferences',
     ]);
     expect(supabase.rpc.mock.invocationCallOrder[0]).toBeLessThan(supabase.from.mock.invocationCallOrder[0]);
   });

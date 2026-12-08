@@ -5,7 +5,11 @@ import { createRoot } from 'react-dom/client';
 import NasrinAIChat from './NasrinAIChat';
 import { supabase } from '../lib/supabaseClient';
 import { CHAT_IDLE_MS } from '../lib/chatHistory';
-import { setAIConsent } from '../lib/aiConsent';
+import { accountAIConsent, setAIConsent } from '../lib/aiConsent';
+jest.mock('../lib/aiConsent', () => ({
+  ...jest.requireActual('../lib/aiConsent'),
+  accountAIConsent: jest.fn(async (_session, accepted) => accepted),
+}));
 
 jest.mock('../lib/supabaseClient', () => ({
   supabase: { auth: { getSession: jest.fn() } }
@@ -97,7 +101,7 @@ describe('NasrinAI consent and legal links', () => {
   });
 
   test('Enter adds a new line instead of sending; only the send button sends', async () => {
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
     const box = container.querySelector('#movo-ai-prompt');
     setTextareaValue(box, 'Summarize my spending');
     await act(async () => {
@@ -112,7 +116,7 @@ describe('NasrinAI consent and legal links', () => {
     global.fetch
       .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'nasrinai_request_failed' }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ conversationId: 'c1', reply: 'Recovered answer.' }) });
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
     setTextareaValue(container.querySelector('#movo-ai-prompt'), 'Should I invest my savings?');
     await act(async () => {
       container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -122,8 +126,8 @@ describe('NasrinAI consent and legal links', () => {
     expect(global.fetch.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(2);
   });
 
-  test('keeps Send disabled when consent is accepted but the draft is empty', () => {
-    act(() => button('I understand').click());
+  test('keeps Send disabled when consent is accepted but the draft is empty', async () => {
+    await act(async () => button('I understand').click());
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(container.querySelector('button[aria-label="Send message"]').disabled).toBe(true);
   });
@@ -133,7 +137,7 @@ describe('NasrinAI consent and legal links', () => {
       ok: true,
       json: async () => ({ conversationId: 'conversation-1', reply: 'Here is your summary.' })
     });
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
     setTextareaValue(container.querySelector('#movo-ai-prompt'), 'Summarize my spending');
     expect(container.querySelector('button[aria-label="Send message"]').disabled).toBe(false);
 
@@ -144,6 +148,7 @@ describe('NasrinAI consent and legal links', () => {
 
     const post = global.fetch.mock.calls.find(([, options]) => options?.method === 'POST');
     expect(post).toBeTruthy();
+    expect(accountAIConsent).toHaveBeenCalledWith(expect.objectContaining({ user: { id: 'user-1' } }), true);
     expect(JSON.parse(post[1].body)).toEqual({
       message: 'Summarize my spending',
       conversationId: null,
@@ -164,7 +169,7 @@ describe('NasrinAI consent and legal links', () => {
       ok: true,
       json: async () => ({ conversationId: 'briefing-conversation', reply: 'Your financial briefing.' })
     });
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
 
     await act(async () => {
       button('Briefing').click();
@@ -182,7 +187,7 @@ describe('NasrinAI consent and legal links', () => {
       ok: true,
       json: async () => ({ conversationId: 'trends-conversation', reply: 'Your trends.' })
     });
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
 
     await act(async () => {
       button('Daily, Weekly, Monthly Trends').click();
@@ -204,7 +209,7 @@ describe('NasrinAI consent and legal links', () => {
       return Promise.resolve({ ok: true, json: async () => ({ conversationId: null, messages: [] }) });
     });
 
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
     setTextareaValue(container.querySelector('#movo-ai-prompt'), 'Summarize my spending');
     await act(async () => {
       container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -233,7 +238,7 @@ describe('NasrinAI consent and legal links', () => {
   test('withdrawing consent prevents automatic retransmission after an in-flight chat failure', async () => {
     let complete;
     global.fetch.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }));
-    act(() => button('I understand').click());
+    await act(async () => button('I understand').click());
     setTextareaValue(container.querySelector('#movo-ai-prompt'), 'Review my spending');
     await act(async () => {
       container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -250,7 +255,7 @@ describe('NasrinAI consent and legal links', () => {
 
   describe('voice conversation', () => {
     let contexts; let spoken; let saved; let recorders; let track;
-    beforeEach(() => {
+    beforeEach(async () => {
       contexts = []; spoken = []; recorders = [];
       track = { stop: jest.fn(), addEventListener: jest.fn() };
       saved = { AudioContext: window.AudioContext, MediaRecorder: global.MediaRecorder, mediaDevices: navigator.mediaDevices, speechSynthesis: window.speechSynthesis, Utterance: global.SpeechSynthesisUtterance, Audio: window.Audio, raf: window.requestAnimationFrame };
@@ -292,7 +297,7 @@ describe('NasrinAI consent and legal links', () => {
 
     const settleVoice = async () => { await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); }); };
     const startCapture = async () => {
-      act(() => button('I understand')?.click());
+      await act(async () => button('I understand')?.click());
       await act(async () => { button('Talk with NasrinAI').click(); });
     };
 
@@ -480,7 +485,7 @@ describe('NasrinAI consent and legal links', () => {
       window.requestAnimationFrame = (callback) => { callbacks.push(callback); return callbacks.length; };
       global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'I spent on groceries' }) });
       try {
-        act(() => button('I understand').click());
+        await act(async () => button('I understand').click());
         await act(async () => {
           button('Talk with NasrinAI').click();
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -510,7 +515,7 @@ describe('NasrinAI consent and legal links', () => {
       window.requestAnimationFrame = (callback) => { callbacks.push(callback); return callbacks.length; };
       global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'Lunch 250 at Mang Inasal' }) });
       try {
-        act(() => button('I understand').click());
+        await act(async () => button('I understand').click());
         await act(async () => {
           button('Talk with NasrinAI').click();
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -540,7 +545,7 @@ describe('NasrinAI consent and legal links', () => {
       Date.now = () => now;
       global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'Buy groceries tomorrow' }) });
       try {
-        act(() => button('I understand').click());
+        await act(async () => button('I understand').click());
         await act(async () => {
           button('Talk with NasrinAI').click();
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -649,7 +654,7 @@ describe('NasrinAI consent and legal links', () => {
       Date.now = () => now;
       global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'transcription_unavailable' }) });
       try {
-        act(() => button('I understand').click());
+        await act(async () => button('I understand').click());
         await act(async () => {
           button('Talk with NasrinAI').click();
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -674,7 +679,7 @@ describe('NasrinAI consent and legal links', () => {
       window.requestAnimationFrame = callback => { callbacks.push(callback); return callbacks.length; };
       global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ text: 'Quiet voice was heard' }) });
       try {
-        act(() => button('I understand').click());
+        await act(async () => button('I understand').click());
         await act(async () => {
           button('Talk with NasrinAI').click();
           await new Promise(resolve => setTimeout(resolve, 0));
@@ -694,7 +699,7 @@ describe('NasrinAI consent and legal links', () => {
     });
 
     test('unlocks audio inside the mic tap and falls back to the device voice when playback is blocked', async () => {
-      act(() => button('I understand').click());
+      await act(async () => button('I understand').click());
       await act(async () => { button('Talk with NasrinAI').click(); await new Promise(r => setTimeout(r, 0)); });
       expect(contexts).toHaveLength(1);
       expect(contexts[0].createdBeforeMic).toBe(true); // created in the tap, before any await (iOS autoplay)

@@ -200,7 +200,15 @@ const SAFE_CHAT_FAILURES = new Set([
   'financial_context_lookup_failed',
   'conversation_create_failed',
   'message_save_failed',
+  'consent_lookup_failed',
+  'consent_save_failed',
 ]);
+
+async function hasFinancialConsent(db, userId) {
+  const result = await db.from('movo_ai_financial_consent').select('user_id').eq('user_id', userId).maybeSingle();
+  if (result.error) throw new Error('consent_lookup_failed');
+  return Boolean(result.data);
+}
 
 function classifyUpstreamErrorCode(payload) {
   const candidate = payload?.error?.code;
@@ -253,16 +261,22 @@ module.exports = async function handler(req, res) {
     const result = await submitAIReport(req.body, () => clients(req), process.env.MOVO_AI_REPORTS_ENABLED === 'true');
     return json(res, result.status, result.body);
   }
-  if (req.method === 'POST' && req.body?.consent !== true) {
+  const updateConsent = req.method === 'POST' && req.body?.action === 'consent';
+  const readConsent = req.method === 'GET' && req.query?.consent === '1';
+  if (updateConsent && (Number(req.headers['content-length'] || 0) > 1024 || Buffer.byteLength(JSON.stringify(req.body)) > 1024))
+    return json(res, 413, { error: 'payload_too_large' });
+  if (updateConsent && typeof req.body.accepted !== 'boolean') return json(res, 400, { error: 'invalid_consent' });
+  if (req.method === 'POST' && !updateConsent && req.body?.consent !== true) {
     return json(res, 400, { error: 'financial_context_consent_required' });
   }
   const rawMessage = req.body?.message;
-  if (req.method === 'POST' && req.body?.action !== 'transcribe' && typeof rawMessage === 'string' && rawMessage.trim().length > MAX_MESSAGE_CHARS) {
+  const sendChat = req.method === 'POST' && !updateConsent && req.body?.action !== 'transcribe';
+  if (sendChat && typeof rawMessage === 'string' && rawMessage.trim().length > MAX_MESSAGE_CHARS) {
     return json(res, 400, { error: 'message_too_long' });
   }
   const message = safeText(rawMessage, MAX_MESSAGE_CHARS);
-  if (req.method === 'POST' && req.body?.action !== 'transcribe' && highRiskText(message)) return json(res, 400, { error: 'content_not_supported' });
-  if (req.method === 'POST' && req.body?.action !== 'transcribe' && !message) return json(res, 400, { error: 'message_required' });
+  if (sendChat && highRiskText(message)) return json(res, 400, { error: 'content_not_supported' });
+  if (sendChat && !message) return json(res, 400, { error: 'message_required' });
 
   const supabaseUrl = process.env.SUPABASE_URL || process.env.REACT_APP_SUPABASE_URL;
   const anonKey = process.env.SUPABASE_ANON_KEY || process.env.REACT_APP_SUPABASE_ANON_KEY;
@@ -273,7 +287,7 @@ module.exports = async function handler(req, res) {
   }
   // OpenRouter is MOVO's fallback AI provider (api/nasrinai/openrouter-fallback.cjs): chat still works with only it.
   const fallbackReady = openRouterConfigured();
-  if (req.method === 'POST' && !nasrinKey && !fallbackReady) {
+  if (req.method === 'POST' && !updateConsent && !nasrinKey && !fallbackReady) {
     return json(res, 503, {
       error: 'nasrinai_not_configured',
       message: 'NasrinAI is temporarily unavailable. Please contact support.'
@@ -286,7 +300,20 @@ module.exports = async function handler(req, res) {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData?.user?.id) return json(res, 401, { error: 'invalid_session' });
     const userId = authData.user.id;
-    if (req.method === 'POST' && !(await hasPlan(db, userId))) return json(res, 403, { error: 'pro_required' });
+    if (readConsent) return json(res, 200, { accepted: await hasFinancialConsent(db, userId) });
+    if (updateConsent) {
+      const { accepted } = req.body;
+      const table = db.from('movo_ai_financial_consent');
+      const result = accepted
+        ? await table.upsert({ user_id: userId }, { onConflict: 'user_id', ignoreDuplicates: true })
+        : await table.delete().eq('user_id', userId);
+      if (result.error) throw new Error('consent_save_failed');
+      return json(res, 200, { accepted });
+    }
+    if (req.method === 'POST') {
+      if (!(await hasPlan(db, userId))) return json(res, 403, { error: 'pro_required' });
+      if (!(await hasFinancialConsent(db, userId))) return json(res, 403, { error: 'financial_context_consent_required' });
+    }
 
     // Audio is transient. Use the existing server-only OpenRouter fallback when
     // NasrinAI cannot transcribe, with no finance records or user IDs attached.

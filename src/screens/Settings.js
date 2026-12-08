@@ -20,7 +20,7 @@ import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks from '../components/SubscriptionLinks';
-import { readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
+import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
@@ -278,22 +278,36 @@ export default function Settings({ c }) {
   const [panel, setPanel] = useState('');
   const [bio, setBio] = useState(false);
   const [, rerender] = useState(0);
-  const [aiSharing, setAiSharing] = useState(() => readAIConsent(c.session?.user?.id));
+  const aiSession = c.session;
+  const [aiSharing, setAiSharing] = useState(() => readAIConsent(aiSession?.user?.id));
+  const [aiConsentPending, setAIConsentPending] = useState(false);
   useEffect(() => {
-    const owner = c.session?.user?.id;
+    const owner = aiSession?.user?.id;
     setAiSharing(readAIConsent(owner));
-    return watchAIConsent(owner, setAiSharing);
-  }, [c.session?.user?.id]);
+    const unsubscribe = watchAIConsent(owner, setAiSharing);
+    if (!aiSession?.access_token || !owner) return unsubscribe;
+    let current = true;
+    setAIConsentPending(true);
+    accountAIConsent(aiSession).then(accepted => {
+      if (current) setAIConsent(owner, accepted);
+    }).catch(() => {}).finally(() => { if (current) setAIConsentPending(false); });
+    return () => { current = false; unsubscribe(); };
+  }, [aiSession]);
   const searchInput = useRef(null);
   useEffect(() => { biometricAvailable().then(setBio); }, []);
   const lock = lockState();
   const pushOn = !!prefs.push && pushGranted();
   const toggleValue = (key) => (key === 'aiConsent' ? aiSharing : key === 'push' ? pushOn : key === 'biometrics' ? lock.biometric : key === 'email' ? false : key === 'cloudSync' ? (c.cloudMode || (!!c.deviceCopyAccess && prefs.cloudSyncEnabled !== false)) : prefs[key] !== false && !!prefs[key]);
-  const toggleDisabled = (key) => (key === 'email' || (key === 'push' && !pushSupported()) || (key === 'biometrics' && (!bio || !lock.enabled)));
+  const toggleDisabled = (key) => (key === 'email' || (key === 'push' && !pushSupported()) || (key === 'biometrics' && (!bio || !lock.enabled)) || (key === 'aiConsent' && aiConsentPending));
   const toggleChange = async (key, v) => {
     if (key === 'aiConsent') {
-      if (!v) setAIConsent(c.session?.user?.id, false);
-      else go('NasrinAI'); // Consent must be reviewed in chat; this switch cannot grant it.
+      if (v) { go('NasrinAI'); return; } // Consent must be reviewed in chat.
+      setAIConsentPending(true);
+      try {
+        await accountAIConsent(aiSession, false);
+        setAIConsent(aiSession.user.id, false);
+      } catch { c.notify(tr('Could not save. Please try again.')); }
+      finally { setAIConsentPending(false); }
       return;
     }
     if (key === 'push') return togglePush(c, v);

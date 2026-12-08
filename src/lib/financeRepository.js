@@ -356,6 +356,8 @@ export async function deleteAllCloudData(userId) {
   // Direct transaction deletes are denied: reverse linked financial effects first.
   // Fail closed when the migration is unavailable; never fall back to raw deletes.
   unwrap(await client.rpc('delete_all_transactions_with_reversals', { p_expected_user_id: userId }));
+  const consent = await client.from('movo_ai_financial_consent').delete().eq('user_id', userId);
+  if (consent.error && !isMissingTable(consent.error)) throw consent.error;
   for (const table of ['budgets', 'financial_accounts', 'movo_ai_conversations']) {
     unwrap(await client.from(table).delete().eq('user_id', userId));
   }

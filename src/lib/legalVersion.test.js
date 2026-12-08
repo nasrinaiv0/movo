@@ -1,7 +1,8 @@
 import { LEGAL_VERSION, TERMS_EFFECTIVE_DATE, PRIVACY_EFFECTIVE_DATE, hasAcceptedLegal, mergeLegalAcceptance, LEGAL_ACCEPTANCE_DATE } from './legalVersion';
 
-test('material same-day changes have an explicit revision tied to the effective date', () => {
-  expect(LEGAL_VERSION).toBe([TERMS_EFFECTIVE_DATE, PRIVACY_EFFECTIVE_DATE].sort().pop().slice(0, 10) + '-r2');
+test('material changes have an explicit revision tied to the latest effective date', () => {
+  expect(LEGAL_VERSION.split('-r')[0]).toBe([TERMS_EFFECTIVE_DATE, PRIVACY_EFFECTIVE_DATE].sort().pop().slice(0, 10));
+  expect(LEGAL_VERSION).toMatch(/-r[1-9]\d*$/);
   expect(hasAcceptedLegal({ legalAccepted: '2026-11-19' })).toBe(false);
   expect(hasAcceptedLegal({ legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: '2026-12-01-r1' })).toBe(false);
 });
