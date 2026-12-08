@@ -1,0 +1,17 @@
+# 2026-12-08 — Exact release artifact verification
+
+`movo.nasrinai.com` served Vercel deployment `dpl_AczcDEY3VscpK7k2Qmqtzka4i8Pf` at `ed65329d6b73a656552bd8a657b8a07c79b8a5eb`. At fetched main `b149d9aab2f8ae6b4b61cc64e037bf9ec06646da`, `git rev-list --left-right --count` reported `0 48`. Both production splash paths returned status 200 with the same 3,845-byte HTML shell. The two approved WebPs exist on `main` and decoded locally. The public evidence establishes stale production assignment and the wrong response body. The cause of the Vercel integration drift and fallback configuration requires project settings and deployment-event access.
+
+## Implementation
+
+- `scripts/movo-release-evidence.cjs` writes `.well-known/movo-release.json` after asset generation. It hashes the startup HTML, JS, CSS, splash JS, worker, CRA manifest and both exact approved WebPs. Verification checks the served startup references, media types, digests, WebP header and dimensions, and a nonexistent WebP returning 404.
+- `vercel.json` invokes the normal validated build and selects `build/`. `package.json` emits the evidence after the existing offline worker build. The Christmas CSS, artwork and splash initializer retain their existing implementation.
+- `.github/workflows/phase1-ci.yml` adds checks on `main` and builds release evidence after compilation. `.github/workflows/verify-vercel-preview.yml` verifies an existing READY preview from a protected `main` dispatch. It checks the Vercel deployment, project, canonical repository and exact approved SHA before fetching the immutable preview hostname. The workflow has read-only repository permissions.
+- `scripts/movo-release-evidence.test.cjs` covers healthy HTTP responses, successful HTML fallbacks, malformed assets, mismatched HTML entrypoints, missing Git metadata, unexpected project or SHA, and credential routing. `docs/engineering/movo-release-gates.md` defines setup, approval and rollback. `docs/engineering/remediation-register.md` tracks independent workstreams and evidence.
+
+## Verification and rollout
+
+- Node 26 `npm ci`, `npm run typecheck`, `npm run audit:production`, `node scripts/check-ios-release-readiness.cjs`, and the top-level Python tests passed. `npm audit --json` returned exit 1 with eight high-severity development dependency entries and zero production entries.
+- The five requested and adjacent Node suites returned exit 0 with 26 tests. `actionlint` 1.7.7 passed for both changed workflows. The initial full Jest and build preflight ran concurrently with multiple branches and timed out in `TransactionsPaging.test.js` after 2,098 other passing tests. The focused paging rerun passed both existing tests with unchanged assertions and time limits. The register tracks the exact committed build rerun.
+- GitHub reported `protected: false` and no applicable rules or rulesets. The installed integration returned HTTP 403 on the classic branch protection endpoint. A repository administrator must verify and configure the release controls before promotion.
+- The Vercel connector returned no deployment for the exact main SHA. Automatic approval review declined the request to create a hosted preview because deployment requires separate authorization. Local and fixture checks do not establish hosted preview acceptance. A project member must confirm integration settings, environment scopes, domain assignment and rollback access. No release or migration was applied.

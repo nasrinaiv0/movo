@@ -3,6 +3,8 @@ name: MOVO Phase 1 CI
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 concurrency:
   group: movo-phase1-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -29,6 +31,7 @@ jobs:
       - name: Confirm Node.js 26 runtime
         run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
       - name: Verify documentation accompanies each implementation commit
+        if: github.event_name == 'pull_request'
         env:
           MOVO_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: node scripts/require-pr-documentation.cjs
@@ -103,4 +106,8 @@ jobs:
       - name: Server retention activation contracts
         run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/account/retention.test.js api/stocks.test.js
       - name: Production build
-        run: node scripts/validate-public-api-origin.cjs && CI=true npx react-scripts build && node scripts/build-offline-worker.cjs
+        run: |
+          node scripts/validate-public-api-origin.cjs
+          node --test scripts/movo-release-evidence.test.cjs
+          CI=true npx react-scripts build
+          npm run postbuild

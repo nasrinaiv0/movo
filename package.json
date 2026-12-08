@@ -41,7 +41,7 @@
     "ios:sync": "npm run build:app-store && cap sync ios",
     "prestart": "node scripts/security/install-glob-compat.cjs && npm run i18n",
     "pretest": "node scripts/security/install-glob-compat.cjs && npm run i18n",
-    "postbuild": "node scripts/build-offline-worker.cjs",
+    "postbuild": "node scripts/build-offline-worker.cjs && node scripts/movo-release-evidence.cjs build",
     "build:app-store": "node scripts/build-app-store.cjs",
     "ios:submission-check": "node scripts/check-app-store-rights.cjs --submission",
     "start:server": "node scripts/serve-movo.cjs",
