@@ -30,6 +30,23 @@ export const linkTemplate = (origin, key, src = 'applepay') => `${origin}/#log?s
  */
 export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'automatic', 'interactive', 'voice', 'voice-interactive'];
 
+export function androidAlertRecipe(origin, key, source) {
+  const wallet = source === 'googlepay';
+  const sms = source === 'sms';
+  return {
+    name: wallet ? `MOVO Google Pay connector` : sms ? `MOVO Bank SMS` : `MOVO Bank Notifications`,
+    trigger: wallet ? `Notification received from Google Wallet. Select Google Wallet only and forward the title and body so MOVO can read the issuer or card details when shown.`
+      : sms ? `Incoming message from a known bank sender. Select that sender only, or filter its alerts from your messaging app.`
+        : `Notification received from one selected bank or e-wallet app. Set up a separate rule for each app.`,
+    steps: [
+      `Filter — Only forward completed payment, refund or transfer alerts. Exclude verification codes, login alerts, promotions and failed payments.`,
+      `HTTP request — URL: ${origin}/api/log · POST · Authorization: Bearer ${key} · Content-Type: application/json.`,
+      `JSON body — text: the alert text · app: ${wallet ? `Google Wallet` : `the known institution name`} · source: ${wallet ? 'googlepay' : sms ? 'bank' : 'notification'}.`,
+      `Result — Show the returned notice only when present. Use the response from MOVO as the record of whether it saved.`,
+    ],
+  };
+}
+
 export function shortcutRecipe(origin, key, mode = `notifications-automatic`) {
   const url = `${origin}/api/log`;
   const post = (fields) => `Get Contents of URL — URL: ${url} · Method: POST · Headers: Authorization = Bearer ${key}, Content-Type = application/json · Request Body: JSON · Fields (all Text): ${fields}.`;
@@ -38,13 +55,23 @@ export function shortcutRecipe(origin, key, mode = `notifications-automatic`) {
   const show = `Show Notification — Title: MOVO · Body: Dictionary Value.`;
   const stopOnSkip = [`Under Skip: no actions (nothing is sent).`, `End Menu.`];
 
-  if (mode === `notifications` || mode === `notifications-automatic`) {
-    const interactive = mode === `notifications`;
-    const notification = `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Body (the whole notification that arrived; some iPhones call Body “Message”).`;
-    const send = post(`text = Text, app = the app's name typed as plain text (for example GCash), source = notification`);
+  const bankAlert = /^(notifications|sms|applepay-alerts)(?:-automatic)?$/.test(mode);
+  if (bankAlert) {
+    const sms = mode.startsWith('sms');
+    const applePayAlert = mode.startsWith('applepay-alerts');
+    const interactive = !mode.endsWith('-automatic');
+    const notification = sms
+      ? `Text — Use the incoming message content from Shortcut Input. Exclude verification codes and messages without a completed transaction.`
+      : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Body (some iPhones call Body “Message”).`;
+    const source = sms ? 'bank' : 'notification';
+    const send = post(`text = Text, app = the institution name typed as plain text (for example BPI), source = ${source}`);
     return {
-      name: `MOVO Bank Notifications`,
-      trigger: `Needs iOS 27 or later. Shortcuts → Automation → + → Notification → App: choose GCash, Maya or your bank app (leave the Title and Message filters empty) → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field.`,
+      name: sms ? `MOVO Bank SMS` : applePayAlert ? `MOVO Apple Pay issuer alerts` : `MOVO Bank Notifications`,
+      trigger: sms
+        ? `Shortcuts → Automation → + → Message → Sender: choose the verified bank sender → Run Immediately. Use an iOS version that passes the message content to the shortcut.`
+        : applePayAlert
+          ? `If Shortcuts offers a Notification trigger, select the card issuer and filter the message for Apple Pay. Forward completed payment alerts, including online and in-app purchases when the issuer reports them. For issuer texts, use Bank SMS.`
+          : `Needs iOS 27 or later. Shortcuts → Automation → + → Notification → App: choose GCash, Maya or your bank app (leave the Title and Message filters empty) → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field.`,
       steps: interactive ? [
         notification,
         `Choose from Menu — Prompt: Text · Options: Log and Skip.`,
@@ -92,6 +119,8 @@ export function shortcutRecipe(origin, key, mode = `notifications-automatic`) {
     ],
   };
 }
+
+export const copyAlertRecipe = recipe => [recipe.name, recipe.trigger, ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n');
 
 const PROMPT_GOAL = {
   'notifications-automatic': `When a notification arrives from my bank or e-wallet app, send its text to MOVO in the background and show MOVO's reply only when MOVO returns a notice.`,

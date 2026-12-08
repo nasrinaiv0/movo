@@ -160,16 +160,39 @@ module.exports = async function handler(req, res) {
       if (error) throw error;
       return json(res, 200, { success: true, revoked: true, message: 'The old device key was revoked.' });
     }
+    if (action === 'google_pay') {
+      stage = 'google_pay_settings';
+      if (!token || typeof body.deviceKey !== 'string' || !KEY_RE.test(body.deviceKey)
+        || (body.enabled !== undefined && typeof body.enabled !== 'boolean')) {
+        return json(res, 400, { error: 'invalid_registration' });
+      }
+      const { data: authData, error: authError } = await api.auth.auth.getUser(token);
+      const owner = authData?.user?.id;
+      if (authError || !owner) return json(res, 401, { error: 'sign_in_required' });
+      if (body.enabled === true && !(await hasPlan(api.admin, owner, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
+      const devices = api.admin.from('movo_automation_tokens');
+      const reading = body.enabled === undefined;
+      const query = reading ? devices.select('google_pay_enabled') : devices.update({ google_pay_enabled: body.enabled });
+      const owned = query.eq('token_hash', sha256(body.deviceKey)).eq('user_id', owner).eq('active', true);
+      const { data: device, error } = await (reading ? owned : owned.select('google_pay_enabled')).maybeSingle();
+      if (error) throw error;
+      if (!device) return json(res, 404, { error: 'device_not_registered' });
+      return json(res, 200, { success: true, enabled: device.google_pay_enabled === true });
+    }
     if (action !== 'log') return json(res, 400, { error: 'invalid_action' });
     stage = 'authenticate_device';
     if (!KEY_RE.test(token)) return json(res, 401, { error: 'invalid_device_key' });
     const tokenHash = sha256(token);
-    const { data: registered, error: tokenError } = await api.admin.from('movo_automation_tokens').select('user_id,active,default_account_id').eq('token_hash', tokenHash).maybeSingle();
+    const source = SOURCES.has(body.source) ? body.source : 'notification';
+    const fields = source === 'googlepay' ? 'user_id,active,default_account_id,google_pay_enabled' : 'user_id,active,default_account_id';
+    const { data: registered, error: tokenError } = await api.admin.from('movo_automation_tokens').select(fields).eq('token_hash', tokenHash).maybeSingle();
     if (tokenError) throw tokenError;
     if (!registered?.active) return json(res, 401, { error: 'device_not_registered' });
+    if (source === 'googlepay' && registered.google_pay_enabled !== true) {
+      return json(res, 200, { success: false, ignored: true, reason: 'connector_disabled' });
+    }
     if (!(await hasPlan(api.admin, registered.user_id, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
     stage = 'validate_transaction';
-    const source = SOURCES.has(body.source) ? body.source : 'notification';
     review = { tokenHash, userId: registered.user_id, source, type: body.type === 'income' ? 'income' : 'expense', text: cleanText(body.text, 300), amount: amountValue(body.amount), merchant: cleanText(body.merchant, 160), card: cleanText(body.card || body.account, 100), reference: cleanText(body.reference, 120) };
     // Voice paths may send the spoken sentence instead of fields; it is parsed here, never trusted blindly.
     // Other channels may send a bank / e-wallet message (SMS, email, Android notification) as `text`.
@@ -187,7 +210,7 @@ module.exports = async function handler(req, res) {
           review = null;
           return json(res, 200, { success: false, ignored: true, reason: 'not_a_transaction', message: 'Not a payment message, so MOVO ignored it.' });
         }
-        if (!message.ok) return fail(422, 'clarification_required', { reason: message.reason, message: 'MOVO could not read an amount from that message.' });
+        if (!message.ok) return fail(422, 'clarification_required', { reason: message.reason, message: 'MOVO could not identify one payment amount in that message.' });
         voice = { ...message, accountHint: message.accountHint };
       }
     }

@@ -11,9 +11,12 @@
 
 // One-time codes, log-in alerts and promos are never transactions (and must never be stored).
 // Payment messages often end with "Never share your MPIN or OTP", so a code is only assumed when one is actually given.
-const ONE_TIME_CODE = /\b(?:otp|one[- ]time (?:pin|password|code)|verification code|authentication code|security code)\b[^.]{0,40}?\b\d{4,8}\b|\b\d{4,8}\b[^.]{0,30}\b(?:is your|as your) (?:otp|code|one[- ]time)/i;
+const ONE_TIME_CODE = /\b(?:otp|one[- ]time (?:pin|password|code)|verification code|authentication code|security code)\b[^.]{0,40}?\b\d{4,8}\b|\b\d{4,8}\b[^.]{0,30}\b(?:is your|as your) (?:otp|code|one[- ]time)|\b(?:use|enter) (?:the )?code\s*[:#]?\s*\d{4,8}\b[^.]{0,32}\b(?:verify|authorize|approve|confirm|authenticate)\b/i;
+const PURCHASE_CODE = /\b(?:verify|authorize|approve|confirm|authenticate)\s+(?:your |this |the )?(?:purchase|payment|transaction)[^!?;]{0,90}?\b(?:enter|use) (?:the )?(?:code\s*[:#]?\s*)?\d{4,8}\b/i;
 // Push notifications add offers ("Get ₱50 cashback when you pay bills") that name an amount but move no money.
 const NOT_A_PAYMENT = /\b(new (?:device )?log[- ]?in|logged in to|signed in to|promo code|voucher code|raffle|win up to|chance to win|limited[- ](?:time )?offer|get (?:up to )?(?:₱|php|p)\s?\d[\d,.]*\s+(?:cashback|off|discount|rebate)|when you (?:pay|shop|cash in|top up|buy|send)|statement is ready|minimum (?:amount )?due)\b/i;
+const UNSUCCESSFUL_PAYMENT = /\b(?:payment|purchase|transaction|charge)\s+(?:(?:of|for|at)\s+[^!?;]{1,80}?\s+)?(?:was |has been |is )?(?:declined|failed|unsuccessful|denied|rejected)\b|\b(?:declined|failed|unsuccessful|denied|rejected)\s+(?:card )?(?:payment|purchase|transaction|charge)\b|\b(?:could not|unable to) (?:complete|process) (?:your |the )?(?:payment|purchase|transaction)\b|\bdeclined due to\b/i;
+const UNCONFIRMED_PAYMENT = /\b(?:pending|attempted) (?:card )?(?:payment|purchase|transaction|charge)\b|\b(?:payment|purchase|transaction|charge)\s+(?:(?:of|for|at)\s+[^!?;]{1,80}?\s+)?(?:is |was |has been )?(?:still )?(?:pending|not (?:approved|completed|authorized))\b/i;
 
 const INSTITUTIONS = [
   ['GCash', /\bg-?cash\b/i], ['Maya', /\b(pay)?maya\b/i], ['GoTyme Bank', /\bgo ?tyme\b/i], ['SeaBank', /\bsea ?bank\b/i],
@@ -30,12 +33,24 @@ const TRANSFER_IN = /\b(cash(?:ed)?[- ]?in|cash in from|top[- ]?up(?:ped)? (?:yo
 const TRANSFER_OUT = /\b(cash(?:ed)?[- ]?out|withdr[ae]w(?:al|n)?|transferred(?=\s(?:php|p|₱)\s?\d|\sfrom your)|fund transfer from your|to your (?:own )?(?:bpi|bdo|gcash|maya|bank|savings|account)|(?:you(?:'ve| have)? )?sent(?=\s(?:php|p|₱)\s?\d)|send money|instapay|pesonet|ipinadala)\b/i;
 const EXPENSE = /\b(you(?:'ve| have)? paid|paid|payment (?:of|to|for)|purchase(?:d)?|spent|debited|charged|bought|binayaran|was used (?:for|at|to pay)|transaction of)\b/i;
 
-const MONEY = /(?:₱|\bphp\.?|\bp(?=\s?\d))\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)|\b(\d{1,3}(?:,\d{3})+\.\d{2}|\d+\.\d{2})\s?(?:php|pesos?)\b/gi;
+const NUMBER_TOKEN = String.raw`\d+(?:[., ']+\d+)*`;
+const MONEY = new RegExp(String.raw`(₱|\b(?:PHP\.?|USD|US\$|EUR|GBP|JPY|CNY|INR)|\bP(?=\s?\d)|[€£₹])\s*(${NUMBER_TOKEN})|(?<![\d.,'$¥-])\b(${NUMBER_TOKEN})\s*(PHP|pesos?|USD|EUR|GBP|JPY|CNY|INR)\b`, 'gi');
+const CURRENCIES = { '₱': 'PHP', P: 'PHP', 'PHP.': 'PHP', PESO: 'PHP', PESOS: 'PHP', 'US$': 'USD', '€': 'EUR', '£': 'GBP', '₹': 'INR' };
 const NOT_THE_AMOUNT = /(bal(?:ance)?|avail(?:able)?|limit|fee|charge of|points?)\W{0,3}(?:\w+\W{0,3}){0,3}$/i;
 
+function amountValue(token) {
+  if (/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/.test(token)) return Number(token.replace(/,/g, ''));
+  if (/^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{1,2}$/.test(token)) return Number(token.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(token)) return Number(token.replace(/ /g, '').replace(',', '.'));
+  if (/^\d{1,3}(?:'\d{3})+(?:[.,]\d{1,2})?$/.test(token)) return Number(token.replace(/'/g, '').replace(',', '.'));
+  return NaN;
+}
+
 function amounts(text) {
-  return [...text.matchAll(MONEY)].map(m => ({ value: Number((m[1] || m[2]).replace(/,/g, '')), index: m.index, before: text.slice(Math.max(0, m.index - 30), m.index) }))
-    .filter(a => a.value > 0 && a.value < 1e9);
+  return [...text.matchAll(MONEY)].map(match => {
+    const unit = (match[1] || match[4]).toUpperCase();
+    return { value: amountValue(match[2] || match[3]), currency: CURRENCIES[unit] || unit, before: text.slice(Math.max(0, match.index - 30), match.index) };
+  }).filter(a => a.value !== 0 && !NOT_THE_AMOUNT.test(a.before));
 }
 
 /** "10-04-26 03:01:06 AM", "10/04/2026 3:01 PM", "Oct 4, 2026 3:01 PM", "2026-10-04 15:01". Philippine time unless stated. */
@@ -70,7 +85,7 @@ const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').replace(/^[\s:,-]
 function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } = {}) {
   const text = String(input || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!text) return { ok: false, reason: 'empty' };
-  if (ONE_TIME_CODE.test(text) || NOT_A_PAYMENT.test(text)) return { ok: false, reason: 'not_a_transaction' };
+  if (ONE_TIME_CODE.test(text) || PURCHASE_CODE.test(text) || NOT_A_PAYMENT.test(text) || UNSUCCESSFUL_PAYMENT.test(text) || UNCONFIRMED_PAYMENT.test(text)) return { ok: false, reason: 'not_a_transaction' };
 
   let type = ''; let transfer = false;
   if (INCOME.test(text)) type = 'income';
@@ -79,11 +94,17 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
   else if (EXPENSE.test(text)) type = 'expense';
   if (!type) return { ok: false, reason: 'not_a_transaction' };
 
-  const found = amounts(text).filter(a => !NOT_THE_AMOUNT.test(a.before));
+  const found = amounts(text);
   if (!found.length) return { ok: false, reason: 'amount_missing' };
-  const amount = Math.round(found[0].value * 100) / 100;
+  const { value: amount, currency } = found[0];
+  if (!Number.isFinite(amount) || amount >= 1e9 || found.some(item => item.value !== amount || item.currency !== currency)) {
+    return { ok: false, reason: 'amount_ambiguous' };
+  }
 
-  const institution = (INSTITUTIONS.find(([, re]) => re.test(app)) || INSTITUTIONS.find(([, re]) => re.test(text)) || [])[0] || clean(app, 60);
+  const bank = INSTITUTIONS.find(([, re]) => re.test(app))
+    || INSTITUTIONS.find(([, re]) => new RegExp(String.raw`(?:${re.source})\s+(?:(?:debit|credit)\s+)?card\b`, 'i').test(text))
+    || INSTITUTIONS.find(([, re]) => re.test(text));
+  const institution = bank?.[0] || clean(app, 60);
   const last4 = (text.match(/(?:ending(?: in)?|acct\.?|account|card)\s*(?:no\.?\s*)?(?:x+|\*+|•+)?\s*(\d{4})\b/i) || text.match(/(?:x{2,}|\*{2,}|•{2,})(\d{4})\b/i) || [])[1] || '';
 
   // Counterparty: "to NAME on|at|via|.", or for money in "from NAME".
@@ -94,8 +115,7 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
   let merchant = party ? clean(party[1].replace(/\b0?9\d{2}\s?\d{3}\s?\d{4}\b|\b\+?63\d{10}\b/g, '').replace(/\b(your|the)\b\s*/i, ''), 160) : '';
   if (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) merchant = transfer ? `${institution || 'Account'} transfer` : `${institution || 'Bank'} ${type === 'income' ? 'credit' : 'payment'}`;
 
-  const reference = clean((text.match(/\bref(?:erence)?\.?\s*(?:no\.?|number|#|id)?\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{4,40})/i) || [])[1], 120);
-  const currency = /\$|\busd\b/i.test(text) && !/php|₱/i.test(text) ? 'USD' : 'PHP';
+  const reference = clean((text.match(/\b(?:ref(?:erence)?\.?\s*(?:no\.?|number|#|id)?|(?:txn|transaction)\s+(?:id|no\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{4,40})/i) || [])[1], 120);
   return {
     ok: true, type, transfer, amount, currency, merchant, reference,
     accountHint: [institution, last4].filter(Boolean).join(' '),

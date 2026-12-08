@@ -1,3 +1,13 @@
+## 2026-12-08 — Google Pay connector and bank alert automation
+
+Automatic logging now offers Android setup for Wallet, bank notifications and SMS, plus iPhone setup for Bank SMS and Apple Pay issuer alerts. A device-owner Google Pay switch controls writes before parsing or inbox creation. The message parser handles explicit foreign currency, transaction IDs, pending or declined alerts, and ambiguous payment amounts. Follow-up billing review preserves previously verified paid evidence for the same order during an Orders API outage. See [engineering update](engineering/updates/2026-12-08-payment-alert-connectors.md).
+
+## 2026-12-08 — Android subscription verification when order evidence is unavailable
+
+The Google Play production readiness endpoint reported enabled. Reproduced a server failure where Google confirmed an active product and owning account, but a separate Orders API error prevented entitlement persistence. Access verification now proceeds with paid rewards unverified when only the Orders lookup fails. The device's exact failure stage still needs a Play-installed reproduction. See [engineering update](engineering/updates/2026-12-08-google-play-order-verification.md).
+
+The owner supplied the active Play catalog. The test reproduced one match out of four, then passed with all four after correcting Gold annual and both Platinum base-plan IDs. Both paywalls still use the live base-plan prices and tokens.
+
 ## 2026-12-07 — Premium MOVO guide and Get started checklist
 
 The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).
