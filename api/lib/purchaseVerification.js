@@ -177,7 +177,7 @@ async function verifyGoogle(purchaseToken, productId, userId, { skipPaymentCheck
       console.warn('[movo-purchases] Google Play paid order evidence unavailable');
     }
     const purchasedLine = order?.lineItems?.find(item => item.productId === productId);
-    paidVerified = order?.state === 'PROCESSED' && !!purchasedLine && (Number(purchasedLine.total?.units || 0) > 0 || Number(purchasedLine.total?.nanos || 0) > 0);
+    paidVerified = order ? order.state === 'PROCESSED' && !!purchasedLine && (Number(purchasedLine.total?.units || 0) > 0 || Number(purchasedLine.total?.nanos || 0) > 0) : null;
   }
   return {
     replaceLinked: ['SUBSCRIPTION_STATE_ACTIVE','SUBSCRIPTION_STATE_IN_GRACE_PERIOD','SUBSCRIPTION_STATE_ON_HOLD','SUBSCRIPTION_STATE_PAUSED','SUBSCRIPTION_STATE_CANCELED','SUBSCRIPTION_STATE_EXPIRED'].includes(state),

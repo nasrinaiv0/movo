@@ -152,7 +152,7 @@ describe('MOVO store purchase verification', () => {
   test('keeps verified Google Play access when the separate Orders API is unavailable', async () => {
     orderLookupFailure = true;
     await expect(verifyGoogle('token', 'com.nasrinai.movo.proplus.monthly', userId)).resolves.toMatchObject({
-      status: 'active', environment: 'production', paidVerified: false, needsAcknowledgement: true,
+      status: 'active', environment: 'production', paidVerified: null, needsAcknowledgement: true,
     });
     googleOverrides.externalAccountIdentifiers = { obfuscatedExternalAccountId: 'another-owner' };
     await expect(verifyGoogle('token', 'com.nasrinai.movo.proplus.monthly', userId)).rejects.toThrow('purchase_account_mismatch');

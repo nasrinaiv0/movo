@@ -78,7 +78,11 @@ Nothing here has been verified on a physical iPhone or Android phone from this r
 
 **iPhone — bank and e-wallet notifications (iOS 27+, the default setup).** See the next section. On older iOS there is no trigger for another app's notifications; use Apple Pay or Siri voice there.
 
-**Android — Google Pay / bank notifications.** Android has no built-in way to run HTTP requests on notifications; use an automation app the person trusts (for example MacroDroid or Tasker). Trigger: *Notification received* from Google Wallet (`source: "googlepay"`) or the bank app/SMS (`source: "bank"`). Extract the amount and merchant from the notification text with the app's text tools, then *HTTP request* → `POST https://<movo>/api/log`, JSON body, header `Authorization: Bearer <device key>`. For a Log / Skip flow add the app's dialog/“Option dialog” action before the request. If a bank alert repeats an Apple Pay/Google Pay purchase, MOVO stores it once.
+**Android Google Pay, bank notifications and SMS.** Under Settings → Automatic logging, select the source and copy its setup into an on-device automation app such as MacroDroid or Tasker. For Google Wallet, turn on the Google Pay connector in MOVO first. Turning it off makes subsequent Google Pay requests return `ignored: true` without writing a transaction or inbox item. Turn off the rule in the automation app to stop it sending requests. Existing device keys retain their Google Pay access at migration time. Newly registered devices start off.
+
+Select only the Wallet or bank app that should send transaction alerts. For SMS, filter on the known bank sender and completed transaction alerts before forwarding. The automation sends the alert text and app name to `POST /api/log`, with the device key in the Authorization header. Google Wallet rules use the Wallet app name and any issuer or card details in the alert text. The source values are `googlepay` for Wallet, `notification` for bank push, and `bank` for SMS. The parser ignores codes, pending or declined transactions, and promotions. A message with several plausible amounts goes to review. A repeated Wallet or bank alert is handled by the existing deduplication rules.
+
+**iPhone Apple Pay beyond contactless taps.** The Wallet transaction automation continues to cover events it receives. The Apple Pay issuer-alert recipe also supports completed online and in-app purchases when your issuer explicitly reports Apple Pay in a notification and your version of Shortcuts offers that trigger. The two recipes use the `applepay` and `notification` sources so the existing cross-source duplicate checks can compare their records. Issuer texts can use Bank SMS when Shortcuts supplies the message content. A direct FinanceKit connection for Wallet transaction history requires an Apple entitlement and supported accounts and regions.
 
 **Android — voice (Gemini / Google Assistant).** Gemini does not run arbitrary web requests by itself. Use an automation app's assistant/voice trigger (or a home-screen shortcut with speech input) that sends `{ "text": <spoken text>, "source": "android_assistant" }` and reads back `message`. Capabilities vary by device, language and assistant rollout; confirm on the person's phone.
 
@@ -86,8 +90,8 @@ Nothing here has been verified on a physical iPhone or Android phone from this r
 
 ## Bank and e-wallet app notifications
 
-MOVO logs from the notifications GCash, Maya and bank apps show on the phone, not from text messages. iOS 27 added a
-Shortcuts **Notification** trigger that runs when a chosen app posts a notification. MOVO reads the text on the server
+MOVO can log from bank and e-wallet app notifications or from a selected bank's SMS alert. On iOS versions that offer the
+Shortcuts **Notification** trigger, it can run when a chosen app posts a notification. MOVO reads the text on the server
 (`api/_lib/messageText.js`).
 
 - **iPhone (iOS 27 or later):** Shortcuts → Automation → + → **Notification** → App: GCash (or Maya, or the bank app),
@@ -106,7 +110,7 @@ Shortcuts **Notification** trigger that runs when a chosen app posts a notificat
   for GCash, Maya or the bank app; action *HTTP Request* POST to `/api/log`) sending
   `{ "text": "<notification title and text>", "app": "<app name>", "source": "notification" }` and the same
   Authorization header.
-- The server still accepts `source: "bank"` text from older setups, but MOVO no longer offers a text-message recipe.
+- Bank SMS uses `source: "bank"` for backwards compatibility. Its setup limits forwarding to a sender that the person selected.
 
 What the server reads:
 
