@@ -8,7 +8,8 @@
   --reading-width: 800px;
 }
 .movo-app.layout-tablet {
-  --side-w: 76px;
+  /* Include the rail and button padding around the scaled navigation labels. */
+  --side-w: calc(24px + 68px * var(--font-scale, 1));
   --dialog-inline-gutter: clamp(18px, 3vw, 30px);
   --dialog-block-gutter: 20px;
   --dialog-padding: 22px;

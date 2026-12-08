@@ -1,3 +1,7 @@
+## 2026-12-08 — Fit Home and tablet navigation labels
+
+Compact Home now has room for Total Balance and Expenses at Largest text, and the tablet web rail scales with the text setting so Transactions and Add transaction wrap at word boundaries. Five local Chromium profiles and 47 focused tests passed. See the [engineering update](engineering/updates/2026-12-08-compact-home-tablet-rail-labels.md).
+
 ## 2026-12-08 — Keep keyboard focus in Transaction Search
 
 Shift+Tab and Tab now stay within Search. Escape, Cancel and browser Back return focus to the Search button, and opening a result hands focus to transaction details. The focused suites passed 97 tests. See the [engineering update](engineering/updates/2026-12-08-search-modal-focus.md).
