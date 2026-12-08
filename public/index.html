@@ -77,6 +77,35 @@
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > :is(.s, small) {
         top: calc(var(--mv-logo-y) + 12% + var(--mv-fallback-title) * 1.4); line-height: 1.4;
       }
+
+      /* Instant app shell (owner, 2026-12-07): unless the owner's loading screen is on (public/splash.js sets
+         data-mode="brand"), the first frame is a skeleton of Home in the person's theme and accent: header, balance
+         card, three figures, a section and the dock. Static blocks that fade in once (no shimmer loop, no pulsing) and
+         nothing about the person: no names, numbers or records. Sizes follow Home so nothing jumps when it fills in. */
+      .mv-sk, .mv-sk-nav { display: none; }
+      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) { display: block; justify-items: normal; place-content: normal; --mv-sk-block: rgba(20,24,40,.07); --mv-sk-card: #fff; --mv-splash-bg: #f3f3f7; }
+      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) > :is(svg, .w, .s) { display: none; }
+      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) :is(.mv-sk, .mv-sk-nav) { display: block; animation: mv-sk-in .32s ease-out both; }
+      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"])[data-theme="dark"] { --mv-sk-block: rgba(255,255,255,.09); --mv-sk-card: #1c1c1e; --mv-splash-bg: #0f0f0f; }
+      @media (prefers-color-scheme: dark) { :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]):not([data-theme="light"]) { --mv-sk-block: rgba(255,255,255,.09); --mv-sk-card: #1c1c1e; --mv-splash-bg: #0f0f0f; } }
+      .mv-sk { box-sizing: border-box; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 20px) 18px 0; }
+      .mv-sk i { display: block; border-radius: 12px; background: var(--mv-sk-block); }
+      .mv-sk-head { display: flex; align-items: center; gap: 12px; height: 62px; }
+      .mv-sk-head > i { flex: none; width: 54px; height: 54px; border-radius: 50%; }
+      .mv-sk-head > span { display: grid; gap: 8px; flex: 1; min-width: 0; }
+      .mv-sk-head > span:not(.mv-sk-acts) > i:first-child { width: 42%; height: 11px; border-radius: 6px; }
+      .mv-sk-head > span:not(.mv-sk-acts) > i:last-child { width: 58%; height: 20px; border-radius: 8px; }
+      .mv-sk-acts { display: flex !important; gap: 14px; flex: none !important; }
+      .mv-sk-acts > i { flex: none; width: 26px; height: 26px; border-radius: 50%; }
+      .mv-sk-hero { height: 132px; margin-top: 18px; border-radius: 22px !important; background: color-mix(in srgb, var(--mv-sk-accent, var(--accent, #9aa0aa)) 30%, transparent) !important; }
+      .mv-sk-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+      .mv-sk-row > i, .mv-sk-card { height: 72px; border-radius: 22px !important; background: var(--mv-sk-card) !important; box-shadow: inset 0 0 0 1px var(--mv-sk-block); }
+      .mv-sk-title { width: 46%; height: 16px; margin: 30px 2px 12px; border-radius: 8px !important; }
+      .mv-sk-card { height: 112px; }
+      .mv-sk-card + .mv-sk-card { height: 220px; margin-top: 14px; }
+      .mv-sk-nav { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: min(calc(100% - 36px), 520px); height: 64px; transform: translateX(-50%); border-radius: 32px; background: var(--mv-sk-card); box-shadow: inset 0 0 0 1px var(--mv-sk-block); }
+      @keyframes mv-sk-in { from { opacity: 0; } to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { :is(#movo-splash, .movo-session-splash) :is(.mv-sk, .mv-sk-nav) { animation: none !important; } }
     </style>
   </head>
   <body>
@@ -85,6 +114,14 @@
       <svg viewBox="0 0 120 104" aria-hidden="true"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></svg>
       <span class="w">MOVO</span>
       <span class="s">Money Organizer &amp; Visual Outflow</span>
+      <div class="mv-sk" aria-hidden="true">
+        <div class="mv-sk-head"><i></i><span><i></i><i></i></span><span class="mv-sk-acts"><i></i><i></i><i></i></span></div>
+        <i class="mv-sk-hero"></i>
+        <div class="mv-sk-row"><i></i><i></i><i></i></div>
+        <i class="mv-sk-title"></i>
+        <i class="mv-sk-card"></i><i class="mv-sk-card"></i>
+      </div>
+      <i class="mv-sk-nav" aria-hidden="true"></i>
     </div>
     <script src="%PUBLIC_URL%/splash.js"></script>
     <div id="root"></div>

@@ -1,6 +1,7 @@
 import { originalOnlyAssets, originalArtwork } from './assetRights';
 import { supabase, supabaseConfigured } from './supabaseClient';
 import { readDisplayAsset, saveDisplayAsset } from './displayAssetCache';
+import { localStyleUrl } from './cardStyleCache';
 
 export const PREMIUM_STICKER_BUCKET = 'premium-stickers';
 const STORAGE_PREFIX = 'storage:';
@@ -28,9 +29,19 @@ export async function listPremiumStickers() {
   return results.flat();
 }
 
+/** A short-lived signed address for one premium sticker, used to download a chosen sticker onto the device. */
+export async function signedPremiumStickerUrl(path) {
+  if (!path || originalOnlyAssets() || !supabaseConfigured || !supabase) return '';
+  const { data, error } = await supabase.storage.from(PREMIUM_STICKER_BUCKET).createSignedUrl(path, 300);
+  if (error) throw error;
+  return data?.signedUrl || '';
+}
+
 export async function resolvePremiumStickerUrl(path) {
   if (!path) return '';
   if (originalOnlyAssets()) return originalArtwork(path);
+  const kept = localStyleUrl(STORAGE_PREFIX + path);
+  if (kept) return kept;
   const cached = await readDisplayAsset(path).catch(() => '');
   if (cached) return cached;
   if (!supabaseConfigured || !supabase) return '';

@@ -10,6 +10,14 @@ Reconciled the progress register with `main` at `ee85506e`, retaining the consen
 
 The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
 
+## 2026-12-07 — Premium MOVO guide and Get started checklist
+
+The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).
+
+## 2026-12-07 — Chosen card styles are kept on the device
+
+When someone picks a picture, Live or premium card style, MOVO downloads it once into on-device storage and shows it from there, so the card no longer loads from the network each time. Unused files are cleaned up oldest first. See [engineering update](engineering/updates/2026-12-07-card-styles-on-device.md).
+
 ## 2026-12-07 — Security audit follow-up for issue #143
 
 Automation and NasrinAI API logs no longer include free-form storage or exception messages. Synthetic regressions cover the error paths and response redaction. Current evidence and remaining release checks are recorded in the [security plan](security/MOVO_SECURITY_REMEDIATION_PLAN.md) and [engineering update](engineering/updates/2026-12-07-finance-api-log-redaction.md).
@@ -17,6 +25,12 @@ Automation and NasrinAI API logs no longer include free-form storage or exceptio
 ## 2026-12-07 — PR #391 check the screen immediately before retrying Back
 
 The iOS acceptance retry now checks that Appearance is still active after settling and immediately before tapping. The test still waits for Settings if the first navigation is already underway. The 22 native bridge Jest tests passed. The app and UI trees match main. Hosted XCTest remains pending. See [engineering update](engineering/updates/2026-12-07-ios-acceptance-back-settle.md).
+
+## 2026-12-07 — PR #391 identify Appearance after scrolling to Back
+
+The post-merge iPad run still reported that Back left Appearance visible. Use Appearance controls near the top to identify the active screen before retrying, and measure content movement while it settles. Keep the Settings navigation assertion and record the retry and screen controls on failure. See [engineering update](engineering/updates/2026-12-07-ios-appearance-back-markers.md).
+
+The iPhone run of #392 reached the same assertion with a web Back button underneath the surviving native utility bar. The native top bar now receives touches on its controls and lets the web view receive touches through the rest of its area. The toolbar layout and styling are preserved.
 
 ## 2026-12-07 — PR #378 route iOS Back while the bridge acknowledges
 
@@ -29,6 +43,10 @@ Home's boxes use the borderless, rounded edges of the current Menu tiles in both
 ## 2026-12-07 — PR #387 decimal validation through the forms
 
 Transaction, budget and scheduled-payment edits now use the same decimal validation before writing. Decimal text stays intact until validation. Values that would lose a cent in the supported numeric representation are refused. See [engineering update](engineering/updates/2026-12-07-ledger-decimal-entrypoints.md).
+
+## 2026-12-07 — PR #388 reject stale skip actions
+
+Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
 
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
@@ -2830,3 +2848,11 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 ## 2026-12-07 — Independent-review amount validation (before commit)
 - Branch fix/finance-amount-validation-20261207 from main ab1e3ba5; owner granted the financial-fix phase locally (no merge, migration, deployment). JS only: new `positiveMoney` (moneyMath string-exponent rounding; rejects amounts that round to zero or reach the ledger CHECK bound 90071992547409.91) replaces `Math.round(n*100)/100` and the 1e16/1e17 ceilings in transaction, budget-limit and scheduled-transaction validation. Review findings #5, #6 (client side) and #7 are addressed; #8 is only reduced, because a `Number` cannot hold cents near 9e13 (the bound itself is not representable). Findings #1–#3 (atomic scheduled-log RPC through the hybrid sync contract) are NOT implemented: they need an owner design decision on the hybrid contract, old-client fencing and anchor backfill, and a PostgreSQL test run.
+
+## 2026-12-07 — Scheduled-log occurrence guard (before commit)
+- Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
+- 2026-12-07 — PG17/18 run 47741874317 failed in the new test's fixture (`sign_in_required` on account insert): the fixture now sets service-role claims and a manual plan grant like the other isolated suites. The guard migration itself applied cleanly in both versions.
+
+## 2026-12-07 — Instant app shell (skeleton loading screen)
+- Branch claude/startup-skeleton-20261207 from main 08ae98c7.
+- The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).

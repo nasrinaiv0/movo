@@ -12,6 +12,7 @@ import { cardFaceFor, cardTypeLabel, finishOf, movoFaceFor } from '../lib/cardFa
 import { MovoMark } from './MovoLogo';
 import { creditInfo } from '../lib/creditCard';
 import { isStorageStickerId, storageStickerPath, resolvePremiumStickerUrl } from '../lib/premiumStickers';
+import { hasKeptStyleFile, isStyleFileKey, localStyleUrl, useLocalStyleUrl, warmCardStyles } from '../lib/cardStyleCache';
 
 const build = (node, key) => {
   if (!node) return null;
@@ -22,11 +23,17 @@ const build = (node, key) => {
 /* Vector artwork only: crisp at any size and DPI. */
 export const StickerArt = memo(function StickerArt({ theme, compact }) {
   const raw = useId(); const u = `s${raw.replace(/[^a-z0-9]/gi, '')}`;
+  // Chosen picture and Live styles are shown from the copy kept on this device (lib/cardStyleCache.js); '' means the
+  // kept copy is still being read, so nothing is drawn for that moment instead of fetching the network copy.
+  const picture = theme.wallpaper ? (compact ? theme.thumb : theme.src) : '';
+  const local = useLocalStyleUrl(isStyleFileKey(picture) ? picture : '', picture);
+  const poster = useLocalStyleUrl(theme.wallpaper && isStyleFileKey(theme.src) ? theme.src : '', theme.src);
+  const video = useLocalStyleUrl(theme.video && isStyleFileKey(theme.video) ? theme.video : '', theme.video);
   if (theme.custom) return <img className="sticker-art" src={theme.src} alt="" draggable="false" />;
   if (originalOnlyAssets()) return <img className="sticker-art" src={originalArtwork(theme.id, theme.ink)} alt="" draggable="false" />;
   if (theme.wallpaper) {
-    if (theme.video && !compact && canAnimate()) return <video className="sticker-art" src={theme.video} poster={theme.src} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" disablePictureInPicture />;
-    return <img className="sticker-art" src={compact ? theme.thumb : theme.src} alt="" loading="lazy" decoding="async" draggable="false" />;
+    if (theme.video && !compact && canAnimate()) return video ? <video className="sticker-art" src={video} poster={poster || undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" disablePictureInPicture /> : null;
+    return local ? <img className="sticker-art" src={local} alt="" loading={local.startsWith('blob:') ? 'eager' : 'lazy'} decoding="async" draggable="false" /> : null;
   }
   const { palette: p, motif } = theme; const r = rng(hash(theme.id));
   const light = theme.ink === 'light';
@@ -228,8 +235,10 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   if (!can('cardAnimations')) compact = true;
   const custom = useCustomStickers();
   const remoteSticker = isStorageStickerId(styleId);
-  const [remoteUrl, setRemoteUrl] = useState('');
-  useEffect(() => { let active = true; setRemoteUrl(''); if (remoteSticker) resolvePremiumStickerUrl(storageStickerPath(styleId)).then(url => { if (active) setRemoteUrl(url); }).catch(() => { if (active) setRemoteUrl(''); }); return () => { active = false; }; }, [styleId, remoteSticker]);
+  const keptRemote = useLocalStyleUrl(remoteSticker ? styleId : '', '');
+  const [fetchedRemote, setRemoteUrl] = useState('');
+  const remoteUrl = keptRemote || fetchedRemote;
+  useEffect(() => { let active = true; setRemoteUrl(''); if (remoteSticker) (hasKeptStyleFile(styleId) ? warmCardStyles() : Promise.resolve()).then(() => (localStyleUrl(styleId) ? '' : resolvePremiumStickerUrl(storageStickerPath(styleId)))).then(url => { if (active && url) setRemoteUrl(url); }).catch(() => { if (active) setRemoteUrl(''); }); return () => { active = false; }; }, [styleId, remoteSticker]);
   const sticker = remoteSticker || finishOf(styleId) ? null : resolveSticker(styleId, custom);
   const theme = (sticker?.custom && !can('styleUploads') ? null : sticker) || (!remoteSticker && preview ? defaultThemeFor(a.id) : null);
   const finish = finishOf(styleId);
