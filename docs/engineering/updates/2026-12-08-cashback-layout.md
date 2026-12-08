@@ -21,3 +21,11 @@ No cashback rule, estimate calculation, stored preference shape or preset data c
 - `RewardsPresetDirectory.test.js` still passes unchanged.
 - Full suite, typecheck, strict build and the documentation gate are recorded in the PR.
 - Screenshots (430×932, light and dark) were checked before and after.
+
+## Data, security and rollback
+- Data/security: none. Presentation and copy only; no storage key, preference shape, Supabase table, RLS, API or network call changed.
+- Rollback: revert the squash commit. Saved rules and entries are unaffected either way.
+
+## Remaining release gates
+- CI on the PR head, including `build-ios`.
+- The owner checks it on a real iPhone (yellow accent, dark mode, larger text). This has not been verified on a live device.
