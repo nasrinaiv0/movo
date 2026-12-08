@@ -45,15 +45,16 @@ export default function CardStyleSheet({ account, show, holder, current, onPick,
     <label className="style-search"><Icon name="search" size={18} /><input type="search" placeholder={tr('Search {n}+ stickers', { n: ALL.length })} aria-label={tr('Search card stickers')} value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE); }} /></label>
     <Chips label={tr('Sticker collections')} items={genres.map(g => ({ key: g, label: tr(g) }))} value={genre} onChange={g => { setGenre(g); setLimit(PAGE); }} />
     <div className="style-grid" role="list">
+      {/* Upload comes first (owner, 2026-12-07): your own picture is the quickest way to make a card yours. */}
+      <button type="button" role="listitem" className="style-tile upload" onClick={() => { if (requireFeature('styleUploads')) file.current?.click(); }} aria-label={tr('Upload your own sticker')}>
+        <span className="upload-box"><Icon name="plus" size={26} /></span><span>{tr('Upload yours')}</span>
+      </button>
       <button type="button" role="listitem" className={`style-tile${!current ? ' selected' : ''}`} onClick={() => onPick('')} aria-label={tr('Classic, no sticker')} aria-pressed={!current}>
         <CardArt a={account} show={show} styleId="" /><span>{tr('Classic')}</span>{!current && <i className="style-check"><Icon name="check" size={14} strokeWidth={2.6} /></i>}
       </button>
       {Object.entries(FINISHES).map(([key, f]) => { const id = `${FINISH_PREFIX}${key}`; return <button type="button" role="listitem" key={id} className={`style-tile${current === id ? ' selected' : ''}`} onClick={() => onPick(id)} aria-label={tr('{name} finish', { name: tr(f.name) })} aria-pressed={current === id}>
         <CardArt a={account} show={show} styleId={id} compact /><span>{tr(f.name)}</span>{current === id && <i className="style-check"><Icon name="check" size={14} strokeWidth={2.6} /></i>}
       </button>; })}
-      <button type="button" role="listitem" className="style-tile upload" onClick={() => { if (requireFeature('styleUploads')) file.current?.click(); }} aria-label={tr('Upload your own sticker')}>
-        <span className="upload-box"><Icon name="plus" size={26} /></span><span>{tr('Upload yours')}</span>
-      </button>
       {list.slice(0, limit).map(t => <div className="style-cell" role="listitem" key={t.id}>
         <button type="button" className={`style-tile${current === t.id ? ' selected' : ''}`} onClick={() => { if (t.storage && !requireFeature('premiumStickers')) return; if (t.custom && !requireFeature('styleUploads')) return; onPick(t.id); }} aria-label={tr('{name} sticker', { name: nameOf(t) })} aria-pressed={current === t.id}>
           <CardArt a={account} show={show} styleId={t.id} compact /><span>{nameOf(t)}</span>{current === t.id && <i className="style-check"><Icon name="check" size={14} strokeWidth={2.6} /></i>}

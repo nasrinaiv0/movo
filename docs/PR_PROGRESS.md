@@ -2,6 +2,10 @@
 
 The owner asked for a better Cashback layout. Every expand control showed a sparkle because `chevron-down` and `chevron-up` were missing from the icon set; Financial planning had the same fallback. Both arrows now exist, and the Cashback ones rotate with a calm ease-out. The selected preset chip was blank in dark mode (white text on a white pill from an undefined `--background` token); it now uses `--bg`. Your records and estimates come first, then one Earning rules section, then the Philippine presets. Each account or card row opens its rule from the whole row, with Auto kept separate. Fields use 16px text with no focus ring, small type is larger, and Expand all is a quiet text action. No rule, estimate or stored preference changed. See [engineering update](engineering/updates/2026-12-08-cashback-layout.md).
 
+## 2026-12-07 — Upload yours comes first in Card Style
+
+The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).
+
 ## 2026-12-08 — Responsive panels for phone, tablet and desktop
 
 MOVO uses its existing window breakpoints to size centered panels, confirmations and Search. Desktop forms get more horizontal room, tablet panels use intermediate spacing, and phone sheets retain the portrait layout. Verified in the production build and across narrow, short, resized and simulated foldable browser windows. See the [engineering update](engineering/updates/2026-12-08-responsive-panels.md).
