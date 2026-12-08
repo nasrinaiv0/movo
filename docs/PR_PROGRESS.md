@@ -1,3 +1,7 @@
+## 2026-12-08 — Responsive panels for phone, tablet and desktop
+
+MOVO uses its existing window breakpoints to size centered panels, confirmations and Search. Desktop forms get more horizontal room, tablet panels use intermediate spacing, and phone sheets retain the portrait layout. Verified in the production build and across narrow, short, resized and simulated foldable browser windows. See the [engineering update](engineering/updates/2026-12-08-responsive-panels.md).
+
 ## 2026-12-07 — Premium MOVO guide and Get started checklist
 
 The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).

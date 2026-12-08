@@ -6,10 +6,31 @@
   --workspace-row-pad: 7px;
   --workspace-width: 1360px;
   --reading-width: 800px;
-  --dialog-gutter: clamp(14px, 2.2vw, 28px);
 }
-.movo-app.layout-tablet { --side-w: 76px; }
-.movo-app.layout-desktop { --side-w: clamp(184px, 14.5vw, 218px); }
+.movo-app.layout-tablet {
+  --side-w: 76px;
+  --dialog-inline-gutter: clamp(18px, 3vw, 30px);
+  --dialog-block-gutter: 20px;
+  --dialog-padding: 22px;
+  --dialog-top: 18px;
+  --dialog-gap: 12px;
+  --dialog-compact-width: 428px;
+  --dialog-regular-width: 548px;
+  --dialog-wide-width: 720px;
+  --dialog-search-width: 600px;
+}
+.movo-app.layout-desktop {
+  --side-w: clamp(184px, 14.5vw, 218px);
+  --dialog-inline-gutter: clamp(28px, 3.2vw, 48px);
+  --dialog-block-gutter: 32px;
+  --dialog-padding: 28px;
+  --dialog-top: 22px;
+  --dialog-gap: 16px;
+  --dialog-compact-width: 480px;
+  --dialog-regular-width: 664px;
+  --dialog-wide-width: 920px;
+  --dialog-search-width: 760px;
+}
 .native-chrome .movo-app:is(.layout-tablet, .layout-desktop) { --workspace-top: calc(62px + env(safe-area-inset-top)); }
 
 .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) .screen {
@@ -151,58 +172,100 @@
   .movo-app.layout-desktop .crypto-watchlist-items { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 }
 
-/* Center dialogs in the visible viewport, above the rail and sticky headers. */
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop,
-.movo-app:is(.layout-tablet, .layout-desktop) .search-overlay {
+/* Use the available window for outer clearance and let tall content scroll inside the panel. */
+.movo-app:is(.layout-tablet, .layout-desktop) :is(.sheet-backdrop, .search-overlay, .confirm-layer, .movo-ai-consent-backdrop) {
+  --dialog-max-height: 100%;
+  --dialog-outer-padding: max(var(--dialog-block-gutter), env(safe-area-inset-top))
+    max(var(--dialog-inline-gutter), env(safe-area-inset-right))
+    max(var(--dialog-block-gutter), env(safe-area-inset-bottom))
+    max(var(--dialog-inline-gutter), env(safe-area-inset-left));
+  box-sizing: border-box;
   align-items: center;
-  padding: max(var(--dialog-gutter), env(safe-area-inset-top)) var(--dialog-gutter) max(var(--dialog-gutter), env(safe-area-inset-bottom));
+  padding: var(--dialog-outer-padding);
 }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet {
-  --dialog-width: 480px;
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet {
+  --dialog-width: var(--dialog-regular-width);
   max-inline-size: var(--dialog-width);
-  max-block-size: calc(100dvh - max(var(--dialog-gutter), env(safe-area-inset-top)) - max(var(--dialog-gutter), env(safe-area-inset-bottom)));
+  max-block-size: var(--dialog-max-height);
+  min-inline-size: 0;
+  padding: var(--dialog-top) var(--dialog-padding) var(--dialog-padding);
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding: 48px 0 64px;
-  border-radius: 20px;
   animation-name: dialog-in;
 }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet.sheet-center { --dialog-width: 416px; }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet[data-size="wide"] { --dialog-width: 696px; }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet.closing { animation-name: dialog-out; }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet > .sheet-handle { display: none; }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet > :nth-child(n+3) { animation-name: none; }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > .sheet:not(.sheet-center, .tx-sheet, .acct-sheet) {
-  padding-block-start: 16px;
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet.sheet-center { --dialog-width: var(--dialog-compact-width); }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet[data-size="wide"] {
+  --dialog-width: var(--dialog-wide-width);
+  container: movo-wide-sheet / inline-size;
 }
-.movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop .sheet-close {
-  inset-inline: auto 12px;
-  inset-block-start: 10px;
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet.closing { animation-name: dialog-out; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet > .sheet-handle { display: none; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > .sheet > :nth-child(n+3) { animation-name: none; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop .sheet-close {
+  inset-inline: auto var(--dialog-padding);
+  inset-block-start: var(--dialog-top);
 }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet :is(.sheet-title, .sheet-sub, .form-note, .form-error) { overflow-wrap: anywhere; }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-title { min-height: 34px; margin: 0; line-height: 1.3; }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-sub { margin-block: 0 10px; }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-form { gap: 8px; }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet-actions { flex-wrap: wrap; gap: 8px; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-title { margin: 0; line-height: 1.3; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-sub { margin-block: 0 var(--dialog-gap); }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-form { gap: var(--dialog-gap); }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet-actions { flex-wrap: wrap; gap: min(12px, var(--dialog-gap)); }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet :is(.sheet-actions, .sheet-menu) > button { min-height: 44px; }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet-actions > button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.movo-app:is(.layout-tablet, .layout-desktop) :is(.confirm-layer, .movo-ai-consent-backdrop) { grid-template-rows: minmax(0, 1fr); }
+.movo-app:is(.layout-tablet, .layout-desktop) :is(.confirm-dialog, .movo-ai-consent-dialog) {
+  width: min(100%, var(--dialog-compact-width));
+  max-width: 100%;
+  max-height: var(--dialog-max-height);
+  padding: var(--dialog-top) var(--dialog-padding) var(--dialog-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.movo-app:is(.layout-tablet, .layout-desktop) .search-overlay { background: transparent; }
 .movo-app:is(.layout-tablet, .layout-desktop) .search-panel {
-  max-width: 632px;
-  max-height: calc(100dvh - 2 * var(--dialog-gutter));
-  border-radius: 20px;
+  max-width: var(--dialog-search-width);
+  max-height: var(--dialog-max-height);
+  border: 1px solid var(--pop-rim);
+  border-radius: var(--pop-radius);
+  background: var(--pop-bg);
+  box-shadow: var(--pop-shadow);
   animation-name: dialog-in;
 }
+.movo-app:is(.layout-tablet, .layout-desktop) .search-top { padding: var(--dialog-top) var(--dialog-padding) var(--dialog-gap); }
+.movo-app:is(.layout-tablet, .layout-desktop) .search-results { min-height: 0; padding: 0 var(--dialog-padding) var(--dialog-padding); }
 .movo-app:is(.layout-tablet, .layout-desktop) .search-overlay.closing .search-panel { animation-name: dialog-out; }
-.movo-app:is(.layout-tablet, .layout-desktop) .search-results { overscroll-behavior: contain; }
+
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet.plan-panel { padding-block-end: 0; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet.plan-panel .plan-panel-foot {
+  margin-inline: calc(0px - var(--dialog-padding));
+  padding-inline: var(--dialog-padding);
+}
+
+@container movo-wide-sheet (min-width: 560px) {
+  .movo-backup-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .movo-backup-layout > :nth-child(n+3) { grid-column: 1 / -1; }
+}
+@container movo-wide-sheet (min-width: 720px) {
+  .movo-app .plan-panel .plan-features ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--dialog-gap); }
+}
+
+@media (max-height: 600px) {
+  .movo-app:is(.layout-tablet, .layout-desktop) {
+    --dialog-block-gutter: 12px;
+    --dialog-top: 16px;
+    --dialog-gap: 10px;
+  }
+}
 
 @media (min-width: 768px) {
-  .movo-app:is(.layout-tablet, .layout-desktop) > .sheet-backdrop > :is(.tx-sheet, .acct-sheet) {
+  .movo-app:is(.layout-tablet, .layout-desktop) .sheet-backdrop > :is(.tx-sheet, .acct-sheet) {
     padding-block-end: 0;
   }
   .movo-app:is(.layout-tablet, .layout-desktop) .sheet .acct-form {
     display: grid;
     grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
-    gap: 10px 14px;
+    gap: 10px var(--dialog-gap);
     align-items: start;
     padding: 4px 0 0;
   }
@@ -233,13 +296,14 @@
   .movo-app:is(.layout-tablet, .layout-desktop) .sheet.tx-sheet .tx-form {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, .82fr);
-    gap: 6px 14px;
+    gap: 6px var(--dialog-gap);
     align-items: start;
     padding-block-start: 3px;
   }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-sheet .tx-pad .k { height: 44px; min-height: 44px; }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-sheet .tx-amount { min-height: 48px; height: auto; }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-sheet .tx-meta { flex-wrap: wrap; }
+  .movo-app:is(.layout-tablet, .layout-desktop) .tx-sheet .tx-chips { margin-inline: 0; padding-inline: 0; }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-form > * { grid-column: 1 / -1; min-width: 0; }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-form > :is(.tx-note, .tx-accounts, .tx-local, .tx-cats, .tx-meta) { grid-column: 1; }
   .movo-app:is(.layout-tablet, .layout-desktop) .tx-form > :is(.tx-pad, .tx-pad-show) {
