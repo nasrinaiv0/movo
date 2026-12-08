@@ -104,6 +104,12 @@ export async function commitLocalFinanceChange({
     // inside IndexedDB's owner-wide readwrite transaction instead.
     if (origin === 'online') {
       const active = await request(operations.index('owner').getAll(IDBKeyRange.only(ownerId)));
+      if (group === 'transactions' && kind === 'create' && record._localSync?.scheduledLog === true &&
+        active.some(item => item.group === group && item.kind === 'create' &&
+          ['pending', 'in_flight', 'conflict'].includes(item.status) &&
+          item.payload?.schedule_id === record.schedule_id && item.payload?.external_reference === record.external_reference)) {
+        throw new Error('Sync the pending change to this record before editing it again.');
+      }
       if (active.some(item => item.recordId === record.id && item.group === group &&
         item.id !== op.id && ['pending', 'in_flight', 'conflict'].includes(item.status) &&
         // Legacy same-record operation chains may exist. CAS-bearing edits

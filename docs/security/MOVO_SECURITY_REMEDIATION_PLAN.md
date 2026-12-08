@@ -36,6 +36,7 @@ The source review found useful defensive controls, but production security is no
 - Review api/log.js, automation device-key authentication, and v2/legacy RPC paths.
 - The current API reportedly falls back from log_automation_transaction_v2 to log_automation_transaction when v2 is unavailable. Verify that the legacy function guarantees the same ownership, source-aware idempotency, and concurrency protections. If not, remove the unsafe fallback or fail closed until the required migration is applied.
 - Enforce idempotency in the database using unique constraints/keys and a single atomic transaction; application-side duplicate detection is only a UX safeguard.
+- The 2026-12-08 follow-up adds one atomic commit for new scheduled confirmations that use the updated client and database. Existing app versions retain the split workflow, and recurrence anchor policy remains open. [Engineering update](../engineering/updates/2026-12-08-atomic-scheduled-log.md)
 - Ensure reference IDs and cross-source fingerprints cannot be double-booked by concurrent requests or Apple Pay/Siri/Android/chat/manual/receipt flows.
 - Verify replay resistance and rate limits for automation device keys. Store only hashes where possible, support rotation/revocation, and never log raw keys.
 - Add tests for duplicate requests, parallel/concurrent requests, retries/timeouts, same reference from different sources, missing/invalid/revoked keys, and migration-not-applied behavior.

@@ -189,6 +189,59 @@ def verify_atomic_loan_concurrency():
     """, "two independent authenticated SQL sessions: exactly one disbursement")
 
 
+def verify_scheduled_log_concurrency():
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    owner = "00000000-0000-0000-0000-00000000e901"
+    account_a = "10000000-0000-0000-0000-00000000e901"
+    account_b = "10000000-0000-0000-0000-00000000e902"
+    schedule = "40000000-0000-0000-0000-00000000e901"
+    sql(f"""
+      set request.jwt.claims = '{{"role":"service_role"}}';
+      insert into auth.users(id) values ('{owner}');
+      insert into public.movo_manual_plan_grants(user_id,tier,expires_at,reason)
+        values ('{owner}','pro_plus',now()+interval '1 day','isolated scheduled log race');
+      insert into public.financial_accounts(id,user_id,name,account_type) values
+        ('{account_a}','{owner}','Race bank A','bank'), ('{account_b}','{owner}','Race bank B','bank');
+      insert into public.scheduled_transactions(id,user_id,title,transaction_type,amount,account_id,scheduled_for,frequency)
+        values ('{schedule}','{owner}','Scheduled expense','expense',25,'{account_a}','2027-01-31','monthly');
+    """, "seed concurrent synthetic scheduled expense")
+    start = Barrier(2, timeout=10)
+
+    def worker(account):
+        start.wait()
+        command("psql", *CONN, "-X", "-Atq", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
+          begin;
+          set local role authenticated;
+          set local request.jwt.claims = '{{"role":"authenticated","sub":"{owner}"}}';
+          set local request.jwt.claim.sub = '{owner}';
+          do $$ begin
+            perform public.apply_movo_scheduled_log_operation(gen_random_uuid(),'transactions','create',gen_random_uuid(),
+              jsonb_build_object('schedule_id','{schedule}','account_id','{account}', 'transaction_type','expense',
+                'amount',25,'currency','PHP','merchant','Scheduled expense','occurred_at',clock_timestamp(),
+                'external_reference','movo-schedule:{schedule}:2027-01-31'),null,0);
+            perform pg_sleep(0.5);
+          exception when unique_violation then
+            if sqlerrm <> 'schedule_occurrence_already_logged' then raise; end if;
+          end $$;
+          commit;
+        """)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(worker, account) for account in (account_a, account_b)]
+        for future in futures:
+            future.result(timeout=65)
+    sql(f"""
+      do $$ begin
+        if (select count(*) from public.transactions where schedule_id='{schedule}') <> 1
+           or (select count(*) from public.movo_sync_operations where user_id='{owner}') <> 1
+           or not exists (select 1 from public.scheduled_transactions s join public.transactions t on t.id=s.last_transaction_id
+                           where s.id='{schedule}' and t.schedule_id=s.id and s.scheduled_for='2027-02-28')
+        then raise exception 'concurrent scheduled logs duplicated or partially committed'; end if;
+      end $$;
+    """, "two independent authenticated SQL sessions: one scheduled ledger row and one advance")
+
+
 def verify_friend_import_concurrency():
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
@@ -656,6 +709,9 @@ def main():
             "Transaction grants, linked posting status, reversal reset and tenant isolation")
         sql((ROOT / "supabase/tests/scheduled_log_occurrence_guard.test.sql").read_text(),
             "scheduled log: one per occurrence across accounts, active schedules and current occurrence only")
+        sql((ROOT / "supabase/tests/atomic_scheduled_log_operation.test.sql").read_text(),
+            "scheduled log: atomic ledger, advancement, acknowledgement and legacy compatibility")
+        verify_scheduled_log_concurrency()
         sql((ROOT / "supabase/tests/posted_allocation_balances.test.sql").read_text(),
             "Pending income/expense/transfer exclusion and posted allocation reconciliation")
         sql((ROOT / "supabase/tests/release_fk_covering_indexes.test.sql").read_text(),

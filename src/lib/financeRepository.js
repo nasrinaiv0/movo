@@ -140,7 +140,7 @@ export async function listTransactions({ from, to, accountId } = {}) {
     return query;
   });
 }
-export async function createTransaction(transaction, userId, { onLocal } = {}) {
+export async function createTransaction(transaction, userId, { onLocal, scheduledLog } = {}) {
   if (!userId) throw new Error('A signed-in user is required.');
   const amount = positiveMoney(transaction?.amount);
   const merchant = typeof transaction?.merchant === 'string' ? transaction.merchant.trim() : '';
@@ -168,7 +168,7 @@ export async function createTransaction(transaction, userId, { onLocal } = {}) {
     receipt_path: typeof transaction.receipt_path === 'string' ? transaction.receipt_path.slice(0, 500) || null : null,
   };
   const recordId = payload.id || globalThis.crypto.randomUUID();
-  return writeHybridFinance({group:'transactions',kind:'create',recordId,payload,ownerId:userId,onLocal});
+  return writeHybridFinance({group:'transactions',kind:'create',recordId,payload,ownerId:userId,onLocal,scheduledLog});
 }
 export async function deleteTransaction(transactionId) {
   if (typeof transactionId !== 'string' || !transactionId) throw new Error('A transaction ID is required.');

@@ -46,19 +46,20 @@ export async function createScheduledTransaction(input, userId) {
 export async function logScheduledTransaction(item, accountId = item.account_id, transferTo = item.transfer_to_account_id, now = new Date()) {
   if (!item?.id) throw new Error('Scheduled transaction not found.');
   const occurrence = item.scheduled_for;
-  // One log per occurrence, found by its reference (unique per account), never by its time: the time is the moment
+  // One log per occurrence, found by its reference, never by its time: the time is the moment
   // it was logged on this device (owner, 2026-11-11), not a fixed noon UTC on the due date.
   const reference = `movo-schedule:${item.id}:${occurrence}`;
-  const findLogged = async () => unwrap(await client().from('transactions').select('id').eq('schedule_id',item.id).eq('external_reference',reference).maybeSingle());
+  const findLogged = async () => unwrap(await client().from('transactions').select('id')
+    .eq('user_id',item.user_id).eq('schedule_id',item.id).eq('external_reference',reference).maybeSingle());
   let transaction = await findLogged();
   if (!transaction) {
     try {
-      transaction = await createTransaction({
+      return await createTransaction({
         transaction_type:item.transaction_type,amount:item.amount,currency:item.currency,merchant:item.title,
         category:item.category||'Other',account_id:accountId,transfer_to_account_id:item.transaction_type==='transfer'?transferTo:null,
         occurred_at:now.toISOString(),source:'manual',external_reference:reference,schedule_id:item.id,
         note:item.notes||null,
-      }, item.user_id);
+      }, item.user_id, { scheduledLog: true });
     } catch (error) {
       // A concurrent tap may have won the unique reference index. Reuse that log.
       const existing = await findLogged();
@@ -66,6 +67,8 @@ export async function logScheduledTransaction(item, accountId = item.account_id,
       transaction = existing;
     }
   }
+  // Repair a log saved by an older client that stopped before advancing. A
+  // successful new write already updates the schedule in the database.
   const nextDate = nextScheduledDate(occurrence,item.frequency);
   const recurring=item.frequency!=='once' && (!item.ends_on || nextDate<=item.ends_on);
   const updated=await client().from('scheduled_transactions').update({
@@ -73,7 +76,7 @@ export async function logScheduledTransaction(item, accountId = item.account_id,
     status:recurring?'scheduled':'completed',last_logged_at:new Date().toISOString(),last_transaction_id:transaction.id,snoozed_until:null,updated_at:new Date().toISOString(),
   // Advance only from the occurrence just logged: a stale copy (another device already moved the schedule on)
   // must never rewind it. No matching row means the schedule has already advanced; the log itself stands.
-  }).eq('id',item.id).eq('status','scheduled').eq('scheduled_for',occurrence).select().maybeSingle();
+  }).eq('id',item.id).eq('user_id',item.user_id).eq('status','scheduled').eq('scheduled_for',occurrence).select().maybeSingle();
   if(updated.error) throw updated.error;
   return transaction;
 }

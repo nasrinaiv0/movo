@@ -78,6 +78,10 @@ Transaction, budget and scheduled-payment edits now use the same decimal validat
 
 Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
 
+## 2026-12-08 — Atomic scheduled-payment confirmation
+
+Codex added an authenticated RPC that commits a new scheduled payment or transfer, its next due date, and its hybrid sync acknowledgement together. An interrupted confirmation keeps its owner-scoped device intent and uses the same atomic path when it reconnects. Existing callers and Archive retain their current entry points. Nine focused Jest suites passed with 92 tests, and typecheck passed on Node 26.14.0. See the [engineering update](engineering/updates/2026-12-08-atomic-scheduled-log.md).
+
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 
 Reproduced the single progress-register overlap against current main `ab1e3ba5fe11c0ab26c3925b75454e2061643f22`. Preserve all 458 shared history sections, one main addition, three topic additions and this entry; retain all five other main-side blobs and every nonoverlapping topic blob unchanged. Prior three-draft CI is 25/25 green; actual native and 48-case preflight fixture artifacts reviewed. Fresh combined-head CI, exact-head preview, independent review and owner release evidence remain required. No PR merge into main, production change, live signing or publication. See [engineering update](engineering/updates/2026-12-06-pr-383-stabilization-reconciliation.md).
