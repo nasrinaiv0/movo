@@ -398,6 +398,38 @@ describe('account preference isolation through real App auth transitions', () =>
     } finally { native.mockRestore(); key.mockRestore(); global.fetch = originalFetch; }
   });
 
+  test('opening Android automation verifies the existing vault key with automatic link logging off', async () => {
+    const native = jest.spyOn(platform, 'isNativeApp').mockReturnValue(true);
+    const android = jest.spyOn(platform, 'nativePlatform').mockReturnValue('android');
+    const deviceKey = 'f'.repeat(32);
+    const key = jest.spyOn(keyVault, 'nativeAutomationKey').mockReturnValue(deviceKey);
+    const saveKey = jest.spyOn(keyVault, 'saveNativeAutomationKey').mockResolvedValue();
+    const originalFetch = global.fetch;
+    let finishRegistration;
+    const requests = [];
+    global.fetch = jest.fn((url, options) => {
+      if (!String(url).endsWith('/api/log')) return Promise.resolve({ ok: false, status: 404 });
+      const body = JSON.parse(options.body);
+      requests.push(body);
+      if (requests.length === 1) return new Promise(resolve => { finishRegistration = resolve; });
+      return Promise.resolve({ ok: true, json: async () => ({ registered: true }) });
+    });
+    try {
+      mockTier = 'pro_plus';
+      await auth(A);
+      expect(mockContext.prefs.autoLog).toBe(false);
+      await act(async () => { mockContext.openAutoLog(); });
+      expect(requests[0]).toMatchObject({ action: 'register', deviceKey });
+      expect(mockContext.prefs.autoLogKey).toBe('');
+      expect(saveKey).not.toHaveBeenCalled();
+      await act(async () => { finishRegistration({ ok: true, json: async () => ({ registered: true }) }); });
+      expect(mockContext.prefs.autoLogKey).toBe(deviceKey);
+      expect(readPreferenceScope({}, A).prefs.autoLogKey).toBeUndefined();
+    } finally {
+      native.mockRestore(); android.mockRestore(); key.mockRestore(); saveKey.mockRestore(); global.fetch = originalFetch;
+    }
+  });
+
   test('unassigned legacy A financial data is retained for recovery and cannot upload when B signs in', async () => {
     act(() => root.unmount());
     localStorage.clear();

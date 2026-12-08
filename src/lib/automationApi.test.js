@@ -119,10 +119,13 @@ describe('POST /api/log handler', () => {
     { id: 'acct-cash', name: 'Cash', account_type: 'cash', institution_name: null, currency: 'PHP', is_archived: false, display_order: 1 },
   ];
   const KEY = 'a'.repeat(32);
-  let calls; let rpcResult; let tokenRow; let planTier;
+  let calls; let rpcResult; let tokenRow; let planTier; let settingsQuery;
   const fakeAdmin = () => ({
     from: (table) => {
-      const q = { _table: table, select: () => q, eq: () => q, order: () => Promise.resolve({ data: ACCOUNTS, error: null }), maybeSingle: () => Promise.resolve({ data: tokenRow, error: null }), update: () => q, upsert: () => Promise.resolve({ error: null }) };
+      const q = { _table: table, select: () => q, eq: (column, value) => {
+        if (table === 'movo_automation_tokens') settingsQuery.filters[column] = value;
+        return q;
+      }, order: () => Promise.resolve({ data: ACCOUNTS, error: null }), maybeSingle: () => Promise.resolve({ data: tokenRow, error: null }), update: value => { settingsQuery.update = value; return q; }, upsert: () => Promise.resolve({ error: null }) };
       q.then = (ok) => Promise.resolve({ error: null }).then(ok); // update(...).eq(...) awaited
       return q;
     },
@@ -139,7 +142,7 @@ describe('POST /api/log handler', () => {
     await handler({ method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-length': '200' }, body }, res);
     return res;
   };
-  beforeEach(() => { planTier = 'pro_plus'; calls = []; rpcResult = { data: { duplicate: false, matched_by: null, transaction_id: 'tx-1' }, error: null }; tokenRow = { user_id: 'user-1', active: true }; jest.spyOn(console, 'info').mockImplementation(() => {}); jest.spyOn(console, 'error').mockImplementation(() => {}); });
+  beforeEach(() => { planTier = 'pro_plus'; calls = []; settingsQuery = { filters: {} }; rpcResult = { data: { duplicate: false, matched_by: null, transaction_id: 'tx-1' }, error: null }; tokenRow = { user_id: 'user-1', active: true, google_pay_enabled: true }; jest.spyOn(console, 'info').mockImplementation(() => {}); jest.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(() => { jest.restoreAllMocks(); jest.dontMock('@supabase/supabase-js'); });
 
   test.each(['free','pro'])('%s cannot log with a registered automation token', async tier => {
@@ -158,6 +161,25 @@ describe('POST /api/log handler', () => {
     expect(calls[0].name).toBe('log_automation_transaction_v2');
     expect(calls[0].params).toMatchObject({ p_source: source, p_transaction_type: 'expense', p_amount: 1234.5, p_currency: 'PHP', p_merchant: 'Jollibee', p_account_id: 'acct-bpi', p_occurred_at: '2026-11-01T04:00:00.000Z', p_external_reference: 'REF-1', p_user_id: 'user-1' });
     expect(res.body).toMatchObject({ success: true, duplicate: false, source });
+  });
+
+  test('an off Google Pay connector silently drops alerts without writing the ledger or inbox', async () => {
+    tokenRow.google_pay_enabled = false;
+    const handler = load();
+    const payment = { text: 'Paid PHP 50.00 at Jollibee', app: 'BPI' };
+    const disabled = await call(handler, { ...payment, source: 'googlepay' });
+    expect(disabled.body).toEqual({ success: false, ignored: true, reason: 'connector_disabled' });
+    expect(calls).toEqual([]);
+    expect((await call(handler, { ...payment, source: 'notification' })).body.success).toBe(true);
+  });
+
+  test('Google Pay settings update only the signed-in owner’s active device', async () => {
+    tokenRow.google_pay_enabled = false;
+    const response = await call(load(), { action: 'google_pay', deviceKey: KEY, enabled: false }, 'user-session');
+    expect(response.body).toEqual({ success: true, enabled: false });
+    expect(settingsQuery).toEqual({ filters: { token_hash: _test.sha256(KEY), user_id: 'user-1', active: true }, update: { google_pay_enabled: false } });
+    tokenRow = null;
+    expect((await call(load(), { action: 'google_pay', deviceKey: KEY }, 'user-session')).statusCode).toBe(404);
   });
 
   test('notice: shown for a new record or a problem, left out for duplicates and ignored notifications', async () => {

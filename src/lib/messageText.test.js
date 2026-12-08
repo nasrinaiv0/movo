@@ -43,6 +43,39 @@ describe('bank and e-wallet payment messages', () => {
     expect(read('You have paid via GCash to Store X.')).toEqual({ ok: false, reason: 'amount_missing' });
     expect(read('')).toEqual({ ok: false, reason: 'empty' });
   });
+
+  test('SMS can read a foreign-currency charge and its transaction ID', () => {
+    expect(read('Your card ending 4321 was charged USD 14.50 at EXAMPLE STORE. Txn ID BUY-123456.', 'BPI')).toMatchObject({
+      ok: true, currency: 'USD', amount: 14.50, merchant: 'EXAMPLE STORE', accountHint: 'BPI 4321', reference: 'BUY-123456',
+    });
+  });
+
+  test('declined attempts are ignored and competing amounts go to review', () => {
+    expect(read('Declined transaction. An attempted purchase of PHP 820.00 at EXAMPLE STORE.')).toEqual({ ok: false, reason: 'not_a_transaction' });
+    expect(read('Your purchase of PHP 820.00 at EXAMPLE STORE was declined.')).toEqual({ ok: false, reason: 'not_a_transaction' });
+    expect(read('Your card was used for PHP 100.00 at EXAMPLE STORE. Declined due to insufficient funds.')).toEqual({ ok: false, reason: 'not_a_transaction' });
+    expect(read('You paid PHP 820.00 or USD 14.50 at EXAMPLE STORE.')).toEqual({ ok: false, reason: 'amount_ambiguous' });
+    expect(read('You paid ¥820.00 at EXAMPLE STORE.')).toEqual({ ok: false, reason: 'amount_missing' });
+  });
+
+  test('localized amounts use the entire numeric token or go to review', () => {
+    expect(read('Card purchase of 12,50 EUR at Cafe.')).toMatchObject({ ok: true, amount: 12.5, currency: 'EUR' });
+    expect(read('Card purchase of 1.234,56 EUR at Cafe.')).toMatchObject({ ok: true, amount: 1234.56, currency: 'EUR' });
+    expect(read('Card purchase of EUR 1 234.56 at Cafe.')).toMatchObject({ ok: true, amount: 1234.56, currency: 'EUR' });
+    expect(read('Card purchase of 1 234,56 EUR at Cafe.')).toMatchObject({ ok: true, amount: 1234.56, currency: 'EUR' });
+    expect(read('Card purchase of EUR 1’234.50 at Cafe.')).toMatchObject({ ok: true, amount: 1234.5, currency: 'EUR' });
+    expect(read('Card purchase of 1,23.456 EUR at Cafe.')).toEqual({ ok: false, reason: 'amount_ambiguous' });
+  });
+
+  test.each([
+    'Pending card purchase for PHP 2000.00 at Shop.',
+    'Your purchase of PHP 500.00 at Shop is pending.',
+    'Transaction was not approved. Your card was used for PHP 100 at Shop.',
+    'BPI: Please use code 123456 to verify purchase of PHP 100.00 at Shop.',
+    'BPI: To verify your purchase of PHP 100.00 at Shop, enter 123456.',
+  ])('does not convert an unconfirmed event into a payment (%s)', text => {
+    expect(read(text)).toEqual({ ok: false, reason: 'not_a_transaction' });
+  });
 });
 
 describe('app push notifications (title and body joined by the shortcut)', () => {
@@ -60,6 +93,11 @@ describe('app push notifications (title and body joined by the shortcut)', () =>
       ok: true, type: 'expense', amount: 2500, merchant: 'SM STORE', accountHint: 'BDO 1234',
     });
     expect(push('Transaction alert', 'A transaction of PHP 899.00 was made on your card ending 4321 at SHOPEE.', 'UnionBank')).toMatchObject({ ok: true, type: 'expense', amount: 899, merchant: 'SHOPEE', accountHint: 'UnionBank 4321' });
+  });
+
+  test('a Wallet alert identifies the issuer from the card, even if a merchant mentions a different bank', () => {
+    expect(read('You paid PHP 650.00 at BPI Shop with your BDO card ending 4321 via Google Pay.', 'Google Wallet'))
+      .toMatchObject({ ok: true, accountHint: 'BDO 4321', amount: 650 });
   });
 
   test('a bill payment confirmation that mentions the amount due is still logged', () => {

@@ -6,17 +6,17 @@
   },
   "com.nasrinai.movo.pro.annual": {
     "tier": "pro",
-    "basePlanId": "annual",
+    "basePlanId": "gold-annual",
     "period": "annual"
   },
   "com.nasrinai.movo.proplus.monthly": {
     "tier": "pro_plus",
-    "basePlanId": "monthly",
+    "basePlanId": "platinum-monthly",
     "period": "monthly"
   },
   "com.nasrinai.movo.proplus.annual": {
     "tier": "pro_plus",
-    "basePlanId": "annual",
+    "basePlanId": "platinum-annual",
     "period": "annual"
   }
 }

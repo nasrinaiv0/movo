@@ -98,3 +98,25 @@ test('client cannot declare receipt environment or tester status',()=>{
   expect(()=>S.body(S.purchaseSchema,{body:{platform:'google',purchaseToken:'token',productIdentifier:'product',...extra}})).toThrow();
  }
 });
+
+test.each([[null, true, true], [null, null, false], [false, true, false]])('paid Google order evidence %s with prior evidence %s', async (paidVerified, prior, expected) => {
+  const select = {
+    select: jest.fn().mockReturnThis(), eq: jest.fn().mockReturnThis(), in: jest.fn().mockReturnThis(),
+    maybeSingle: jest.fn().mockResolvedValue({ data: prior ? { paid_verified: prior } : null }),
+  };
+  const db = { from: jest.fn().mockReturnValue(select), rpc: jest.fn().mockResolvedValue({ data: {} }) };
+  await S.commit(db, 'movo-user', {
+    platform: 'google', paidVerified, environment: 'production', status: 'active',
+    storeSubscriptionKey: 'subscription-hash', storeTransactionId: 'verified-order', productId: 'com.nasrinai.movo.pro.monthly',
+  }, 'lease-fence');
+  if (paidVerified === null) {
+    expect(select.eq.mock.calls).toEqual([
+      ['platform', 'google'], ['user_id', 'movo-user'], ['store_subscription_key', 'subscription-hash'],
+      ['store_transaction_id', 'verified-order'], ['product_id', 'com.nasrinai.movo.pro.monthly'], ['environment', 'production'],
+    ]);
+    expect(select.in).toHaveBeenCalledWith('status', ['active', 'grace_period']);
+  } else expect(db.from).not.toHaveBeenCalled();
+  expect(db.rpc).toHaveBeenCalledWith('movo_iap_commit', expect.objectContaining({
+    p_fence: 'lease-fence', p_verified: expect.objectContaining({ paidVerified: expected }),
+  }));
+});
