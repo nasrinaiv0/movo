@@ -1,3 +1,7 @@
+## 2026-12-08 — iOS smoke: let the simulator settle after boot before launching MOVO
+
+About a third of recent `build-ios` runs failed before any test ran, because `xcrun simctl launch` hit its 180 s limit, even after the harness's cold restart. Across 117 hosted launches (macos-26 image 20261111.635, Xcode 26.6), 26 of 27 timeouts and every slow launch (60–177 s) started 42 s or less after `bootstatus -b` returned. Fast launches had a median gap of 63 s. The cold-restart retry launched straight after its own boot, so it repeated the hang. `scripts/ios-simulator-smoke.py` now waits until 60 s have passed since boot (the install counts toward it) before each launch, including after a cold restart. Launch timeouts, retries, deep-link and screenshot checks are unchanged. One green run is one sample: the fix will be judged over the next runs. See [engineering update](engineering/updates/2026-12-08-ios-smoke-post-boot-settle.md).
+
 ## 2026-12-08 — Responsive panels for phone, tablet and desktop
 
 MOVO uses its existing window breakpoints to size centered panels, confirmations and Search. Desktop forms get more horizontal room, tablet panels use intermediate spacing, and phone sheets retain the portrait layout. Verified in the production build and across narrow, short, resized and simulated foldable browser windows. See the [engineering update](engineering/updates/2026-12-08-responsive-panels.md).

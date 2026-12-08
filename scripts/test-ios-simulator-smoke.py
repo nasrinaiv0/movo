@@ -101,7 +101,53 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             mock.call(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
             mock.call(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
         ], runner.call_args_list)
-        sleeper.assert_called_once_with(15)
+        # The relaunch waits the full post-boot settle time, not a short fixed pause.
+        sleeper.assert_called_once_with(smoke.POST_BOOT_SETTLE_SECONDS)
+
+    def test_first_launch_waits_out_the_post_boot_settle_time(self):
+        # bootstatus returned at t=100; the install took 22 s, so 38 s remain.
+        runner = mock.Mock(return_value="")
+        sleeper = mock.Mock()
+        smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=sleeper,
+                                          booted_at=100.0, clock=lambda: 122.0)
+        sleeper.assert_called_once_with(38)
+        runner.assert_called_once_with(
+            ["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180)
+
+    def test_no_extra_wait_once_the_simulator_has_settled(self):
+        sleeper = mock.Mock()
+        self.assertEqual(0, smoke.settle_after_boot(100.0, clock=lambda: 175.0, sleeper=sleeper))
+        self.assertEqual(0, smoke.settle_after_boot(None, clock=lambda: 0.0, sleeper=sleeper))
+        sleeper.assert_not_called()
+
+    def test_settle_never_changes_the_launch_timeout_or_retry_budget(self):
+        runner = mock.Mock(side_effect=[
+            smoke.SmokeFailure("slow", timed_out=True), "", "", "",
+            smoke.SmokeFailure("still slow", timed_out=True),
+        ])
+        with self.assertRaisesRegex(smoke.SmokeFailure, "still slow"):
+            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock(),
+                                              booted_at=0.0, clock=lambda: 0.0)
+        launches = [c for c in runner.call_args_list if c.args[0][1:3] == ["simctl", "launch"]]
+        self.assertEqual([180, 180], [c.kwargs["timeout"] for c in launches])
+
+    def test_openurl_recovery_settles_before_relaunch(self):
+        events = []
+        count = 0
+        def runner(args, timeout):
+            nonlocal count
+            events.append(args[2])
+            if args[1:3] == ["simctl", "openurl"]:
+                count += 1
+                if count == 1:
+                    raise smoke.SmokeFailure("CoreSimulator stuck", timed_out=True)
+            return ""
+        smoke.open_log_url_with_one_cold_recovery(
+            "device1", "/tmp/MOVO.app", runner=runner,
+            sleeper=lambda seconds: events.append(f"sleep {seconds}"), clock=lambda: 50.0)
+        relaunch = events.index("launch")
+        self.assertEqual(f"sleep {smoke.POST_BOOT_SETTLE_SECONDS}", events[relaunch - 1])
+        self.assertEqual("install", events[relaunch - 2])
 
     def test_real_launch_error_fails_immediately(self):
         runner = mock.Mock(side_effect=smoke.SmokeFailure("app rejected launch"))
