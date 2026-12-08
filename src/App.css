@@ -9901,3 +9901,150 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *))::after {
   box-shadow: none;
 }
+
+/* ===== MOVO guide + Get started checklist (owner, 2026-12-07) =====
+ * Full-screen deck of code-drawn slides (MovoGuide.js / GuideArt.js) and the Home checklist (GettingStarted.js).
+ * Flat surfaces, one accent, transform/opacity motion only; everything static with reduced motion or in tests. */
+.movo-app .movo-guide {
+  position: fixed; inset: 0; z-index: 400; display: grid; grid-template-rows: auto 1fr auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: var(--bg); color: var(--text); overflow: hidden; touch-action: pan-y;
+}
+.movo-app .movo-guide-top { display: flex; align-items: center; gap: 16px; min-height: 44px; max-width: 520px; width: 100%; margin: 0 auto; }
+.movo-app .movo-guide-progress { position: relative; flex: 1; height: 4px; border-radius: 99px; background: rgba(var(--accent-rgb), .14); overflow: hidden; }
+.movo-app .movo-guide-progress i { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: left center; transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
+[dir="rtl"] .movo-app .movo-guide-progress i { transform-origin: right center; }
+.movo-app .movo-guide-skip { min-height: 44px; padding: 0 4px; font-size: 15px; font-weight: 600; color: var(--muted); }
+.movo-app .movo-guide-stage { display: grid; place-items: center; min-height: 0; }
+.movo-app .movo-guide-slide { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 420px; text-align: center; }
+.movo-app .movo-guide-slide h2 { margin: 18px 0 0; font-size: 28px; line-height: 1.12; letter-spacing: -.03em; font-weight: 750; text-wrap: balance; }
+.movo-app .movo-guide-slide p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.5; color: var(--muted); text-wrap: pretty; }
+.movo-app .movo-guide-actions { display: grid; grid-template-columns: 52px 1fr; gap: 12px; max-width: 420px; width: 100%; margin: 0 auto; }
+.movo-app .movo-guide-actions button { min-height: 52px; border-radius: 16px; font-size: 16px; font-weight: 650; }
+.movo-app .movo-guide-back { display: grid; place-items: center; padding: 0; }
+.movo-app .movo-guide-back:disabled { opacity: .35; }
+.movo-app .movo-guide-next:active, .movo-app .movo-guide-back:not(:disabled):active { transform: scale(.97); }
+.movo-app .movo-guide-next, .movo-app .movo-guide-back { transition: transform .16s ease-out; }
+
+/* Illustration stage: a fixed 280×220 canvas so slides never shift the text below. */
+.movo-app .guide-art { position: relative; width: min(280px, 78vw); height: 220px; display: grid; place-items: center; }
+.movo-app .ga-part { position: absolute; display: grid; place-items: center; }
+.movo-app .ga-aries { position: relative; }
+.movo-app .ga-tile { width: 52px; height: 52px; border-radius: 30%; background: var(--card-solid); color: var(--text); box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 10px 24px -14px rgba(16, 24, 40, .3); }
+.movo-app .ga-tile.ga-accent { background: var(--accent); color: var(--on-accent); }
+.movo-app .ga-float-tl { top: 6px; left: 4px; }
+.movo-app .ga-float-tr { top: 6px; right: 4px; }
+.movo-app .ga-float-bl { bottom: 6px; left: 4px; }
+.movo-app .ga-float-br { bottom: 6px; right: 4px; }
+.movo-app .ga-float-top { top: 0; left: calc(50% - 26px); }
+.movo-app .ga-panel { width: 220px; padding: 18px; border-radius: 22px; background: var(--card-solid); display: grid; gap: 12px; justify-items: start; box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 18px 40px -22px rgba(16, 24, 40, .35); }
+.movo-app .ga-amount { font-size: 26px; font-weight: 750; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.movo-app .ga-line { display: block; height: 8px; width: 120px; border-radius: 99px; background: rgba(var(--accent-rgb), .12); }
+.movo-app .ga-line.short { width: 64px; background: var(--field); }
+.movo-app .ga-pills { display: flex; gap: 8px; }
+.movo-app .ga-pills i { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 99px; background: var(--field); color: var(--muted); }
+.movo-app .ga-pills i.is-on { background: rgba(var(--accent-rgb), .16); color: var(--accent-ink, var(--accent)); }
+
+.movo-app .ga-card { width: 200px; height: 126px; border-radius: 16px; background: linear-gradient(135deg, var(--accent), var(--accent-2, var(--accent))); }
+.movo-app .ga-card-3 { transform: translate(18px, -26px) rotate(8deg); opacity: .35; }
+.movo-app .ga-card-2 { transform: translate(9px, -13px) rotate(4deg); opacity: .6; }
+.movo-app .ga-card-1 { box-shadow: 0 18px 34px -18px rgba(var(--accent-rgb), .7); }
+.movo-app .ga-card-1 .ga-chip { position: absolute; left: 18px; top: 44px; width: 30px; height: 22px; border-radius: 5px; background: rgba(255, 255, 255, .55); }
+.movo-app .ga-card-1 .ga-mask { position: absolute; left: 18px; bottom: 18px; width: 76px; height: 7px; border-radius: 99px; background: rgba(255, 255, 255, .7); }
+.movo-app .ga-card-1 .ga-card-mark { position: absolute; right: 16px; top: 14px; }
+.movo-app .ga-card-loyalty { background: linear-gradient(135deg, #1f2433, #3a4157); }
+.movo-app .ga-points { position: absolute; left: 18px; bottom: 16px; display: flex; align-items: center; gap: 6px; color: #f4d81c; }
+.movo-app .ga-points b { color: #fff; font-size: 18px; font-variant-numeric: tabular-nums; }
+
+.movo-app .ga-bubble { display: flex; align-items: center; gap: 6px; padding: 12px 16px; border-radius: 20px; font-size: 16px; }
+.movo-app .ga-bubble-me { top: 54px; right: 18px; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 6px; }
+.movo-app .ga-bubble-ai { top: 118px; left: 18px; background: var(--card-solid); color: var(--green); border-bottom-left-radius: 6px; }
+.movo-app .ga-bubble-ai b { color: var(--text); font-variant-numeric: tabular-nums; }
+
+.movo-app .ga-receipt { width: 132px; padding: 20px 16px; gap: 10px; border-radius: 12px; background: var(--card-solid); }
+.movo-app .ga-receipt i { display: block; width: 100px; height: 7px; border-radius: 99px; background: var(--field); }
+.movo-app .ga-receipt i.is-total { width: 64px; height: 10px; background: rgba(var(--accent-rgb), .4); justify-self: end; }
+.movo-app .ga-brackets { width: 172px; height: 196px; border-radius: 22px; border: 3px solid var(--accent); -webkit-mask: linear-gradient(#000 0 0) top left / 40px 40px no-repeat, linear-gradient(#000 0 0) top right / 40px 40px no-repeat, linear-gradient(#000 0 0) bottom left / 40px 40px no-repeat, linear-gradient(#000 0 0) bottom right / 40px 40px no-repeat; mask: linear-gradient(#000 0 0) top left / 40px 40px no-repeat, linear-gradient(#000 0 0) top right / 40px 40px no-repeat, linear-gradient(#000 0 0) bottom left / 40px 40px no-repeat, linear-gradient(#000 0 0) bottom right / 40px 40px no-repeat; }
+
+.movo-app .ga-phone { width: 112px; height: 196px; padding: 26px 12px; gap: 10px; align-content: start; border-radius: 26px; background: var(--card-solid); border: 6px solid var(--text); }
+.movo-app .ga-phone i { display: block; width: 76px; height: 26px; border-radius: 10px; background: var(--field); }
+.movo-app .ga-phone i:first-child { background: rgba(var(--accent-rgb), .16); }
+
+.movo-app .ga-rows { gap: 14px; }
+.movo-app .ga-row { display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 6px; align-items: center; width: 100%; }
+.movo-app .ga-row > :first-child { grid-row: span 2; }
+.movo-app .ga-dot { width: 32px; height: 32px; border-radius: 30%; background: rgba(var(--accent-rgb), .14); }
+.movo-app .ga-date { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 30%; background: rgba(var(--accent-rgb), .14); color: var(--accent-ink, var(--accent)); font-size: 13px; font-variant-numeric: tabular-nums; }
+.movo-app .ga-row .ga-line { width: 100%; }
+
+.movo-app .ga-hero { width: 236px; padding: 22px; gap: 10px; justify-items: start; top: 22px; border-radius: 22px; background: var(--accent); color: var(--on-accent); }
+.movo-app .ga-hero .ga-line.light { width: 72px; background: rgba(255, 255, 255, .45); }
+.movo-app .ga-hero .ga-amount { font-size: 30px; }
+.movo-app .ga-stats { bottom: 14px; display: grid; grid-template-columns: repeat(3, 68px); gap: 8px; }
+.movo-app .ga-stats i { height: 48px; border-radius: 14px; background: var(--card-solid); }
+
+.movo-app .ga-bars { grid-template-columns: repeat(7, 1fr); align-items: end; height: 150px; gap: 8px; }
+.movo-app .ga-bars i { display: block; width: 100%; height: var(--h); border-radius: 6px; background: var(--accent); }
+.movo-app .ga-bars i.is-out { background: rgba(var(--accent-rgb), .28); }
+.movo-app .ga-progress { gap: 14px; }
+.movo-app .ga-progress > span { display: grid; gap: 6px; width: 100%; }
+.movo-app .ga-track { display: block; height: 10px; border-radius: 99px; background: var(--field); overflow: hidden; }
+.movo-app .ga-track i { display: block; height: 100%; width: var(--w); border-radius: inherit; background: var(--accent); }
+.movo-app .ga-net { grid-template-columns: 6px 1fr; align-items: stretch; }
+.movo-app .ga-net .ga-bar-accent { border-radius: 99px; background: var(--accent); }
+.movo-app .ga-net > span { display: grid; gap: 8px; }
+
+.movo-app .ga-grid { grid-template-columns: repeat(3, 64px); gap: 12px; }
+.movo-app .ga-grid i { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 30%; background: var(--card-solid); color: var(--accent-ink, var(--accent)); }
+.movo-app .ga-grid-small { grid-template-columns: repeat(2, 64px); }
+.movo-app .ga-swatches { grid-template-columns: repeat(3, 44px); gap: 14px; justify-content: center; }
+.movo-app .ga-swatches i { width: 44px; height: 44px; border-radius: 99px; }
+.movo-app .ga-badge { width: 120px; height: 120px; border-radius: 30%; background: rgba(var(--accent-rgb), .14); color: var(--accent-ink, var(--accent)); }
+.movo-app .ga-device { border-radius: 18px; background: var(--card-solid); border: 5px solid var(--text); }
+.movo-app .ga-device-phone { width: 82px; height: 146px; bottom: 8px; left: 44px; }
+.movo-app .ga-device-tablet { width: 130px; height: 160px; bottom: 8px; right: 30px; }
+.movo-app .ga-checks { gap: 12px; }
+.movo-app .ga-checks > span { display: flex; align-items: center; gap: 12px; width: 100%; }
+.movo-app .ga-checks > span > i:first-child { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 99px; background: var(--field); color: var(--muted); }
+.movo-app .ga-checks > span.is-done > i:first-child { background: var(--accent); color: var(--on-accent); }
+.movo-app .ga-checks .ga-line { flex: 1; width: auto; }
+
+/* Entrance: slide in from the travel direction, then parts settle in turn (≤ 520ms in all). */
+@keyframes movo-guide-slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 24px)); } to { opacity: 1; transform: none; } }
+@keyframes movo-guide-part-in { from { opacity: 0; translate: 0 12px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.movo-app .movo-guide.is-animated .movo-guide-slide { animation: movo-guide-slide-in .42s cubic-bezier(.16, 1, .3, 1) both; }
+.movo-app .movo-guide.is-animated .ga-part { animation: movo-guide-part-in .44s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 50ms + 40ms); }
+.movo-app .movo-guide.is-animated { animation: tour-fade .25s ease-out both; }
+
+/* Dark: surfaces step up from the canvas instead of relying on shadows. */
+.movo-app.theme-dark .ga-tile, .movo-app.theme-dark .ga-panel, .movo-app.theme-dark .ga-receipt, .movo-app.theme-dark .ga-grid i, .movo-app.theme-dark .ga-stats i { background: var(--card-solid); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.movo-app.theme-dark .ga-tile.ga-accent { background: var(--accent); }
+
+/* Get started checklist (Home). */
+.movo-app .getting-started { padding: 16px; display: grid; gap: 12px; }
+.movo-app .gs-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.movo-app .gs-ring { width: 40px; height: 40px; flex: none; }
+.movo-app .gs-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.movo-app .gs-ring circle { fill: none; stroke-width: 4; stroke: rgba(var(--accent-rgb), .16); }
+.movo-app .gs-ring circle + circle { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .5s cubic-bezier(.16, 1, .3, 1); }
+.movo-app .gs-heading { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.movo-app .gs-heading strong { font-size: 17px; letter-spacing: -.01em; }
+.movo-app .gs-heading small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.movo-app .gs-hide { display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px -8px 0; border: 0; border-radius: 99px; background: transparent; color: var(--muted); }
+.movo-app .gs-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.movo-app .gs-steps button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 10px; border: 0; border-radius: 16px; background: transparent; color: var(--text); font: inherit; text-align: start; cursor: pointer; transition: background-color .18s ease-out, transform .16s ease-out; }
+.movo-app .gs-steps button:not(:disabled):hover { background: var(--field); }
+.movo-app .gs-steps button:not(:disabled):active { transform: scale(.98); }
+.movo-app .gs-steps button:disabled { cursor: default; }
+.movo-app .gs-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 30%; background: rgba(var(--accent-rgb), .12); color: var(--accent-ink, var(--accent)); }
+.movo-app .gs-steps .is-done .gs-icon { border-radius: 99px; background: var(--accent); color: var(--on-accent); }
+.movo-app .gs-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.movo-app .gs-text strong { font-size: 15px; font-weight: 600; }
+.movo-app .gs-text small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.movo-app .gs-steps .is-done .gs-text strong { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(var(--accent-rgb), .5); }
+.movo-app .gs-go { color: var(--muted); flex: none; }
+[dir="rtl"] .movo-app .gs-go { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .movo-guide, .movo-app .movo-guide *, .movo-app .getting-started * { animation: none !important; transition: none !important; }
+}

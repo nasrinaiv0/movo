@@ -47,6 +47,8 @@ export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onI
   }, [measure, onDone]);
 
   const next = () => (stage < steps.length - 1 ? setStage(stage + 1) : onDone());
+  // With no spotlight steps (the Get started checklist teaches on Home now), continuing finishes the welcome.
+  const begin = () => (steps.length ? setStage(0) : onDone());
 
   const pickFile = async (e) => {
     const file=e.target.files?.[0];e.target.value='';
@@ -103,7 +105,7 @@ export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onI
           </div>}
         </section>}
         {result && <p className={`welcome-result${result.ok ? ' is-ok' : ' is-error'}`} role="status">{result.message}</p>}
-        <div className="sheet-actions"><button type="button" className="secondary-button" onClick={() => { setStage(-1); setResult(null); }}>{tr('Back')}</button><button type="button" className="primary-button" onClick={() => setStage(0)} disabled={importing} autoFocus>{result?.ok ? tr('Continue') : tr('Start without a file')}</button></div>
+        <div className="sheet-actions"><button type="button" className="secondary-button" onClick={() => { setStage(-1); setResult(null); }}>{tr('Back')}</button><button type="button" className="primary-button" onClick={begin} disabled={importing} autoFocus>{result?.ok ? tr('Continue') : tr('Start without a file')}</button></div>
       </div>
     </div>;
   }
@@ -117,7 +119,7 @@ export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onI
         <div className="welcome-choices">
           {onAccount && <button type="button" className="welcome-choice" onClick={() => onAccount('signin')}><Icon name="user" size={20} /><span><strong>{tr('Have an account already')}</strong><small>{tr('Sign in to sync your records')}</small></span><Icon name="chevron" size={16} /></button>}
           {onAccount && <button type="button" className="welcome-choice" onClick={() => onAccount('signup')}><Icon name="spark" size={20} /><span><strong>{tr('Sign up')}</strong><small>{tr('Create a free MOVO account')}</small></span><Icon name="chevron" size={16} /></button>}
-          <button type="button" className="welcome-choice is-primary" onClick={() => setStage(onImport ? -2 : 0)} autoFocus><Icon name="lock" size={20} /><span><strong>{tr('Continue with local')}</strong><small>{tr('Keep everything on this device, import a file if you like')}</small></span><Icon name="chevron" size={16} /></button>
+          <button type="button" className="welcome-choice is-primary" onClick={() => (onImport ? setStage(-2) : begin())} autoFocus><Icon name="lock" size={20} /><span><strong>{tr('Continue with local')}</strong><small>{tr('Keep everything on this device, import a file if you like')}</small></span><Icon name="chevron" size={16} /></button>
         </div>
         <button type="button" className="link-button welcome-skip" onClick={onDone}>{tr('Skip')}</button>
       </div>

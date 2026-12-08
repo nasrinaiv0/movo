@@ -2,6 +2,10 @@
 
 The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).
 
+## 2026-12-07 — Premium MOVO guide and Get started checklist
+
+The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).
+
 ## 2026-12-07 — Chosen card styles are kept on the device
 
 When someone picks a picture, Live or premium card style, MOVO downloads it once into on-device storage and shows it from there, so the card no longer loads from the network each time. Unused files are cleaned up oldest first. See [engineering update](engineering/updates/2026-12-07-card-styles-on-device.md).
@@ -2840,3 +2844,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Scheduled-log occurrence guard (before commit)
 - Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
 - 2026-12-07 — PG17/18 run 47741874317 failed in the new test's fixture (`sign_in_required` on account insert): the fixture now sets service-role claims and a manual plan grant like the other isolated suites. The guard migration itself applied cleanly in both versions.
+
+## 2026-12-07 — Instant app shell (skeleton loading screen)
+- Branch claude/startup-skeleton-20261207 from main 08ae98c7.
+- The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).

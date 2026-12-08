@@ -162,7 +162,8 @@ const NasrinAIChat = lazyScreen(() => import('./components/NasrinAIChat'));
 const TermsOfService = lazyScreen(() => import('./screens/Legal'), { pick: 'TermsOfService' });
 const PrivacyPolicy = lazyScreen(() => import('./screens/Legal'), { pick: 'PrivacyPolicy' });
 const HelpCenter = lazyScreen(() => import('./screens/HelpCenter'));
-const FeatureTour = lazyScreen(() => import('./components/FeatureTour'), { placeholder: null });
+// The MOVO guide (owner, 2026-12-07): code-drawn slides. The earlier narrated screenshot tour (FeatureTour.js) is retained, not loaded.
+const MovoGuide = lazyScreen(() => import('./components/MovoGuide'), { placeholder: null });
 const GrocerySheet = lazyScreen(() => import('./components/GrocerySheet'), { placeholder: null });
 const ScannerSheet = lazyScreen(() => import('./components/ScannerSheet'), { placeholder: null });
 const AutoLogSheet = lazyScreen(() => import('./components/AutoLogSheet'), { placeholder: null });
@@ -202,7 +203,7 @@ const DEFAULTS = {
   theme: 'system', glass: true, clarity: 55, glassEffect: false, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'plan', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: false, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
-  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
+  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, guideExplored: false, gettingStartedHidden: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
 };
 const ROOT_FOR = { ScheduledTransactions: 'Menu', Archive: 'Menu', FinancialPlanning: 'Menu', Cashback: 'Menu', ExchangeRates: 'Menu', CryptoMarket: 'Menu', StocksMarket: 'Menu', Home: 'Home', Notifications: 'Home', NotificationDetail: 'Home', NotificationSettings: 'Home', Wallet: 'Wallet', Transactions: 'Transactions', NasrinAI: 'NasrinAI', Menu: 'Menu', Profile: 'Menu', Friends: 'Menu', FriendConversation: 'Menu', FriendProfile: 'Menu', FriendsProfile: 'Menu', FriendsDiscovery: 'Menu', FriendsInvite: 'Menu', FriendsJoin: 'Menu', FriendsSettings: 'Menu', FriendSummary: 'Menu', Subscriptions: 'Menu', Settings: 'Menu', Appearance: 'Menu', EditProfile: 'Menu', HelpCenter: 'Menu', TermsOfService: 'Menu', PrivacyPolicy: 'Menu' };
 // Screens reachable while setup is unfinished (see setupDone in App).
@@ -2728,13 +2729,15 @@ function App() {
     const id = idle ? window.requestIdleCallback(() => { preloadScreens(); }, { timeout: 4000 }) : window.setTimeout(() => { preloadScreens(); }, 2500);
     return () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
   }, [authReady]);
-  /* Fade out the loading screen from index.html once the app is ready. It stays at least ~0.45s from launch so it never
-     flashes, and no longer: returning users reach their records as soon as the session is read. */
+  /* Fade out the loading screen from index.html once the app is ready. The owner's branded screen stays at least ~0.45s
+     from launch so it never flashes; the standard app shell (a skeleton of Home) hands over at once, since Home fills in
+     the same layout. Returning users reach their records as soon as the session is read. */
   useEffect(() => {
     if (!authReady) return undefined;
     const el = document.getElementById('movo-splash');
     if (!el) return undefined;
-    const t = setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, Math.max(0, 450 - (window.performance?.now?.() || 0)));
+    const hold = el.getAttribute('data-mode') === 'brand' ? 450 : 0;
+    const t = setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, Math.max(0, hold - (window.performance?.now?.() || 0)));
     return () => clearTimeout(t);
   }, [authReady]);
   /* First-run tour: only for people with no saved preferences, on Home, and never in tests. */
@@ -2745,7 +2748,7 @@ function App() {
   }, [todayKey, setPrefs]);
   /* Welcome choices: sign in or sign up skips the tour and opens the account page in that mode. */
   const [authMode, setAuthMode] = useState('signin');
-  const [guideOpen, setGuideOpen] = useState(false); // replay of the MOVO guide from Settings
+  const [guideOpen, setGuideOpen] = useState(''); // open MOVO guide deck ('features' from Settings or the Get started checklist)
   const startAccount = useCallback((mode) => {
     setPrefs(cur => ({ ...cur, onboarded: true, briefingDay: todayKey }));
     setAuthMode(mode); go('Sign in');
@@ -3046,7 +3049,7 @@ function App() {
     saveProfilePhoto: profilePhoto.savePhoto,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
     recordCardPayment, rawTxs, subscriptionPlan,
-    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setGuideOpen(true), openBackup: () => setSheet({ name: 'financeBackup' }),
+    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: (deck = 'features') => setGuideOpen(deck), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
     setCloudSyncEnabled,
     syncState,
     deviceCopyAccess,
@@ -3310,10 +3313,10 @@ function App() {
       {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
-      {/* First run: the MOVO guide (screenshot tour), then (skipped or finished) the spotlight walkthrough, then the free month of Gold. */}
-      {showTour && !locked && !prefs.tutorialSeen && <FeatureTour dark={dark} glassEffect={!!(prefs.glass && prefs.glassEffect)} onDone={() => setPref('tutorialSeen', true)} />}
-      {showTour && !locked && prefs.tutorialSeen && <Walkthrough onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
-      {guideOpen && !locked && <FeatureTour dark={dark} glassEffect={!!(prefs.glass && prefs.glassEffect)} onDone={() => setGuideOpen(false)} />}
+      {/* First run: the MOVO guide (welcome slides), then the welcome choices (the Get started checklist on Home replaces the spotlight steps), then the free month of Pro. */}
+      {showTour && !locked && !prefs.tutorialSeen && <MovoGuide deck="welcome" onDone={() => setPref('tutorialSeen', true)} />}
+      {showTour && !locked && prefs.tutorialSeen && <Walkthrough steps={[]} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
+      {guideOpen && !locked && <MovoGuide deck={guideOpen} onDone={() => { if (guideOpen === 'features') setPref('guideExplored', true); setGuideOpen(''); }} />}
       {cloudPlanNotice && setupDone && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
