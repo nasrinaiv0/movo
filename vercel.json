@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "docs/workflow-memory": false
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

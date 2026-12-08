@@ -1,3 +1,7 @@
+## 2026-12-08 — Record the Git workflow preference
+
+Codex added the owner’s Git workflow preference in [`MEMORY.md`](../MEMORY.md) on `docs/workflow-memory`. The branch is excluded from Vercel Git deployments. See the [engineering update](engineering/updates/2026-12-08-workflow-memory.md) for validation and scope.
+
 ## 2026-12-07 — Premium MOVO guide and Get started checklist
 
 The narrated screenshot tour is replaced by the MOVO guide: original slides drawn in code, with a short welcome deck on first run and a full feature deck from Settings, Help Center and Home. After setup, Home shows a Get started checklist (add a bank account, add a card, log a transaction, explore features) that ticks off from the person's own records and can be hidden. The old tour files are retained. See [engineering update](engineering/updates/2026-12-07-premium-guide-checklist.md).
