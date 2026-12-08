@@ -18,6 +18,12 @@ from native_evidence import EvidenceError, fresh_capture_destination, require_pn
 
 BUNDLE_ID = "com.nasrinai.movo"
 SMOKE_LOG_URL = "movo://log?src=siri_shortcut&amount=12.34&merchant=Simulator%20Test"
+# Hosted-runner evidence (2026-12-08, 117 launches on macos-26 / Xcode 26.6): 26 of 27
+# launch timeouts and every slow (60-177 s) launch started no more than 42 s after
+# `bootstatus -b` returned; fast launches had a median gap of 63 s. bootstatus reports
+# "booted" while SpringBoard and launch services are still settling, so MOVO waits until
+# this many seconds have passed since boot (an install in between counts toward it).
+POST_BOOT_SETTLE_SECONDS = 60
 
 
 class SmokeFailure(Exception):
@@ -72,6 +78,19 @@ def choose_iphone(simulator_json, family="iphone"):
 
 
 
+def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
+                      minimum=POST_BOOT_SETTLE_SECONDS):
+    """Wait until `minimum` seconds have passed since bootstatus returned; never shorten a launch timeout."""
+    if booted_at is None:
+        return 0
+    remaining = int(minimum - (clock() - booted_at) + 0.999)
+    if remaining <= 0:
+        return 0
+    print(f"Letting the simulator settle {remaining}s after boot before launching MOVO.", flush=True)
+    sleeper(remaining)
+    return remaining
+
+
 def recover_stalled_simulator(device_id, *, runner=run_command):
     """Restart the selected disposable simulator without erasing installed data."""
     runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
@@ -79,7 +98,8 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
 
-def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.sleep, recovery=None):
+def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.sleep, recovery=None,
+                                booted_at=None, clock=time.monotonic):
     """Cold restart the disposable CI simulator after one launch timeout.
 
     A booted simulator can retain stuck launch services after first-boot migration;
@@ -87,8 +107,12 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
     the installed app, require shutdown/boot/bootstatus to succeed, then retry once.
     Never recover a nonzero launch exit, which may represent an app crash. A second
     timeout still fails CI; deep-link and screenshot checks remain mandatory.
+
+    Both attempts start only after the simulator has settled since its last boot
+    (POST_BOOT_SETTLE_SECONDS); launching straight after bootstatus is what hung.
     """
     launch = ["xcrun", "simctl", "launch", device_id, BUNDLE_ID]
+    settle_after_boot(booted_at, clock=clock, sleeper=sleeper)
     for attempt in (1, 2):
         try:
             runner(launch, timeout=180)
@@ -102,7 +126,8 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
                 recover_stalled_simulator(device_id, runner=runner)
             else:
                 recovery(device_id)
-            sleeper(15)
+            # The restart just finished booting: give it the full settle time.
+            sleeper(POST_BOOT_SETTLE_SECONDS)
     raise SmokeFailure("Simulator launch did not complete")
 
 
@@ -127,7 +152,7 @@ def capture_screenshot_with_timeout_retry(device_id, screenshot, *, runner=run_c
 
 
 def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
-                                               runner=run_command, sleeper=time.sleep):
+                                               runner=run_command, sleeper=time.sleep, clock=time.monotonic):
     """Recover from a stuck CoreSimulator screenshot service at most once.
 
     A successful launch and deep link is never enough on its own: this CI smoke
@@ -145,8 +170,9 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
     runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
+    booted_at = clock()
     runner(["xcrun", "simctl", "install", device_id, app], timeout=180)
-    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper)
+    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
     sleeper(5)
     runner(["xcrun", "simctl", "openurl", device_id,
             SMOKE_LOG_URL], timeout=90)
@@ -156,7 +182,7 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
 
 
 def open_log_url_with_one_cold_recovery(device_id, app, *,
-                                        runner=run_command, sleeper=time.sleep):
+                                        runner=run_command, sleeper=time.sleep, clock=time.monotonic):
     """Require the native log deep link to complete, with one timeout-only reset.
 
     A hung CoreSimulator may time out after app launch while processing simctl
@@ -179,8 +205,9 @@ def open_log_url_with_one_cold_recovery(device_id, app, *,
     runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
+    booted_at = clock()
     runner(["xcrun", "simctl", "install", device_id, app], timeout=180)
-    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper)
+    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
     sleeper(5)
     runner(command, timeout=90)
 
@@ -196,8 +223,9 @@ def smoke(app, screenshot, family="iphone"):
         run_command(["xcrun", "simctl", "boot", device_id], 90)
     print("Waiting for complete CoreSimulator first boot (up to 10 minutes).", flush=True)
     run_command(["xcrun", "simctl", "bootstatus", device_id, "-b"], 600)
+    booted_at = time.monotonic()
     run_command(["xcrun", "simctl", "install", device_id, app], 180)
-    launch_with_cold_boot_retry(device_id)
+    launch_with_cold_boot_retry(device_id, booted_at=booted_at)
     time.sleep(5)
     open_log_url_with_one_cold_recovery(device_id, app)
     time.sleep(3)
