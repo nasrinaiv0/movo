@@ -104,7 +104,11 @@ describe('authenticated transcription route', () => {
     db = {
       auth: { getUser: jest.fn().mockResolvedValue({ data: { user: { id: 'owner-1' } } }) },
       rpc: jest.fn().mockResolvedValue({ data: { active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' } }),
-      from: jest.fn()
+      from: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        eq: jest.fn().mockReturnThis(),
+        maybeSingle: jest.fn().mockResolvedValue({ data: { user_id: 'owner-1' } }),
+      })
     };
     createClient.mockReturnValue(db);
     fetchOriginal = global.fetch;
@@ -117,7 +121,7 @@ describe('authenticated transcription route', () => {
     await handler(request(), res);
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ text: 'Lunch 250' });
-    expect(db.from).not.toHaveBeenCalled();
+    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent']]);
     expect(res.headers['Cache-Control']).toContain('no-store');
   });
 

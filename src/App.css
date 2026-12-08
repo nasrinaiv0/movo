@@ -15,6 +15,7 @@
 .accent-orange { --accent: #ff8a1f; --accent-rgb: 255,138,31; --accent-2: #ff5e62; }
 .accent-green { --accent: #086b3a; --accent-rgb: 8,107,58; --accent-2: #138653; }
 .accent-red { --accent: #d32f2f; --accent-rgb: 211,47,47; --accent-2: #b71c1c; }
+.accent-yellow { --accent: #f4d81c; --accent-rgb: 244,216,28; --accent-2: #ffc400; }
 .accent-slate { --accent: #334155; --accent-rgb: 51,65,85; --accent-2: #64748b; }
 .theme-dark {
   --bg: #0d0f15; --bg-grad: none;
@@ -9900,6 +9901,28 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 }
 .movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *))::after {
   box-shadow: none;
+}
+
+/* ---- Accent section icons + Financial planning accent (owner, 2026-12-07) ----
+   Home section titles carry one line icon in the accent colour; the planning card marks
+   Net worth with an accent bar and shows its figures' icons as plain accent glyphs (no tiles). */
+.movo-app .section-title { gap: 12px; }
+.movo-app .section-title h2 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.movo-app .section-title .link-button { flex: none; white-space: nowrap; }
+.movo-app .section-title-icon { display: inline-grid; place-items: center; flex: none; color: var(--accent-ink, var(--accent)); }
+.movo-app .fp-home-net { position: relative; padding-inline-start: 14px; }
+.movo-app .fp-home-net::before { content: ''; position: absolute; inset-block: 2px; inset-inline-start: 0; width: 4px; border-radius: 2px; background: var(--accent); }
+.movo-app .fp-home-split small { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.movo-app .fp-home-glyph { flex: none; color: var(--accent-ink, var(--accent)); }
+.movo-app .fp-home-tile .stat-icon { background: none; color: var(--accent-ink, var(--accent)); width: 22px; height: 22px; }
+.movo-app .fp-home-tile .stat-icon .movo-icon { width: 18px; height: 18px; }
+
+/* ---- Home boxes: soft shadow beneath in light mode (owner, 2026-12-07) ----
+   Light surfaces sit on a near-white page, so the faint elev-1 shadow left them edgeless.
+   A short contact shadow plus a wide, low-opacity drop lifts each box; dark mode stays flat.
+   Replaces the flat "Menu tile" edge (box-shadow: none !important) for light mode only. */
+.movo-app.movo-app.theme-light main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
+  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 24px -12px rgba(16,24,40,.2) !important;
 }
 
 /* ===== MOVO guide + Get started checklist (owner, 2026-12-07) =====

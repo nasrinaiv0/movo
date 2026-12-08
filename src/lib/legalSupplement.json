@@ -78,7 +78,7 @@
       "heading": "10. Why we process information and the applicable basis",
       "paragraphs": [
         "We use the information you provide to deliver requested tracking, authentication, cloud sync, transaction logging, support and exports; to maintain service integrity and prevent misuse; and to meet legal obligations where applicable. Depending on the processing and the law that applies, these activities may rely on your request or agreement, legitimate interests that do not override your rights, legal obligations or your consent where required.",
-        "Optional financial-context sharing with NasrinAI and its configured providers requires a separate in-app choice. You may decline and continue manual tracking. This device’s chat and voice consent can be withdrawn in Settings → Security & Privacy → AI data sharing. Already submitted material and other devices are handled as described in section 5."
+        "Optional financial-context sharing with NasrinAI and its configured providers requires a separate in-app choice. You may decline and continue manual tracking. Account-wide chat and voice consent can be withdrawn in Settings → Security & Privacy → AI data sharing, as described in section 5."
       ]
     },
     {

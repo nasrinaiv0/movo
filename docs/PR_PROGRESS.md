@@ -2,6 +2,18 @@
 
 The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).
 
+## 2026-12-07 — PR #390 retain the merged ledger validation and iOS test records
+
+Reconciled the draft with `main` at `0e9f7601` and retained the progress entries for amount validation and the iOS Back test. See [engineering update](engineering/updates/2026-12-07-pr-390-conflict-reconciliation.md).
+
+## 2026-12-07 — PR #390 conflict reconciliation
+
+Reconciled the progress register with `main` at `ee85506e`, retaining the consent and log redaction records and the entries for #378 and #379. The consent release still depends on its database migration and a compatible native client rollout. See [engineering update](engineering/updates/2026-12-07-pr-390-conflict-reconciliation.md).
+
+## 2026-12-07 — NasrinAI account-wide consent
+
+The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
+
 ## 2026-12-08 — Google Pay connector and bank alert automation
 
 Automatic logging now offers Android setup for Wallet, bank notifications and SMS, plus iPhone setup for Bank SMS and Apple Pay issuer alerts. A device-owner Google Pay switch controls writes before parsing or inbox creation. The message parser handles explicit foreign currency, transaction IDs, pending or declined alerts, and ambiguous payment amounts. Follow-up billing review preserves previously verified paid evidence for the same order during an Orders API outage. See [engineering update](engineering/updates/2026-12-08-payment-alert-connectors.md).
@@ -2854,6 +2866,10 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Scheduled-log occurrence guard (before commit)
 - Branch fix/scheduled-log-guard-20261207 from main ab1e3ba5; owner chose "build it, test locally"; NOT for merge or production until the owner approves. New migration 20261207090000 adds a BEFORE INSERT guard on public.transactions for 'movo-schedule:' logs: one log per occurrence across accounts (#1), active schedules only (#2), current occurrence only; the app advances a schedule only from the occurrence it logged (#3). Local PostgreSQL 16 cannot run the PG17 chain (MAINTAIN); the draft PR's PostgreSQL 17/18 isolated jobs are the test of record.
 - 2026-12-07 — PG17/18 run 47741874317 failed in the new test's fixture (`sign_in_required` on account insert): the fixture now sets service-role claims and a manual plan grant like the other isolated suites. The guard migration itself applied cleanly in both versions.
+
+## 2026-12-07 — Yellow accent and Financial planning accent icons
+- Branch claude/planning-accent-icons-20261207 from main 0e9f7601: Yellow accent preset; accent line icons in Home section titles (Financial planning, Upcoming Renewals, Spending, Recent Transactions); planning card accent bar and accent glyphs. No data, auth or schema change. See [engineering update](engineering/updates/2026-12-07-planning-accent-icons.md).
+- 2026-12-07 — PR #393 follow-up: light-mode Home boxes get a soft shadow beneath (owner). Dark mode stays flat. Same engineering update.
 
 ## 2026-12-07 — Instant app shell (skeleton loading screen)
 - Branch claude/startup-skeleton-20261207 from main 08ae98c7.
