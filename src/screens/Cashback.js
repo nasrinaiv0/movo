@@ -44,7 +44,7 @@ export default function Cashback({ c }) {
       setPref('cashbackRules', { ...rules, [account.id]: cashbackRuleFromPreset(preset, old) });
       setExpandedRuleGroups(prev => ({ ...prev, cashback:true }));
       setExpandedAccounts(prev => ({ ...prev, ['cash-'+account.id]:true }));
-      return 'Preset attached to '+(account.name || account.institution_name)+'. Your existing edits were preserved. Review the rules below before enabling.';
+      return 'Preset attached to '+(account.name || account.institution_name)+'. Your existing edits were preserved. Review it under Earning rules before enabling.';
     }
     const cards = visibleLoyaltyCards(prefs);
     const matched = cards.find(card => card.name.trim().toLocaleLowerCase() === preset.name.trim().toLocaleLowerCase());
@@ -123,13 +123,31 @@ export default function Cashback({ c }) {
       </div>) : <p className="form-note">{tr('No manual cashback entries yet.')}</p>}
     </div>
 
-    <RewardsPresetDirectory paymentAccounts={cashbackAccounts} onApply={applyPreset} />
+    <SectionTitle>{tr('Estimated automatic cashback')}</SectionTitle>
+    <div className="card list-card">
+      {auto.length ? auto.map(entry => <div className="fp-row" key={entry.id}>
+        <span className="stat-icon tone-blue"><Icon name="sparkles" size={17} /></span>
+        <span className="fp-main"><strong>{entry.source}</strong><small>{entry.date} · {entry.account} · {entry.rate}% · {tr('Estimated')}</small></span>
+        <span className="fp-amount"><b>{cash(entry.amount, entry.currency)}</b></span>
+      </div>) : <p className="form-note">{tr('No automatic cashback estimates. Enable a rule and log purchases from that account.')}</p>}
+    </div>
 
+    <SectionTitle>{tr('Estimated automatic reward points')}</SectionTitle>
+    <div className="card list-card">
+      {rewardEstimates.length ? rewardEstimates.map(entry => <div className="fp-row" key={entry.id}>
+        <span className="stat-icon tone-green"><Icon name="star" size={17} /></span>
+        <span className="fp-main"><strong>{entry.merchant}</strong><small>{entry.date} · {loyaltyCards.find(card => card.id === entry.cardId)?.name || ''} · {tr('Estimated')}</small></span>
+        <span className="fp-amount"><b>+{entry.points.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
+      </div>) : <p className="form-note">{tr('No matching purchases have earned estimated reward points yet.')}</p>}
+    </div>
+
+    <SectionTitle>{tr('Earning rules')}</SectionTitle>
+    <section className="reward-rules" aria-label={tr('Earning rules')}>
     <div className="reward-rule-group-heading">
       <button type="button" className="reward-rule-group-toggle" aria-expanded={!!expandedRuleGroups.cashback}
         onClick={() => toggleGroup('cashback')}>
         <span>{tr('Automatic cashback rules')} <small>{cashbackAccounts.length}</small></span>
-        <Icon name={expandedRuleGroups.cashback ? 'chevron-up':'chevron-down'} size={17}/>
+        <Icon name="chevron-down" size={17} className="reward-chevron"/>
       </button>
     </div>
     {expandedRuleGroups.cashback && <>
@@ -140,11 +158,11 @@ export default function Cashback({ c }) {
       const rule = rules[account.id] || {};
       return <article className="card fp-goal cashback-rule" key={account.id}>
         <div className="fp-goal-head">
-          <span className="stat-icon tone-green"><Icon name={account.account_type === 'e_wallet' ? 'wallet' : 'bank'} size={17} /></span>
-          <span className="fp-main"><strong>{account.institution_name || account.name}</strong><small>{tr(account.account_type === 'e_wallet' ? 'Digital wallet' : 'Bank account')}</small></span>
-          <button type="button" className="reward-account-expand" aria-expanded={!!expandedAccounts['cash-'+account.id]}
+          <button type="button" className="reward-account-expand reward-row-toggle" aria-expanded={!!expandedAccounts['cash-'+account.id]}
             onClick={() => expand('cash-'+account.id)} aria-label={'Edit cashback rule for '+(account.name || account.institution_name)}>
-            <Icon name={expandedAccounts['cash-'+account.id]?'chevron-up':'chevron-down'} size={17}/>
+            <span className="stat-icon tone-green"><Icon name={account.account_type === 'e_wallet' ? 'wallet' : 'bank'} size={17} /></span>
+            <span className="fp-main"><strong>{account.institution_name || account.name}</strong><small>{tr(account.account_type === 'e_wallet' ? 'Digital wallet' : 'Bank account')}</small></span>
+            <Icon name="chevron-down" size={17} className="reward-chevron"/>
           </button>
           <label className="legal-disclosure-check"><input type="checkbox" checked={!!rule.enabled}
             disabled={!!rule.manualOnly || (!!rule.presetId && !rule.verified)}
@@ -180,7 +198,7 @@ export default function Cashback({ c }) {
       <button type="button" className="reward-rule-group-toggle" aria-expanded={!!expandedRuleGroups.points}
         onClick={() => toggleGroup('points')}>
         <span>{tr('Automatic membership points & rewards')} <small>{loyaltyCards.length}</small></span>
-        <Icon name={expandedRuleGroups.points ? 'chevron-up':'chevron-down'} size={17}/>
+        <Icon name="chevron-down" size={17} className="reward-chevron"/>
       </button>
     </div>
     {expandedRuleGroups.points && <>
@@ -193,11 +211,11 @@ export default function Cashback({ c }) {
         const unit = card.pointsUnit || (card.type === 'tokens' ? 'tokens' : 'points');
         return <article className="card fp-goal cashback-rule" key={card.id}>
           <div className="fp-goal-head">
-            <span className="stat-icon tone-green"><Icon name={card.type === 'tokens' ? 'star' : 'gift'} size={17} /></span>
-            <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString()} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString() + ' ' + tr('estimated') : ''}</small></span>
-            <button type="button" className="reward-account-expand" aria-expanded={!!expandedAccounts['points-'+card.id]}
+            <button type="button" className="reward-account-expand reward-row-toggle" aria-expanded={!!expandedAccounts['points-'+card.id]}
               onClick={() => expand('points-'+card.id)} aria-label={'Edit points rule for '+card.name}>
-              <Icon name={expandedAccounts['points-'+card.id]?'chevron-up':'chevron-down'} size={17}/>
+              <span className="stat-icon tone-green"><Icon name={card.type === 'tokens' ? 'star' : 'gift'} size={17} /></span>
+              <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString()} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString() + ' ' + tr('estimated') : ''}</small></span>
+              <Icon name="chevron-down" size={17} className="reward-chevron"/>
             </button>
             <label className="legal-disclosure-check"><input type="checkbox" aria-label={tr('Automatically estimate rewards for {name}', { name: card.name })}
               checked={!!rule.enabled} disabled={!!rule.manualOnly || (!!rule.presetId && !rule.verified)}
@@ -237,24 +255,9 @@ export default function Cashback({ c }) {
       }) : <p className="form-note">{tr('Add a membership or rewards card in Wallet to configure automatic points.')}</p>}
     </div>
     </>}
-    <SectionTitle>{tr('Estimated automatic reward points')}</SectionTitle>
-    <div className="card list-card">
-      {rewardEstimates.length ? rewardEstimates.map(entry => <div className="fp-row" key={entry.id}>
-        <span className="stat-icon tone-green"><Icon name="star" size={17} /></span>
-        <span className="fp-main"><strong>{entry.merchant}</strong><small>{entry.date} · {loyaltyCards.find(card => card.id === entry.cardId)?.name || ''} · {tr('Estimated')}</small></span>
-        <span className="fp-amount"><b>+{entry.points.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
-      </div>) : <p className="form-note">{tr('No matching purchases have earned estimated reward points yet.')}</p>}
-    </div>
+    </section>
 
-    <SectionTitle>{tr('Estimated automatic cashback')}</SectionTitle>
-    <div className="card list-card">
-      {auto.length ? auto.map(entry => <div className="fp-row" key={entry.id}>
-        <span className="stat-icon tone-blue"><Icon name="sparkles" size={17} /></span>
-        <span className="fp-main"><strong>{entry.source}</strong><small>{entry.date} · {entry.account} · {entry.rate}% · {tr('Estimated')}</small></span>
-        <span className="fp-amount"><b>{cash(entry.amount, entry.currency)}</b></span>
-      </div>) : <p className="form-note">{tr('No automatic cashback estimates. Enable a rule and log purchases from that account.')}</p>}
-    </div>
-
+    <RewardsPresetDirectory paymentAccounts={cashbackAccounts} onApply={applyPreset} />
     {sheet?.kind === 'manual' && <Sheet title={tr('Add cashback')} onClose={() => setSheet(null)} label={tr('Add cashback')}>
       <form className="sheet-form" onSubmit={saveManual}>
         {error && <p className="app-alert" role="alert">{error}</p>}

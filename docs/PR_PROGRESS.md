@@ -1,3 +1,7 @@
+## 2026-12-08 — Cashback screen layout and controls
+
+The owner asked for a better Cashback layout. Every expand control showed a sparkle because `chevron-down` and `chevron-up` were missing from the icon set; Financial planning had the same fallback. Both arrows now exist, and the Cashback ones rotate with a calm ease-out. The selected preset chip was blank in dark mode (white text on a white pill from an undefined `--background` token); it now uses `--bg`. Your records and estimates come first, then one Earning rules section, then the Philippine presets. Each account or card row opens its rule from the whole row, with Auto kept separate. Fields use 16px text with no focus ring, small type is larger, and Expand all is a quiet text action. No rule, estimate or stored preference changed. See [engineering update](engineering/updates/2026-12-08-cashback-layout.md).
+
 ## 2026-12-07 — Upload yours comes first in Card Style
 
 The Card Style sheet now shows the **Upload yours** tile first, before Classic and the finishes. See [engineering update](engineering/updates/2026-12-07-upload-sticker-first.md).

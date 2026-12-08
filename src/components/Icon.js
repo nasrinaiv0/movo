@@ -24,6 +24,9 @@ const P = {
   search: <><circle cx="10.4" cy="10.4" r="7.4" /><path d="m15.9 15.9 3.4 3.4" /></>,
   bell: <><path d="M6 10a6 6 0 0 1 12 0c0 4.2 1.2 5.6 2 6.4.5.5.1 1.4-.6 1.4H4.6c-.7 0-1.1-.9-.6-1.4.8-.8 2-2.2 2-6.4Z" /><path d="M9.8 20.4a2.4 2.4 0 0 0 4.4 0" /></>,
   chevron: <path d="m9.5 5.5 6.5 6.5-6.5 6.5" />,
+  // Disclosure arrows; callers asked for these names before they existed and got the spark fallback.
+  'chevron-down': <path d="m5.5 9.5 6.5 6.5 6.5-6.5" />,
+  'chevron-up': <path d="m5.5 14.5 6.5-6.5 6.5 6.5" />,
   back: <path d="M14.5 5.5 8 12l6.5 6.5" />,
   down: <path d="m5.5 9.5 6.5 6.5 6.5-6.5" />,
   eye: <><path d="M2.6 12c1.9-3.7 5.3-6 9.4-6s7.5 2.3 9.4 6c-1.9 3.7-5.3 6-9.4 6s-7.5-2.3-9.4-6Z" /><circle cx="12" cy="12" r="3" /></>,
