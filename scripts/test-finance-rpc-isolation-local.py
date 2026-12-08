@@ -664,6 +664,8 @@ def main():
             "owner audit immutability and account deletion without FK obstruction")
         sql((ROOT / "supabase/tests/owner_app_studio.test.sql").read_text(),
             "owner settings: public read of public keys only, audited conflict-checked saves, private store figures")
+        sql((ROOT / "supabase/tests/ai_financial_consent.test.sql").read_text(),
+            "NasrinAI consent: owner grant and revoke, cross-tenant and anonymous denial")
         sql((ROOT / "supabase/tests/account_erasure_retention.test.sql").read_text(),
             "Direct transaction denial, owner-only account erasure and bounded retention")
         sql((ROOT / "supabase/tests/bills_payments.test.sql").read_text(),

@@ -1,3 +1,6 @@
+import { apiUrl } from './platform';
+import { chatAccessToken } from './useChatThreads';
+
 const EVENT = 'movo-ai-consent-changed';
 const volatileConsent = new Map();
 export const aiConsentKey = owner => `movo.ai.ack.v1.${owner}`;
@@ -28,4 +31,25 @@ export function watchAIConsent(owner, onChange) {
   window.addEventListener(EVENT, local);
   window.addEventListener('storage', remote);
   return () => { window.removeEventListener(EVENT, local); window.removeEventListener('storage', remote); };
+}
+
+export async function accountAIConsent(session, accepted) {
+  if (!session?.user?.id) throw new Error('invalid_session');
+  const accessToken = await chatAccessToken(session);
+  if (!accessToken) throw new Error('invalid_session');
+  const reading = accepted === undefined;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(apiUrl(reading ? '/api/nasrinai/chat?consent=1' : '/api/nasrinai/chat'), {
+      method: reading ? 'GET' : 'POST',
+      headers: { Authorization: 'Bearer ' + accessToken, ...(reading ? {} : { 'Content-Type': 'application/json' }) },
+      ...(reading ? {} : { body: JSON.stringify({ action: 'consent', accepted }) }),
+      signal: controller.signal,
+    });
+    const result = await response.json();
+    if (!response.ok || typeof result.accepted !== 'boolean' || (!reading && result.accepted !== accepted))
+      throw new Error('consent_request_failed');
+    return result.accepted;
+  } finally { clearTimeout(deadline); }
 }
