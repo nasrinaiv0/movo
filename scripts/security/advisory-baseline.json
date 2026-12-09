@@ -1,4 +1,15 @@
 {
+  "@pmmmwh/react-refresh-webpack-plugin": {
+    "severity": "moderate",
+    "advisories": [],
+    "via": [
+      "webpack-dev-server"
+    ],
+    "nodes": [
+      "node_modules/@pmmmwh/react-refresh-webpack-plugin"
+    ],
+    "advisorySeverity": {}
+  },
   "@svgr/plugin-svgo": {
     "severity": "high",
     "advisories": [],
@@ -49,6 +60,7 @@
     "severity": "high",
     "advisories": [],
     "via": [
+      "@pmmmwh/react-refresh-webpack-plugin",
       "@svgr/webpack",
       "webpack-dev-server"
     ],

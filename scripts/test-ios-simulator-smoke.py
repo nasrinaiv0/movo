@@ -2,8 +2,12 @@
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
 import importlib.util
 import pathlib
+import subprocess
+import tempfile
 import unittest
 from unittest import mock
+
+from test_native_evidence import tiny_png
 
 
 SOURCE = pathlib.Path(__file__).with_name("ios-simulator-smoke.py")
@@ -13,6 +17,101 @@ spec.loader.exec_module(smoke)
 
 
 class IosSimulatorSmokeTests(unittest.TestCase):
+    bootstrap_exit = (
+        "Testing failed:\n  MOVOVisualAcceptance-Runner (68094) encountered an error "
+        "(Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. "
+        "(Underlying Error: Test crashed with signal kill before establishing connection.))\n"
+        "** TEST FAILED **\n"
+    )
+
+    def run_xctest_attempts(self, first, second=None, screenshot=tiny_png()):
+        outcomes = [first] if second is None else [first, second]
+        commands = []
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            artifacts = root / "artifacts"
+            results = root / "results"
+
+            def xcodebuild(command, **options):
+                commands.append(command)
+                status, message = outcomes.pop(0) if outcomes else (0, "** TEST SUCCEEDED **\n")
+                bundle = pathlib.Path(command[command.index("-resultBundlePath") + 1])
+                bundle.mkdir()
+                options["stdout"].write(message)
+                return subprocess.CompletedProcess(command, status)
+
+            def simulator(command, timeout):
+                commands.append(command)
+                if command[1:4] == ["xcresulttool", "export", "attachments"]:
+                    destination = pathlib.Path(command[command.index("--output-path") + 1])
+                    destination.mkdir()
+                    if screenshot is not None:
+                        (destination / "acceptance.png").write_bytes(screenshot)
+                if command[1:4] == ["xcresulttool", "get", "test-results"]:
+                    return "Runner exited before connecting"
+
+            try:
+                status = smoke.run_xctest_with_bootstrap_retry(
+                    "ipad-test-device", root / "build", results, artifacts,
+                    xcodebuild=xcodebuild, runner=simulator,
+                    sleeper=lambda seconds: commands.append(["settle", seconds]),
+                )
+            except smoke.SmokeFailure as error:
+                status = str(error)
+            paths = sorted(str(item.relative_to(artifacts)) for item in artifacts.rglob("*"))
+        return status, commands, paths
+
+    def test_xctest_recovers_a_runner_killed_before_connecting(self):
+        status, commands, paths = self.run_xctest_attempts(
+            (65, self.bootstrap_exit), (0, "** TEST SUCCEEDED **\n"),
+        )
+        self.assertIsNone(status)
+        self.assertEqual(["test", "test-without-building"],
+                         [command[-1] for command in commands if command[0] == "xcodebuild"])
+        self.assertEqual([
+            ["xcrun", "simctl", "shutdown", "ipad-test-device"],
+            ["xcrun", "simctl", "boot", "ipad-test-device"],
+            ["xcrun", "simctl", "bootstatus", "ipad-test-device", "-b"],
+            ["settle", 60],
+        ], [command for command in commands if command[0] == "settle" or command[1] == "simctl"])
+        self.assertIn("attempt-1/native-visual.log", paths)
+        self.assertIn("attempt-1/bootstrap-summary.txt", paths)
+        self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
+
+    def test_xctest_does_not_retry_after_an_assertion_or_app_crash(self):
+        for log in (
+            "Test Case '-[Acceptance testAppearance]' started.\nXCTAssertTrue failed\n" + self.bootstrap_exit,
+            "Test case 'Acceptance.testAppearance()' failed on 'iPad'.\n" + self.bootstrap_exit,
+            "MOVOAcceptance.swift:92: error: XCTFail failed\n" + self.bootstrap_exit,
+            self.bootstrap_exit.replace("MOVOVisualAcceptance-Runner", "OtherTestRunner"),
+            "MOVO crashed while running the acceptance test.\n** TEST FAILED **\n",
+        ):
+            with self.subTest(log=log):
+                status, commands, _ = self.run_xctest_attempts((65, log))
+                self.assertIsInstance(status, str, "a genuine test failure must not reach a retry")
+                self.assertIn("XCTest failed", status)
+                self.assertEqual(1, sum(command[0] == "xcodebuild" for command in commands))
+                self.assertFalse(any(command[1] == "simctl" for command in commands))
+
+    def test_a_second_bootstrap_failure_fails_and_preserves_both_run_logs(self):
+        status, commands, paths = self.run_xctest_attempts(
+            (65, self.bootstrap_exit), (65, self.bootstrap_exit),
+        )
+        self.assertIn("XCTest failed", status)
+        self.assertEqual(2, sum(command[0] == "xcodebuild" for command in commands))
+        self.assertIn("attempt-1/native-visual.log", paths)
+        self.assertIn("attempt-2/native-visual.log", paths)
+
+    def test_xctest_success_still_requires_an_actual_screenshot_attachment(self):
+        for screenshot in (None, b"invalid screenshot"):
+            with self.subTest(screenshot=screenshot):
+                status, commands, _ = self.run_xctest_attempts(
+                    (0, "** TEST SUCCEEDED **\n"), screenshot=screenshot,
+                )
+                self.assertIsInstance(status, str, "a filename alone does not establish screenshot evidence")
+                self.assertIn("PNG screenshot", status)
+                self.assertEqual(1, sum(command[0] == "xcodebuild" for command in commands))
+
     def test_device_family_never_silently_substitutes_a_phone_for_duo_or_ipad(self):
         import json
         devices = json.dumps({"devices": {"iOS 27.1": [

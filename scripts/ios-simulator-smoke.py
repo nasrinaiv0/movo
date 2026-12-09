@@ -5,8 +5,10 @@ Linux/Vercel Sandbox can unit-test the orchestration, but only a macOS runner ca
 execute xcrun and establish that the iOS app actually launched.
 """
 import argparse
+from collections import deque
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -96,6 +98,75 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
     runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
+
+
+def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
+                                   xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
+    """Repeat only a killed XCTest runner that failed before connecting to the simulator."""
+    for attempt in (1, 2):
+        attempt_dir = evidence / f"attempt-{attempt}"
+        attempt_dir.mkdir(parents=True)
+        result = result_root / f"attempt-{attempt}.xcresult"
+        result.parent.mkdir(parents=True, exist_ok=True)
+        log = attempt_dir / "native-visual.log"
+        action = "test" if attempt == 1 else "test-without-building"
+        with log.open("w") as output:
+            status = xcodebuild([
+                "xcodebuild", "-project", "ios/App/App.xcodeproj", "-scheme", "MOVOVisualAcceptance",
+                "-configuration", "Debug", "-destination", f"platform=iOS Simulator,id={device_id}",
+                "-derivedDataPath", str(derived_data), "-resultBundlePath", str(result),
+                "-parallel-testing-enabled", "NO", "CODE_SIGNING_ALLOWED=YES",
+                "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-",
+                "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=", action,
+            ], stdout=output, stderr=subprocess.STDOUT, check=False).returncode
+        with log.open(errors="replace") as output:
+            print("".join(deque(output, maxlen=120)), flush=True)
+        screenshots = attempt_dir / "native-attachments"
+        if result.is_dir():
+            export = ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result),
+                      "--output-path", str(screenshots)]
+            try:
+                runner(export, timeout=90)
+            except SmokeFailure as error:
+                if status == 0:
+                    raise
+                print(f"::warning::Could not export failed XCTest attachments: {error}", flush=True)
+        if status == 0:
+            for screenshot in screenshots.rglob("*.png"):
+                try:
+                    require_png(screenshot)
+                except EvidenceError as error:
+                    print(f"::warning::Invalid XCTest screenshot: {error}", flush=True)
+                else:
+                    return
+            raise SmokeFailure("XCTest did not produce a valid PNG screenshot attachment")
+        output = log.read_text(errors="replace")
+        retry = (
+            attempt == 1
+            and re.search(
+                r"^[ \t]*MOVOVisualAcceptance-Runner \(\d+\) encountered an error "
+                r".*Early unexpected exit, operation never finished bootstrapping"
+                r".*Test crashed with signal kill before establishing connection",
+                output, re.MULTILINE,
+            )
+            and not re.search(
+                r"\bTest (?:Case|Suite) [^\n]*\b(?:started|passed|failed|skipped)\b"
+                r"|\bXCT(?:Assert\w*|Fail)\b|[1-9]\d* tests?, with", output, re.IGNORECASE,
+            )
+        )
+        if not retry:
+            raise SmokeFailure(f"XCTest failed on attempt {attempt} with exit status {status}")
+        if result.is_dir():
+            try:
+                summary = runner(["xcrun", "xcresulttool", "get", "test-results", "summary",
+                                  "--path", str(result)], timeout=15)
+                (attempt_dir / "bootstrap-summary.txt").write_text(summary[:16384])
+            except SmokeFailure as error:
+                print(f"::warning::Could not read the failed XCTest summary: {error}", flush=True)
+        print("::warning::XCTest runner exited before connecting. Restarting the selected simulator for one retry.",
+              flush=True)
+        recover_stalled_simulator(device_id, runner=runner)
+        sleeper(POST_BOOT_SETTLE_SECONDS)
 
 
 def report_launch_timeout_context(device_id, attempt):
@@ -270,6 +341,20 @@ def smoke(app, screenshot, family="iphone"):
 
 
 def main():
+    if sys.argv[1:2] == ["xctest"]:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--device", required=True)
+        parser.add_argument("--derived-data", type=Path, required=True)
+        parser.add_argument("--results", type=Path, required=True)
+        parser.add_argument("--evidence", type=Path, required=True)
+        args = parser.parse_args(sys.argv[2:])
+        try:
+            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence)
+        except (SmokeFailure, OSError) as error:
+            print(f"::error::{error}", file=sys.stderr)
+            return 1
+        return 0
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--app", required=True)
     parser.add_argument("--screenshot", required=True)

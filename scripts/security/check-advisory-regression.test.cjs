@@ -20,3 +20,31 @@ test('reject absent, empty and duplicate affected paths',()=>{for(const nodes of
 test('reject restored once version even if registry report is clean',()=>{const x=structuredClone(lock);x.packages['node_modules/@tootallnate/once'].version='1.1.2';assert.throws(()=>verify(make(),x));});
 test('reject restored nested vulnerable once and production exposure',()=>{for(const invalid of [{version:'1.1.2',dev:true},{version:'2.0.1',dev:false}]){const x=structuredClone(lock);x.packages['node_modules/http-proxy-agent/node_modules/@tootallnate/once']=invalid;assert.throws(()=>verify(make(),x));}});
 test('reject resolved once advisory and dependent jest finding',()=>{for(const name of ['@tootallnate/once','jest']){assert.throws(()=>verify(make({[name]:{name,severity:'low',nodes:['node_modules/'+name],via:[{url:'https://github.com/advisories/GHSA-vpq2-c234-7xj6',severity:'low'}]}}),lock),/new affected dependency/);}});
+
+test('accept the existing webpack dev-server advisory reported through the optional React Refresh peer', () => {
+  const peer = '@pmmmwh/react-refresh-webpack-plugin';
+  const peerPath = `node_modules/${peer}`;
+  const serverPath = 'node_modules/webpack-dev-server';
+  const registryReport = {
+    [peer]: { name: peer, severity: 'moderate', nodes: [peerPath], via: ['webpack-dev-server'] },
+    'webpack-dev-server': {
+      name: 'webpack-dev-server', severity: 'moderate', nodes: [serverPath],
+      via: [{ url: 'https://github.com/advisories/GHSA-m28w-2pqf-7qgj', severity: 'moderate' }],
+    },
+    'react-scripts': {
+      name: 'react-scripts', severity: 'moderate', nodes: ['node_modules/react-scripts'],
+      via: [peer, 'webpack-dev-server'],
+    },
+  };
+  const manifest = structuredClone(lock);
+  manifest.packages[peerPath] = { version: '0.5.17', dev: true };
+  manifest.packages[serverPath] = { version: '4.15.2', dev: true };
+  manifest.packages['node_modules/react-scripts'] = { version: '5.0.1', dev: true };
+  assert.equal(verify(make(registryReport), manifest).moderate, 3);
+
+  registryReport[peer].via = [{ url: 'https://github.com/advisories/GHSA-aaaa-bbbb-cccc', severity: 'moderate' }];
+  assert.throws(() => verify(make(registryReport), manifest), /new or regressed advisory/);
+  registryReport[peer].via = ['webpack-dev-server'];
+  manifest.packages[peerPath].dev = false;
+  assert.throws(() => verify(make(registryReport), manifest), /not dev-only/);
+});
