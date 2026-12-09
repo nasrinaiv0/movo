@@ -1,3 +1,7 @@
+## 2026-12-09 — Require approved crypto market data sources
+
+CoinBeacon credentials alone previously enabled public market data and pulled direct Binance prices without separate display approval. The draft now requires CoinBeacon display approval, allows Binance fallback only after its own approval, and uses the selected source for BTC/ETH chart conversion. The client clears prices on a disabled-feed response, reports the actual source and still allows edits to saved holdings. All 29 focused tests and typecheck passed. See the [engineering update](engineering/updates/2026-12-09-crypto-provider-display-approval.md).
+
 ## 2026-12-08 — Product integration boundaries and store readiness
 
 Codex reviewed main `b149d9aab2f8ae6b4b61cc64e037bf9ec06646da` for Workstreams G/H. All four active Play catalog entries match the owner-reported pairs. Public checkout readiness reported Google enabled and Apple disabled, and Vercel reported an older production source. Recorded provider limits and the owner, legal and engineering release evidence. Passed 219 synthetic Jest tests in 28 suites, 18 store checks, metadata lint and the Apple verifier smoke test. Signed-device, approved provider and territory evidence, hosted verification and store acceptance remain pending. See the [readiness matrix](compliance/2026-12-08-release-readiness.md) and [engineering record](engineering/updates/2026-12-08-integration-and-store-readiness.md).

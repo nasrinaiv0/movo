@@ -1,3 +1,4 @@
+/** @jest-environment node */
 const handler = require('./crypto');
 
 function response() {
@@ -12,10 +13,22 @@ function request(query = {}) { return { method: 'GET', query, headers: {} }; }
 function ok(payload) { return { ok: true, json: async () => payload }; }
 const originalKey = process.env.COINBEACON_API_KEY;
 const originalNodeEnv = process.env.NODE_ENV;
+const originalCoinBeaconApproval = process.env.MOVO_COINBEACON_DISPLAY_APPROVED;
+const originalBinanceApproval = process.env.MOVO_BINANCE_DISPLAY_APPROVED;
+const originalFetch = global.fetch;
+beforeEach(() => {
+  process.env.MOVO_COINBEACON_DISPLAY_APPROVED = 'true';
+  delete process.env.MOVO_BINANCE_DISPLAY_APPROVED;
+});
 afterEach(() => {
   if (originalKey === undefined) delete process.env.COINBEACON_API_KEY;
   else process.env.COINBEACON_API_KEY = originalKey;
+  if (originalCoinBeaconApproval === undefined) delete process.env.MOVO_COINBEACON_DISPLAY_APPROVED;
+  else process.env.MOVO_COINBEACON_DISPLAY_APPROVED = originalCoinBeaconApproval;
+  if (originalBinanceApproval === undefined) delete process.env.MOVO_BINANCE_DISPLAY_APPROVED;
+  else process.env.MOVO_BINANCE_DISPLAY_APPROVED = originalBinanceApproval;
   process.env.NODE_ENV = originalNodeEnv;
+  global.fetch = originalFetch;
   jest.restoreAllMocks();
 });
 
@@ -27,6 +40,22 @@ test('requires a server-side CoinBeacon key and never calls upstream without it'
   await handler(request({ action: 'markets', quote: 'PHP' }), res);
   expect(res.statusCode).toBe(503);
   expect(JSON.parse(res.body).error).toBe('crypto_provider_not_configured');
+  expect(global.fetch).not.toHaveBeenCalled();
+});
+
+test('a key alone cannot enable market quotes, detail or charts', async () => {
+  process.env.COINBEACON_API_KEY = 'test-server-secret';
+  delete process.env.MOVO_COINBEACON_DISPLAY_APPROVED;
+  process.env.MOVO_BINANCE_DISPLAY_APPROVED = 'true';
+  global.fetch = jest.fn().mockRejectedValue(new Error('unexpected provider call'));
+  for (const action of ['markets', 'coin', 'history']) {
+    const res = response();
+    await handler(request({ action, id: 'eth-ethereum', quote: 'USD' }), res);
+    expect(res.statusCode).toBe(503);
+    expect(res.headers['Cache-Control']).toBe('no-store');
+    expect(JSON.parse(res.body).error).toBe('crypto_provider_not_configured');
+    expect(res.body).not.toMatch(/COINBEACON_API_KEY|test-server-secret/);
+  }
   expect(global.fetch).not.toHaveBeenCalled();
 });
 
@@ -46,26 +75,28 @@ test('loads CoinBeacon market-cap data, converts USD prices to PHP and keeps key
   expect(body.provider).toBe('CoinBeacon');
   expect(body.coins[0]).toMatchObject({ id: 'btc-bitcoin', price: 3480000, marketCap: 58000000, change24h: -2.5 });
   expect(global.fetch.mock.calls[0][0]).toBe('https://api.coinbeacon.io/public/market-cap?limit=150');
-  expect(global.fetch.mock.calls[0][1].headers).toMatchObject({ 'X-API-Key': 'test-server-secret' });
+  expect(global.fetch.mock.calls[0][1]).toMatchObject({ headers: { 'X-API-Key': 'test-server-secret' }, redirect: 'error' });
   expect(res.body).not.toContain('test-server-secret');
 });
 
-test('falls back to Binance public tickers when CoinBeacon is unavailable', async () => {
+test('falls back to separately approved Binance public tickers when CoinBeacon is unavailable', async () => {
   process.env.COINBEACON_API_KEY = 'test-server-secret';
+  process.env.MOVO_BINANCE_DISPLAY_APPROVED = 'true';
   global.fetch = jest.fn()
     .mockResolvedValueOnce({ ok: false, status: 503 })
-    .mockResolvedValueOnce(ok([{ symbol: 'BTCUSDT', lastPrice: '60000', quoteVolume: '900000', priceChangePercent: '-1.25' }]))
+    .mockResolvedValueOnce(ok([{ symbol: 'BTCUSDT', lastPrice: '60000', quoteVolume: '900000', priceChangePercent: '-1.25', closeTime: 1791072000000 }]))
     .mockResolvedValueOnce(ok({ rates: { PHP: 58 } }));
   const res = response();
   await handler(request({ action: 'markets', quote: 'PHP' }), res);
   const body = JSON.parse(res.body);
   expect(res.statusCode).toBe(200);
   expect(body.provider).toBe('Binance public market data');
-  expect(body.coins[0]).toMatchObject({ symbol: 'BTC', price: 3480000, change24h: -1.25 });
+  expect(body.coins[0]).toMatchObject({ symbol: 'BTC', price: 3480000, change24h: -1.25, updatedAt: new Date(1791072000000).toISOString() });
 });
 
 test('converts Binance fallback market prices to BTC using the BTCUSDT reference price', async () => {
   process.env.COINBEACON_API_KEY = 'test-server-secret';
+  process.env.MOVO_BINANCE_DISPLAY_APPROVED = 'true';
   global.fetch = jest.fn()
     .mockResolvedValueOnce({ ok: false, status: 503 })
     .mockResolvedValueOnce(ok([{ symbol: 'ETHUSDT', lastPrice: '3000', quoteVolume: '900000', priceChangePercent: '1.5' }]))
@@ -75,6 +106,45 @@ test('converts Binance fallback market prices to BTC using the BTCUSDT reference
   const body = JSON.parse(res.body);
   expect(res.statusCode).toBe(200);
   expect(body.coins[0].price).toBeCloseTo(0.05, 8);
+  expect(body.coins[0].updatedAt).toBeNull();
+  expect(global.fetch.mock.calls[2][0]).toContain('/api/v3/ticker/price?symbol=BTCUSDT');
+});
+
+test('a CoinBeacon outage never contacts unapproved Binance endpoints', async () => {
+  process.env.COINBEACON_API_KEY = 'test-server-secret';
+  for (const action of ['markets', 'coin', 'history']) {
+    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    const res = response();
+    await handler(request({ action, id: 'btc-bitcoin', quote: 'USD' }), res);
+    expect(res.statusCode).toBe(502);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toMatch(/^https:\/\/api\.coinbeacon\.io\//);
+  }
+});
+
+test('BTC chart conversion keeps a CoinBeacon chart on the same approved provider', async () => {
+  process.env.COINBEACON_API_KEY = 'test-server-secret';
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(ok({ bars: [{ openTime: 1791072000000, close: 3000 }] }))
+    .mockResolvedValueOnce(ok({ coins: [{ symbol: 'BTC', price: 60000 }] }));
+  const res = response();
+  await handler(request({ action: 'history', id: 'eth-ethereum', quote: 'BTC' }), res);
+  expect(res.statusCode).toBe(200);
+  expect(JSON.parse(res.body)).toMatchObject({ provider: 'CoinBeacon', points: [{ price: 0.05 }] });
+  expect(global.fetch.mock.calls.map(([url]) => new URL(url).host)).toEqual(['api.coinbeacon.io', 'api.coinbeacon.io']);
+});
+
+test('the separately approved chart fallback uses Binance for candles and conversion', async () => {
+  process.env.COINBEACON_API_KEY = 'test-server-secret';
+  process.env.MOVO_BINANCE_DISPLAY_APPROVED = 'true';
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: false, status: 503 })
+    .mockResolvedValueOnce(ok([[1791072000000, null, null, null, '3000']]))
+    .mockResolvedValueOnce(ok({ price: '60000' }));
+  const res = response();
+  await handler(request({ action: 'history', id: 'eth-ethereum', quote: 'BTC' }), res);
+  expect(res.statusCode).toBe(200);
+  expect(JSON.parse(res.body)).toMatchObject({ provider: 'Binance public market data', points: [{ price: 0.05 }] });
   expect(global.fetch.mock.calls[2][0]).toContain('/api/v3/ticker/price?symbol=BTCUSDT');
 });
 

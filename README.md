@@ -105,7 +105,7 @@ Production builds run the test suite before building. GitHub Actions also runs t
 
 ### Crypto market data
 
-`GET /api/crypto` uses a server-side `COINBEACON_API_KEY` and can fall back to Binance public market data after an upstream error. Quotes are delayed reference data. The client keeps a local watchlist and supports manual holdings and local price alerts. Commercial display, fallback rights and attribution are release decisions for the owner and counsel. See the [market data evidence](docs/compliance/2026-12-08-release-readiness.md#product-and-provider-boundaries).
+`GET /api/crypto` uses a server-side `COINBEACON_API_KEY` after the owner confirms display rights with `MOVO_COINBEACON_DISPLAY_APPROVED=true`. An upstream failure can use Binance only with separate `MOVO_BINANCE_DISPLAY_APPROVED=true` and verified rights for that endpoint. Quotes are delayed reference data. The client keeps a local watchlist, manual holdings and local price alerts. See the [market data evidence](docs/compliance/2026-12-08-release-readiness.md#product-and-provider-boundaries).
 
 ## iOS app
 The iOS app wraps this same code with Capacitor (`ios/`, `capacitor.config.json`, `src/lib/platform.js`); the website is unchanged. Builds run in the cloud, so no Mac is needed. See [docs/IOS_APP.md](docs/IOS_APP.md) for phases and prerequisites.

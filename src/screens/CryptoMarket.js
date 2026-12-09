@@ -47,6 +47,7 @@ export default function CryptoMarket({ c }) {
     setSelected(current => current ? coins.find(coin => coin.id === current.id) || current : null);
   }, [coins]);
   const [history, setHistory] = useState([]);
+  const [historyProvider, setHistoryProvider] = useState('');
   const [range, setRange] = useState(7);
   const [sort, setSort] = useState('rank');
   const [search, setSearch] = useState('');
@@ -55,6 +56,7 @@ export default function CryptoMarket({ c }) {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState('');
+  const [marketProvider, setMarketProvider] = useState('');
   const alerts = Array.isArray(c.prefs?.cryptoAlerts) ? c.prefs.cryptoAlerts : [];
   const [alertDirection, setAlertDirection] = useState('above');
   const [alertTarget, setAlertTarget] = useState('');
@@ -68,6 +70,8 @@ export default function CryptoMarket({ c }) {
   const [holdingAcquiredAt, setHoldingAcquiredAt] = useState(new Date().toISOString().slice(0, 10));
   const [holdingEditId, setHoldingEditId] = useState(null);
   const [holdingFormOpen, setHoldingFormOpen] = useState(false);
+  const editedHolding = holdings.find(row => row.id === holdingEditId);
+  const savedAsset = editedHolding && !coins.some(coin => coin.id === editedHolding.coinId) ? editedHolding : null;
   const portfolio = useMemo(() => summarizeCryptoHoldings(holdings, coins, quote), [holdings, coins, quote]);
 
   const requestVersion = useRef(0);
@@ -81,15 +85,20 @@ export default function CryptoMarket({ c }) {
       const result = await loadCryptoMarkets(quote, { force });
       if (version !== requestVersion.current) return;
       setCoins(result.coins);
+      setMarketProvider(result.provider || '');
       // Provider timestamps only; a browser refresh is not a market update.
       const times = result.coins.map(coin => Date.parse(coin.updatedAt)).filter(Number.isFinite);
       setUpdatedAt(times.length ? new Date(Math.max(...times)).toISOString() : '');
       setError(result.stale ? 'Showing cached market data. The provider could not be refreshed.' : '');
     } catch (e) {
       if (version !== requestVersion.current) return;
-      setError(e.message === 'crypto_provider_not_configured'
-        ? 'Crypto market data is temporarily unavailable. Your watchlist is unchanged.'
-        : e.code === 'crypto_provider_payment_required' ? e.message
+      if (e.code === 'crypto_provider_not_configured') {
+        setCoins([]);
+        setSelected(null);
+        setMarketProvider('');
+        setUpdatedAt('');
+      }
+      setError(e.code === 'crypto_provider_payment_required' ? e.message
           : e.message === 'crypto_provider_rate_limited' ? 'Market data is temporarily rate-limited. Try again later.'
           : 'Crypto market data is temporarily unavailable. Your watchlist is unchanged.');
     } finally {
@@ -105,6 +114,7 @@ export default function CryptoMarket({ c }) {
     setLoading(true);
     setCoins([]);
     setSelected(null);
+    setMarketProvider('');
     setUpdatedAt('');
     setError('');
     refresh();
@@ -122,12 +132,17 @@ export default function CryptoMarket({ c }) {
   }, [refresh]);
 
   useEffect(() => {
+    setHistoryProvider('');
     if (!selected) { setHistory([]); return undefined; }
     let active = true;
     const controller = new AbortController();
     setHistoryLoading(true);
     loadCryptoHistory(selected.id, quote, range, { signal: controller.signal })
-      .then((result) => { if (active) setHistory(result.points); })
+      .then((result) => {
+        if (!active) return;
+        setHistory(result.points);
+        setHistoryProvider(result.points.length ? result.provider || '' : '');
+      })
       .catch(() => { if (active) setHistory([]); })
       .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; controller.abort(); };
@@ -175,7 +190,8 @@ export default function CryptoMarket({ c }) {
   };
   const saveHolding = (event) => {
     event.preventDefault();
-    const coin = coins.find(item => item.id === holdingCoin);
+    const coin = coins.find(item => item.id === holdingCoin)
+      || (savedAsset?.coinId === holdingCoin ? { id: savedAsset.coinId, name: savedAsset.name, symbol: savedAsset.symbol } : null);
     if (!coin) { c.notify?.('Select a cryptocurrency available in the current market.'); return; }
     try {
       const row = { id: holdingEditId || (window.crypto?.randomUUID?.() || 'holding-' + Date.now()), coinId: coin.id, name: coin.name, symbol: coin.symbol, quantity: Number(holdingQuantity), averageCost: holdingCost.trim() ? Number(holdingCost) : null, quote: holdingQuote, acquiredAt: holdingAcquiredAt ? new Date(holdingAcquiredAt + 'T12:00:00').toISOString() : null, updatedAt: new Date().toISOString() };
@@ -240,7 +256,7 @@ export default function CryptoMarket({ c }) {
         {historyLoading ? <p className="crypto-empty">Loading historical prices…</p> : history.length > 1
           ? <svg className="crypto-chart" viewBox="0 0 320 104" role="img" aria-label={`${selected.name} historical price chart`}><path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           : <p className="crypto-empty">Historical prices are not available for this period.</p>}
-        <small className="crypto-source">Historical daily price observations · CoinBeacon / Binance</small>
+        <small className="crypto-source">Historical daily price observations{historyProvider && ` · ${historyProvider}`}</small>
       </section>
     </section> : <>
       <div className="crypto-view-switch" role="tablist" aria-label="Crypto sections"><button type="button" role="tab" aria-selected={marketView === 'market'} className={marketView === 'market' ? 'active' : ''} onClick={() => setMarketView('market')}>Market</button><button type="button" role="tab" aria-selected={marketView === 'portfolio'} className={marketView === 'portfolio' ? 'active' : ''} onClick={() => setMarketView('portfolio')}>Portfolio <span>{holdings.length}</span></button></div>
@@ -255,7 +271,7 @@ export default function CryptoMarket({ c }) {
         <div className="crypto-portfolio-heading"><div><small>YOUR POSITIONS</small><h2>Holdings <span>{portfolio.totalCount}</span></h2></div><button type="button" className="crypto-portfolio-add" onClick={() => openHoldingForm()} disabled={!coins.length}><Icon name="plus" size={16} /> Add holding</button></div>
         {holdingFormOpen && <form className="crypto-holding-form card" onSubmit={saveHolding}>
           <div className="crypto-holding-form-head"><div><small>{holdingEditId ? 'EDIT POSITION' : 'NEW POSITION'}</small><h3>{holdingEditId ? 'Update holding' : 'Add a holding'}</h3></div><button type="button" aria-label="Close holding form" onClick={() => setHoldingFormOpen(false)}>×</button></div>
-          <label>Asset<select value={holdingCoin} onChange={e => setHoldingCoin(e.target.value)} required>{coins.map(coin => <option key={coin.id} value={coin.id}>{coin.name} ({coin.symbol})</option>)}</select></label>
+          <label>Asset<select value={holdingCoin} onChange={e => setHoldingCoin(e.target.value)} required>{savedAsset && <option value={savedAsset.coinId}>{savedAsset.name} ({savedAsset.symbol})</option>}{coins.map(coin => <option key={coin.id} value={coin.id}>{coin.name} ({coin.symbol})</option>)}</select></label>
           <div className="crypto-holding-fields"><label>Quantity<input type="number" min="0.0000000001" step="any" inputMode="decimal" value={holdingQuantity} onChange={e => setHoldingQuantity(e.target.value)} placeholder="0.00" required /></label><label>Average buy price <small>({holdingQuote} per coin)</small><input type="number" min="0" step="any" inputMode="decimal" value={holdingCost} onChange={e => setHoldingCost(e.target.value)} placeholder="Optional" /></label></div>
           <label>Acquisition date<input type="date" value={holdingAcquiredAt} onChange={e => setHoldingAcquiredAt(e.target.value)} /></label><p className="crypto-holding-hint">Enter your average acquisition price in {holdingQuote}. Holdings keep their original quote currency; MOVO will not convert cost basis without a verified FX rate.</p>
           <button type="submit" className="crypto-holding-save">{holdingEditId ? 'Save changes' : 'Add to portfolio'}</button>
@@ -299,7 +315,7 @@ export default function CryptoMarket({ c }) {
           {error && coins.length > 0 && <p className="crypto-warning" role="status">{error}</p>}
         </section>
       </div>
-      <section className="crypto-provider-note card"><strong>Market data by CoinBeacon · Binance fallback</strong><p>Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and free API limits. MOVO does not trade or custody cryptocurrency.</p><small>Market-cap rankings and coin details by CoinMarketCap.</small><small>Last provider update: {updatedAt ? stamp(updatedAt) : 'Not available'}</small></section>
+      <section className="crypto-provider-note card"><strong>{marketProvider ? `Market data by ${marketProvider}` : 'Market data'}</strong><p>Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and API limits. MOVO does not trade or custody cryptocurrency.</p><small>Last provider update: {updatedAt ? stamp(updatedAt) : 'Not available'}</small></section>
       </>}
     </>}
   </>;

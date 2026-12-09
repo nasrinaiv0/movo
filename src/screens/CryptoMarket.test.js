@@ -57,3 +57,27 @@ test('a previous currency request cannot overwrite the current market or its upd
   expect(el.querySelector('.crypto-price').textContent).toContain('$100.00');
   act(() => root.unmount());
 });
+
+test('provider approval withdrawal clears visible prices and leaves saved holdings editable', async () => {
+  const coin = { id: 'btc-bitcoin', name: 'Bitcoin', symbol: 'BTC', price: 100, updatedAt: null };
+  const holding = { id: 'saved', coinId: coin.id, name: coin.name, symbol: coin.symbol, quantity: 2, averageCost: 80, quote: 'PHP' };
+  const setPref = jest.fn();
+  loadCryptoMarkets.mockResolvedValueOnce({ coins: [coin], provider: 'CoinBeacon' });
+  const el = document.createElement('div'); document.body.appendChild(el); const root = createRoot(el);
+  try {
+    await act(async () => root.render(<CryptoMarket c={{ base: 'PHP', prefs: { cryptoHoldings: [holding] }, setPref, go: jest.fn() }} />));
+    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Market data by CoinBeacon');
+    loadCryptoMarkets.mockRejectedValueOnce(Object.assign(new Error('disabled'), { code: 'crypto_provider_not_configured' }));
+    await act(async () => el.querySelector('.market-refresh-button').click());
+    expect(el.querySelector('.crypto-row-main')).toBeNull();
+    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Market data');
+    await act(async () => el.querySelectorAll('[role="tab"]')[1].click());
+    await act(async () => el.querySelector('.crypto-holding-actions button').click());
+    expect(el.querySelector('.crypto-holding-form select').value).toBe(coin.id);
+    await act(async () => el.querySelector('.crypto-holding-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(setPref).toHaveBeenCalledWith('cryptoHoldings', [expect.objectContaining(holding)]);
+  } finally {
+    act(() => root.unmount());
+    el.remove();
+  }
+});
