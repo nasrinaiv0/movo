@@ -33,7 +33,7 @@ The policy applies to all installed-iOS users and to the iOS build, not just rev
 | Legacy wallpapers and logo packs | Public source files retained; excluded from iOS output; quarantined franchise-title record | Not cleared for iOS redistribution |
 | User uploads | Existing private user-selected data; no copying into the binary | Preserve existing upload terms; owner review remains required |
 | JavaScript/native SDKs, OCR/PDF software | `public/third-party-notices.txt`, generated from locked installed packages; upstream license/NOTICE files preserved | Owner license review required, including relevant source-availability duties |
-| MPL-2.0 native plugins | Full notices plus exact source-package URLs for app-attest 8.2.16 and native-purchases 8.9.6 | This candidate does not modify plugin source; owner must maintain access to source and any downstream modifications |
+| MPL-2.0 native plugins | Full notices plus exact source-package URLs for app-attest 8.2.16 and native-purchases 8.10.0 | This candidate does not modify plugin source; owner must maintain access to source and any downstream modifications |
 | Inter, Nunito, Lora, Atkinson Hyperlegible | Official Google Fonts OFL files, source URLs and hashes in `docs/legal/upstream/` | Font notices collected; verify the exact delivered fonts when recording evidence |
 | tr46 0.0.3 (server dependency via node-fetch) | Exact package metadata declares MIT; the published archive lacked a standalone full notice | **Unresolved notice provenance** explicitly identified in credits; do not claim it legally cleared. Resolve in license review and distinguish server dependencies from actual iOS bundle contents |
 
@@ -55,7 +55,7 @@ Use fictional records; never share production customer data or put reusable revi
 6. If presenting receipt capture, voice or NasrinAI, demonstrate the actual signed build and consent/review controls. Confirm provider availability and entitlements first. Do not send real financial records for demonstration.
 7. Show legal/contact/credits and account deletion entry points. Do not exercise destructive deletion on a real populated customer account to produce review evidence.
 
-The current Vercel production restriction and separate finance/encryption/erasure/device gates remain material. Review access and live backend operation must be restored before submission.
+The December 8 public privacy, terms and deletion pages respond, and the Apple checkout configuration reports disabled. Verify authenticated review access, eligible-device billing, and the finance, encryption and erasure contracts against the actual signed candidate before submission. See the [current readiness evidence](../compliance/2026-12-08-release-readiness.md).
 
 ## Metadata draft — not an availability or clearance claim
 

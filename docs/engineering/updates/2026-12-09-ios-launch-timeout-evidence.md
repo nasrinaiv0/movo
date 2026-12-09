@@ -1,0 +1,9 @@
+# 2026-12-09 — Capture native launch timeout evidence before recovery
+
+The exact-main iPhone rerun at `b149d9a` timed out twice at 180 seconds even after each required settle period. The later release-verification draft passed the iPhone stage and failed in iPad setup/launch. End-of-job diagnostics lack the state from before the first recovery restart. A simulator timeout can arise before the app starts, and these results do not establish the simulator's internal cause. [Exact-main rerun](https://github.com/nasrinaiv0/movo/actions/runs/48131880751/job/147847571015) · [Release draft native job](https://github.com/nasrinaiv0/movo/actions/runs/48174112566/job/147859458969)
+
+`scripts/ios-simulator-smoke.py` now performs two read-only, 12-second probes at the initial smoke launch timeout on each selected device. It reports whether the app container was confirmed and whether launchd listed the MOVO job, with or without a PID. It reports numeric exit status when available. Raw output, unrelated jobs and app paths stay out of CI logs. A probe error or timeout leaves the launch failure intact. The 180-second launch deadline, one cold restart, deep-link assertion, screenshot check and XCTest assertions keep their existing policy.
+
+`scripts/test-ios-simulator-smoke.py` verifies probe ordering before recovery, the second failure, independent deadlines and redacted output. `python3 scripts/test-ios-simulator-smoke.py` passed 34 tests, and `python3 -m unittest discover -s scripts -p 'test_*.py'` separately passed 39. Both exited 0. These tests use fake runners on Linux. The first macOS run with the new probes, repeatable iPhone/iPad acceptance and genuine signed TestFlight still require evidence.
+
+The change only collects CI diagnostics and has no database, financial storage or application release effect. Revert this commit if the diagnostic commands cause unexpected hosted runner behavior.

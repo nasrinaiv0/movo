@@ -132,6 +132,12 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
         res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + stat.size);
       }
       res.setHeader('Content-Length', stat.size ? end - start + 1 : 0);
+      if (pathname === '/index.html' || [
+        '/splash.js', '/manifest.json', '/favicon.svg', '/icon-192.png', '/icon-512.png',
+        '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
+      ].includes(pathname) || /^\/(?:brands\/offline|wallpapers|mascot|ocr)\//.test(pathname)) {
+        res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      }
       if (pathname.startsWith('/static/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       if (pathname.startsWith('/brands/')) res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
       if (req.method === 'HEAD') return res.end();

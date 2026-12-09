@@ -34,3 +34,13 @@ test('server conflict is preserved and never retried under a new identity',async
  await expect(applyHybridCloudOperation({...op,kind:'update',expectedUpdatedAt:'2026-01-01T00:00:00Z'})).rejects.toThrow('conflict');
  expect(supabase.rpc).toHaveBeenCalledTimes(1);
 });
+
+test('a scheduled confirmation uses the atomic RPC with the original request and acknowledgement shape', async () => {
+ const scheduled = { ...op, group: 'transactions', payload: { schedule_id: recordId, external_reference: `movo-schedule:${recordId}:2026-12-01` } };
+ await applyHybridCloudOperation(scheduled);
+ await applyHybridCloudOperation({ ...scheduled, scheduledLog: true });
+ const [[legacyRpc, legacyArgs], [scheduledRpc, scheduledArgs]] = supabase.rpc.mock.calls;
+ expect(legacyRpc).toBe('apply_movo_sync_operation');
+ expect(scheduledRpc).toBe('apply_movo_scheduled_log_operation');
+ expect(scheduledArgs).toEqual(legacyArgs);
+});

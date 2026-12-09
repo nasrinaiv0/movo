@@ -160,9 +160,38 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.SmokeFailure("slow", timed_out=True), "", "", "",
             smoke.SmokeFailure("still slow", timed_out=True),
         ])
+        calls = mock.Mock()
+        calls.runner = runner
         with self.assertRaisesRegex(smoke.SmokeFailure, "still slow"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock())
+            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock(), on_timeout=calls.diagnose)
         self.assertEqual(5, runner.call_count)
+        self.assertEqual([
+            mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
+            mock.call.diagnose("device1", 1),
+            mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
+            mock.call.runner(["xcrun", "simctl", "boot", "device1"], timeout=90),
+            mock.call.runner(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
+            mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
+            mock.call.diagnose("device1", 2),
+        ], calls.mock_calls)
+
+    def test_launch_context_reports_only_target_job_status_and_withholds_raw_output(self):
+        container = mock.Mock(returncode=0, stdout="/private/synthetic-app-path")
+        services = mock.Mock(returncode=0, stdout=f"- 9 application.{smoke.BUNDLE_ID}.fixture\n14 0 other.job\n")
+        with mock.patch.object(smoke.subprocess, "run", side_effect=[container, services]) as command:
+            with mock.patch("builtins.print") as log:
+                smoke.report_launch_timeout_context("device1", 1)
+        self.assertEqual([12, 12], [call.kwargs["timeout"] for call in command.call_args_list])
+        self.assertEqual(["get_app_container", "spawn"], [call.args[0][2] for call in command.call_args_list])
+        log.assert_called_once_with("MOVO launch timeout attempt 1: app container confirmed, "
+                                    "simulator launchd job listed without a PID (exit status 9).", flush=True)
+
+    def test_launch_context_tolerates_stalled_or_missing_probe(self):
+        with mock.patch.object(smoke.subprocess, "run", side_effect=[subprocess_timeout(), OSError()]):
+            with mock.patch("builtins.print") as log:
+                smoke.report_launch_timeout_context("device1", 2)
+        log.assert_called_once_with("MOVO launch timeout attempt 2: app container unconfirmed, "
+                                    "simulator launchd job unavailable.", flush=True)
 
     def test_launch_success_does_not_restart_simulator(self):
         runner = mock.Mock(return_value="")

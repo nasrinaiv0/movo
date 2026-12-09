@@ -666,8 +666,8 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ========================================================================
-@capgo/native-purchases@8.9.6
-Source package: https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.9.6.tgz
+@capgo/native-purchases@8.10.0
+Source package: https://registry.npmjs.org/@capgo/native-purchases/-/native-purchases-8.10.0.tgz
 Declared license: MPL-2.0
 
 [LICENSE]

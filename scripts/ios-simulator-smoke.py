@@ -98,8 +98,37 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
 
+def report_launch_timeout_context(device_id, attempt):
+    """Record bounded registration and process evidence before resetting the simulator."""
+    def probe(*args):
+        try:
+            return subprocess.run(["xcrun", "simctl", *args], text=True, capture_output=True,
+                                  errors="replace", timeout=12, check=False)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+
+    container = probe("get_app_container", device_id, BUNDLE_ID, "app")
+    registration = "confirmed" if container and container.returncode == 0 and container.stdout.strip() else "unconfirmed"
+    services = probe("spawn", device_id, "launchctl", "list")
+    job_status = "unavailable"
+    if services and services.returncode == 0:
+        job_status = "not listed"
+        for line in services.stdout.splitlines():
+            fields = line.split(maxsplit=2)
+            if len(fields) != 3:
+                continue
+            pid, status, label = fields
+            if label == BUNDLE_ID or label.startswith(f"application.{BUNDLE_ID}."):
+                if pid.isdecimal():
+                    job_status = "listed with a PID"
+                    break
+                job_status = f"listed without a PID (exit status {status})" if re.fullmatch(r"-?\d+", status) else "listed without a PID"
+    print(f"MOVO launch timeout attempt {attempt}: app container {registration}, "
+          f"simulator launchd job {job_status}.", flush=True)
+
+
 def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.sleep, recovery=None,
-                                booted_at=None, clock=time.monotonic):
+                                booted_at=None, clock=time.monotonic, on_timeout=None):
     """Cold restart the disposable CI simulator after one launch timeout.
 
     A booted simulator can retain stuck launch services after first-boot migration;
@@ -118,6 +147,8 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
             runner(launch, timeout=180)
             return
         except SmokeFailure as error:
+            if error.timed_out and on_timeout:
+                on_timeout(device_id, attempt)
             if not error.timed_out or attempt == 2:
                 raise
             print("::warning::CoreSimulator launch timed out on first attempt; "
@@ -225,7 +256,7 @@ def smoke(app, screenshot, family="iphone"):
     run_command(["xcrun", "simctl", "bootstatus", device_id, "-b"], 600)
     booted_at = time.monotonic()
     run_command(["xcrun", "simctl", "install", device_id, app], 180)
-    launch_with_cold_boot_retry(device_id, booted_at=booted_at)
+    launch_with_cold_boot_retry(device_id, booted_at=booted_at, on_timeout=report_launch_timeout_context)
     time.sleep(5)
     open_log_url_with_one_cold_recovery(device_id, app)
     time.sleep(3)

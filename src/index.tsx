@@ -1,5 +1,4 @@
 import React from 'react';
-import { isNativeApp } from './lib/platform';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { restoreNativeStorage, refreshNativeNotifyPermission } from './lib/native';
@@ -13,7 +12,7 @@ import { captureInstallReferral } from './lib/installReferral';
 import { installInteractionTracking } from './lib/interaction';
 
 // The owner console (/owner) loads separately; customers never download it.
-const OwnerConsole = React.lazy(() => import('./owner/OwnerConsole'));
+const OwnerConsole = React.lazy(() => import(/* webpackChunkName: "movo-owner" */ './owner/OwnerConsole'));
 
 const container = document.getElementById('root');
 

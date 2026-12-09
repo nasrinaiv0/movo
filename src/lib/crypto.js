@@ -11,7 +11,7 @@ function finite(value) {
 function validCoin(coin) {
   return coin && typeof coin.id === 'string' && /^[a-z0-9]+-[a-z0-9-]{1,90}$/.test(coin.id)
     && typeof coin.name === 'string' && typeof coin.symbol === 'string'
-    && finite(coin.price) && typeof coin.updatedAt === 'string' && Number.isFinite(Date.parse(coin.updatedAt));
+    && finite(coin.price) && (coin.updatedAt === null || (typeof coin.updatedAt === 'string' && Number.isFinite(Date.parse(coin.updatedAt))));
 }
 function normalizeMarket(payload) {
   if (!payload || !Array.isArray(payload.coins)) throw new Error('invalid_market_response');
@@ -38,6 +38,10 @@ async function request(params, options = {}) {
       return result;
     })
     .catch((error) => {
+      if (error.code === 'crypto_provider_not_configured') {
+        cache.clear();
+        throw error;
+      }
       if (cached) return { ...cached.value, cached: true, stale: true };
       throw error;
     })

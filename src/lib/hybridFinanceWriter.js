@@ -8,7 +8,7 @@ import { applyHybridCloudOperation, syncRequestId } from './hybridSyncCloudAdapt
  * `onLocal(record)` (owner, 2026-11-12) is called once the change is committed on this device and before the cloud
  * call, so the app can show it at once and let the upload finish silently (input -> local -> dashboard -> cloud).
  */
-export async function writeHybridFinance({ group, kind, recordId, payload, ownerId, onLocal }) {
+export async function writeHybridFinance({ group, kind, recordId, payload, ownerId, onLocal, scheduledLog }) {
   if(!supabase)throw new Error('MOVO cloud storage is not configured.');
   const { data, error } = await supabase.auth.getSession();
   const owner = data?.session?.user?.id;
@@ -27,14 +27,18 @@ export async function writeHybridFinance({ group, kind, recordId, payload, owner
     throw new Error('Sync the pending change to this record before editing it again.');
   // Deterministic time ensures an exact response-loss retry is the same local intent.
   const createdAt = previous?.updated_at || payload?.occurred_at || '1970-01-01T00:00:00.000Z';
-  await commitLocalFinanceChange({ownerId:owner,group,kind,record:{...previous,...payload,id:recordId},
+  const record = { ...previous, ...payload, id: recordId };
+  // The journal preserves the intent through a lost response or reconnect.
+  // Keep the marker out of the canonical transaction payload and acknowledgement.
+  if (scheduledLog) record._localSync = { scheduledLog: true };
+  await commitLocalFinanceChange({ownerId:owner,group,kind,record,
     origin:'online',operationId:op.id,createdAt,expectedUpdatedAt:op.expectedUpdatedAt});
   if (typeof onLocal === 'function' && kind !== 'delete') {
     // A display callback must never break or reorder the durable write.
     try { onLocal({ ...previous, ...payload, id: recordId }); } catch { /* ignore */ }
   }
   let acknowledgement;
-  try { acknowledgement = await applyHybridCloudOperation(op); }
+  try { acknowledgement = await applyHybridCloudOperation({ ...op, ...(scheduledLog ? { scheduledLog: true } : {}) }); }
   catch(error){
     // SQL error codes prove rejection/rollback. A lost network response does not.
     if(typeof error?.code==='string'&&/^[0-9A-Z]{5}$/.test(error.code))

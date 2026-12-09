@@ -7,6 +7,19 @@ const path = require('node:path');
 const { prepare } = require('./prepare-app-store-assets.cjs');
 const { checkBundle, submissionGaps } = require('./check-app-store-rights.cjs');
 
+test('bundled Capgo notices match the locked versions and source packages', () => {
+  const { packages } = require('../package-lock.json');
+  const noticePath = path.join(__dirname, '../public/third-party-notices.txt');
+  const notices = fs.readFileSync(noticePath, 'utf8').split(/\r?\n/);
+
+  for (const name of ['@capgo/capacitor-app-attest', '@capgo/native-purchases']) {
+    const { version, resolved } = packages[`node_modules/${name}`];
+    const headings = notices.filter(line => line.startsWith(`${name}@`));
+    assert.deepEqual(headings, [`${name}@${version}`], `Regenerate the notice for ${name}`);
+    assert.equal(notices[notices.indexOf(headings[0]) + 1], `Source package: ${resolved}`);
+  }
+});
+
 test('App Store packaging removes unreviewed build copies, preserves repository originals and notices, then rejects reinsertion', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-rights-'));
   try {

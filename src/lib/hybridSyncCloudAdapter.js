@@ -31,7 +31,8 @@ export async function applyHybridCloudOperation(op) {
     payload: op.payload ?? null, expectedUpdatedAt: op.expectedUpdatedAt ?? null, revision };
   const id = op.id || await syncRequestId(request);
   if (!UUID.test(id)) throw new Error('Invalid operation identity');
-  const { data, error } = await supabase.rpc('apply_movo_sync_operation', {
+  const rpc = op.scheduledLog ? 'apply_movo_scheduled_log_operation' : 'apply_movo_sync_operation';
+  const { data, error } = await supabase.rpc(rpc, {
     p_operation_id: id, p_group: op.group, p_kind: op.kind, p_record_id: op.recordId,
     p_payload: request.payload, p_expected_updated_at: request.expectedUpdatedAt, p_revision: revision,
   });

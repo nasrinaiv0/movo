@@ -41,6 +41,8 @@ test('portable server serves the public shell with security/worker headers, rang
     assert.equal(page.status, 200);
     assert.match(await page.text(), /MOVO public shell/);
     assert.equal(page.headers.get('cache-control'), 'no-store');
+    assert.equal((await fetch(base + '/index.html')).headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    assert.equal((await fetch(base + '/owner')).headers.get('cache-control'), 'no-store');
     assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
     assert.match(page.headers.get('content-security-policy'), /object-src 'none'/);
     assert.equal((await fetch(base + '/owner/diagnostic')).status, 200);

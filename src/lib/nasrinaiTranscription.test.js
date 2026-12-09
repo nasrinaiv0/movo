@@ -125,6 +125,20 @@ describe('authenticated transcription route', () => {
     expect(res.headers['Cache-Control']).toContain('no-store');
   });
 
+  test('revocation during the first transcription prevents sharing audio with the fallback', async () => {
+    process.env.NASRINAI_API_KEY = 'test-model-key';
+    const lookup = db.from().maybeSingle;
+    global.fetch.mockImplementation(async () => {
+      lookup.mockResolvedValue({ data: null });
+      return { ok: false, status: 503 };
+    });
+    const res = response();
+    await handler(request(), res);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ error: 'financial_context_consent_required' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
   test.each([
     ['consent', { consent: false }, 400],
     ['unsupported MIME', { mime: 'text/html' }, 400],
