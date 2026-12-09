@@ -656,6 +656,8 @@ def main():
             "Transaction grants, linked posting status, reversal reset and tenant isolation")
         sql((ROOT / "supabase/tests/scheduled_log_occurrence_guard.test.sql").read_text(),
             "scheduled log: one per occurrence across accounts, active schedules and current occurrence only")
+        sql((ROOT / "supabase/tests/scheduling_client_grants.test.sql").read_text(),
+            "scheduling and reminder client grants, owner CRUD and tenant isolation")
         sql((ROOT / "supabase/tests/posted_allocation_balances.test.sql").read_text(),
             "Pending income/expense/transfer exclusion and posted allocation reconciliation")
         sql((ROOT / "supabase/tests/release_fk_covering_indexes.test.sql").read_text(),
