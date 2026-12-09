@@ -1,3 +1,7 @@
+## 2026-12-09 — Reuse MOVO’s translated market source label
+
+The full crypto candidate build found that the unavailable-source heading introduced an untranslated string. Reuse MOVO’s existing Source label and append the approved provider name only when known. All 25 localization and screen tests passed. See the [engineering update](engineering/updates/2026-12-09-crypto-source-localization.md).
+
 ## 2026-12-09 — Require approved crypto market data sources
 
 CoinBeacon credentials alone previously enabled public market data and pulled direct Binance prices without separate display approval. The draft now requires CoinBeacon display approval, allows Binance fallback only after its own approval, and uses the selected source for BTC/ETH chart conversion. The client clears prices on a disabled-feed response, reports the actual source and still allows edits to saved holdings. All 29 focused tests and typecheck passed. See the [engineering update](engineering/updates/2026-12-09-crypto-provider-display-approval.md).

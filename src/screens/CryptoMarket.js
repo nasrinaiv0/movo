@@ -315,7 +315,7 @@ export default function CryptoMarket({ c }) {
           {error && coins.length > 0 && <p className="crypto-warning" role="status">{error}</p>}
         </section>
       </div>
-      <section className="crypto-provider-note card"><strong>{marketProvider ? `Market data by ${marketProvider}` : 'Market data'}</strong><p>Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and API limits. MOVO does not trade or custody cryptocurrency.</p><small>Last provider update: {updatedAt ? stamp(updatedAt) : 'Not available'}</small></section>
+      <section className="crypto-provider-note card"><strong>{tr('Source')}{marketProvider && ` · ${marketProvider}`}</strong><p>Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and API limits. MOVO does not trade or custody cryptocurrency.</p><small>Last provider update: {updatedAt ? stamp(updatedAt) : 'Not available'}</small></section>
       </>}
     </>}
   </>;

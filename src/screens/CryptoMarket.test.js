@@ -66,11 +66,11 @@ test('provider approval withdrawal clears visible prices and leaves saved holdin
   const el = document.createElement('div'); document.body.appendChild(el); const root = createRoot(el);
   try {
     await act(async () => root.render(<CryptoMarket c={{ base: 'PHP', prefs: { cryptoHoldings: [holding] }, setPref, go: jest.fn() }} />));
-    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Market data by CoinBeacon');
+    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Source · CoinBeacon');
     loadCryptoMarkets.mockRejectedValueOnce(Object.assign(new Error('disabled'), { code: 'crypto_provider_not_configured' }));
     await act(async () => el.querySelector('.market-refresh-button').click());
     expect(el.querySelector('.crypto-row-main')).toBeNull();
-    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Market data');
+    expect(el.querySelector('.crypto-provider-note strong').textContent).toBe('Source');
     await act(async () => el.querySelectorAll('[role="tab"]')[1].click());
     await act(async () => el.querySelector('.crypto-holding-actions button').click());
     expect(el.querySelector('.crypto-holding-form select').value).toBe(coin.id);
