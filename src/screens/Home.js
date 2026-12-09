@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import './Home.css';
 import NotchedBox from '../components/NotchedBox';
 import Icon from '../components/Icon';
 import { Chips, IconButton, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
