@@ -1,3 +1,7 @@
+## 2026-12-09 — Require exact-main CI before accepting a release preview
+
+The release verifier now requires protected `main`, effective review and required GitHub Actions checks, and successful exact-SHA web, database and native runs. Skipped native acceptance and older successes cannot satisfy the gate. All 13 release evidence checks and workflow lint passed locally. GitHub denied installing the requested ruleset, so an administrator must apply it. See the [engineering update](engineering/updates/2026-12-09-exact-main-release-admission.md).
+
 ## 2026-12-09 — Verify remediation draft heads and release evidence
 
 Confirmed the exact release build passed all 308 suites and 2,099 tests. Eight startup files and the missing-WebP 404 verified over local HTTP. Recorded the seven remediation drafts and their reported checks, including the successful release-draft Android compile and failed iPad simulator step. Hosted preview, Supabase migration-ledger access, release protections and signed device acceptance remain release blockers. See the [handoff update](engineering/updates/2026-12-09-remediation-draft-evidence.md) and [remediation register](engineering/remediation-register.md).

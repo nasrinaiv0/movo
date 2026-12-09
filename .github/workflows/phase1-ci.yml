@@ -108,6 +108,6 @@ jobs:
       - name: Production build
         run: |
           node scripts/validate-public-api-origin.cjs
-          node --test scripts/movo-release-evidence.test.cjs
+          node --test scripts/movo-release-evidence.test.cjs scripts/check-movo-release-ci.test.cjs
           CI=true npx react-scripts build
           npm run postbuild

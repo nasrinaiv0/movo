@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify:
@@ -35,6 +36,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc
+      - name: Require branch rules and successful CI for exact main
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/check-movo-release-ci.cjs "$CANDIDATE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Verify preview project, commit and served files
         env:
           DEPLOYMENT_ID: ${{ inputs.deployment_id }}
