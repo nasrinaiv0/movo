@@ -1,0 +1,11 @@
+# 2026-12-09 — Verify MOVO's hosted catalog following connection
+
+The linked MOVO workspace now exposes project `cjsjmorqvuvvwbfyztiz`. Read-only calls returned the 61-entry hosted migration ledger and current advisor findings. The hosted SQL for Google Pay connector switching and NasrinAI financial consent matched repository SQL after removing transaction wrappers. Preserve the applied ledger versions `20261208014748` and `20261208020623`. Six historical source migrations remain without complete recorded provenance, including two earlier aliases. The separate atomic scheduled-log operation in #409 has yet to be applied.
+
+The schema-only hashing query in `supabase/tests/client_acl_catalog.sql` returned 1,596 objects. The catalog identified all 67 public tables as protected by RLS. All 36 policy-free tables lacked direct client data grants, and all 18 signed-in callable `SECURITY DEFINER` routines matched their stored historical hashes for bodies and privileges. The adviser still shows the leaked-password protection warning. Performance findings included three uncovered foreign keys and 32 unused indexes.
+
+Three existing scheduling and reminder tables retained excess client table permissions. [Draft #410](https://github.com/nasrinaiv0/movo/pull/410) adds the forward migration and synthetic RLS tests. Its published Git tree `6badd06850e7cf21ee21158c7d3f9bb476454203` matches the tested local commit `9417d4c8e8e3c483e67d39dfd293221fa46b567f`. PostgreSQL 17.11 and 18.7 full finance runs passed 278 steps each. The hosted queries used schema metadata only.
+
+The earlier `primusco2` connection returned HTTP 403 on branch publishing and ruleset installation. The reconnected `nasrinaiv0` GitHub link published draft #410. The integration offers branch and PR operations. GitHub still reports `protected: false` for `main`. Vercel's production domain reports a READY deployment at SHA `ed65329d6b73a656552bd8a657b8a07c79b8a5eb`. The hosted database rollout and preview still need separate authorization.
+
+This commit updates the progress log and remediation register only. `git diff --check` and the per-commit documentation check passed. Revert this document commit to restore the previous register; the separate migration and its tests remain available on the scheduling grants branch.

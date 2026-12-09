@@ -1,3 +1,7 @@
+## 2026-12-09 — Verify MOVO's hosted database and scheduling grants
+
+The project connection now exposes the hosted MOVO catalog. The consent and Google Pay SQL match the recorded aliases, and the scheduling grant candidate passed both isolated PostgreSQL matrices. Published the exact tested file tree in [draft #410](https://github.com/nasrinaiv0/movo/pull/410). GitHub still reports that `main` has no effective protections. See the [engineering update](engineering/updates/2026-12-09-hosted-database-verification.md).
+
 ## 2026-12-09 — Require exact-main CI before accepting a release preview
 
 The release verifier now requires protected `main`, effective review and required GitHub Actions checks, and successful exact-SHA web, database and native runs. Skipped native acceptance and older successes cannot satisfy the gate. All 13 release evidence checks and workflow lint passed locally. GitHub denied installing the requested ruleset, so an administrator must apply it. See the [engineering update](engineering/updates/2026-12-09-exact-main-release-admission.md).
