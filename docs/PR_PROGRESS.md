@@ -1,3 +1,7 @@
+## 2026-12-09 — Preserve the scheduled-payment integration evidence
+
+Codex recovered the local validation note for [PR #388](https://github.com/nasrinaiv0/movo/pull/388) and confirmed that its application tree matched the final PR head. The original build, test and visual comparison results are recorded as historical evidence in the [engineering update](engineering/updates/2026-12-09-scheduled-payment-integration-evidence.md).
+
 ## 2026-12-09 — Integrate the reviewed MOVO release changes
 
 Combined #400 and #403–#410 from their verified heads for release acceptance. Resolved shared CSS, Vercel configuration, test-runner and progress-log overlaps while preserving both features and historical records. The scheduling-grants migration is live under hosted ledger version `20261209070419`. Vercel returned HTTP 429 for the preview request. See the [release candidate record](engineering/updates/2026-12-09-integrated-release-candidate.md).
