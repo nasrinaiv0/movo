@@ -16,6 +16,8 @@ on:
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/android-build.yml"
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -105,7 +107,6 @@ jobs:
       # No upload keystore, Google Play, service-role or production signing
       # secrets are exposed. The only bundled Supabase values are public.
       - name: Verify isolated Android auth-test APK
-        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           set -euo pipefail

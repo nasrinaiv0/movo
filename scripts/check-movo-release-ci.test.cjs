@@ -2,11 +2,35 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { load, JSON_SCHEMA } = require('js-yaml');
 const { checkReleaseCI } = require('./check-movo-release-ci.cjs');
 
 const SHA = 'a'.repeat(40);
 const TOKEN = 'fixture-actions-reader';
 const financeJobs = ['Isolated financial RPC regression (PostgreSQL 17.11)', 'Isolated financial RPC regression (PostgreSQL 18)'];
+
+const workflowFor = filename => load(
+  readFileSync(path.join(__dirname, '../.github/workflows', filename), 'utf8'),
+  { schema: JSON_SCHEMA },
+);
+
+test('a push of any exact main revision schedules both native release checks', () => {
+  for (const filename of ['android-build.yml', 'ios-build.yml']) {
+    assert.deepEqual(workflowFor(filename).on.push, { branches: ['main'] }, filename);
+  }
+});
+
+test('the isolated Android APK is verified on a push and on manual release verification', () => {
+  const workflow = workflowFor('android-build.yml');
+  const steps = workflow.jobs['native-android'].steps;
+  const isolation = steps.find(step => step.name === 'Verify isolated Android auth-test APK');
+  assert.ok(isolation, 'the release verifier requires the APK isolation step');
+  assert.equal(isolation.if, undefined, 'APK isolation must not be restricted to pull requests');
+  const upload = steps.find(step => step.name === 'Upload isolated auth-test APK (not a Play release)');
+  assert.equal(upload?.if, "github.event_name == 'pull_request'", 'diagnostic APK publication stays scoped to PRs');
+});
 
 function job(name, steps = []) {
   return { name, head_sha: SHA, status: 'completed', conclusion: 'success', steps: steps.map(name => ({ name, conclusion: 'success' })) };

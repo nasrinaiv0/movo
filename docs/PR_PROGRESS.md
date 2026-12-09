@@ -1,3 +1,7 @@
+## 2026-12-09 — Produce exact-main native release evidence
+
+Codex reproduced a missing Android run on `main`, a required APK check that skipped manual runs, and an iPad XCTest runner exit before the first assertion. Both native jobs now run for each `main` commit. The iPad can restart its simulator once for the identified runner failure and still needs a valid screenshot after the test. The dependency gate recognizes npm's new React Refresh reporting path for an existing dev-only advisory chain. [Engineering record](engineering/updates/2026-12-09-native-release-gate-recovery.md)
+
 ## 2026-12-09 — Integrate the reviewed MOVO release changes
 
 Combined #400 and #403–#410 from their verified heads for release acceptance. Resolved shared CSS, Vercel configuration, test-runner and progress-log overlaps while preserving both features and historical records. The scheduling-grants migration is live under hosted ledger version `20261209070419`. Vercel returned HTTP 429 for the preview request. See the [release candidate record](engineering/updates/2026-12-09-integrated-release-candidate.md).
