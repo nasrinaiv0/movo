@@ -141,6 +141,12 @@ Transaction, budget and scheduled-payment edits now use the same decimal validat
 
 Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
 
+## 2026-12-09 — Preserve the scheduled-payment integration evidence
+
+Codex recovered the local validation note for [PR #388](https://github.com/nasrinaiv0/movo/pull/388) and confirmed that its application tree matched the final PR head. The original build, test and visual comparison results are recorded as historical evidence in the [engineering update](engineering/updates/2026-12-09-scheduled-payment-integration-evidence.md).
+
+The PR branch was reconciled with `main` at `093767e3` after the native release entry landed. The documentation diff is limited to this entry and its engineering update.
+
 ## 2026-12-08 — Atomic scheduled-payment confirmation
 
 Codex added an authenticated RPC that commits a new scheduled payment or transfer, its next due date, and its hybrid sync acknowledgement together. An interrupted confirmation keeps its owner-scoped device intent and uses the same atomic path when it reconnects. Existing callers and Archive retain their current entry points. Nine focused Jest suites passed with 92 tests, and typecheck passed on Node 26.14.0. See the [engineering update](engineering/updates/2026-12-08-atomic-scheduled-log.md).
