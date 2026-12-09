@@ -300,7 +300,8 @@ module.exports = async function handler(req, res) {
     const { data: authData, error: authError } = await db.auth.getUser(token);
     if (authError || !authData?.user?.id) return json(res, 401, { error: 'invalid_session' });
     const userId = authData.user.id;
-    if (readConsent) return json(res, 200, { accepted: await hasFinancialConsent(db, userId) });
+    const hasConsent = () => hasFinancialConsent(db, userId);
+    if (readConsent) return json(res, 200, { accepted: await hasConsent() });
     if (updateConsent) {
       const { accepted } = req.body;
       const table = db.from('movo_ai_financial_consent');
@@ -312,7 +313,7 @@ module.exports = async function handler(req, res) {
     }
     if (req.method === 'POST') {
       if (!(await hasPlan(db, userId))) return json(res, 403, { error: 'pro_required' });
-      if (!(await hasFinancialConsent(db, userId))) return json(res, 403, { error: 'financial_context_consent_required' });
+      if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
     }
 
     // Audio is transient. Use the existing server-only OpenRouter fallback when
@@ -326,7 +327,8 @@ module.exports = async function handler(req, res) {
       const audio = Buffer.from(encoded, 'base64');
       if (!audio.length || audio.length > 2_400_000) return json(res, 413, { error: 'audio_too_large' });
       if (audio.toString('base64') !== encoded) return json(res, 400, { error: 'invalid_audio' });
-      const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase });
+      const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent });
+      if (result.error === 'financial_context_consent_required') return json(res, 403, { error: result.error });
       if (result.error) return json(res, result.error === 'transcription_busy' ? 429 : 502, { error: result.error });
       return json(res, 200, { text: safeText(result.text, MAX_MESSAGE_CHARS) });
     }
@@ -502,8 +504,11 @@ module.exports = async function handler(req, res) {
       return { reply, audioParts: voiceMode && Array.isArray(payload.audioParts) ? payload.audioParts : undefined };
     };
 
+    // Consent can change while the financial snapshot loads or during the first provider request.
+    if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
     let answer = await askNasrinAI();
     if (answer.fail && !answer.noFallback && fallbackReady) {
+      if (nasrinKey && !(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
       // Same question, same bounded context; text only (voice mode then speaks it with the device voice).
       const fallback = await askOpenRouter({ message, contextJson: buildContextPayload(context) });
       if (fallback.reply) answer = { reply: safeText(fallback.reply, MAX_RESPONSE_CHARS) };

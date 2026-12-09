@@ -42,7 +42,7 @@ function json(res, status, body) {
   return res.end(JSON.stringify(body));
 }
 async function providerFetch(url, headers = {}) {
-  const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000) });
+  const response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(12000) });
   if (!response.ok) throw new Error('crypto_upstream_' + response.status);
   return response.json();
 }
@@ -65,7 +65,7 @@ function normalizeCoin(row, quote, rate) {
   const updated = typeof row.lastUpdated === 'string' && Number.isFinite(Date.parse(row.lastUpdated))
     ? new Date(row.lastUpdated).toISOString()
     : typeof row.last_updated === 'string' && Number.isFinite(Date.parse(row.last_updated))
-      ? new Date(row.last_updated).toISOString() : new Date().toISOString();
+      ? new Date(row.last_updated).toISOString() : null;
   const base = String(row.base || row.symbol || '').toUpperCase();
   const name = typeof row.name === 'string' ? row.name : base;
   if (!/^[A-Z0-9]{1,20}$/.test(base) || !name || usdPrice === null) return null;
@@ -81,28 +81,33 @@ function normalizeCoin(row, quote, rate) {
     updatedAt: updated
   };
 }
-async function coinBeaconMarkets(key, quote) {
+async function coinBeaconRows(key) {
   const payload = await providerFetch(COINBEACON + '/public/market-cap?limit=150', { 'X-API-Key': key, Accept: 'application/json' });
   if (!Array.isArray(payload.coins)) throw new Error('invalid_provider_response');
-  const rate = await quoteRate(quote, payload.coins);
-  return payload.coins.map((row) => normalizeCoin(row, quote, rate)).filter(Boolean).slice(0, 100);
+  return payload.coins;
+}
+async function coinBeaconMarkets(key, quote) {
+  const coins = await coinBeaconRows(key);
+  const rate = await quoteRate(quote, coins);
+  return coins.map((row) => normalizeCoin(row, quote, rate)).filter(Boolean).slice(0, 100);
+}
+async function binanceQuoteRate(quote) {
+  if (FIAT_QUOTES.has(quote)) return quoteRate(quote, []);
+  const reference = await providerFetch(BINANCE + '/api/v3/ticker/price?symbol=' + quote + 'USDT');
+  const referencePrice = number(reference && reference.price);
+  if (!referencePrice) throw new Error('crypto_quote_unavailable');
+  return 1 / referencePrice;
+}
+function dateFromMillis(value) {
+  const millis = number(value);
+  return millis !== null && millis <= 8.64e15 ? new Date(millis).toISOString() : null;
 }
 async function binanceMarkets(quote) {
   const rows = await providerFetch(BINANCE + '/api/v3/ticker/24hr');
   if (!Array.isArray(rows)) throw new Error('invalid_binance_response');
   const selected = rows.filter((row) => typeof row.symbol === 'string' && row.symbol.endsWith('USDT') && row.symbol.length > 4)
     .sort((a, b) => Number(b.quoteVolume || 0) - Number(a.quoteVolume || 0)).slice(0, 100);
-  let resolvedRate = 1;
-  if (quote === 'BTC' || quote === 'ETH') {
-    const reference = await providerFetch(BINANCE + '/api/v3/ticker/price?symbol=' + quote + 'USDT');
-    const referencePrice = number(reference && reference.price);
-    if (!referencePrice) throw new Error('crypto_quote_unavailable');
-    resolvedRate = 1 / referencePrice;
-  } else if (quote !== 'USD') {
-    const rates = await providerFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=' + encodeURIComponent(quote));
-    resolvedRate = number(rates && rates.rates && rates.rates[quote]);
-    if (!resolvedRate) throw new Error('crypto_fx_unavailable');
-  }
+  const resolvedRate = await binanceQuoteRate(quote);
   return selected.map((row, index) => {
     const symbol = row.symbol.slice(0, -4);
     const price = number(row.lastPrice);
@@ -112,12 +117,13 @@ async function binanceMarkets(quote) {
       rank: index + 1, price: price * resolvedRate, marketCap: null,
       volume24h: number(row.quoteVolume) === null ? null : number(row.quoteVolume) * resolvedRate,
       change24h: signedNumber(row.priceChangePercent), circulatingSupply: null,
-      updatedAt: new Date().toISOString()
+      updatedAt: dateFromMillis(row.closeTime)
     };
   }).filter(Boolean);
 }
 module.exports = async function handler(req, res) {
   res.setHeader('Vary', 'Origin');
+  res.setHeader('Cache-Control', 'no-store');
   if (!originAllowed(req)) return json(res, 403, { error: 'origin_not_allowed' });
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return json(res, 405, { error: 'method_not_allowed' }); }
   const quote = safeQuote(req.query && req.query.quote);
@@ -127,12 +133,16 @@ module.exports = async function handler(req, res) {
   if (!['markets', 'coin', 'history'].includes(action)) return json(res, 400, { error: 'invalid_action' });
   if (action !== 'markets' && !id) return json(res, 400, { error: 'invalid_coin_id' });
   const key = process.env.COINBEACON_API_KEY;
-  if (!key) return json(res, 503, { error: 'crypto_provider_not_configured', message: 'Add COINBEACON_API_KEY as a server-only Vercel environment variable, then redeploy.' });
+  if (!key || process.env.MOVO_COINBEACON_DISPLAY_APPROVED !== 'true') {
+    return json(res, 503, { error: 'crypto_provider_not_configured', message: 'Crypto market data is unavailable.' });
+  }
+  const binanceApproved = process.env.MOVO_BINANCE_DISPLAY_APPROVED === 'true';
   try {
     if (action === 'markets' || action === 'coin') {
       let coins, provider = 'CoinBeacon';
       try { coins = await coinBeaconMarkets(key, quote); }
       catch (error) {
+        if (!binanceApproved) throw error;
         coins = await binanceMarkets(quote);
         provider = 'Binance public market data';
       }
@@ -148,32 +158,25 @@ module.exports = async function handler(req, res) {
     }
     const base = id.split('-')[0].toUpperCase();
     if (!/^[A-Z0-9]{1,20}$/.test(base)) return json(res, 400, { error: 'invalid_coin_id' });
-    const days = Math.max(1, Math.min(365, Number(req.query.days) || 7));
-    const limit = Math.min(1000, Math.max(1, days));
-    let bars, provider = 'CoinBeacon';
+    const limit = Math.max(1, Math.min(365, Number(req.query.days) || 7));
+    let bars, rate, provider = 'CoinBeacon';
+    const cryptoQuote = !FIAT_QUOTES.has(quote);
     try {
       const payload = await providerFetch(COINBEACON + '/public/ohlcv/binance/' + encodeURIComponent(base + 'USDT') + '/1d?limit=' + limit, { 'X-API-Key': key, Accept: 'application/json' });
-      bars = Array.isArray(payload.bars) ? payload.bars : [];
+      if (!Array.isArray(payload.bars)) throw new Error('invalid_provider_response');
+      bars = payload.bars;
+      if (cryptoQuote) rate = await quoteRate(quote, await coinBeaconRows(key));
     } catch (error) {
+      if (!binanceApproved) throw error;
       const payload = await providerFetch(BINANCE + '/api/v3/klines?symbol=' + encodeURIComponent(base + 'USDT') + '&interval=1d&limit=' + limit);
-      bars = Array.isArray(payload) ? payload.map((row) => ({ openTime: row[0], close: row[4] })) : [];
+      if (!Array.isArray(payload)) throw new Error('invalid_binance_response');
+      bars = payload.map((row) => ({ openTime: row[0], close: row[4] }));
       provider = 'Binance public market data';
+      if (cryptoQuote) rate = await binanceQuoteRate(quote);
     }
-    let rate = 1;
-    if (quote !== 'USD') {
-      if (quote === 'BTC' || quote === 'ETH') {
-        const reference = await binanceMarkets('USD');
-        const q = reference.find((row) => row.symbol === quote);
-        if (!q || !q.price) throw new Error('crypto_quote_unavailable');
-        rate = 1 / q.price;
-      } else {
-        const fx = await providerFetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=' + encodeURIComponent(quote));
-        rate = number(fx && fx.rates && fx.rates[quote]);
-        if (!rate) throw new Error('crypto_fx_unavailable');
-      }
-    }
+    if (!cryptoQuote) rate = await quoteRate(quote, []);
     const points = bars.map((bar) => ({
-      date: Number.isFinite(Number(bar.openTime)) ? new Date(Number(bar.openTime)).toISOString() : null,
+      date: dateFromMillis(bar.openTime),
       price: number(bar.close) === null ? null : number(bar.close) * rate
     })).filter((point) => point.date && point.price !== null);
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');

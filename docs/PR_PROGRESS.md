@@ -1,6 +1,61 @@
+## 2026-12-09 — Integrate the reviewed MOVO release changes
+
+Combined #400 and #403–#410 from their verified heads for release acceptance. Resolved shared CSS, Vercel configuration, test-runner and progress-log overlaps while preserving both features and historical records. The scheduling-grants migration is live under hosted ledger version `20261209070419`. Vercel returned HTTP 429 for the preview request. See the [release candidate record](engineering/updates/2026-12-09-integrated-release-candidate.md).
+
+## 2026-12-09 — Capture iOS launch evidence before recovery
+
+The exact-main rerun again timed out twice before XCTest. Release verification #408 advanced through iPhone acceptance and failed during iPad simulator launch. The smoke harness now records bounded app-container and targeted launchd status at the launch deadline, before restarting the simulator or reporting the second failure. The result keeps its original 180-second limits, retry policy and acceptance checks. All 34 host-independent smoke tests and 39 separately discovered Python tests passed. See the [engineering update](engineering/updates/2026-12-09-ios-launch-timeout-evidence.md).
+## 2026-12-09 — Reuse MOVO’s translated market source label
+
+The full crypto candidate build found that the unavailable-source heading introduced an untranslated string. Reuse MOVO’s existing Source label and append the approved provider name only when known. All 25 localization and screen tests passed. See the [engineering update](engineering/updates/2026-12-09-crypto-source-localization.md).
+
+## 2026-12-09 — Require approved crypto market data sources
+
+CoinBeacon credentials alone previously enabled public market data and pulled direct Binance prices without separate display approval. The draft now requires CoinBeacon display approval, allows Binance fallback only after its own approval, and uses the selected source for BTC/ETH chart conversion. The client clears prices on a disabled-feed response, reports the actual source and still allows edits to saved holdings. All 29 focused tests and typecheck passed. See the [engineering update](engineering/updates/2026-12-09-crypto-provider-display-approval.md).
+
+## 2026-12-08 — Product integration boundaries and store readiness
+
+Codex reviewed main `b149d9aab2f8ae6b4b61cc64e037bf9ec06646da` for Workstreams G/H. All four active Play catalog entries match the owner-reported pairs. Public checkout readiness reported Google enabled and Apple disabled, and Vercel reported an older production source. Recorded provider limits and the owner, legal and engineering release evidence. Passed 219 synthetic Jest tests in 28 suites, 18 store checks, metadata lint and the Apple verifier smoke test. Signed-device, approved provider and territory evidence, hosted verification and store acceptance remain pending. See the [readiness matrix](compliance/2026-12-08-release-readiness.md) and [engineering record](engineering/updates/2026-12-08-integration-and-store-readiness.md).
+## 2026-12-08 — Customer web offline startup and guarded updates
+
+Codex reproduced an offline reload failure with notifications denied on main `b149d9aab2f8ae6b4b61cc64e037bf9ec06646da`. Browser startup now registers independently, verifies public shell responses and offers an explicit refresh on Home and Settings. Open work, pending writes and other customer tabs block activation. Focused worker, portable-server and Chromium checks exercised fictional records, cached startup and preservation of the encrypted pending workspace. Hosted exact-head CI, independent review and physical Safari PWA verification remain pending. [Engineering update](engineering/updates/2026-12-08-customer-web-offline-update.md)
+
+Confirmation on implementation commit `8d1b03bc104615a726df1bd2cda09ef308f09d40` passed all 309 Jest suites and 2,101 tests. Chromium reproduced the baseline failure and passed the guarded refresh in the revised build. The initial timing failure and its passing reruns are recorded in the engineering update.
+
+## 2026-12-08 — Fit Home and tablet navigation labels
+
+Compact Home now has room for Total Balance and Expenses at Largest text, and the tablet web rail scales with the text setting so Transactions and Add transaction wrap at word boundaries. Five local Chromium profiles and 47 focused tests passed. See the [engineering update](engineering/updates/2026-12-08-compact-home-tablet-rail-labels.md).
+
+## 2026-12-08 — Keep keyboard focus in Transaction Search
+
+Shift+Tab and Tab now stay within Search. Escape, Cancel and browser Back return focus to the Search button, and opening a result hands focus to transaction details. The focused suites passed 97 tests. See the [engineering update](engineering/updates/2026-12-08-search-modal-focus.md).
+## 2026-12-09 — Verify MOVO's hosted database and scheduling grants
+
+The project connection now exposes the hosted MOVO catalog. The consent and Google Pay SQL match the recorded aliases, and the scheduling grant candidate passed both isolated PostgreSQL matrices. Published the exact tested file tree in [draft #410](https://github.com/nasrinaiv0/movo/pull/410). GitHub still reports that `main` has no effective protections. See the [engineering update](engineering/updates/2026-12-09-hosted-database-verification.md).
+
+## 2026-12-09 — Require exact-main CI before accepting a release preview
+
+The release verifier now requires protected `main`, effective review and required GitHub Actions checks, and successful exact-SHA web, database and native runs. Skipped native acceptance and older successes cannot satisfy the gate. All 13 release evidence checks and workflow lint passed locally. GitHub denied installing the requested ruleset, so an administrator must apply it. See the [engineering update](engineering/updates/2026-12-09-exact-main-release-admission.md).
+
+## 2026-12-09 — Verify remediation draft heads and release evidence
+
+Confirmed the exact release build passed all 308 suites and 2,099 tests. Eight startup files and the missing-WebP 404 verified over local HTTP. Recorded the seven remediation drafts and their reported checks, including the successful release-draft Android compile and failed iPad simulator step. Hosted preview, Supabase migration-ledger access, release protections and signed device acceptance remain release blockers. See the [handoff update](engineering/updates/2026-12-09-remediation-draft-evidence.md) and [remediation register](engineering/remediation-register.md).
+
+## 2026-12-08 — Verify the exact MOVO release and startup assets
+
+GitHub `main` at `b149d9a` is 48 commits ahead of the Vercel deployment serving production. Both Christmas artwork URLs on production returned the app's HTML. Add a startup asset manifest and a preview check for Vercel project identity, Git SHA, MIME, WebP format and dimensions, digests, and the missing-static-file response. The Phase 1 workflow also runs on pushes to `main`. Hosted preview, main protection and production approval require the project and repository owners. See the [engineering update](engineering/updates/2026-12-08-release-artifact-verification.md) and [remediation register](engineering/remediation-register.md).
+
+## 2026-12-09 — Close excess client grants on scheduling tables
+
+The live MOVO catalog showed anonymous table grants and elevated authenticated grants on scheduled transactions, reminder events and reminder preferences. A forward migration revokes those permissions, checks RLS, and preserves owner CRUD and service access. The read-only audit also verified the hosted consent and Google Pay migration bodies and confirmed that the atomic scheduling RPC is still pending. See the [engineering update](engineering/updates/2026-12-09-hosted-scheduling-grants.md).
+
 ## 2026-12-08 — iOS smoke: let the simulator settle after boot before launching MOVO
 
 About a third of recent `build-ios` runs failed before any test ran, because `xcrun simctl launch` hit its 180 s limit, even after the harness's cold restart. Across 117 hosted launches (macos-26 image 20261111.635, Xcode 26.6), 26 of 27 timeouts and every slow launch (60–177 s) started 42 s or less after `bootstatus -b` returned. Fast launches had a median gap of 63 s. The cold-restart retry launched straight after its own boot, so it repeated the hang. `scripts/ios-simulator-smoke.py` now waits until 60 s have passed since boot (the install counts toward it) before each launch, including after a cold restart. Launch timeouts, retries, deep-link and screenshot checks are unchanged. One green run is one sample: the fix will be judged over the next runs. See [engineering update](engineering/updates/2026-12-08-ios-smoke-post-boot-settle.md).
+
+## 2026-12-08 — Native purchase source notice
+
+Codex regenerated the in-app third-party notices so they point to the locked Native Purchases 8.10.0 source archive. Android and the web build bundle this file directly. The App Store review packet now cites the same version. The distribution tests check the locked version and source URL for both Capgo plugins. All 12 assertions and the iOS source readiness check passed on Node 26.14.0. See the [engineering update](engineering/updates/2026-12-08-native-purchase-notice.md).
 
 ## 2026-12-08 — Cashback screen layout and controls
 
@@ -26,6 +81,10 @@ Reconciled the progress register with `main` at `ee85506e`, retaining the consen
 
 The API now requires an account consent record for chat and voice. Settings revokes the server record, and users with an older device-only grant re-confirm the choice on an updated client. Cloud reset revokes consent through the existing owner-scoped data client before deleting account data. The hosted SQL fixture now sets the caller identity in both formats supported by the test environments. See the [engineering update](engineering/updates/2026-12-07-nasrinai-account-consent.md).
 
+## 2026-12-08 — NasrinAI consent at provider handoff
+
+Codex reproduced three revocation windows after #390 using fictional data. The chat API now rechecks the signed-in account's consent after loading financial context and before a second provider call. The voice transcription route also checks consent before resending audio. All six focused Jest suites passed with 65 tests, and typecheck passed on Node 26.14.0. Hosted schema and installed native compatibility remain separate release gates. See the [engineering update](engineering/updates/2026-12-08-nasrinai-consent-handoff.md).
+
 ## 2026-12-08 — Google Pay connector and bank alert automation
 
 Automatic logging now offers Android setup for Wallet, bank notifications and SMS, plus iPhone setup for Bank SMS and Apple Pay issuer alerts. A device-owner Google Pay switch controls writes before parsing or inbox creation. The message parser handles explicit foreign currency, transaction IDs, pending or declined alerts, and ambiguous payment amounts. Follow-up billing review preserves previously verified paid evidence for the same order during an Orders API outage. See [engineering update](engineering/updates/2026-12-08-payment-alert-connectors.md).
@@ -35,6 +94,10 @@ Automatic logging now offers Android setup for Wallet, bank notifications and SM
 The Google Play production readiness endpoint reported enabled. Reproduced a server failure where Google confirmed an active product and owning account, but a separate Orders API error prevented entitlement persistence. Access verification now proceeds with paid rewards unverified when only the Orders lookup fails. The device's exact failure stage still needs a Play-installed reproduction. See [engineering update](engineering/updates/2026-12-08-google-play-order-verification.md).
 
 The owner supplied the active Play catalog. The test reproduced one match out of four, then passed with all four after correcting Gold annual and both Platinum base-plan IDs. Both paywalls still use the live base-plan prices and tokens.
+
+## 2026-12-08 — Record the Git workflow preference
+
+Codex added the owner’s Git workflow preference in [`MEMORY.md`](../MEMORY.md) on `docs/workflow-memory`. The branch is excluded from Vercel Git deployments. See the [engineering update](engineering/updates/2026-12-08-workflow-memory.md) for validation and scope.
 
 ## 2026-12-07 — Premium MOVO guide and Get started checklist
 
@@ -73,6 +136,10 @@ Transaction, budget and scheduled-payment edits now use the same decimal validat
 ## 2026-12-07 — PR #388 reject stale skip actions
 
 Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
+
+## 2026-12-08 — Atomic scheduled-payment confirmation
+
+Codex added an authenticated RPC that commits a new scheduled payment or transfer, its next due date, and its hybrid sync acknowledgement together. An interrupted confirmation keeps its owner-scoped device intent and uses the same atomic path when it reconnects. Existing callers and Archive retain their current entry points. Nine focused Jest suites passed with 92 tests, and typecheck passed on Node 26.14.0. See the [engineering update](engineering/updates/2026-12-08-atomic-scheduled-log.md).
 
 ## 2026-12-06 — PR #383 final stabilization: reconcile progress register
 

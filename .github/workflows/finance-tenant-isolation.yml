@@ -3,6 +3,8 @@ name: MOVO Finance Tenant Isolation (local PostgreSQL)
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [main]
 
 permissions:
   contents: read

@@ -10,10 +10,10 @@ afterEach(() => { clearCryptoCache(); jest.restoreAllMocks(); });
 
 test('loads and validates normalized market data', async () => {
   global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({
-    coins: [coin(), { ...coin(), id: '../bad' }, { ...coin(), price: Infinity }]
+    coins: [coin(), coin({ id: 'eth-ethereum', updatedAt: null }), { ...coin(), id: '../bad' }, { ...coin(), price: Infinity }]
   }) });
   const result = await loadCryptoMarkets('PHP');
-  expect(result.coins).toHaveLength(1);
+  expect(result.coins).toHaveLength(2);
   expect(result.coins[0].symbol).toBe('BTC');
   expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('quote=PHP'), expect.any(Object));
 });
@@ -36,6 +36,16 @@ test('reuses a fresh cached response', async () => {
   const second = await loadCryptoMarkets();
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(second.cached).toBe(true);
+});
+
+test('clears cached market data when a refresh reports the licensed feed is disabled', async () => {
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ coins: [coin()] }) })
+    .mockResolvedValue({ ok: false, status: 503, json: async () => ({ error: 'crypto_provider_not_configured' }) });
+  await loadCryptoMarkets('PHP');
+  await expect(loadCryptoMarkets('PHP', { force: true })).rejects.toMatchObject({ code: 'crypto_provider_not_configured' });
+  await expect(loadCryptoMarkets('PHP')).rejects.toMatchObject({ code: 'crypto_provider_not_configured' });
+  expect(global.fetch).toHaveBeenCalledTimes(3);
 });
 
 

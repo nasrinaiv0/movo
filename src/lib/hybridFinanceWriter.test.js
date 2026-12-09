@@ -6,6 +6,7 @@ import { writeHybridFinance } from './hybridFinanceWriter';
 import { saveOfflineWorkspace,loadOfflineWorkspace } from './offlineWorkspaceStore';
 import { clearHybridOwner,listOwnerSyncOperations,listLocalFinanceRecords } from './hybridLocalStore';
 import { recoverHybridWorkspace } from './hybridWorkspaceRecovery';
+import { insertOfflineTransaction } from './offlineSyncCloudAdapter';
 jest.mock('./supabaseClient',()=>({supabase:{auth:{getSession:jest.fn()},rpc:jest.fn()}}));
 if(typeof global.structuredClone!=='function')global.structuredClone=value=>JSON.parse(JSON.stringify(value));
 Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});globalThis.TextEncoder=TextEncoder;
@@ -85,4 +86,27 @@ test('a lost connection after onLocal keeps the shown change pending on this dev
  expect((await listOwnerSyncOperations(ownerId))[0].status).toBe('pending');
  await recoverHybridWorkspace(ownerId);
  expect(loadOfflineWorkspace(ownerId).working.financial_accounts).toHaveLength(1);
+});
+
+test('a scheduled transfer interrupted before posting still uses the atomic RPC on reconnect', async () => {
+ const schedule = '123e4567-e89b-42d3-a456-426614174020';
+ const transfer = {
+  account_id: '123e4567-e89b-42d3-a456-426614174021',
+  transfer_to_account_id: '123e4567-e89b-42d3-a456-426614174022',
+  schedule_id: schedule, external_reference: `movo-schedule:${schedule}:2026-12-01`,
+  transaction_type: 'transfer', amount: 25, currency: 'PHP', merchant: 'Transfer', occurred_at: '2026-12-01T10:00:00.000Z',
+ };
+ supabase.rpc.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+ const scheduled = { ...op, group: 'transactions', payload: transfer, scheduledLog: true };
+ await expect(writeHybridFinance(scheduled)).rejects.toThrow('fetch');
+ const retry = { ...scheduled, recordId: webcrypto.randomUUID() };
+ await expect(writeHybridFinance(retry)).rejects.toThrow('Sync the pending change');
+ expect((await listOwnerSyncOperations(ownerId))[0].status).toBe('pending');
+ const recovered = await recoverHybridWorkspace(ownerId);
+ await insertOfflineTransaction(recovered.working.transactions[0], ownerId);
+ expect(supabase.rpc.mock.calls.map(([name]) => name)).toEqual([
+  'apply_movo_scheduled_log_operation', 'apply_movo_scheduled_log_operation',
+ ]);
+ expect(supabase.rpc.mock.calls[1][1].p_payload).toMatchObject(transfer);
+ expect(supabase.rpc.mock.calls[1][1].p_payload).not.toHaveProperty('_localSync');
 });

@@ -6,7 +6,7 @@ Entitlements: public.movo_store_entitlements; no client-side purchase state gran
 
 ## Product catalogue
 
-Create the following **current** subscription product IDs in Google Play Console (and in App Store Connect only when an iOS launch is planned). The actual store catalogue in `src/lib/store-products.json` is authoritative. Older Pro/Max/Ultra identifiers are obsolete and must not be configured for this release:
+The four checked-in Google Play product and base-plan IDs in `src/lib/store-products.json` match the active catalog reported by the owner on December 8. Use the same product IDs when preparing App Store Connect for an iOS launch. The Play base-plan column applies to Google only. Validate the exact catalog in a Play-installed build before accepting checkout.
 
 | Product ID | MOVO tier | Google Play base plan |
 |---|---|---|
@@ -47,7 +47,7 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 ## Manual store-console and device tasks
 
 - [ ] Create the four current product IDs and subscription groups in App Store Connect for a future iOS release.
-- [ ] Create the four current Pro / Pro+ product IDs and monthly/annual base plans in Google Play Console.
+- [ ] Verify the owner-reported Google Play catalog in the target track, territory and Play-installed build, including base-plan availability and local prices.
 - [ ] Set actual prices, billing periods, territories, tax, grace-period and account-hold policies.
 - [ ] Enable the In-App Purchase capability for the iOS target.
 - [ ] Configure an App Store Server API key and App Store Server Notifications V2 URL.
@@ -60,7 +60,7 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 
 ## Important
 
-This code implements purchase verification and restoration foundations. It is not live until the products exist in both stores, required server secrets are configured, the migration is applied, store notification endpoints are configured, and sandbox/device tests pass.
+Each store has its own checkout readiness check. Release acceptance for a store requires its console catalog and credentials, the target entitlement schema, notifications, and installed-device purchase and restore evidence. The web app can read an existing account entitlement. Checkout uses the native store. See the [current public configuration and deployment evidence](../compliance/2026-12-08-release-readiness.md#billing-evidence).
 
 ## Server notification environment and endpoints
 
@@ -72,7 +72,7 @@ This code implements purchase verification and restoration foundations. It is no
 Apple notifications are verified as signed JWS payloads. Google RTDN push requests are verified using Google's OIDC token and configured audience before the purchase token is queried against the Play Developer API.
 
 ## Release gate (6 November 2026)
-`MOVO_STORE_BILLING_ENABLED` defaults to disabled. The app checks `/api/purchases/config` before opening native checkout. Keep it disabled until signed iOS/Android builds pass purchase, restoration, refund, revocation and renewal tests. The store-entitlements migration must be deployed first. `MOVO_STORE_TEST_USER_IDS` is legacy and never authorizes tester access. The current owner-requested tester policy below supersedes the former production-only restriction; genuine verified test transactions use service-owned, account-bound admission.
+`MOVO_STORE_BILLING_ENABLED` defaults to disabled. The app checks `/api/purchases/config?platform=google` or `?platform=apple` before opening native checkout. The unqualified request checks both stores. For a new rollout, verify the entitlement schema first and obtain signed purchase, restore, refund, revocation and renewal evidence for the relevant store. `MOVO_STORE_TEST_USER_IDS` is legacy. Genuine verified test transactions use service-owned, account-bound admission.
 
 Before enabling checkout, test the fresh Apple Server API transaction status lookup, webhook retries and delayed delivery, and obtain native-language review of the new release copy. The restored implementation is not a certification of store approval.
 
@@ -103,7 +103,7 @@ After successful server verification and atomic commit, MOVO automatically recor
 
 Apple signed notifications retain the verified transaction environment. Unclaimed Sandbox events cannot create production revocation tombstones; a signed-in purchase/restore first establishes ownership. Known test renewals and refunds update the same account's test entitlement. Google test acknowledgements still occur only after verification and persistence, with encrypted retry jobs.
 
-Required live acceptance: active API hosting; valid store-server credentials; billing configuration readiness and controlled checkout activation; applied targeted migration; correctly configured store products/testers/webhooks; real purchases and second-device checks. The public API was last confirmed HTTP 402 `DEPLOYMENT_DISABLED`; local tests cannot establish live tester availability while it is disabled. Do not paste credentials into chat or store them in frontend variables.
+Required live acceptance includes a verified deployment, valid store-server credentials, the targeted schema, store products, tester enrollment, webhook delivery, and installed-device purchases and second-device checks. Keep credentials in approved server-only configuration. The [December 8 readiness snapshot](../compliance/2026-12-08-release-readiness.md#billing-evidence) records the public status and the release evidence still missing.
 
 
-2026-11-22 production status: after explicit owner approval, the targeted tester migration is deployed as `20261122064410` (source `20261122055847`). Exact function, service-only access and tester RLS were verified. The API remains HTTP 402; no live purchase, checkout activation or store acceptance is established by this database rollout.
+The November 22 production rollout recorded the targeted tester migration as `20261122064410` (source `20261122055847`), with the exact function, service-only access and tester RLS verified after owner approval. The public API returned HTTP 402 at that time.

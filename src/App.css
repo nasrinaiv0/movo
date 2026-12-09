@@ -10071,3 +10071,36 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media (prefers-reduced-motion: reduce) {
   .movo-app .movo-guide, .movo-app .movo-guide *, .movo-app .getting-started * { animation: none !important; transition: none !important; }
 }
+
+/* A waiting browser update stays in the page until the user chooses refresh. */
+.web-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+  border: var(--hair) solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card-solid);
+  color: var(--text);
+  font-size: 14px;
+}
+.web-update p { margin: 4px 0 0; }
+.web-update .secondary-button { min-height: 48px; }
+
+/* Search follows the same reduced-motion preference as the underlying screen. */
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .search-overlay :is(.search-panel, .search-scrim, .search-bar, .search-cancel, .search-row) { animation: none; }
+}
+
+/* Leave room for full Home labels beside the month pill and inside the three summary tiles. */
+@media (max-width: 360px) {
+  .movo-app [data-view="Home"] .balance-card.notched .balance-label { gap: 4px; }
+  .movo-app [data-view="Home"] .stat-grid .stat-card { padding-inline: 10px; }
+  .movo-app [data-view="Home"] :is(.balance-label-text, .stat-card .stat-head > span:last-child) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

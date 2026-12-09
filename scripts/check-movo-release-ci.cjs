@@ -1,0 +1,67 @@
+'use strict';
+
+const REPO = '/repos/nasrinaiv0/movo';
+const GITHUB_ACTIONS_INTEGRATION = 15368;
+const CHECKS = [
+  ['phase1-ci.yml', [['Automated verification']]],
+  ['finance-tenant-isolation.yml', [['Isolated financial RPC regression (PostgreSQL 17.11)'], ['Isolated financial RPC regression (PostgreSQL 18)']]],
+  ['ios-build.yml', [['build-ios', 'Assert actual MOVO native screens with XCTest', 'Assert actual MOVO iPad screens with XCTest']]],
+  ['android-build.yml', [['native-android', 'Compile debug, isolated auth-test and R8 release variants (unsigned)', 'Verify isolated Android auth-test APK']]],
+];
+const PROTECTED_CHECKS = CHECKS.slice(0, 2).flatMap(([, jobs]) => jobs.map(([name]) => name));
+
+function requireEvidence(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function readGitHub(path, token) {
+  const response = await fetch(new URL(REPO + path, 'https://api.github.com'), {
+    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}`, 'X-GitHub-Api-Version': '2022-11-28' },
+    redirect: 'error', signal: AbortSignal.timeout(12000),
+  });
+  requireEvidence(response.ok, `GitHub returned HTTP ${response.status} while reading release evidence`);
+  return response.json();
+}
+
+async function checkReleaseCI(sha, token) {
+  requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
+  const [branch, rules] = await Promise.all([
+    readGitHub('/branches/main', token),
+    readGitHub('/rules/branches/main', token),
+  ]);
+  requireEvidence(branch.commit?.sha === sha, 'Approved SHA is no longer the head of main');
+  requireEvidence(branch.protected === true && Array.isArray(rules) && rules.some(rule =>
+    rule.type === 'pull_request' && rule.parameters?.required_approving_review_count >= 1), 'Main lacks an effective pull request approval rule');
+  const required = new Set(rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy === true)
+    .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
+  requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
+
+  const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' });
+  return Promise.all(CHECKS.map(async ([workflow, jobs]) => {
+    const { workflow_runs: runs } = await readGitHub(`/actions/workflows/${workflow}/runs?${query}`, token);
+    const run = runs?.find(candidate => candidate.head_branch === 'main' && candidate.head_sha === sha
+      && candidate.path === `.github/workflows/${workflow}` && ['push', 'workflow_dispatch'].includes(candidate.event));
+    requireEvidence(Number.isSafeInteger(run?.id) && run.id > 0 && run.status === 'completed' && run.conclusion === 'success',
+      `Latest exact-main ${workflow} run must finish successfully`);
+    const { jobs: completed } = await readGitHub(`/actions/runs/${run.id}/jobs?filter=latest&per_page=100`, token);
+    for (const [name, ...steps] of jobs) {
+      const job = completed?.find(candidate => candidate.name === name && candidate.head_sha === sha);
+      requireEvidence(job?.status === 'completed' && job.conclusion === 'success', `${workflow} is missing successful job ${name}`);
+      for (const step of steps) {
+        requireEvidence(job.steps?.some(candidate => candidate.name === step && candidate.conclusion === 'success'), `${workflow} is missing successful step ${step}`);
+      }
+    }
+    return `https://github.com/nasrinaiv0/movo/actions/runs/${run.id}`;
+  }));
+}
+
+module.exports = { checkReleaseCI };
+
+if (require.main === module) {
+  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN).then(runs => {
+    for (const run of runs) console.log(`- ${run}`);
+  }).catch(error => {
+    console.error(`Release CI verification failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}

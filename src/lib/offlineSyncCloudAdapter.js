@@ -95,7 +95,9 @@ function transactionPayload(row,ownerId){
 }
 export async function insertOfflineTransaction(row,ownerId){
  const payload=transactionPayload(row,ownerId);
- return (await applyHybridCloudOperation({ownerId,group:'transactions',kind:'create',recordId:row.id,payload})).record;
+ const scheduledLog = row._localSync?.scheduledLog === true;
+ return (await applyHybridCloudOperation({ownerId,group:'transactions',kind:'create',recordId:row.id,payload,
+   ...(scheduledLog ? { scheduledLog: true } : {})})).record;
 }
 /**
  * Upload a transaction edited on this device. The same fields the app edits online (never its owner, source,

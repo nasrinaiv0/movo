@@ -36,6 +36,7 @@ The source review found useful defensive controls, but production security is no
 - Review api/log.js, automation device-key authentication, and v2/legacy RPC paths.
 - The current API reportedly falls back from log_automation_transaction_v2 to log_automation_transaction when v2 is unavailable. Verify that the legacy function guarantees the same ownership, source-aware idempotency, and concurrency protections. If not, remove the unsafe fallback or fail closed until the required migration is applied.
 - Enforce idempotency in the database using unique constraints/keys and a single atomic transaction; application-side duplicate detection is only a UX safeguard.
+- The 2026-12-08 follow-up adds one atomic commit for new scheduled confirmations that use the updated client and database. Existing app versions retain the split workflow, and recurrence anchor policy remains open. [Engineering update](../engineering/updates/2026-12-08-atomic-scheduled-log.md)
 - Ensure reference IDs and cross-source fingerprints cannot be double-booked by concurrent requests or Apple Pay/Siri/Android/chat/manual/receipt flows.
 - Verify replay resistance and rate limits for automation device keys. Store only hashes where possible, support rotation/revocation, and never log raw keys.
 - Add tests for duplicate requests, parallel/concurrent requests, retries/timeouts, same reference from different sources, missing/invalid/revoked keys, and migration-not-applied behavior.
@@ -55,6 +56,7 @@ The source review found useful defensive controls, but production security is no
 ### P1 — Verify NasrinAI proxy authentication, scope, and consent
 - Audit api/nasrinai/chat.js end to end. Require a valid Supabase user on every request; derive user ID from verified auth, never untrusted request fields.
 - Enforce separate, explicit, revocable consent on the server before sending financial context upstream. Do not infer consent from client UI state.
+- The 2026-12-08 follow-up rechecks consent after finance reads and before retrying chat or voice with a fallback provider. Three fictional-data regressions cover revocation at those points. A request already submitted to a provider may still complete. [Engineering update](../engineering/updates/2026-12-08-nasrinai-consent-handoff.md)
 - Send only the minimum user-scoped context needed; exclude other users' data, general database access, secrets, and unrelated conversations. Keep MOVO conversation history isolated from provider-side memory.
 - Ensure NASRINAI_API_KEY and Supabase service credentials remain server-side. Redact request/response bodies and sensitive financial data from logs.
 - Test unauthorized/expired tokens, cross-user access, missing/revoked consent, upstream 401/429/5xx, timeout, oversized payload, and successful authenticated production requests without exposing secrets.

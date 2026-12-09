@@ -4,6 +4,8 @@ import { MovoMark } from './MovoLogo';
 import { categoryOf } from '../lib/categories';
 import { relativeDay, shown, signed } from '../lib/format';
 import { t as tr } from '../lib/i18n';
+import { pushBackLayer } from '../lib/backNavigation';
+import { canAnimate } from '../lib/motion';
 
 const LIMIT = 40;
 /* Amounts are only searchable while balances are visible, so a hidden balance can't be probed by typing numbers. */
@@ -34,10 +36,12 @@ function Highlight({ text = '', terms }) {
 }
 
 /** Search bar that grows out of the header's search icon; results update on every keystroke. */
-export default function SearchOverlay({ txs, show, refDate, onOpen, onClose }) {
+export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onClose }) {
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState(false);
+  const dialogRef = useRef(null);
   const inputRef = useRef(null);
+  const closeTimer = useRef(null);
   // Filtering follows the typed text a beat behind, so typing stays instant even over thousands of records.
   const deferredQuery = useDeferredValue(query);
   const terms = useMemo(() => deferredQuery.trim().toLowerCase().split(/\s+/).filter(Boolean), [deferredQuery]);
@@ -47,20 +51,48 @@ export default function SearchOverlay({ txs, show, refDate, onOpen, onClose }) {
   }, [txs, terms, show]);
 
   const close = (after) => {
-    if (closing) return;
+    if (closeTimer.current !== null) return;
+    const finish = () => {
+      // The result details sheet captures the focused element when it opens.
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+      onClose();
+      after?.();
+    };
+    if (!canAnimate()) { finish(); return; }
     setClosing(true);
-    setTimeout(() => { onClose(); after?.(); }, 180);
+    closeTimer.current = setTimeout(finish, 180);
   };
   const closeRef = useRef(close);
   closeRef.current = close;
   useEffect(() => {
-    inputRef.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') closeRef.current(); };
+    const dialog = dialogRef.current;
+    const input = inputRef.current;
+    input.focus({ preventScroll: true });
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRef.current();
+      }
+      if (event.key !== 'Tab') return;
+      const controls = Array.from(dialog.querySelectorAll('input[type="search"], button:not([disabled])')).filter(control => control.tabIndex >= 0);
+      const active = document.activeElement;
+      const last = controls[controls.length - 1];
+      const outside = !controls.includes(active);
+      if (outside || active === (event.shiftKey ? input : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : input).focus();
+      }
+    };
+    const leaveBackLayer = pushBackLayer(() => closeRef.current());
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      leaveBackLayer();
+      document.removeEventListener('keydown', onKey);
+      clearTimeout(closeTimer.current);
+    };
   }, []);
 
-  return <div className={`search-overlay${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Search transactions')}>
+  return <div ref={dialogRef} className={`search-overlay${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Search transactions')}>
     <button type="button" className="search-scrim" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
     <div className="search-panel">
       <div className="search-top">
