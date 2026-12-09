@@ -13,3 +13,9 @@ The local record for `57e812d172c133b3845b6ec611b3040cc3ccc2c5` reports a succes
 `git diff --exit-code 57e812d1 7dd4997b -- . ':(exclude)docs/PR_PROGRESS.md' ':(exclude)docs/engineering/updates/2026-12-07-pr-388-main-reconciliation.md'` exited 0. The local reconciliation matched the final PR tree apart from the two documentation files. `git merge-base --is-ancestor c4f593a5 HEAD` exited 0 on base `90bab2ba`, confirming that the merged PR is in the release history.
 
 The December 7 results describe that historical candidate. The later atomic logging implementation has its [own engineering record](2026-12-08-atomic-scheduled-log.md). This update changes two Markdown files. It needs no migration, configuration change or deployment. Revert the documentation commit to remove this note and its progress entry.
+
+## Reconciliation with the native release notes
+
+Merging current `main` at `093767e3` into #413 found one conflict in `docs/PR_PROGRESS.md` because both branches added an entry before the integrated release record. The resolution keeps the native release entry and places this note next to the original #388 entry.
+
+The staged diff against current `main` passed the whitespace check and changed only the two Markdown files in this PR. A three-way merge simulation with the Home background PR #414 completed without conflict. This reconciliation introduces no new application test results or release changes.

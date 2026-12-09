@@ -34,17 +34,6 @@ on:
       - ".github/workflows/ios-build.yml"
   push:
     branches: [main]
-    paths:
-      - "ios/**"
-      - "src/**"
-      - "api/**"
-      - "public/**"
-      - "scripts/**"
-      - "capacitor.config.json"
-      - "codemagic.yaml"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/ios-build.yml"
 
 permissions:
   contents: read
@@ -247,19 +236,14 @@ jobs:
         run: |
           set -euo pipefail
           DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True), family="ipad")["udid"])')
-          mkdir -p "$RUNNER_TEMP/movo-ipad-smoke"
-          RESULT="$RUNNER_TEMP/movo-ipad-visual.xcresult"
-          set +e
-          xcodebuild -project ios/App/App.xcodeproj -scheme MOVOVisualAcceptance -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/movo-ipad-visual-derived-data" -resultBundlePath "$RESULT" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test > "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log" 2>&1
-          STATUS=$?
-          set -e
-          tail -n 120 "$RUNNER_TEMP/movo-ipad-smoke/native-visual.log"
-          if [ -d "$RESULT" ]; then
-            xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ipad-smoke/native-attachments"
-          fi
+          STATUS=0
+          python3 scripts/ios-simulator-smoke.py xctest \
+            --device "$DEVICE" \
+            --derived-data "$RUNNER_TEMP/movo-ipad-visual-derived-data" \
+            --results "$RUNNER_TEMP/movo-ipad-visual-results" \
+            --evidence "$RUNNER_TEMP/movo-ipad-smoke" || STATUS=$?
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
           test "$STATUS" -eq 0
-          test -n "$(find "$RUNNER_TEMP/movo-ipad-smoke/native-attachments" -type f -name '*.png' -print -quit)"
       - name: Install and launch on actual iPhone Duo Simulator when explicitly required
         if: inputs.require_duo
         run: |

@@ -1,6 +1,6 @@
-## 2026-12-09 — Preserve the scheduled-payment integration evidence
+## 2026-12-09 — Produce exact-main native release evidence
 
-Codex recovered the local validation note for [PR #388](https://github.com/nasrinaiv0/movo/pull/388) and confirmed that its application tree matched the final PR head. The original build, test and visual comparison results are recorded as historical evidence in the [engineering update](engineering/updates/2026-12-09-scheduled-payment-integration-evidence.md).
+Codex reproduced a missing Android run on `main`, a required APK check that skipped manual runs, and an iPad XCTest runner exit before the first assertion. Both native jobs now run for each `main` commit. The iPad can restart its simulator once for the identified runner failure and still needs a valid screenshot after the test. The dependency gate recognizes npm's new React Refresh reporting path for an existing dev-only advisory chain. [Engineering record](engineering/updates/2026-12-09-native-release-gate-recovery.md)
 
 ## 2026-12-09 — Integrate the reviewed MOVO release changes
 
@@ -140,6 +140,12 @@ Transaction, budget and scheduled-payment edits now use the same decimal validat
 ## 2026-12-07 — PR #388 reject stale skip actions
 
 Skipping a scheduled payment now requires the same active occurrence that the user selected. A stale Skip cannot rewind or cancel a later occurrence. The four focused suites passed with 15 tests. See [engineering update](engineering/updates/2026-12-07-scheduled-occurrence-skip.md).
+
+## 2026-12-09 — Preserve the scheduled-payment integration evidence
+
+Codex recovered the local validation note for [PR #388](https://github.com/nasrinaiv0/movo/pull/388) and confirmed that its application tree matched the final PR head. The original build, test and visual comparison results are recorded as historical evidence in the [engineering update](engineering/updates/2026-12-09-scheduled-payment-integration-evidence.md).
+
+The PR branch was reconciled with `main` at `093767e3` after the native release entry landed. The documentation diff is limited to this entry and its engineering update.
 
 ## 2026-12-08 — Atomic scheduled-payment confirmation
 
