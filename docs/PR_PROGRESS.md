@@ -1,3 +1,7 @@
+## 2026-12-09 — Verify remediation draft heads and release evidence
+
+Confirmed the exact release build passed all 308 suites and 2,099 tests. Eight startup files and the missing-WebP 404 verified over local HTTP. Recorded the seven remediation drafts and their reported checks, including the successful release-draft Android compile and failed iPad simulator step. Hosted preview, Supabase migration-ledger access, release protections and signed device acceptance remain release blockers. See the [handoff update](engineering/updates/2026-12-09-remediation-draft-evidence.md) and [remediation register](engineering/remediation-register.md).
+
 ## 2026-12-08 — Verify the exact MOVO release and startup assets
 
 GitHub `main` at `b149d9a` is 48 commits ahead of the Vercel deployment serving production. Both Christmas artwork URLs on production returned the app's HTML. Add a startup asset manifest and a preview check for Vercel project identity, Git SHA, MIME, WebP format and dimensions, digests, and the missing-static-file response. The Phase 1 workflow also runs on pushes to `main`. Hosted preview, main protection and production approval require the project and repository owners. See the [engineering update](engineering/updates/2026-12-08-release-artifact-verification.md) and [remediation register](engineering/remediation-register.md).
