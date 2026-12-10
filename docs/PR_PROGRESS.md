@@ -1,3 +1,7 @@
+## 2026-12-10 — Recheck MOVO release controls and test the PWA update
+
+Codex verified the configured reviewer and self-review prevention. GitHub denied the main-only policy update, and administrator bypass remains enabled. An exact-main Vercel preview record failed with `git_info_fail`, and two follow-up Git imports returned HTTP 429. The local exact-main render, PWA lifecycle, 52 release and security checks, and production dependency audit passed. The public alias still points to the recorded rollback candidate. Hosted verification and production staging remain blocked. [Engineering follow-up](engineering/updates/2026-12-10-movo-release-verification-follow-up.md)
+
 ## 2026-12-10 — Verify the MOVO production release candidate
 
 Codex verified the protected `main` ruleset and four exact-main runs for `cf3287a62913b3e9d046d60a178ada12a2af1e94`, matched the release migrations to the hosted ledger, and passed the local startup and browser checks. The GitHub verification environment has no reviewer or branch restriction, and both Vercel Git import attempts returned HTTP 429. Hosted preview, independent production artifact verification, owner approval and rollback rehearsal remain pending. [Engineering update](engineering/updates/2026-12-10-movo-release-verification.md)
