@@ -2,6 +2,8 @@
 
 Codex added App Experience shortcuts for the loading screen, mascot hats, and web release. The full-screen preview uses MOVO’s startup component and bundled artwork. Owners can check the live artwork, find the current preview, copy verification inputs, and open the protected release tools. The protected workflow resolves immutable preview URLs with the existing identity, project, target, source, and file checks. [Engineering update](engineering/updates/2026-12-10-owner-startup-web-release.md)
 
+Codex inspected the mobile light and dark renders, corrected the field-label contrast, and clarified the status for a live commit that differs from `main`.
+
 ## 2026-12-10 — Repair the SVG build dependency audit
 
 Codex reproduced the release audit failure through the SVG optimizer and selector parser. The patched development lock passes the existing security gate and preserves all 163 production dependency entries. The [engineering update](engineering/updates/2026-12-10-svg-build-audit.md) records the compatibility checks and remaining release gates.

@@ -135,13 +135,13 @@ async function run(){
       assert.equal(await page.locator('#owner-holiday-theme [data-christmas-bonnet]').count(),1);
       const release=page.getByRole('region',{name:'Web release'});
       await release.getByRole('button',{name:'Check release'}).click();
-      await release.getByText('Earlier build').waitFor();
+      await release.getByText('Differs from main').waitFor();
       await release.getByText('Missing on live site').waitFor();
       assert.equal(await release.getByRole('link',{name:'Open preview'}).getAttribute('href'),'https://movo-example-nasrinai-inc.vercel.app');
       assert.equal(await release.getByRole('link',{name:'Open verification run'}).getAttribute('href'),'https://github.com/nasrinaiv0/movo/actions/runs/123');
       await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-'+width+'.png'});
       await page.emulateMedia({colorScheme:'dark'});
-      await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-dark-'+width+'.png'});
+      await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-dark-'+width+'.png',animations:'disabled'});
       await page.emulateMedia({colorScheme:'light'});
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
       if(width<=760)await page.locator('.occ-mobile-toggle').click();

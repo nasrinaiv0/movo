@@ -25,7 +25,7 @@
 .occ-launch-actions{display:flex;flex-wrap:wrap;gap:8px}
 .occ-launch-actions .occ-release-link{display:inline-flex;align-items:center;min-height:42px;text-decoration:none;text-align:center;max-width:100%}
 .occ-release-inputs{display:flex;align-items:flex-end;gap:8px}
-.occ-root .occ-release-inputs label{flex:1;min-width:0;color:var(--occ-ink)}
+#owner-web-release .occ-release-inputs label{flex:1;min-width:0;color:var(--occ-ink)}
 .occ-release-inputs input{width:100%;font-family:monospace;font-size:12px}
 .occ-root .occ-release-inputs .occ-secondary,.occ-root .occ-release-link.occ-secondary{background:var(--occ-bg);border:1px solid var(--occ-line);color:var(--occ-ink)}
 .occ-root .occ-release-inputs .occ-secondary:hover,.occ-root .occ-release-link.occ-secondary:hover{background:color-mix(in srgb,var(--occ-ink) 12%,var(--occ-bg))}

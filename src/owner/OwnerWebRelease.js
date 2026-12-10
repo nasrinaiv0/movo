@@ -41,7 +41,7 @@ export default function OwnerWebRelease({ readRelease }) {
     </div>
     {release && <>
       <dl className="occ-launch-status" aria-live="polite">
-        <div><dt>Live site</dt><dd>{release.liveSha && release.sha ? (release.liveSha === release.sha ? 'Matches main' : 'Earlier build') : 'Live commit unavailable'}</dd></div>
+        <div><dt>Live site</dt><dd>{release.liveSha && release.sha ? (release.liveSha === release.sha ? 'Matches main' : 'Differs from main') : 'Live commit unavailable'}</dd></div>
         <div><dt>Christmas artwork</dt><dd>{STATUS.artwork[release.liveArtwork] || 'Status unavailable'}</dd></div>
         <div><dt>Preview</dt><dd>{STATUS.preview[preview?.status] || 'Status unavailable'}</dd></div>
         <div><dt>GitHub verification</dt><dd>{STATUS.verification[verification?.status] || 'Status unavailable'}</dd></div>
