@@ -1,3 +1,7 @@
+## 2026-12-10 — Restore the exact-main seasonal preview build
+
+Codex verified that Vercel now builds the pinned MOVO candidate. The preview and an unassigned production build are READY for `cf3287a62913b3e9d046d60a178ada12a2af1e94`. The existing production domain still serves the older deployment. GitHub environment protections, independent hosted verification, and the development advisory regression gate remain open. The live Christmas loading screen setting is enabled, and the bonnet switch has yet to be enabled. [Engineering update](engineering/updates/2026-12-10-seasonal-release-staging.md)
+
 ## 2026-12-10 — Recheck MOVO release controls and test the PWA update
 
 Codex verified the configured reviewer and self-review prevention. GitHub denied the main-only policy update, and administrator bypass remains enabled. An exact-main Vercel preview record failed with `git_info_fail`, and two follow-up Git imports returned HTTP 429. The local exact-main render, PWA lifecycle, 52 release and security checks, and production dependency audit passed. The public alias still points to the recorded rollback candidate. Hosted verification and production staging remain blocked. [Engineering follow-up](engineering/updates/2026-12-10-movo-release-verification-follow-up.md)
