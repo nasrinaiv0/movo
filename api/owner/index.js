@@ -7,12 +7,13 @@ const configuredStoreProducts = require('../../src/lib/store-products.json');
 const { createClient } = require('@supabase/supabase-js');
 const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
 const {studioView,studioAction,searchAuthUsers,readConfig,readStoreMetrics}=require('../lib/ownerStudio');
+const {readOwnerWebRelease}=require('../lib/ownerWebRelease');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TIER = new Set(['pro','pro_plus']);
 const WORK_AREAS = new Set(['sync','support','compliance','promotions','settings','health']);
 const WORK_STATUSES = new Set(['pending','in_progress','blocked','complete']);
 const WORK_PRIORITIES = new Set(['low','medium','high','critical']);
-const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding','experience','stores']);
+const VIEWS = new Set(['overview','analytics','users','billing','grants','security','health','sync','support','compliance','promotions','settings','branding','experience','stores','web_release']);
 function reply(res,code,data) {
   res.setHeader('Cache-Control','no-store, private');
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -174,6 +175,7 @@ async function handler(req,res) {
     if(view==='withdrawals')return await ownerWithdrawals(req,res,admin,reply,{},actor);
     if(!VIEWS.has(view))return reply(res,400,{error:'unknown_view'});
     if(view==='branding')return await ownerBranding(req,res,admin,reply,{},actor);
+    if(view==='web_release')return reply(res,200,await readOwnerWebRelease());
     if(view==='users') {
       const page=Math.min(100,Math.max(1,Number.parseInt(req.query.page,10)||1));
       const {data,error}=await admin.auth.admin.listUsers({page,perPage:50});
