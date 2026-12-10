@@ -1,3 +1,7 @@
+## 2026-12-10 — Verify the MOVO production release candidate
+
+Codex verified the protected `main` ruleset and four exact-main runs for `cf3287a62913b3e9d046d60a178ada12a2af1e94`, matched the release migrations to the hosted ledger, and passed the local startup and browser checks. The GitHub verification environment has no reviewer or branch restriction, and both Vercel Git import attempts returned HTTP 429. Hosted preview, independent production artifact verification, owner approval and rollback rehearsal remain pending. [Engineering update](engineering/updates/2026-12-10-movo-release-verification.md)
+
 ## 2026-12-09 — Add an accent fade to Home
 
 Codex added a background fade that follows the selected accent and softens in dark mode. The isolated Node 26 build passed 2,110 Jest tests and 13 prebuild Node checks. The [engineering update](engineering/updates/2026-12-09-home-background-fade.md) records the browser verification.
