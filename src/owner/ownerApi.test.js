@@ -40,8 +40,55 @@ test('rejects regular authenticated users even if they have a paid subscription'
 });
 test('rejects allowlisted owner without MFA',async()=>{
   createClient.mockReturnValueOnce(ownerAuth('aal1')).mockReturnValueOnce(admin());
-  const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'overview'}},response);
+  const response=res();await handler({method:'GET',headers:{authorization:'Bearer test'},query:{view:'web_release'}},response);
   expect(response.status).toHaveBeenCalledWith(403);expect(response.json).toHaveBeenCalledWith({error:'mfa_required'});
+});
+test('web release uses only exact-main provider records and ignores an HTML manifest fallback', async () => {
+  const sha = 'a'.repeat(40);
+  const previewUrl = 'https://movo-example-nasrinai-inc.vercel.app';
+  const vercel = { login: 'vercel[bot]' };
+  const originalFetch = globalThis.fetch;
+  const originalTimeout = AbortSignal.timeout;
+  const fetcher = jest.fn(async (url, options) => {
+    const { host, pathname, searchParams } = new URL(url);
+    const json = body => ({ ok: true, headers: { get: () => 'application/json' }, json: async () => body });
+    if (host === 'movo.nasrinai.com') {
+      const mime = options.method === 'HEAD' && pathname.endsWith('-tall.webp') ? 'image/webp' : 'text/html';
+      return { ok: true, headers: { get: () => mime } };
+    }
+    expect(host).toBe('api.github.com');
+    if (pathname.endsWith('/branches/main')) return json({ commit: { sha } });
+    if (pathname.endsWith('/deployments')) {
+      expect(searchParams.get('sha')).toBe(sha);
+      return json([
+        { id: 1, sha, environment: 'Production – movo', creator: vercel },
+        { id: 2, sha: 'b'.repeat(40), environment: 'Preview – movo', creator: vercel },
+        { id: 3, sha, environment: 'Preview – movo', creator: vercel },
+      ]);
+    }
+    if (pathname.endsWith('/deployments/3/statuses')) return json([
+      { state: 'success', creator: { login: 'contributor' }, environment_url: 'https://example.test' },
+      { state: 'success', creator: vercel, environment_url: previewUrl },
+    ]);
+    expect(pathname).toMatch(/verify-vercel-preview\.yml\/runs$/);
+    return json({ workflow_runs: [{ id: 9, head_sha: sha, head_branch: 'main', event: 'workflow_dispatch', status: 'completed', conclusion: 'success' }] });
+  });
+  globalThis.fetch = fetcher;
+  AbortSignal.timeout = () => new AbortController().signal;
+  try {
+    createClient.mockReturnValueOnce(ownerAuth()).mockReturnValueOnce(admin());
+    const response = res();
+    await handler({ method: 'GET', headers: { authorization: 'Bearer owner-session' }, query: { view: 'web_release' } }, response);
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({ liveSha: null, liveArtwork: 'missing', sha, preview: { status: 'reported_ready', url: previewUrl }, verification: { status: 'passed', runId: 9 } });
+    for (const [, options] of fetcher.mock.calls) {
+      expect(options.redirect).toBe('error');
+      expect(options.headers).toEqual(options.method === 'HEAD' ? undefined : { Accept: 'application/json' });
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    AbortSignal.timeout = originalTimeout;
+  }
 });
 test('rejects a forged claim subject',async()=>{
   const auth=ownerAuth();auth.auth.getClaims.mockResolvedValue({data:{claims:{sub:OTHER,aal:'aal2'}}});

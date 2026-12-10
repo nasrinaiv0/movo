@@ -24,7 +24,7 @@ const MODULES = [
   ['security','Security & Audit','◇','Owner action history','People & access'],
   ['billing','Billing & Credits','▤','Store entitlements','Revenue'],
   ['withdrawals','Referral Withdrawals','↗','Review and reconcile payout requests','Revenue'],
-  ['experience','App Experience','✺','Holiday theme, Home announcement and rating request, live without a release','App'],
+  ['experience','App Experience','✺','Loading screen, mascot hats, holiday theme and web releases','App'],
   ['branding','App Branding','◈','Seasonal icons and release assets','App'],
   ['promotions','Release Planning','◉','Plan feature releases','App'],
   ['sync','Cloud & Local Sync','⇄','Reconciliation','Operations'],
@@ -350,7 +350,7 @@ function OwnerContent({session}) {
     {['sync','support','compliance','promotions','settings','health'].includes(view)&&payload?.items&&
       <OwnerWorkBoard key={view} area={view} items={payload.items} action={request=>api(session,view,{},request)}
         onChanged={notice=>{setBanner(notice);reload();}}/>}
-    {view==='experience'&&<OwnerExperience payload={payload} request={action=>api(session,'experience',{},action)} refresh={reload}/>}
+    {view==='experience'&&<OwnerExperience payload={payload} request={action=>api(session,'experience',{},action)} refresh={reload} readRelease={()=>api(session,'web_release')}/>}
     {view==='stores'&&<OwnerStores payload={payload} request={action=>api(session,'stores',{},action)} refresh={reload}/>}
     {view==='settings'&&payload&&<OwnerSettings setting={payload?.dashboard?.settings?.owner_dashboard} request={action=>api(session,'settings',{},action)} onSaved={next=>{setDashboard(next);rememberLanding(next.landing);setBanner('Console settings saved.');reload();}}/>}
     {view==='withdrawals'&&<OwnerWithdrawals payload={payload} actor={session.user.id} request={(params,action)=>api(session,'withdrawals',params,action)} refresh={reload}/>}

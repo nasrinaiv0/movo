@@ -18,6 +18,25 @@
 .occ-studio{display:flex;flex-direction:column;gap:16px}
 .occ-studio-card{display:flex;flex-direction:column;gap:16px}
 .occ-studio-card .occ-heading{margin-bottom:0}
+.occ-launch-status{display:flex;flex-wrap:wrap;gap:14px 26px;margin:0;padding:12px 16px;border:1px solid var(--occ-line);border-radius:12px;background:var(--occ-bg);font-size:13px}
+.occ-launch-status>div{display:grid;gap:4px;min-width:0}
+.occ-launch-status dt{font-size:11px;color:var(--occ-muted)}
+.occ-launch-status dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.occ-launch-actions{display:flex;flex-wrap:wrap;gap:8px}
+.occ-launch-actions .occ-release-link{display:inline-flex;align-items:center;min-height:42px;text-decoration:none;text-align:center;max-width:100%}
+.occ-release-inputs{display:flex;align-items:flex-end;gap:8px}
+.occ-root .occ-release-inputs label{flex:1;min-width:0;color:var(--occ-ink)}
+.occ-release-inputs input{width:100%;font-family:monospace;font-size:12px}
+.occ-root .occ-release-inputs .occ-secondary,.occ-root .occ-release-link.occ-secondary{background:var(--occ-bg);border:1px solid var(--occ-line);color:var(--occ-ink)}
+.occ-root .occ-release-inputs .occ-secondary:hover,.occ-root .occ-release-link.occ-secondary:hover{background:color-mix(in srgb,var(--occ-ink) 12%,var(--occ-bg))}
+.occ-release-inputs .occ-secondary{align-self:flex-end;min-height:42px}
+.occ-studio :is(#owner-loading-screen,#owner-mascot-hats,#owner-web-release){scroll-margin-top:20px}
+.occ-launch-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden}
+.occ-launch-dialog-tools{position:fixed;top:max(12px,env(safe-area-inset-top));inset-inline:12px;z-index:1001;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;pointer-events:none}
+.occ-launch-dialog-tools>div{display:flex;gap:6px}
+.occ-launch-dialog-tools .occ-secondary{background:#fff;color:#183428;border:1px solid #d3e5d9;min-height:44px;pointer-events:auto}
+.occ-launch-dialog-tools .occ-secondary[aria-pressed="true"]{background:#156443;color:#fff}
+.occ-launch-dialog-tools .occ-secondary:focus-visible{outline:3px solid #75d5a0;outline-offset:3px}
 .occ-subhead{margin:0;font-size:13px;color:var(--occ-ink)}
 .occ-root textarea{width:100%;min-width:0;background:#fafcfb;color:#1d3427;border:1px solid #dce7df;border-radius:9px;padding:10px 12px;font:inherit;resize:vertical}
 .occ-counter{font-weight:500;color:var(--occ-muted);font-size:11px}

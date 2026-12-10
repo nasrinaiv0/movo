@@ -105,29 +105,38 @@ test('hosted verification rejects a different project, production target, and un
     });
     await assert.rejects(verifyVercel(good.id, COMMIT, env), error);
   }
+  await assert.rejects(verifyVercel('https://movo-git-main-nasrinai-inc.vercel.app', COMMIT, env), /immutable MOVO Preview URL/);
+  await assert.rejects(verifyVercel('https://movo.nasrinai.com', COMMIT, env), /immutable MOVO Preview URL/);
+  fetch.mock.mockImplementationOnce(async () => Response.json({ ...good, url: 'movo-other-nasrinai-inc.vercel.app' }));
+  await assert.rejects(verifyVercel('https://movo-preview-nasrinai-inc.vercel.app', COMMIT, env), /different deployment or project/);
 });
 
 test('the exact hosted preview uses separate credentials for deployment metadata and verified public files', async t => {
   const { dir, url } = await fixture(t);
+  const origin = 'https://movo-preview-nasrinai-inc.vercel.app';
   await writeEvidence(dir, COMMIT);
   const request = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', (target, options) => {
     if (target.hostname === 'api.vercel.com') {
       assert.deepEqual(options.headers, { Authorization: 'Bearer synthetic-token' });
       return Promise.resolve(Response.json({
-        id: 'dpl_candidate', project: { id: 'prj_valid' }, target: null, readyState: 'READY', url: 'movo-preview.vercel.app', source: 'git',
+        id: 'dpl_candidate', project: { id: 'prj_valid' }, target: null, readyState: 'READY', url: new URL(origin).hostname, source: 'git',
         gitSource: { type: 'github', repoId: '1416421136', sha: COMMIT },
       }));
     }
-    assert.equal(target.origin, 'https://movo-preview.vercel.app');
+    assert.equal(target.origin, origin);
     assert.deepEqual(options.headers, { 'x-vercel-protection-bypass': 'synthetic-bypass' });
     assert.equal(options.redirect, 'error');
     return request(new URL(target.pathname, url));
   });
-  const verified = await verifyVercel('dpl_candidate', COMMIT, {
+  const env = {
     MOVO_VERCEL_READ_TOKEN: 'synthetic-token', MOVO_VERCEL_PROJECT_ID: 'prj_valid', MOVO_VERCEL_TEAM_ID: 'team_valid',
     MOVO_VERCEL_PREVIEW_BYPASS: 'synthetic-bypass',
-  });
-  assert.equal(verified.origin, 'https://movo-preview.vercel.app');
-  assert.equal(verified.paths.length, 8);
+  };
+  for (const reference of ['dpl_candidate', origin]) {
+    const verified = await verifyVercel(reference, COMMIT, env);
+    assert.equal(verified.origin, origin);
+    assert.equal(verified.deploymentId, 'dpl_candidate');
+    assert.equal(verified.paths.length, 8);
+  }
 });

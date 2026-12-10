@@ -4,6 +4,7 @@
 // Never use live customer tokens, owner ids, or service-role credentials.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const origin=process.env.OWNER_QA_URL||'http://127.0.0.1:3000';
 async function run(){
   const owner='11111111-1111-4111-8111-111111111111';
   const recipient='22222222-2222-4222-8222-222222222222';
@@ -44,6 +45,7 @@ async function run(){
             announcement:{value:{enabled:false,title:'',body:'',tone:'info',startsOn:'',endsOn:''},updatedAt:null},
             review_prompt:{value:{enabled:true,minDays:7,minActiveDays:5,minRecords:10,gapDays:120,maxPerYear:3},updatedAt:null},
             loading_screen:{value:{enabled:false,title:'',tagline:'',palette:'system',holiday:true,startsOn:'',endsOn:''},updatedAt:null}}}:
+          view==='web_release'?{liveSha:'b'.repeat(40),liveArtwork:'missing',sha:'a'.repeat(40),preview:{status:'reported_ready',url:'https://movo-example-nasrinai-inc.vercel.app'},verification:{status:'running',runId:123}}:
           view==='stores'?{status:'ready',rows:[
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',platform:'apple',day:'2026-12-01',downloads:1520,rating:4.8,ratings:310,reviews:92,note:''},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:4210,rating:4.6,ratings:980,reviews:240,note:''},
@@ -53,7 +55,7 @@ async function run(){
           {items:view==='support'?[item]:[],server:'reachable',database:'reachable',status:'ready'};
         return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
       });
-      await page.goto('http://127.0.0.1:3000/owner',{waitUntil:'networkidle'});
+      await page.goto(new URL('/owner',origin).href,{waitUntil:'networkidle'});
       await page.getByRole('heading',{name:'Overview',exact:true}).waitFor({timeout:10000});
       assert.equal(await page.locator('.occ-stat').count(),4);
       assert.equal(await page.locator('.occ-trend-point').count(),12);
@@ -112,6 +114,35 @@ async function run(){
       assert.equal(await preview.locator('strong').innerText(),'MOVO Holidays','custom title restored outside Christmas');
       await splashCard.locator('.occ-preview-select select').selectOption('christmas');
       await splashCard.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-loading-'+width+'.png'});
+      await splashCard.getByRole('button',{name:'Preview full screen'}).click();
+      const dialog=page.getByRole('dialog',{name:'Loading screen preview'});
+      const surface=dialog.locator('.movo-session-splash');
+      await surface.waitFor();
+      assert.deepEqual(await surface.boundingBox(),{x:0,y:0,width,height:900});
+      const image=width<=450?'movo-christmas-full-tall.webp':'movo-christmas-full.webp';
+      assert.ok((await surface.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).includes(image));
+      const art=await page.request.get(new URL('/'+image,page.url()).href);
+      assert.equal(art.status(),200);
+      assert.match(art.headers()['content-type'],/^image\/webp\b/);
+      await dialog.getByRole('button',{name:'Dark',exact:true}).click();
+      assert.equal(await surface.getAttribute('data-theme'),'dark');
+      await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-startup-full-'+width+'.png',animations:'disabled'});
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Preview full screen');
+      await page.getByRole('link',{name:'Edit mascot hats'}).click();
+      await page.getByLabel('Christmas bonnets on mascots').check();
+      assert.equal(await page.locator('#owner-holiday-theme [data-christmas-bonnet]').count(),1);
+      const release=page.getByRole('region',{name:'Web release'});
+      await release.getByRole('button',{name:'Check release'}).click();
+      await release.getByText('Earlier build').waitFor();
+      await release.getByText('Missing on live site').waitFor();
+      assert.equal(await release.getByRole('link',{name:'Open preview'}).getAttribute('href'),'https://movo-example-nasrinai-inc.vercel.app');
+      assert.equal(await release.getByRole('link',{name:'Open verification run'}).getAttribute('href'),'https://github.com/nasrinaiv0/movo/actions/runs/123');
+      await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-'+width+'.png'});
+      await page.emulateMedia({colorScheme:'dark'});
+      await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-dark-'+width+'.png'});
+      await page.emulateMedia({colorScheme:'light'});
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
       if(width<=760)await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Downloads & Reviews/}).first().click();
