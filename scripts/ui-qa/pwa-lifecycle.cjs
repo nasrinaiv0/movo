@@ -20,6 +20,10 @@ const setup = {
   theme: 'light', onboarded: true, tutorialSeen: true, planWelcomeSeen: true, gettingStartedHidden: true,
   legalAccepted: '2026-12-07', legalAcceptedRevision: '2026-12-07-r1', language: 'en', cloudSyncEnabled: false,
 };
+const christmasConfig = { rows: [
+  { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], christmasBonnets: true } },
+  { key: 'loading_screen', value: { enabled: true, holiday: true, palette: 'system' } },
+] };
 const workerRegistration = () => navigator.serviceWorker.getRegistration('/');
 const prefix = 'movo.finance.sealed.v1:';
 const workspaceKey = 'movo.offline.workspace.v2.' + owner;
@@ -32,7 +36,7 @@ const transaction = { id: 'b1d4d2cd-3456-4234-a456-123457abcdef', merchant: 'PWA
 async function browserFixture(browser, width = 390) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce' });
   await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
-  await context.addInitScript(({ setup, owner, treasury, transaction, workspaceKey }) => {
+  await context.addInitScript(({ setup, owner, treasury, transaction, workspaceKey, christmasConfig }) => {
     if (!window.Notification) throw Error('Browser notification API unavailable in fixture.');
     window.pwaPermissionRequests = 0;
     Notification.requestPermission = async () => { window.pwaPermissionRequests += 1; return 'denied'; };
@@ -40,12 +44,48 @@ async function browserFixture(browser, width = 390) {
     window.pwaDocumentId = crypto.randomUUID();
     if (localStorage.getItem('pwa-fictional-fixture')) return;
     localStorage.setItem('pwa-fictional-fixture', '1');
+    localStorage.setItem('movo.appConfig.v1', JSON.stringify(christmasConfig));
     localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, prefs: setup, stickers: [] }));
     localStorage.setItem('movo.local.accounts.v1', JSON.stringify([treasury]));
     localStorage.setItem('movo.local.transactions.v1', JSON.stringify([transaction]));
     localStorage.setItem(workspaceKey, JSON.stringify({ version: 2, owner, baseline: {}, working: { transactions: [transaction] }, dirty: true, requiresManualSync: true }));
-  }, { setup, owner, treasury, transaction, workspaceKey });
+  }, { setup, owner, treasury, transaction, workspaceKey, christmasConfig });
   return context;
+}
+
+async function verifyChristmasStartup(browser, snapshot) {
+  const day = Object.keys(JSON.parse(snapshot).days)[0];
+  for (const [height, variant] of [[760, 'standard'], [844, 'tall']]) {
+    const context = await browser.newContext({
+      viewport: { width: 390, height }, reducedMotion: 'reduce', timezoneId: 'UTC', serviceWorkers: 'block',
+    });
+    try {
+      await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
+      const page = await context.newPage();
+      await page.clock.setFixedTime(new Date(`${day}T12:00:00Z`));
+      await page.addInitScript(value => localStorage.setItem('movo.splash.v1', value), snapshot);
+      // Hold the app bundle so the screenshot captures the real first paint.
+      await page.route('**/static/js/main.*.js', route => route.abort());
+      const filename = variant === 'tall' ? 'movo-christmas-full-tall.webp' : 'movo-christmas-full.webp';
+      const artwork = page.waitForResponse(response => response.url() === `${base}/${filename}`);
+      await page.goto(base + '/');
+      const splash = page.locator('#movo-splash[data-season="christmas"]');
+      await splash.waitFor();
+      assert.deepEqual(await splash.boundingBox(), { x: 0, y: 0, width: 390, height });
+      const response = await artwork;
+      assert.equal(response.status(), 200);
+      assert.match(response.headers()['content-type'], /^image\/webp\b/);
+      await splash.evaluate(async (element, src) => {
+        const image = new Image();
+        image.src = `/${src}`;
+        await image.decode();
+        if (!getComputedStyle(element, '::after').backgroundImage.includes(src)) throw Error('Incorrect splash artwork');
+      }, filename);
+      await page.screenshot({ path: path.join(artifacts, `christmas-loading-${variant}.png`) });
+    } finally {
+      await context.close();
+    }
+  }
 }
 
 async function run() {
@@ -100,6 +140,9 @@ async function run() {
     const page = await context.newPage();
     await page.goto(base + '/');
     await page.locator('main[data-view="Home"]').waitFor();
+    await page.locator('.home-header .aries-mascot [data-christmas-bonnet]').waitFor();
+    await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('movo.splash.v1') || '{}').days || {}).includes('christmas'));
+    await verifyChristmasStartup(browser, await page.evaluate(() => localStorage.getItem('movo.splash.v1')));
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
     const cached = await page.evaluate(async name => (await (await caches.open(name)).keys()).map(request => request.url), 'movo-web-shell-' + oldRevision);
@@ -158,14 +201,26 @@ async function run() {
     const nextRevision = extractRevision(fs.readFileSync(path.join(build, 'sw.js')));
     assert.notEqual(nextRevision, oldRevision);
     await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration('/')).update(); });
-    await page.getByText('A MOVO update is ready.').waitFor();
+    const notice = page.getByRole('dialog', { name: 'A MOVO update is ready.' });
+    const refresh = notice.getByRole('button', { name: 'Refresh MOVO' });
+    await notice.waitFor();
+    await notice.locator('svg.aries-mascot[data-state="happy"]').waitFor();
+    await notice.locator('.aries-mascot [data-christmas-bonnet]').waitFor();
     assert.equal(await page.evaluate(() => window.pwaDocumentId), beforeWaiting);
     assert.notEqual(beforeWaiting, beforeUpdate);
-    await page.screenshot({ path: path.join(artifacts, 'update-ready-390.png') });
-    await page.setViewportSize({ width: 320, height: 760 });
-    const narrow = await page.locator('.web-update').boundingBox();
-    assert.ok(narrow.x >= 0 && narrow.x + narrow.width <= 320);
-    await page.screenshot({ path: path.join(artifacts, 'update-ready-320.png') });
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Not now');
+    assert.equal(await notice.evaluate(el => getComputedStyle(el, '::backdrop').backdropFilter), 'blur(8px)');
+    for (const [width, height] of [[390, 844], [320, 760], [1280, 900]]) {
+      await page.setViewportSize({ width, height });
+      const box = await notice.boundingBox();
+      assert.ok(Math.abs(box.x + box.width / 2 - width / 2) <= 1, 'notice is centered horizontally');
+      assert.ok(Math.abs(box.y + box.height / 2 - height / 2) <= 1, 'notice is centered vertically');
+      assert.ok(box.x >= 16 && box.x + box.width <= width - 16, 'notice fits with mobile gutters');
+      await page.screenshot({ path: path.join(artifacts, `update-ready-${width}.png`) });
+    }
+    await page.keyboard.press('Escape');
+    await notice.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => window.pwaDocumentId), beforeWaiting);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Transactions', exact: true }).click();
     await page.locator('.header-add-action').click();
@@ -174,7 +229,19 @@ async function run() {
     assert.equal(await page.evaluate(() => window.pwaDocumentId), beforeWaiting);
     await page.getByRole('dialog').getByRole('button', { name: /^Close / }).click();
     await page.getByRole('button', { name: 'Home', exact: true }).click();
-    await page.getByRole('button', { name: 'Refresh MOVO' }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
+    await page.getByRole('radio', { name: 'Dark', exact: true }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    const settingsUpdate = page.getByRole('button', { name: 'A MOVO update is ready.', exact: true });
+    await settingsUpdate.click();
+    await notice.waitFor();
+    await page.screenshot({ path: path.join(artifacts, 'update-ready-dark.png') });
+    await notice.getByRole('button', { name: 'Not now' }).click();
+    await notice.waitFor({ state: 'hidden' });
+    assert.equal(await settingsUpdate.evaluate(el => el === document.activeElement), true);
+    await settingsUpdate.click();
+    await refresh.click();
     await page.getByText('Save your work and close other MOVO tabs, then try again.').waitFor();
     assert.equal(await page.evaluate(() => window.pwaDocumentId), beforeWaiting);
     assert.equal(await draft.evaluate(() => window.pwaDocumentId), draftId);
@@ -182,7 +249,7 @@ async function run() {
     await page.screenshot({ path: path.join(artifacts, 'update-blocked-390.png') });
 
     await draft.close();
-    await page.getByRole('button', { name: 'Refresh MOVO' }).click();
+    await refresh.click();
     await page.waitForFunction(id => window.pwaDocumentId !== id, beforeWaiting);
     await page.locator('main[data-view="Home"]').waitFor();
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
@@ -197,7 +264,7 @@ async function run() {
     await page.getByRole('button', { name: 'Wallet', exact: true }).click();
     await page.getByText('PWA Test Cash', { exact: true }).first().waitFor();
     await context.close();
-    console.log('PASS customer: independent registration, verified public cache, offline wallet, 403 pass-through, exact waiting update, preserved cross-tab draft, explicit refresh, precise cleanup and sealed pending sync preservation');
+    console.log('PASS customer: both Christmas loading layouts, Home and update bonnets, centered blurred dialog, offline wallet, guarded refresh, focus restoration, cross-tab draft and sealed pending sync preservation');
   } finally {
     await browser?.close();
     fs.writeFileSync(path.join(build, 'index.html'), shell);

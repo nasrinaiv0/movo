@@ -273,7 +273,7 @@ export function UsageSheet({ c, onClose }) {
   </Sheet>;
 }
 
-export default function Settings({ c }) {
+export default function Settings({ c, onOpenWebUpdate }) {
   const { prefs, setPref, go, query, setQuery } = c;
   const [panel, setPanel] = useState('');
   const [bio, setBio] = useState(false);
@@ -369,6 +369,7 @@ export default function Settings({ c }) {
       { icon: 'scan', title: tr('Receipt Scanner'), sub: tr('Scan receipts and payment screenshots; see your scan log'), onClick: () => c.openScanner?.() },
     ] },
     { title: tr('Help & Support'), rows: [
+      ...(onOpenWebUpdate ? [{ icon: 'refresh', title: tr('A MOVO update is ready.'), onClick: onOpenWebUpdate }] : []),
       { icon: 'play', title: tr('MOVO guide'), sub: tr('A two-minute tour of every feature'), onClick: () => c.openGuide?.() },
       { icon: 'help', title: tr('Help Center'), sub: tr('Answers about transactions, storage, privacy, and NasrinAI.'), onClick: () => go('HelpCenter') },
     ] },

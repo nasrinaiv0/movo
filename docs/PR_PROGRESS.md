@@ -1,3 +1,7 @@
+## 2026-12-10 — Center the PWA update with the MOVO mascot
+
+Codex moved the waiting PWA update into a centered, keyboard-accessible dialog with a blurred backdrop and MOVO's Aries mascot. The existing Christmas loading artwork and bonnet setting are covered in the same browser run, including both artwork sizes and the hat on the update dialog. The local build and lifecycle checks passed. [Engineering update](engineering/updates/2026-12-10-centered-pwa-christmas-update.md)
+
 ## 2026-12-09 — Add an accent fade to Home
 
 Codex added a background fade that follows the selected accent and softens in dark mode. The isolated Node 26 build passed 2,110 Jest tests and 13 prebuild Node checks. The [engineering update](engineering/updates/2026-12-09-home-background-fade.md) records the browser verification.
