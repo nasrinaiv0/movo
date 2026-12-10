@@ -2,6 +2,8 @@
 
 Codex reproduced the release audit failure through the SVG optimizer and selector parser. The patched development lock passes the existing security gate and preserves all 163 production dependency entries. The [engineering update](engineering/updates/2026-12-10-svg-build-audit.md) records the compatibility checks and remaining release gates.
 
+PR #416's first Phase 1 run found that the historical modernization experiment tests loaded the current app lockfile. Give those tests a stable fixture for the original dependency versions. The full portable evidence and workflow-contract step passed locally under Node 26. Hosted CI and independent review remain required.
+
 ## 2026-12-09 — Add an accent fade to Home
 
 Codex added a background fade that follows the selected accent and softens in dark mode. The isolated Node 26 build passed 2,110 Jest tests and 13 prebuild Node checks. The [engineering update](engineering/updates/2026-12-09-home-background-fade.md) records the browser verification.
