@@ -2,6 +2,14 @@
 
 Codex moved the waiting PWA update into a centered, keyboard-accessible dialog with a blurred backdrop and MOVO's Aries mascot. The existing Christmas loading artwork and bonnet setting are covered in the same browser run, including both artwork sizes and the hat on the update dialog. The local build and lifecycle checks passed. [Engineering update](engineering/updates/2026-12-10-centered-pwa-christmas-update.md)
 
+Codex combined the reviewed dependency fix from #416 with #415 in an isolated worktree and kept both progress entries. The combined production build passed 2,110 tests. Chromium passed the Christmas and PWA update checks, including cross-tab draft preservation. The two GitHub PRs remain under their existing merge rules.
+
+## 2026-12-10 — Repair the SVG build dependency audit
+
+Codex reproduced the release audit failure through the SVG optimizer and selector parser. The patched development lock passes the existing security gate and preserves all 163 production dependency entries. The [engineering update](engineering/updates/2026-12-10-svg-build-audit.md) records the compatibility checks and remaining release gates.
+
+PR #416's first Phase 1 run found that the historical modernization experiment tests loaded the current app lockfile. Give those tests a stable fixture for the original dependency versions. The full portable evidence and workflow-contract step passed locally under Node 26. Hosted CI and independent review remain required.
+
 ## 2026-12-09 — Add an accent fade to Home
 
 Codex added a background fade that follows the selected accent and softens in dark mode. The isolated Node 26 build passed 2,110 Jest tests and 13 prebuild Node checks. The [engineering update](engineering/updates/2026-12-09-home-background-fade.md) records the browser verification.
