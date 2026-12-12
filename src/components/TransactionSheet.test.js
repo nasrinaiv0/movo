@@ -59,3 +59,31 @@ test('saving the visible keypad amount does not depend on the parent draft catch
     expect(save.mock.calls[0][1]).toMatchObject({ amount: '7.66', merchant: 'Audit purchase', account_id: 'cash' });
   } finally { act(() => root.unmount()); container.remove(); }
 });
+
+test('an expense accepts the same free text as a budget and keeps it when the description changes', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const save = jest.fn();
+  function Expense() {
+    const [form, setForm] = useState({ merchant: 'Coffee', amount: '35', category: 'food',
+      transaction_type: 'expense', occurred_at: '2026-12-12', time: '', account_id: '' });
+    return <TransactionSheet form={form} setForm={setForm} accounts={[]} autoCategory
+      categorySuggestions={['የቤት ወጪ']} onClose={jest.fn()} onSave={save} />;
+  }
+  const input = (label, value) => act(() => {
+    const field = host.querySelector('input[aria-label="' + label + '"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, value);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  try {
+    act(() => root.render(<Expense />));
+    const select = host.querySelector('[aria-label="Subcategory"]');
+    act(() => { select.value = '__custom__'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(host.querySelector('.tx-save').disabled).toBe(true);
+    expect(host.querySelector('datalist option').value).toBe('የቤት ወጪ');
+    input('Type a category', '  የቤት  ወጪ  ');
+    input('Description', 'Lunch');
+    act(() => host.querySelector('.tx-save').click());
+    expect(save.mock.calls[0][1]).toMatchObject({ category: 'የቤት ወጪ', amount: '35', merchant: 'Lunch' });
+  } finally { act(() => root.unmount()); host.remove(); }
+});

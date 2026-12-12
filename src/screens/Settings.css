@@ -146,3 +146,10 @@
 .movo-app .appearance-groups :is(.font-styles, .app-icon-grid) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr));
 }
+
+.winter-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 18px; }
+.winter-picks button { padding: 0; border: none; background: transparent; color: var(--text); border-radius: 13px; font: inherit; }
+.winter-picks img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: center 44%; border-radius: 13px; }
+.winter-picks button[aria-pressed=true] img { box-shadow: 0 0 0 2px var(--card-solid), 0 0 0 4px var(--accent); }
+.winter-picks span { display: block; margin-top: 7px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.winter-picks button[aria-pressed=true] { color: var(--accent-ink); }

@@ -44,7 +44,7 @@ import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
-import { Sheet, SubHeader } from './components/ui';
+import { Sheet, SubHeader, BellActivity } from './components/ui';
 import ReconnectSyncPrompt from './components/ReconnectSyncPrompt';
 import Home from './screens/Home';
 import Wallet from './screens/Wallet';
@@ -101,7 +101,7 @@ import { readLogLink, sameKey, isRepeat, matchAccount, newKey } from './lib/auto
 import { guessCategory } from './lib/ocr';
 import { categoryOf, categoryId, categoryFullLabel, buildCategoryMemory } from './lib/categories';
 import { evaluate } from './lib/calc';
-import { limitName, limitPeriod, spendingLimitProgress } from './lib/spendingLimits';
+import { limitName, limitCategoryName, limitPeriod, spendingLimitProgress } from './lib/spendingLimits';
 import { accountBalance, accountAvailableBalance, savingsBalance } from './lib/financeCalculations';
 import { buildTransactionRunningBalances } from './lib/transactionRunningBalances';
 import { listAccountingPostings, listAccountingActivities, reverseAllocationEvent, listLoans, listReceivables, createLoan, createReceivable } from './lib/obligationsRepository';
@@ -117,7 +117,7 @@ import { AUTOMATION_SOURCES } from './lib/transactionSources';
 import { BudgetsSheet, SpendingLimitsSheet, budgetProgress } from './components/Budgets';
 import { monthOverMonth } from './lib/trend';
 import { totalBalance, balanceAsOf } from './lib/totalBalance';
-import { scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
+import { isWinter, scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
 import { loadLocalTransactions, saveLocalTransactions, loadLocalAccounts, saveLocalAccounts, clearLocalFinanceData } from './lib/localFinanceStore';
 import { loadOfflineWorkspace, saveOfflineWorkspace, updateOfflineWorking, clearOfflineWorkspace, recordOfflineDeletions, restoreOfflineRows, holdOfflineWorkspaceForApproval } from './lib/offlineWorkspaceStore';
 import { reconcileAndCommitOfflineWorkspace } from './lib/offlineSyncTransport';
@@ -203,7 +203,7 @@ export function contrastTextForAccent(hex) {
 const logStamp = (t) => Date.parse(t.created_at || t.occurred_at || t.date || '') || 0;
 const dupText = (d) => tr('Already logged: {merchant} · {amount} on {date}.', { merchant: d.merchant, amount: money(d.amount, d.currency), date: formatDate(d.occurred_at, { month: 'short', day: 'numeric' }, 'md') });
 const DEFAULTS = {
-  theme: 'system', glass: true, clarity: 55, glassEffect: false, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'plan', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
+  theme: 'system', glass: true, clarity: 55, glassEffect: false, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'app', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: false, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
   accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
@@ -438,7 +438,12 @@ function App() {
   }, []);
   const setPref = useCallback((key, value) => {
     const capturedOwner = preferenceOwner;
-    const apply = () => setPrefs(cur => preferenceOwnerRef.current === capturedOwner ? { ...cur, [key]: value } : cur);
+    const apply = () => setPrefs(cur => {
+      if (preferenceOwnerRef.current !== capturedOwner) return cur;
+      // A new theme accent also replaces any previous plan-specific icon colour.
+      if (key === 'accent') return { ...cur, accent: value, navAccent: 'app' };
+      return { ...cur, [key]: value };
+    });
     if (key === 'autoLogKey' && isNativeApp()) {
       // Never activate a new shortcut device key until Keychain/Keystore
       // confirms it is durably protected on this device.
@@ -1325,20 +1330,28 @@ function App() {
   }, [monthStats, txFilter, search]);
   const recent = useMemo(() => homeStats.list.filter(t => t.type !== 'transfer' || t.transaction_type === 'allocation').slice(0, 4), [homeStats]);
   // Offline, a signed-in subscriber keeps their synced budgets (the device copy), not this device's guest list.
-  const budgets = useMemo(() => (cloudMode || cloudBudgetCopyAccess ? cloudBudgets : (prefs.budgets || [])).map(b => ({ ...b, category: categoryOf(b.category).label, categoryId: categoryId(b.category) || b.category, monthly_limit: toBase(Number(b.monthly_limit), b.currency || 'PHP'), currency: base })), [cloudMode, cloudBudgetCopyAccess, cloudBudgets, prefs.budgets, toBase, base]);
+  const budgets = useMemo(() => (cloudMode || cloudBudgetCopyAccess ? cloudBudgets : (prefs.budgets || [])).map(b => ({ ...b, category: limitCategoryName(b.category), categoryId: categoryId(b.category) || b.category, monthly_limit: toBase(Number(b.monthly_limit), b.currency || 'PHP'), currency: base })), [cloudMode, cloudBudgetCopyAccess, cloudBudgets, prefs.budgets, toBase, base]);
   const budgetList = useMemo(() => budgetProgress(budgets, homeStats.list), [budgets, homeStats]);
   const todayKey = dayKey(new Date());
   // Each limit counts its own day, week (from Monday), month or year, from today's date, whichever month Home shows.
   const spendingLimitList = useMemo(() => spendingLimitProgress((prefs.spendingLimits || []).map(l => ({ ...l, monthly_limit: toBase(Number(l.monthly_limit), l.currency || 'PHP'), currency: base })), [], accountsView, { transactions: txs, now: new Date(`${todayKey}T12:00:00`) }), [prefs.spendingLimits, txs, todayKey, accountsView, toBase, base]);
   // How the person categorised each description before; auto-categorization repeats their own choice first.
   const categoryMemory = useMemo(() => buildCategoryMemory(txs), [txs]);
-  const limitCategorySuggestions = useMemo(() => Array.from(new Set(txs.map(t => categoryOf(t.category)).filter(c => c.custom).map(c => c.label))).slice(0, 50), [txs]);
+  const categorySuggestions = useMemo(() => {
+    const names = [
+      ...budgets.map(b => b.categoryId),
+      ...spendingLimitList.filter(l => l.scope === 'category').map(l => l.category),
+      ...txs.filter(t => t.type === 'expense').map(t => t.categoryId || t.category),
+    ];
+    return Array.from(new Set(names.map(categoryOf).filter(c => c.custom).map(c => c.label))).slice(0, 50);
+  }, [budgets, spendingLimitList, txs]);
   /* ---------- subscriptions (saved on this device) and NasrinAI's daily briefing ---------- */
   const subscriptions = useMemo(() => (Array.isArray(prefs.subscriptions) ? prefs.subscriptions.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.id) : []), [prefs.subscriptions]);
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
-  const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor);
+  const winter = isWinter(prefs.scenery);
+  const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor, prefs.fallingSnow, winter);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
@@ -1373,7 +1386,12 @@ function App() {
   }, [allNotifications, prefs.notifications, prefs.inapp, prefs.catTransactions, prefs.catAccount, prefs.catAi, prefs.catPromo, prefs.catReports]);
   // The bell / Home dot means "something new since you last opened Notifications"; row dots clear when each is opened.
   const seenAt = Date.parse(prefs.notifSeenAt || '') || 0;
-  const unread = notifications.some(n => !prefs.readIds.includes(n.id) && (Date.parse(n.at) || 0) > seenAt);
+  const bellActivity = useMemo(() => {
+    const read = new Set(prefs.readIds);
+    const fresh = notifications.filter(n => !read.has(n.id) && (Date.parse(n.at) || 0) > seenAt);
+    return { ids: new Set(notifications.map(n => n.id)), fresh, owner: preferenceOwner };
+  }, [notifications, prefs.readIds, seenAt, preferenceOwner]);
+  const unread = bellActivity.fresh.length > 0;
   useEffect(() => {
     if (view !== 'Notifications') return;
     // Mark everything currently visible as seen, even if a notification's
@@ -2022,8 +2040,8 @@ function App() {
     });
   };
   const saveBudget = async ({ id, category: picked, monthly_limit }) => {
-    // Budgets are kept per compact category id (custom text stays as written).
-    const c = categoryOf(picked); const category = c.custom ? picked : c.primary;
+    // Keep the selected scope intact, including a specific subcategory or a personal label.
+    const category = categoryId(picked) || picked;
     // Budgets of a cloud account are changed in the cloud; offline they stay readable until the connection returns.
     if (!cloudMode && cloudBudgetCopyAccess) { notify(tr('You can change budgets again when you’re back online.')); return; }
     if (cloudMode && session?.user) {
@@ -3083,7 +3101,7 @@ function App() {
     txFilter, setTxFilter, month: activeMonth, setMonth, months, sortKey, setSortKey, monthTxs, monthStats, expanded, setExpanded, search, setSearch,
     openSearch: (event) => { searchOpener.current = event.currentTarget; setSearchOpen(true); },
     notifications, readIds: prefs.readIds, nFilter, setNFilter, markAllRead, openNotification, activeNotification, query, setQuery,
-    sceneryPhoto, setSceneryPhoto,
+    sceneryPhoto, setSceneryPhoto, snowOn,
     toBase, base, lang, country: prefs.country, openCountry: () => setSheet({ name: 'country' }), openLanguage: () => setSheet({ name: 'language' }), openCurrency: () => setSheet({ name: 'currency' }),
     planTab, budgetList, spendingLimitList, plans, openBudgets: (tab = 'budgets') => setSheet({ name: 'budgets', tab }),
     subscriptions, subSummary, subsBadge, saveSubscription, deleteSubscription, logSubscription, archive: prefs.archive || [], archivedAutomations, loadArchivedAutomations, restoreArchived, deleteArchived, emptyArchive, briefing: can('insights') ? briefing : null, openBriefing: () => setSheet({ name: can('insights') ? 'briefing' : 'planOffer', feature: 'insights' }), openScanner: () => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' }), openAutoLog: () => {
@@ -3105,7 +3123,7 @@ function App() {
   const accentHex = accentName === 'custom' ? prefs.customColor : (ACCENTS.find(([n]) => n === accentName)?.[1] || '#086b3a');
   /* Text: size scales every font-size through --font-scale (see lib/fontPrefs.js); the style swaps the font stack. */
   const fontScale = fontScaleOf(prefs.fontSize);
-  const fontStack = fontStyleOf(nativePlatform() === 'ios' && prefs.fontStyle === 'default' ? 'system' : prefs.fontStyle).stack;
+  const fontStack = fontStyleOf(prefs.fontStyle).stack;
   useEffect(() => {
     if (fontScale !== 1 || nativePlatform() === 'ios' || isSmallScreen()) enableFontScaling();
     loadFontStyle(prefs.fontStyle);
@@ -3128,9 +3146,8 @@ function App() {
     requestAnimationFrame(() => setTimeout(() => go(target), 0));
   };
   const rootStyle = { ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': prefs.customColor, '--accent-rgb': hexToRgb(prefs.customColor) } : {}) };
-  // Bottom navigation accent (owner, 2026-11-11): paid plans use their badge colour; Settings → Appearance
-  // can switch it back to the app accent. Only a server-verified paid plan counts; the free month keeps the app accent.
-  const navTier = prefs.navAccent !== 'app' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
+  // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
+  const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3211,7 +3228,7 @@ function App() {
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {scenery && <div className="scenery" aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
+    {scenery && <div className={winter ? 'scenery winter-scenery' : 'scenery'} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {snowOn && <SnowLayer />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
@@ -3221,7 +3238,7 @@ function App() {
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
         </div>}
         {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
-        {screen}
+        <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>
         {can('automation') && setupDone && <ScheduledDuePrompt showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
@@ -3255,7 +3272,7 @@ function App() {
       </nav>}
 
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'transaction' && <TransactionSheet autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && <TransactionSheet categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3355,8 +3372,8 @@ function App() {
         },
       })} />}
       {sheet?.name === 'briefing' && can('insights') && <BriefingSheet briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
-      {sheet?.name === 'budgets' && <BudgetsSheet initialTab={sheet.tab} progress={budgetList} plans={plans} show={show} cloudMode={cloudMode} onSaveBudget={saveBudget} onDeleteBudget={deleteBudget} onSavePlan={savePlan} onDeletePlan={deletePlan} onOpenLimits={() => setSheet({ name: 'spendingLimits' })} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} categorySuggestions={limitCategorySuggestions} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
+      {sheet?.name === 'budgets' && <BudgetsSheet categorySuggestions={categorySuggestions} initialTab={sheet.tab} progress={budgetList} plans={plans} show={show} cloudMode={cloudMode} onSaveBudget={saveBudget} onDeleteBudget={deleteBudget} onSavePlan={savePlan} onDeletePlan={deletePlan} onOpenLimits={() => setSheet({ name: 'spendingLimits' })} onClose={() => setSheet(null)} />}
+      {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} categorySuggestions={categorySuggestions} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
 
 
       {sheet?.name === 'importCsv' && <Sheet title={tr('Import transactions')} subtitle={tr('CSV is previewed here. Nothing changes until you confirm a local-only save.')} onClose={() => setSheet(null)} label={tr('Import transactions')} size="wide">

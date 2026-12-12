@@ -132,7 +132,9 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
         res.setHeader('Content-Range', 'bytes ' + start + '-' + end + '/' + stat.size);
       }
       res.setHeader('Content-Length', stat.size ? end - start + 1 : 0);
-      if (pathname === '/index.html' || [
+      // The offline shell verifies and stores these public fonts during installation.
+      const bundledFont = /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(pathname);
+      if (pathname === '/index.html' || bundledFont || [
         '/splash.js', '/manifest.json', '/favicon.svg', '/icon-192.png', '/icon-512.png',
         '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
       ].includes(pathname) || /^\/(?:brands\/offline|wallpapers|mascot|ocr)\//.test(pathname)) {

@@ -7,10 +7,10 @@ import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
 
 const { chapters, duration } = timeline;
-const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v2.mp4';
+const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v3.mp4';
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
-// The film and its cue times come from the same recorded frames. The media clock
+// The phone and camera moves are part of the recording. The media clock
 // also drives captions when playback stalls, changes speed or seeks.
 export default function MovoGuide({ onDone }) {
   const media = useRef(null);
@@ -63,11 +63,11 @@ export default function MovoGuide({ onDone }) {
   return <div className="movo-film" role="dialog" aria-modal="true" aria-labelledby="film-title" data-no-edge-swipe>
     <div className="film-layout">
       <header className="film-header">
-        <MovoMark size={28} />
+        <MovoMark size={21} />
         <h2 id="film-title">{tr('MOVO guide')}</h2>
         {!failed && <button type="button" className="link-button"
           aria-label={muted ? tr('Turn sound on') : tr('Mute')} onClick={() => setMuted(!muted)}>
-          <Icon name={muted ? 'speakerOff' : 'speaker'} size={22} />
+          <Icon name={muted ? 'speakerOff' : 'speaker'} size={19} />
         </button>}
         <button type="button" className="link-button" autoFocus onClick={onDone}>{tr('Done')}</button>
       </header>
@@ -75,7 +75,7 @@ export default function MovoGuide({ onDone }) {
         {failed ? <div role="status">
           <p>{tr('Video unavailable. Read the steps below or try again.')}</p>
           <button type="button" className="secondary-button" onClick={() => { setReading(false); setSeconds(0); setFailed(false); }}>{tr('Try again')}</button>
-        </div> : <video src={videoUrl} muted={muted} playsInline autoPlay={canAnimate()} preload="auto" ref={media}
+        </div> : <video src={videoUrl} width={828} height={1768} muted={muted} playsInline autoPlay={canAnimate()} preload="auto" ref={media}
           aria-label={tr('MOVO guide')} aria-describedby="film-caption" disablePictureInPicture
           onTimeUpdate={e => setSeconds(e.currentTarget.currentTime)}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
@@ -102,12 +102,12 @@ export default function MovoGuide({ onDone }) {
             <span>{clock(duration)}</span>
           </div>
           <div className="film-actions" dir="ltr">
-            <button type="button" aria-label={tr('Previous')} disabled={!index} onClick={() => jumpToChapter(index - 1)}><Icon name="back" size={24} /></button>
+            <button type="button" aria-label={tr('Previous')} disabled={!index} onClick={() => jumpToChapter(index - 1)}><Icon name="back" size={20} /></button>
             <button type="button" className="primary-button" onClick={toggle}>
-              <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={20} />
+              <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={16} />
               {playing ? tr('Pause') : ended ? tr('Replay') : tr('Play')}
             </button>
-            <button type="button" aria-label={tr('Next')} disabled={index === chapters.length - 1} onClick={() => jumpToChapter(index + 1)}><Icon name="chevron" size={24} /></button>
+            <button type="button" aria-label={tr('Next')} disabled={index === chapters.length - 1} onClick={() => jumpToChapter(index + 1)}><Icon name="chevron" size={20} /></button>
           </div>
           <button type="button" className="link-button film-read" aria-expanded={reading} onClick={() => {
             if (!reading) media.current.pause();

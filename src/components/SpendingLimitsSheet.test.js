@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { SpendingLimitsSheet } from './Budgets';
+import { SpendingLimitsSheet, BudgetsSheet, budgetProgress } from './Budgets';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('./Icon', () => ({ __esModule: true, default: () => null }));
@@ -86,4 +86,39 @@ test('lists each limit with its name and period', () => {
   expect(host.textContent).toContain('Yearly');
   expect(host.textContent).toContain('Coffee runs');
   expect(host.textContent).toContain('Monthly');
+});
+
+test('free-text budgets preserve a name and do not collapse into other expenses', async () => {
+  const onSaveBudget = jest.fn();
+  act(() => root.render(<BudgetsSheet progress={[]} plans={[]} categorySuggestions={['Café runs']} onSaveBudget={onSaveBudget} />));
+  act(() => button('Add budget').click());
+  set('Category', '__custom__');
+  set('Monthly limit', '1200');
+  await save();
+  expect(onSaveBudget).not.toHaveBeenCalled();
+  set('Type a category', '  Café   runs  ');
+  await save();
+  expect(onSaveBudget).toHaveBeenCalledWith(expect.objectContaining({ category: 'Café runs', monthly_limit: 1200 }));
+  const [row, groceries] = budgetProgress([{ category: 'Café runs', monthly_limit: 1200 },
+    { category: 'Groceries', categoryId: 'food:groceries', monthly_limit: 500 }], [
+    { type: 'expense', category: 'Cafe runs!', amount: 10 },
+    { type: 'expense', category: 'Gifts for Nana', amount: 20 },
+    { type: 'expense', category: 'Food & Dining', categoryId: 'food:groceries', amount: 40 },
+    { type: 'expense', category: 'Food & Dining', categoryId: 'food:restaurants', amount: 80 },
+    { type: 'transfer', category: 'Café runs', amount: 160 },
+  ]);
+  expect(row.spent).toBe(10);
+  expect(groceries.spent).toBe(40);
+});
+
+test('rejects a duplicate custom budget and keeps the draft open', async () => {
+  const onSaveBudget = jest.fn();
+  act(() => root.render(<BudgetsSheet progress={[{ id: 'a', category: '旅行費', monthly_limit: 100 }]} plans={[]} onSaveBudget={onSaveBudget} />));
+  act(() => button('Add budget').click());
+  set('Category', '__custom__');
+  set('Type a category', '旅行費');
+  set('Monthly limit', '1200');
+  await save();
+  expect(host.querySelector('[role=alert]').textContent).toContain('already has a budget');
+  expect(onSaveBudget).not.toHaveBeenCalled();
 });

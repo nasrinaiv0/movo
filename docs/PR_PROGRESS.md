@@ -1,3 +1,19 @@
+## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
+
+Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with the re-recorded phone tutorial, three winter backgrounds, selectable falling snow, softer typography, theme-aware header controls and a bell animation for new notifications. Budgets, spending limits and expenses share custom category names. The expense sheet aligns the date with live and manual times. [Implementation and validation](engineering/updates/2026-12-12-movo-video-guide.md) include the category changes, asset sources and compact-screen checks.
+
+The full suite passed locally with 2,132 tests across 312 suites. TypeScript, the unsigned asset build, three rights checks and ten offline and server checks passed. Chromium verified 16 chapters, the expense and budget flow and the new field layout at 320, 390 and 430 CSS pixels. Physical iPhone QA, hosted checks and independent review are pending.
+
+Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) to the portable server's no-store response for Nunito. A new regression test reproduced the header mismatch. After allowing revalidated caching for the font assets, all 11 worker and server tests and the production Chromium PWA lifecycle check passed. The alignment checks also passed on mobile WebKit at all three widths.
+
+## 2026-12-12 — Initial compact tutorial player (superseded)
+
+Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
+
+## 2026-12-12 — Wallet card preview and theme icons
+
+Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.
+
 ## 2026-12-12 — MOVO welcome, video guide and frontend motion
 
 Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.
