@@ -8,6 +8,8 @@ Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrin
 
 ## 2026-12-12 — Owner workspace and passwordless authentication
 
+Codex added the [Manage plan dialog](engineering/updates/2026-12-12-owner-plan-dialog.md) to [#423](https://github.com/nasrinaiv0/movo/pull/423). TypeScript, all 2,160 tests and the build passed. Chromium exercised synthetic grants in five widths with both themes. The prior iOS job reached the end of iPhone acceptance, then failed when asked to shut down an already stopped simulator. A fresh native check and independent review are pending.
+
 Codex updated the owner logo, icons, light and dark landscapes, layouts and motion on `ui/owner-workspace-auth`. The console now waits for server authorization, separates verification from resend, and clears grant confirmation when a different recipient is selected. [Implementation, checks and screenshots](engineering/updates/2026-12-12-owner-workspace.md) record 2,158 passing Jest tests, TypeScript, an optimized test build, ten browser sign-in profiles and all 16 modules at five widths in two themes. Hosted review, real provider and physical-device acceptance remain pending.
 
 [PR #422](https://github.com/nasrinaiv0/movo/pull/422) separately verified the missing-asset 404 correction on its branch preview. [PR #421](https://github.com/nasrinaiv0/movo/pull/421) remains independent. Production promotion requires protected verification and approval.

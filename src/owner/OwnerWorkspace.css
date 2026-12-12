@@ -348,3 +348,81 @@ body:has(.occ-drawer[open]){overflow:hidden}
 @keyframes occ-arrive{from{opacity:.35;transform:translateY(6px)}}
 @keyframes occ-slide{from{opacity:.65;transform:translateX(-24px)}}
 @keyframes occ-turn{to{transform:rotate(360deg)}}
+
+/* Keep plan decisions together even when Manage is at the bottom of a long directory. */
+body:has(.occ-plan-dialog[open]){overflow:hidden}
+.occ-root .occ-plan-dialog{
+  --plan-pad:clamp(16px,4vw,24px);
+  --plan-edge:max(12px,env(safe-area-inset-top),env(safe-area-inset-bottom));
+  position:fixed;inset:0;margin:auto;padding:0;
+  width:min(548px,calc(100vw - 24px));max-width:none;
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 2 * var(--plan-edge));
+  border:none;border-radius:24px;overflow:hidden;
+  background:var(--occ-surface);color:var(--occ-ink);
+  box-shadow:0 20px 90px #041f1b40,0 5px 22px #041f1b1f;
+}
+.occ-plan-dialog::backdrop{background:rgba(3,22,21,.58)}
+.occ-plan-dialog .occ-grant-form{max-height:inherit;gap:0;min-height:0}
+.occ-plan-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px var(--plan-pad);flex:none;
+  background:linear-gradient(120deg,var(--occ-sky),var(--occ-surface) 88%);
+}
+.occ-plan-header h3{font-size:22px;outline:none}
+.occ-plan-header .occ-icon-button{border-radius:50%}
+.occ-plan-body{
+  display:flex;flex-direction:column;gap:16px;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;padding:18px var(--plan-pad);
+}
+.occ-plan-body>*{flex:none}
+.occ-plan-user{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px}
+.occ-plan-user>svg{background:var(--occ-green-light);color:var(--occ-green);border-radius:50%;padding:10px;width:44px;height:44px}
+.occ-plan-user small,.occ-plan-user code{display:block;font-size:13px;color:var(--occ-muted)}
+.occ-plan-user summary{cursor:pointer;color:var(--occ-green);font-weight:730;font-size:13px;padding-block:12px}
+.occ-plan-user details[open]{grid-column:1/-1}
+.occ-plan-choice{border:0;margin:0;padding:0;min-width:0}
+.occ-plan-choice legend{font-weight:700;font-size:14px;padding:0;margin-bottom:8px}
+.occ-plan-choice>div,.occ-plan-duration{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px}
+.occ-root .occ-plan-choice label.occ-tier{
+  flex-direction:row;align-items:center;gap:7px;cursor:pointer;
+  border:1px solid var(--occ-line);border-radius:14px;padding:13px 12px;
+  font-size:15px;font-weight:760;min-height:52px;
+}
+.occ-tier:has(:checked){background:var(--occ-green-light);box-shadow:inset 0 0 0 2px var(--occ-green)}
+.occ-root .occ-plan-choice input[type=radio]{order:1;flex:none;margin:0 0 0 auto;width:18px;height:18px;min-height:0;padding:0;accent-color:var(--occ-action)}
+.occ-tier svg{flex:none;color:#ae7005}
+.occ-tier.pro_plus svg{color:#7659c6}
+.occ-root .occ-plan-note,.occ-plan-body .occ-counter{font-size:13px;color:var(--occ-muted);font-weight:540}
+.occ-root .occ-plan-note{margin-top:-8px}
+.occ-root .occ-plan-body textarea{resize:vertical;min-height:70px;max-height:30vh;background:var(--occ-field);color:var(--occ-ink)}
+.occ-plan-body .occ-check{background:var(--occ-field);border-radius:12px;padding:11px 12px}
+.occ-plan-footer{padding:14px var(--plan-pad);border-top:1px solid var(--occ-line);flex:none}
+.occ-plan-footer .occ-alert{margin-bottom:12px}
+.occ-plan-footer>div{display:flex;justify-content:flex-end;gap:10px}
+.occ-plan-footer button{align-self:stretch}
+@media(prefers-color-scheme:dark){
+  .occ-tier svg{color:#ffcb6a}
+  .occ-tier.pro_plus svg{color:#c6b2ff}
+}
+@media(max-width:460px){
+  .occ-plan-header,.occ-plan-footer{padding-block:10px}
+  .occ-plan-body{gap:14px;padding-block:14px}
+  .occ-plan-user{grid-template-columns:auto 1fr}
+  .occ-plan-user details{grid-column:2}
+  .occ-plan-user summary{padding-block:5px}
+  .occ-plan-footer button{padding-inline:10px}
+  .occ-plan-footer .occ-primary{flex:1}
+}
+@media(max-width:360px){
+  .occ-root .occ-plan-choice label.occ-tier{padding-inline:8px;gap:4px;font-size:14px}
+  .occ-plan-choice>div{gap:6px}
+  .occ-plan-footer button{font-size:13px;padding-inline:7px}
+}
+@media(max-height:500px){
+  .occ-root .occ-plan-dialog{overflow-y:auto;overscroll-behavior:contain}
+  .occ-plan-dialog .occ-grant-form{max-height:none}
+  .occ-plan-body{overflow:visible}
+}
+@media(prefers-reduced-motion:no-preference){
+  .occ-plan-dialog[open]{animation:occ-arrive .18s ease-out}
+}

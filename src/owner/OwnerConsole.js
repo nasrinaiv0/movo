@@ -3,6 +3,7 @@ import OwnerSession, { AccessPanel } from './OwnerSession';
 import { OwnerBrand, OwnerLandscape } from './OwnerIdentity';
 import OwnerNavigation, { MODULES } from './OwnerNavigation';
 import Icon from '../components/Icon';
+import OwnerPlanDialog from './OwnerPlanDialog';
 import OwnerWorkBoard from './OwnerWorkBoard';
 import OwnerBranding from './OwnerBranding';
 import OwnerWithdrawals from './OwnerWithdrawals';
@@ -57,31 +58,6 @@ function Bars({metrics}) {
 }
 function Empty({title,desc}) {return <div className="occ-empty"><div className="occ-empty-glyph"><Icon name="layers" size={24}/></div><strong>{title}</strong><p>{desc}</p></div>;}
 function Tag({children,tone=''}) {return <span className={'occ-tag '+tone}>{children}</span>;}
-function GrantForm({userId,request,onDone}) {
-  const [tier,setTier]=useState('pro');
-  const [days,setDays]=useState(30);
-  const [custom,setCustom]=useState(false);
-  const [reason,setReason]=useState('');
-  const [confirmed,setConfirmed]=useState(false);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState('');
-  async function submit(e) {
-    e.preventDefault();if(!confirmed||busy)return;
-    setBusy(true);setError('');
-    try{await request('grants',{}, {action:'grant',userId,tier,days:Number(days),reason});
-      onDone('Complimentary access granted and recorded in the audit log.');
-    }catch(e){setError(e.message);}finally{setBusy(false);}
-  }
-  return <form className="occ-grant-form" onSubmit={submit}>
-    <div className="occ-grant-fields"><label>Plan<select value={tier} onChange={e=>setTier(e.target.value)}><option value="pro">{PLAN_LABELS.pro}</option><option value="pro_plus">{PLAN_LABELS.pro_plus}</option></select></label>
-    <label>Duration<select value={custom?'custom':days} onChange={e=>{if(e.target.value==='custom'){setCustom(true);}else{setCustom(false);setDays(Number(e.target.value));}}}><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="180">180 days</option><option value="365">365 days</option><option value="custom">Custom…</option></select></label>
-    {custom&&<label>Days (1–366)<input type="number" inputMode="numeric" min={1} max={366} step={1} value={days} onChange={e=>setDays(Math.round(Number(e.target.value)))}/></label>}</div>
-    <label>Reason (audit log)<input required minLength={5} maxLength={300} value={reason} onChange={e=>setReason(e.target.value)} placeholder="Complimentary support grant"/></label>
-    <label className="occ-check"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I verified this user's identity and approve the complimentary grant.</label>
-    {error&&<p className="occ-alert" role="alert">{error}</p>}
-    <button type="submit" className="occ-primary" disabled={!confirmed||reason.trim().length<5||busy||!Number.isInteger(days)||days<1||days>366}>{busy?'Saving…':'Confirm and grant access'}</button>
-  </form>;
-}
 export function AIModerationQueue({session, request = (...args) => api(session,...args), reports, refresh, nextCursor=null}) {
   const [page,setPage]=useState(null);
   const visible=page?.reports??reports;
@@ -201,7 +177,8 @@ function OwnerContent({session,deny,signOut}) {
     }
   }, [view]);
   useEffect(() => {
-    if (selected || revoke) editor.current?.focus();
+    if (selected) return;
+    if (revoke) editor.current?.focus();
     else if (trigger.current) {
       trigger.current.focus();
       trigger.current = null;
@@ -296,11 +273,19 @@ function OwnerContent({session,deny,signOut}) {
       {!found&&search.trim()&&<p className="occ-search-note">Filtering this page. Press Enter or “Search all accounts” to search every account.</p>}
       {payload?.plans==='partial'&&<p className="occ-chart-note" role="note">Plans shown from store and complimentary records only; free months and referral rewards appear once the analytics migration is applied.</p>}
       <div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">User</th><th scope="col">Verification</th><th scope="col">Plan</th><th scope="col">Joined</th><th scope="col">Last sign-in</th><th scope="col">Manage</th></tr></thead><tbody>
-        {users.map(u=><tr key={u.id}><td data-label="User"><strong>{mask(u.email)}</strong><small title={u.id}>{u.id.slice(0,8)}…</small></td><td data-label="Verification"><Tag tone={u.verified?'occ-good':''}>{u.verified?'Verified':'Pending'}</Tag></td><td data-label="Plan"><Tag tone={planTone(u.plan)}>{label(u.plan)}</Tag><small>{SOURCE_NAME[u.planSource]||u.planSource}{u.planExpiresAt?' · until '+date(u.planExpiresAt):''}</small></td><td data-label="Joined">{date(u.createdAt)}</td><td data-label="Last sign-in">{date(u.lastSignIn)}</td><td data-label="Manage"><button className="occ-small-button" onClick={event=>{trigger.current=event.currentTarget;setSelected(selected===u.id?'':u.id);}} disabled={!u.verified}>{selected===u.id?'Close':'Manage'}</button></td></tr>)}
+        {users.map(u=><tr key={u.id}><td data-label="User"><strong>{mask(u.email)}</strong><small title={u.id}>{u.id.slice(0,8)}…</small></td><td data-label="Verification"><Tag tone={u.verified?'occ-good':''}>{u.verified?'Verified':'Pending'}</Tag></td><td data-label="Plan"><Tag tone={planTone(u.plan)}>{label(u.plan)}</Tag><small>{SOURCE_NAME[u.planSource]||u.planSource}{u.planExpiresAt?' · until '+date(u.planExpiresAt):''}</small></td><td data-label="Joined">{date(u.createdAt)}</td><td data-label="Last sign-in">{date(u.lastSignIn)}</td><td data-label="Manage"><button type="button" className="occ-small-button" aria-haspopup="dialog" onClick={event=>{trigger.current=event.currentTarget;setSelected(u.id);}} disabled={!u.verified}>Manage</button></td></tr>)}
         {!users.length&&<tr><td colSpan={6}><Empty title="No users on this page" desc="Try another search or page. User data is not fabricated."/></td></tr>}
       </tbody></table></div>{!found&&<div className="occ-pagination"><button disabled={busy||page===1} onClick={()=>setPage(n=>n-1)}>Previous</button><span>Page {page}</span><button disabled={busy||(payload?.users||[]).length<50} onClick={()=>setPage(n=>n+1)}>Next</button></div>}</Surface>
-      {selected&&grantUser&&<Surface className="occ-edit"><div className="occ-heading"><div><h3 ref={editor} tabIndex={-1}>Grant complimentary access</h3><p>For {mask(grantUser.email)} · {grantUser.id}</p></div><button className="occ-icon-button" aria-label="Close grant form" onClick={()=>setSelected('')}><Icon name="close"/></button></div>
-        <GrantForm key={selected} userId={selected} request={request} onDone={msg=>{setSelected('');setBanner(msg);reload();}}/></Surface>}</>}
+      {selected && grantUser && <OwnerPlanDialog key={selected} user={grantUser} email={mask(grantUser.email)}
+        currentPlan={label(grantUser.plan)} source={grantUser.planSource !== 'none' && SOURCE_NAME[grantUser.planSource]} request={request}
+        onDismiss={() => setSelected('')}
+        onGranted={message => {
+          setSelected('');
+          setBanner(message);
+          reload();
+          if (found) searchAll();
+        }}/>}
+    </>}
     {view==='grants'&&<Surface><div className="occ-heading"><div><h3>Manual entitlement ledger</h3><p>Revocable, expiring complimentary access</p></div><Tag>Latest 100 grants</Tag></div><div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">Recipient</th><th scope="col">Plan</th><th scope="col">Expiry</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody>
       {(payload?.grants||[]).map(g=><tr key={g.id}><td data-label="Recipient"><strong>{g.user_id.slice(0,8)}…</strong><small title={g.id}>Grant {g.id.slice(0,8)}…</small></td><td data-label="Plan">{label(g.tier)}</td><td data-label="Expiry">{date(g.expires_at)}</td><td data-label="Status"><Tag tone={!g.revoked_at&&Date.parse(g.expires_at)>Date.now()?'occ-good':''}>{g.revoked_at?'Revoked':Date.parse(g.expires_at)<=Date.now()?'Expired':'Active'}</Tag></td><td data-label="Action"><button className="occ-small-button" disabled={!!g.revoked_at} onClick={event=>{trigger.current=event.currentTarget;setRevoke(g);setReason('');setRevokeConfirm(false);}}>{g.revoked_at?'Closed':'Revoke'}</button></td></tr>)}
       {!(payload?.grants||[]).length&&<tr><td colSpan={5}><Empty title="No manual grants found" desc="Grant access from Users after verifying the account."/></td></tr>}

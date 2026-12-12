@@ -20,6 +20,15 @@ async function render() {
   root = createRoot(node);
   await act(async () => root.render(<OwnerConsole />));
 }
+// jsdom has no native top layer. The browser suite checks Escape and focus containment.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); };
+});
+afterAll(() => {
+  delete HTMLDialogElement.prototype.showModal;
+  delete HTMLDialogElement.prototype.close;
+});
 beforeEach(() => {
   jest.resetAllMocks();
   localStorage.clear();
@@ -157,4 +166,79 @@ test('changing grant recipients requires fresh confirmation and moves focus to t
   expect(document.activeElement).toBe(node.querySelector('.occ-edit h3'));
   await click('[aria-label="Close grant form"]');
   expect(document.activeElement).toBe(manage[1]);
+});
+
+const directory = { users: [
+  { id: 'member', email: 'member@example.test', verified: true, plan: 'free', planSource: 'none' },
+  { id: 'pending', email: 'pending@example.test', verified: false, plan: 'free' },
+] };
+async function manage() {
+  localStorage.setItem('movo.owner.landing.v1', 'users');
+  global.fetch.mockResolvedValueOnce(reply(200, directory));
+  await render();
+  expect(node.querySelectorAll('td button')[1].disabled).toBe(true);
+  await click('td button');
+  const dialog = node.querySelector('dialog[aria-labelledby="owner-plan-title"]');
+  expect(dialog).not.toBeNull();
+  expect(dialog.textContent).toContain('me•••@example.test');
+  expect(dialog.textContent).toContain('Free');
+  return dialog;
+}
+function change(field, value) {
+  act(() => {
+    Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, value);
+    field.dispatchEvent(new Event(field.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+  });
+}
+test('Manage opens a popup and requires confirmation of the exact plan, reason and duration', async () => {
+  const dialog = await manage();
+  const submit = dialog.querySelector('[type=submit]');
+  const confirmed = dialog.querySelector('[type=checkbox]');
+  expect(submit.disabled).toBe(true);
+  change(dialog.querySelector('textarea'), 'Service recovery');
+  await click('dialog input[type=checkbox]');
+  expect(submit.disabled).toBe(false);
+  await click('dialog [value=pro_plus]');
+  expect(confirmed.checked).toBe(false);
+  change(dialog.querySelector('select'), 'custom');
+  const days = dialog.querySelector('input[type=number]');
+  change(days, '367');
+  expect(submit.disabled).toBe(true);
+  change(days, '45');
+  await click('dialog input[type=checkbox]');
+  expect(submit.disabled).toBe(false);
+  change(days, '46');
+  expect(confirmed.checked).toBe(false);
+  await click('dialog input[type=checkbox]');
+  change(dialog.querySelector('textarea'), 'Service recovery approved');
+  expect(confirmed.checked).toBe(false);
+  await click('dialog input[type=checkbox]');
+  let complete;
+  global.fetch.mockImplementationOnce(() => new Promise(resolve => { complete = resolve; }))
+    .mockResolvedValueOnce(reply(200, directory));
+  await act(async () => {
+    dialog.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    dialog.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  expect(global.fetch).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({
+    action: 'grant', userId: 'member', tier: 'pro_plus', days: 46, reason: 'Service recovery approved',
+  });
+  expect(dialog.querySelector('[aria-label="Close grant form"]').disabled).toBe(true);
+  await act(async () => complete(reply(200, { ok: true, id: 'new-grant' })));
+  expect(node.querySelector('dialog')).toBeNull();
+  expect(node.textContent).toContain('Platinum');
+  expect(global.fetch).toHaveBeenCalledTimes(3);
+});
+
+test('a grant without server confirmation leaves the popup open and clears consent', async () => {
+  const dialog = await manage();
+  change(dialog.querySelector('textarea'), 'Service recovery');
+  await click('dialog input[type=checkbox]');
+  global.fetch.mockResolvedValueOnce(reply(200, { ok: false }));
+  await click('dialog [type=submit]');
+  expect(dialog.querySelector('[role=alert]')).not.toBeNull();
+  expect(dialog.querySelector('[type=checkbox]').checked).toBe(false);
+  expect(dialog.querySelector('[type=submit]').disabled).toBe(true);
+  expect(node.querySelector('.occ-success')).toBeNull();
 });
