@@ -37,7 +37,7 @@ export function watchWebAppUpdates(blocked, publish) {
   let lastCheck = -Infinity;
 
   const show = (status = 'ready') => {
-    if (!disposed) publish(candidate ? { status, refresh } : null);
+    if (!disposed) publish(candidate ? { status, refresh, revision: candidate.revision } : null);
   };
 
   function finishRefresh(chosen) {

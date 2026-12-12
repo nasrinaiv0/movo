@@ -82,14 +82,14 @@ test('first install has no refresh prompt and an exact waiting revision requests
   registration.waiting = update;
   registration.dispatchEvent(new Event('updatefound'));
   await tick();
-  expect(publish).toHaveBeenLastCalledWith({ status: 'ready', refresh: expect.any(Function) });
+  expect(publish).toHaveBeenLastCalledWith({ status: 'ready', refresh: expect.any(Function), revision });
   const { refresh } = publish.mock.calls.at(-1)[0];
   blocked.mockReturnValue(true);
   await refresh();
-  expect(publish).toHaveBeenLastCalledWith({ status: 'work', refresh });
+  expect(publish).toHaveBeenLastCalledWith({ status: 'work', refresh, revision });
   expect(update.postMessage).toHaveBeenCalledTimes(1);
   blocked.mockReturnValue(false);
   await refresh();
   expect(update.postMessage).toHaveBeenLastCalledWith({ type: 'movo-web-activate', revision }, expect.any(Array));
-  expect(publish).toHaveBeenLastCalledWith({ status: 'other-tabs', refresh });
+  expect(publish).toHaveBeenLastCalledWith({ status: 'other-tabs', refresh, revision });
 });
