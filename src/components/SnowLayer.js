@@ -41,7 +41,7 @@ export function snowFlakes(seed = 2512) {
 }
 
 /*
- * Owner-controlled falling snow (owner console → App Experience; `seasonal_theme.snow`) behind the content of every
+ * Personal or seasonal falling snow behind the content of every
  * page. Decorative only: hidden from screen readers, never takes taps, paused while the page is hidden and not drawn
  * at all with reduced motion.
  */

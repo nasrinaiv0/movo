@@ -6,9 +6,15 @@ const { EXCLUDED } = require('./prepare-app-store-assets.cjs');
 const PINNED_MEDIA = Object.freeze({
   'movo-christmas-full.webp': 'b65b3bb7dfe26509b8d978d690db27dcf15b0d530c0d72038adfeadb7d25c81a',
   'movo-christmas-full-tall.webp': '5a081c3826444c66db6c9ad1abbf11d0e6ba7f483719d3f28e4fba902b419c04',
+  // Unmodified OFL-1.1 Nunito variable subsets from @fontsource-variable/nunito 5.3.1.
+  'fonts/nunito-cyrillic-ext.woff2': '88985ca614d50fbe06bf527b0d67703d01cab729d744e41c1b5b6bf67c3a08e5',
+  'fonts/nunito-cyrillic.woff2': '63b14e3ef0966785438b8947380dfbcad178cbd3c6a5ed2172672ca0d8b839ac',
+  'fonts/nunito-latin-ext.woff2': '2c8d792869818ecb253a46bc3c63c7013df7aac2f69291c3c85e5cdc94160960',
+  'fonts/nunito-latin.woff2': 'ba344451eab25b217a165363b1982048a5e5830a0daf36577973955a04cac793',
+  'fonts/nunito-vietnamese.woff2': '61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b',
   // MOVO's narrated first-party screen recording with synthetic examples.
   // Matching the release artifact does not establish rights or submission approval.
-  'movo-guide-v2.mp4': '303ebb78a11b1aa33b873fb29a94cd6890cf64dfed61fd5b3a0dec3aa630f6ef',
+  'movo-guide-v3.mp4': '003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d',
 });
 const REQUIRED = ['nameAndTrademark', 'originalAssetsAndLicenses', 'singleAppStoreRecord', 'storeMetadataAndScreenshots', 'signedDeviceAndLiveBackend'];
 function checkBundle(root) {

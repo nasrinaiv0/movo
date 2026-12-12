@@ -107,6 +107,18 @@ private final class FadingBlur: UIVisualEffectView {
 
 private final class ChromeButton: UIButton {
     private let dot = UIView()
+    private var bellPulse: String?
+
+    func updateBell(_ pulse: String?) {
+        guard pulse != bellPulse else { return }
+        bellPulse = pulse
+        imageView?.layer.removeAnimation(forKey: "ring")
+        guard pulse != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        let ring = CAKeyframeAnimation(keyPath: "transform.rotation.z")
+        ring.values = [0, -0.32, 0.28, -0.20, 0.13, -0.06, 0]
+        ring.duration = 0.68
+        imageView?.layer.add(ring, forKey: "ring")
+    }
 
     init(size: CGFloat, flexible: Bool = false) {
         super.init(frame: .zero)
@@ -216,7 +228,9 @@ final class GlassChrome: NSObject {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc private func updateTypography() {
-        titleLabel.font = .preferredFont(forTextStyle: .headline)
+        let headline = UIFont.preferredFont(forTextStyle: .headline)
+        let rounded = headline.fontDescriptor.withDesign(.rounded) ?? headline.fontDescriptor
+        titleLabel.font = UIFont(descriptor: rounded, size: 0)
         contentHeight.constant = max(56, titleLabel.font.lineHeight + 16)
         host?.setNeedsLayout()
     }
@@ -235,7 +249,6 @@ final class GlassChrome: NSObject {
         actionsGlass.contentView.addSubview(actionsStack)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.8
@@ -356,12 +369,15 @@ final class GlassChrome: NSObject {
         setVisible(topBar, !flag(top["hidden"]))
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
+        let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? .label
+        let fill = (top["fill"] as? String).flatMap { UIColor(hex: $0) } ?? accent
+        let onFill = (top["onFill"] as? String).flatMap { UIColor(hex: $0) } ?? .white
         let hasBack = flag(top["back"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
         backGlass.isHidden = !hasBack
         titleAtEdge.isActive = !hasBack
         titleAfterBack.isActive = hasBack
-        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: .label)
+        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
         backButton.isEnabled = !flag(top["backDisabled"])
 
@@ -374,12 +390,14 @@ final class GlassChrome: NSObject {
             actionsStack.addArrangedSubview(button)
         }
         for (index, button) in actionButtons.enumerated() {
-            guard index < actions.count else { button.isHidden = true; continue }
+            guard index < actions.count else { button.updateBell(nil); button.isHidden = true; continue }
             let action = actions[index]
             button.isHidden = false
             button.isEnabled = !flag(action["disabled"])
             let primary = flag(action["primary"])
-            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: .label, fill: primary ? accent : nil)
+            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: ink, fill: primary ? fill : nil)
+            if primary { button.tintColor = onFill }
+            button.updateBell(action["pulse"] as? String)
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
             // A little room before the filled Plus; the plain icons sit edge to edge.
             if index > 0 { actionsStack.setCustomSpacing(primary ? 6 : 0, after: actionButtons[index - 1]) }

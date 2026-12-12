@@ -1,10 +1,20 @@
+import snowRed from '../assets/snow-red.webp';
+import snowGreen from '../assets/snow-green.webp';
+import snowGray from '../assets/snow-gray.webp';
 import { WALLPAPER_THEMES } from './stickers';
 
 /*
  * Background sceneries: any Scenery wallpaper, or the person's own photo, painted behind the whole app with a
  * page-coloured veil on top so text and cards stay readable in light and dark themes.
  */
+export const WINTER = [
+  { id: 'snow-red', name: 'Red snow', src: snowRed },
+  { id: 'snow-green', name: 'Green snow', src: snowGreen },
+  { id: 'snow-gray', name: 'Gray snow', src: snowGray },
+].map(scene => ({ ...scene, thumb: scene.src }));
+export const isWinter = id => WINTER.some(scene => scene.id === id);
 export const SCENERIES = WALLPAPER_THEMES.filter(t => t.genre === 'Scenery');
+export const BACKGROUNDS = [...WINTER, ...SCENERIES];
 export const PHOTO = 'photo';
 const KEY = 'movo.scenery.photo.v1';
 const MAX_SIDE = 1440;
@@ -17,7 +27,7 @@ export const saveSceneryPhoto = (url) => { try { if (url) localStorage.setItem(K
 export function scenerySrc(id, photo = '') {
   if (!id) return '';
   if (id === PHOTO) return /^data:image\/jpeg;base64,/.test(photo) ? photo : '';
-  return SCENERIES.find(s => s.id === id)?.src || '';
+  return BACKGROUNDS.find(s => s.id === id)?.src || '';
 }
 
 /** Veil opacity for a visibility setting from 0 (barely there) to 100 (vivid); never fully clear, for legibility. */

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PRIMARY, NEEDS_REVIEW, categoryOf, subcategoriesFor, guessCategory } from '../lib/categories';
+import { PRIMARY, NEEDS_REVIEW, categoryOf, subcategoriesFor, guessCategory, typedCategory } from '../lib/categories';
 import Icon from './Icon';
 import { Sheet } from './ui';
 import AccountPicker from './AccountPicker';
@@ -67,9 +67,10 @@ export function ReceiptField({ form, setForm, cloudMode }) {
 }
 
 /** Calculator-first add/edit transaction sheet: type the amount on the keypad, pick a category, save. */
-export default function TransactionSheet({ currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, showBalance = true }) {
+export default function TransactionSheet({ currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, categorySuggestions = [], showBalance = true }) {
   // Auto categorization: suggest a category from the description until the person picks one themselves.
   const [expr, setExpr] = useState(form.amount ? String(form.amount) : '');
+  const [typingCategory, setTypingCategory] = useState(false);
   const [allCats, setAllCats] = useState(false);
   const [padOpen, setPadOpen] = useState(true);
   const [now, setNow] = useState(() => new Date().toLocaleTimeString(getFormatLocale(), { hour: 'numeric', minute: '2-digit', second: '2-digit' }));
@@ -97,7 +98,8 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
   const label = tr(editing ? 'Edit transaction' : 'Add transaction');
   const cats = CATEGORY_ICONS;
   const current = categoryOf(form.category);
-  const canSave = !busy && Number.isFinite(value) && value > 0 && form.merchant.trim();
+  const custom = type === 'expense' && (typingCategory || current.custom);
+  const canSave = (!custom || typedCategory(form.category)) && !busy && Number.isFinite(value) && value > 0 && form.merchant.trim();
   const submit = (e) => {
     e.preventDefault();
     const amount = evaluate(expr);
@@ -105,7 +107,7 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
     if (hasOp) setExpr(String(amount));
     // The displayed calculator is authoritative; a parent draft can still be
     // catching up with its effect when another field changes or Save is pressed.
-    onSave(e, { ...form, amount: draftAmount });
+    onSave(e, { ...form, amount: draftAmount, category: custom ? typedCategory(form.category) : form.category });
   };
 
   return <Sheet label={label} onClose={onClose} size="wide" hideClose className={`tx-sheet tone-${type}`}>{(close) => <form className="tx-form" onSubmit={submit}>
@@ -125,7 +127,7 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
       </div>
     </div>
 
-    <label className="tx-note"><Icon name="doc" size={18} /><input aria-label={tr('Description')} required maxLength={160} value={form.merchant} onChange={e => { const merchant = e.target.value; const category = autoCategory && type === 'expense' ? guessCategory(merchant, { memory: categoryMemory }) : form.category; setForm({ ...form, merchant, category }); }} placeholder={type === 'income' ? tr('Where is it from?') : type === 'transfer' ? tr('What is the transfer for?') : tr('What was it for?')} /></label>
+    <label className="tx-note"><Icon name="doc" size={18} /><input aria-label={tr('Description')} required maxLength={160} value={form.merchant} onChange={e => { const merchant = e.target.value; const category = autoCategory && !typingCategory && type === 'expense' ? guessCategory(merchant, { memory: categoryMemory, categorySuggestions }) : form.category; setForm({ ...form, merchant, category }); }} placeholder={type === 'income' ? tr('Where is it from?') : type === 'transfer' ? tr('What is the transfer for?') : tr('What was it for?')} /></label>
 
     {(cloudMode || accounts.length > 0) ? <div className={`tx-accounts${type === 'transfer' ? ' two' : ''}`}>
       <AccountPicker id="tx-account" label={type === 'transfer' ? tr('From') : type === 'income' ? tr('To account') : tr('Paid with')} ariaLabel={type === 'transfer' ? tr('From account') : tr('Account')} accounts={accounts} value={form.account_id} showBalance={showBalance} required={cloudMode}
@@ -139,15 +141,26 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
       <div className="tx-cats-head"><span>{tr('Category')}</span>
         {/* Subcategory: optional detail inside the chosen category, or "Needs review" when unsure. */}
         <label className={`tx-sub${current.sub ? ' has-value' : ''}`}>
-        <span className="tx-sub-value">{current.id === NEEDS_REVIEW ? tr('Needs review') : current.sub ? tr(current.subLabel) : tr('Subcategory')}</span>
-        <select aria-label={tr('Subcategory')} value={current.custom ? '' : current.id === current.primary ? '' : current.id} onChange={e => { setForm({ ...form, category: e.target.value || current.primary }); }}>
+        <span className="tx-sub-value">{custom ? tr('Type a category') : current.id === NEEDS_REVIEW ? tr('Needs review') : current.sub ? tr(current.subLabel) : tr('Subcategory')}</span>
+        <select aria-label={tr('Subcategory')} value={custom ? '__custom__' : current.id === current.primary ? '' : current.id} onChange={e => {
+          const typing = e.target.value === '__custom__';
+          setTypingCategory(typing);
+          setForm({ ...form, category: typing ? '' : e.target.value || current.primary });
+        }}>
+          <option value="__custom__">{tr('Other (type your own)')}</option>
           <option value="">{tr('None')}</option>
           {subcategoriesFor(current.primary).map(g => <optgroup key={g.group} label={tr(g.label)}>{g.subs.map(([id, label]) => <option key={id} value={id}>{tr(label)}</option>)}</optgroup>)}
           {current.primary !== 'other' && <optgroup label={tr('Other')}><option value={NEEDS_REVIEW}>{tr('Needs review')}</option></optgroup>}
         </select>
       </label>
         <button type="button" onClick={() => setAllCats(v => !v)}>{allCats ? tr('Less') : tr('View all')}<Icon name="down" size={14} className={allCats ? 'flip' : ''} /></button></div>
-      <div className="tx-chips">{cats.map(([value, name, icon, tone]) => <button type="button" key={value} className={current.primary === value ? 'selected' : ''} aria-pressed={current.primary === value} onClick={() => { if (current.primary !== value) setForm({ ...form, category: value }); }}><span className={`tx-chip-icon tone-${tone}`}><Icon name={icon} size={14} strokeWidth={2} /></span>{tr(name)}</button>)}</div>
+      <div className="tx-chips">{cats.map(([value, name, icon, tone]) => <button type="button" key={value} className={current.primary === value ? 'selected' : ''} aria-pressed={current.primary === value} onClick={() => { setTypingCategory(false); if (custom || current.primary !== value) setForm({ ...form, category: value }); }}><span className={`tx-chip-icon tone-${tone}`}><Icon name={icon} size={14} strokeWidth={2} /></span>{tr(name)}</button>)}</div>
+      {custom && <label className="tx-note"><Icon name="tag" size={16} />
+        <input dir="auto" autoFocus={typingCategory} required maxLength={60} aria-label={tr('Type a category')}
+          placeholder={tr('Type a category')} list="expense-categories" value={form.category}
+          onChange={e => { setTypingCategory(true); setForm({ ...form, category: e.target.value }); }} />
+        <datalist id="expense-categories">{categorySuggestions.map(name => <option key={name} value={name} />)}</datalist>
+      </label>}
     </section>}
 
     <div className="tx-meta">

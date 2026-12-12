@@ -13,6 +13,7 @@ const publicFiles = {
   '/favicon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
+  '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
   '/wallpapers/card.webp': 'image/webp', '/ocr/lang/eng.traineddata.gz': 'application/octet-stream',
 };
 const fixtureName = '/static/js/main.fixture.js';
@@ -20,7 +21,7 @@ const fixtureName = '/static/js/main.fixture.js';
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-worker-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js']) {
+  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js', 'build/fonts']) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
   fs.copyFileSync(path.join(__dirname, 'build-offline-worker.cjs'), path.join(root, 'scripts/build-offline-worker.cjs'));
@@ -103,6 +104,8 @@ test('only approved, verified public resources are stored and any packaged conte
   assert.ok(shell.has('/movo-christmas-full.webp'));
   assert.ok(shell.has('/movo-christmas-full-tall.webp'));
   assert.ok(shell.has(fixtureName));
+  assert.ok(shell.has('/fonts/nunito.css'));
+  assert.ok(shell.has('/fonts/nunito-latin.woff2'));
   assert.ok(!shell.has('/static/js/movo-owner.fixture.chunk.js'));
   assert.equal(build(), worker);
   for (const name of ['/index.html', '/icon-192.png', '/wallpapers/card.webp']) {

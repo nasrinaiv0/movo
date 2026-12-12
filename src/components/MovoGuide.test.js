@@ -104,3 +104,15 @@ test('Done, Escape and device Back close the guide without advancing setup', () 
   act(() => { expect(closeTopBackLayer()).toBe(true); });
   expect(onDone).toHaveBeenCalledTimes(3);
 });
+
+test('only the recorded screen is framed and controls stay available outside it', () => {
+  const screen = find('.film-screen');
+  expect(screen.children).toHaveLength(1);
+  expect(screen.firstElementChild).toBe(video);
+  expect(video.width).toBe(828);
+  expect(video.height).toBe(1768);
+  expect(find('.film-header').contains(find('[aria-label="Mute"]'))).toBe(true);
+  for (const selector of ['#film-caption', '[aria-label="Playback position"]', '.film-actions']) {
+    expect(find('.film-controls').contains(find(selector))).toBe(true);
+  }
+});

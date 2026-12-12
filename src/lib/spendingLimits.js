@@ -19,7 +19,7 @@ const PRIMARY_IDS = new Set(PRIMARY.map(p => p.id));
 /** Lower-case, accent-free text with punctuation removed; letters and digits of every script are kept. */
 const normalizeMerchant = value => String(value || '')
   .normalize('NFKD').replace(/[̀-ͯ]/g, '').normalize('NFKC')
-  .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  .toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 const addDays = (key, days) => {
   const [y, m, d] = key.split('-').map(Number);
@@ -47,7 +47,10 @@ export function categoryMatches(limitCategory, txCategory) {
   if (!wanted) return false;
   const id = categoryId(wanted);
   const tx = categoryOf(txCategory);
-  if (!id) return tx.custom && normalizeMerchant(tx.label) === normalizeMerchant(wanted);
+  if (!id) {
+    const key = normalizeMerchant(wanted);
+    return tx.custom && (key ? normalizeMerchant(tx.label) === key : tx.label === wanted);
+  }
   if (id.includes(':')) return tx.id === id;
   if (PRIMARY_IDS.has(id)) return tx.primary === id;
   return tx.group === id;
@@ -88,7 +91,7 @@ export function spendingLimitProgress(limits = [], periodTransactions = [], acco
     const spent = source.filter(tx => {
       if (tx.type !== 'expense') return false;
       if (scope === 'account') return String(tx.account_id || tx.accountId || '') === String(accountId);
-      if (scope === 'category') return categoryMatches(limit.category, tx.category);
+      if (scope === 'category') return categoryMatches(limit.category, tx.categoryId || tx.category);
       return !!merchantKey && normalizeMerchant(tx.merchant) === merchantKey;
     }).reduce((sum, tx) => sum + Math.max(0, Number(tx.amount) || 0), 0);
     const cap = Math.max(0, Number(limit.monthly_limit) || 0);

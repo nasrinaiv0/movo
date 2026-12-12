@@ -12,7 +12,7 @@ The original silent video was a 780 × 840 H.264 MP4 at 20 frames per second. It
 
 The recording uses isolated browser renders of MOVO with original-only artwork and invented records. The sample debit card shares Sample Bank’s balance. The recorded lunch expense changes the example balance from PHP 5,000 to PHP 4,750. All network requests were intercepted during capture. The schedule, scanner and automation sheets used local fixtures. No live registration, payment, transfer, bank connection or AI scan occurred. The external phone setup diagrams illustrate the choices in MOVO’s automation recipes. Platform labels may vary. See [Apple’s Shortcuts guide](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios).
 
-For future edits, capture each target’s bounds and screen at the same time. Crop around the target, animate the pointer to the interior and check both the control and resulting state. Re-encode the MP4 and regenerate `src/components/guideTimeline.json` from the same frame counts. Review the setup instructions against `src/lib/autoLog.js`. Version the media URL when replacing the file.
+For future edits, capture each target’s bounds and screen at the same time. Keep the full screen in the wide shot, then move the phone and touch indicator together. Check the control and resulting state. Re-encode the MP4 and regenerate `src/components/guideTimeline.json` from the same frame counts. Review the setup instructions against `src/lib/autoLog.js`. Version the media URL when replacing the file.
 
 ## Validation
 
@@ -55,3 +55,44 @@ Codex tested the combined #418 and #419 changes with the #415 update dialog. All
 ## Shared accent background
 
 Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.
+
+## Initial compact tutorial player (superseded)
+
+Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
+
+## Full-screen tutorial edit for PR #420
+
+Codex recaptured MOVO from an isolated Chromium build at 390 × 780 CSS pixels with two pixels per point. The local build used the original-only asset profile, blocked external requests and displayed fictional accounts and sample device states. Temporary capture fixtures stayed outside the shipping code. The reference clip informed the camera movement and composition. No frames, audio or personal details from it were included.
+
+The portrait v3 MP4 ends at the iPhone-style frame. A 40-point inset above and below the capture keeps the rectangular screen away from all four curved corners. Only the MOVO content zooms toward active areas. Page changes use clean cuts. The touch indicator glides between controls and pulses when selected. Field entry uses a sequence of rendered input states. External setup examples are labeled illustrations. Each chapter begins with the whole phone visible. The original female narration, music, chimes and caption times carry over.
+
+The frame and movement belong to the media. The app header, caption, chapter selector and playback controls are outside the video and stay still. Reduced motion starts paused. Readers can use the written steps without starting playback. The zoom is part of the film when played. Restore the v2 recording, URL, player and digest together to roll back this change.
+
+## Theme, header and transaction updates for PR #420
+
+Codex added red, green and gray winter scenes to Settings → Theme → Background. ChatGPT generated the three original landscapes, which were converted to WebP. They use MOVO's visibility setting and fade into the page behind the content. The existing snow layer supports an explicit on or off preference, defaults on with winter scenes and respects reduced motion. Changing the scene preserves the explicit choice.
+
+The default face is Nunito Variable with system fallbacks. Five unmodified subsets from `@fontsource-variable/nunito` 5.3.1 ship with the offline shell under OFL 1.1. The existing font options remain available. Native iOS titles use the rounded system design with Dynamic Type. The package check pins SHA-256 digests for the font files and the edited guide.
+
+The shared header uses the theme accent with contrast adjustment and touch targets of at least 44 CSS pixels. A newly arrived unread notification triggers a short bell swing. The native toolbar receives a sequence number without message contents. Opening a page with unread items does not trigger a swing. Reduced motion preserves the unread dot and suppresses the animation.
+
+Budgets and spending limits support free-text category names. The expense sheet offers those names and remembers selected categories by description on the device. Matching uses the detailed category to avoid counting unrelated custom expenses together. The vocabulary includes more multilingual phrases and six new details documented in [transaction categories](../../TRANSACTION_CATEGORIES.md). Unknown and conflicting descriptions still need review.
+
+The expense form gives the native date input, automatic clock and editable time the same value row, font and tabular number spacing. Narrow layouts move picker icons to the label row. When larger type needs more space, each control gets a full row.
+
+## Local evidence for the revised draft
+
+- Codex decoded the complete 828 × 1768 film, checked all four frame corners at the 16 chapter starts and verified that the original AAC narration and music carried over. The file runs 459.85 seconds. Chromium checked playback, mute, chapter seeking, reading mode, reduced-motion startup and control bounds at 320, 430, 740 and 900 CSS pixels, including landscape.
+- In isolated Chromium with fictional records, a ₱6 expense triggered one bell swing and added ₱6 to the matching custom budget. The winter picker switched between all three scenes. The selected scene and snow setting persisted. The reduced-motion run showed no falling particles.
+- Rendered date and time labels and values shared matching vertical positions in automatic and manual mode at 320, 390 and 430 pixels. At the largest text setting the controls stacked at 320 and 390 and fit side by side at 430. Header buttons stayed separate and within the viewport with German, Arabic and English at the largest size. Long page titles may truncate on compact devices.
+- All 2,132 Jest tests passed across 312 suites. TypeScript, three asset-rights tests, ten offline and server tests and the optimized unsigned original-only build passed. The offline shell included 107 resources. Physical iOS and signing checks, hosted CI for this revision and independent review remain outstanding.
+
+Reverting the revision restores the older tutorial, matching digest and interface defaults together. No database migration, rollout or production change is required.
+
+## Offline font installation follow-up
+
+Codex checked the date and time fields in mobile WebKit at 320, 390 and 430 pixels. Measured label positions, value positions and value heights matched in both automatic and manual modes. The screenshots showed the complete time in dark and light appearances.
+
+The [hosted PWA test on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) timed out waiting for service worker activation. The portable server returned `Cache-Control: no-store` for the new Nunito assets, which correctly prevented installation. A local regression test failed on the same header. The server now permits revalidated caching for the Nunito stylesheet and WOFF2 subsets listed by the shell. Other fonts keep the default policy. The worker still requires verified public responses.
+
+All 11 worker and server tests passed after the fix. The production build packaged 283 shell resources. The local Chromium PWA lifecycle run passed offline Wallet reload, both Christmas loading layouts, the update dialog, cross-tab draft protection, focus restoration and pending sync preservation. Codex inspected the rendered offline Wallet. The new hosted runs and device verification remain separate checks.

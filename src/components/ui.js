@@ -34,7 +34,28 @@ export function Toggle({ checked, onChange, label, disabled = false, reason, des
   return <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy || undefined} aria-disabled={disabled || undefined} disabled={disabled} title={disabled ? reason : undefined} className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} onClick={() => { if (disabled) return; onChange(!checked); }}><span /></button>;
 }
 
+export const BellActivity = React.createContext(null);
+
+function NotificationBell({ label, onClick, dot, size, className }) {
+  const activity = React.useContext(BellActivity);
+  const previous = useRef(activity);
+  const [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = activity;
+    if (document.hidden || !before || !activity || before.owner !== activity.owner) return;
+    if (activity.fresh.some(n => !before.ids.has(n.id))) setPulse(count => count + 1);
+  }, [activity]);
+  // The sequence contains no notification data. Native chrome mirrors it, including consecutive arrivals.
+  return <button type="button" className={`round-button notification-bell ${className}`.trim()} aria-label={label}
+    data-bell-pulse={dot && pulse ? pulse : undefined} onClick={onClick}>
+    <Icon key={pulse} name="bell" strokeWidth={1.9} size={size} />
+    {dot && <i className="red-dot" />}
+  </button>;
+}
+
 export function IconButton({ icon, label, onClick, dot, size = 20, className = '' }) {
+  if (icon === 'bell') return <NotificationBell {...{ label, onClick, dot, size, className }} />;
   return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
 }
 

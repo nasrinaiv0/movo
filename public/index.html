@@ -10,11 +10,12 @@
     <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="%PUBLIC_URL%/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
+    <link rel="stylesheet" href="%PUBLIC_URL%/fonts/nunito.css" />
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>MOVO — Money Organizer &amp; Visual Outflow</title>
     <style>
       /* Shared cold-start and authenticated workspace loading surface. */
-      .movo-brand-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--mv-splash-bg); font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; transition: opacity .35s ease-out; --mv-splash-bg: #f5f5f8; --mv-splash-title: #0d1b2a; --mv-splash-sub: #5b6472; --mv-splash-d: #2b2b2e; --mv-splash-l: #8a8a8a; --mv-splash-m: #555559; }
+      .movo-brand-splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; gap: 6px; background: var(--mv-splash-bg); font-family: var(--app-font, 'Nunito Variable', ui-rounded, system-ui, sans-serif); transition: opacity .35s ease-out; --mv-splash-bg: #f5f5f8; --mv-splash-title: #0d1b2a; --mv-splash-sub: #5b6472; --mv-splash-d: #2b2b2e; --mv-splash-l: #8a8a8a; --mv-splash-m: #555559; }
       #movo-splash.leaving { opacity: 0; pointer-events: none; }
       .movo-brand-splash svg { width: 92px; height: 80px; margin-bottom: 12px; }
       .movo-brand-splash .w { font-size: 30px; font-weight: 700; letter-spacing: -.5px; color: var(--mv-splash-title); }

@@ -89,3 +89,25 @@ test('the person\'s own earlier choice for the same description wins', () => {
   expect(guessCategory('Mystery', { memory })).toBe(NEEDS_REVIEW);
   expect(guessCategory('Farmacia', { memory })).toBe('health:medicine_and_pharmacy');
 });
+
+test('recognizes new expenses and mixed languages independently of the interface language', () => {
+  for (const [text, id] of [
+    ['EV charging ₱450', 'transport:ev_charging'], ['充电桩', 'transport:ev_charging'],
+    ['refill ng tubig', 'food:water_refills'], ['mental health', 'health:mental_health'],
+    ['Paayos ng aircon', 'housing:appliance_repair'], ['Paket data', 'bills:mobile_data'],
+    ['clases particulares', 'education:tutoring'], ['Paniudto sa Cebu', 'food:restaurants'],
+    ['ค่าไฟเดือนนี้', 'bills:electricity'], ['Обед 500', 'food:restaurants'],
+    ['Gastos sa cà phê', 'food:coffee_and_tea'], ['বাড়ি ভাড়া', 'housing:rent'],
+    ['Kahve ve taksi', NEEDS_REVIEW], ['Electric vehicle charging and coffee', NEEDS_REVIEW],
+  ]) expect([text, guessCategory(text)]).toEqual([text, id]);
+});
+
+test('uses saved detail ids, custom labels and punctuation-insensitive memory in any script', () => {
+  const memory = buildCategoryMemory([
+    { type: 'expense', merchant: 'শুক্রবারের বাজার!', category: 'Food & Dining', categoryId: 'food:groceries' },
+  ]);
+  expect(guessCategory('শুক্রবারের বাজার', { memory })).toBe('food:groceries');
+  expect(guessCategory('እንጀራ', { categorySuggestions: ['እንጀራ'] })).toBe('እንጀራ');
+  expect(categoryOf('constructor')).toMatchObject({ custom: true });
+  expect(categoryOf('food:groceries:Friday')).toMatchObject({ custom: true });
+});

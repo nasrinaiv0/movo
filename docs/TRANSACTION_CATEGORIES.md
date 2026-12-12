@@ -45,9 +45,11 @@ Do not conflate the account that owns the funds with the automation source. For 
 - Alcohol & Beverages
 - Convenience Stores
 - Dining Out
+- Water refills
 
 ### 3.2 Transportation
 - Fuel / Gas
+- EV charging
 - Public Transportation
 - Taxi
 - Ride-Hailing
@@ -73,6 +75,7 @@ Do not conflate the account that owns the funds with the automation source. For 
 - Home Appliances
 - Home Supplies
 - Cleaning Services
+- Appliance repair
 - Home Improvement
 - Property Taxes
 - Condo Association Fees
@@ -87,6 +90,7 @@ Do not conflate the account that owns the funds with the automation source. For 
 - Cable TV
 - Streaming Services
 - Gas Utility
+- Mobile data
 - Waste Collection
 - Association Dues
 - Cloud Storage
@@ -117,6 +121,7 @@ Do not conflate the account that owns the funds with the automation source. For 
 - Medical Equipment
 - Vitamins & Supplements
 - Therapy
+- Mental health
 - Fitness & Wellness
 
 ### 3.7 Personal Care & Lifestyle
@@ -169,6 +174,7 @@ Do not conflate the account that owns the funds with the automation source. For 
 - Certifications
 - School Transportation
 - Examination Fees
+- Tutoring
 - Educational Software
 - Seminars & Workshops
 
@@ -387,14 +393,15 @@ Suggested examples:
 - A bank transfer → determine whether it is internal, external, a purchase, a loan, or another transfer before categorizing
 - A credit-card settlement → debt settlement or transfer according to the account model, never a second copy of the original purchases
 
-### What MOVO implements (2026-12-03)
+### What MOVO implements (2026-12-12)
 
-`guessCategory` in `src/lib/categories.js` uses, in order:
-1. **The person's own history.** If they already saved an expense with the same description (case, accents and spacing ignored), their newest category for it is reused (`buildCategoryMemory`, built on the device from their own records).
-2. **Merchant rules** (`RULES`): local brands and services such as Grab, Jollibee, Meralco or Netflix.
-3. **Everyday words in all 12 app languages** (`src/lib/categoryWords.js`): English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean and Hindi. Matching depends on the script. Latin, Arabic and Devanagari match whole words, ignoring case and accents; Arabic also accepts the attached article. Korean matches the start of a word, so particles can follow. Chinese and Japanese match anywhere in the text. When a short word sits inside a longer matched word (医院 in 宠物医院), only the longer word counts. Words that often mean something else are left out, such as es "luz"/"te", hi "बस", "visa", bare "metro" and tax words.
+`guessCategory` in `src/lib/categories.js` checks these signals on the device.
 
-When the signals point at different compact categories, the result is still Needs review. A meal word such as "dinner" gives way to a more specific signal in the same category, such as a delivery app.
+1. **Previous choices.** MOVO remembers the newest category for the same description across scripts. It folds case, Latin accents, spacing and punctuation for comparison. Matching retains the detailed category or the person's custom name.
+2. **Personal labels.** An exact normalized match to a suggested category from the person's budgets or spending limits can also supply the category. Choose **Other (type your own)** to save a personal label. Its progress counts expenses with that label separately from other custom categories.
+3. **Merchant rules and everyday phrases.** Local brands such as Grab, Jollibee and Meralco complement the vocabulary in `src/lib/categoryWords.js`. It includes all 12 interface languages and selected terms in additional languages, including Cebuano, Thai and Russian. Whole words, Arabic prefixes, Korean word starts and unspaced phrases use script-specific matching. Longer phrases take priority over generic words inside them.
+
+When the signals point at different compact categories or the language is unfamiliar, the result is Needs review. A meal word such as "dinner" gives way to a more specific signal in the same category, such as a delivery app. Vocabulary coverage varies by language. No translation service receives the descriptions.
 
 ### Confidence and review
 - High-confidence, unambiguous matches may be categorized automatically.

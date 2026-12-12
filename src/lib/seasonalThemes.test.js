@@ -77,3 +77,10 @@ test('snow follows the owner switch, and the person can still turn holiday theme
   expect(snowEnabled({}, true)).toBe(false);
   expect(snowEnabled(null, true)).toBe(false);
 });
+
+test('winter scenery defaults to snow and an explicit personal switch takes priority', () => {
+  expect(snowEnabled(null, true, undefined, true)).toBe(true);
+  expect(snowEnabled({ snow: true }, true, false, true)).toBe(false);
+  expect(snowEnabled(null, false, true)).toBe(true);
+  expect(snowEnabled({ snow: true }, false, undefined, false)).toBe(false);
+});

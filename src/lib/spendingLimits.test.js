@@ -101,3 +101,13 @@ test('merchant names in any script are compared, not dropped', () => {
   );
   expect(row.spent).toBe(40);
 });
+
+test('matches subcategories in display records and preserves meaningful vowel marks', () => {
+  const [row] = spendingLimitProgress([{ scope: 'category', category: 'food:groceries', monthly_limit: 200 }], [
+    { type: 'expense', category: 'Food & Dining', categoryId: 'food:groceries', amount: 20 },
+    { type: 'expense', category: 'Food & Dining', categoryId: 'food:fast_food', amount: 60 },
+  ]);
+  expect(row.spent).toBe(20);
+  expect(categoryMatches('कल', 'कला')).toBe(false);
+  expect(categoryMatches('🎁', '🎂')).toBe(false);
+});

@@ -13,7 +13,7 @@ import { SubHeader, Toggle, Sheet } from '../components/ui';
 import { t as tr } from '../lib/i18n';
 import { longDate, money } from '../lib/format';
 import { countryName } from '../lib/regions';
-import { SCENERIES, PHOTO, toSceneryPhoto } from '../lib/scenery';
+import { SCENERIES, BACKGROUNDS, WINTER, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
 import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
@@ -58,12 +58,12 @@ export function ThemePicker({ c, compact }) {
   </>;
 }
 
-/** Gold and Platinum only: the bottom navigation follows the plan colour (default) or the app accent. */
+/** Gold and Platinum only: the bottom navigation can use the plan colour instead of the app accent. */
 export function NavAccentPicker({ c }) {
   const plan = c.subscriptionPlan;
   if (!['pro', 'pro_plus'].includes(plan) || c.entitlement?.source === 'trial') return null;
   const tierName = plan === 'pro_plus' ? tr('Platinum') : tr('Gold');
-  const value = c.prefs.navAccent === 'app' ? 'app' : 'plan';
+  const value = c.prefs.navAccent === 'plan' ? 'plan' : 'app';
   return <>
     <h3 className="mini-title">{tr('Navigation accent')}</h3>
     <div className="nav-accent-options" role="radiogroup" aria-label={tr('Navigation accent')}>
@@ -430,16 +430,25 @@ function SceneryPicker({ c }) {
   };
   /* Keep the chosen scenery visible in the short list even when it comes from further down the full set. */
   const shortList = SCENERIES.slice(0, PICKS);
-  if (current && current !== PHOTO && !shortList.some(s => s.id === current)) { const chosen = SCENERIES.find(s => s.id === current); if (chosen) shortList.unshift(chosen); }
-  const tile = (s) => <button type="button" key={s.id} className={`scenery-tile${current === s.id ? ' selected' : ''}`} aria-pressed={current === s.id} aria-label={tr('{name} background', { name: s.name })} onClick={() => pick(s.id)}><img src={s.thumb} alt="" loading="lazy" decoding="async" /></button>;
+  if (current && !isWinter(current) && current !== PHOTO && !shortList.some(s => s.id === current)) { const chosen = SCENERIES.find(s => s.id === current); if (chosen) shortList.unshift(chosen); }
+  const tile = (s) => <button type="button" key={s.id} className={`scenery-tile${current === s.id ? ' selected' : ''}`} aria-pressed={current === s.id} aria-label={tr('{name} background', { name: isWinter(s.id) ? tr(s.name) : s.name })} onClick={() => pick(s.id)}><img src={s.thumb} alt="" loading="lazy" decoding="async" /></button>;
   return <section className="card pad scenery-settings">
+    <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
+      <Toggle checked={!!c.snowOn} onChange={value => setPref('fallingSnow', value)} label={tr('Falling snow')} />
+    </div>
+    <div className="winter-picks">
+      {WINTER.map(scene => <button type="button" key={scene.id} aria-pressed={current === scene.id} onClick={() => pick(scene.id)}>
+        <img src={scene.src} alt="" loading="lazy" decoding="async" />
+        <span>{tr(scene.name)}</span>
+      </button>)}
+    </div>
     <div className="scenery-row" role="group" aria-label={tr('Background scenery')}>
       <button type="button" className={`scenery-tile plain${current ? '' : ' selected'}`} aria-pressed={!current} aria-label={tr('Plain background')} onClick={() => pick('')}><span>{tr('None')}</span></button>
       <button type="button" className={`scenery-tile photo${current === PHOTO ? ' selected' : ''}`} aria-pressed={current === PHOTO} aria-label={sceneryPhoto ? tr('Your photo') : tr('Upload your own background')} onClick={() => { if (requireFeature('styleUploads')) { if (sceneryPhoto) pick(PHOTO); else file.current?.click(); } }}>
         {sceneryPhoto ? <img src={sceneryPhoto} alt="" /> : <span><Icon name="upload" size={18} />{tr('Your photo')}</span>}
       </button>
       {shortList.map(tile)}
-      <button type="button" className="scenery-tile more" onClick={() => setAll(true)}><span>{tr('All')}<small>{SCENERIES.length}</small></span></button>
+      <button type="button" className="scenery-tile more" onClick={() => setAll(true)}><span>{tr('All')}<small>{BACKGROUNDS.length}</small></span></button>
     </div>
     <input ref={file} type="file" accept="image/*" hidden onChange={upload} aria-label={tr('Choose a background photo')} />
     {sceneryPhoto && <button type="button" className="link-button" onClick={() => file.current?.click()}>{tr('Change photo')}</button>}
@@ -448,8 +457,8 @@ function SceneryPicker({ c }) {
       <input type="range" min="0" max="100" step="1" value={prefs.sceneryVisibility} disabled={!current} aria-label={tr('Scenery visibility')} onChange={e => setPref('sceneryVisibility', Number(e.target.value))} style={{ '--fill': `${prefs.sceneryVisibility}%` }} />
       <span className="clarity-ends"><small>{tr('Subtle')}</small><small>{tr('Vivid')}</small></span></label>
     <p className="form-note">{tr('A soft veil in your theme colour keeps text readable. Your own photo stays on this device.')}</p>
-    {all && <Sheet title={tr('Background scenery')} subtitle={tr('{n} sceneries', { n: SCENERIES.length })} onClose={() => setAll(false)} label={tr('Background scenery')}>
-      <div className="scenery-grid">{SCENERIES.map(tile)}</div>
+    {all && <Sheet title={tr('Background scenery')} subtitle={tr('{n} sceneries', { n: BACKGROUNDS.length })} onClose={() => setAll(false)} label={tr('Background scenery')}>
+      <div className="scenery-grid">{BACKGROUNDS.map(tile)}</div>
     </Sheet>}
   </section>;
 }

@@ -28,6 +28,7 @@ const shell = [
   '/index.html', '/splash.js', '/manifest.json', '/favicon.svg', '/icon-192.png', '/icon-512.png',
   '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp',
   ...['/third-party-notices.txt'].filter(name => fs.existsSync(path.join(root, name))),
+  ...filesIn('fonts').filter(name => /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(name)),
   ...filesIn('brands/offline').filter(name => /\.(?:png|jpg|svg|webp)$/.test(name)),
   ...Object.values(manifest.files).filter(name =>
     /^\/static\/(?:js|css|media)\/[\w.-]+\.(?:js|css|woff2?|ttf|png|svg|webp)$/.test(name) &&

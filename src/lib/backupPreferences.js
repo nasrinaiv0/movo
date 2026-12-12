@@ -26,7 +26,7 @@ const STRING_LISTS = ['cryptoWatchlist', 'stockWatchlist', 'fxPairs'];
 const PLAIN_MAPS = ['loyaltyRewardRules', 'cashbackRules'];
 // Personal settings: copied only where this device still has the default.
 const SETTINGS = {
-  theme: 'string', accent: 'string', customColor: 'string', glass: 'boolean', clarity: 'number', sceneryVisibility: 'number',
+  theme: 'string', accent: 'string', customColor: 'string', glass: 'boolean', clarity: 'number', sceneryVisibility: 'number', fallingSnow: 'boolean',
   compact: 'boolean', fontStyle: 'string', fontSize: 'string', categoryColors: 'boolean', showBalance: 'boolean',
   showBalanceAfterTransaction: 'boolean', language: 'string', currency: 'string', country: 'string', profileName: 'string',
   phone: 'string', location: 'string', mascotStyle: 'string', briefing: 'boolean', autocat: 'boolean', walletView: 'object',

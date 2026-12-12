@@ -42,10 +42,13 @@ test('sizes and styles fall back to the defaults', () => {
 test('Google-hosted fonts load once and only when chosen', () => {
   loadFontStyle('default');
   expect(document.querySelectorAll('link[id^="movo-font-"]')).toHaveLength(0);
-  loadFontStyle('rounded'); loadFontStyle('rounded');
-  const links = document.querySelectorAll('link#movo-font-rounded');
+  expect(fontStyleOf('default').stack).toMatch(/^'Nunito Variable'/);
+  loadFontStyle('rounded');
+  expect(document.querySelectorAll('link[id^="movo-font-"]')).toHaveLength(0);
+  loadFontStyle('serif'); loadFontStyle('serif');
+  const links = document.querySelectorAll('link#movo-font-serif');
   expect(links).toHaveLength(1);
-  expect(links[0].href).toContain('fonts.googleapis.com/css2?family=Nunito');
+  expect(links[0].href).toContain('fonts.googleapis.com/css2?family=Lora');
 });
 
 test('small screens shrink text only at the Small and Default sizes', () => {

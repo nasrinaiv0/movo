@@ -252,7 +252,8 @@ export function seasonShapes(id) {
   return seasonScene(id).map(({ tag, attrs }) => [tag, attrs]);
 }
 
-/** Owner-controlled falling snow (`seasonal_theme.snow`), which people can still turn off with holiday themes. */
-export function snowEnabled(config, seasonalDecor) {
-  return config?.snow === true && seasonalDecor !== false;
+/** An explicit setting wins. Otherwise the winter pictures and scheduled holiday art supply the default. */
+export function snowEnabled(config, seasonalDecor, fallingSnow, winter = false) {
+  if (typeof fallingSnow === 'boolean') return fallingSnow;
+  return winter || (config?.snow === true && seasonalDecor !== false);
 }
