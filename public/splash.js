@@ -27,7 +27,30 @@
     var el = document.getElementById('movo-splash');
     // The owner console is not Home: it keeps MOVO's standard branded screen.
     if (/^\/owner(\/|$)/.test(window.location.pathname)) { if (el) el.setAttribute('data-mode', 'brand'); return; }
-    var raw = el && window.localStorage.getItem('movo.splash.v1');
+    if (!el) return;
+    // React may have newer public settings before the session opens. Reuse
+    // this renderer and its allowlists, even when device storage is blocked.
+    var original = el.cloneNode(true);
+    var previous;
+    el.addEventListener('movo:launch', function (event) {
+      if (el.classList.contains('leaving')) return;
+      try {
+        var next = JSON.stringify(event.detail);
+        if (next === previous) return;
+        var clean = original.cloneNode(true);
+        el.replaceChildren.apply(el, Array.from(clean.childNodes));
+        ['data-mode', 'data-season', 'data-palette', 'style', 'aria-label'].forEach(function (name) {
+          if (clean.hasAttribute(name)) el.setAttribute(name, clean.getAttribute(name));
+          else el.removeAttribute(name);
+        });
+        paint(next);
+      } catch (e) { /* retain the shell */ }
+    });
+    paint(window.localStorage.getItem('movo.splash.v1'));
+  } catch (e) { /* the standard screen stays */ }
+
+  function paint(raw) {
+    previous = raw;
     if (!raw || raw.length > 100000) return;
     var s = JSON.parse(raw);
     if (!s || s.v !== 1) return;
@@ -84,5 +107,5 @@
     }
     // A validated season selects only bundled decorative artwork; never use a URL from the device copy.
     el.setAttribute('data-season', id);
-  } catch (e) { /* the standard screen stays */ }
+  }
 }());

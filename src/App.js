@@ -145,7 +145,8 @@ import { activeSeason, snowEnabled } from './lib/seasonalThemes';
 import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
 import { christmasBonnetsEnabled } from './lib/christmasBonnet';
-import { loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './lib/loadingScreen';
+import { loadingScreenFor } from './lib/loadingScreen';
+import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
@@ -482,7 +483,7 @@ function App() {
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
   const reviewGateRef = useRef({ ready: false, sheet: false });
   // Owner-managed settings (lib/appConfig.js): holiday theme, Home announcement and the rating request rules.
-  const appConfig = useAppConfig();
+  const { config: appConfig, launchPending } = useAppConfig();
   const reviewRulesRef = useRef(null);
   reviewRulesRef.current = reviewRules(appConfig.review_prompt);
   const maybeAskForReview = useCallback((records) => {
@@ -1342,7 +1343,7 @@ function App() {
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
-  useEffect(() => { saveSplashSnapshot(splashSnapshot(appConfig, todayKey, { decor: prefs.seasonalDecor !== false })); }, [appConfig, todayKey, prefs.seasonalDecor]);
+  useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending);
   const dismissAnnouncement = useCallback(version => {
     setAnnouncementDismissed(version);
     try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
@@ -2739,17 +2740,6 @@ function App() {
     const idle = typeof window.requestIdleCallback === 'function';
     const id = idle ? window.requestIdleCallback(() => { preloadScreens(); }, { timeout: 4000 }) : window.setTimeout(() => { preloadScreens(); }, 2500);
     return () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
-  }, [authReady]);
-  /* Fade out the loading screen from index.html once the app is ready. The owner's branded screen stays at least ~0.45s
-     from launch so it never flashes; the standard app shell (a skeleton of Home) hands over at once, since Home fills in
-     the same layout. Returning users reach their records as soon as the session is read. */
-  useEffect(() => {
-    if (!authReady) return undefined;
-    const el = document.getElementById('movo-splash');
-    if (!el) return undefined;
-    const hold = el.getAttribute('data-mode') === 'brand' ? 450 : 0;
-    const t = setTimeout(() => { el.classList.add('leaving'); setTimeout(() => el.remove(), 400); }, Math.max(0, hold - (window.performance?.now?.() || 0)));
-    return () => clearTimeout(t);
   }, [authReady]);
   /* First-run tour: only for people with no saved preferences, on Home, and never in tests. */
   const showTour = authReady && !prefs.onboarded && view === 'Home' && !sheet && process.env.NODE_ENV !== 'test';

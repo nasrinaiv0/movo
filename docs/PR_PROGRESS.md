@@ -1,3 +1,9 @@
+## 2026-12-12 — Show scheduled launch artwork even when Home is off
+
+Codex reproduced the missing first frame and repaired the [loading screen handoff](engineering/updates/2026-12-12-visible-launch-artwork.md) on `fix/visible-owner-loading-screen`. The compiled app displayed the approved people and wallet artwork in eight viewport and appearance combinations. The production domain still served HTML for the artwork. CI, independent review, native acceptance and release approval are separate gates.
+
+Open PR reconciliation before this change found only [#415](https://github.com/nasrinaiv0/movo/pull/415), the PWA update notice, at `026095bd`. Its branch was left intact. [#417](https://github.com/nasrinaiv0/movo/pull/417) merged at `8a6d90c8`. The historical #347 integration is merged.
+
 ## 2026-12-10 — Manage startup and web releases from the Owner Console
 
 Codex added App Experience shortcuts for the loading screen, mascot hats, and web release. The full-screen preview uses MOVO’s startup component and bundled artwork. Owners can check the live artwork, find the current preview, copy verification inputs, and open the protected release tools. The protected workflow resolves immutable preview URLs with the existing identity, project, target, source, and file checks. [Engineering update](engineering/updates/2026-12-10-owner-startup-web-release.md)
