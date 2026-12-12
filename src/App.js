@@ -1,4 +1,5 @@
 import { watchWebAppUpdates } from './lib/webAppUpdate';
+import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
 import { useProfilePhoto } from './lib/useProfilePhoto';
 import { keepChosenCardStyles } from './lib/cardStyleDownloads';
 import { rawLedgerTimestamp, sharedCalendarDate, sharedLedgerDisplayDate, sharedLedgerEditedTimestamp } from './lib/sharedLedgerDate';
@@ -3147,6 +3148,7 @@ function App() {
   const pillIdx = lastTab.current;
 
   const [webUpdate, setWebUpdate] = useState(null);
+  const [deferredWebUpdate, setDeferredWebUpdate] = useState(null);
   const updateBlocked = useRef(true);
   const canShowWebUpdate = setupDone && !locked && ['Home', 'Settings'].includes(view);
   updateBlocked.current = !canShowWebUpdate || !!sheet || !!pendingLog || !!guideOpen ||
@@ -3154,7 +3156,7 @@ function App() {
   useEffect(() => watchWebAppUpdates(() => updateBlocked.current || syncActiveRef.current ||
     cloudWritesInFlight.current > 0 || uploadsInFlightRef.current > 0 || !!pendingLocalDataRef.current ||
     preferenceBlockedRef.current.has(preferenceOwnerRef.current) ||
-    !!document.querySelector('[aria-modal="true"]'), setWebUpdate), []);
+    !!document.querySelector(OTHER_DIALOG), setWebUpdate), []);
 
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
     <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
@@ -3199,7 +3201,7 @@ function App() {
       case 'Menu': return <Menu c={c} />;
       case 'Subscriptions': return <Subscriptions c={c} />;
       case 'EditProfile': return <EditProfile c={c} />;
-      case 'Settings': return <Settings c={c} />;
+      case 'Settings': return <Settings c={c} onOpenWebUpdate={webUpdate ? () => setDeferredWebUpdate(null) : undefined} />;
       case 'Appearance': return <Appearance c={c} />;
       case 'Notifications': return <Notifications c={c} />;
       case 'NotificationDetail': return <NotificationDetail c={c} />;
@@ -3228,17 +3230,6 @@ function App() {
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
         </div>}
-        {webUpdate && canShowWebUpdate && !sheet && !showRecoveryNotice && <section className="web-update">
-          <div role="status">
-            <strong>{tr('A MOVO update is ready.')}</strong>
-            {webUpdate.status === 'work' && <p>{tr('Finish saving your work here before refreshing.')}</p>}
-            {webUpdate.status === 'other-tabs' && <p>{tr('Save your work and close other MOVO tabs, then try again.')}</p>}
-            {webUpdate.status === 'retry' && <p>{tr('The update could not start. Try again.')}</p>}
-          </div>
-          <button type="button" className="secondary-button" disabled={webUpdate.status === 'refreshing'} onClick={webUpdate.refresh}>
-            {webUpdate.status === 'refreshing' ? tr('Refreshing…') : tr('Refresh MOVO')}
-          </button>
-        </section>}
         {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         {screen}
         {can('automation') && setupDone && <ScheduledDuePrompt showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
@@ -3545,6 +3536,9 @@ function App() {
       {toast && <div className={`toast${busy ? ' raised' : ''}${view === 'NasrinAI' ? ' over-composer' : ''}`} role="status" aria-live="polite">{toast}</div>}
       {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
     </div>
+    {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
+      <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />
+    )}
     {showRecoveryNotice && <Sheet center inline className="preference-recovery-sheet" title={tr('Device preferences recovery')} onClose={() => setRecoveryNoticeDismissed(true)}>
       <p className="preference-recovery-note">{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')}</p>
       <a href="mailto:support@nasrinai.com">support@nasrinai.com</a>

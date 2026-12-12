@@ -47,3 +47,5 @@ Codex added an English female voice to all 112 cues using [Kokoro v1.0](https://
 The v2 MP4 keeps the original video stream. Its embedded AAC track follows pause, replay and seeking. Chapter selection now starts at the cue boundary even when paused. Reduced motion starts paused at zero. If the browser blocks audible autoplay, use Play. The speaker button mutes both music and speech. Revert the audio commit including the file and package digest together to restore the silent edition.
 
 Codex verified all cue lengths against their windows. FFprobe reported 459.85 seconds for both tracks. The H.264 stream hashes matched before and after muxing. The optimized player compiled and the five guide tests and three packaging checks passed. Chromium decoded audio at 320 and 900 CSS pixels. Tested mute, unmute, final chapter selection and reduced-motion startup. Physical device testing and independent review remain pending.
+
+Codex integrated main for PR #419. Settings retains the update prompt and narrated guide. The centered dialog still locks page scrolling. All 87 focused tests passed across four suites.
