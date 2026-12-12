@@ -1,11 +1,3 @@
-/* Fade the Home accent into the page canvas, leaving photo scenery visible. */
-.movo-app.theme-dark { --home-background-opacity: .18; }
-.movo-app:not(.has-scenery) > .app-shell:has(> main[data-view="Home"]) {
-  background-image: linear-gradient(to bottom,
-    rgba(var(--accent-rgb), var(--home-background-opacity, .26)),
-    transparent clamp(260px, 48svh, 440px));
-}
-
 /* Keep the greeting readable against strong accents in light themes. */
 .movo-app.theme-light:not(.has-scenery) .home-header:not(.home-hero-ink) .home-greeting small {
   color: color-mix(in srgb, var(--muted) 68%, var(--text));

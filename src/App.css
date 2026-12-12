@@ -10049,3 +10049,11 @@ html:has(.web-update[open]) { overflow: hidden; }
   html:not(.ios-reduce-motion) .movo-app .intro-options button:hover > .movo-icon:last-child { transform: translateX(3px); }
   html:not(.ios-reduce-motion) .movo-app .intro-options:dir(rtl) button:hover > .movo-icon:last-child { transform: translateX(-3px); }
 }
+
+/* Fade the selected accent on every screen into the page canvas, leaving photo scenery visible. */
+.movo-app.theme-dark { --screen-accent-opacity: .18; }
+.movo-app:not(.has-scenery) > .app-shell {
+  background-image: linear-gradient(to bottom,
+    rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)),
+    transparent clamp(260px, 48svh, 440px));
+}

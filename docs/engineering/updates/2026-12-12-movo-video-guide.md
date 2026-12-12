@@ -51,3 +51,7 @@ Codex verified all cue lengths against their windows. FFprobe reported 459.85 se
 Codex integrated main for PR #419. Settings retains the update prompt and narrated guide. The centered dialog still locks page scrolling. All 87 focused tests passed across four suites.
 
 Codex tested the combined #418 and #419 changes with the #415 update dialog. All 105 focused tests and three packaging checks passed locally. GitHub checks are pending.
+
+## Shared accent background
+
+Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.
