@@ -8,7 +8,7 @@ The welcome page offers the optional video, sign-in, registration and local setu
 
 ## Media
 
-The video is a silent, 780 × 840 H.264 MP4 at 20 frames per second. It runs for 459.85 seconds and contains 16 chapters with 112 timed instructions. The app mounts the video only when requested. The English captions and readable steps use the video clock and stay available if the MP4 cannot load. Playback starts paused for reduced motion. The interface strings use the existing language catalogs.
+The original silent video was a 780 × 840 H.264 MP4 at 20 frames per second. It runs for 459.85 seconds and contains 16 chapters with 112 timed instructions. The app mounts the video only when requested. The English captions and readable steps use the video clock and stay available if the MP4 cannot load. Playback starts paused for reduced motion. The interface strings use the existing language catalogs.
 
 The recording uses isolated browser renders of MOVO with original-only artwork and invented records. The sample debit card shares Sample Bank’s balance. The recorded lunch expense changes the example balance from PHP 5,000 to PHP 4,750. All network requests were intercepted during capture. The schedule, scanner and automation sheets used local fixtures. No live registration, payment, transfer, bank connection or AI scan occurred. The external phone setup diagrams illustrate the choices in MOVO’s automation recipes. Platform labels may vary. See [Apple’s Shortcuts guide](https://support.apple.com/guide/shortcuts/add-automations-apdfbdbd7123/ios).
 
@@ -39,3 +39,11 @@ The branch is intended for a separate draft PR. #415 concerns the PWA update dia
 Both container and unsigned iOS builds at 851fc81 rejected the new root MP4. Codex updated `scripts/check-app-store-rights.cjs` to require this exact first-party recording by SHA-256. The identity check is independent of rights and store approval. Legacy tutorial assets remain excluded. No additional file extensions, arbitrary uploads, exemptions or remote content are allowed. The review packet records the provenance and remaining owner review.
 
 All three checks in `scripts/check-app-store-rights.test.cjs` passed, including missing and altered video, unexpected artwork and unchanged submission safeguards. The local unsigned original-only build completed with 98 offline shell resources and passed its bundle audit. The MP4 remains an on-demand resource for the browser. No code for processing financial data changed in this follow-up. Revert both PR commits together to roll back the guide. Hosted checks must run again on the new revision.
+
+## Narration for PR #419
+
+Codex added an English female voice to all 112 cues using [Kokoro v1.0](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) locally with the af_heart voice at 1.06 speed. The narration follows the timeline with shorter wording for tight cues. The captions retain the full instructions and exact field names. The quiet keyboard accompaniment and two-note chapter chimes use synthesized tones with no external samples. The app downloads no speech model and sends no text to a speech service.
+
+The v2 MP4 keeps the original video stream. Its embedded AAC track follows pause, replay and seeking. Chapter selection now starts at the cue boundary even when paused. Reduced motion starts paused at zero. If the browser blocks audible autoplay, use Play. The speaker button mutes both music and speech. Revert the audio commit including the file and package digest together to restore the silent edition.
+
+Codex verified all cue lengths against their windows. FFprobe reported 459.85 seconds for both tracks. The H.264 stream hashes matched before and after muxing. The optimized player compiled and the five guide tests and three packaging checks passed. Chromium decoded audio at 320 and 900 CSS pixels. Tested mute, unmute, final chapter selection and reduced-motion startup. Physical device testing and independent review remain pending.

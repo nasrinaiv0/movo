@@ -92,6 +92,7 @@ const P = {
   edit: <path d="M4 20h3.6L19 8.6a2.3 2.3 0 0 0-3.2-3.2L4.4 16.8zM14.5 7.2l3.3 3.3" />,
   phone: <><rect x="6.8" y="2.6" width="10.4" height="18.8" rx="3.2" /><path d="M11 18.4h2" /></>,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></>,
+  speakerOff: <path d="M4 9.5h3l4.5-4v13L7 14.5H4z M16 10l5 5m0-5-5 5" />,
   speaker: <><path d="M4 9.5h3l4.5-4v13L7 14.5H4z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></>,
   stop: <rect x="7" y="7" width="10" height="10" rx="2.5" />,
   play: <path d="M8.5 6.2v11.6a1 1 0 0 0 1.5.86l9.2-5.8a1 1 0 0 0 0-1.72L10 5.34a1 1 0 0 0-1.5.86Z" />,

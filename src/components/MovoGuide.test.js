@@ -29,6 +29,7 @@ test('ships a chaptered MP4 with ordered captions and no completion UI', () => {
   const movie = fs.readFileSync(path.join(__dirname, '../../public', video.getAttribute('src')));
   expect(movie.toString('ascii', 4, 8)).toBe('ftyp');
   expect(movie.includes(Buffer.from('avc1'))).toBe(true);
+  expect(movie.includes(Buffer.from('mp4a'))).toBe(true);
   expect(video.autoplay).toBe(false);
   expect(video.playsInline).toBe(true);
   expect(find('[role=progressbar], .gs-steps')).toBeNull();
@@ -50,17 +51,27 @@ test('ships a chaptered MP4 with ordered captions and no completion UI', () => {
   }
 });
 
+test('sound starts enabled and can be muted without losing the chapter', () => {
+  expect(video.muted).toBe(false);
+  click('[aria-label="Mute"]');
+  click('[aria-label="Next"]');
+  expect(video.muted).toBe(true);
+  click('[aria-label="Turn sound on"]');
+  expect(video.muted).toBe(false);
+  expect(video.currentTime).toBe(chapters[1].start);
+});
+
 test('video time, chapter choices and seeking keep instructions synchronized', () => {
   event('loadedmetadata');
-  expect(video.currentTime).toBe(1);
+  expect(video.currentTime).toBe(0);
   click('[aria-label="Next"]');
-  expect(video.currentTime).toBe(chapters[1].start + 1);
+  expect(video.currentTime).toBe(chapters[1].start);
   expect(find('#film-caption').textContent).toBe(chapters[1].steps[0].text);
   click('[aria-label="Previous"]');
-  expect(video.currentTime).toBe(1);
+  expect(video.currentTime).toBe(0);
   const select = find('select');
   act(() => { select.value = '4'; select.dispatchEvent(new Event('change', { bubbles: true })); });
-  expect(video.currentTime).toBe(chapters[4].start + 1);
+  expect(video.currentTime).toBe(chapters[4].start);
   video.currentTime = chapters[4].steps[1].at;
   event('timeupdate');
   expect(find('#film-caption').textContent).toBe(chapters[4].steps[1].text);
@@ -88,7 +99,7 @@ test('reading pauses playback and errors leave every chapter readable', () => {
 });
 
 test('Done, Escape and device Back close the guide without advancing setup', () => {
-  click('.film-header button');
+  click('.film-header button:last-child');
   act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
   act(() => { expect(closeTopBackLayer()).toBe(true); });
   expect(onDone).toHaveBeenCalledTimes(3);

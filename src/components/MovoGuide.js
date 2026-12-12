@@ -7,9 +7,7 @@ import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
 
 const { chapters, duration } = timeline;
-// The cursor has landed and its click ring is visible one second into each shot.
-const POINTER_HOLD = 1;
-const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v1.mp4';
+const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v2.mp4';
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
 // The film and its cue times come from the same recorded frames. The media clock
@@ -18,6 +16,7 @@ export default function MovoGuide({ onDone }) {
   const media = useRef(null);
   const [seconds, setSeconds] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(false);
   const index = chapters.reduce((current, item, i) => item.start <= seconds ? i : current, 0);
@@ -31,7 +30,7 @@ export default function MovoGuide({ onDone }) {
     setSeconds(next);
   }
   function jumpToChapter(next) {
-    seek(chapters[next].start + (playing || failed ? 0 : POINTER_HOLD));
+    seek(chapters[next].start);
   }
   function toggle() {
     const video = media.current;
@@ -66,15 +65,18 @@ export default function MovoGuide({ onDone }) {
       <header className="film-header">
         <MovoMark size={28} />
         <h2 id="film-title">{tr('MOVO guide')}</h2>
+        {!failed && <button type="button" className="link-button"
+          aria-label={muted ? tr('Turn sound on') : tr('Mute')} onClick={() => setMuted(!muted)}>
+          <Icon name={muted ? 'speakerOff' : 'speaker'} size={22} />
+        </button>}
         <button type="button" className="link-button" autoFocus onClick={onDone}>{tr('Done')}</button>
       </header>
       <div className="film-screen">
         {failed ? <div role="status">
           <p>{tr('Video unavailable. Read the steps below or try again.')}</p>
           <button type="button" className="secondary-button" onClick={() => { setReading(false); setSeconds(0); setFailed(false); }}>{tr('Try again')}</button>
-        </div> : <video src={videoUrl} muted playsInline autoPlay={canAnimate()} preload="auto" ref={media}
+        </div> : <video src={videoUrl} muted={muted} playsInline autoPlay={canAnimate()} preload="auto" ref={media}
           aria-label={tr('MOVO guide')} aria-describedby="film-caption" disablePictureInPicture
-          onLoadedMetadata={() => { if (!canAnimate()) seek(POINTER_HOLD); }}
           onTimeUpdate={e => setSeconds(e.currentTarget.currentTime)}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
           onEnded={() => { setPlaying(false); setSeconds(duration); }}

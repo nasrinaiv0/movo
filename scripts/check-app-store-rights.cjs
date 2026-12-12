@@ -6,9 +6,9 @@ const { EXCLUDED } = require('./prepare-app-store-assets.cjs');
 const PINNED_MEDIA = Object.freeze({
   'movo-christmas-full.webp': 'b65b3bb7dfe26509b8d978d690db27dcf15b0d530c0d72038adfeadb7d25c81a',
   'movo-christmas-full-tall.webp': '5a081c3826444c66db6c9ad1abbf11d0e6ba7f483719d3f28e4fba902b419c04',
-  // MOVO's silent first-party screen recording with synthetic examples.
+  // MOVO's narrated first-party screen recording with synthetic examples.
   // Matching the release artifact does not establish rights or submission approval.
-  'movo-guide-v1.mp4': '19d114a530ffd7989b91b0c6d92c460e978caa365dcd63b6b5faa57dc2b0ce69',
+  'movo-guide-v2.mp4': '303ebb78a11b1aa33b873fb29a94cd6890cf64dfed61fd5b3a0dec3aa630f6ef',
 });
 const REQUIRED = ['nameAndTrademark', 'originalAssetsAndLicenses', 'singleAppStoreRecord', 'storeMetadataAndScreenshots', 'signedDeviceAndLiveBackend'];
 function checkBundle(root) {
