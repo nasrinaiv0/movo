@@ -1,3 +1,7 @@
+## 2026-12-12 — Foldable layouts and Shortcuts audit
+
+Codex audited [draft #421](https://github.com/nasrinaiv0/movo/pull/421) at `2b3ff787`. The [audit and verification notes](engineering/updates/2026-12-12-adaptive-movo-audit.md) cover 174 distinct browser and layout checks, 66 accessibility scans, two expense draft runs and the six generated iPhone prompts. The [layout proposal](superpowers/specs/2026-12-12-adaptive-movo-design.md) and [key-free prompt drafts](audits/2026-12-12-shortcuts-copy.md) await design approval. The audit changes documentation only. Device and authenticated checks remain open.
+
 ## 2026-12-12 — Get started, Upgrade MOVO and wallet card previews
 
 Codex started `ui/centered-welcome-and-plans` at [6febd31f](https://github.com/nasrinaiv0/movo/commit/6febd31f317e8cf504d2fee2f434811f31258c22) after [#420](https://github.com/nasrinaiv0/movo/pull/420) merged. GitHub showed no open pull requests at the start of this follow-up.
