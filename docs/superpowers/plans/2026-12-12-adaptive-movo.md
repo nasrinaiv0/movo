@@ -44,6 +44,13 @@ Modify `src/lib/autoLog.js` and `src/components/AutoLogSheet.js` with their exis
 - [x] Share placeholder instructions, preserve trigger inputs, restrict the request to Log, and use MOVO's message or notice. Keep the existing API and manual connectors.
 - [x] Rerun the suites and render 320 px and expanded samples. Verify a separate Authorization value, then commit with evidence.
 
+## 4. Native right-side navigation
+
+The owner specified a floating physical right menu and edge-to-edge canvas for the native iPhone Duo build. Use the existing UIKit chrome and coordinate its safe area with the active React screen.
+- [x] Reproduce the missing placement and pose handling in the layout, interface and native chrome tests.
+- [x] Add a capability to the native plugin, listen for vertical-bar poses and reserve the rail width on the same physical edge for both reading directions. Keep the older binary fallback.
+- [x] Check the screen, actions, chat input and navigation bounds after resizing. Add a native UI regression check and document which results require Apple hardware or a simulator.
+
 ## Delivery
 
 - [ ] Run `CI=true TZ=UTC npm run build`, verify browser results with fictional data, review the complete diff, update draft #421 and check hosted results. Keep physical devices and account-gated flows explicit.

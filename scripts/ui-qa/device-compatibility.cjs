@@ -126,6 +126,33 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await record('expanded-chat', true);
     const composer = await page.locator('.movo-ai-composer').boundingBox();
     assert.ok(composer.width > 402 && composer.x >= 0 && composer.x + composer.width <= 674);
+    // Simulate the plugin's advertised capability, never paint or fake the native controls.
+    await page.evaluate(() => document.documentElement.classList.add('ios-interface', 'ios-right-rail', 'native-chrome'));
+    await page.locator('.layout-right-rail').waitFor();
+    for (const viewport of [{ width: 674, height: 898 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      await record('right-rail-chat-' + viewport.width);
+      const canvas = await page.locator('.app-shell').boundingBox();
+      assert.ok(canvas.x === 0 && canvas.width === viewport.width, 'Canvas must reach both edges under the native menu');
+      const compose = await page.locator('.movo-ai-composer').boundingBox();
+      const threadBox = await page.locator('.movo-ai-thread').boundingBox();
+      assert.ok(compose.x >= 0 && compose.x + compose.width <= viewport.width - 76);
+      assert.ok(compose.y + compose.height <= viewport.height, 'Chat input extends off the visible screen');
+      assert.ok(threadBox.y + threadBox.height <= compose.y || threadBox.x + threadBox.width <= compose.x ||
+        compose.x + compose.width <= threadBox.x, 'Chat content extends behind the input');
+    }
+    await page.locator('[data-nav-target="Home"]').first().evaluate(el => el.click());
+    await page.locator('main[data-view="Home"]').waitFor();
+    assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
+    await page.evaluate(() => document.documentElement.classList.remove('native-chrome'));
+    await record('right-rail-fallback', true);
+    const side = await page.locator('.side-nav').boundingBox();
+    const content = await page.locator('main').boundingBox();
+    assert.ok(side.x >= 844 - 76 && content.x + content.width <= side.x);
+    assert.ok(side.y > 0 && side.y + side.height < 390, 'The menu should float above the canvas');
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'ios-right-rail'));
+    await page.setViewportSize({ width: 674, height: 898 });
+    await page.locator('.bottom-nav').waitFor();
     await page.locator('[data-nav-target="Menu"]').first().click();
     await page.locator('.menu-hero').click();
     await page.setViewportSize({ width: 320, height: 690 });

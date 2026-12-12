@@ -94,10 +94,10 @@
 .movo-app.with-companion .scenery { height: 100%; }
 .movo-app.with-companion .fold-nav { transition-property: none; }
 .movo-app.with-companion .fold-nav .side-brand > span { display: inline; }
-.movo-app.fold-tabletop .movo-ai-chat { gap: 7px; }
-.movo-app.fold-tabletop .movo-ai-chat .movo-ai-composer { padding-block: 7px; }
-.movo-app.fold-tabletop .movo-ai-chat .movo-ai-composer textarea { max-height: 65px; }
-.movo-app.fold-tabletop .movo-ai-chat .movo-ai-welcome { padding-block: 12px; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat { gap: 7px; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat .movo-ai-composer { padding-block: 7px; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat .movo-ai-composer textarea { max-height: 65px; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat .movo-ai-welcome { padding-block: 12px; }
 
 /* Small covers use a single list for long labels. Wider phones keep compact tiles. */
 .movo-app.layout-cover .screen .menu-grid { grid-template-columns: minmax(0, 1fr); }
@@ -221,9 +221,9 @@
   min-width: 0;
 }
 
-/* In a short, wide top half, keep the composer beside the conversation.
+/* In a short, wide pane or native landscape, keep the composer beside the conversation.
    A scrollable thread leaves input reachable even with large fonts or dictation. */
-.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat {
+.movo-app:is(.fold-tabletop, .split-chat):is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   grid-template-rows: auto;
@@ -232,21 +232,21 @@
   column-gap: var(--page-gap);
   padding-bottom: 0;
 }
-.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat::after { display: none; }
-.movo-app.fold-tabletop .movo-ai-chat-header { grid-column: 1 / -1; }
-.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-thread {
+.movo-app:is(.fold-tabletop, .split-chat):is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat::after { display: none; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat-header { grid-column: 1 / -1; }
+.movo-app:is(.fold-tabletop, .split-chat):is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-thread {
   grid-row: 2 / span 7;
   grid-column: 1;
   min-width: 0;
   min-height: 0;
-  max-height: max(140px, calc(var(--pane-height) - 126px - env(safe-area-inset-top)));
+  max-height: max(140px, calc(var(--pane-height, var(--ios-viewport-height, 100vh)) - 126px - env(safe-area-inset-top)));
   overflow-y: auto;
 }
-.movo-app.fold-tabletop .movo-ai-chat > :is(.movo-ai-signin, .movo-ai-review, .movo-ai-error, .movo-ai-history-status) {
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat > :is(.movo-ai-signin, .movo-ai-review, .movo-ai-error, .movo-ai-history-status) {
   grid-column: 2;
   min-width: 0;
 }
-.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat .movo-ai-composer {
+.movo-app:is(.fold-tabletop, .split-chat):is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat .movo-ai-composer {
   /* Reserve the first row below the heading before translated status text can grow. */
   grid-column: 2;
   grid-row: 2;
@@ -256,8 +256,8 @@
   inset: auto;
   transform: none;
 }
-.movo-app.fold-tabletop .screen .movo-ai-suggestions { grid-template-columns: 1fr; }
-.movo-app.fold-tabletop .movo-ai-chat .movo-ai-suggestions button { min-height: 44px; }
+.movo-app:is(.fold-tabletop, .split-chat) .screen .movo-ai-suggestions { grid-template-columns: 1fr; }
+.movo-app:is(.fold-tabletop, .split-chat) .movo-ai-chat .movo-ai-suggestions button { min-height: 44px; }
 .movo-app .screen .stock-logo-fallback { color: var(--text); }
 
 /* Automation instructions use English action names even in RTL interfaces. */
@@ -288,3 +288,95 @@
   overflow-wrap: anywhere;
 }
 .movo-app .autolog-sheet .al-actions svg { flex: none; }
+
+/* UIKit pins its 64pt rail inside the right safe area, with 6pt gutters.
+   Reserve that space before the first native measurement, including in RTL. */
+.ios-interface .movo-app.layout-right-rail {
+  --side-w: max(76px, var(--native-rail-width, 76px));
+  --rail-space: calc(var(--side-w) + env(safe-area-inset-right));
+  --usable-width: calc(100vw - var(--rail-space) - env(safe-area-inset-left));
+}
+.ios-interface .movo-app.layout-right-rail > .app-shell {
+  max-width: none;
+  /* Paint the entire canvas. Only the content yields to the controls. */
+  width: 100%;
+  margin: 0;
+  padding-left: env(safe-area-inset-left);
+  padding-right: var(--rail-space);
+  box-shadow: none;
+}
+.ios-interface .movo-app.layout-right-rail > .scenery { max-width: none; }
+.ios-interface .movo-app.layout-right-rail:not(.has-scenery) > .app-shell {
+  background-image: radial-gradient(ellipse 32% 55vh at 100% 50vh, rgba(var(--accent-rgb), .1), transparent),
+    linear-gradient(to bottom, rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)), transparent clamp(260px, 48svh, 440px));
+}
+.ios-interface .movo-app.layout-right-rail main.screen {
+  --hero-bleed: var(--workspace-gutter, 16px);
+  padding-inline: var(--hero-bleed);
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.ios-interface.native-chrome .movo-app.layout-right-rail main.screen {
+  padding-top: calc(env(safe-area-inset-top) + var(--native-top-height, 70px));
+}
+/* Chat owns its header, so there is no UIKit title to clear. Keep the
+   input in flow and scroll just the thread, even with the keyboard up. */
+.ios-interface .movo-app.layout-right-rail main.screen[data-view="NasrinAI"] {
+  padding-block: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  height: var(--ios-viewport-height, 100vh);
+}
+.ios-interface .movo-app.layout-right-rail .movo-ai-chat {
+  height: 100%;
+  padding-bottom: 0;
+  gap: 8px;
+}
+.ios-interface .movo-app.layout-right-rail .movo-ai-chat::after { display: none; }
+.ios-interface .movo-app.layout-right-rail .movo-ai-thread {
+  min-height: 80px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+.ios-interface .movo-app.layout-right-rail .movo-ai-thread > * { flex-shrink: 0; }
+.ios-interface .movo-app.layout-right-rail .movo-ai-chat .movo-ai-composer {
+  position: relative;
+  inset: auto;
+  transform: none;
+  width: 100%;
+  flex: none;
+}
+@media (max-height: 500px) {
+  .ios-interface .movo-app.layout-right-rail .movo-ai-chat .movo-ai-composer textarea { max-height: 60px; }
+  .ios-interface .movo-app.layout-right-rail .movo-ai-chat .movo-ai-welcome { padding-block: 10px; }
+  .ios-interface .movo-app.split-chat .movo-ai-heading p { display: none; }
+}
+.ios-interface .movo-app.layout-right-rail :is(.toast, .logged-burst) {
+  left: calc(env(safe-area-inset-left) + var(--usable-width) / 2);
+  max-width: calc(var(--usable-width) - 24px);
+}
+
+/* While UIKit starts or if it becomes unavailable, keep the same tap targets. */
+.ios-interface .movo-app.layout-right-rail nav.side-nav {
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 6px);
+  top: calc(env(safe-area-inset-top) + 8px);
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  width: 64px;
+  height: fit-content;
+  max-height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+  margin-block: auto;
+  overflow-y: auto;
+  padding: 6px;
+  gap: 4px;
+  background: var(--card-solid);
+  background: color-mix(in srgb, var(--card-solid) 92%, var(--accent));
+  border-radius: 32px;
+  box-shadow: 0 6px 22px rgba(0,0,0,.12), inset 0 0 0 1px var(--panel-outline);
+}
+.ios-interface .movo-app.layout-right-rail .side-spacer { display: none; }
+.ios-interface .movo-app.layout-right-rail .side-item {
+  flex: 0 0 48px;
+  min-height: 48px;
+  border-radius: 24px;
+  justify-content: center;
+  padding: 0;
+}
+.ios-interface .movo-app.layout-right-rail :is(.side-brand, .side-label, .bottom-fade) { display: none; }

@@ -49,7 +49,7 @@ export function readChrome(doc = document) {
     dock: {
       // Hidden during setup too: the web nav is locked (App.js setupDone) until the Terms are accepted.
       hidden: overlay || !navItems.length || !!doc.querySelector('nav.bottom-nav.is-locked, nav.side-nav.is-locked'),
-      placement: rail ? 'leading' : 'bottom',
+      placement: rail ? (rail.closest('.layout-right-rail') ? 'right' : 'leading') : 'bottom',
       direction: doc.querySelector('.movo-app')?.getAttribute('dir') || doc.documentElement.dir || 'ltr',
       active: navItems.findIndex(b => b.classList.contains('nav-active') || b.classList.contains('active')),
       tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', svg: b.querySelector('svg') })),

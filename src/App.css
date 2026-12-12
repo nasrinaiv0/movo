@@ -8163,7 +8163,7 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
   padding: 0 !important;
   gap: 0 !important;
   min-height: 0 !important;
-  display: flex !important;
+  display: flex; /* Let UIKit hide its mirrored Home actions. */
   align-items: center;
   width: auto !important;
   grid-template-columns: none !important;

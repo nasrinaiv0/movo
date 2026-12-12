@@ -79,11 +79,15 @@ const read = (nativeGeometry = null) => {
   const wideDual = mq('(horizontal-viewport-segments: 2)');
   const mode = pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
-  // A continuous open phone keeps its bottom navigation. Never infer content width
-  // from the entire window when a fold separates two narrow panes.
-  const usable = pane?.width ?? width;
-  const size = usable < 360 ? { cover: true } : usable >= 600 && usable < BREAKPOINTS.tablet ? { expanded: true } : {};
-  return { mode, dual, ...size, ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
+  // A new UIKit host can place the rail on the right. Width includes the
+  // 64 pt control strip and two 6 pt gutters, even during the initial handoff.
+  const flags = document.documentElement.classList;
+  const rightRail = !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
+  const usable = pane?.width ?? (rightRail ? width - 76 : width);
+  const expanded = mode === 'phone' && usable < BREAKPOINTS.tablet && usable >= (rightRail ? 560 : 600);
+  const splitChat = rightRail && usable >= 560 && height <= 500;
+  const size = usable < 360 ? { cover: true } : expanded ? { expanded: true } : {};
+  return { mode, dual, ...size, ...(rightRail ? { rightRail: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {
@@ -97,7 +101,7 @@ export function useLayout() {
     window.addEventListener('orientationchange', update);
     window.visualViewport?.addEventListener('resize', update);
     const direction = new MutationObserver(update);
-    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
+    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class'] });
     const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
     queries.forEach(q => q?.addEventListener?.('change', update));
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {

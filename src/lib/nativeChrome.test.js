@@ -382,3 +382,13 @@ describe('native bridge startup and fallback', () => {
     tap({ kind: 'action', index: 0 }); expect(click).toHaveBeenCalledTimes(1);
   });
 });
+
+test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hides with the dialog', direction => {
+  const doc = page(`<div class="movo-app layout-right-rail" dir="${direction}"><nav class="side-nav">
+    <button data-nav-target="Home" aria-label="Home"></button>
+    <button class="active" data-nav-target="Wallet" aria-label="Wallet"></button>
+  </nav></div>`);
+  expect(readChrome(doc).dock).toMatchObject({ placement: 'right', hidden: false, active: 1, direction });
+  doc.body.insertAdjacentHTML('beforeend', '<section aria-modal="true" role="dialog"></section>');
+  expect(readChrome(doc).dock.hidden).toBe(true);
+});

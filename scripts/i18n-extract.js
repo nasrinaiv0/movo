@@ -14,6 +14,8 @@ const human = (s) => /[A-Za-z]{2}/.test(s) && !/^[a-z0-9_.\-/#:@%]+$/.test(s.tri
 // Names, brands, sample merchants and internal identifiers that are never translated.
 const IGNORE = new Set(['Apple', 'Facebook', 'Google', 'Apple Pay', 'Google Pay', 'GCash', 'Visa', 'Mastercard', 'NasrinAI', 'NasrinAI.com', 'PHP', 'DELETE', 'English',
   'Nasrin Abubakar', 'Metrobank', 'Metrobank Savings', 'BPI Savings', 'GoTyme Bank', 'Asia/Manila', 'xMidYMid slice', 'xMaxYMin slice', 'xMidYMin meet', 'input, textarea, select', 'MOVO App', 'Version 1.0.0',
+  // A CSS feature query and the exact authorization token copied into Shortcuts.
+  'selector(:has(*))', '[MOVO AUTHORIZATION]',
   'Sample', 'Manual', 'CSV Import', 'Automation', 'Philippines Data Privacy Act of 2012', 'Amex', 'Tonik', 'PESONet',
   // FX copy remains English-first until its reviewed 11-language translation pass is completed.
   // Crypto market and portfolio UI is English-first pending reviewed translations.

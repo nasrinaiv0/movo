@@ -41,6 +41,14 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
+    private var verticalBars = false
+
+    func updateVerticalBars(_ value: Bool) {
+        guard value != verticalBars else { return }
+        verticalBars = value
+        interfacePreferencesChanged()
+    }
+
     private func interfacePreferences() -> JSObject {
         let headline = UIFont.preferredFont(forTextStyle: .headline)
         let traits = bridge?.viewController?.view.window?.traitCollection ?? UITraitCollection.current
@@ -56,6 +64,8 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         ]
         return [
             "supportsSystemAppearance": true,
+            "supportsRightRail": true,
+            "verticalBars": verticalBars,
             "colors": colors,
             "textScale": Double(UIFont.preferredFont(forTextStyle: .body).pointSize / 17),
             "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),

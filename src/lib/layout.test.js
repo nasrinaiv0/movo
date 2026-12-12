@@ -148,3 +148,29 @@ describe('live resizing and native lifecycle', () => {
     expect(seen).toEqual({ mode: 'phone', dual: false });
   });
 });
+
+test('UIKit uses a right rail on the expanded display or a compact vertical-bar pose', () => {
+  const html = document.documentElement;
+  const original = window.innerWidth;
+  const height = window.innerHeight;
+  try {
+    window.innerWidth = 674;
+    expect(probe([]).rightRail).toBeUndefined();
+    html.classList.add('ios-right-rail');
+    expect(probe([]).rightRail).toBe(true);
+    window.innerHeight = 390;
+    expect(probe([]).splitChat).toBe(true);
+    window.innerWidth = 390;
+    expect(probe([]).splitChat).toBeUndefined();
+    expect(probe([]).rightRail).toBeUndefined();
+    html.classList.add('ios-vertical-bars');
+    expect(probe([])).toMatchObject({ rightRail: true, cover: true });
+    window.getWindowSegments = () => [0, 200].map(x => ({ x, y: 0, width: 190, height: 390 }));
+    expect(probe([]).rightRail).toBeUndefined();
+  } finally {
+    window.innerWidth = original;
+    window.innerHeight = height;
+    html.classList.remove('ios-right-rail', 'ios-vertical-bars');
+    delete window.getWindowSegments;
+  }
+});

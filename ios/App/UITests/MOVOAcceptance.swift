@@ -136,6 +136,25 @@ final class MOVOAcceptance: XCTestCase {
         let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        if app.frame.width >= 600 {
+            XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native navigation on the expanded display")
+            XCTAssertEqual(web.frame.minX, app.frame.minX, accuracy: 1, "Unexpected left gutter")
+            XCTAssertEqual(web.frame.maxX, app.frame.maxX, accuracy: 1, "Web view must extend underneath the native rail")
+            let rail = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+                .allElementsBoundByIndex.filter { $0.isHittable }
+            XCTAssertGreaterThanOrEqual(rail.count, 5)
+            for (index, tab) in rail.enumerated() {
+                XCTAssertGreaterThan(tab.frame.minX, app.frame.midX)
+                XCTAssertGreaterThanOrEqual(tab.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(tab.frame.height, 44)
+                XCTAssertLessThanOrEqual(menuPlanning.frame.maxX, tab.frame.minX)
+                if settings.exists { XCTAssertLessThanOrEqual(settings.frame.maxX, tab.frame.minX) }
+                for other in rail.dropFirst(index + 1) {
+                    XCTAssertFalse(tab.frame.intersects(other.frame), "Native menu buttons overlap")
+                }
+            }
+            attach("MOVO-expanded-right-menu")
+        }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
         XCTAssertTrue(settingsOpened, "Settings action missing")

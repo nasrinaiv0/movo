@@ -196,7 +196,11 @@ final class GlassChrome: NSObject {
     private var contentHeight: NSLayoutConstraint!
     private var titleAfterBack: NSLayoutConstraint!
     private var titleAtEdge: NSLayoutConstraint!
-    private var topLeading: NSLayoutConstraint!
+    private var topLeft: NSLayoutConstraint!
+    private var topRight: NSLayoutConstraint!
+    private var railLeft: NSLayoutConstraint!
+    private var railRight: NSLayoutConstraint!
+    private var railOnRight = false
 
     private let dockGlass = GlassSurface(radius: 31)
     private let dockStack = UIStackView()
@@ -263,13 +267,13 @@ final class GlassChrome: NSObject {
         let content = UILayoutGuide()
         topBar.addLayoutGuide(content)
         contentHeight = content.heightAnchor.constraint(equalToConstant: 56)
-        topLeading = topBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor)
+        topLeft = topBar.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor)
+        topRight = topBar.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor)
         titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backGlass.trailingAnchor, constant: 12)
         titleAtEdge = titleLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 20)
         NSLayoutConstraint.activate([
             topBar.topAnchor.constraint(equalTo: host.topAnchor),
-            topLeading,
-            topBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
+            topLeft, topRight,
             content.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.topAnchor),
             contentHeight,
             content.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
@@ -327,11 +331,18 @@ final class GlassChrome: NSObject {
             dockGlass.heightAnchor.constraint(equalToConstant: 62),
             dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8)
         ]
+        railLeft = dockGlass.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor, constant: 6)
+        railRight = dockGlass.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor, constant: -6)
+        // Fit the glass to its buttons, centered in the safe region. Let only
+        // the internal scroll view shrink if the available height is shorter.
+        let fittingRail = dockGlass.heightAnchor.constraint(equalTo: dockStack.heightAnchor, constant: 12)
+        fittingRail.priority = UILayoutPriority(999)
         railConstraints = [
-            dockGlass.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor, constant: 6),
             dockGlass.widthAnchor.constraint(equalToConstant: 64),
-            dockGlass.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.topAnchor, constant: 8),
-            dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            dockGlass.centerYAnchor.constraint(equalTo: host.safeAreaLayoutGuide.centerYAnchor),
+            dockGlass.topAnchor.constraint(greaterThanOrEqualTo: host.safeAreaLayoutGuide.topAnchor, constant: 8),
+            dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8),
+            fittingRail
         ]
         bottomStackConstraints = [fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor)]
         railStackConstraints = [dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)]
@@ -406,15 +417,28 @@ final class GlassChrome: NSObject {
     }
 
     private func applyDock(_ dock: JSObject) {
-        host?.semanticContentAttribute = (dock["direction"] as? String) == "rtl" ? .forceRightToLeft : .forceLeftToRight
-        let leading = (dock["placement"] as? String) == "leading"
-        if leading != railPlacement {
+        let rtl = (dock["direction"] as? String) == "rtl"
+        host?.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        let placement = dock["placement"] as? String
+        let vertical = placement == "leading" || placement == "right"
+        // A physical right edge stays put when labels switch reading direction.
+        let right = placement == "right" || (placement == "leading" && rtl)
+        if vertical != railPlacement || right != railOnRight {
+            NSLayoutConstraint.deactivate([railLeft, railRight])
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
-            railPlacement = leading
-            dockStack.axis = leading ? .vertical : .horizontal
-            dockStack.distribution = leading ? .fill : .fillEqually
-            topLeading.constant = leading ? railWidth : 0
-            NSLayoutConstraint.activate(leading ? railConstraints + railStackConstraints : bottomConstraints + bottomStackConstraints)
+            railPlacement = vertical
+            railOnRight = right
+            dockStack.axis = vertical ? .vertical : .horizontal
+            dockStack.spacing = vertical ? 6 : 0
+            dockStack.distribution = vertical ? .fill : .fillEqually
+            topLeft.constant = vertical && !right ? railWidth : 0
+            topRight.constant = right ? -railWidth : 0
+            if vertical {
+                NSLayoutConstraint.activate(railConstraints + railStackConstraints)
+                if right { railRight.isActive = true } else { railLeft.isActive = true }
+            } else {
+                NSLayoutConstraint.activate(bottomConstraints + bottomStackConstraints)
+            }
             dockScroll.setContentOffset(.zero, animated: false)
         }
         setVisible(dockGlass, !flag(dock["hidden"]))
