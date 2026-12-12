@@ -17,7 +17,7 @@ jest.mock('./lib/planAccess', () => {
     canUseFeatureInMode: (e, f, cloud, now) => (global.__movoPauseLocalPlans ? actual.canUseFeatureInMode(e, f, cloud, now) : actual.canUseFeature(e, f, now)),
     effectiveAccessPlan: (e, cloud, now) => (global.__movoPauseLocalPlans ? actual.effectiveAccessPlan(e, cloud, now) : actual.effectivePlan(e, now)) };
 });
-import { loadLocalAccounts, loadLocalTransactions, saveLocalTransactions } from './lib/localFinanceStore';
+import { loadLocalAccounts, loadLocalTransactions, saveLocalAccounts, saveLocalTransactions } from './lib/localFinanceStore';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -1154,6 +1154,31 @@ test('Apple Pay payment prompt Log button opens a prefilled expense form', async
     expect(dialog()).toBeNull();
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
     expect(Date.parse(JSON.parse(readPreferenceFixture(null)).logsSeenAt)).toBeGreaterThan(Date.parse('2026-10-29T02:30:00.000Z'));
+  });
+
+  test.each(['applepay', 'File Import', 'siri_shortcut', 'manual'])('edits and deletes an unassigned %s log without losing its currency or reference', async source => {
+    act(() => root.unmount());
+    seedPreferenceFixture(null, JSON.stringify({ ...JSON.parse(readPreferenceFixture(null)), onboarded: true, logsSeenAt: '2026-10-29T02:00:00Z' }));
+    const record = { id: 'away-legacy', merchant: 'Away Cafe', amount: 12, currency: 'USD', account_id: 'local',
+      transaction_type: 'expense', occurred_at: '2026-10-29T02:30:00Z', source, external_reference: 'synthetic-ref' };
+    saveLocalAccounts([]);
+    saveLocalTransactions([record]);
+    root = createRoot(container);
+    await act(async () => root.render(<App />));
+    const logs = container.querySelector('.recent-logs-sheet');
+    clickButton(logs, 'Delete Away Cafe');
+    await answerConfirm(container, false);
+    expect(loadLocalTransactions()).toEqual([record]);
+    clickButton(logs, 'Edit');
+    setInputValue(container.querySelector('input[aria-label="Description"]'), 'Corrected cafe');
+    clickButton(container, 'Save changes');
+    expect(loadLocalTransactions()).toEqual([expect.objectContaining({ ...record, merchant: 'Corrected cafe', occurred_at: '2026-10-29T02:30:00.000Z' })]);
+    nav(container, 'Transactions');
+    act(() => container.querySelector('.tx-row').click());
+    clickButton(container, 'Delete Corrected cafe');
+    await answerConfirm(container, true);
+    expect(loadLocalTransactions()).toEqual([]);
+    expect(JSON.parse(readPreferenceFixture(null)).archive[0].item.external_reference).toBe('synthetic-ref');
   });
 
   test('trusted Apple Pay links log with their own source, and the bank alert for the same purchase is not added twice', async () => {

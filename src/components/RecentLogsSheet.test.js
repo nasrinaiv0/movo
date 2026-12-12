@@ -80,3 +80,20 @@ test('Auto gathers Siri, Apple Pay and bank notification logs and tags each one;
   expect(el.textContent).toContain('Notification');
   act(() => root.unmount());
 });
+
+test('older rows in a large automation batch can be edited and deleted', () => {
+  const batch = Array.from({ length: 51 }, (_, i) => ({ ...logs[0], id: String(i), merchant: 'Store ' + i }));
+  const onEdit = jest.fn();
+  const onDelete = jest.fn();
+  const el = document.createElement('div');
+  const root = createRoot(el);
+  act(() => root.render(<RecentLogsSheet logs={batch} refDate={now} onEdit={onEdit} onDelete={onDelete} />));
+  const button = label => [...el.querySelectorAll('button')].find(b => b.textContent === label);
+  act(() => button('Show more transactions').click());
+  const last = [...el.querySelectorAll('.rl-record-actions')].pop();
+  act(() => last.querySelector('button').click());
+  act(() => last.querySelector('[aria-label="Delete Store 50"]').click());
+  expect(onEdit).toHaveBeenCalledWith(batch[50]);
+  expect(onDelete).toHaveBeenCalledWith(batch[50]);
+  act(() => root.unmount());
+});

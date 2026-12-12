@@ -1544,7 +1544,7 @@ function App() {
     setForm({
       merchant: t.merchant || '', amount: String(t.origAmount ?? t.amount ?? ''), transaction_type: t.type || t.transaction_type || 'expense',
       category: t.categoryId || t.category || 'other', account_id: t.account_id || '', transfer_to_account_id: t.transfer_to_account_id || '',
-      occurred_at: sharedCalendarDate(t) || new Date(t.date || t.occurred_at).toLocaleDateString('en-CA'), time: sharedCalendarDate(t) ? '12:00:00' : new Date(t.date || t.occurred_at).toTimeString().slice(0, 8), note: t.note || '', payment_reference: t.payment_reference || '', receipt_note: t.receipt_note || '', receipt_path: t.receipt_path || '', receipt_path_to_delete: '', receipt_file: null,
+      occurred_at: sharedCalendarDate(t) || dayKey(t.date || t.occurred_at), time: sharedCalendarDate(t) ? '12:00:00' : new Date(t.date || t.occurred_at).toTimeString().slice(0, 8), note: t.note || '', payment_reference: t.payment_reference || '', receipt_note: t.receipt_note || '', receipt_path: t.receipt_path || '', receipt_path_to_delete: '', receipt_file: null,
     });
     setSheet({ name: 'transaction', id: t.id });
   };
@@ -1555,9 +1555,13 @@ function App() {
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
     const amount = positiveMoney(draft.amount); const type = draft.transaction_type;
     if (!draft.merchant.trim() || !Number.isFinite(amount)) { setError(tr('Enter a description and a valid positive amount.')); return false; }
-    // Every record belongs to an account: nothing is logged until an account or card exists.
-    if (!formAccounts.length) { setError(tr('Add an account or card in Wallet first, then log this transaction.')); return false; }
-    if (!draft.account_id) { setError(tr('Choose an account before saving this transaction.')); return false; }
+    const editingId = sheet?.name === 'transaction' ? sheet.id : null;
+    // A local backup can contain historical spending without a wallet account.
+    const keepUnassigned = !cloudMode && editingTransaction && type !== 'transfer'
+      && (!editingTransaction.account_id || editingTransaction.account_id === 'local')
+      && (!draft.account_id || draft.account_id === 'local');
+    if (!keepUnassigned && !formAccounts.length) { setError(tr('Add an account or card in Wallet first, then log this transaction.')); return false; }
+    if (!keepUnassigned && !draft.account_id) { setError(tr('Choose an account before saving this transaction.')); return false; }
     if (type === 'transfer' && (!draft.account_id || !draft.transfer_to_account_id || draft.transfer_to_account_id === draft.account_id)) { setError(tr('Choose two different accounts for a transfer.')); return false; }
     // A transfer stores one amount, so both accounts must use the same currency; otherwise the receiving account's
     // balance would be re-converted at each day's rate (audit 2026-11-23).
@@ -1567,9 +1571,8 @@ function App() {
     const clock = /^\d{2}:\d{2}(:\d{2})?$/.test(draft.time || '') ? (draft.time.length === 5 ? `${draft.time}:00` : draft.time) : new Date().toTimeString().slice(0, 8);
     const stamp = new Date(`${draft.occurred_at}T${clock}`);
     if (Number.isNaN(stamp.getTime())) { setError(tr('Enter a valid date and time.')); return false; }
-    const editingId = sheet?.name === 'transaction' ? sheet.id : null;
-    const occurred_at = sharedLedgerEditedTimestamp(editingId ? rawTxs.find(x => x.id === editingId) : null, draft.occurred_at, clock, stamp.toISOString());
-    const txCurrency = formAccounts.find(a => a.id === draft.account_id)?.currency || base;
+    const occurred_at = sharedLedgerEditedTimestamp(editingTransaction, draft.occurred_at, clock, stamp.toISOString());
+    const txCurrency = transactionCurrency(draft.account_id);
     // Duplicate guard (receipts, notifications, chat and manual entries): warn once, a second Save logs it anyway.
     const dup = editingId ? null : findDuplicate({ merchant: draft.merchant, amount, type, date: occurred_at, account_id: draft.account_id, ref: draft.ref || '' }, rawTxs);
     const sig = `${type}|${amount}|${draft.merchant.trim().toLowerCase()}|${draft.occurred_at}|${draft.account_id}`;
@@ -1678,7 +1681,7 @@ function App() {
         const existing = editingId ? (cloudMode ? ownerCopy?.working.transactions : rawTxs)?.find(x => x.id === editingId) : null;
         if (editingId && !existing) throw new Error(tr('This record is not on this device yet. Try again when you are back online.'));
         const auto = !editingId && AUTOMATION_SOURCES.includes(draft.source);
-        const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
+        const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing?.origAmount != null ? { origAmount: amount } : {}), ...(existing?.origCurrency ? { origCurrency: txCurrency } : {}), ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
         const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
         if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[transactionRow]);
         savedTransaction = transactionRow;
@@ -3160,7 +3163,16 @@ function App() {
     <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
-  const formAccounts = accountsView.filter(a => !a.is_archived);
+  const editingTransaction = sheet?.name === 'transaction' && sheet.id ? rawTxs.find(row => row.id === sheet.id) : null;
+  const formAccounts = accountsView.filter(account => !account.is_archived
+    || account.id === editingTransaction?.account_id || account.id === editingTransaction?.transfer_to_account_id);
+  const transactionCurrency = accountId => {
+    if (editingTransaction && (editingTransaction.account_id || '') === (accountId || '')) {
+      const originalCurrency = editingTransaction.origCurrency || editingTransaction.currency;
+      if (originalCurrency) return originalCurrency;
+    }
+    return accountsView.find(account => account.id === accountId)?.currency || base;
+  };
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
     setPref('membershipCards', visibleLoyaltyCards(prefs).filter(card => card.id !== id));
@@ -3274,7 +3286,7 @@ function App() {
       </nav>}
 
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'transaction' && <TransactionSheet autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && <TransactionSheet autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={transactionCurrency(form.account_id)} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3524,7 +3536,7 @@ function App() {
         setAutomationStatus('registering');
         notify(tr('New device key created. Keep this screen open to register it, then update your Shortcut.'));
       }} />}
-      {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
+      {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onEdit={openEditTransaction} onDelete={removeTransaction} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
       {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
       <LoggedBurst id={burst?.id} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (

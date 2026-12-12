@@ -62,12 +62,13 @@ function FailedRow({ item, accounts, show, onLog, onDismiss }) {
   </li>;
 }
 
-export default function RecentLogsSheet({ logs = [], failed = [], accounts = [], show = true, refDate, onLog, onDismiss, onOpen, onClose, transactionBalances, showBalanceAfterTransaction = true }) {
+export default function RecentLogsSheet({ logs = [], failed = [], accounts = [], show = true, refDate, onLog, onDismiss, onOpen, onEdit, onDelete, onClose, transactionBalances, showBalanceAfterTransaction = true }) {
   const counts = useMemo(() => {
     const c = { all: logs.length + failed.length, applepay: 0, googlepay: 0, auto: 0, manual: 0, failed: failed.length };
     logs.forEach(t => { const kind = kindOf(t.source); if (kind !== 'auto') c[kind] += 1; if (isAuto(t.source)) c.auto += 1; });
     return c;
   }, [logs, failed]);
+  const [limit, setLimit] = useState(50);
   const [filter, setFilter] = useState(failed.length ? 'failed' : 'all');
   const shownLogs = filter === 'all' ? logs : filter === 'failed' ? [] : filter === 'auto' ? logs.filter(t => isAuto(t.source)) : logs.filter(t => kindOf(t.source) === filter);
   const shownFailed = filter === 'all' || filter === 'failed' ? failed : [];
@@ -85,7 +86,14 @@ export default function RecentLogsSheet({ logs = [], failed = [], accounts = [],
     </section>}
     {shownLogs.length > 0 && <section className="rl-section" aria-label={tr('Logged')}>
       {shownFailed.length > 0 && <h3 className="rl-head">{tr('Logged')}</h3>}
-      <div className="card rl-logged">{shownLogs.slice(0, 50).map(t => <TransactionRow key={t.id} t={t} afterBalances={showBalanceAfterTransaction ? transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={onOpen} tag={isAuto(t.source) ? tr('Auto') : ''} accountLabel={`${tr(SOURCE_LABEL[t.source] || 'Manual')} · ${t.accountName || t.method || ''}`} />)}</div>
+      <div className="card rl-logged">{shownLogs.slice(0, limit).map(t => <div key={t.id}>
+        <TransactionRow t={t} afterBalances={showBalanceAfterTransaction ? transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={onOpen} tag={isAuto(t.source) ? tr('Auto') : ''} accountLabel={`${tr(SOURCE_LABEL[t.source] || 'Manual')} · ${t.accountName || t.method || ''}`} />
+        <div className="rl-record-actions">
+          {onEdit && <button type="button" className="link-button" onClick={() => onEdit(t)}>{tr('Edit')}</button>}
+          {onDelete && <button type="button" className="link-button" aria-label={tr('Delete {name}', { name: t.merchant })} onClick={() => onDelete(t)}>{tr('Delete')}</button>}
+        </div>
+      </div>)}</div>
+      {limit < shownLogs.length && <button type="button" className="link-button" onClick={() => setLimit(n => n + 50)}>{tr('Show more transactions')}</button>}
     </section>}
     {!shownFailed.length && !shownLogs.length && <p className="rl-empty">{tr('Nothing new while you were away.')}</p>}
     <button type="button" className="primary-button rl-done" onClick={onClose}>{tr('Done')}</button>

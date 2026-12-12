@@ -3716,6 +3716,8 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-fix-fields input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
 .movo-app .recent-logs-sheet .rl-fix-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .movo-app .recent-logs-sheet .rl-fix-actions > button { min-height: 48px; border-radius: 16px; }
+.movo-app .recent-logs-sheet .rl-record-actions { display: flex; justify-content: flex-end; gap: 16px; padding: 0 10px; }
+.movo-app .recent-logs-sheet .rl-record-actions button { min-height: 44px; }
 .movo-app .recent-logs-sheet .rl-logged { padding: 4px 6px; }
 .movo-app .recent-logs-sheet .rl-empty { margin: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
 .movo-app .recent-logs-sheet .rl-done { width: 100%; min-height: 50px; margin-top: 4px; }

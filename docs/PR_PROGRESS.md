@@ -2979,3 +2979,5 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Instant app shell (skeleton loading screen)
 - Branch claude/startup-skeleton-20261207 from main 08ae98c7.
 - The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
+
+2026-12-12 — Codex implemented edit and confirmed deletion from Recent Logs on a branch based on main at 8a6d90c. Local browser verification covered a fictional Apple Pay record. [Implementation and verification](engineering/updates/2026-12-12-logged-transaction-actions.md)
