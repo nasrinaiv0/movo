@@ -4,8 +4,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 const MovoWindow = registerPlugin('MovoWindow');
 
 /*
- * Pick navigation from usable window width. Separating folds keep the existing app mounted in one safe pane;
- * continuous displays retain the full responsive workspace. Device names never determine the layout.
+ * Keep the active screen in one safe pane. A second usable segment can host navigation.
+ * Continuous displays use the available width, regardless of device name.
  */
 export const BREAKPOINTS = { tablet: 768, desktop: 1100 };
 
@@ -67,12 +67,19 @@ const read = (nativeGeometry = null) => {
   const width = document.documentElement.clientWidth || window.innerWidth;
   const height = window.innerHeight;
   const nativePanes = panesFromNative(nativeGeometry, width, height);
-  const pane = preferredPane(nativePanes.length ? nativePanes : browserPanes(), width, height, document.documentElement.dir === 'rtl');
+  const panes = nativePanes.length ? nativePanes : browserPanes();
+  const pane = preferredPane(panes, width, height, document.documentElement.dir === 'rtl');
+  // Only a validated, aligned pair can share the UI. Trifolds and slivers keep one safe workspace.
+  const other = pane && panes.length === 2 ? panes.find(p => p !== pane) : null;
+  const posture = other && panes.every(p => p.width >= 280 && p.height >= 240) && (
+    (other.y === pane.y && other.height === pane.height && pane.height >= 360 && 'book')
+    || (other.x === pane.x && other.width === pane.width && pane.width >= 420 && 'tabletop')
+  );
   const dual = !!pane || mq('(horizontal-viewport-segments: 2)') || mq('(vertical-viewport-segments: 2)');
   const wideDual = mq('(horizontal-viewport-segments: 2)');
   const mode = pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
-  return { mode, dual, ...(pane ? { pane } : {}) };
+  return { mode, dual, ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {

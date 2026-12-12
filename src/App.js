@@ -3145,10 +3145,20 @@ function App() {
     // Let the touch-down marking paint first, then render the screen in one go (no slower concurrent render).
     requestAnimationFrame(() => setTimeout(() => go(target), 0));
   };
-  const rootStyle = { ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': prefs.customColor, '--accent-rgb': hexToRgb(prefs.customColor) } : {}) };
+  // Keep the same form and page mounted. Older browsers without modal-aware CSS use one pane.
+  const companion = setupDone && !locked && view !== 'Sign in' && layout.companion &&
+    window.CSS?.supports?.('selector(:has(*))') ? layout.companion : null;
+  const rootStyle = {
+    ...(companion ? {
+      '--companion-left': (companion.x - layout.pane.x) + 'px',
+      '--companion-top': (companion.y - layout.pane.y) + 'px',
+      '--companion-width': companion.width + 'px',
+      '--companion-height': companion.height + 'px',
+    } : {}),
+    ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': prefs.customColor, '--accent-rgb': hexToRgb(prefs.customColor) } : {}) };
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
-  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
+  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
   if (navIdx !== 2 && navIdx >= 0) lastTab.current = navIdx;
@@ -3244,7 +3254,7 @@ function App() {
 
       <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />
       {navTier && <NavTierDefs />}
-      {layout.mode === 'phone' ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+      {layout.mode === 'phone' && !companion ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
@@ -3257,8 +3267,8 @@ function App() {
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
         })}
-      </nav> : <nav className={`side-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
-        <span className="side-brand"><MovoMark size={30} /><span>Movo</span></span>
+      </nav> : <nav className={`${companion ? 'fold-nav' : 'side-nav'}${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+        <span className="side-brand"><MovoMark size={30} /><span>MOVO</span></span>
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
           return <button type="button" key={label} data-nav-target={target} className={`side-item${active ? ' active' : ''}`} disabled={!setupDone} onClick={() => go(target)} aria-current={active ? 'page' : undefined} aria-label={tr(label)} title={tr(label)}>

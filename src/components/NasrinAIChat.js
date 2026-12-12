@@ -190,7 +190,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   }, [busy]);
 
   const newestMessage = messages.at(-1);
-  useEffect(() => { if (typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [newestMessage, busy]);
+  useEffect(() => { if ((newestMessage || busy) && typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [newestMessage, busy]);
 
   // Transcribed voice is dictation first: keep it visible and editable in the composer.
   // If a segment finishes while chat is busy, append it after the request settles instead of auto-sending it.

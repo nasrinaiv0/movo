@@ -84,12 +84,29 @@ describe('live resizing and native lifecycle', () => {
     window.getWindowSegments = () => [{ left: 0, top: 0, width: half, height: innerHeight }, { left: half, top: 0, width: half, height: innerHeight }];
     window.dispatchEvent(new Event('resize')); await flush();
     expect(seen.pane.x).toBe(0);
+    expect(seen.posture).toBe('book');
+    expect(seen.companion.x).toBe(half);
     document.documentElement.dir = 'rtl'; await flush(); await flush();
     expect(seen.pane.x).toBe(half);
+    expect(seen.companion.x).toBe(0);
     window.getWindowSegments = () => [];
     window.dispatchEvent(new Event('orientationchange')); await flush();
     expect(seen.pane).toBeUndefined();
+    expect(seen.companion).toBeUndefined();
     expect(bridge.getWindowLayout).not.toHaveBeenCalled();
+  });
+
+  test('a tabletop exposes controls below the screen, tiny or multiple folds stay single-pane', async () => {
+    window.getWindowSegments = () => [{ x: 0, y: 0, width: 700, height: 350 }, { x: 0, y: 370, width: 700, height: 350 }];
+    root.renderProbe(); await flush();
+    expect(seen.posture).toBe('tabletop');
+    expect(seen.companion.y).toBe(370);
+    for (const widths of [[700, 180], [300, 300, 300]]) {
+      window.getWindowSegments = () => widths.map((width, i) => ({ x: widths.slice(0, i).reduce((a, b) => a + b, 0), y: 0, width, height: 680 }));
+      window.dispatchEvent(new Event('resize')); await flush();
+      expect(seen.pane.x).toBe(0);
+      expect(seen.companion).toBeUndefined();
+    }
   });
 
   test('new native events beat a stale initial snapshot and no callbacks survive unmount', async () => {

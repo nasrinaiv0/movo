@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { LEGAL_ACCEPTANCE_DATE, LEGAL_VERSION } = require('../../src/lib/legalVersion.js');
 const base = process.env.MOVO_COMPAT_BASE_URL || 'http://127.0.0.1:4195';
 const output = process.env.MOVO_COMPAT_OUTPUT || '/tmp/movo-device-acceptance';
 const account = '10000000-0000-4000-8000-000000000093';
@@ -22,11 +23,11 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
-    await context.addInitScript(({ id, language, fontSize }) => {
+    await context.addInitScript(({ id, language, fontSize, legalAccepted, legalAcceptedRevision }) => {
       if (localStorage.getItem('movo.finance.vault.initialized.v1')) return;
-      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted: '2026-11-30', legalAcceptedRevision: '2026-11-30-r1' } }));
+      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted, legalAcceptedRevision } }));
       localStorage.setItem('movo.local.accounts.v1', JSON.stringify([{ id, name: 'Synthetic adaptive cash', account_type: 'cash', opening_balance: 100.25, currency: 'PHP' }]));
-    }, { id: account, language, fontSize });
+    }, { id: account, language, fontSize, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => errors.push(error.message));
@@ -80,6 +81,9 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await setSegments([{ left: 0, top: 0, width: 520, height: 900 }, { left: 540, top: 0, width: 520, height: 900 }]);
     await page.locator('.layout-pane').waitFor();
     await record('vertical-hinge-draft', true);
+    const controls = page.locator('nav.fold-nav');
+    assert.equal(await controls.count(), 1);
+    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
     assert.equal((await page.locator('.layout-pane').boundingBox()).x, language === 'ar' ? 540 : 0);
     await setSegments([{ left: 0, top: 0, width: 500, height: 900 }, { left: 520, top: 0, width: 540, height: 900 }]);
     await record('larger-right-pane-draft', true);
@@ -98,6 +102,19 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.getByTitle(label('Wallet'), { exact: true }).first().click();
     await page.waitForFunction(value => document.querySelector('main')?.textContent.includes(value), expectedBalance);
     await record('tabletop-saved-wallet', true);
+    assert.equal((await controls.boundingBox()).y, 370);
+    await controls.locator('[data-nav-target="NasrinAI"]').click();
+    await page.locator('main[data-view="NasrinAI"]').waitFor();
+    await record('tabletop-chat', true);
+    assert.ok((await page.locator('.movo-ai-chat-header').boundingBox()).y >= -1);
+    assert.equal(await page.locator('nav [data-nav-target]').count(), 5);
+    await setSegments([{ left: 0, top: 0, width: 440, height: 720 }, { left: 460, top: 0, width: 440, height: 720 }]);
+    await page.locator('.fold-book').waitFor();
+    await page.waitForFunction(x => document.querySelector('nav.fold-nav')?.getBoundingClientRect().x === x, language === 'ar' ? 0 : 460);
+    assert.equal((await controls.boundingBox()).width, 440);
+    await controls.locator('[data-nav-target="Wallet"]').click();
+    await page.locator('main[data-view="Wallet"]').waitFor();
+    await record('book-wallet', true);
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
     for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
