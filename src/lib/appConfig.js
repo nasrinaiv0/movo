@@ -45,20 +45,27 @@ export async function fetchAppConfig({ client = supabase, storage = globalThis.l
 /** The owner's app settings, starting from the device copy and refreshed at launch and when MOVO comes back. */
 export function useAppConfig() {
   const [config, setConfig] = useState(readCachedAppConfig);
+  // Only a first online visit needs a short opportunity to receive the launch
+  // setting. Never wait for the network on a cached or offline launch.
+  const [launchPending, setLaunchPending] = useState(() => Boolean(supabase && !config.versions.loading_screen
+    && navigator.onLine !== false && document.getElementById('movo-splash')));
   useEffect(() => {
     if (!supabase) return undefined;
     let alive = true, last = 0;
+    const deadline = window.setTimeout(() => setLaunchPending(false), 650);
     const refresh = () => {
       if (Date.now() - last < REFRESH_MS) return;
       last = Date.now();
-      fetchAppConfig().then(next => { if (alive && next) setConfig(next); }).catch(() => {});
+      fetchAppConfig().then(next => { if (alive && next) setConfig(next); }).catch(() => {}).finally(() => {
+        if (alive) { window.clearTimeout(deadline); setLaunchPending(false); }
+      });
     };
-    const timer = window.setTimeout(refresh, 1200); // after first paint, so launch is never slower
+    const timer = window.setTimeout(refresh, 0);
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { alive = false; window.clearTimeout(deadline); window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
-  return config;
+  return { config, launchPending };
 }
 
 /** The announcement to show on `today`, or null (switched off, outside its dates, or dismissed on this device). */
