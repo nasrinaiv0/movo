@@ -58,6 +58,30 @@ test('verification rejects a successful HTML rewrite for artwork or a missing as
   await assert.rejects(verifyEvidence(url, COMMIT), /Missing WebP returned HTTP 200/);
 });
 
+test('Vercel routes missing files to a real 404 before the owner and CRA shell fallbacks', async () => {
+  const { rewrites } = require('../vercel.json');
+  // Vercel tries files and functions first. Exercise the ordered rules for misses only.
+  const rewrite = pathname => rewrites.find(({ source }) => new RegExp(`^${source}$`).test(pathname));
+  for (const pathname of [
+    '/movo-release-missing-asset.webp', '/wallpapers/absent.webp', '/owner/missing.js',
+    '/.well-known/missing.json', '/static/js/main.missing.chunk.js',
+  ]) {
+    const route = rewrite(pathname);
+    assert.equal(route?.statusCode, 404, pathname);
+    assert.equal(route.destination, '/404.txt', pathname);
+  }
+  assert.ok((await fs.stat(path.resolve(__dirname, '../public/404.txt'))).isFile());
+  for (const pathname of ['/', '/wallet', '/v1.0/settings', '/api/owner', '/api/missing.json']) {
+    assert.equal(rewrite(pathname), undefined, pathname);
+  }
+  for (const pathname of ['/owner', '/owner/app-experience']) {
+    assert.equal(rewrite(pathname)?.destination, '/index.html', pathname);
+  }
+  for (const pathname of ['/friend', '/privacy', '/security', '/terms']) {
+    assert.equal(rewrite(pathname)?.destination, `${pathname}.html`, pathname);
+  }
+});
+
 test('build evidence rejects absent, malformed or replaced Christmas artwork', async t => {
   const { dir } = await fixture(t);
   await fs.copyFile(path.join(dir, ART[0]), path.join(dir, ART[1]));

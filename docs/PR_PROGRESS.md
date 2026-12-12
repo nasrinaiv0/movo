@@ -1,3 +1,7 @@
+## 2026-12-12 — Return 404 for missing web assets
+
+Codex confirmed that the missing WebP and homepage served identical HTML on `6febd31f`. The [Vercel routing fix and evidence](engineering/updates/2026-12-12-web-static-miss.md) cover missing files, owner and public pages, and API exclusions. All 44 focused tests passed locally. Hosted verification and independent review are pending.
+
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
 Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with the re-recorded phone tutorial, three winter backgrounds, selectable falling snow, softer typography, theme-aware header controls and a bell animation for new notifications. Budgets, spending limits and expenses share custom category names. The expense sheet aligns the date with live and manual times. [Implementation and validation](engineering/updates/2026-12-12-movo-video-guide.md) include the category changes, asset sources and compact-screen checks.

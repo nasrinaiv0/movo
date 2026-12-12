@@ -65,6 +65,11 @@
   ],
   "rewrites": [
     {
+      "source": "/((?!api/).*\\.[^./]+)",
+      "destination": "/404.txt",
+      "statusCode": 404
+    },
+    {
       "source": "/friend",
       "destination": "/friend.html"
     },
