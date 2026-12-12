@@ -3,7 +3,6 @@ import { usePlan } from '../lib/PlanContext';
 import { PLAN_LABELS } from '../lib/planAccess';
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
-import JadeCards from '../components/JadeCards';
 import CardArt from '../components/CardArt';
 import LoyaltyCardFace from '../components/LoyaltyCardFace';
 import CardDeck, { CardPile, LANDSCAPE_FX, PORTRAIT_FX } from '../components/CardDeck';
@@ -242,7 +241,11 @@ export default function Wallet({ c }) {
         <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
         <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
       </div>
-    </div> : <div className="card empty-card"><JadeCards /><h3>{tr('No cards yet')}</h3><p>{tr('Add a card, then dress it with any of 270+ stickers.')}</p><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></div>)}
+    </div> : <div className="card empty-card">
+      <div className="empty-preview" aria-hidden="true">
+        <CardArt preview show a={{ id: 'sample-card', name: 'Your Bank', institution_name: 'Visa', mask: '1234', balance: 0, currency: 'PHP' }} />
+      </div>
+      <h3>{tr('No cards yet')}</h3><p>{tr('Add a card, then dress it with any of 270+ stickers.')}</p><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></div>)}
 
     {(walletFilter === 'Bank Accounts' || walletFilter === 'E-Wallets' || walletFilter === 'Others' || walletFilter === 'Cash & Other') && <>
       {!['Others','Cash & Other'].includes(walletFilter) && <SectionTitle>{tr(walletFilter)}</SectionTitle>}

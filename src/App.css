@@ -8170,7 +8170,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app .account-hub-more { width:100%; min-height:42px; }
 
 /* ---------- Bottom navigation in the plan colour (owner, 2026-11-11) ----------
-   Pro+ (platinum) and Pro (gold) colour the active tab's icon by default (the capsule keeps its usual look); Settings → Appearance →
+   Pro+ (platinum) and Pro (gold) can colour the active tab's icon (the capsule keeps its usual look); Settings → Appearance →
    Navigation accent switches back to the app accent. Platinum is a cool silver with a soft iridescent glow, darker on
    light themes so it stays readable. */
 .movo-app.nav-tier-platinum { --nav-tier: #6f7c88; --nav-tier-glow: rgba(150,200,215,.55); --nav-tier-soft: rgba(124,140,156,.14); }
@@ -10056,4 +10056,9 @@ html:has(.web-update[open]) { overflow: hidden; }
   background-image: linear-gradient(to bottom,
     rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)),
     transparent clamp(260px, 48svh, 440px));
+}
+
+/* Let the sample card stand out against the plain dark Wallet canvas. */
+.movo-app.theme-dark:not(.has-scenery) > .app-shell:has(main[data-view="Wallet"] .empty-preview) {
+  background-image: none;
 }

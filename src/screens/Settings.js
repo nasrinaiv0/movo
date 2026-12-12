@@ -58,12 +58,12 @@ export function ThemePicker({ c, compact }) {
   </>;
 }
 
-/** Gold and Platinum only: the bottom navigation follows the plan colour (default) or the app accent. */
+/** Gold and Platinum only: the bottom navigation can use the plan colour instead of the app accent. */
 export function NavAccentPicker({ c }) {
   const plan = c.subscriptionPlan;
   if (!['pro', 'pro_plus'].includes(plan) || c.entitlement?.source === 'trial') return null;
   const tierName = plan === 'pro_plus' ? tr('Platinum') : tr('Gold');
-  const value = c.prefs.navAccent === 'app' ? 'app' : 'plan';
+  const value = c.prefs.navAccent === 'plan' ? 'plan' : 'app';
   return <>
     <h3 className="mini-title">{tr('Navigation accent')}</h3>
     <div className="nav-accent-options" role="radiogroup" aria-label={tr('Navigation accent')}>

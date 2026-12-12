@@ -1,3 +1,7 @@
+## 2026-12-12 — Wallet card preview and theme icons
+
+Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.
+
 ## 2026-12-12 — MOVO welcome, video guide and frontend motion
 
 Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.

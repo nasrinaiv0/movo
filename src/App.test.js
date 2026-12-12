@@ -335,18 +335,23 @@ describe('MOVO finance frontend', () => {
     expect(header().getAttribute('data-hero')).toBe('zodiac:leo');
   });
 
-  test('Pro+ colours the bottom navigation platinum by default, and Appearance can switch it to the app accent', () => {
+  test('Pro+ navigation follows the theme by default and can opt into platinum', () => {
     const root_ = () => container.querySelector('.movo-app');
-    expect(root_().className).toContain('nav-tier-platinum');
+    expect(root_().className).not.toContain('nav-tier-');
     openProfile(container);
     const options = () => Array.from(container.querySelectorAll('.nav-accent-options button'));
     expect(options().map(b => b.textContent)).toEqual(['Platinum', 'App accent']);
-    expect(options()[0].getAttribute('aria-checked')).toBe('true');
+    expect(options()[1].getAttribute('aria-checked')).toBe('true');
+    act(() => options()[0].click());
+    expect(root_().className).toContain('nav-tier-platinum');
     act(() => options()[1].click());
     expect(root_().className).not.toContain('nav-tier-');
     expect(JSON.parse(readPreferenceFixture(null)).navAccent).toBe('app');
     act(() => options()[0].click());
     expect(root_().className).toContain('nav-tier-platinum');
+    act(() => container.querySelector('.accent-row button:not(.selected)').click());
+    expect(root_().className).not.toContain('nav-tier-');
+    expect(JSON.parse(readPreferenceFixture(null)).navAccent).toBe('app');
   });
 
   test('tapping a membership card opens the same Account details layout as other cards, with Edit card leading to the editor', () => {
