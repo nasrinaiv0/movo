@@ -1,3 +1,11 @@
+## 2026-12-12 — Get started, Upgrade MOVO and wallet card previews
+
+Codex started `ui/centered-welcome-and-plans` at [6febd31f](https://github.com/nasrinaiv0/movo/commit/6febd31f317e8cf504d2fee2f434811f31258c22) after [#420](https://github.com/nasrinaiv0/movo/pull/420) merged. GitHub showed no open pull requests at the start of this follow-up.
+
+The owner requested centered setup choices, a welcome background and cleaner upgrade and wallet screens. Add card now shows the chosen network before saving. Credit amounts use a single themed field each. The active card format has an accent fill and check, and the portrait preview leaves room for balances in Account details. A tap check exposed an animated title intercepting the wallet close control. The control now sits above the title.
+
+The local production build passed 2,133 Jest tests and 14 server, offline and QR checks. [Engineering notes and browser evidence](engineering/updates/2026-12-12-centered-welcome.md) cover the layouts, sample data and remaining checks. Review, physical iPhone testing and hosted checks are pending. No production change.
+
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
 Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with the re-recorded phone tutorial, three winter backgrounds, selectable falling snow, softer typography, theme-aware header controls and a bell animation for new notifications. Budgets, spending limits and expenses share custom category names. The expense sheet aligns the date with live and manual times. [Implementation and validation](engineering/updates/2026-12-12-movo-video-guide.md) include the category changes, asset sources and compact-screen checks.

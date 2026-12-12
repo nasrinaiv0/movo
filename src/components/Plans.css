@@ -12,15 +12,9 @@
 }
 
 .plan-free .credit-card, .plan-free .credit-card * { animation:none !important; }
-/* Compact plan carousel; actions remain outside the scrolling content. */
-.plan-offer-sheet { height:min(800px,94dvh); max-height:94dvh; display:flex; flex-direction:column; overflow:hidden !important; }
-.plan-offer-sheet .sheet-title { flex-shrink:0; padding-right:34px; font-size:22px; }
-.plan-offer-scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; }
-.plan-offer-scroll > p { font-size:12px; line-height:1.5; }
 .plan-offer-footer { flex-shrink:0; padding:10px 0 max(4px,env(safe-area-inset-bottom)); }
 .plan-offer-footer .primary-button { width:100%; }
 .plan-offer-footer .sheet-actions { margin-top:6px; }
-.plan-trial-note { font-size:11px; margin:0 0 6px; }
 .plan-offer-footer .plan-referral-label { margin:4px 0 8px; font-size:12px; }
 .plan-referral-label input { width:100%; min-width:0; box-sizing:border-box; border:0; border-radius:12px; padding:10px 12px; color:inherit; background:var(--surface,rgba(128,128,128,.12)); font:inherit; }
 .plan-tabs { display:flex; gap:6px; margin:6px 0; }
@@ -36,20 +30,152 @@
 .plan-detail-card small { font-size:11px; line-height:1.5; opacity:.7; display:block; margin-top:12px; }
 .plan-swipe-hint { display:block; text-align:center; opacity:.65; font-size:11px; margin-bottom:10px; }
 
-/* Aries reacts to the selected plan while the store prices and action stay in place. */
-.movo-app .sheet.plan-panel .plan-panel-welcome { display: grid; grid-template-columns: minmax(0, 1fr) 100px; align-items: center; width: min(100%, 340px); box-sizing: border-box; padding-inline-end: 22px; margin: -8px auto -10px; min-width: 0; flex-shrink: 0; }
-.movo-app .sheet.plan-panel .plan-panel-welcome .plan-panel-head { min-width: 0; text-align: start; justify-items: start; padding-inline-start: 0; }
-.movo-app .sheet.plan-panel .plan-panel-welcome h2 { overflow-wrap: anywhere; text-wrap: balance; }
-.movo-app .sheet.plan-panel .plan-tile strong { min-width: 0; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
-.movo-app .sheet.plan-panel .plan-tile-price { padding-inline: 1px; white-space: normal; overflow: visible; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
 .movo-app .streak-badge-plan { max-inline-size: 100%; text-align: center; overflow-wrap: anywhere; }
-.movo-app .sheet.plan-panel .plan-aries { max-width: 100px; pointer-events: none; }
 .plan-comparison-companion { display: flex; justify-content: center; height: 72px; margin: -8px 0 0; pointer-events: none; }
 .plan-comparison-companion > .aries-mascot { align-self: center; }
-@media (max-width: 359px), (max-height: 720px) {
-  .movo-app .sheet.plan-panel .plan-panel-welcome { grid-template-columns: minmax(0, 1fr) 80px; margin-top: -6px; margin-bottom: -8px; }
-  .movo-app .sheet.plan-panel .plan-aries { max-width: 80px; }
+
+/* The header, scrollable offer and purchase controls occupy separate rows. */
+.movo-app .sheet.plan-panel {
+  --tier-ink: #267751;
+  --tier-fill: #99e8bd;
+  --plan-muted: color-mix(in srgb, var(--text) 69%, var(--pop-bg));
+  --plan-line: color-mix(in srgb, var(--text) 12%, transparent);
+  --plan-surface: color-mix(in srgb, var(--text) 5%, var(--pop-bg));
+  --plan-gap: 12px;
+  --companion: 62px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  color: var(--text);
+  height: auto;
+  overflow: hidden !important;
+  overflow-wrap: anywhere;
 }
-@media (max-width: 359px) {
-  .movo-app .sheet.plan-panel .plan-tiles { gap: 6px; }
+.movo-app .plan-panel.tier-pro { --tier-ink: #94610c; --tier-fill: #f1cd78; }
+.movo-app .plan-panel.tier-pro_plus { --tier-ink: #495e81; --tier-fill: #cad8f5; }
+.movo-app.theme-dark .plan-panel { --tier-ink: var(--tier-fill); }
+.movo-app .plan-panel-welcome {
+  flex: none; display: grid; grid-template-columns: var(--companion) minmax(0, 1fr) var(--companion);
+  align-items: center; margin: -6px 0 4px;
 }
+.movo-app .plan-panel-welcome .plan-aries { max-width: 100%; pointer-events: none; }
+.movo-app .plan-panel-head h2 {
+  margin: 0; text-align: center; text-wrap: balance; line-height: 1.15;
+  color: var(--text); font-size: 21px; font-weight: 750; letter-spacing: -.025em;
+}
+.movo-app .sheet.plan-panel .plan-offer-scroll {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 3px 3px var(--plan-gap); margin-inline: -3px; scroll-padding: 6px;
+}
+.movo-app .plan-period {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px;
+  width: min(100%, 264px); margin: 0 auto var(--plan-gap); border-radius: 16px;
+  background: var(--plan-surface);
+}
+.movo-app .plan-period button {
+  min-width: 0; min-height: 38px; padding: 4px; border-radius: 13px;
+  font-size: 13.5px; font-weight: 700; color: var(--plan-muted); background: transparent;
+}
+.movo-app .plan-period button.selected { background: var(--pop-bg); color: var(--text); }
+.movo-app.theme-dark .plan-period button.selected { background: #46464c; }
+
+/* Shared rows keep names, amounts and badges aligned at any text size. */
+.movo-app .plan-tiles {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 8px; row-gap: 4px;
+}
+.movo-app .plan-tile {
+  position: relative; min-width: 0; display: grid; justify-items: center; align-items: center;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, auto) minmax(18px, auto);
+  padding: 10px 3px 8px; row-gap: 4px; border-radius: 17px; text-align: center;
+  line-height: 1.2; color: var(--text); background: var(--plan-surface);
+}
+@supports (grid-template-rows: subgrid) {
+  .movo-app .plan-tile { grid-row: span 4; grid-template-rows: subgrid; }
+}
+.movo-app .plan-tile .movo-mark { grid-row: 1; }
+.movo-app .plan-tile strong { grid-row: 2; font-size: 14px; font-weight: 750; }
+.movo-app .plan-tile-price {
+  grid-row: 3; min-width: 0; font-size: 12px; font-weight: 650;
+  font-variant-numeric: tabular-nums; text-wrap: balance;
+}
+.movo-app .plan-tile .plan-tile-badge {
+  grid-row: 4; max-width: 100%; border-radius: 20px; padding: 2px 7px;
+  font-size: 10px; font-weight: 800; line-height: 1.35;
+  color: var(--plan-muted); background: var(--pop-bg);
+}
+.movo-app .plan-tile .plan-tile-badge.is-save { color: #08653c; background: #d7f6e5; }
+.movo-app.theme-dark .plan-tile .plan-tile-badge.is-save { color: #9af0bf; background: #173d2e; }
+.movo-app .plan-tile.selected {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tier-fill) 30%, var(--pop-bg)), color-mix(in srgb, var(--tier-ink) 6%, var(--pop-bg)));
+}
+.movo-app .plan-tile.selected::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--tier-ink);
+}
+
+/* Keep the tallest offer's space while switching plans. */
+.movo-app .plan-stage { display: grid; min-width: 0; margin-top: var(--plan-gap); }
+.movo-app .plan-view { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.movo-app .plan-view:not(.is-active) { visibility: hidden; opacity: 0; pointer-events: none; }
+.movo-app .plan-price {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center;
+  gap: 3px 6px; text-align: center; line-height: 1.25; font-size: 15px;
+}
+.movo-app .plan-price .movo-mark { align-self: center; }
+.movo-app .plan-price strong { font-size: 23px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.movo-app .plan-price small { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; color: var(--plan-muted); }
+.movo-app .plan-price small em { font-weight: 700; color: var(--tier-ink); font-style: normal; }
+.movo-app .plan-features {
+  padding: 12px 14px; border-radius: 16px; background: var(--plan-surface);
+  font-size: 13px; line-height: 1.4; text-align: start;
+}
+.movo-app .plan-features b { display: block; margin-bottom: 7px; font-weight: 700; }
+.movo-app .plan-features ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.movo-app .plan-features li { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+.movo-app .plan-features li .movo-icon { flex: none; margin-top: .12em; color: var(--tier-ink); }
+.movo-app .sheet.plan-panel .plan-referral-input {
+  width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 8px 13px; border-radius: 14px;
+  background: var(--plan-surface); color: var(--text); border: 1px solid var(--plan-line); font-size: 16px;
+}
+.movo-app .plan-panel .plan-fine {
+  color: var(--plan-muted); font-size: 12px; line-height: 1.45; opacity: 1;
+  text-align: center; text-wrap: balance; margin: 0;
+}
+.movo-app .plan-panel .plan-fine:empty { display: none; }
+.movo-app .sheet.plan-panel .plan-fine .link-button {
+  --button-ink: var(--text); padding: 0; min-height: 0; font-size: inherit; line-height: inherit;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.movo-app .plan-panel-foot {
+  flex: none; border-top: 1px solid var(--plan-line); padding: 12px 0 6px;
+  max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+.movo-app .plan-panel-foot .form-error { margin: 0 0 8px; text-align: center; }
+.movo-app .plan-cta {
+  width: 100%; min-height: 48px; padding: 10px 14px; font-size: 15px; font-weight: 750;
+  text-align: center; border-radius: 16px; color: #181608;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tier-fill) 75%, white), var(--tier-fill));
+}
+.movo-app .plan-cta.tier-pro_plus { background: linear-gradient(120deg, #f6f7f8, #f1d9e6, #d3eff3, #f4e9cd, #e1dbf2); color: #17181a; }
+.movo-app .plan-cta:disabled { opacity: .65; }
+.movo-app .sheet.plan-panel .subscription-links { margin-top: 3px; }
+.movo-app .sheet.plan-panel .subscription-links .link-button { --button-ink: var(--plan-muted); min-height: 40px; }
+.movo-app .plan-panel :focus-visible { outline: 2px solid var(--tier-ink); outline-offset: -2px; }
+@media (max-width: 380px), (max-height: 720px) {
+  .movo-app .sheet.plan-panel { --plan-gap: 8px; --companion: 50px; }
+  .movo-app .plan-panel-head h2 { font-size: 18px; }
+  .movo-app .plan-tiles { column-gap: 5px; }
+  .movo-app .plan-tile { padding-block: 7px; row-gap: 3px; }
+  .movo-app .plan-tile strong { font-size: 13px; }
+  .movo-app .plan-tile-price { font-size: 11px; }
+  .movo-app .plan-features { padding: 9px 12px; }
+  .movo-app .plan-features ul { gap: 3px; }
+  .movo-app .plan-view { gap: 7px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .plan-panel :is(.plan-tile, .plan-cta, .plan-period button) { transition: transform .14s ease-out, background-color .2s ease; }
+  html:not(.ios-reduce-motion) .plan-panel :is(.plan-tile, .plan-cta, .plan-period button):active:not(:disabled) { transform: scale(.98); }
+  html:not(.ios-reduce-motion) .plan-view.is-active { animation: plan-arrive .18s ease-out; }
+}
+@keyframes plan-arrive { from { opacity: .4; } to { opacity: 1; } }

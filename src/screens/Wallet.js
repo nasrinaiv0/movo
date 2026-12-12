@@ -263,12 +263,12 @@ export default function Wallet({ c }) {
       <p className="mini-title wallet-view-title">{tr('Layout')}</p>
       <div className="seg-control wallet-view-control">{VIEWS.map(([key, icon, label]) => <button type="button" key={key} className={wv.view === key ? 'selected' : ''} aria-pressed={wv.view === key} onClick={() => setWv({ view: key })}><Icon name={icon} size={17} /><span>{tr(label)}</span></button>)}</div>
       <p className="mini-title wallet-format-title">{tr('Card format')}</p>
-      <div className="format-pick wallet-format-pick">{FORMATS.map(([key, label]) => {
+      <div className="format-pick wallet-format-pick" role="group" aria-label={tr('Card format')}>{FORMATS.map(([key, label]) => {
         const locked = key === 'portrait' && !can('portraitCards');
-        return <button type="button" key={key} className={`${wv.cardFormat === key ? 'selected' : ''}${locked ? ' locked' : ''}`} aria-pressed={wv.cardFormat === key} aria-label={locked ? `${tr(label)} (${PLAN_LABELS.pro})` : undefined} onClick={() => setWv({ cardFormat: key })}>
+        return <button type="button" key={key} className={`${wv.cardFormat === key ? 'selected' : ''}${locked ? ' locked' : ''}`} aria-pressed={wv.cardFormat === key} aria-label={locked ? `${tr(label)} (${PLAN_LABELS.pro})` : tr(label)} onClick={() => setWv({ cardFormat: key })}>
           <ScaledCard orientation={key}>{selectedCard ? cardVisual(selectedCard, key, true) : <CardArt orientation={key} formatSample a={{ id: 'fmt', name: 'Your Bank', institution_name: 'Your Bank', account_type: 'bank', mask: '1234', balance: 12500, currency: 'PHP', contactless: true, brand: 'blue' }} show={show} styleId="" cardNetwork="visa" />}</ScaledCard>
           {locked && <span className="format-lock" aria-hidden="true"><Icon name="lock" size={11} />{PLAN_LABELS.pro}</span>}
-          <span>{tr(label)}</span></button>;
+          <span className="wallet-format-label">{tr(label)}{wv.cardFormat === key && <Icon name="check" size={14} />}</span></button>;
       })}</div>
       {[['fxLandscape', 'Landscape animation', LANDSCAPE_FX], ['fxPortrait', 'Portrait animation', PORTRAIT_FX]].map(([key, title, list]) => <React.Fragment key={key}>
         <p className="mini-title wallet-fx-title">{tr(title)}</p>

@@ -940,6 +940,22 @@ describe('MOVO finance frontend', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  test('the preview in View Details follows the selected wallet format', () => {
+    nav(container, 'Wallet');
+    clickButton(container, 'Cards');
+    for (const format of ['Portrait', 'Landscape']) {
+      clickButton(container, 'Sort and view options');
+      const picker = container.querySelector('.wallet-format-pick');
+      const option = clickButton(picker, format);
+      expect(picker.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+      expect(option.getAttribute('aria-pressed')).toBe('true');
+      act(() => container.querySelector('.wallet-menu-motion .sheet-close').click());
+      clickButton(container, 'View Details');
+      expect(container.querySelector(`.account-hub-hero .credit-card.orientation-${format.toLowerCase()}`)).not.toBeNull();
+      act(() => container.querySelector('.account-hub-sheet .sheet-close').click());
+    }
+  });
+
   test('creates, edits and archives a local-only account across reloads', async () => {
     nav(container, 'Wallet');
     clickButton(container, 'New account');
@@ -947,9 +963,19 @@ describe('MOVO finance frontend', () => {
     // A credit card is named after its issuing bank (there is no separate name field).
     clickButton(container, 'Credit');
     setInputValue(container.querySelector('#acct-linked-bank'), 'demo-gotyme');
-    act(() => container.querySelector('.acct-network-row button[aria-label="Mastercard"]').click());
+    for (const [choice, name] of [['Visa', 'Visa'], ['Amex', 'American Express'], ['Discover', 'Discover'], ['Other', 'Other'], ['Mastercard', 'Mastercard']]) {
+      clickButton(container.querySelector('.acct-network-row'), choice);
+      const marks = container.querySelectorAll('.acct-preview .ccx-net');
+      expect(marks).toHaveLength(1);
+      expect(marks[0].getAttribute('aria-label')).toBe(name);
+    }
     // A credit card asks for its credit limit (and what is already owed) instead of a starting balance.
     expect(container.querySelector('#acct-balance')).toBeNull();
+    for (const field of ['acct-limit', 'acct-owed']) {
+      const input = container.querySelector(`input#${field}.acct-input`);
+      expect(input.placeholder).toMatch(/^[\d,.]+$/);
+      expect(input.labels[0].textContent).toBeTruthy();
+    }
     setInputValue(container.querySelector('#acct-limit'), '50000');
     setInputValue(container.querySelector('#acct-owed'), '1200');
     clickButton(container, 'Add account');

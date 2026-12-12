@@ -4,7 +4,7 @@ import CardArt from './CardArt';
 import AccountTile, { ACCOUNT_TYPES, typeMeta } from './AccountTile';
 import { evaluate, press } from '../lib/calc';
 import { CURRENCIES, currencyName } from '../lib/fx';
-import { currencySymbol, getFormatLocale } from '../lib/format';
+import { currencySymbol, getFormatLocale, number } from '../lib/format';
 import { EmvChip, Contactless, CHIPS } from './EmvChip';
 import { Sheet, Toggle } from './ui';
 import BrandLogo from './BrandLogo';
@@ -74,7 +74,7 @@ export default function AccountSheet({ base = 'PHP', country = 'PH', qrCode = ''
 
   return <Sheet label={label} onClose={onClose} size="wide" hideClose className="acct-sheet">{(close) => <form className="acct-form" onSubmit={onSave}>
     <div className="acct-head"><button type="button" className="tx-round" onClick={close} aria-label={tr('Close {name}', { name: label })}><Icon name="back" size={18} /></button><h2>{editing ? tr('Edit Account') : tr('Add Account')}</h2><span className="tx-round ghost" /></div>
-    <div className="acct-preview">{form.account_type === 'card' ? <CardArt a={{ id: 'preview', name: form.institution_name || form.name.trim() || tr('Your card'), institution_name: form.institution_name || form.name.trim() || tr('Your card'), account_type: form.account_type, mask: form.mask || '0000', balance: debitCard && linkedBank ? Number(linkedBank.balance || 0) : creditCard ? (creditValid ? creditLimit - owedNow : 0) : (Number.isFinite(balance) ? balance : 0), currency: currency[0], brand: form.cardNetwork || 'blue', chip: form.chip, contactless: form.contactless, cardKind: form.cardKind }} show qrCode={currentQrCode} /> : <AccountTile a={{ name: form.institution_name || form.name.trim() || tr(meta.label), account_type: form.account_type, institution_name: form.institution_name, cardKind: form.cardKind, brand: form.brand, mask: hasNumber ? form.mask : '', balance: Number.isFinite(balance) ? balance : 0, currency: currency[0] }} style={{ color, icon }} size="preview" qrCode={currentQrCode} />}</div>
+    <div className="acct-preview">{form.account_type === 'card' ? <CardArt a={{ id: 'preview', name: form.institution_name || form.name.trim() || tr('Your card'), institution_name: form.institution_name || form.name.trim() || tr('Your card'), account_type: form.account_type, mask: form.mask || '0000', balance: debitCard && linkedBank ? Number(linkedBank.balance || 0) : creditCard ? (creditValid ? creditLimit - owedNow : 0) : (Number.isFinite(balance) ? balance : 0), currency: currency[0], brand: form.cardNetwork || 'blue', chip: form.chip, contactless: form.contactless, cardKind: form.cardKind }} show cardNetwork={form.cardNetwork} qrCode={currentQrCode} /> : <AccountTile a={{ name: form.institution_name || form.name.trim() || tr(meta.label), account_type: form.account_type, institution_name: form.institution_name, cardKind: form.cardKind, brand: form.brand, mask: hasNumber ? form.mask : '', balance: Number.isFinite(balance) ? balance : 0, currency: currency[0] }} style={{ color, icon }} size="preview" qrCode={currentQrCode} />}</div>
 
     <div className="acct-panel">
       <label className="acct-label" htmlFor="acct-type">{tr('Account type')}</label>
@@ -158,9 +158,9 @@ export default function AccountSheet({ base = 'PHP', country = 'PH', qrCode = ''
       </>}
       {creditCard && <>
       <label className="acct-label" htmlFor="acct-limit">{tr('Credit limit')}</label>
-      <div className="acct-input"><input id="acct-limit" inputMode="decimal" required value={form.creditLimit || ''} onChange={e => set({ creditLimit: e.target.value.replace(/[^\d.]/g, '') })} placeholder={tr('Credit limit (e.g. 50,000)')} /></div>
+      <input className="acct-input acct-amount" id="acct-limit" inputMode="decimal" required value={form.creditLimit || ''} onChange={e => set({ creditLimit: e.target.value.replace(/[^\d.]/g, '') })} placeholder={number(50000)} />
       <label className="acct-label" htmlFor="acct-owed">{tr('Amount already owed')}</label>
-      <div className="acct-input"><input id="acct-owed" inputMode="decimal" value={form.owedNow || ''} onChange={e => set({ owedNow: e.target.value.replace(/[^\d.]/g, '') })} placeholder="0.00" aria-describedby="acct-owed-hint" /></div>
+      <input className="acct-input acct-amount" id="acct-owed" inputMode="decimal" value={form.owedNow || ''} onChange={e => set({ owedNow: e.target.value.replace(/[^\d.]/g, '') })} placeholder="0.00" aria-describedby="acct-owed-hint" />
       <p className="acct-hint" id="acct-owed-hint">{tr('Optional. What you owe on this card today. Spending on a credit card is owed to the issuer; it is never taken from a bank account.')}</p>
       </>}
       {!debitCard && !creditCard && <>

@@ -23,6 +23,9 @@ beforeEach(() => { isNativePurchasePlatform.mockReturnValue(false); getStoreProd
 test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles with their MOVO marks', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false } });
   expect(el.textContent).toContain('Upgrade MOVO');
+  const scrollArea = el.querySelector('.plan-offer-scroll');
+  expect(scrollArea.contains(el.querySelector('.plan-stage'))).toBe(true);
+  expect(scrollArea.nextElementSibling.classList.contains('plan-panel-foot')).toBe(true);
   expect(button(el, 'Monthly').getAttribute('aria-pressed')).toBe('true');
   const tiles = Array.from(el.querySelectorAll('.plan-tile'));
   expect(tiles.map(t => t.querySelector('strong').textContent)).toEqual(['Free', 'Gold', 'Platinum']);

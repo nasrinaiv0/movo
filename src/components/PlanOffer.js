@@ -180,61 +180,60 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const views = PLANS.map(viewFor);
   const view = views[index];
   const action = view.act;
-  const trialOffer = view.trial;
-  const markTone = trialOffer || (selected.tier === 'pro' && onTrial) ? 'white' : selected.tone;
 
-  return <Sheet center label={tr('MOVO plans')} size="wide" className="plan-offer-sheet plan-panel" onClose={onClose}>
+  return <Sheet center label={tr('MOVO plans')} size="wide" className={`plan-offer-sheet plan-panel tier-${selected.tier}`} onClose={onClose}>
     <div className="plan-panel-welcome">
+      <AriesMascot className="plan-aries" state={busy ? 'thinking' : error ? 'reminder' : PLAN_ARIES[index]} size={64} />
       <div className="plan-panel-head">
-        <span className="plan-panel-brand"><MovoMark size={30} tone={markTone} /></span>
         <h2>{feature ? tr('Unlock with {plan}', { plan: PLAN_LABELS[requiredTier] }) : tr('Upgrade MOVO')}</h2>
       </div>
-      <AriesMascot className="plan-aries" state={busy ? 'thinking' : error ? 'reminder' : PLAN_ARIES[index]} size={100} />
     </div>
-    <div className="plan-period" role="group" aria-label={tr('Billing period')}>
-      {[['monthly', 'Monthly'], ['annual', 'Annual']].map(([id, label]) => <button type="button" key={id} aria-pressed={period === id} className={period === id ? 'selected' : ''} onClick={() => setPeriod(id)}>{tr(label)}</button>)}
-    </div>
-    <div className="plan-tiles" role="radiogroup" aria-label={tr('Compare plans')}>
-      {PLANS.map((item, i) => <button type="button" role="radio" aria-checked={index === i} key={item.tier} className={`plan-tile tier-${item.tier}${index === i ? ' selected' : ''}`} onClick={() => setIndex(i)}>
-        {item.tier === plan ? <small className="plan-tile-badge">{onTrial && item.tier === 'pro' ? tr('Free month') : tr('Current')}</small>
-          : tileSaving(item.tier) > 0 && <small className="plan-tile-badge is-save" key="save">{tr('Save {n}%', { n: tileSaving(item.tier) })}</small>}
-        <MovoMark size={26} tone={item.tone} />
-        <strong>{planLabel(item.tier)}</strong>
-        <span className={`plan-tile-price${item.tier !== 'free' && !productFor(item.tier, period) ? ' is-note' : ''}`}>{tilePrice(item.tier)}</span>
-      </button>)}
-    </div>
-    {/* All three plan views share one grid cell and only the selected one is visible, so the panel keeps the
-        height of the tallest plan and does not jump when another plan or billing period is chosen (owner, 2026-12-02). */}
-    <div className="plan-stage">
-      {views.map((v, i) => {
-        const on = i === index;
-        const free = v.item.tier === 'free';
-        return <div className={`plan-view tier-${v.item.tier}${on ? ' is-active' : ''}`} key={v.item.tier} aria-hidden={on ? undefined : 'true'} inert={on ? undefined : ''}>
-          <div className="plan-price" aria-live={on ? 'polite' : undefined}>
-            {v.trial ? <><MovoMark size={22} tone="white" /><strong>{tr('1 month free')}</strong></>
-              : <><strong>{free ? money(0, currency) : v.price ? v.price.priceString : tr('Price in app')}</strong>{(free || v.price) && <span>/ {tr(period === 'monthly' ? 'month' : 'year')}</span>}</>}
-            {v.trial ? <small className="plan-trial-note">{tr('No payment, no automatic charge')}</small>
-              : !free && v.other ? <small>{tr('or {price} / {period}', { price: v.other.priceString, period: tr(period === 'monthly' ? 'year' : 'month') })}{v.saving > 0 && period === 'monthly' ? <em> {tr('(save {n}%)', { n: v.saving })}</em> : null}</small>
-                : null}
-          </div>
-          <div className={`plan-features tier-${v.item.tier}`}>
-            <b>{tr(v.item.heading)}</b>
-            <ul>{v.item.features.map((feat, n) => <li key={feat} style={{ '--i': n }}><Icon name="check" size={15} strokeWidth={2.4} />{tr(feat)}</li>)}</ul>
-          </div>
-          {v.trial && <input className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
-          <p className="plan-fine" role={on ? 'status' : undefined}>
-            {v.act.note && <>{v.act.note} </>}
-            {free ? null : v.trial ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')}
-            {!free && v.price && v.price.priceSource !== 'store' && <> {tr('Prices may vary by store and region.')}</>}
-            {!free && <> {onOpenTerms ? <button type="button" className="link-button" tabIndex={on ? undefined : -1} onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}</>}
-          </p>
-        </div>;
-      })}
+    <div className="plan-offer-scroll">
+      <div className="plan-period" role="group" aria-label={tr('Billing period')}>
+        {[['monthly', 'Monthly'], ['annual', 'Annual']].map(([id, label]) => <button type="button" key={id} aria-pressed={period === id} className={period === id ? 'selected' : ''} onClick={() => setPeriod(id)}>{tr(label)}</button>)}
+      </div>
+      <div className="plan-tiles" role="radiogroup" aria-label={tr('Compare plans')}>
+        {PLANS.map((item, i) => <button type="button" role="radio" aria-checked={index === i} key={item.tier} className={`plan-tile tier-${item.tier}${index === i ? ' selected' : ''}`} onClick={() => setIndex(i)}>
+          {item.tier === plan ? <small className="plan-tile-badge">{onTrial && item.tier === 'pro' ? tr('Free month') : tr('Current')}</small>
+            : tileSaving(item.tier) > 0 && <small className="plan-tile-badge is-save" key="save">{tr('Save {n}%', { n: tileSaving(item.tier) })}</small>}
+          <MovoMark size={26} tone={item.tone} />
+          <strong>{planLabel(item.tier)}</strong>
+          <span className={`plan-tile-price${item.tier !== 'free' && !productFor(item.tier, period) ? ' is-note' : ''}`}>{tilePrice(item.tier)}</span>
+        </button>)}
+      </div>
+      {/* All three plan views share one grid cell and only the selected one is visible, so the panel keeps the
+          height of the tallest plan and does not jump when another plan or billing period is chosen (owner, 2026-12-02). */}
+      <div className="plan-stage">
+        {views.map((v, i) => {
+          const on = i === index;
+          const free = v.item.tier === 'free';
+          return <div className={`plan-view tier-${v.item.tier}${on ? ' is-active' : ''}`} key={v.item.tier} aria-hidden={on ? undefined : 'true'} inert={on ? undefined : ''}>
+            <div className="plan-price" aria-live={on ? 'polite' : undefined}>
+              {v.trial ? <><MovoMark size={22} tone="white" /><strong>{tr('1 month free')}</strong></>
+                : <><strong>{free ? money(0, currency) : v.price ? v.price.priceString : tr('Price in app')}</strong>{(free || v.price) && <span>/ {tr(period === 'monthly' ? 'month' : 'year')}</span>}</>}
+              {v.trial ? <small className="plan-trial-note">{tr('No payment, no automatic charge')}</small>
+                : !free && v.other ? <small>{tr('or {price} / {period}', { price: v.other.priceString, period: tr(period === 'monthly' ? 'year' : 'month') })}{v.saving > 0 && period === 'monthly' ? <em> {tr('(save {n}%)', { n: v.saving })}</em> : null}</small>
+                  : null}
+            </div>
+            <div className={`plan-features tier-${v.item.tier}`}>
+              <b>{tr(v.item.heading)}</b>
+              <ul>{v.item.features.map(feat => <li key={feat}><Icon name="check" size={15} strokeWidth={2.4} />{tr(feat)}</li>)}</ul>
+            </div>
+            {v.trial && <input className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
+            <p className="plan-fine" role={on ? 'status' : undefined}>
+              {v.act.note && <>{v.act.note} </>}
+              {free ? null : v.trial ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')}
+              {!free && v.price && v.price.priceSource !== 'store' && <> {tr('Prices may vary by store and region.')}</>}
+              {!free && <> {onOpenTerms ? <button type="button" className="link-button" tabIndex={on ? undefined : -1} onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}</>}
+            </p>
+          </div>;
+        })}
+      </div>
     </div>
     <div className="plan-panel-foot">
-    {error && <p role="alert" className="form-error">{error}</p>}
-    <button type="button" className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || catalog === 'loading'} onClick={action.run}>{action.label}</button>
-    <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />
+      {error && <p role="alert" className="form-error">{error}</p>}
+      <button type="button" className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || catalog === 'loading'} onClick={action.run}>{action.label}</button>
+      <SubscriptionLinks session={session} onSignIn={onSignIn} onRefresh={() => onRefresh?.()} className="plan-fine" />
     </div>
   </Sheet>;
 }

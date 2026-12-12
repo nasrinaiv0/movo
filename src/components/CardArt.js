@@ -245,7 +245,7 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   const face = finish || (theme || remoteSticker ? null : cardFaceFor(a));
   const ink = theme ? theme.ink : face ? face.ink : 'light';
   const network = String(cardNetwork || a.cardNetwork || a.card_network || '').toLowerCase();
-  const networkName = NETWORKS[network] || '';
+  const networkName = network === 'other' ? tr('Other') : NETWORKS[network] || '';
   const details = displayMode === 'details';
   const showName = visibleFields.accountName !== false;
   const showNumber = visibleFields.cardNumber !== false && details;
