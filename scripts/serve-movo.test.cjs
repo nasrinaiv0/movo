@@ -12,6 +12,10 @@ async function fixture(run, options = {}) {
   fs.mkdirSync(build);
   fs.writeFileSync(path.join(build, 'index.html'), '<html>MOVO public shell</html>');
   fs.writeFileSync(path.join(build, 'sw.js'), 'public-worker');
+  fs.mkdirSync(path.join(build, 'fonts'));
+  for (const name of ['nunito.css', 'nunito-latin.woff2', 'nunito-cyrillic-ext.woff2', 'unlisted.woff2']) {
+    fs.writeFileSync(path.join(build, 'fonts', name), name);
+  }
   fs.writeFileSync(path.join(root, 'private.txt'), 'synthetic outside-build secret');
   fs.writeFileSync(path.join(build, '.env'), 'synthetic hidden-file secret');
   if (process.platform === 'win32') {
@@ -60,6 +64,18 @@ test('portable server serves the public shell with security/worker headers, rang
     assert.equal((await fetch(base + '/unknown-route')).status, 404);
     assert.equal((await fetch(base, { method: 'POST' })).status, 405);
     assert.deepEqual(await (await fetch(base + '/healthz')).json(), { status: 'ok', service: 'movo' });
+  });
+});
+
+test('the offline installer can cache the bundled Nunito stylesheet and subsets', async () => {
+  await fixture(async base => {
+    for (const name of ['nunito.css', 'nunito-latin.woff2', 'nunito-cyrillic-ext.woff2']) {
+      const response = await fetch(base + '/fonts/' + name);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'public, max-age=0, must-revalidate', name);
+      assert.match(response.headers.get('content-type'), name.endsWith('.css') ? /^text\/css/ : /^font\/woff2/);
+    }
+    assert.equal((await fetch(base + '/fonts/unlisted.woff2')).headers.get('cache-control'), 'no-store');
   });
 });
 

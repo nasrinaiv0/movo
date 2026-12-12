@@ -88,3 +88,11 @@ The expense form gives the native date input, automatic clock and editable time 
 - All 2,132 Jest tests passed across 312 suites. TypeScript, three asset-rights tests, ten offline and server tests and the optimized unsigned original-only build passed. The offline shell included 107 resources. Physical iOS and signing checks, hosted CI for this revision and independent review remain outstanding.
 
 Reverting the revision restores the older tutorial, matching digest and interface defaults together. No database migration, rollout or production change is required.
+
+## Offline font installation follow-up
+
+Codex checked the date and time fields in mobile WebKit at 320, 390 and 430 pixels. Measured label positions, value positions and value heights matched in both automatic and manual modes. The screenshots showed the complete time in dark and light appearances.
+
+The [hosted PWA test on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) timed out waiting for service worker activation. The portable server returned `Cache-Control: no-store` for the new Nunito assets, which correctly prevented installation. A local regression test failed on the same header. The server now permits revalidated caching for the Nunito stylesheet and WOFF2 subsets listed by the shell. Other fonts keep the default policy. The worker still requires verified public responses.
+
+All 11 worker and server tests passed after the fix. The production build packaged 283 shell resources. The local Chromium PWA lifecycle run passed offline Wallet reload, both Christmas loading layouts, the update dialog, cross-tab draft protection, focus restoration and pending sync preservation. Codex inspected the rendered offline Wallet. The new hosted runs and device verification remain separate checks.

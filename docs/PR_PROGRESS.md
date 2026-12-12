@@ -4,6 +4,8 @@ Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with 
 
 The full suite passed locally with 2,132 tests across 312 suites. TypeScript, the unsigned asset build, three rights checks and ten offline and server checks passed. Chromium verified 16 chapters, the expense and budget flow and the new field layout at 320, 390 and 430 CSS pixels. Physical iPhone QA, hosted checks and independent review are pending.
 
+Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) to the portable server's no-store response for Nunito. A new regression test reproduced the header mismatch. After allowing revalidated caching for the font assets, all 11 worker and server tests and the production Chromium PWA lifecycle check passed. The alignment checks also passed on mobile WebKit at all three widths.
+
 ## 2026-12-12 — Initial compact tutorial player (superseded)
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
