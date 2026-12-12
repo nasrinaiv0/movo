@@ -1,8 +1,16 @@
 ## 2026-12-12 — Show scheduled launch artwork even when Home is off
 
+Codex integrated main for PR #418 and preserved the #415 update dialog and both progress entries. All 89 focused tests passed across five suites.
+
 Codex reproduced the missing first frame and repaired the [loading screen handoff](engineering/updates/2026-12-12-visible-launch-artwork.md) on `fix/visible-owner-loading-screen`. The compiled app displayed the approved people and wallet artwork in eight viewport and appearance combinations. The production domain still served HTML for the artwork. CI, independent review, native acceptance and release approval are separate gates.
 
 Open PR reconciliation before this change found only [#415](https://github.com/nasrinaiv0/movo/pull/415), the PWA update notice, at `026095bd`. Its branch was left intact. [#417](https://github.com/nasrinaiv0/movo/pull/417) merged at `8a6d90c8`. The historical #347 integration is merged.
+
+## 2026-12-10 — Center the PWA update with the MOVO mascot
+
+Codex moved the waiting PWA update into a centered, keyboard-accessible dialog with a blurred backdrop and MOVO's Aries mascot. The existing Christmas loading artwork and bonnet setting are covered in the same browser run, including both artwork sizes and the hat on the update dialog. The local build and lifecycle checks passed. [Engineering update](engineering/updates/2026-12-10-centered-pwa-christmas-update.md)
+
+Codex combined the reviewed dependency fix from #416 with #415 in an isolated worktree and kept both progress entries. The combined production build passed 2,110 tests. Chromium passed the Christmas and PWA update checks, including cross-tab draft preservation. The two GitHub PRs remain under their existing merge rules.
 
 ## 2026-12-10 — Manage startup and web releases from the Owner Console
 

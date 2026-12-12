@@ -6,10 +6,15 @@ on:
       - 'src/components/ChristmasBonnet*'
       - 'src/components/PlushMascots*'
       - 'src/components/AriesMascot*'
+      - 'src/components/WebUpdateDialog.js'
       - 'src/components/Zodiac*'
       - 'src/lib/christmasBonnet*'
       - 'src/owner/OwnerExperience.js'
       - 'scripts/ui-qa/bonnet*'
+      - 'scripts/ui-qa/pwa-lifecycle.cjs'
+      - 'public/index.html'
+      - 'public/splash.js'
+      - 'public/movo-christmas-full*.webp'
       - '.github/workflows/christmas-bonnet-visual.yml'
 permissions:
   contents: read
@@ -46,4 +51,18 @@ jobs:
           name: movo-christmas-bonnet-rendered
           path: ${{ runner.temp }}/movo-bonnet/
           if-no-files-found: error
+          retention-days: 7
+      - name: Render the Christmas loading screen and PWA update dialog
+        env:
+          MOVO_PWA_ARTIFACTS: ${{ runner.temp }}/movo-pwa-christmas
+        run: |
+          CI=true npx react-scripts build
+          npm run postbuild
+          NODE_PATH="$RUNNER_TEMP/movo-ui-tools/node_modules" node scripts/ui-qa/pwa-lifecycle.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-pwa-christmas-rendered
+          path: ${{ runner.temp }}/movo-pwa-christmas/
+          if-no-files-found: warn
           retention-days: 7

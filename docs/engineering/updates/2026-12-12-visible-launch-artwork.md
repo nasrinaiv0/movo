@@ -19,3 +19,5 @@ All 2,118 tests in 310 Jest suites, Node 26 typecheck, optimized build, offline 
 Claude Opus 5.5 review request — independently check launch timing, saved opt-out, focus during handoff, visual fidelity, reduced motion and safe areas. Review the owner preview labels, padding, typography, buttons, responsive layout and performance. Preserve the exact assets. Independent approval and physical native acceptance remain open.
 
 Check the PR commit in CI and Vercel. Before release, verify the reviewed main artifact via the protected release flow and obtain owner approval. After promotion, confirm that the domain serves the matching manifest and image/webp hashes, then test fresh and updated installed apps. Existing native packages need updated bundles. Roll back by reverting this change and using the prior approved release. No production deployment or store action was taken.
+
+Codex integrated main for PR #418 and preserved the #415 update dialog and both progress entries. All 89 focused tests passed across five suites.
