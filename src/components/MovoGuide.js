@@ -22,6 +22,19 @@ export default function MovoGuide({ onDone }) {
   const index = chapters.reduce((current, item, i) => item.start <= seconds ? i : current, 0);
   const chapter = chapters[index];
   const cue = chapter.steps.reduce((current, step) => step.at <= seconds ? step : current);
+  // A chapter can cross several pages. Only animate the marked cuts, not each instruction.
+  const page = chapter.steps.reduce((start, step) =>
+    step.pageChange && step.at <= seconds ? step.at : start, chapter.start);
+  useEffect(() => {
+    if (!canAnimate() || !media.current) return undefined;
+    const zoom = media.current.animate?.([
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.055)', offset: 0.4 },
+      { transform: 'scale(1)' },
+    ], { duration: 920, easing: 'ease-in-out' });
+    return () => zoom?.cancel();
+  }, [page]);
+
   const ended = seconds >= duration;
 
   function seek(time) {
@@ -63,11 +76,11 @@ export default function MovoGuide({ onDone }) {
   return <div className="movo-film" role="dialog" aria-modal="true" aria-labelledby="film-title" data-no-edge-swipe>
     <div className="film-layout">
       <header className="film-header">
-        <MovoMark size={28} />
+        <MovoMark size={21} />
         <h2 id="film-title">{tr('MOVO guide')}</h2>
         {!failed && <button type="button" className="link-button"
           aria-label={muted ? tr('Turn sound on') : tr('Mute')} onClick={() => setMuted(!muted)}>
-          <Icon name={muted ? 'speakerOff' : 'speaker'} size={22} />
+          <Icon name={muted ? 'speakerOff' : 'speaker'} size={19} />
         </button>}
         <button type="button" className="link-button" autoFocus onClick={onDone}>{tr('Done')}</button>
       </header>
@@ -102,12 +115,12 @@ export default function MovoGuide({ onDone }) {
             <span>{clock(duration)}</span>
           </div>
           <div className="film-actions" dir="ltr">
-            <button type="button" aria-label={tr('Previous')} disabled={!index} onClick={() => jumpToChapter(index - 1)}><Icon name="back" size={24} /></button>
+            <button type="button" aria-label={tr('Previous')} disabled={!index} onClick={() => jumpToChapter(index - 1)}><Icon name="back" size={20} /></button>
             <button type="button" className="primary-button" onClick={toggle}>
-              <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={20} />
+              <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={16} />
               {playing ? tr('Pause') : ended ? tr('Replay') : tr('Play')}
             </button>
-            <button type="button" aria-label={tr('Next')} disabled={index === chapters.length - 1} onClick={() => jumpToChapter(index + 1)}><Icon name="chevron" size={24} /></button>
+            <button type="button" aria-label={tr('Next')} disabled={index === chapters.length - 1} onClick={() => jumpToChapter(index + 1)}><Icon name="chevron" size={20} /></button>
           </div>
           <button type="button" className="link-button film-read" aria-expanded={reading} onClick={() => {
             if (!reading) media.current.pause();

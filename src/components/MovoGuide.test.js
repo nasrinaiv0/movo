@@ -104,3 +104,23 @@ test('Done, Escape and device Back close the guide without advancing setup', () 
   act(() => { expect(closeTopBackLayer()).toBe(true); });
   expect(onDone).toHaveBeenCalledTimes(3);
 });
+
+test('page zoom follows page changes and respects reduced motion', () => {
+  const motion = jest.spyOn(require('../lib/motion'), 'canAnimate');
+  const cancel = jest.fn();
+  video.animate = jest.fn(() => ({ cancel }));
+  const [first, nextPage, samePage] = chapters[2].steps;
+  video.currentTime = first.at;
+  event('timeupdate');
+  expect(video.animate).not.toHaveBeenCalled();
+  motion.mockReturnValue(true);
+  video.currentTime = nextPage.at;
+  event('timeupdate');
+  expect(video.animate).toHaveBeenCalledTimes(1);
+  video.currentTime = samePage.at;
+  event('timeupdate');
+  expect(video.animate).toHaveBeenCalledTimes(1);
+  click('[aria-label="Next"]');
+  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(video.animate).toHaveBeenCalledTimes(2);
+});

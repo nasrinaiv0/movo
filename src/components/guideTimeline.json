@@ -11,10 +11,12 @@
         },
         {
           "at": 4.2,
+          "pageChange": true,
           "text": "Tap the plus button to add an account."
         },
         {
           "at": 7.25,
+          "pageChange": true,
           "text": "Choose Bank account for savings or checking. You can also track cash and e-wallets."
         },
         {
@@ -45,6 +47,7 @@
         },
         {
           "at": 29.6,
+          "pageChange": true,
           "text": "Select Debit. For a credit card, enter a credit limit and any amount owed instead."
         },
         {
@@ -75,6 +78,7 @@
         },
         {
           "at": 55.2,
+          "pageChange": true,
           "text": "Choose Expense and use the keypad to enter 250."
         },
         {
@@ -95,10 +99,12 @@
         },
         {
           "at": 71.65,
+          "pageChange": true,
           "text": "Go to Transactions to find the new entry, filter the list or edit a record."
         },
         {
           "at": 76.75,
+          "pageChange": true,
           "text": "Open Lunch to check the details. The balance reflects the expense once."
         }
       ]
@@ -113,6 +119,7 @@
         },
         {
           "at": 84.3,
+          "pageChange": true,
           "text": "Take a clear photo, upload a screenshot or select a PDF. Keep private codes out of the image."
         },
         {
@@ -121,6 +128,7 @@
         },
         {
           "at": 96.3,
+          "pageChange": true,
           "text": "Use the Wallet plus for store cards too."
         },
         {
@@ -139,14 +147,17 @@
         },
         {
           "at": 106.6,
+          "pageChange": true,
           "text": "Send “Lunch 250” to log an expense. Check Transactions before entering it again."
         },
         {
           "at": 111.1,
+          "pageChange": true,
           "text": "In Friends, add a friend to chat or share selected records. Sharing a record never sends money."
         },
         {
           "at": 116.8,
+          "pageChange": true,
           "text": "Use Cashback to review rewards and set rules for eligible purchases."
         }
       ]
@@ -161,14 +172,17 @@
         },
         {
           "at": 124.3,
+          "pageChange": true,
           "text": "Use Crypto market to follow coins and manage your watchlist."
         },
         {
           "at": 127.9,
+          "pageChange": true,
           "text": "Open Stocks market to track stocks. Watchlists don’t place trades."
         },
         {
           "at": 131.5,
+          "pageChange": true,
           "text": "Check Archive to restore a removed item before its retention period expires."
         }
       ]
@@ -183,14 +197,17 @@
         },
         {
           "at": 138.5,
+          "pageChange": true,
           "text": "Financial planning shows your net worth. Sign in with cloud storage for bills, debts, receivables and goals."
         },
         {
           "at": 144.2,
+          "pageChange": true,
           "text": "Open Plans & limits here or directly from Menu."
         },
         {
           "at": 147.55,
+          "pageChange": true,
           "text": "Choose Add plan to set a savings target."
         },
         {
@@ -213,6 +230,7 @@
         },
         {
           "at": 161.5,
+          "pageChange": true,
           "text": "Use Add budget to set a monthly amount for one category."
         },
         {
@@ -221,6 +239,7 @@
         },
         {
           "at": 169.9,
+          "pageChange": true,
           "text": "Tap Add spending limit."
         },
         {
@@ -243,6 +262,7 @@
         },
         {
           "at": 185.65,
+          "pageChange": true,
           "text": "Tap plus to find a service."
         },
         {
@@ -251,6 +271,7 @@
         },
         {
           "at": 191.5,
+          "pageChange": true,
           "text": "Enter the price and billing cycle. Music Club costs ₱149 each month."
         },
         {
@@ -273,6 +294,7 @@
         },
         {
           "at": 208,
+          "pageChange": true,
           "text": "Tap plus to create a schedule."
         },
         {
@@ -299,6 +321,7 @@
         },
         {
           "at": 229.1,
+          "pageChange": true,
           "text": "Tap Set Up Phone Automation and wait for device registration."
         },
         {
@@ -315,10 +338,12 @@
         },
         {
           "at": 245.4,
+          "pageChange": true,
           "text": "In Shortcuts, open Automation and tap +. On newer versions, open a shortcut and choose Edit, then Automation."
         },
         {
           "at": 251.4,
+          "pageChange": true,
           "text": "Select Transaction as the trigger. Choose the Apple Pay cards you want to track."
         },
         {
@@ -327,6 +352,7 @@
         },
         {
           "at": 261.6,
+          "pageChange": true,
           "text": "Tap Next and start a blank automation, or edit your shortcut’s actions. Follow the recipe in MOVO."
         },
         {
@@ -373,6 +399,7 @@
         },
         {
           "at": 310.35,
+          "pageChange": true,
           "text": "In your automation app, add a rule that runs when a notification arrives."
         },
         {
@@ -385,6 +412,7 @@
         },
         {
           "at": 321.5,
+          "pageChange": true,
           "text": "Choose an HTTP request action. Use the values shown in the MOVO setup."
         },
         {
@@ -427,6 +455,7 @@
         },
         {
           "at": 365.1,
+          "pageChange": true,
           "text": "Use the arrows or drag a handle to reorder sections."
         },
         {
@@ -439,6 +468,7 @@
         },
         {
           "at": 376.9,
+          "pageChange": true,
           "text": "In Wallet, open Sort and view options to change how your cards appear."
         },
         {
@@ -461,6 +491,7 @@
         },
         {
           "at": 390.6,
+          "pageChange": true,
           "text": "Pick Aries, preview Plush Zodiac, or choose Photo for your own image."
         },
         {
@@ -469,10 +500,12 @@
         },
         {
           "at": 398.7,
+          "pageChange": true,
           "text": "Your profile picture is separate. In Menu, tap View profile."
         },
         {
           "at": 402.3,
+          "pageChange": true,
           "text": "Tap your profile card to edit it."
         },
         {
@@ -491,6 +524,7 @@
         },
         {
           "at": 413.3,
+          "pageChange": true,
           "text": "Choose Country or region first. This sets defaults for language, currency and dates."
         },
         {
@@ -499,6 +533,7 @@
         },
         {
           "at": 420.85,
+          "pageChange": true,
           "text": "Open Home Currency to change totals, budgets and charts separately."
         },
         {
@@ -507,10 +542,12 @@
         },
         {
           "at": 427.8,
+          "pageChange": true,
           "text": "Choose Language to change the app’s language independently."
         },
         {
           "at": 430.85,
+          "pageChange": true,
           "text": "Open Theme for appearance, accent colors and text size."
         },
         {
@@ -529,14 +566,17 @@
         },
         {
           "at": 441.2,
+          "pageChange": true,
           "text": "Sign in to use Cloud Sync on eligible plans. Review the sync setting on each device."
         },
         {
           "at": 446.6,
+          "pageChange": true,
           "text": "Use Import & Export for backups. Review a file before confirming an import."
         },
         {
           "at": 451.1,
+          "pageChange": true,
           "text": "Check Plan & Usage for feature access and allowances."
         },
         {

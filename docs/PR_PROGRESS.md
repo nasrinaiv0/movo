@@ -1,3 +1,7 @@
+## 2026-12-12 — Compact tutorial player
+
+Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
+
 ## 2026-12-12 — Wallet card preview and theme icons
 
 Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.
