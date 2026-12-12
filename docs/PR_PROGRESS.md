@@ -1,3 +1,15 @@
+## 2026-12-12 — MOVO welcome, video guide and frontend motion
+
+Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.
+
+Codex tested the combined #418 and #419 changes with the #415 update dialog. All 105 focused tests and three packaging checks passed locally. GitHub checks are pending.
+
+Codex integrated main for PR #419. Settings retains the update prompt and narrated guide. The centered dialog still locks page scrolling. All 87 focused tests passed across four suites.
+
+Codex replaced the two slide decks and Home completion checklist with an optional chaptered tutorial. The new welcome page keeps all setup choices available. [Engineering notes and validation](engineering/updates/2026-12-12-movo-video-guide.md) cover local work on `ui/movo-video-guide` from `8a6d90c`. Opened [draft PR #419](https://github.com/nasrinaiv0/movo/pull/419). Codex reviewed the open branches for #418 (scheduled launch art) and #415 (PWA update prompt) and kept their scopes separate. The earlier #347 merged on November 28. The motion pass adds on-demand Three.js artwork, improves readability and fixes misleading historical labels. Local checks passed across 310 suites. At 851fc81 hosted verification and browser render jobs passed. The [container](https://github.com/nasrinaiv0/movo/actions/runs/48953799755) and [iOS](https://github.com/nasrinaiv0/movo/actions/runs/48953799738) builds rejected the new unlisted film. Codex pinned its exact digest and verified the original-only package locally. New hosted checks, independent review and native device QA remain release gates.
+
+Codex added local Kokoro female narration, original music, chapter tones and a mute control to #419. The video stream hash is unchanged. Five player tests, three packaging checks and Chromium playback at 320 and 900 pixels passed. Physical phones and hosted checks remain pending.
+
 ## 2026-12-12 — Show scheduled launch artwork even when Home is off
 
 Codex integrated main for PR #418 and preserved the #415 update dialog and both progress entries. All 89 focused tests passed across five suites.

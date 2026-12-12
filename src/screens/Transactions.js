@@ -67,8 +67,13 @@ export function BillingCycleChart({ cycles, visible = true, title, selectedKey }
 
 export default function Transactions({ c }) {
   const { show, setShow, txFilter, setTxFilter, month, setMonth, months, sortKey, setSortKey, monthTxs, monthStats, breakdown, refDate, expanded, setExpanded, deltas } = c;
-  const currentCycle = monthKey(refDate);
-  const selectedCycle = month === 'all' ? 'all' : (month || currentCycle);
+  // Offline the initial filter follows the last entry, even if it is months old.
+  // Relative labels and the graph's day marker always follow the device calendar.
+  const initialCycle = monthKey(refDate);
+  const today = dayKey(new Date());
+  const currentCycle = today.slice(0, 7);
+  const calendarDate = useMemo(() => new Date(today + 'T12:00:00'), [today]);
+  const selectedCycle = month === 'all' ? 'all' : (month || initialCycle);
   const cycleLabel = selectedCycle === 'all' ? tr('All') : selectedCycle === currentCycle ? tr('Present') : monthLabel(selectedCycle);
   /* Month-over-month indicators describe the current month only; older months show their totals alone. */
   const isCurrent = selectedCycle === currentCycle;
@@ -79,7 +84,7 @@ export default function Transactions({ c }) {
   );
   const chartTitle = selectedCycle === 'all' ? tr('All') : monthLabel(selectedCycle);
   // Today is marked in the current cycle, the latest cycle in "All"; a past cycle marks no single day.
-  const chartSelected = selectedCycle === 'all' ? undefined : isCurrent ? dayKey(refDate) : '';
+  const chartSelected = selectedCycle === 'all' ? undefined : isCurrent ? today : '';
   const previousSpendTrend = selectedCycle === 'all'
     ? null
     : isCurrent ? deltas.spent : spendingVsPreviousCycle(c.txs || [], selectedCycle);
@@ -90,8 +95,8 @@ export default function Transactions({ c }) {
     if (sort !== 'Date') return [{ key: 'all', label: '', total: null, items: sorted }];
     const map = new Map();
     sorted.forEach(t => { const k = dayKey(t.date); if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
-    return Array.from(map, ([k, items]) => ({ key: k, label: relativeDay(items[0].date, refDate), date: longDate(items[0].date), total: net(items), items }));
-  }, [sorted, sort, refDate]);
+    return Array.from(map, ([k, items]) => ({ key: k, label: relativeDay(items[0].date, calendarDate), date: longDate(items[0].date), total: net(items), items }));
+  }, [sorted, sort, calendarDate]);
   /* Long histories render progressively: the first rows at once, the next page as the end of the list comes into
      view (or on Show more). Without IntersectionObserver (old browsers, tests) every row renders, as before. */
   const page = typeof IntersectionObserver === 'undefined' ? Infinity : ROW_PAGE;
@@ -112,7 +117,7 @@ export default function Transactions({ c }) {
   const cycleFilter = (
     <label className={'tx-period-filter icon-only' + (isCurrent ? '' : ' is-set')} aria-label={`${tr('Filter by billing cycle')}: ${cycleLabel}`} title={cycleLabel}>
       <Icon name="filterBars" size={18} />
-      <select aria-label={tr('Select billing cycle')} value={selectedCycle} onChange={e => setMonth(e.target.value === currentCycle ? '' : e.target.value)}>
+      <select aria-label={tr('Select billing cycle')} value={selectedCycle} onChange={e => setMonth(e.target.value === initialCycle ? '' : e.target.value)}>
         <option value="all">{tr('All')}</option>
         {billingCycleOptions(months, currentCycle).slice(1).map(option => <option key={option.value} value={option.value}>{tr(option.label)}</option>)}
       </select>
@@ -171,12 +176,12 @@ export default function Transactions({ c }) {
       <Chips label={tr('Sort transactions')} items={sorts} value={sort} onChange={setSortKey} />
     </div>}
     {txFilter === 'All' ? <SectionTitle action={expanded ? tr('Show less') : tr('See All')} onAction={() => setExpanded(!expanded)}>{tr('Recent Transactions')}</SectionTitle>
-      : sort === 'Date' && <div className="month-total"><span>{month === 'all' ? tr('All billing cycles') : (!month || month === currentCycle) ? tr('Present') : monthLabel(month)}</span><b>{shown(show, (txFilter === 'Expenses' ? '−' : '') + money(txFilter === 'Expenses' ? monthStats.expenses : txFilter === 'Income' ? monthStats.income : monthStats.transfers))}</b></div>}
+      : sort === 'Date' && <div className="month-total"><span>{month === 'all' ? tr('All billing cycles') : cycleLabel}</span><b>{shown(show, (txFilter === 'Expenses' ? '−' : '') + money(txFilter === 'Expenses' ? monthStats.expenses : txFilter === 'Income' ? monthStats.income : monthStats.transfers))}</b></div>}
 
     <div className="tx-groups">
       {visibleGroups.map(g => <section key={g.key}>
         {g.label && <div className="group-head"><span><b>{g.label}</b>{g.label !== g.date && <> · {g.date}</>}</span><span>{shown(show, `${txFilter === 'Transfers' ? '' : g.total < 0 ? '−' : '+'}${money(Math.abs(g.total))}`)}</span></div>}
-        <div className="card list-card">{g.items.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} chip timeOnly={sort === 'Date'} accountLabel={txFilter === 'Transfers' ? `${t.accountName} → ${t.transferToAccountName || 'Unknown account'}` : t.type === 'allocation' ? t.accountName : undefined} onOpen={c.openTx} />)}</div>
+        <div className="card list-card">{g.items.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={calendarDate} chip timeOnly={sort === 'Date'} accountLabel={txFilter === 'Transfers' ? `${t.accountName} → ${t.transferToAccountName || 'Unknown account'}` : t.type === 'allocation' ? t.accountName : undefined} onOpen={c.openTx} />)}</div>
       </section>)}
       {moreRows > 0 && !(txFilter === 'All' && !expanded) && <div ref={moreRef} className="tx-more"><button type="button" className="link-button" onClick={() => setShownRows(n => n + ROW_PAGE)}>{tr('Show more ({n} left)', { n: moreRows })}</button></div>}
       {!monthTxs.length && <div className="card empty-card"><Icon name="list" size={28} /><h3>{tr(c.txs?.length ? 'No transactions' : 'No transactions yet')}</h3>{c.txs?.length > 0 && <p>{tr('Nothing matches this view. Try another month or filter, or add a record.')}</p>}<button type="button" className="primary-button" onClick={() => c.setSheet({ name: 'transaction' })}><Icon name="plus" size={16} /> {tr('Add transaction')}</button></div>}

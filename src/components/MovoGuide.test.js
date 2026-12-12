@@ -1,94 +1,106 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import fs from 'fs';
+import path from 'path';
 import MovoGuide from './MovoGuide';
-import GettingStarted, { gettingStartedSteps } from './GettingStarted';
-import { WELCOME_SLIDES, FEATURE_SLIDES } from './guideSlides';
+import { chapters, duration } from './guideTimeline.json';
+import { closeTopBackLayer } from '../lib/backNavigation';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
-
-function mount(node) {
-  const host = document.createElement('div'); document.body.appendChild(host);
-  const root = createRoot(host);
-  act(() => root.render(node));
-  return { host, root, done: () => { act(() => root.unmount()); host.remove(); } };
-}
-const button = (host, label) => Array.from(host.querySelectorAll('button')).find(b => b.textContent === label || b.getAttribute('aria-label') === label);
-
-describe('MOVO guide (owner, 2026-12-07)', () => {
-  test('welcome deck: Next walks every slide, Back returns, the last slide ends with Get started', () => {
-    const onDone = jest.fn();
-    const { host, done } = mount(<MovoGuide deck="welcome" onDone={onDone} />);
-    expect(host.querySelector('h2').textContent).toBe(WELCOME_SLIDES[0].title);
-    expect(button(host, 'Back').disabled).toBe(true);
-    act(() => button(host, 'Next').click());
-    expect(host.querySelector('h2').textContent).toBe(WELCOME_SLIDES[1].title);
-    act(() => button(host, 'Back').click());
-    expect(host.querySelector('h2').textContent).toBe(WELCOME_SLIDES[0].title);
-    for (let i = 1; i < WELCOME_SLIDES.length; i += 1) act(() => button(host, 'Next').click());
-    expect(host.querySelector('h2').textContent).toBe(WELCOME_SLIDES[WELCOME_SLIDES.length - 1].title);
-    expect(button(host, 'Skip')).toBeUndefined();
-    expect(host.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe(String(WELCOME_SLIDES.length));
-    expect(onDone).not.toHaveBeenCalled();
-    act(() => button(host, 'Get started').click());
-    expect(onDone).toHaveBeenCalledTimes(1);
-    done();
-  });
-
-  test('Skip, Escape and the arrow keys; the features deck ends with Done', () => {
-    const onDone = jest.fn();
-    const { host, done } = mount(<MovoGuide deck="features" onDone={onDone} />);
-    expect(host.querySelector('h2').textContent).toBe(FEATURE_SLIDES[0].title);
-    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })));
-    expect(host.querySelector('h2').textContent).toBe(FEATURE_SLIDES[1].title);
-    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })));
-    expect(host.querySelector('h2').textContent).toBe(FEATURE_SLIDES[0].title);
-    act(() => button(host, 'Skip').click());
-    expect(onDone).toHaveBeenCalledTimes(1);
-    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
-    expect(onDone).toHaveBeenCalledTimes(2);
-    for (let i = 1; i < FEATURE_SLIDES.length; i += 1) act(() => button(host, 'Next').click());
-    expect(button(host, 'Done')).toBeDefined();
-    done();
-  });
-
-  test('slides are drawn in code: no images, and every slide has an illustration', () => {
-    const { host, done } = mount(<MovoGuide deck="features" onDone={() => {}} />);
-    for (let i = 0; i < FEATURE_SLIDES.length; i += 1) {
-      expect(host.querySelector('.guide-art')).not.toBeNull();
-      expect(host.querySelector('.movo-guide img')).toBeNull();
-      if (i < FEATURE_SLIDES.length - 1) act(() => button(host, 'Next').click());
-    }
-    done();
-  });
+let host, root, video, onDone;
+const find = selector => host.querySelector(selector);
+const click = selector => act(() => find(selector).click());
+const event = name => act(() => { video.dispatchEvent(new Event(name)); });
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.appendChild(host);
+  root = createRoot(host);
+  onDone = jest.fn();
+  act(() => root.render(<MovoGuide onDone={onDone} />));
+  video = find('video');
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  jest.restoreAllMocks();
 });
 
-describe('Get started checklist (owner, 2026-12-07)', () => {
-  test('steps tick themselves off from the person’s own records', () => {
-    const none = gettingStartedSteps({});
-    expect(none.map(s => [s.id, s.done])).toEqual([['bank', false], ['card', false], ['log', false], ['explore', false]]);
-    const some = gettingStartedSteps({
-      accounts: [{ id: 'a', account_type: 'bank' }, { id: 'b', account_type: 'card', is_archived: true }],
-      transactions: [{ id: 't' }],
-      prefs: { guideExplored: true },
-    });
-    expect(some.map(s => [s.id, s.done])).toEqual([['bank', true], ['card', false], ['log', true], ['explore', true]]);
-  });
+test('ships a chaptered MP4 with ordered captions and no completion UI', () => {
+  const movie = fs.readFileSync(path.join(__dirname, '../../public', video.getAttribute('src')));
+  expect(movie.toString('ascii', 4, 8)).toBe('ftyp');
+  expect(movie.includes(Buffer.from('avc1'))).toBe(true);
+  expect(movie.includes(Buffer.from('mp4a'))).toBe(true);
+  expect(video.autoplay).toBe(false);
+  expect(video.playsInline).toBe(true);
+  expect(find('[role=progressbar], .gs-steps')).toBeNull();
+  expect(chapters[0].start).toBe(0);
+  let previous = -1;
+  for (const chapter of chapters) {
+    expect(chapter.steps[0].at).toBe(chapter.start);
+    for (const step of chapter.steps) {
+      expect(step.at).toBeGreaterThan(previous);
+      expect(step.at).toBeLessThan(duration);
+      expect(step.text.trim()).toBeTruthy();
+      previous = step.at;
+    }
+  }
+  for (const topic of ['Sample Bank', 'Linked bank account', 'Save the schedule', 'Add spending limit',
+    'Custom subscription', 'Shortcuts', 'Google Pay connector', 'Customize Home', 'Change photo',
+    'Change mascot', 'Home Currency', 'Country or region', 'MOVO never connects to your bank']) {
+    expect(JSON.stringify(chapters)).toContain(topic);
+  }
+});
 
-  test('shows progress, opens each step, hides on request and disappears when complete', () => {
-    const onStep = jest.fn(); const onHide = jest.fn();
-    const steps = gettingStartedSteps({ accounts: [{ id: 'a', account_type: 'bank' }] });
-    const { host, root, done } = mount(<GettingStarted steps={steps} onStep={onStep} onHide={onHide} />);
-    expect(host.textContent).toContain('Get started with MOVO');
-    expect(host.textContent).toContain('1 of 4 done');
-    expect(button(host, 'Add a bank account, Done').disabled).toBe(true);
-    act(() => Array.from(host.querySelectorAll('.gs-steps button')).find(b => b.textContent.startsWith('Add a card')).click());
-    act(() => Array.from(host.querySelectorAll('.gs-steps button')).find(b => b.textContent.startsWith('Log a transaction')).click());
-    act(() => Array.from(host.querySelectorAll('.gs-steps button')).find(b => b.textContent.startsWith('Explore features')).click());
-    expect(onStep.mock.calls.map(c => c[0])).toEqual(['card', 'log', 'explore']);
-    act(() => button(host, 'Hide checklist').click());
-    expect(onHide).toHaveBeenCalledTimes(1);
-    act(() => root.render(<GettingStarted steps={steps.map(s => ({ ...s, done: true }))} onStep={onStep} onHide={onHide} />));
-    expect(host.querySelector('.getting-started')).toBeNull();
-    done();
-  });
+test('sound starts enabled and can be muted without losing the chapter', () => {
+  expect(video.muted).toBe(false);
+  click('[aria-label="Mute"]');
+  click('[aria-label="Next"]');
+  expect(video.muted).toBe(true);
+  click('[aria-label="Turn sound on"]');
+  expect(video.muted).toBe(false);
+  expect(video.currentTime).toBe(chapters[1].start);
+});
+
+test('video time, chapter choices and seeking keep instructions synchronized', () => {
+  event('loadedmetadata');
+  expect(video.currentTime).toBe(0);
+  click('[aria-label="Next"]');
+  expect(video.currentTime).toBe(chapters[1].start);
+  expect(find('#film-caption').textContent).toBe(chapters[1].steps[0].text);
+  click('[aria-label="Previous"]');
+  expect(video.currentTime).toBe(0);
+  const select = find('select');
+  act(() => { select.value = '4'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(video.currentTime).toBe(chapters[4].start);
+  video.currentTime = chapters[4].steps[1].at;
+  event('timeupdate');
+  expect(find('#film-caption').textContent).toBe(chapters[4].steps[1].text);
+  event('ended');
+  expect(onDone).not.toHaveBeenCalled();
+  expect(find('[aria-label="Next"]').disabled).toBe(true);
+  jest.spyOn(video, 'play').mockResolvedValue();
+  click('.film-actions .primary-button');
+  expect(video.currentTime).toBe(0);
+  expect(video.play).toHaveBeenCalled();
+});
+
+test('reading pauses playback and errors leave every chapter readable', () => {
+  jest.spyOn(video, 'pause').mockImplementation(() => {});
+  click('.film-read');
+  expect(video.pause).toHaveBeenCalled();
+  expect(find('ol').children).toHaveLength(chapters[0].steps.length);
+  event('error');
+  expect(find('video')).toBeNull();
+  const select = find('select');
+  act(() => { select.value = '1'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(find('ol').textContent).toContain('Linked bank account');
+  click('.secondary-button');
+  expect(find('video')).not.toBeNull();
+});
+
+test('Done, Escape and device Back close the guide without advancing setup', () => {
+  click('.film-header button:last-child');
+  act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  act(() => { expect(closeTopBackLayer()).toBe(true); });
+  expect(onDone).toHaveBeenCalledTimes(3);
 });

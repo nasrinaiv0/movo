@@ -1,3 +1,4 @@
+import BalanceEngraving from '../components/BalanceEngraving';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
@@ -9,7 +10,6 @@ import { toDay } from '../lib/subscriptions';
 import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
-import GettingStarted, { gettingStartedSteps } from '../components/GettingStarted';
 import RamMascot from '../components/RamMascot';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesExpressions from '../components/AriesExpressions';
@@ -62,8 +62,6 @@ export default function Home({ c }) {
   const { season = null, announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
-  // Get started checklist: only once setup is finished, never while arranging boxes, gone once hidden or complete.
-  const showChecklist = !editing && c.setupDone !== false && !!prefs.onboarded && !prefs.gettingStartedHidden;
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
   const { can, plan, requireFeature } = usePlan() || {};
   const hero = resolveHero(prefs.homeHero, { premium: !!can?.(HERO_FEATURE) });
@@ -139,6 +137,7 @@ export default function Home({ c }) {
       <div className="balance-amount"><Money value={stats.balance} show={show} /></div>
       {stats.balanceExcluded > 0 && <small className="balance-note">{tr('Excludes {n} account(s) without an exchange rate.', { n: stats.balanceExcluded })}</small>}
       <Trend value={deltas.balance} chip size={13} />
+      <BalanceEngraving trend={stats.trend} style={style} />
       {style !== 'off' && <div className="balance-art">{style === 'bars' ? <MiniBars values={stats.trend} width={260} height={110} /> : <Sparkline values={stats.trend} width={260} height={110} />}</div>}
       <button type="button" className="round-button balance-go" aria-label={tr('Open wallet')} onClick={() => go('Wallet')}><Icon name="chevron" size={20} /></button>
     </NotchedBox> },
@@ -219,11 +218,6 @@ export default function Home({ c }) {
         <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
         <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
       </section>}
-      {showChecklist && <GettingStarted steps={gettingStartedSteps({ accounts: c.accountsView || [], transactions: txs || [], prefs })} onHide={() => setPref('gettingStartedHidden', true)} onStep={id => {
-        if (id === 'bank' || id === 'card') c.setSheet?.({ name: 'account', type: id });
-        else if (id === 'log') c.openForm?.('expense');
-        else c.openGuide?.('features');
-      }} />}
       <EditableBoxes title={tr('Home')} boxes={boxes} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}

@@ -1,54 +1,34 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
+import timeline from './guideTimeline.json';
+import JadeCards from './JadeCards';
+import { pushBackLayer } from '../lib/backNavigation';
 import AriesMascot from './AriesMascot';
 import { t as tr } from '../lib/i18n';
 import { parseImportFile, IMPORT_MAX_BYTES } from '../lib/dataImport';
 
-/* First-run welcome (Aries, the MOVO mascot, greets the person): sign in, sign up, or continue on this device (optionally importing a CSV or
- * JSON file), then a few tour steps that each spotlight one part of the app. */
-export const TOUR_STEPS = [
-  { target: '.balance-card', icon: 'chart', title: 'Your money at a glance', text: 'Your total balance and this month’s income and spending appear here as you add records.' },
-  { target: '.bottom-nav .nav-item[aria-label="Wallet"]', icon: 'wallet', title: 'Add your accounts', text: 'Add bank accounts, cards, e-wallets and cash in Wallet. Balances are the numbers you enter; MOVO never connects to your bank.' },
-  { target: '.bottom-nav .nav-center', icon: 'message', title: 'Log by chatting', text: 'Open NasrinAI and type something like “Grab 250” or “Salary 50000”. It is saved straight to your records.' },
-  { target: '.bottom-nav .nav-item[aria-label="Menu"]', icon: 'grid', title: 'Subscriptions, plans and limits', text: 'Track renewals, savings goals and monthly limits from Menu. Settings is there too.' },
-];
-
-const PAD = 6;
-const rectOf = (selector) => {
-  const el = typeof document !== 'undefined' ? document.querySelector(selector) : null;
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return r.width && r.height ? { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2, radius: parseFloat(getComputedStyle(el).borderRadius) + PAD || 16 } : null;
-};
-
-export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onImport }) {
-  const [stage, setStage] = useState(-1); // -1 = welcome card, -2 = continue locally
+// The tutorial is optional. Opening it never commits a setup choice or an import.
+export default function Walkthrough({ onGuide, onDone, onAccount, onImport }) {
+  const { duration } = timeline;
+  const [local, setLocal] = useState(false);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState(null);
   const [preview, setPreview] = useState(null);
   const [pendingChoice, setPendingChoice] = useState('');
   const fileRef = useRef(null);
-  const [rect, setRect] = useState(null);
-  const step = stage >= 0 ? steps[stage] : null;
-
-  const measure = useCallback(() => { if (step) setRect(rectOf(step.target)); }, [step]);
-  useLayoutEffect(() => {
-    if (!step) return;
-    const el = document.querySelector(step.target);
-    if (!el) { if (stage < steps.length - 1) setStage(stage + 1); else onDone(); return; } // skip a step whose target is not on screen
-    if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior: 'auto' });
-    measure();
-  }, [step, stage, steps.length, measure, onDone]);
+  const welcome = useRef(null);
+  useEffect(() => { if (!local) welcome.current?.focus({ preventScroll: true }); }, [local]);
   useEffect(() => {
-    window.addEventListener('resize', measure); window.addEventListener('scroll', measure, true);
-    const esc = (e) => { if (e.key === 'Escape') onDone(); };
+    const back = () => {
+      if (importing) return;
+      if (local) { setLocal(false); setPreview(null); setResult(null); setPendingChoice(''); }
+      else onDone();
+    };
+    const off = pushBackLayer(back);
+    const esc = e => { if (e.key === 'Escape') back(); };
     window.addEventListener('keydown', esc);
-    return () => { window.removeEventListener('resize', measure); window.removeEventListener('scroll', measure, true); window.removeEventListener('keydown', esc); };
-  }, [measure, onDone]);
-
-  const next = () => (stage < steps.length - 1 ? setStage(stage + 1) : onDone());
-  // With no spotlight steps (the Get started checklist teaches on Home now), continuing finishes the welcome.
-  const begin = () => (steps.length ? setStage(0) : onDone());
+    return () => { off(); window.removeEventListener('keydown', esc); };
+  }, [onDone, local, importing]);
 
   const pickFile = async (e) => {
     const file=e.target.files?.[0];e.target.value='';
@@ -78,7 +58,7 @@ export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onI
     finally{setImporting(false);setPreview(null);}
   };
 
-  if (stage === -2) {
+  if (local) {
     return <div className="tour-backdrop" role="presentation">
       <div className="tour-welcome welcome-local" role="dialog" aria-modal="true" aria-labelledby="welcome-local-title" aria-describedby="welcome-local-text">
         <span className="welcome-badge" aria-hidden="true"><Icon name="list" size={26} strokeWidth={1.8} /></span>
@@ -105,37 +85,34 @@ export default function Walkthrough({ steps = TOUR_STEPS, onDone, onAccount, onI
           </div>}
         </section>}
         {result && <p className={`welcome-result${result.ok ? ' is-ok' : ' is-error'}`} role="status">{result.message}</p>}
-        <div className="sheet-actions"><button type="button" className="secondary-button" onClick={() => { setStage(-1); setResult(null); }}>{tr('Back')}</button><button type="button" className="primary-button" onClick={begin} disabled={importing} autoFocus>{result?.ok ? tr('Continue') : tr('Start without a file')}</button></div>
+        <div className="sheet-actions"><button type="button" className="secondary-button" disabled={importing} onClick={() => { setLocal(false); setResult(null); setPreview(null); setPendingChoice(''); }}>{tr('Back')}</button><button type="button" className="primary-button" onClick={onDone} disabled={importing} autoFocus>{result?.ok ? tr('Continue') : tr('Start without a file')}</button></div>
       </div>
     </div>;
   }
 
-  if (!step) {
-    return <div className="tour-backdrop" role="presentation">
-      <div className="tour-welcome" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-        <span className="tour-aries"><AriesMascot pose="hello" size={112} label="Aries, the MOVO mascot, waving hello" /></span>
+  return <div className="movo-intro" role="dialog" ref={welcome} tabIndex={-1} aria-modal="true" aria-labelledby="tour-title">
+    <div className="intro-layout">
+      <div className="intro-lead">
+        <div className="intro-art" aria-hidden="true">
+          <JadeCards />
+          <Icon name="spark" size={18} />
+          <AriesMascot pose="hello" size={188} />
+        </div>
         <h2 id="tour-title">{tr('Welcome to MOVO')}</h2>
         <p>{tr('A private place to track your money. Your records stay on this device unless you sign in.')}</p>
-        <div className="welcome-choices">
-          {onAccount && <button type="button" className="welcome-choice" onClick={() => onAccount('signin')}><Icon name="user" size={20} /><span><strong>{tr('Have an account already')}</strong><small>{tr('Sign in to sync your records')}</small></span><Icon name="chevron" size={16} /></button>}
-          {onAccount && <button type="button" className="welcome-choice" onClick={() => onAccount('signup')}><Icon name="spark" size={20} /><span><strong>{tr('Sign up')}</strong><small>{tr('Create a free MOVO account')}</small></span><Icon name="chevron" size={16} /></button>}
-          <button type="button" className="welcome-choice is-primary" onClick={() => (onImport ? setStage(-2) : begin())} autoFocus><Icon name="lock" size={20} /><span><strong>{tr('Continue with local')}</strong><small>{tr('Keep everything on this device, import a file if you like')}</small></span><Icon name="chevron" size={16} /></button>
-        </div>
-        <button type="button" className="link-button welcome-skip" onClick={onDone}>{tr('Skip')}</button>
+        {onGuide && <button type="button" className="intro-play primary-button" onClick={onGuide}>
+          <Icon name="play" size={22} /><span>{tr('Watch the video tutorial')}</span><small dir="ltr">{Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}</small>
+        </button>}
       </div>
-    </div>;
-  }
-
-  const below = rect ? rect.top + rect.height + 220 < window.innerHeight : true;
-  const cardStyle = rect ? (below ? { top: rect.top + rect.height + 14 } : { bottom: window.innerHeight - rect.top + 14 }) : { bottom: 120 };
-  const arrowLeft = rect ? Math.min(Math.max(rect.left + rect.width / 2, 36), window.innerWidth - 36) : '50%';
-  return <div className="tour-layer" role="presentation">
-    {rect ? <span className="tour-spot" style={{ top: rect.top, left: rect.left, width: rect.width, height: rect.height, borderRadius: rect.radius }} aria-hidden="true" /> : <span className="tour-dim" aria-hidden="true" />}
-    <div className={`tour-card ${below ? 'below' : 'above'}`} style={{ ...cardStyle, '--arrow-x': typeof arrowLeft === 'number' ? `${arrowLeft}px` : arrowLeft }} role="dialog" aria-modal="true" aria-labelledby="tour-step-title" aria-describedby="tour-step-text">
-      <div className="tour-card-head"><span className="tour-icon"><Icon name={step.icon} size={18} strokeWidth={2} /></span><span className="tour-count">{tr('{n} of {total}', { n: stage + 1, total: steps.length })}</span></div>
-      <h3 id="tour-step-title">{tr(step.title)}</h3>
-      <p id="tour-step-text">{tr(step.text)}</p>
-      <div className="tour-actions"><button type="button" className="link-button" onClick={onDone}>{tr('Skip')}</button><button type="button" className="primary-button" onClick={next} autoFocus key={stage}>{stage < steps.length - 1 ? tr('Next') : tr('Done')}</button></div>
+      <div className="intro-options">
+        <h3>{tr('Get started')}</h3>
+        {onAccount && <button type="button" onClick={() => onAccount('signin')}><Icon name="user" size={21} /><span>{tr('Sign in')}</span><Icon name="chevron" size={16} /></button>}
+        {onAccount && <button type="button" onClick={() => onAccount('signup')}><Icon name="spark" size={21} /><span>{tr('Sign up')}</span><Icon name="chevron" size={16} /></button>}
+        <button type="button" onClick={() => (onImport ? setLocal(true) : onDone())}>
+          <Icon name="lock" size={21} /><span>{tr('Continue with this device only')}<small>{tr('Keep everything on this device, import a file if you like')}</small></span><Icon name="chevron" size={16} />
+        </button>
+        <button type="button" className="link-button intro-skip" onClick={onDone}>{tr('Skip')}</button>
+      </div>
     </div>
   </div>;
 }

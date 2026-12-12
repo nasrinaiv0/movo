@@ -1,0 +1,130 @@
+/* Both dialogs cover the app without changing the user's saved layout. */
+.movo-app :is(.movo-intro, .movo-film) {
+  position: fixed; inset: 0; z-index: 400; overflow: auto; overscroll-behavior: contain;
+  display: flex; padding: calc(16px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  --intro-ink: color-mix(in srgb, var(--text) 81%, #33775a);
+  --intro-tint: rgba(var(--accent-rgb), .08);
+  background: var(--bg); color: var(--text); color: var(--intro-ink); text-align: start;
+}
+.movo-app :is(.intro-layout, .film-layout) {
+  margin: auto; display: grid; gap: 24px; width: min(100%, 410px); min-width: 0;
+  align-items: center; grid-template-columns: minmax(0, 1fr);
+}
+.movo-app .movo-intro:focus { outline: none; }
+.movo-app .intro-lead { text-align: center; }
+.movo-app .intro-art {
+  position: relative; display: grid; place-items: center; isolation: isolate;
+  height: clamp(125px, 24vh, 210px); margin: 0 auto 16px;
+}
+.movo-app .intro-art::before {
+  content: ""; position: absolute; width: min(78%, 280px); height: 87%;
+  background: var(--intro-tint); border-radius: 60% 40% 53% 47% / 62% 46% 54% 38%; transform: rotate(-8deg);
+}
+.movo-app .intro-art .aries-mascot { position: relative; margin-left: 32%; height: 100%; max-width: min(52%, 22vh); filter: drop-shadow(0 8px 7px #1129181a); }
+.movo-app .jade-cards {
+  display: grid; place-items: center; position: relative; width: min(100%, 310px);
+  aspect-ratio: 4 / 3; margin: 0 auto; isolation: isolate;
+}
+.movo-app .intro-art .jade-cards { position: absolute; width: min(71%, 258px); left: 0; }
+.movo-app .jade-cards canvas {
+  position: absolute; width: 100%; height: 100%; inset: 0; pointer-events: none;
+  opacity: 0; filter: drop-shadow(0 11px 8px rgba(2, 37, 24, .17));
+}
+.movo-app .jade-ready canvas { opacity: 1; }
+.movo-app .jade-ready .intro-card { opacity: 0; }
+.movo-app .intro-card {
+  display: flex; justify-content: space-between; align-items: flex-start; padding: 13px;
+  transform: translate(-4%, 6%) rotate(-11deg); overflow: hidden; position: absolute; width: 66.667%; aspect-ratio: 1.57;
+  border-radius: 16px; background: #105942; color: white; box-shadow: 0 14px 24px -9px #053e2340, 8px -9px 0 #9ccdb5, inset 0 0 0 1px #ffffff26;
+}
+.movo-app .intro-engraving { position: absolute; inset: 0; width: 100%; height: 100%; color: #c8f3d349; }
+.movo-app .intro-card i { position: absolute; bottom: 19%; left: 11%; width: 5px; height: 5px; border-radius: 50%; background: #f5dfaf; box-shadow: 10px 0 #f5dfaf, 20px 0 #f5dfaf, 30px 0 #f5dfaf; }
+.movo-app .intro-art > .movo-icon { position: absolute; left: 69%; top: 8%; color: #c19b50; }
+.movo-app .intro-play small { padding-inline-start: 10px; border-inline-start: 1px solid #ffffff52; font-weight: 500; font-size: 13px; font-variant-numeric: tabular-nums; }
+.movo-app .intro-options { padding: 18px 20px 6px; background: var(--card-solid); border-radius: 26px; box-shadow: 0 6px 24px -14px #17352626; }
+.movo-app .intro-lead h2 { margin: 0 0 8px; font-size: 31px; line-height: 1.1; letter-spacing: -.04em; }
+.movo-app .intro-lead p { max-width: 36ch; margin: 0 auto 20px; font-size: 15px; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+.movo-app .intro-play, .movo-app .film-actions .primary-button {
+  display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 52px; width: 100%;
+  font-size: 16px; font-weight: 650; border-radius: 16px;
+}
+.movo-app .intro-play svg, .movo-app .film-actions .primary-button svg { fill: currentColor; }
+.movo-app .intro-options h3 { margin: 0 0 8px; font-size: 16px; letter-spacing: -.01em; }
+.movo-app .intro-options button:not(.intro-skip) {
+  display: flex; align-items: center; gap: 14px; padding: 12px 0; min-height: 56px;
+  width: 100%; text-align: start; background: none; color: var(--text); font: inherit; font-weight: 600;
+  border: 0; border-bottom: 1px solid rgba(var(--accent-rgb), .09); cursor: pointer;
+}
+.movo-app .intro-options button > span { flex: 1; min-width: 0; }
+.movo-app .intro-options small { display: block; margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--muted); font-weight: 400; }
+.movo-app .intro-options button svg:first-child { color: var(--accent-ink, var(--accent)); flex: none; width: 36px; height: 36px; background: var(--intro-tint); border-radius: 13px; padding: 8px; }
+.movo-app .intro-options button svg:last-child { color: var(--muted); }
+.movo-app .intro-skip, .movo-app .film-read { font-size: 14px; color: var(--muted); margin: 4px auto 0; display: block; min-height: 44px; padding: 0 16px; }
+.movo-app .welcome-local { max-height: calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); overflow: auto; }
+
+.movo-app .film-layout { gap: 12px; }
+.movo-app .film-header { display: flex; align-items: center; gap: 10px; }
+.movo-app .film-header h2 { flex: 1; font-size: 19px; margin: 0; }
+.movo-app .film-header button { min-height: 44px; min-width: 48px; }
+.movo-app .film-screen { border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 1px var(--line), 0 8px 26px rgba(10,40,24,.07); }
+.movo-app .film-screen video { display: block; width: 100%; aspect-ratio: 13 / 14; max-height: 49vh; max-height: 49dvh; background: #fafaf9; object-fit: contain; }
+.movo-app .film-screen [role=status] { padding: 20px; display: grid; gap: 12px; }
+.movo-app .film-controls { min-width: 0; }
+.movo-app .film-meta { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--muted); }
+.movo-app .film-chapters { display: grid; align-items: center; position: relative; }
+.movo-app .film-chapters select {
+  appearance: none; border: none; padding-block: 6px; padding-inline: 0 28px; min-height: 44px; width: 100%; min-width: 0;
+  background: transparent; color: var(--text); font: inherit; font-size: 18px; font-weight: 700; letter-spacing: -.02em;
+  text-overflow: ellipsis; cursor: pointer;
+}
+.movo-app .film-chapters select option { color: var(--text); background: var(--card-solid); font-size: 15px; }
+.movo-app .film-chapters svg { position: absolute; inset-inline-end: 4px; pointer-events: none; }
+.movo-app #film-caption { font-size: 16px; line-height: 1.45; min-height: 5.8em; margin: 0; text-align: left; text-wrap: pretty; }
+.movo-app .film-time, .movo-app .film-actions { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.movo-app .film-time { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.movo-app .film-time input { min-width: 0; width: 100%; height: 44px; accent-color: var(--accent); padding: 0; cursor: pointer; }
+.movo-app .film-actions button:not(.primary-button) {
+  display: grid; place-items: center; background: var(--field); border: 0; color: var(--text); border-radius: 16px;
+  flex: none; height: 52px; width: 52px; cursor: pointer;
+}
+.movo-app .film-actions button:disabled { opacity: .4; }
+.movo-app .film-controls ol { margin: 8px 0 0; padding-left: 24px; line-height: 1.5; text-align: left; }
+.movo-app .film-controls li { margin-bottom: 10px; }
+.movo-app :is(.movo-intro, .movo-film) :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (min-width: 760px) {
+  .movo-app .intro-layout, .movo-app .film-layout { width: min(94%, 920px); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: clamp(32px, 6vw, 80px); }
+  .movo-app .intro-options { border-radius: 26px; background: var(--card-solid); padding: 28px; }
+  .movo-app .film-header { grid-column: 1 / -1; margin-bottom: 12px; }
+  .movo-app .film-screen video { max-height: 75vh; }
+  .movo-app .film-controls ol { max-height: 30vh; overflow: auto; }
+}
+@media (max-height: 690px) and (max-width: 759px) {
+  .movo-app .intro-layout { gap: 12px; }
+  .movo-app .intro-options { padding: 12px 14px 0; }
+  .movo-app .intro-options h3 { margin-bottom: 2px; }
+  .movo-app .intro-play { font-size: 14px; gap: 6px; }
+  .movo-app .intro-art { height: 104px; margin-bottom: 10px; }
+  .movo-app .intro-art .aries-mascot { max-width: 104px; }
+  .movo-app .intro-art .jade-cards { max-width: 162px; }
+  .movo-app .intro-card { padding: 10px; }
+  .movo-app .intro-options button:not(.intro-skip) { min-height: 48px; padding-block: 6px; }
+  .movo-app .intro-lead h2 { font-size: 26px; }
+  .movo-app .intro-lead p { font-size: 14px; margin-bottom: 12px; }
+  .movo-app .film-layout { gap: 6px; }
+  .movo-app #film-caption { font-size: 15px; min-height: 4.35em; }
+  .movo-app .film-screen video { max-height: max(210px, 40dvh); }
+}
+
+.movo-app .film-header button { color: var(--accent-ink, var(--accent)); font-size: 15px; }
+.movo-app .film-time input { background: transparent; appearance: none; }
+.movo-app .film-time input::-webkit-slider-runnable-track { height: 5px; background: linear-gradient(to right, var(--accent) var(--played), rgba(var(--accent-rgb), .2) var(--played)); border-radius: 10px; }
+.movo-app .film-time input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5.5px; background: var(--accent); border-radius: 100%; box-shadow: 0 1px 4px #14391a2e; }
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app .intro-lead, .movo-app .intro-options, .movo-app .film-layout { animation: intro-arrive .32s cubic-bezier(.2,.75,.25,1) both; }
+  .movo-app .jade-cards :is(.intro-card, canvas) { transition: opacity .18s ease-out; }
+  .movo-app #film-caption span { display: block; animation: intro-arrive .18s ease-out; }
+  .movo-app .intro-options { animation-delay: .06s; }
+  .movo-app :is(.movo-intro, .movo-film) button { transition: transform .16s ease-out; }
+  .movo-app :is(.movo-intro, .movo-film) button:active { transform: scale(.985); }
+}
+@keyframes intro-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }

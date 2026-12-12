@@ -1,5 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
+import * as motion from '../lib/motion';
 import CardDeck, { PEEK_FIRST, PEEK_RATIO, peekOffsets } from './CardDeck';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,4 +53,25 @@ test('the pile shows every card, each further card showing a thinner strip of it
   for (let i = 1; i < strips.length; i += 1) expect(strips[i]).toBeLessThan(strips[i - 1]);
   expect(strips[1] / strips[0]).toBeCloseTo(PEEK_RATIO, 1);
   expect(peekOffsets(40).at(-1)).toBeLessThan(PEEK_FIRST / (1 - PEEK_RATIO) + 0.01); // stays compact with many cards
+});
+
+test('a refreshed list during rapid switches cannot strand a departing card', () => {
+  jest.useFakeTimers();
+  const animate = jest.spyOn(motion, 'canAnimate').mockReturnValue(true);
+  const { el, root } = mount({ selectedId: 'a' });
+  try {
+    const choose = id => act(() => root.render(<CardDeck cards={cards.map(c => ({ ...c }))} selectedId={id} renderCard={renderCard} />));
+    choose('b');
+    choose('c');
+    choose('c');
+    expect(el.querySelector('.card-stack-leaving').textContent).toBe('GoTyme');
+    act(() => jest.advanceTimersByTime(350));
+    expect(el.querySelector('.card-stack-leaving, .card-stack-card.entering')).toBeNull();
+    expect(el.querySelector('.card-stack-card').textContent).toBe('Metrobank');
+  } finally {
+    act(() => root.unmount());
+    el.remove();
+    animate.mockRestore();
+    jest.useRealTimers();
+  }
 });

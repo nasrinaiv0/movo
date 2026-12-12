@@ -22,7 +22,7 @@ export function Skeleton({ lines = 3, figure = false, className = '', label }) {
   </div>;
 }
 
-/** Animated currency amount: counts up when it appears and eases between values. Always two decimals (lib/format.js). */
+/** Animated currency amount: starts at the exact value and eases between changes. Always two decimals (lib/format.js). */
 export function Money({ value, show, currency }) {
   const v = useCountUp(Number(value) || 0);
   // --len (characters of the final figure) lets small boxes shrink the amount to fit instead of cutting it off.

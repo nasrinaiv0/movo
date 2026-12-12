@@ -499,7 +499,9 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Total Spent');
     clickButton(container, 'Expenses');
     expect(container.textContent).toContain('Expenses Breakdown');
-    expect(container.textContent).toContain('Today');
+    // The fixture ends before the device clock, so the newest purchase is historical.
+    expect(container.querySelector('.group-head').textContent).not.toContain('Today');
+    expect(container.querySelector('.group-head').textContent).toContain('Oct');
     clickButton(container, 'Transfers');
     expect(container.textContent).toContain('Total Transfers');
     clickButton(container, 'Transfer to BPI, ₱2,000.00');
@@ -905,6 +907,10 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Only after you agree for that receipt');
     expect(container.textContent).toContain('it never opens your bank or wallet apps');
     expect(Array.from(container.querySelectorAll('button')).some(b => b.textContent.trim() === 'Open the MOVO guide')).toBe(true);
+    clickButton(container, 'Open the MOVO guide');
+    expect(container.querySelector('.movo-film video')).not.toBeNull();
+    clickButton(container, 'Done');
+    expect(container.querySelector('.movo-film')).toBeNull();
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
   });

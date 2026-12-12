@@ -1,0 +1,549 @@
+{
+  "duration": 459.85,
+  "chapters": [
+    {
+      "title": "Add a bank account",
+      "start": 0,
+      "steps": [
+        {
+          "at": 0,
+          "text": "Open Wallet from the bottom bar. MOVO never connects to your bank."
+        },
+        {
+          "at": 4.2,
+          "text": "Tap the plus button to add an account."
+        },
+        {
+          "at": 7.25,
+          "text": "Choose Bank account for savings or checking. You can also track cash and e-wallets."
+        },
+        {
+          "at": 12.05,
+          "text": "Search for your bank or enter its name manually."
+        },
+        {
+          "at": 15.4,
+          "text": "We’ll call this one Sample Bank. No banking login is needed."
+        },
+        {
+          "at": 19.3,
+          "text": "Check the currency and enter your starting balance. Here it’s ₱5,000."
+        },
+        {
+          "at": 23.2,
+          "text": "Tap Add account to save the balance in Wallet."
+        }
+      ]
+    },
+    {
+      "title": "Link a debit card",
+      "start": 26.55,
+      "steps": [
+        {
+          "at": 26.55,
+          "text": "In Wallet, tap Add Card under Quick Actions."
+        },
+        {
+          "at": 29.6,
+          "text": "Select Debit. For a credit card, enter a credit limit and any amount owed instead."
+        },
+        {
+          "at": 34.7,
+          "text": "Open Linked bank account and select Sample Bank."
+        },
+        {
+          "at": 37.75,
+          "text": "The debit card shares this account’s balance. There’s no second deposit."
+        },
+        {
+          "at": 41.65,
+          "text": "If you want a label, use just the last four digits. Never enter a PIN or security code."
+        },
+        {
+          "at": 47.65,
+          "text": "Tap Add account to save the linked card."
+        }
+      ]
+    },
+    {
+      "title": "Record a transaction",
+      "start": 50.7,
+      "steps": [
+        {
+          "at": 50.7,
+          "text": "In Wallet, tap Add Transaction. You can also record income or a transfer."
+        },
+        {
+          "at": 55.2,
+          "text": "Choose Expense and use the keypad to enter 250."
+        },
+        {
+          "at": 58.55,
+          "text": "Describe the purchase. We spent ₱250 on lunch."
+        },
+        {
+          "at": 61.6,
+          "text": "Under Paid with, pick the account or linked card you used."
+        },
+        {
+          "at": 65.5,
+          "text": "Choose Food or open View all for another category."
+        },
+        {
+          "at": 68.85,
+          "text": "Review the amount, then save the expense."
+        },
+        {
+          "at": 71.65,
+          "text": "Go to Transactions to find the new entry, filter the list or edit a record."
+        },
+        {
+          "at": 76.75,
+          "text": "Open Lunch to check the details. The balance reflects the expense once."
+        }
+      ]
+    },
+    {
+      "title": "Receipts and rewards",
+      "start": 80.95,
+      "steps": [
+        {
+          "at": 80.95,
+          "text": "With Gold or Platinum, open Scan Receipt in Wallet."
+        },
+        {
+          "at": 84.3,
+          "text": "Take a clear photo, upload a screenshot or select a PDF. Keep private codes out of the image."
+        },
+        {
+          "at": 90.3,
+          "text": "Review the permission request. If you agree, analyze the image and check the amount and account before logging."
+        },
+        {
+          "at": 96.3,
+          "text": "Use the Wallet plus for store cards too."
+        },
+        {
+          "at": 99.35,
+          "text": "Choose Loyalty or Membership to keep track of cards and points."
+        }
+      ]
+    },
+    {
+      "title": "Chat and sharing",
+      "start": 103.25,
+      "steps": [
+        {
+          "at": 103.25,
+          "text": "Open NasrinAI in the middle of the navigation bar."
+        },
+        {
+          "at": 106.6,
+          "text": "Send “Lunch 250” to log an expense. Check Transactions before entering it again."
+        },
+        {
+          "at": 111.1,
+          "text": "In Friends, add a friend to chat or share selected records. Sharing a record never sends money."
+        },
+        {
+          "at": 116.8,
+          "text": "Use Cashback to review rewards and set rules for eligible purchases."
+        }
+      ]
+    },
+    {
+      "title": "Markets and archive",
+      "start": 120.7,
+      "steps": [
+        {
+          "at": 120.7,
+          "text": "Open Exchange rates to compare currencies or estimate a conversion."
+        },
+        {
+          "at": 124.3,
+          "text": "Use Crypto market to follow coins and manage your watchlist."
+        },
+        {
+          "at": 127.9,
+          "text": "Open Stocks market to track stocks. Watchlists don’t place trades."
+        },
+        {
+          "at": 131.5,
+          "text": "Check Archive to restore a removed item before its retention period expires."
+        }
+      ]
+    },
+    {
+      "title": "Planning and savings",
+      "start": 135.7,
+      "steps": [
+        {
+          "at": 135.7,
+          "text": "Open Menu to find your planning tools."
+        },
+        {
+          "at": 138.5,
+          "text": "Financial planning shows your net worth. Sign in with cloud storage for bills, debts, receivables and goals."
+        },
+        {
+          "at": 144.2,
+          "text": "Open Plans & limits here or directly from Menu."
+        },
+        {
+          "at": 147.55,
+          "text": "Choose Add plan to set a savings target."
+        },
+        {
+          "at": 150.6,
+          "text": "For a trip, set a ₱12,000 target and enter the ₱3,000 already saved."
+        },
+        {
+          "at": 155.1,
+          "text": "Add a target date if you like, then tap Save."
+        }
+      ]
+    },
+    {
+      "title": "Budgets and limits",
+      "start": 158.7,
+      "steps": [
+        {
+          "at": 158.7,
+          "text": "In Plans & limits, switch to Limits."
+        },
+        {
+          "at": 161.5,
+          "text": "Use Add budget to set a monthly amount for one category."
+        },
+        {
+          "at": 165.4,
+          "text": "For a different period or a specific account, open Account & merchant limits."
+        },
+        {
+          "at": 169.9,
+          "text": "Tap Add spending limit."
+        },
+        {
+          "at": 172.7,
+          "text": "Choose the scope and period. Let’s cap spending at Corner Cafe at ₱500 a week."
+        },
+        {
+          "at": 177.8,
+          "text": "Check the alert threshold and save. Limits help you track spending without blocking purchases."
+        }
+      ]
+    },
+    {
+      "title": "Track a subscription",
+      "start": 182.6,
+      "steps": [
+        {
+          "at": 182.6,
+          "text": "Open Subscriptions in Menu to track a renewal."
+        },
+        {
+          "at": 185.65,
+          "text": "Tap plus to find a service."
+        },
+        {
+          "at": 188.45,
+          "text": "Pick a listed service or choose Custom subscription."
+        },
+        {
+          "at": 191.5,
+          "text": "Enter the price and billing cycle. Music Club costs ₱149 each month."
+        },
+        {
+          "at": 195.7,
+          "text": "Set the next billing date and optionally pick a payment account."
+        },
+        {
+          "at": 199.6,
+          "text": "Save to track renewals. MOVO can’t charge or cancel subscriptions."
+        }
+      ]
+    },
+    {
+      "title": "Schedule a payment",
+      "start": 203.2,
+      "steps": [
+        {
+          "at": 203.2,
+          "text": "With Platinum and Cloud Sync, choose Scheduled in Menu for upcoming payments and transfers."
+        },
+        {
+          "at": 208,
+          "text": "Tap plus to create a schedule."
+        },
+        {
+          "at": 210.8,
+          "text": "Choose Payment, enter the bill and amount, then select the account to pay from."
+        },
+        {
+          "at": 215.6,
+          "text": "Set the due date and repeat interval. This internet bill repeats monthly."
+        },
+        {
+          "at": 219.8,
+          "text": "Save the schedule and confirm the record when due. MOVO never sends a payment."
+        }
+      ]
+    },
+    {
+      "title": "iPhone Shortcuts",
+      "start": 224.6,
+      "steps": [
+        {
+          "at": 224.6,
+          "text": "For automatic logging, sign in with Platinum and enable Cloud Sync in Settings."
+        },
+        {
+          "at": 229.1,
+          "text": "Tap Set Up Phone Automation and wait for device registration."
+        },
+        {
+          "at": 232.7,
+          "text": "Turn on Log without asking for automatic entries. Leave it off for a Log or Skip prompt."
+        },
+        {
+          "at": 238.4,
+          "text": "Select a default account for unmatched cards."
+        },
+        {
+          "at": 241.2,
+          "text": "Choose Apple Pay. Bank alerts, SMS and Siri have their own instructions."
+        },
+        {
+          "at": 245.4,
+          "text": "In Shortcuts, open Automation and tap +. On newer versions, open a shortcut and choose Edit, then Automation."
+        },
+        {
+          "at": 251.4,
+          "text": "Select Transaction as the trigger. Choose the Apple Pay cards you want to track."
+        },
+        {
+          "at": 256.2,
+          "text": "Choose Run Immediately if available. This lets the shortcut run when you use a selected card."
+        },
+        {
+          "at": 261.6,
+          "text": "Tap Next and start a blank automation, or edit your shortcut’s actions. Follow the recipe in MOVO."
+        },
+        {
+          "at": 267.3,
+          "text": "Add Format Date for the current date in ISO 8601, including the time."
+        },
+        {
+          "at": 271.8,
+          "text": "Add Get Contents of URL. Use MOVO’s URL, POST and the headers shown."
+        },
+        {
+          "at": 276.3,
+          "text": "Use Copy key for the private Authorization value. Never share your key or prompt."
+        },
+        {
+          "at": 281.1,
+          "text": "For JSON, map amount, merchant and card from Shortcut Input. Set source to applepay and occurredAt to Formatted Date."
+        },
+        {
+          "at": 287.4,
+          "text": "Read notice from the response. Show it if present, save the shortcut and check one entry in Transactions."
+        }
+      ]
+    },
+    {
+      "title": "Google Pay on Android",
+      "start": 293.4,
+      "steps": [
+        {
+          "at": 293.4,
+          "text": "On Android, open Settings and Set Up Phone Automation with Platinum and Cloud Sync enabled."
+        },
+        {
+          "at": 298.5,
+          "text": "After registration, select Google Pay."
+        },
+        {
+          "at": 301.3,
+          "text": "Turn on the Google Pay connector for this device."
+        },
+        {
+          "at": 304.65,
+          "text": "Copy setup for the instructions. Create a rule in an on-device app such as Tasker or MacroDroid."
+        },
+        {
+          "at": 310.35,
+          "text": "In your automation app, add a rule that runs when a notification arrives."
+        },
+        {
+          "at": 314.85,
+          "text": "Select Google Wallet as the only notification source."
+        },
+        {
+          "at": 317.9,
+          "text": "Restrict the rule to completed transactions before adding the request."
+        },
+        {
+          "at": 321.5,
+          "text": "Choose an HTTP request action. Use the values shown in the MOVO setup."
+        },
+        {
+          "at": 326,
+          "text": "Use a notification trigger for Google Wallet only. Grant notification access only to an app you trust."
+        },
+        {
+          "at": 331.7,
+          "text": "Filter for completed payments, refunds or transfers. Exclude verification codes, logins, promotions and failures."
+        },
+        {
+          "at": 336.5,
+          "text": "Add an HTTP request. Use the MOVO URL, POST and the JSON content type shown here."
+        },
+        {
+          "at": 341.9,
+          "text": "Paste the private Copy key value into the Authorization header on your device."
+        },
+        {
+          "at": 346.4,
+          "text": "Send the notification title and body as text, Google Wallet as app and googlepay as source."
+        },
+        {
+          "at": 351.8,
+          "text": "Save the rule. Check MOVO’s response and Transactions after a purchase to confirm it logged once."
+        }
+      ]
+    },
+    {
+      "title": "Customize Home",
+      "start": 357.2,
+      "steps": [
+        {
+          "at": 357.2,
+          "text": "On Home, switch Money Flow to Weeks to compare what came in and went out."
+        },
+        {
+          "at": 362.3,
+          "text": "Scroll down and tap Customize Home."
+        },
+        {
+          "at": 365.1,
+          "text": "Use the arrows or drag a handle to reorder sections."
+        },
+        {
+          "at": 368.7,
+          "text": "Tap a size control to resize a section. Minus hides it until you add it back."
+        },
+        {
+          "at": 374.1,
+          "text": "Tap Done to keep the layout."
+        },
+        {
+          "at": 376.9,
+          "text": "In Wallet, open Sort and view options to change how your cards appear."
+        },
+        {
+          "at": 381.4,
+          "text": "Choose List, Card or Grid and check the card format."
+        }
+      ]
+    },
+    {
+      "title": "Mascot and profile photo",
+      "start": 385,
+      "steps": [
+        {
+          "at": 385,
+          "text": "Tap Aries on Home."
+        },
+        {
+          "at": 387.8,
+          "text": "Choose Change mascot from the speech bubble."
+        },
+        {
+          "at": 390.6,
+          "text": "Pick Aries, preview Plush Zodiac, or choose Photo for your own image."
+        },
+        {
+          "at": 394.8,
+          "text": "Tap Choose photo to select a mascot image for this device."
+        },
+        {
+          "at": 398.7,
+          "text": "Your profile picture is separate. In Menu, tap View profile."
+        },
+        {
+          "at": 402.3,
+          "text": "Tap your profile card to edit it."
+        },
+        {
+          "at": 405.1,
+          "text": "Tap Change photo and choose an image. Accepted friends can see your profile photo in Chats."
+        }
+      ]
+    },
+    {
+      "title": "Region, currency and language",
+      "start": 410.5,
+      "steps": [
+        {
+          "at": 410.5,
+          "text": "Tap the settings gear in Menu."
+        },
+        {
+          "at": 413.3,
+          "text": "Choose Country or region first. This sets defaults for language, currency and dates."
+        },
+        {
+          "at": 417.8,
+          "text": "Search for your country and tap its name."
+        },
+        {
+          "at": 420.85,
+          "text": "Open Home Currency to change totals, budgets and charts separately."
+        },
+        {
+          "at": 424.45,
+          "text": "Select a currency. Each account keeps its original currency."
+        },
+        {
+          "at": 427.8,
+          "text": "Choose Language to change the app’s language independently."
+        },
+        {
+          "at": 430.85,
+          "text": "Open Theme for appearance, accent colors and text size."
+        },
+        {
+          "at": 434.2,
+          "text": "Select Dark for a darker interface."
+        }
+      ]
+    },
+    {
+      "title": "Privacy, backup and help",
+      "start": 437,
+      "steps": [
+        {
+          "at": 437,
+          "text": "In Settings, choose App Lock and confirm a passcode to lock MOVO."
+        },
+        {
+          "at": 441.2,
+          "text": "Sign in to use Cloud Sync on eligible plans. Review the sync setting on each device."
+        },
+        {
+          "at": 446.6,
+          "text": "Use Import & Export for backups. Review a file before confirming an import."
+        },
+        {
+          "at": 451.1,
+          "text": "Check Plan & Usage for feature access and allowances."
+        },
+        {
+          "at": 454.45,
+          "text": "Replay any chapter from Settings or Help Center. Your own Wallet starts with your records only."
+        }
+      ]
+    }
+  ]
+}
