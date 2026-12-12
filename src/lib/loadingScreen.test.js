@@ -178,6 +178,23 @@ describe('public/splash.js app shell (owner, 2026-12-07)', () => {
     expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('#12ab34');
   });
 
+  test('a first visit can paint fresh settings over the shell once, without storing anything', () => {
+    run();
+    const update = snap => el().dispatchEvent(new CustomEvent('movo:launch', { detail: snap }));
+    const snap = splashSnapshot({ loading_screen: screen(), seasonal_theme: { ...christmas, mode: 'theme' } }, today);
+    update(snap);
+    expect(el().getAttribute('data-season')).toBe('christmas');
+    expect(el().getAttribute('data-mode')).toBe('brand');
+    expect(el().querySelectorAll('svg')).toHaveLength(1);
+    update(null);
+    expect(el().hasAttribute('data-mode')).toBe(false);
+    expect(el().hasAttribute('data-season')).toBe(false);
+    expect(el().querySelector('.s').textContent).toBe(DEFAULT_TAGLINE);
+    el().classList.add('leaving');
+    update(snap);
+    expect(el().hasAttribute('data-mode')).toBe(false);
+  });
+
   test('ignores unexpected saved appearance values', () => {
     localStorage.setItem('movo.preferences.v3', JSON.stringify({ theme: 'url(x)', accent: 'custom', customColor: 'red;background:url(x)' }));
     run();
@@ -203,5 +220,23 @@ describe('public/splash.js app shell (owner, 2026-12-07)', () => {
     run();
     window.history.pushState({}, '', '/');
     expect(el().getAttribute('data-mode')).toBe('brand');
+  });
+});
+
+describe('scheduled launch artwork', () => {
+  const today = '2026-12-12';
+  const config = {
+    loading_screen: screen({ startsOn: '2026-12-03', endsOn: '2026-12-26', tagline: 'Merry Christmas' }),
+    seasonal_theme: { ...christmas, mode: 'off' },
+  };
+  test('scheduled decorations can run on launch while Home remains off', () => {
+    expect(loadingScreenFor(config, today)?.season?.id).toBe('christmas');
+    expect(splashSnapshot(config, today).days[today]).toBe('christmas');
+    expect(loadingScreenFor(config, today, { decor: false }).season).toBeNull();
+    expect(loadingScreenFor(config, '2026-12-27')).toBeNull();
+    expect(loadingScreenFor({ ...config, loading_screen: screen() }, today).season).toBeNull();
+    expect(loadingScreenFor({ ...config, seasonal_theme: { ...config.seasonal_theme, holidays: [] } }, today).season).toBeNull();
+    expect(loadingScreenFor({ ...config, seasonal_theme: null }, today).season).toBeNull();
+    expect(loadingScreenFor({ ...config, seasonal_theme: { ...christmas, mode: 'theme', startsOn: '2026-12-20' } }, today).season).toBeNull();
   });
 });

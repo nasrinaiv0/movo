@@ -5,7 +5,7 @@ import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
 import LoadingScreen from '../components/LoadingScreen';
 import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
 import { MovoMark } from '../components/MovoLogo';
-import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, loadingScreenFor, splashStyle } from '../lib/loadingScreen';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, launchSeason, loadingScreenFor, splashStyle } from '../lib/loadingScreen';
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
 import { dayKey } from '../lib/format';
@@ -159,7 +159,7 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
   const [previewOpen, setPreviewOpen] = useState(false);
   const dialog = useRef(null);
   const published = loadingScreenFor({ loading_screen: setting?.value, seasonal_theme: holidaySetting?.value }, today);
-  const todaySeason = activeSeason(holidaySetting?.value, today);
+  const todaySeason = launchSeason(value, holidaySetting?.value, today);
   const season = !value.enabled || !value.holiday || previewSeason === 'none' ? null
     : previewSeason === 'today' ? todaySeason : { id: previewSeason, ...SEASONS[previewSeason] };
   const screen = value.enabled ? {
@@ -167,8 +167,8 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
     colors: LOADING_PALETTES[value.palette]?.colors, season,
   } : null;
   return <section className="occ-card occ-studio-card" id="owner-loading-screen">
-    <div className="occ-heading"><div><h3>Loading screen</h3><p>What everyone sees while MOVO opens. Apps save it after they load your change and show it from their next launch, even offline.</p></div>
-      <span className={'occ-tag ' + (published ? 'occ-good' : '')}>{published ? 'On today' : 'Standard screen'}</span></div>
+    <div className="occ-heading"><div><h3>Loading screen</h3><p>What everyone sees while MOVO opens. MOVO saves the screen on each device for offline launches.</p></div>
+      <span className={'occ-tag ' + (published ? 'occ-good' : '')}>{published?.season?.name || (published ? 'On today' : 'Standard screen')}</span></div>
     <label className="occ-check"><input type="checkbox" checked={value.enabled} onChange={e => set({ enabled: e.target.checked })} /> Use a custom loading screen</label>
     <div className="occ-splash-layout">
       <div className="occ-studio-fields">
@@ -183,7 +183,9 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
             </button>)}
           </div>
         </fieldset>
-        <label className="occ-check"><input type="checkbox" checked={value.holiday} disabled={!value.enabled} onChange={e => set({ holiday: e.target.checked })} /> Add the holiday theme's decorations while one is live</label>
+        <label className="occ-check"><input type="checkbox" checked={value.holiday} disabled={!value.enabled} onChange={e => set({ holiday: e.target.checked })} /> Show holiday decorations on the loading screen</label>
+        {value.enabled && value.holiday && holidaySetting?.value?.mode === 'off' &&
+          <small>Home decorations are off. Set both dates to use the selected holiday calendar on the loading screen only.</small>}
         <div className="occ-grant-fields">
           <label>Show from (optional)<input type="date" value={value.startsOn} disabled={!value.enabled} onChange={e => set({ startsOn: e.target.value })} /></label>
           <label>Show until (optional)<input type="date" value={value.endsOn} disabled={!value.enabled} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
@@ -193,7 +195,7 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
         <span className="occ-preview-label">Preview</span>
         <SplashPreview value={value} season={season} />
         {season?.id === 'christmas' && <small>Christmas uses the approved full-screen artwork and fixed greeting in both colour modes. Your saved name, tagline and colours apply again outside Christmas.</small>}
-        {value.enabled && value.holiday && <label className="occ-preview-select">Decoration
+        {value.enabled && value.holiday && <label className="occ-preview-select">Preview only
           <select value={previewSeason} onChange={e => setPreviewSeason(e.target.value)}>
             <option value="today">{todaySeason ? `Today: ${todaySeason.name}` : 'Today: no holiday'}</option>
             {SEASON_IDS.map(id => <option key={id} value={id}>{SEASONS[id].name}</option>)}

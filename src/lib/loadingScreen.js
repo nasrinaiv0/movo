@@ -1,4 +1,4 @@
-import { configValue } from './appConfigRules';
+import { configValue, DEFAULTS } from './appConfigRules';
 import { activeSeason, seasonShapes } from './seasonalThemes';
 
 /*
@@ -34,6 +34,17 @@ export function splashStyle(colors) {
 
 const inDates = (s, today) => !(s.startsOn && today < s.startsOn) && !(s.endsOn && today > s.endsOn);
 
+// A dated launch campaign has its own holiday checkbox. When Home is off,
+// use the owner's selected calendar just for that campaign. Missing/invalid
+// settings, an undated screen and a user's opt-out never enable decorations.
+export function launchSeason(screen, rawTheme, today) {
+  if (!screen.enabled || !screen.holiday || !inDates(screen, today)) return null;
+  const theme = configValue('seasonal_theme', rawTheme);
+  if (theme.mode !== 'off') return activeSeason(theme, today);
+  if (rawTheme === DEFAULTS.seasonal_theme || theme === DEFAULTS.seasonal_theme || !screen.startsOn || !screen.endsOn) return null;
+  return activeSeason({ ...theme, mode: 'auto' }, today);
+}
+
 /**
  * The loading screen for `today`, or null for MOVO's standard one: { title, tagline, palette, colors, season }.
  * `decor: false` (the person turned holiday decorations off) leaves out the holiday art.
@@ -46,7 +57,7 @@ export function loadingScreenFor(config, today, { decor = true } = {}) {
     tagline: s.tagline || DEFAULT_TAGLINE,
     palette: s.palette,
     colors: LOADING_PALETTES[s.palette]?.colors || null,
-    season: decor && s.holiday ? activeSeason(config?.seasonal_theme, today) : null,
+    season: decor ? launchSeason(s, config?.seasonal_theme, today) : null,
   };
 }
 
@@ -64,7 +75,7 @@ export function splashSnapshot(config, today, { decor = true } = {}) {
   if (decor && s.holiday) {
     for (let i = 0; i < SNAPSHOT_DAYS; i++) {
       const key = shift(today, i);
-      const season = activeSeason(config?.seasonal_theme, key);
+      const season = launchSeason(s, config?.seasonal_theme, key);
       if (!season) continue;
       days[key] = season.id;
       if (!art[season.id]) {
