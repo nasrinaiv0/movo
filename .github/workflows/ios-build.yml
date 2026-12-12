@@ -223,7 +223,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$MOVO_IPHONE_DEVICE"
-          xcrun simctl shutdown "$MOVO_IPHONE_DEVICE"
+          python3 scripts/ios-simulator-smoke.py shutdown --device "$MOVO_IPHONE_DEVICE"
       - name: Install and launch on iPad Simulator
         run: |
           python3 scripts/ios-simulator-smoke.py \
