@@ -1,0 +1,37 @@
+# Owner console layout and sign-in
+
+December 12, 2026 · Codex · Branch `ui/owner-workspace-auth` · Based on `6febd31f317e8cf504d2fee2f434811f31258c22`
+
+## What changed
+
+The owner requested updated branding, motion, backgrounds, layout and authentication for /owner. The previous console mixed text glyphs with SVG, used a low-contrast form in dark mode, and expanded navigation above the mobile page. Data tables could hide the Manage action beyond the right edge. The design stays within the lazy owner route. Customer branding, financial records and native screens are unchanged.
+
+- `src/owner/OwnerIdentity.js` draws a new wallet mark with the existing MOVO flap, a layered hillside and day or night sky around the shared Aries mascot. No remote images or new fonts. `OwnerNavigation.js` uses MOVO line icons and grouped, searchable navigation. A native dialog handles keyboard containment and Escape on narrow screens. Choosing a page moves focus to its heading.
+- `OwnerWorkspace.css`, `OwnerConsole.css` and `OwnerStudio.css` replace the original single-line base stylesheet, set contrast and touch sizes, fit short, tablet and wide layouts, and suppress portal motion for reduced motion. `OwnerConsole.js` and `OwnerStores.js` add compact record labels to keep actions beside the associated record.
+- `OwnerAccess.js` gives email, email code and authenticator code their own submit actions. Originally Enter resent an email while entering the code. Verification now uses the submitted address, with a change-address action, resend timer, pasted digits and safe recovery messages. Only an explicit setup action can enroll a new TOTP factor. The manual setup key is shown on request only.
+- `OwnerSession.js` and `OwnerConsole.js` wait for the server to authorize the landing page before showing the workspace. The previous implementation showed the dashboard before authorization and routed every 401 or 403 to setup. Only the specific MFA challenge opens the authenticator step. Session events provide the new token after verification. Account switches and new logins invalidate earlier reads. Repeated same-token sign-ins preserve the current challenge. Sign out now uses local scope on this device with visible retry on failure.
+
+## Security and rollout
+
+Existing Supabase passwordless sign-in uses `shouldCreateUser: false`. The server continues to verify the identity, owner allowlist and AAL2 on every protected request. The form cooldown is a usability feature. Supabase remains responsible for rate limits. There are no API, schema, policy, provider, migration, production setting or release workflow changes. All test credentials, counts and account details are synthetic. No real sign-in email, enrollment or owner write was requested.
+
+Revert the owner change as one commit to restore the previous UI. Before release, independently review and exercise email delivery, a real enrolled authenticator, recovery and session expiry with authorized test accounts in an isolated environment. Verify physical iOS Safari and Android, assistive technology and large text. The [missing-asset fix](https://github.com/nasrinaiv0/movo/pull/422) and release protections are separate. Keep automatic production assignment held until the exact candidate is verified and approved by the owner.
+
+## Validation
+
+- Tests in `src/owner/OwnerAccess.test.js` and `src/owner/OwnerConsole.test.js` reproduced resend on Enter, incorrect denial and challenge handling, stale session responses, reinitialization on tab focus, persisted grant confirmation, and mobile editor focus problems. Separate form keys now reset confirmation per recipient. Closing the editor returns focus to its trigger. An unavailable saved module can fall back to Overview only after a new server access check. Setup uses the provider's default factor name to avoid reusing a fixed name.
+- Node 26.14.0 installed 1,411 packages from the lockfile with `npm ci --prefer-offline --no-audit --no-fund`. The first sandboxed build could not run the worker or server loopback tests. With loopback networking available, all 14 prebuild checks passed. `CI=true GENERATE_SOURCEMAP=false npm run build` compiled and created a local eight-file manifest. The final recheck runs TypeScript, Jest, the optimized compile and postbuild independently. The suite emits existing act and fake timer warnings. The scoped ESLint check uses the repository's React App config.
+- Run `node scripts/ui-qa/owner-access.cjs` and `node scripts/ui-qa/owner-console.cjs` against a local optimized build using the example Supabase hostname and fictitious public key, Playwright, Chromium and OWNER_QA_URL pointing at the loopback server. Routes intercept authentication and owner APIs. A failing screenshot check caught the mobile illustration cropping the mascot. A width assertion reproduced a horizontally clipped directory at 320 px. These checks remain in the scripts.
+- The pre-change console passed its existing three-width smoke test, which did not cover the login steps, grant recipient changes or internal horizontal scrolling. The new scripts exercise the real compiled client with fixture responses. Automated axe-core WCAG A and AA checks of the sign-in area at 320 and 1280 pixels in both colour schemes flagged contrast for manual review. Selected palette pairs measure 5.51 to 1 on the day masthead and 7.26 to 1 on the night masthead. The primary buttons measure 5.77 to 1 and 9.09 to 1. This sampling leaves physical screens and the complete contrast matrix for acceptance.
+
+## Release context
+
+[Routing PR #422](https://github.com/nasrinaiv0/movo/pull/422) reached READY at [dpl_8RsCof9ebMkR4A8p6KF8ZxVVus2x](https://movo-cmtsknaoz-nasrinai-inc.vercel.app). Authenticated HTTP checks on December 12 confirmed the branch SHA, 404 for two missing files, 200 for home, owner and privacy, and both image/webp responses. The original main preview and live build remain affected. The main-only environment restriction, exact-main verification, protected production assignment and owner approval remain release gates. [PR #421](https://github.com/nasrinaiv0/movo/pull/421) is separate and was still a draft when this work began.
+
+## Final local results and screenshots
+
+All final commands exited 0. `npm run typecheck` passed. `CI=true npm test -- --runInBand` passed 2,158 tests in 314 suites, including 66 tests under src/owner. The optimized `react-scripts build` and `npm run postbuild` produced 283 offline resources. The isolated build used example configuration, so do not promote it. All four automated accessibility profiles reported zero violations and 14 passing checks each.
+
+Chromium passed the sign-in, Enter, MFA, permission transition, drawer dismissal where present and sign-out scenarios in both themes at 320×568, 390×844, 768×1024, 1280×800 and 844×390. The second browser script exercised the dashboard, grants, support, settings and holiday previews, then visited all 16 modules at 320, 390, 768, 1024 and 1440 pixels in both themes. No page overflow or uncaught page errors were detected. These 160 layout checks do not test every operation in each module.
+
+[Before](2026-12-12-owner/before.png) · [Desktop sign-in](2026-12-12-owner/sign-in-1280-light.png) · [Phone sign-in](2026-12-12-owner/sign-in-390-dark.png) · [Overview](2026-12-12-owner/overview-1440-light.png) · [App Experience on tablet](2026-12-12-owner/app-experience-768-dark.png) · [User directory on phone](2026-12-12-owner/users-access-390-dark.png)

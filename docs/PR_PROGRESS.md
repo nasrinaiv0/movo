@@ -6,6 +6,12 @@ The full suite passed locally with 2,132 tests across 312 suites. TypeScript, th
 
 Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) to the portable server's no-store response for Nunito. A new regression test reproduced the header mismatch. After allowing revalidated caching for the font assets, all 11 worker and server tests and the production Chromium PWA lifecycle check passed. The alignment checks also passed on mobile WebKit at all three widths.
 
+## 2026-12-12 — Owner workspace and passwordless authentication
+
+Codex updated the owner logo, icons, light and dark landscapes, layouts and motion on `ui/owner-workspace-auth`. The console now waits for server authorization, separates verification from resend, and clears grant confirmation when a different recipient is selected. [Implementation, checks and screenshots](engineering/updates/2026-12-12-owner-workspace.md) record 2,158 passing Jest tests, TypeScript, an optimized test build, ten browser sign-in profiles and all 16 modules at five widths in two themes. Hosted review, real provider and physical-device acceptance remain pending.
+
+[PR #422](https://github.com/nasrinaiv0/movo/pull/422) separately verified the missing-asset 404 correction on its branch preview. [PR #421](https://github.com/nasrinaiv0/movo/pull/421) remains independent. Production promotion requires protected verification and approval.
+
 ## 2026-12-12 — Initial compact tutorial player (superseded)
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
