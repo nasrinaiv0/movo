@@ -1,6 +1,6 @@
 ## 2026-12-12 — MOVO redesign for single screens and folds
 
-Codex is implementing the approved [plan](superpowers/plans/2026-12-12-adaptive-movo.md) in [draft #421](https://github.com/nasrinaiv0/movo/pull/421). The new book and tabletop layouts use the other segment for navigation. [Engineering notes](engineering/updates/2026-12-12-adaptive-movo.md) record the tests, decisions and outstanding device checks. Shared styles now adapt dashboards, controls, lists and chat to the active pane. No production rollout.
+Codex is implementing the approved [plan](superpowers/plans/2026-12-12-adaptive-movo.md) in [draft #421](https://github.com/nasrinaiv0/movo/pull/421). The new book and tabletop layouts use the other segment for navigation. [Engineering notes](engineering/updates/2026-12-12-adaptive-movo.md) record the tests, decisions and outstanding device checks. Shared styles now adapt dashboards, controls, lists and chat to the active pane. Shortcuts setup now keeps credentials out of generated instructions. No production rollout.
 
 ## 2026-12-12 — Foldable layouts and Shortcuts audit
 

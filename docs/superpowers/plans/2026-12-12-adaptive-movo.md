@@ -40,9 +40,9 @@ Modify shared styles in `src/AdaptiveLayout.css`, `src/DeviceLayout.css` and vie
 ## 3. Phone automation
 
 Modify `src/lib/autoLog.js` and `src/components/AutoLogSheet.js` with their existing tests. Keep manual setup compatible.
-- [ ] Assert `expect(text).not.toContain(KEY)` for all six generated variants and `expect(text).toContain('occurredAt')` for Apple Pay. Check Copy key separately and exercise unavailable clipboard. Run the two Jest suites for red.
-- [ ] Share placeholder instructions, preserve trigger inputs, restrict the request to Log, and use MOVO's message or notice. Keep the existing API and manual connectors.
-- [ ] Rerun the suites and render 320 px and expanded samples. Verify a separate Authorization value, then commit with evidence.
+- [x] Assert `expect(text).not.toContain(KEY)` for all six generated variants and `expect(text).toContain('occurredAt')` for Apple Pay. Check Copy key separately and exercise unavailable clipboard. Run the two Jest suites for red.
+- [x] Share placeholder instructions, preserve trigger inputs, restrict the request to Log, and use MOVO's message or notice. Keep the existing API and manual connectors.
+- [x] Rerun the suites and render 320 px and expanded samples. Verify a separate Authorization value, then commit with evidence.
 
 ## Delivery
 

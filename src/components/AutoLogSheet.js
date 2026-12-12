@@ -10,8 +10,8 @@ import { apiOrigin, apiUrl, appOrigin, nativePlatform } from '../lib/platform';
  * Automatic logging: registration status, the default account for unmatched card names, and the exact iPhone
  * Shortcuts recipe for the chosen setup: bank and e-wallet app notifications (the default; iOS 27 Notification
  * trigger), Apple Pay, or Siri voice, each fully automatic or with Log / Skip. The recipe on
- * screen and the copied prompt come from the same source (lib/autoLog.js); the device key is masked on screen and only
- * included in what is copied.
+ * screen and the copied prompt come from the same source (lib/autoLog.js); generated setup uses a placeholder. Copy key is a
+ * separate local action, available only after registration.
  */
 const BANK_NOTIFICATIONS = ['notifications', 'bell', 'Bank notifications', 'GCash, Maya and bank apps'];
 const BANK_SMS = ['sms', 'message', 'Bank SMS', 'Payment messages from selected senders'];
@@ -89,11 +89,18 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
   const origin = appOrigin();
   const backendOrigin = apiOrigin();
   const masked = key ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '…';
-  const recipeFor = value => android ? androidAlertRecipe(backendOrigin, value, mode) : shortcutRecipe(backendOrigin, value, selectedRecipeMode);
-  const recipe = recipeFor(masked);
+  const recipe = android ? androidAlertRecipe(backendOrigin, mode) : shortcutRecipe(backendOrigin, selectedRecipeMode);
   const manual = android || mode === 'sms' || mode === 'applepay-alerts';
-  const canCopyKey = !!key && (mode !== 'googlepay' || current?.enabled === true);
-  const copy = (text, done) => navigator.clipboard?.writeText(text).then(() => notify(done), () => notify(tr('Could not copy the prompt. Please try again.')));
+  const canCopyKey = status === 'ready' && cloudMode && !!key && (mode !== 'googlepay' || current?.enabled === true);
+  const copy = async (text, done) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      notify(tr('Could not copy. Please try again.'));
+      return;
+    }
+    notify(done);
+  };
   const [tone, icon, label] = STATUS[status] || STATUS['needs-signin'];
   const cloudAccounts = accounts.filter(a => /^[0-9a-f-]{36}$/i.test(String(a.id)));
 
@@ -120,8 +127,8 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
         <div className="al-row"><span className="al-row-text"><strong>{tr('Google Pay connector')}</strong><small>{tr('Controls Google Wallet alerts sent using this device key.')}</small></span><Toggle checked={current?.enabled === true} disabled={current?.pending || typeof current?.enabled !== 'boolean'} onChange={changeGooglePay} label={tr('Google Pay connector')} /></div>
         {current?.failed && <small role="status">{tr('Could not update the Google Pay connector. Reopen the setup and try again.')}</small>}
       </>}
-      <ol className="al-steps">
-        <li className="al-trigger"><span>{recipe.trigger}</span></li>
+      <p className="al-trigger" dir="ltr">{recipe.trigger}</p>
+      <ol className="al-steps" dir="ltr">
         {recipe.steps.map(step => {
           // "Action — setting · setting · …" reads as the action name with one setting per line.
           const cut = step.indexOf(' — ');
@@ -129,10 +136,11 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
           return <li key={step}><strong className="al-action">{action}</strong>{rest && <span className="al-settings">{rest.replace(/\.$/, '').split(' · ').map(part => <span key={part}>{part}</span>)}</span>}</li>;
         })}
       </ol>
+      <p className="al-key-note">{tr('Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.')}</p>
       <div className="al-actions">
-        <button type="button" className="primary-button" disabled={!manual && !key} onClick={() => manual
-          ? copy(copyAlertRecipe(recipeFor('<device key>')), tr('Setup copied.'))
-          : copy(shortcutPrompt(backendOrigin, key, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
+        <button type="button" className="primary-button" onClick={() => manual
+          ? copy(copyAlertRecipe(recipe), tr('Setup copied.'))
+          : copy(shortcutPrompt(backendOrigin, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
       <small className="al-hint">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : manual ? 'Set up this automation manually in Shortcuts.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>

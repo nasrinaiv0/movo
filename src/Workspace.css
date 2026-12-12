@@ -259,3 +259,32 @@
 .movo-app.fold-tabletop .screen .movo-ai-suggestions { grid-template-columns: 1fr; }
 .movo-app.fold-tabletop .movo-ai-chat .movo-ai-suggestions button { min-height: 44px; }
 .movo-app .screen .stock-logo-fallback { color: var(--text); }
+
+/* Automation instructions use English action names even in RTL interfaces. */
+.movo-app .autolog-sheet .al-trigger,
+.movo-app .autolog-sheet .al-key-note {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--panel-outline);
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.movo-app .autolog-sheet .al-key-note {
+  color: var(--text);
+  background: rgba(var(--accent-rgb), .09);
+}
+.movo-app .autolog-sheet .al-steps { text-align: left; }
+.movo-app .autolog-sheet .al-actions {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+.movo-app .autolog-sheet .al-actions > button {
+  height: auto;
+  min-height: 48px;
+  padding: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movo-app .autolog-sheet .al-actions svg { flex: none; }
