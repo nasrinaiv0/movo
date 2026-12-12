@@ -79,7 +79,11 @@ const read = (nativeGeometry = null) => {
   const wideDual = mq('(horizontal-viewport-segments: 2)');
   const mode = pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
-  return { mode, dual, ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
+  // A continuous open phone keeps its bottom navigation. Never infer content width
+  // from the entire window when a fold separates two narrow panes.
+  const usable = pane?.width ?? width;
+  const size = usable < 360 ? { cover: true } : usable >= 600 && usable < BREAKPOINTS.tablet ? { expanded: true } : {};
+  return { mode, dual, ...size, ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {

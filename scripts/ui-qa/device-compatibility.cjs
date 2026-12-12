@@ -108,6 +108,10 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await record('tabletop-chat', true);
     assert.ok((await page.locator('.movo-ai-chat-header').boundingBox()).y >= -1);
     assert.equal(await page.locator('nav [data-nav-target]').count(), 5);
+    const thread = await page.locator('.movo-ai-thread').boundingBox();
+    const input = await page.locator('.movo-ai-composer').boundingBox();
+    assert.ok(thread.x + thread.width <= input.x + 1 || input.x + input.width <= thread.x + 1, 'Tabletop input overlaps the thread');
+    assert.ok(input.y + input.height <= 350, 'Tabletop input crosses the fold');
     await setSegments([{ left: 0, top: 0, width: 440, height: 720 }, { left: 460, top: 0, width: 440, height: 720 }]);
     await page.locator('.fold-book').waitFor();
     await page.waitForFunction(x => document.querySelector('nav.fold-nav')?.getBoundingClientRect().x === x, language === 'ar' ? 0 : 460);
@@ -117,6 +121,17 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await record('book-wallet', true);
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 674, height: 898 });
+    await page.locator('[data-nav-target="NasrinAI"]').first().click();
+    await record('expanded-chat', true);
+    const composer = await page.locator('.movo-ai-composer').boundingBox();
+    assert.ok(composer.width > 402 && composer.x >= 0 && composer.x + composer.width <= 674);
+    await page.locator('[data-nav-target="Menu"]').first().click();
+    await page.locator('.menu-hero').click();
+    await page.setViewportSize({ width: 320, height: 690 });
+    await record('cover-profile', true);
+    const swatches = await page.locator('.accent-row button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+    assert.ok(swatches.length && swatches.every(r => r.x >= 0 && r.right <= 320 && r.width >= 44));
     for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
       await page.setViewportSize(viewport);
       for (const name of ['Home', 'Wallet', 'Transactions', 'Menu']) {

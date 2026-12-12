@@ -26,6 +26,20 @@ test('phone by default, tablet and desktop by width, dual on two-segment screens
   expect(probe(['vertical-viewport-segments: 2'])).toEqual({ mode: 'phone', dual: true });
 });
 
+test('a continuous open phone pairs sections, while a narrow cover never inherits its width', () => {
+  const original = window.innerWidth;
+  try {
+    window.innerWidth = 674;
+    expect(probe([])).toMatchObject({ mode: 'phone', expanded: true });
+    window.getWindowSegments = () => [0, 354].map(x => ({ x, y: 0, width: 320, height: 720 }));
+    expect(probe([])).toMatchObject({ mode: 'phone', cover: true, posture: 'book' });
+    expect(probe([]).expanded).toBeUndefined();
+  } finally {
+    window.innerWidth = original;
+    delete window.getWindowSegments;
+  }
+});
+
 test('native physical-pixel hinges scale into the current WebView CSS viewport', () => {
   const panes = panesFromNative({ width: 2000, height: 1600, folds: [{ left: 980, right: 1020, top: 0, bottom: 1600, separating: true }] }, 1000, 800);
   expect(panes).toEqual([{ x: 0, y: 0, width: 490, height: 800 }, { x: 510, y: 0, width: 490, height: 800 }]);

@@ -88,7 +88,7 @@ export function ThemeSheet({ c }) {
 }
 
 export function NavPreview({ accentName }) {
-  return <div className={`nav-preview accent-${accentName}`} aria-label={tr('Navigation preview')}>
+  return <div className={`nav-preview accent-${accentName}`} role="group" aria-label={tr('Navigation preview')}>
     {[['home', true], ['wallet'], ['spark'], ['list'], ['user']].map(([icon, on], i) => i === 2
       ? <span key="orb" className="orb small"><NasrinMark size={22} /></span>
       : <span key={icon} className={on ? 'on' : ''}><Icon name={icon} size={22} strokeWidth={1.8} filled={on} /></span>)}
@@ -443,8 +443,8 @@ function SceneryPicker({ c }) {
       </button>)}
     </div>
     <div className="scenery-row" role="group" aria-label={tr('Background scenery')}>
-      <button type="button" className={`scenery-tile plain${current ? '' : ' selected'}`} aria-pressed={!current} aria-label={tr('Plain background')} onClick={() => pick('')}><span>{tr('None')}</span></button>
-      <button type="button" className={`scenery-tile photo${current === PHOTO ? ' selected' : ''}`} aria-pressed={current === PHOTO} aria-label={sceneryPhoto ? tr('Your photo') : tr('Upload your own background')} onClick={() => { if (requireFeature('styleUploads')) { if (sceneryPhoto) pick(PHOTO); else file.current?.click(); } }}>
+      <button type="button" className={`scenery-tile plain${current ? '' : ' selected'}`} aria-pressed={!current} aria-label={`${tr('None')} · ${tr('Plain background')}`} onClick={() => pick('')}><span>{tr('None')}</span></button>
+      <button type="button" className={`scenery-tile photo${current === PHOTO ? ' selected' : ''}`} aria-pressed={current === PHOTO} aria-label={tr('Your photo')} title={sceneryPhoto ? undefined : tr('Upload your own background')} onClick={() => { if (requireFeature('styleUploads')) { if (sceneryPhoto) pick(PHOTO); else file.current?.click(); } }}>
         {sceneryPhoto ? <img src={sceneryPhoto} alt="" /> : <span><Icon name="upload" size={18} />{tr('Your photo')}</span>}
       </button>
       {shortList.map(tile)}

@@ -134,7 +134,7 @@ export default function EditableBoxes({ boxes, layout = {}, editing, onChange, o
   };
 
   if (!editing) {
-    return visible.filter(b => !skip.includes(b.id)).map(b => <div key={b.id} className={`box-slot size-${sizeOf(b, layout)}`} onPointerDown={startPress} onPointerMove={movePress} onPointerUp={endPress} onPointerCancel={endPress} onPointerLeave={endPress}
+    return visible.filter(b => !skip.includes(b.id)).map(b => <div key={b.id} data-box={b.id} className={`box-slot size-${sizeOf(b, layout)}`} onPointerDown={startPress} onPointerMove={movePress} onPointerUp={endPress} onPointerCancel={endPress} onPointerLeave={endPress}
       onContextMenu={(e) => { if (onEdit && lastType.current !== 'mouse') e.preventDefault(); }}>{render(b, layout)}</div>);
   }
   return <>

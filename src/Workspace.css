@@ -1,0 +1,261 @@
+/* The window hook sizes the active surface, independent of the physical screen.
+   Shared rhythm across tabs, detail pages and nested lists. */
+.movo-app {
+  --page-gap: 12px;
+  --panel-radius: 20px;
+  --panel-outline: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.movo-app.layout-cover { --page-gap: 9px; --panel-radius: 17px; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) {
+  --page-gap: clamp(14px, 1.7vw, 20px);
+  --panel-radius: 22px;
+}
+.movo-app .screen :is(.menu-card, .list-card, .streak-card, .archive-list, .fp-home, .fp-goal, .flow-card, .menu-hero, .profile-overview, .profile-card-wrap, .empty-card, .sub-calendar, .auth-card) {
+  border-radius: var(--panel-radius);
+  border: 1px solid var(--panel-outline);
+  min-width: 0;
+}
+.movo-app .screen :is(.menu-main, .note-main, .account-main, .fp-main, .group-title, .profile-text, .title-block) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.movo-app .screen :is(.menu-row, .tx-row, .note-row, .fp-row, .sub-row, .account-row) {
+  min-height: 50px;
+  gap: 10px;
+}
+.movo-app .screen :is(.menu-row, .tx-row, .note-row, .account-row, .fp-row) :is(b, strong),
+.movo-app .screen :is(.stat-card, .mini-card) strong { font-variant-numeric: tabular-nums; }
+.movo-app .screen .section-title {
+  gap: 8px;
+  margin-block: calc(var(--page-gap) + 4px) 8px;
+}
+.movo-app .screen .section-title h2 { min-width: 0; line-height: 1.25; text-wrap: balance; }
+.movo-app .screen .section-title .link-button { flex: none; }
+.movo-app .screen :is(.empty-card, .archive-empty) {
+  padding: clamp(20px, 4vw, 36px) 18px;
+  text-align: center;
+}
+.movo-app .screen :is(.empty-card, .archive-empty) > p { max-width: 46ch; margin-inline: auto; }
+.movo-app .screen .legal-page { line-height: 1.6; overflow-wrap: anywhere; }
+.movo-app .screen .auth-card { margin-inline: auto; max-width: 480px; }
+.movo-app .screen .menu-hero {
+  padding: 14px 16px;
+  margin-block-end: var(--page-gap);
+  background-image: linear-gradient(115deg, rgba(var(--accent-rgb), .13), transparent 80%);
+}
+.movo-app .screen .menu-grid { gap: var(--page-gap); }
+.movo-app .screen .menu-tile {
+  min-width: 0;
+  border: 1px solid var(--panel-outline);
+  border-radius: var(--panel-radius);
+  padding: 14px;
+  gap: 3px;
+}
+.movo-app .screen .menu-tile :is(strong, small) { overflow-wrap: anywhere; white-space: normal; }
+.movo-app .screen .menu-tile-icon { border-radius: 14px; }
+.movo-app .screen .accent-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  justify-items: center;
+  gap: 8px 4px;
+  padding: 5px 0 8px;
+}
+.movo-app .screen .accent-row button { min-width: 44px; min-height: 44px; }
+.movo-app .screen .scenery-tile.more small { color: var(--text); font-size: 11px; }
+.movo-app.theme-dark .tx-sheet .tx-pad .k.clear { color: #ff857b; }
+.movo-app.theme-light .tx-sheet .tx-pad .k.clear { color: #aa1d22; }
+.movo-app .screen :is(.menu-tile, .menu-hero, .stat-card, .menu-row, .qa-button, .accent-row > button):focus-visible,
+.movo-app .movo-ai-chat .movo-ai-composer:focus-within {
+  outline: 2px solid var(--accent-ink) !important;
+  outline-offset: -2px;
+}
+.movo-app .screen .movo-ai-welcome {
+  padding: 20px 16px;
+  border: 1px solid var(--panel-outline);
+  border-radius: var(--panel-radius);
+  background-image: linear-gradient(155deg, rgba(var(--accent-rgb), .07), transparent 65%);
+}
+.movo-app .movo-ai-welcome > p { max-width: 63ch; margin-inline: auto; line-height: 1.55; font-size: 13px; }
+.movo-app .movo-ai-chat .movo-ai-suggestions { gap: 9px; }
+.movo-app .movo-ai-chat .movo-ai-suggestions button {
+  border-radius: 15px;
+  padding: 12px;
+  min-height: 48px;
+  min-width: 0;
+  font-size: 14px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.movo-app .movo-ai-chat .movo-ai-suggestions button svg { color: var(--accent-ink); flex: none; }
+.movo-app .movo-ai-chat .movo-ai-composer textarea { font-size: 16px; }
+.movo-app.with-companion .movo-ai-chat::after {
+  height: calc(var(--composer-h, 108px) + max(12px, env(safe-area-inset-bottom)) + 24px);
+}
+.movo-app.with-companion .scenery { height: 100%; }
+.movo-app.with-companion .fold-nav { transition-property: none; }
+.movo-app.with-companion .fold-nav .side-brand > span { display: inline; }
+.movo-app.fold-tabletop .movo-ai-chat { gap: 7px; }
+.movo-app.fold-tabletop .movo-ai-chat .movo-ai-composer { padding-block: 7px; }
+.movo-app.fold-tabletop .movo-ai-chat .movo-ai-composer textarea { max-height: 65px; }
+.movo-app.fold-tabletop .movo-ai-chat .movo-ai-welcome { padding-block: 12px; }
+
+/* Small covers use a single list for long labels. Wider phones keep compact tiles. */
+.movo-app.layout-cover .screen .menu-grid { grid-template-columns: minmax(0, 1fr); }
+.movo-app.layout-cover .screen .profile-social-actions { grid-template-columns: minmax(0, 1fr); }
+.movo-app.layout-cover .screen .menu-tile,
+.movo-app.layout-expanded .screen .menu-tile {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: center;
+  align-items: center;
+  text-align: start;
+  min-height: 68px;
+  padding: 12px;
+  gap: 2px 11px;
+}
+.movo-app:is(.layout-cover, .layout-expanded) .screen .menu-tile-icon { grid-row: span 2; }
+.movo-app:is(.layout-cover, .layout-expanded) .screen .menu-tile strong { margin: 0; }
+.movo-app.layout-cover .screen .section-title { flex-wrap: wrap; }
+.movo-app.layout-cover .screen :is(.stat-grid, .mini-grid) { gap: 6px; }
+.movo-app.layout-cover .screen .stat-card { padding-inline: 8px; }
+.movo-app.layout-cover .screen .stat-head > span:last-child { white-space: normal; overflow-wrap: anywhere; }
+.movo-app.layout-cover .movo-ai-chat-header { gap: 5px; }
+.movo-app.layout-cover .movo-ai-chat-header .movo-ai-heading p { display: none; }
+
+/* A continuous unfolded phone has room for pairs, but retains its bottom dock.
+   A separated display with a wide primary pane can also use these content rules. */
+.movo-app.layout-expanded > .app-shell { max-width: none; }
+.movo-app.layout-expanded .screen {
+  --hero-bleed: 20px;
+  max-width: none;
+  width: 100%;
+  padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
+}
+.movo-app.layout-expanded .bottom-nav { width: min(520px, calc(100% - 40px)); }
+.movo-app.layout-expanded .movo-ai-chat .movo-ai-composer { width: calc(100% - 40px); }
+.movo-app.layout-expanded .settings-groups:not(.settings-results) { columns: 2 270px; }
+.movo-app.layout-expanded :is(.adaptive-settings-grid, .settings-results, .crypto-holding-list) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 266px), 1fr));
+  gap: var(--page-gap);
+  align-items: start;
+}
+.movo-app.layout-expanded .adaptive-settings-grid > * { min-width: 0; }
+.movo-app.layout-expanded .screen:is([data-view="Home"], [data-view="Wallet"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--page-gap);
+  align-content: start;
+  align-items: start;
+}
+.movo-app.layout-expanded .screen > * { grid-column: 1 / -1; min-width: 0; }
+.movo-app.layout-expanded .screen > .box-slot:is(.size-S, .size-M) { grid-column: auto; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen > .box-slot:empty { display: none; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen[data-view="Home"] > .box-slot:is([data-box="balance"], [data-box="summary"]),
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen[data-view="Wallet"] > .box-slot:is([data-box="cards"], [data-box="recent"]) {
+  grid-column: 1 / -1;
+}
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen .movo-ai-suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
+}
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-suggestions button { min-height: 60px; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-welcome > h2 { font-size: 22px; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen .fp-glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen .fp-glance .fp-row { min-width: 0; }
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen > .sub-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) :is(.fp-main, .sub-main) { overflow-wrap: anywhere; }
+.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) .screen:is([data-view="Cashback"], [data-view="Subscriptions"], [data-view="ScheduledTransactions"], [data-view="FinancialPlanning"], [data-view="Transactions"]) {
+  max-width: 1100px;
+}
+
+/* Pair the cycle summary with three readable rows on open phones and small tablets. */
+@media (max-width: 949px) {
+  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary:has(.billing-cycle-summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: var(--page-gap);
+    align-items: stretch;
+  }
+  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary > .stat-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 0;
+  }
+  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary .stat-card {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    gap: 5px;
+    min-height: 44px;
+    height: auto;
+    max-height: none;
+  }
+  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary .billing-cycle-summary {
+    height: auto;
+    max-height: none;
+    margin: 0;
+  }
+}
+
+/* One account still gets a legible card even when its widget takes half a row. */
+.movo-app:is(.layout-cover, .layout-expanded, .with-companion) .wallet-card-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 192px), 1fr));
+  justify-items: center;
+}
+.movo-app:is(.layout-cover, .layout-expanded, .with-companion) .wallet-card-item {
+  width: 100%;
+  max-width: 320px;
+  min-width: 0;
+}
+
+/* In a short, wide top half, keep the composer beside the conversation.
+   A scrollable thread leaves input reachable even with large fonts or dictation. */
+.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-items: start;
+  align-content: start;
+  column-gap: var(--page-gap);
+  padding-bottom: 0;
+}
+.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat::after { display: none; }
+.movo-app.fold-tabletop .movo-ai-chat-header { grid-column: 1 / -1; }
+.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-thread {
+  grid-row: 2 / span 7;
+  grid-column: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: max(140px, calc(var(--pane-height) - 126px - env(safe-area-inset-top)));
+  overflow-y: auto;
+}
+.movo-app.fold-tabletop .movo-ai-chat > :is(.movo-ai-signin, .movo-ai-review, .movo-ai-error, .movo-ai-history-status) {
+  grid-column: 2;
+  min-width: 0;
+}
+.movo-app.fold-tabletop:is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat .movo-ai-composer {
+  /* Reserve the first row below the heading before translated status text can grow. */
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  width: 100%;
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+.movo-app.fold-tabletop .screen .movo-ai-suggestions { grid-template-columns: 1fr; }
+.movo-app.fold-tabletop .movo-ai-chat .movo-ai-suggestions button { min-height: 44px; }
+.movo-app .screen .stock-logo-fallback { color: var(--text); }

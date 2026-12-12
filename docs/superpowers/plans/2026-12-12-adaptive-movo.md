@@ -33,9 +33,9 @@ Modify `src/lib/layout.js`, `src/App.js`, `src/DeviceLayout.css`, `src/lib/layou
 ## 2. Layouts across all routes
 
 Modify shared styles in `src/AdaptiveLayout.css`, `src/DeviceLayout.css` and view markup under `src/screens` and `src/components`. Keep phone navigation for continuous expanded phones.
-- [ ] Use the audited failing 320 px Profile overflow, 674 px chat width and tabletop scroll position as regression cases. Assert `composer.width > 402` in the expanded window.
-- [ ] Apply common spacing, header, controls and dialog rules. Pair dashboard, wallet, transaction, menu and settings groups when space permits. Preserve readable detail views and editing order.
-- [ ] Recheck main destinations, secondary routes, overlays, large type and RTL, then record and commit.
+- [x] Use the audited failing 320 px Profile overflow, 674 px chat width and tabletop scroll position as regression cases. Assert `composer.width > 402` in the expanded window.
+- [x] Apply common spacing, header, controls and dialog rules. Pair dashboard, wallet, transaction, menu and settings groups when space permits. Preserve readable detail views and editing order.
+- [x] Recheck main destinations, secondary routes, overlays, large type and RTL, then record and commit.
 
 ## 3. Phone automation
 

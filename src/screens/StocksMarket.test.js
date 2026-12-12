@@ -110,7 +110,7 @@ test('animates the refresh icon while loading and shows only the provider timest
 
 test('opens a ranked company and fetches a quote on demand, not an invented price', async () => {
   await renderScreen();
-  const row = container.querySelector('button[aria-label="View Shopify stock details"]');
+  const row = container.querySelector('button[aria-label="View Shopify SHOP stock details"]');
   expect(row).not.toBeNull();
   await act(async () => {
     row.click();

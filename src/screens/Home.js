@@ -80,7 +80,7 @@ export default function Home({ c }) {
   }, []);
   const [mascotError, setMascotError] = useState('');
   const balanceShown = !(prefs.layouts?.home?.hidden || []).includes('balance');
-  const periodPill = (inBox) => <button type="button" className={`home-period-filter${inBox ? ` in-notch${fontScaleOf(prefs.fontSize) > 1 ? ' short' : ''}` : showPeriodOnTop ? '' : ' is-hidden'}`} aria-label={tr('Filter Home by month and year')} aria-haspopup="dialog" aria-hidden={!inBox && !showPeriodOnTop} tabIndex={inBox || showPeriodOnTop ? 0 : -1} onClick={() => setPeriodSheet(true)}>
+  const periodPill = (inBox) => <button type="button" className={`home-period-filter${inBox ? ` in-notch${fontScaleOf(prefs.fontSize) > 1 ? ' short' : ''}` : showPeriodOnTop ? '' : ' is-hidden'}`} aria-label={`${monthName(homeMonthKey)} · ${tr('Filter Home by month and year')}`} aria-haspopup="dialog" aria-hidden={!inBox && !showPeriodOnTop} tabIndex={inBox || showPeriodOnTop ? 0 : -1} onClick={() => setPeriodSheet(true)}>
     <span className="home-period-icon"><Icon name="calendar" size={15} /></span>
     {/* Small phones and larger text sizes get the short month ("Nov 2026") so the pill never covers the balance's eye button. */}
     <span className="home-period-current"><span className="period-long">{monthName(homeMonthKey)}</span><span className="period-short">{monthLabel(homeMonthKey)}</span></span>
