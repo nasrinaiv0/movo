@@ -4,37 +4,28 @@ import Walkthrough from './Walkthrough';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
-test('welcome, then each step in order with a counter; Done finishes and Skip/Escape end early', () => {
-  const host = document.createElement('div'); document.body.appendChild(host);
-  host.innerHTML = '<div class="a">A</div><div class="b">B</div>';
-  host.querySelectorAll('div').forEach(el => { el.getBoundingClientRect = () => ({ top: 100, left: 20, width: 200, height: 60 }); });
+test('the welcome page offers the video without completing setup or creating sample records', () => {
   const app = document.createElement('div'); document.body.appendChild(app);
-  const root = createRoot(app); const onDone = jest.fn();
-  const steps = [{ target: '.a', icon: 'chart', title: 'First', text: 'one' }, { target: '.missing', icon: 'chart', title: 'Gone', text: 'skipped' }, { target: '.b', icon: 'grid', title: 'Last', text: 'two' }];
-  act(() => root.render(<Walkthrough steps={steps} onDone={onDone} />));
+  const root = createRoot(app); const onDone = jest.fn(); const onGuide = jest.fn();
+  act(() => root.render(<Walkthrough onGuide={onGuide} onDone={onDone} />));
   expect(app.textContent).toContain('Welcome to MOVO');
-  const click = (label) => act(() => Array.from(app.querySelectorAll('button')).find(b => b.textContent.startsWith(label)).click());
-  click('Continue with local');
-  expect(app.textContent).toContain('First');
-  expect(app.textContent).toContain('1 of 3');
-  expect(app.querySelector('.tour-spot')).not.toBeNull();
-  click('Next');
-  expect(app.textContent).toContain('Last'); // the step with no target on screen is skipped
-  click('Done');
+  expect(app.querySelector('.getting-started, [role=progressbar]')).toBeNull();
+  act(() => app.querySelector('.intro-play').click());
+  expect(onGuide).toHaveBeenCalledTimes(1);
+  expect(onDone).not.toHaveBeenCalled();
+  act(() => app.querySelector('.intro-skip').click());
   expect(onDone).toHaveBeenCalledTimes(1);
-  act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
-  expect(onDone).toHaveBeenCalledTimes(2);
-  act(() => root.unmount()); app.remove(); host.remove();
+  act(() => root.unmount()); app.remove();
 });
 
 test('welcome offers sign in, sign up and local with a file import', async () => {
   const app = document.createElement('div'); document.body.appendChild(app);
   const root = createRoot(app); const onAccount = jest.fn(); const onImport = jest.fn(async () => ({ ok: true, message: 'Added 2 accounts.' }));
-  act(() => root.render(<Walkthrough steps={[]} onDone={() => {}} onAccount={onAccount} onImport={onImport} />));
+  act(() => root.render(<Walkthrough onDone={() => {}} onAccount={onAccount} onImport={onImport} />));
   const click = (label) => act(() => Array.from(app.querySelectorAll('button')).find(b => b.textContent.startsWith(label)).click());
-  click('Have an account already'); expect(onAccount).toHaveBeenLastCalledWith('signin');
+  click('Sign in'); expect(onAccount).toHaveBeenLastCalledWith('signin');
   click('Sign up'); expect(onAccount).toHaveBeenLastCalledWith('signup');
-  click('Continue with local');
+  click('Continue with this device only');
   expect(app.textContent).toContain('Bring your money data');
   const input = app.querySelector('input[type="file"]');
   const file = {name:'backup.json',size:200,type:'application/json',text:async()=>JSON.stringify({accounts:[{name:'Savings',balance:100}]})};
@@ -58,9 +49,9 @@ test('welcome offers sign in, sign up and local with a file import', async () =>
 test('onboarding discard requires confirmation and cannot call save handler',async()=>{
  const node=document.createElement('div');document.body.append(node);
  const root=createRoot(node),onImport=jest.fn(async()=>({ok:true,message:'saved'}));
- act(()=>root.render(<Walkthrough steps={[]} onImport={onImport} onDone={()=>{}} />));
+ act(()=>root.render(<Walkthrough onImport={onImport} onDone={()=>{}} />));
  const click=async text=>{const el=[...node.querySelectorAll('button')].find(x=>x.textContent.startsWith(text));expect(el).toBeTruthy();await act(async()=>el.click());};
- await click('Continue with local');
+ await click('Continue with this device only');
  const input=node.querySelector('input[type=file]');
  const file={name:'bank.json',size:100,text:async()=>JSON.stringify({accounts:[{name:'Safe bank',balance:55}]})};
  Object.defineProperty(input,'files',{value:[file],configurable:true});
@@ -73,11 +64,11 @@ test('onboarding discard requires confirmation and cannot call save handler',asy
  act(()=>root.unmount());node.remove();
 });
 
-test('with no spotlight steps, continuing on this device finishes the welcome (owner, 2026-12-07)', () => {
+test('continuing on this device finishes the welcome when no import is offered', () => {
   const app = document.createElement('div'); document.body.appendChild(app);
   const root = createRoot(app); const onDone = jest.fn();
-  act(() => root.render(<Walkthrough steps={[]} onDone={onDone} />));
-  act(() => Array.from(app.querySelectorAll('button')).find(b => b.textContent.startsWith('Continue with local')).click());
+  act(() => root.render(<Walkthrough onDone={onDone} />));
+  act(() => Array.from(app.querySelectorAll('button')).find(b => b.textContent.startsWith('Continue with this device only')).click());
   expect(onDone).toHaveBeenCalledTimes(1);
   expect(app.querySelector('.tour-spot')).toBeNull();
   act(() => root.unmount()); app.remove();

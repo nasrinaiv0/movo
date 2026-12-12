@@ -1,77 +1,119 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import GuideArt from './GuideArt';
-import { GUIDE_DECKS } from './guideSlides';
-import { canAnimate } from '../lib/motion';
+import { MovoMark } from './MovoLogo';
 import { pushBackLayer } from '../lib/backNavigation';
+import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
+import timeline from './guideTimeline.json';
 
-/*
- * The MOVO guide (owner, 2026-12-07), replacing the narrated screenshot tour (FeatureTour.js, retained but no longer
- * loaded). A full-screen deck of original, code-drawn slides:
- *  - deck "welcome": first run, before the welcome choices; ends with "Get started".
- *  - deck "features": "Explore features" (Get started checklist) and Settings → MOVO guide.
- * Next/Back buttons, a horizontal swipe, the arrow keys, Escape and device Back all work. "Skip" closes the deck and
- * counts as finished (the iOS acceptance test relies on that button name). Motion is a short ease-out slide and a
- * staggered entrance (transform/opacity), skipped with reduced motion and in tests.
- */
-const SWIPE_PX = 48;
+const { chapters, duration } = timeline;
+// The cursor has landed and its click ring is visible one second into each shot.
+const POINTER_HOLD = 1;
+const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v1.mp4';
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
-export default function MovoGuide({ deck = 'welcome', onDone }) {
-  const slides = GUIDE_DECKS[deck] || GUIDE_DECKS.welcome;
-  const [index, setIndex] = useState(0);
-  const [dir, setDir] = useState(1);
-  const swipe = useRef(null);
-  const doneRef = useRef(onDone);
-  doneRef.current = onDone;
-  const slide = slides[index];
-  const last = index === slides.length - 1;
-  const animated = canAnimate();
+// The film and its cue times come from the same recorded frames. The media clock
+// also drives captions when playback stalls, changes speed or seeks.
+export default function MovoGuide({ onDone }) {
+  const media = useRef(null);
+  const [seconds, setSeconds] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [reading, setReading] = useState(false);
+  const index = chapters.reduce((current, item, i) => item.start <= seconds ? i : current, 0);
+  const chapter = chapters[index];
+  const cue = chapter.steps.reduce((current, step) => step.at <= seconds ? step : current);
+  const ended = seconds >= duration;
 
-  const go = useCallback((step) => {
-    const next = index + step;
-    if (next >= slides.length) { doneRef.current?.(); return; }
-    if (next < 0) return;
-    setDir(step);
-    setIndex(next);
-  }, [index, slides.length]);
+  function seek(time) {
+    const next = Math.min(duration, Math.max(0, time));
+    if (media.current) media.current.currentTime = next;
+    setSeconds(next);
+  }
+  function jumpToChapter(next) {
+    seek(chapters[next].start + (playing || failed ? 0 : POINTER_HOLD));
+  }
+  function toggle() {
+    const video = media.current;
+    if (!video.paused) { video.pause(); return; }
+    if (ended) seek(0);
+    setReading(false);
+    video.play()?.catch(() => setPlaying(false));
+  }
 
-  useEffect(() => pushBackLayer(() => doneRef.current?.()), []);
   useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'ArrowRight') go(1);
-      else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === 'Escape') doneRef.current?.();
+    const close = pushBackLayer(onDone);
+    const hide = () => { if (document.hidden) media.current?.pause(); };
+    const key = e => {
+      if (e.key === 'Escape') { onDone(); return; }
+      if (!media.current || ['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        seek(media.current.currentTime + (e.key === 'ArrowRight' ? 5 : -5));
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('keydown', key);
+    return () => {
+      close();
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('keydown', key);
+    };
+  }, [onDone]);
 
-  const onPointerDown = (e) => { swipe.current = { x: e.clientX, y: e.clientY }; };
-  const onPointerUp = (e) => {
-    const start = swipe.current; swipe.current = null;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - start.y)) go(dx < 0 ? 1 : -1);
-  };
-
-  return <div className={`movo-guide deck-${deck}${animated ? ' is-animated' : ''}`} role="dialog" aria-modal="true" aria-labelledby="movo-guide-title" aria-describedby="movo-guide-text" data-no-edge-swipe>
-    <div className="movo-guide-top">
-      <div className="movo-guide-progress" role="progressbar" aria-label={tr('MOVO guide')} aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={index + 1}>
-        <i style={{ transform: `scaleX(${(index + 1) / slides.length})` }} />
+  return <div className="movo-film" role="dialog" aria-modal="true" aria-labelledby="film-title" data-no-edge-swipe>
+    <div className="film-layout">
+      <header className="film-header">
+        <MovoMark size={28} />
+        <h2 id="film-title">{tr('MOVO guide')}</h2>
+        <button type="button" className="link-button" autoFocus onClick={onDone}>{tr('Done')}</button>
+      </header>
+      <div className="film-screen">
+        {failed ? <div role="status">
+          <p>{tr('Video unavailable. Read the steps below or try again.')}</p>
+          <button type="button" className="secondary-button" onClick={() => { setReading(false); setSeconds(0); setFailed(false); }}>{tr('Try again')}</button>
+        </div> : <video src={videoUrl} muted playsInline autoPlay={canAnimate()} preload="auto" ref={media}
+          aria-label={tr('MOVO guide')} aria-describedby="film-caption" disablePictureInPicture
+          onLoadedMetadata={() => { if (!canAnimate()) seek(POINTER_HOLD); }}
+          onTimeUpdate={e => setSeconds(e.currentTarget.currentTime)}
+          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+          onEnded={() => { setPlaying(false); setSeconds(duration); }}
+          onError={() => { setFailed(true); setPlaying(false); }} />}
       </div>
-      {!last && <button type="button" className="link-button movo-guide-skip" onClick={() => doneRef.current?.()}>{tr('Skip')}</button>}
-    </div>
-    <div className="movo-guide-stage" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={() => { swipe.current = null; }}>
-      <div key={slide.id + index} className="movo-guide-slide" style={{ '--dir': dir }}>
-        <GuideArt art={slide.art} />
-        <h2 id="movo-guide-title">{tr(slide.title)}</h2>
-        <p id="movo-guide-text">{tr(slide.text)}</p>
-      </div>
-    </div>
-    <div className="movo-guide-actions">
-      <button type="button" className="secondary-button movo-guide-back" onClick={() => go(-1)} disabled={index === 0} aria-label={tr('Back')}><Icon name="back" size={20} /></button>
-      <button type="button" className="primary-button movo-guide-next" onClick={() => go(1)} autoFocus>{last ? tr(deck === 'welcome' ? 'Get started' : 'Done') : tr('Next')}</button>
+      <section className="film-controls">
+        <div className="film-meta">
+          <span>{tr('Sample data')} · English</span>
+          <span dir="ltr">{index + 1} / {chapters.length}</span>
+        </div>
+        <label className="film-chapters">
+          <select aria-label={tr('Chapters')} value={index} onChange={e => jumpToChapter(Number(e.target.value))}>
+            {chapters.map((item, i) => <option key={item.start} value={i}>{tr(item.title)}</option>)}
+          </select>
+          <Icon name="down" size={18} />
+        </label>
+        {!failed && <>
+          <p id="film-caption" lang="en" dir="ltr" aria-live={playing ? 'off' : 'polite'}><span key={cue.at}>{cue.text}</span></p>
+          <div className="film-time" dir="ltr">
+            <span>{clock(seconds)}</span>
+            <input style={{ '--played': (100 * seconds / duration) + '%' }} aria-label={tr('Playback position')} type="range" min="0" max={duration} step="0.05" value={seconds}
+              aria-valuetext={clock(seconds)} onChange={e => seek(Number(e.target.value))} />
+            <span>{clock(duration)}</span>
+          </div>
+          <div className="film-actions" dir="ltr">
+            <button type="button" aria-label={tr('Previous')} disabled={!index} onClick={() => jumpToChapter(index - 1)}><Icon name="back" size={24} /></button>
+            <button type="button" className="primary-button" onClick={toggle}>
+              <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={20} />
+              {playing ? tr('Pause') : ended ? tr('Replay') : tr('Play')}
+            </button>
+            <button type="button" aria-label={tr('Next')} disabled={index === chapters.length - 1} onClick={() => jumpToChapter(index + 1)}><Icon name="chevron" size={24} /></button>
+          </div>
+          <button type="button" className="link-button film-read" aria-expanded={reading} onClick={() => {
+            if (!reading) media.current.pause();
+            setReading(!reading);
+          }}>{tr('Read the steps')}</button>
+        </>}
+        {(reading || failed) && <ol lang="en" dir="ltr">{chapter.steps.map(step => <li key={step.at}>{step.text}</li>)}</ol>}
+      </section>
     </div>
   </div>;
 }

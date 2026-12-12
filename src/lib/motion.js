@@ -16,13 +16,12 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 export function showInstantly(ms = 500) { instantUntil = now() + ms; }
 export function isInstant() { return now() < instantUntil; }
 
-/** Eases a number toward `target` (ease-out quart). First paint counts up from zero. */
-/** Balances ease between values in 400ms (chart range of the motion system); the value shown at rest is always exact. */
+/** Always show an exact amount on entry. Ease only between subsequent changes. */
 export function useCountUp(target, duration = 400) {
-  const animate = canAnimate() && !isInstant();
-  const [value, setValue] = useState(animate ? 0 : target);
-  const from = useRef(animate ? 0 : target);
+  const [value, setValue] = useState(target);
+  const from = useRef(target);
   useEffect(() => {
+    if (from.current === target) return undefined;
     if (!canAnimate() || isInstant()) { setValue(target); from.current = target; return undefined; }
     const start = performance.now(); const origin = from.current; let raf;
     const tick = (now) => {

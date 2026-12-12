@@ -24,23 +24,28 @@ function CardStack({ cards, selectedId, onSelect, renderCard, effect }) {
   const index = Math.max(0, cards.findIndex(a => a.id === selectedId));
   const front = cards[index];
   const [leaving, setLeaving] = useState(null); // the previous front card, animating up and behind
-  const [entering, setEntering] = useState(false);
+  const entering = !!leaving;
   const [dir, setDir] = useState(1); // 1: moving to a later card, -1: to an earlier one (mirrors slide, flip and cube)
   const prev = useRef(front?.id);
   const touch = useRef(null);
 
+  useLayoutEffect(() => {
+    const oldId = prev.current;
+    prev.current = front?.id;
+    if (!front || oldId === front.id) return;
+    const from = cards.findIndex(a => a.id === oldId);
+    if (!canAnimate() || from < 0) { setLeaving(null); return; }
+    setDir(((index - from + cards.length) % cards.length) <= cards.length / 2 ? 1 : -1);
+    setLeaving(cards[from]);
+  }, [front, cards, index]);
+
+  // Refreshes can replace the cards array mid-flight. Only a new transition
+  // should cancel the previous cleanup, otherwise the old face can stay visible.
   useEffect(() => {
-    if (!front || prev.current === front.id) return undefined;
-    const old = cards.find(a => a.id === prev.current);
-    prev.current = front.id;
-    if (!canAnimate() || !old) return undefined;
-    const from = cards.indexOf(old); const to = cards.indexOf(front); const n = cards.length;
-    setDir(((to - from + n) % n) <= n / 2 ? 1 : -1);
-    setLeaving(old); setEntering(true);
-    // Matches the 300ms card-stack animation in App.css (motion system), plus a frame of margin.
-    const t = setTimeout(() => { setLeaving(null); setEntering(false); }, 320);
-    return () => clearTimeout(t);
-  }, [front, cards]);
+    if (!leaving) return undefined;
+    const timer = setTimeout(() => setLeaving(null), 320);
+    return () => clearTimeout(timer);
+  }, [leaving]);
 
   if (!front) return null;
   const step = (dir) => { if (cards.length > 1) onSelect(cards[(index + dir + cards.length) % cards.length].id); };
@@ -61,7 +66,7 @@ function CardStack({ cards, selectedId, onSelect, renderCard, effect }) {
   return <div className={`card-stack${peeks.length ? ' has-peeks' : ''}`} data-fx={effect} style={{ '--dir': dir, '--peeks': peeks.length, '--peek-total': offsets[offsets.length - 1] || 0 }} aria-label={tr('Your cards')}>
     <div className="card-stack-front" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {peeks.map((c, i) => <button type="button" key={c.id} className="card-stack-peek" style={{ '--k': peeks.length - i, '--off': offsets[peeks.length - i - 1], zIndex: i + 1 }} onClick={() => onSelect(c.id)} aria-label={tr('Show {name} card', { name: c.name })} tabIndex={-1}>{renderCard(c)}</button>)}
-      {leaving && <div className="card-stack-leaving" aria-hidden="true">{renderCard(leaving)}</div>}
+      {leaving && <div key={'leaving-' + leaving.id} className="card-stack-leaving" aria-hidden="true">{renderCard(leaving)}</div>}
       <div key={front.id} className={`card-stack-card${entering ? ' entering' : ''}`}>{renderCard(front)}</div>
     </div>
     {cards.length > 1 && <div className="card-stack-dots">

@@ -18,7 +18,7 @@ export default function HelpCenter({ c }) {
       </header>
       <section className="legal-section">
         <h2>{tr('Where do I start?')}</h2>
-        <p>{tr('Aries, the MOVO mascot, walks you through every feature in the MOVO guide. It opens on first launch, and you can replay it any time from Settings → MOVO guide.')}</p>
+        <p>{tr('Choose a chapter and follow the cursor. Replay the video from Settings.')}</p>
         {c.openGuide && <button type="button" className="secondary-button help-guide-button" onClick={() => c.openGuide()}>{tr('Open the MOVO guide')}</button>}
       </section>
       <section className="legal-section">

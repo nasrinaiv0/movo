@@ -1,3 +1,7 @@
+## 2026-12-12 — MOVO welcome, video guide and frontend motion
+
+Codex replaced the two slide decks and Home completion checklist with an optional chaptered tutorial. The new welcome page keeps all setup choices available. [Engineering notes and validation](engineering/updates/2026-12-12-movo-video-guide.md) cover local work on `ui/movo-video-guide` from `8a6d90c`. Prepared for a dedicated draft PR. Codex reviewed the open branches for #418 (scheduled launch art) and #415 (PWA update prompt) and kept their scopes separate. The earlier #347 merged on November 28. The motion pass adds on-demand Three.js artwork, improves readability and fixes misleading historical labels. Local checks passed across 310 suites. Independent review, hosted checks and native device QA remain release gates.
+
 ## 2026-12-10 — Manage startup and web releases from the Owner Console
 
 Codex added App Experience shortcuts for the loading screen, mascot hats, and web release. The full-screen preview uses MOVO’s startup component and bundled artwork. Owners can check the live artwork, find the current preview, copy verification inputs, and open the protected release tools. The protected workflow resolves immutable preview URLs with the existing identity, project, target, source, and file checks. [Engineering update](engineering/updates/2026-12-10-owner-startup-web-release.md)
