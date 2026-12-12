@@ -33,3 +33,9 @@ Codex reviewed the welcome, chapter player, Home, Wallet, transaction entry and 
 ## Review and rollback
 
 The branch is intended for a separate draft PR. #415 concerns the PWA update dialog and #418 concerns scheduled launch artwork. Both also touch App.js and the PR register, so review their integration against the current base before merging. Hosted validation and independent review are pending at commit time. For rollback, revert the welcome and motion commit together with its MP4, generated translations and tests. No migration or user data cleanup is needed.
+
+## 2026-12-12 · PR #419 packaging follow-up
+
+Both container and unsigned iOS builds at 851fc81 rejected the new root MP4. Codex updated `scripts/check-app-store-rights.cjs` to require this exact first-party recording by SHA-256. The identity check is independent of rights and store approval. Legacy tutorial assets remain excluded. No additional file extensions, arbitrary uploads, exemptions or remote content are allowed. The review packet records the provenance and remaining owner review.
+
+All three checks in `scripts/check-app-store-rights.test.cjs` passed, including missing and altered video, unexpected artwork and unchanged submission safeguards. The local unsigned original-only build completed with 98 offline shell resources and passed its bundle audit. The MP4 remains an on-demand resource for the browser. No code for processing financial data changed in this follow-up. Revert both PR commits together to roll back the guide. Hosted checks must run again on the new revision.
