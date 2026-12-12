@@ -4,6 +4,12 @@ Codex moved the waiting PWA update into a centered, keyboard-accessible dialog w
 
 Codex combined the reviewed dependency fix from #416 with #415 in an isolated worktree and kept both progress entries. The combined production build passed 2,110 tests. Chromium passed the Christmas and PWA update checks, including cross-tab draft preservation. The two GitHub PRs remain under their existing merge rules.
 
+## 2026-12-10 — Manage startup and web releases from the Owner Console
+
+Codex added App Experience shortcuts for the loading screen, mascot hats, and web release. The full-screen preview uses MOVO’s startup component and bundled artwork. Owners can check the live artwork, find the current preview, copy verification inputs, and open the protected release tools. The protected workflow resolves immutable preview URLs with the existing identity, project, target, source, and file checks. [Engineering update](engineering/updates/2026-12-10-owner-startup-web-release.md)
+
+Codex inspected the mobile light and dark renders, corrected the field-label contrast, and clarified the status for a live commit that differs from `main`.
+
 ## 2026-12-10 — Repair the SVG build dependency audit
 
 Codex reproduced the release audit failure through the SVG optimizer and selector parser. The patched development lock passes the existing security gate and preserves all 163 production dependency entries. The [engineering update](engineering/updates/2026-12-10-svg-build-audit.md) records the compatibility checks and remaining release gates.

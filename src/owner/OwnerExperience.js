@@ -1,13 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesMascot from '../components/AriesMascot';
 import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
+import LoadingScreen from '../components/LoadingScreen';
 import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
 import { MovoMark } from '../components/MovoLogo';
-import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, splashStyle } from '../lib/loadingScreen';
+import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, loadingScreenFor, splashStyle } from '../lib/loadingScreen';
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
 import { dayKey } from '../lib/format';
+import OwnerWebRelease from './OwnerWebRelease';
 
 /*
  * Owner console → App experience (2026-12-04). Changes here reach every MOVO app within about 15 minutes of the next
@@ -32,7 +34,14 @@ const REVIEW_LABELS = {
 function useSetting(setting) {
   const [draft, setDraft] = useState(setting?.value);
   const [version, setVersion] = useState(setting?.updatedAt || null);
-  useEffect(() => { setDraft(setting?.value); setVersion(setting?.updatedAt || null); }, [setting]);
+  const previous = useRef(setting);
+  useEffect(() => {
+    const prior = previous.current;
+    previous.current = setting;
+    if (prior?.updatedAt === setting?.updatedAt && JSON.stringify(prior?.value) === JSON.stringify(setting?.value)) return;
+    setDraft(setting?.value);
+    setVersion(setting?.updatedAt || null);
+  }, [setting]);
   return [draft, setDraft, version, setVersion];
 }
 
@@ -87,7 +96,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
   const draftLive = activeSeason(value, today);
   const calendar = useMemo(() => upcomingHolidays(today, value.holidays), [today, value.holidays]);
   const shown = value.mode === 'theme' ? value.theme : draftLive?.id || '';
-  return <section className="occ-card occ-studio-card">
+  return <section className="occ-card occ-studio-card" id="owner-holiday-theme">
     <div className="occ-heading"><div><h3>Holiday theme</h3><p>Decorations and a holiday greeting on everyone's Home screen. People can turn them off in Settings → Appearance.</p></div>
       <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? `Live: ${live.name}` : 'Not showing today'}</span></div>
     <div className="occ-segmented occ-mode" role="radiogroup" aria-label="Holiday theme mode">
@@ -116,7 +125,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
       <label>Show from (optional)<input type="date" value={value.startsOn} onChange={e => set({ startsOn: e.target.value })} /></label>
       <label>Show until (optional)<input type="date" value={value.endsOn} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
     </div>}
-    <label className="occ-check occ-bonnet-toggle"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
+    <label className="occ-check occ-bonnet-toggle" id="owner-mascot-hats"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
     <div className="occ-bonnet-preview">
       <ChristmasBonnetContext.Provider value={value.christmasBonnets === true}><AriesMascot animated={false} size={72} /></ChristmasBonnetContext.Provider>
       <span><strong>{setting?.value?.christmasBonnets === true ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong><br />{value.christmasBonnets !== (setting?.value?.christmasBonnets === true) && (value.christmasBonnets === true || setting?.value?.christmasBonnets === true) ? (value.christmasBonnets === true ? 'Preview: enabled. Save to apply. ' : 'Preview: disabled. Save to apply. ') : ''}All built-in mascots. Independent of Home decorations; user holiday opt-out still applies.</span>
@@ -146,14 +155,20 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
   const dirty = JSON.stringify(value) !== JSON.stringify(setting?.value);
   const set = patch => setDraft({ ...value, ...patch });
   const [previewSeason, setPreviewSeason] = useState('today');
-  const saved = setting?.value || DEFAULTS.loading_screen;
-  const live = saved.enabled && !(saved.startsOn && today < saved.startsOn) && !(saved.endsOn && today > saved.endsOn);
+  const [previewTheme, setPreviewTheme] = useState('light');
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const dialog = useRef(null);
+  const published = loadingScreenFor({ loading_screen: setting?.value, seasonal_theme: holidaySetting?.value }, today);
   const todaySeason = activeSeason(holidaySetting?.value, today);
   const season = !value.enabled || !value.holiday || previewSeason === 'none' ? null
     : previewSeason === 'today' ? todaySeason : { id: previewSeason, ...SEASONS[previewSeason] };
-  return <section className="occ-card occ-studio-card">
+  const screen = value.enabled ? {
+    title: value.title.trim() || DEFAULT_TITLE, tagline: value.tagline.trim() || DEFAULT_TAGLINE,
+    colors: LOADING_PALETTES[value.palette]?.colors, season,
+  } : null;
+  return <section className="occ-card occ-studio-card" id="owner-loading-screen">
     <div className="occ-heading"><div><h3>Loading screen</h3><p>What everyone sees while MOVO opens. Apps save it after they load your change and show it from their next launch, even offline.</p></div>
-      <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? 'Custom screen live' : 'Standard screen'}</span></div>
+      <span className={'occ-tag ' + (published ? 'occ-good' : '')}>{published ? 'On today' : 'Standard screen'}</span></div>
     <label className="occ-check"><input type="checkbox" checked={value.enabled} onChange={e => set({ enabled: e.target.checked })} /> Use a custom loading screen</label>
     <div className="occ-splash-layout">
       <div className="occ-studio-fields">
@@ -184,8 +199,19 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
             {SEASON_IDS.map(id => <option key={id} value={id}>{SEASONS[id].name}</option>)}
             <option value="none">None</option>
           </select></label>}
+        <button type="button" className="occ-secondary" onClick={() => { dialog.current.showModal(); setPreviewOpen(true); }}>Preview full screen</button>
       </div>
     </div>
+    <dialog className="occ-launch-dialog" ref={dialog} aria-label="Loading screen preview" onClose={() => setPreviewOpen(false)}>
+      <div className="occ-launch-dialog-tools">
+        <button type="button" className="occ-secondary" onClick={() => dialog.current.close()}>Close preview</button>
+        <div role="group" aria-label="Preview appearance">
+          {['light', 'dark'].map(theme => <button type="button" key={theme} className="occ-secondary" aria-pressed={previewTheme === theme}
+            onClick={() => setPreviewTheme(theme)}>{theme === 'light' ? 'Light' : 'Dark'}</button>)}
+        </div>
+      </div>
+      {previewOpen && <LoadingScreen screen={screen} theme={previewTheme} status="Loading screen preview" />}
+    </dialog>
     <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save({ ...value, title: value.title.trim(), tagline: value.tagline.trim() })} onReset={() => setDraft(setting?.value)} />
   </section>;
 }
@@ -235,14 +261,28 @@ function ReviewPrompt({ setting, request, refresh }) {
   </section>;
 }
 
-export default function OwnerExperience({ payload, request, refresh }) {
+export default function OwnerExperience({ payload, request, refresh, readRelease }) {
   const today = dayKey(new Date());
   const settings = payload?.settings;
   if (!settings) return <section className="occ-card"><p role="status">Loading app settings…</p></section>;
+  const published = loadingScreenFor({ loading_screen: settings.loading_screen?.value, seasonal_theme: settings.seasonal_theme?.value }, today);
   return <div className="occ-studio">
     {payload.status === 'unavailable' && <div className="occ-alert" role="alert">App settings storage is not available yet: apply migration 20261204090000_owner_app_studio.sql, then refresh. Defaults are shown and nothing can be saved.</div>}
-    <HolidayTheme setting={settings.seasonal_theme} request={request} refresh={refresh} today={today} />
+    <section className="occ-card occ-studio-card" aria-labelledby="owner-startup-title">
+      <div className="occ-heading"><div><h3 id="owner-startup-title">Startup and holidays</h3><p>Preview and publish what customers see when MOVO opens.</p></div></div>
+      <dl className="occ-launch-status">
+        <div><dt>Loading screen settings</dt><dd>{payload.status === 'unavailable' ? 'Unavailable' : (published?.season?.name || (published ? 'Custom screen on today' : 'Standard screen today'))}</dd></div>
+        <div><dt>Christmas hats setting</dt><dd>{payload.status === 'unavailable' ? 'Unavailable' : (settings.seasonal_theme?.value?.christmasBonnets === true ? 'On' : 'Off')}</dd></div>
+      </dl>
+      <div className="occ-launch-actions">
+        <a className="occ-primary occ-release-link" href="#owner-loading-screen">Edit loading screen</a>
+        <a className="occ-secondary occ-release-link" href="#owner-mascot-hats">Edit mascot hats</a>
+        {readRelease && <a className="occ-secondary occ-release-link" href="#owner-web-release">Web release</a>}
+      </div>
+    </section>
     <LoadingScreenSettings setting={settings.loading_screen} holidaySetting={settings.seasonal_theme} request={request} refresh={refresh} today={today} />
+    <HolidayTheme setting={settings.seasonal_theme} request={request} refresh={refresh} today={today} />
+    {readRelease && <OwnerWebRelease readRelease={readRelease} />}
     <Announcement setting={settings.announcement} request={request} refresh={refresh} today={today} />
     <ReviewPrompt setting={settings.review_prompt} request={request} refresh={refresh} />
   </div>;

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       deployment_id:
-        description: Vercel preview deployment ID
+        description: Vercel preview deployment ID or immutable MOVO Preview URL
         required: true
         type: string
       candidate_sha:

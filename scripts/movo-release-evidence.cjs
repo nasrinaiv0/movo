@@ -7,6 +7,8 @@ const path = require('node:path');
 
 const RELEASE_PATH = '/.well-known/movo-release.json';
 const COMMIT = /^[0-9a-f]{40}$/;
+const VERCEL_ID = /^dpl_[a-z0-9]+$/i;
+const MOVO_PREVIEW_URL = /^https:\/\/(movo-[a-z0-9]+-nasrinai-inc\.vercel\.app)\/?$/;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const MOVO_GITHUB_REPO_ID = '1416421136';
 const ENTRY = /^\/?static\/(?:css\/main\.[a-f0-9]+\.css|js\/main\.[a-f0-9]+\.js)$/;
@@ -134,13 +136,16 @@ async function verifyEvidence(rawOrigin, commit, headers) {
   return paths;
 }
 
-async function verifyVercel(id, commit, env = process.env) {
-  expect(/^dpl_[a-z0-9]+$/i.test(id) && COMMIT.test(commit), 'Supply the preview deployment ID and approved SHA');
+async function verifyVercel(reference, commit, env = process.env) {
+  const host = MOVO_PREVIEW_URL.exec(reference)?.[1];
+  const id = VERCEL_ID.test(reference) ? reference : null;
+  expect((id || host) && COMMIT.test(commit), 'Supply the preview deployment ID or immutable MOVO Preview URL and approved SHA');
   const { MOVO_VERCEL_READ_TOKEN: token, MOVO_VERCEL_TEAM_ID: teamId, MOVO_VERCEL_PROJECT_ID: projectId, MOVO_VERCEL_PREVIEW_BYPASS: bypass } = env;
   expect(token && /^team_[a-z0-9]+$/i.test(teamId ?? '') && /^prj_[a-z0-9]+$/i.test(projectId ?? ''), 'Configure read access to the expected Vercel project');
-  const response = await loadResponse('https://api.vercel.com', `/v13/deployments/${id}?teamId=${teamId}&withGitRepoInfo=true`, 2 * 1024 * 1024, { Authorization: `Bearer ${token}` });
+  const response = await loadResponse('https://api.vercel.com', `/v13/deployments/${id || host}?teamId=${teamId}&withGitRepoInfo=true`, 2 * 1024 * 1024, { Authorization: `Bearer ${token}` });
   const deployment = JSON.parse(response.bytes);
-  expect(deployment.id === id && (deployment.projectId ?? deployment.project?.id) === projectId
+  expect(VERCEL_ID.test(deployment.id) && (id ? deployment.id === id : deployment.url === host)
+    && (deployment.projectId ?? deployment.project?.id) === projectId
     && (!deployment.project?.id || deployment.project.id === projectId), 'Vercel returned a different deployment or project');
   expect(deployment.readyState === 'READY' && deployment.target === null, 'Vercel deployment must be a READY preview');
   expect(!deployment.alias?.includes('movo.nasrinai.com'), 'Vercel preview already serves the production domain');
@@ -150,7 +155,7 @@ async function verifyVercel(id, commit, env = process.env) {
   expect(/^[a-z0-9-]+\.vercel\.app$/i.test(deployment.url), 'Vercel deployment hostname is invalid');
   const origin = `https://${deployment.url}`;
   const paths = await verifyEvidence(origin, commit, bypass ? { 'x-vercel-protection-bypass': bypass } : undefined);
-  return { origin, paths };
+  return { deploymentId: deployment.id, origin, paths };
 }
 
 module.exports = { writeEvidence, verifyEvidence, verifyVercel, releaseCommit };
@@ -165,9 +170,9 @@ if (require.main === module) {
       const paths = await verifyEvidence(target, sha);
       console.log(`Verified ${paths.length} release files and a missing-asset 404 for ${sha}.`);
     } else if (action === 'vercel-preview') {
-      const { origin, paths } = await verifyVercel(target, sha);
-      console.log(`Verified ${paths.length} release files and a missing-asset 404 at ${origin} for ${sha}.`);
-    } else throw Error('Usage: movo-release-evidence.cjs build [directory] | verify origin sha | vercel-preview deployment_id sha');
+      const { deploymentId, origin, paths } = await verifyVercel(target, sha);
+      console.log(`Verified ${paths.length} release files and a missing-asset 404 at ${origin} (${deploymentId}) for ${sha}.`);
+    } else throw Error('Usage: movo-release-evidence.cjs build [directory] | verify origin sha | vercel-preview deployment_id_or_url sha');
   }
   main().catch(error => { console.error(`Release verification failed: ${error.message}`); process.exitCode = 1; });
 }

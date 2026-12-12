@@ -40,8 +40,8 @@ test('App experience: choose a holiday theme with a preview and publish it', asy
   expect(node.textContent).toContain('Not showing today');
   click([...node.querySelectorAll('[role=radio]')].find(b => b.textContent === 'Choose a theme'));
   click([...node.querySelectorAll('.occ-theme-option')].find(b => b.textContent.includes('Lunar New Year')));
-  expect(node.querySelector('.occ-preview-wrap [data-season]').getAttribute('data-season')).toBe('lunar_new_year');
-  await act(async () => { button(node.querySelector('.occ-studio-card'), 'Save and publish').click(); });
+  expect(node.querySelector('#owner-holiday-theme .occ-preview-wrap [data-season]').getAttribute('data-season')).toBe('lunar_new_year');
+  await act(async () => { button(node.querySelector('#owner-holiday-theme'), 'Save and publish').click(); });
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: null,
     value: { mode: 'theme', theme: 'lunar_new_year', startsOn: '', endsOn: '', holidays: DEFAULTS.seasonal_theme.holidays } });
   expect(node.textContent).toContain('Published');
@@ -94,6 +94,27 @@ test('App experience: design the loading screen with a live preview and publish 
   expect(card.textContent).toContain('Published');
 });
 
+test('publishing hats preserves a loading screen draft through the settings refresh', async () => {
+  const value = settings();
+  const request = jest.fn().mockResolvedValue({ updatedAt: '2026-12-10T03:00:00.000Z' });
+  function Fixture() {
+    const [current, setCurrent] = React.useState(value);
+    const refresh = () => setCurrent({ ...settings(), seasonal_theme: {
+      value: { ...DEFAULTS.seasonal_theme, christmasBonnets: true }, updatedAt: '2026-12-10T03:00:00.000Z',
+    } });
+    return <OwnerExperience payload={{ status: 'ready', settings: current }} request={request} refresh={refresh} />;
+  }
+  const node = render(<Fixture />);
+  const loading = node.querySelector('#owner-loading-screen');
+  const holiday = node.querySelector('#owner-holiday-theme');
+  click(loading.querySelector('input[type=checkbox]'));
+  type(loading.querySelector('input[placeholder="MOVO"]'), 'Winter MOVO');
+  click(holiday.querySelector('.occ-bonnet-toggle input'));
+  await act(async () => { button(holiday, 'Save and publish').click(); });
+  expect(loading.querySelector('input[placeholder="MOVO"]').value).toBe('Winter MOVO');
+  expect(holiday.querySelector('.occ-bonnet-toggle input').checked).toBe(true);
+});
+
 test('Downloads & reviews: summary with changes, validated entry form and history', async () => {
   const rows = [
     { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', platform: 'apple', day: '2026-12-03', downloads: 1500, rating: 4.8, ratings: 320, reviews: 90, note: '' },
@@ -132,7 +153,7 @@ test('Owner Settings: reorder and hide Overview cards, then save', async () => {
 test('Owner can preview and save Christmas bonnets independently of the holiday mode', async () => {
   const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-05T03:00:00.000Z' });
   const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
-  const card = node.querySelector('.occ-studio-card');
+  const card = node.querySelector('#owner-holiday-theme');
   const checkbox = card.querySelector('input[type=checkbox]');
   expect(checkbox.checked).toBe(false);
   expect(card.querySelector('[data-christmas-bonnet]')).toBeNull();
