@@ -1,9 +1,13 @@
+import detailLabels from '../i18n/catalog/expense-details';
+
+const translations = label => detailLabels.find(row => row[0] === label);
+
 /*
  * Multilingual auto-categorization words (docs/TRANSACTION_CATEGORIES.md §6). Each entry maps a stable category id to
- * everyday words for it in MOVO's 12 languages (en, fil, ar, zh, es, it, de, fr, pt, ja, ko, hi) plus well-known local
+ * everyday words for it in MOVO's core languages (en, fil, ar, zh, es, it, de, fr, pt, ja, ko, hi) plus additional languages and local
  * services. Words are signals, not proof: categories.js still returns Needs review when signals disagree.
  *
- * Matching is script-aware (see `matcherFor`):
+ * Matching is script-aware (see MATCHERS):
  *  - Latin, Arabic, Devanagari and other spaced scripts match whole words, after folding case and accents
  *    ("Café" = "cafe", "Bäckerei" = "backerei"). Arabic also allows the attached article/prefixes (ال، و، ب، ل، ف).
  *  - Korean matches the start of a word, so particles may follow ("점심값", "커피를").
@@ -12,32 +16,47 @@
  * and tax words, which also appear on ordinary receipts.
  */
 export const CATEGORY_WORDS = {
-  'food:groceries': ['groceries', 'grocery store', 'supermercado', 'abarrotes', 'despensa', 'verdulería', 'verduras', 'épicerie', 'supermarché', 'lebensmittel', 'supermarkt', 'supermercato', 'alimentari', 'mercearia', 'hortifruti', 'gatas', '超市', '杂货', '菜市场', '买菜', 'スーパー', '食料品', '마트', '이마트', '홈플러스', '롯데마트', '장보기', '식료품', 'بقالة', 'سوبرماركت', 'خضار', 'किराना', 'सब्ज़ी', 'सब्जी', 'राशन'],
+  'food:water_refills': [...translations('Water refills'), 'water refill', 'water refilling', 'drinking water', 'mineral water', 'tubig refill', 'isi ulang air', 'agua potable', '桶装水'],
+  'transport:ev_charging': [...translations('EV charging'), 'ev charger', 'electric vehicle charging', 'supercharger', '充电桩', 'зарядка электромобиля'],
+  'health:mental_health': [...translations('Mental health'), 'psychologist', 'psychiatrist', 'counselling', 'counseling', 'psychotherapy', 'psicólogo', 'psychologue', '心理咨询', 'นักจิตวิทยา'],
+  'housing:appliance_repair': [...translations('Appliance repair'), 'fridge repair', 'aircon repair', 'aircon cleaning', 'washing machine repair', 'paayos ng aircon'],
+  'bills:mobile_data': [...translations('Mobile data'), 'data bundle', 'data plan', 'paket data', 'unli data', 'internet load', 'เน็ตมือถือ', '流量包'],
+  'education:tutoring': [...translations('Tutoring'), 'tutor', 'tutorial lessons', 'math tutor', '家教', 'репетитор', 'กวดวิชา'],
+  'health:laboratory_tests': ['blood test', 'lab tests', 'bloodwork', 'urinalysis', 'analyse de sang', 'análisis de sangre', '验血', '血液検査', 'تحليل دم'],
+  'health:eye_care': ['optometrist', 'eyeglasses', 'salamin sa mata', 'contact lenses', '眼鏡', '配眼镜', 'نظارات طبية'],
+  'housing:cleaning_services': ['house cleaning', 'cleaning service', 'paglilinis', 'limpieza de casa', 'ménage à domicile', '保洁', '家事代行'],
+  'pets:grooming': ['pet grooming', 'dog grooming', 'cat grooming', 'peluquería canina', '宠物美容'],
+  'digital:vpn_services': ['vpn subscription', 'nordvpn', 'protonvpn', 'expressvpn'],
+  'work:coworking_space': ['coworking', 'co-working space', '共享办公', 'コワーキング'],
+  'family:elderly_care': ['elder care', 'elderly care', 'nursing home', 'senior care', '养老院', '介護費'],
+  'bills:association_dues': ['association dues', 'condo dues', 'hoa dues', '物业费', '物業費'],
+
+  'food:groceries': ['grocery', 'sari sari store', 'namalengke', 'pamalit', 'beras', 'sembako', 'belanja bulanan', 'belanja dapur', 'siêu thị', 'ของชำ', 'ซูเปอร์มาร์เก็ต', 'продукты', 'супермаркет', 'продукти', 'boodschappen', 'market alışverişi', 'মুদিখানা', 'راشن', 'किराने का सामान', '買菜', '超市購物', 'groceries', 'grocery store', 'supermercado', 'abarrotes', 'despensa', 'verdulería', 'verduras', 'épicerie', 'supermarché', 'lebensmittel', 'supermarkt', 'supermercato', 'alimentari', 'mercearia', 'hortifruti', 'gatas', '超市', '杂货', '菜市场', '买菜', 'スーパー', '食料品', '마트', '이마트', '홈플러스', '롯데마트', '장보기', '식료품', 'بقالة', 'سوبرماركت', 'خضار', 'किराना', 'सब्ज़ी', 'सब्जी', 'राशन'],
   'food:convenience_stores': ['convenience store', 'tienda de conveniencia', 'oxxo', 'dépanneur', '便利店', 'コンビニ', '편의점'],
-  'food:restaurants': ['restaurante', 'ristorante', 'brunch', 'takeout', 'takeaway', 'almuerzo', 'cena', 'desayuno', 'comida', 'déjeuner', 'dîner', 'petit-déjeuner', 'petit déjeuner', 'repas', 'mittagessen', 'abendessen', 'frühstück', 'pranzo', 'colazione', 'almoço', 'jantar', 'café da manhã', 'lanche', '餐厅', '餐廳', '饭店', '午餐', '晚餐', '早餐', '吃饭', '午饭', '晚饭', '早饭', 'レストラン', 'ランチ', 'ディナー', '昼食', '夕食', '朝食', '外食', '食堂', '居酒屋', '식당', '점심', '저녁', '아침', '외식', '레스토랑', '밥값', 'مطعم', 'غداء', 'عشاء', 'فطور', 'रेस्टोरेंट', 'खाना', 'भोजन', 'नाश्ता', 'ढाबा'],
+  'food:restaurants': ['lunch', 'dinner', 'breakfast', 'almusal', 'tanghalian', 'hapunan', 'pamahaw', 'paniudto', 'panihapon', 'makan siang', 'makan malam', 'sarapan', 'bữa trưa', 'ăn tối', 'ăn sáng', 'kaon', 'อาหารเช้า', 'อาหารกลางวัน', 'อาหารเย็น', 'обед', 'ужин', 'завтрак', 'ресторан', 'сніданок', 'обід', 'вечеря', 'kahvaltı', 'öğle yemeği', 'akşam yemeği', 'ontbijt', 'avondeten', 'দুপুরের খাবার', 'رات کا کھانا', 'chakula cha mchana', 'وجبة', 'فطار', '早茶', '午饭', 'お昼ご飯', '점심식사', 'restaurante', 'ristorante', 'brunch', 'takeout', 'takeaway', 'almuerzo', 'cena', 'desayuno', 'comida', 'déjeuner', 'dîner', 'petit-déjeuner', 'petit déjeuner', 'repas', 'mittagessen', 'abendessen', 'frühstück', 'pranzo', 'colazione', 'almoço', 'jantar', 'café da manhã', 'lanche', '餐厅', '餐廳', '饭店', '午餐', '晚餐', '早餐', '吃饭', '午饭', '晚饭', '早饭', 'レストラン', 'ランチ', 'ディナー', '昼食', '夕食', '朝食', '外食', '食堂', '居酒屋', '식당', '점심', '저녁', '아침', '외식', '레스토랑', '밥값', 'مطعم', 'غداء', 'عشاء', 'فطور', 'रेस्टोरेंट', 'खाना', 'भोजन', 'नाश्ता', 'ढाबा'],
   'food:food_delivery': ['uber eats', 'doordash', 'deliveroo', 'just eat', 'rappi', 'glovo', 'lieferando', 'ifood', 'zomato', 'swiggy', '外卖', '美团', '饿了么', '出前', 'デリバリー', 'ウーバーイーツ', '배달', '배민', '쿠팡이츠'],
-  'food:coffee_and_tea': ['cafetería', 'kaffee', 'caffè', 'caffe', '咖啡', '奶茶', 'コーヒー', 'カフェ', '喫茶', 'お茶', '커피', '카페', 'قهوة', 'كافيه', 'कॉफी', 'चाय'],
+  'food:coffee_and_tea': ['kopi', 'cà phê', 'กาแฟ', 'кофе', 'кава', 'kahve', 'koffie', 'chai latte', 'চা', 'کافی', '咖啡店', 'قهوه', 'चाय', 'tsaa', 'kapeng barako', 'cafetería', 'kaffee', 'caffè', 'caffe', '咖啡', '奶茶', 'コーヒー', 'カフェ', '喫茶', 'お茶', '커피', '카페', 'قهوة', 'كافيه', 'कॉफी', 'चाय'],
   'food:bakery': ['panadería', 'boulangerie', 'bäckerei', 'panetteria', 'padaria', '面包', 'パン屋', 'ベーカリー', '빵집', '베이커리', 'مخبز', 'बेकरी'],
   'food:snacks_and_desserts': ['snacks', 'dessert', 'desserts', 'ice cream', 'helado', 'postre', 'gelato', 'sorvete', '零食', '甜品', 'お菓子', 'スイーツ', '간식', '디저트', 'حلويات', 'मिठाई'],
   'food:alcohol_and_beverages': ['beer', 'wine', 'cerveza', 'vino', 'bière', 'bier', 'wein', 'birra', 'cerveja', 'vinho', '啤酒', 'ビール', '맥주', '소주', 'बीयर', 'शराब'],
   'food:fast_food': ['fast food', 'comida rápida', '麦当劳', '肯德基', 'マクドナルド', '맥도날드', '버거킹', '롯데리아', 'ماكدونالدز'],
 
-  'transport:fuel_gas': ['gasolinera', 'combustible', 'nafta', 'carburant', 'station-service', "plein d'essence", 'tankstelle', 'benzin', 'diesel', 'benzina', 'carburante', 'combustível', 'posto de gasolina', '加油', '汽油', 'ガソリン', '給油', '주유', '기름값', 'بنزين', 'وقود', 'पेट्रोल', 'डीजल'],
-  'transport:taxi': ['cab', 'taksi', '出租车', '計程車', '打车', 'タクシー', '택시', 'تاكسي', 'टैक्सी'],
+  'transport:fuel_gas': ['krudo', 'diesel', 'bensin', 'minyak petrol', 'xăng', 'น้ำมันรถ', 'бензин', 'benzin', 'benzine', 'পেট্রোল', 'پیٹرول', 'petrol', '汽油', '加油', 'gasolinera', 'combustible', 'nafta', 'carburant', 'station-service', "plein d'essence", 'tankstelle', 'benzin', 'diesel', 'benzina', 'carburante', 'combustível', 'posto de gasolina', '加油', '汽油', 'ガソリン', '給油', '주유', '기름값', 'بنزين', 'وقود', 'पेट्रोल', 'डीजल'],
+  'transport:taxi': ['такси', 'таксі', 'แท็กซี่', 'xe taxi', 'ٹیکسی', 'ট্যাক্সি', '計程車', '出租車', 'cab', 'taksi', '出租车', '計程車', '打车', 'タクシー', '택시', 'تاكسي', 'टैक्सी'],
   'transport:ride_hailing': ['cabify', 'didi', 'bolt', 'lyft', 'careem', 'rapido', '滴滴', '카카오택시'],
-  'transport:public_transportation': ['train', 'tram', 'autobús', 'autobus', 'pasaje', 'tren', 'subte', 'ticket de metro', 'u-bahn', 's-bahn', 'straßenbahn', 'zug', 'bahnticket', 'fahrkarte', 'treno', 'biglietto del treno', 'trem', 'ônibus', 'passagem de ônibus', '地铁', '公交', '火车', '高铁', '電車', '地下鉄', 'バス', '新幹線', '乗車券', '定期券', '지하철', '버스', '기차', '교통비', '교통카드', 'مترو', 'حافلة', 'قطار', 'मेट्रो', 'ट्रेन', 'रेल टिकट', 'बस टिकट', 'ऑटो रिक्शा'],
+  'transport:public_transportation': ['pamasahe sa jeep', 'pasahe', 'bus fare', 'ongkos bus', 'kereta api', 'xe buýt', 'รถเมล์', 'รถไฟฟ้า', 'метро', 'автобус', 'электричка', 'otobüs', 'trein', 'বাস ভাড়া', 'بس کا کرایہ', 'nauli', 'jeepney fare', '公交车', '公車', 'รถไฟ', 'train', 'tram', 'autobús', 'autobus', 'pasaje', 'tren', 'subte', 'ticket de metro', 'u-bahn', 's-bahn', 'straßenbahn', 'zug', 'bahnticket', 'fahrkarte', 'treno', 'biglietto del treno', 'trem', 'ônibus', 'passagem de ônibus', '地铁', '公交', '火车', '高铁', '電車', '地下鉄', 'バス', '新幹線', '乗車券', '定期券', '지하철', '버스', '기차', '교통비', '교통카드', 'مترو', 'حافلة', 'قطار', 'मेट्रो', 'ट्रेन', 'रेल टिकट', 'बस टिकट', 'ऑटो रिक्शा'],
   'transport:ferry_tickets': ['ferry', 'ferry ticket', 'ferri', 'fähre', 'traghetto', 'balsa'],
   'transport:parking': ['estacionamiento', 'aparcamiento', 'parqueo', 'stationnement', 'parkplatz', 'parkhaus', 'parcheggio', 'estacionamento', '停车', '駐車', '주차', 'موقف سيارات', 'पार्किंग'],
   'transport:toll_fees': ['peaje', 'péage', 'maut', 'pedaggio', 'pedágio', '过路费', '高速费', '高速料金', '통행료', '하이패스', 'टोल'],
   'transport:car_maintenance': ['mechanic', 'oil change', 'taller mecánico', 'cambio de aceite', 'werkstatt', 'meccanico', 'oficina mecânica', '修车', '汽车保养', '車検', '整備', '정비', '엔진오일', 'ميكانيكي'],
   'transport:car_wash': ['car wash', 'lavado de auto', 'lavado de carro', 'autowäsche', 'lavaggio auto', 'lava-jato', '洗车', '洗車', '세차'],
 
-  'housing:rent': ['rent', 'renta', 'alquiler', 'arriendo', 'loyer', 'miete', 'affitto', 'aluguel', 'upa', '房租', '租金', '家賃', '월세', '전세', 'إيجار', 'किराया'],
+  'housing:rent': ['renta sa bahay', 'bayad sa renta', 'abang sa balay', 'sewa rumah', 'sewa kos', 'tiền thuê nhà', 'ค่าเช่า', 'аренда', 'квартплата', 'оренда', 'kira bedeli', 'huur', 'বাড়ি ভাড়া', 'گھر کا کرایہ', 'kodi ya nyumba', '租金', '房屋租金', 'rent', 'renta', 'alquiler', 'arriendo', 'loyer', 'miete', 'affitto', 'aluguel', 'upa', '房租', '租金', '家賃', '월세', '전세', 'إيجار', 'किराया'],
   'housing:mortgage': ['mortgage', 'hipoteca', 'hypothèque', 'hypothek', 'mutuo', 'financiamento imobiliário', '房贷', '住宅ローン', '주택담보대출', 'رهن عقاري', 'होम लोन'],
   'housing:furniture': ['furniture', 'muebles', 'meubles', 'möbel', 'mobili', 'móveis', 'ikea', '家具', '가구', 'أثاث', 'फर्नीचर'],
   'housing:home_repairs': ['plumber', 'fontanero', 'plomero', 'plombier', 'klempner', 'idraulico', 'encanador', '水管工', '배관', 'سباك', 'प्लंबर'],
 
-  'bills:electricity': ['electricity', 'electricidad', 'factura de luz', 'recibo de luz', 'électricité', 'strom', 'stromrechnung', 'elettricità', 'bolletta luce', 'bolletta della luce', 'conta de luz', 'energia elétrica', '电费', '電費', '電気代', '電気料金', '전기요금', '전기세', 'كهرباء', 'बिजली'],
+  'bills:electricity': ['bayad sa kuryente', 'bayad sa suga', 'tagihan listrik', 'bil elektrik', 'tiền điện', 'ค่าไฟ', 'электричество', 'электроэнергия', 'elektrik faturası', 'stroomkosten', 'বিদ্যুৎ বিল', 'بجلی کا بل', '電費', 'ค่าไฟฟ้า', 'electricity', 'electricidad', 'factura de luz', 'recibo de luz', 'électricité', 'strom', 'stromrechnung', 'elettricità', 'bolletta luce', 'bolletta della luce', 'conta de luz', 'energia elétrica', '电费', '電費', '電気代', '電気料金', '전기요금', '전기세', 'كهرباء', 'बिजली'],
   'bills:water': ['water bill', 'factura de agua', 'recibo de agua', "facture d'eau", 'wasserrechnung', 'bolletta acqua', "bolletta dell'acqua", 'conta de água', '水费', '水道代', '水道料金', '수도요금', '수도세', 'فاتورة الماء', 'فاتورة المياه', 'पानी का बिल'],
   'bills:gas_utility': ['gas bill', 'lpg', 'gasul', 'factura de gas', 'facture de gaz', 'gasrechnung', 'bolletta gas', 'conta de gás', '燃气费', '煤气费', 'ガス代', '가스요금', '도시가스', 'فاتورة الغاز', 'गैस बिल', 'सिलेंडर'],
   'bills:internet': ['broadband', 'wi-fi', 'fibra óptica', 'glasfaser', '宽带', '网费', 'ネット代', '光回線', '인터넷', 'انترنت', 'إنترنت', 'इंटरनेट', 'वाईफाई', 'ब्रॉडबैंड'],
@@ -49,7 +68,7 @@ export const CATEGORY_WORDS = {
   'shopping:online_shopping': ['mercado libre', 'mercadolibre', 'mercado livre', 'aliexpress', 'temu', 'shein', 'flipkart', 'meesho', '淘宝', '京东', '拼多多', '楽天', 'アマゾン', '쿠팡', '지마켓'],
   'shopping:gifts': ['gift', 'gifts', 'pasalubong', 'regalo', 'regalos', 'cadeau', 'cadeaux', 'geschenk', 'geschenke', 'regali', '礼物', 'プレゼント', '선물', 'هدية', 'هدايا', 'उपहार', 'तोहफा'],
 
-  'health:medicine_and_pharmacy': ['medicine', 'farmacia', 'medicamento', 'medicamentos', 'medicina', 'pharmacie', 'médicament', 'médicaments', 'apotheke', 'medikamente', 'medicinali', 'farmácia', 'drogaria', 'remédio', 'remédios', '药店', '药房', '买药', '药费', '藥局', '薬局', 'ドラッグストア', '薬代', '약국', '약값', 'صيدلية', 'دواء', 'أدوية', 'दवा', 'दवाई', 'फार्मेसी'],
+  'health:medicine_and_pharmacy': ['tambal', 'parmasya', 'apotek', 'ubat', 'obat', 'nhà thuốc', 'ร้านขายยา', 'ค่ายา', 'аптека', 'лекарства', 'eczane', 'apotheek', 'ওষুধ', 'دوا', 'دوائی', 'dawa', '藥房', '藥局', '药品', 'medicine', 'farmacia', 'medicamento', 'medicamentos', 'medicina', 'pharmacie', 'médicament', 'médicaments', 'apotheke', 'medikamente', 'medicinali', 'farmácia', 'drogaria', 'remédio', 'remédios', '药店', '药房', '买药', '药费', '藥局', '薬局', 'ドラッグストア', '薬代', '약국', '약값', 'صيدلية', 'دواء', 'أدوية', 'दवा', 'दवाई', 'फार्मेसी'],
   'health:doctor_consultation': ['doctor', 'médico', 'consulta médica', 'médecin', 'arzt', 'ärztin', 'medico', '看病', '诊所', '医生', '診察', 'クリニック', '의사', '진료', 'طبيب', 'دكتور', 'डॉक्टर'],
   'health:hospital': ['hôpital', 'krankenhaus', 'ospedale', '医院', '醫院', '病院', '병원', 'مستشفى', 'अस्पताल'],
   'health:dental_care': ['dentista', 'dentiste', 'zahnarzt', '牙医', '牙科', '歯医者', '歯科', '치과', 'طبيب أسنان', 'डेंटिस्ट'],
@@ -73,7 +92,7 @@ export const CATEGORY_WORDS = {
   'travel:flights': ['vuelo', 'boleto de avión', "billet d'avion", 'flug', 'volo', 'biglietto aereo', 'voo', 'passagem aérea', '机票', '航班', '航空券', 'フライト', '항공권', '비행기', 'طيران', 'تذكرة طيران', 'फ्लाइट', 'हवाई टिकट'],
   'travel:local_tours': ['tour', 'excursión', 'excursion', 'ausflug', 'escursione', 'passeio', '旅游', '观光', 'ツアー', '観光', '관광', 'جولة'],
 
-  'education:tuition_fees': ['tuition', 'matrikula', 'colegiatura', 'frais de scolarité', 'studiengebühren', 'schulgeld', 'retta scolastica', 'mensalidade escolar', '学费', '授業料', '学費', '등록금', '학원비', 'رسوم دراسية', 'الرسوم المدرسية', 'स्कूल फीस', 'ट्यूशन फीस', 'कॉलेज फीस'],
+  'education:tuition_fees': ['matrikula', 'uang sekolah', 'học phí', 'ค่าเทอม', 'оплата обучения', 'schoolgeld', 'স্কুল ফি', 'رسوم المدرسة', '學費', 'tuition', 'matrikula', 'colegiatura', 'frais de scolarité', 'studiengebühren', 'schulgeld', 'retta scolastica', 'mensalidade escolar', '学费', '授業料', '学費', '등록금', '학원비', 'رسوم دراسية', 'الرسوم المدرسية', 'स्कूल फीस', 'ट्यूशन फीस', 'कॉलेज फीस'],
   'education:school_supplies': ['school supplies', 'stationery', 'útiles escolares', 'fournitures scolaires', 'schulsachen', 'cancelleria', 'material escolar', '文具', '文房具', '学用品', '문구', '학용품', 'قرطاسية', 'स्टेशनरी'],
   'education:online_courses': ['course', 'online course', 'udemy', 'coursera', 'curso', 'cours en ligne', 'sprachkurs', 'online-kurs', 'corso', '课程', '講座', '강의', 'دورة', 'कोर्स'],
 
@@ -110,7 +129,7 @@ export function foldText(value) {
     .trim();
 }
 
-const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
 const HANGUL = /\p{Script=Hangul}/u;
 const ARABIC = /\p{Script=Arabic}/u;
 

@@ -1,4 +1,10 @@
-## 2026-12-12 — Compact tutorial player
+## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
+
+Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with the re-recorded phone tutorial, three winter backgrounds, selectable falling snow, softer typography, theme-aware header controls and a bell animation for new notifications. Budgets, spending limits and expenses share custom category names. The expense sheet aligns the date with live and manual times. [Implementation and validation](engineering/updates/2026-12-12-movo-video-guide.md) include the category changes, asset sources and compact-screen checks.
+
+The full suite passed locally with 2,132 tests across 312 suites. TypeScript, the unsigned asset build, three rights checks and ten offline and server checks passed. Chromium verified 16 chapters, the expense and budget flow and the new field layout at 320, 390 and 430 CSS pixels. Physical iPhone QA, hosted checks and independent review are pending.
+
+## 2026-12-12 — Initial compact tutorial player (superseded)
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
 

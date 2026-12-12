@@ -105,22 +105,14 @@ test('Done, Escape and device Back close the guide without advancing setup', () 
   expect(onDone).toHaveBeenCalledTimes(3);
 });
 
-test('page zoom follows page changes and respects reduced motion', () => {
-  const motion = jest.spyOn(require('../lib/motion'), 'canAnimate');
-  const cancel = jest.fn();
-  video.animate = jest.fn(() => ({ cancel }));
-  const [first, nextPage, samePage] = chapters[2].steps;
-  video.currentTime = first.at;
-  event('timeupdate');
-  expect(video.animate).not.toHaveBeenCalled();
-  motion.mockReturnValue(true);
-  video.currentTime = nextPage.at;
-  event('timeupdate');
-  expect(video.animate).toHaveBeenCalledTimes(1);
-  video.currentTime = samePage.at;
-  event('timeupdate');
-  expect(video.animate).toHaveBeenCalledTimes(1);
-  click('[aria-label="Next"]');
-  expect(cancel).toHaveBeenCalledTimes(1);
-  expect(video.animate).toHaveBeenCalledTimes(2);
+test('only the recorded screen is framed and controls stay available outside it', () => {
+  const screen = find('.film-screen');
+  expect(screen.children).toHaveLength(1);
+  expect(screen.firstElementChild).toBe(video);
+  expect(video.width).toBe(828);
+  expect(video.height).toBe(1768);
+  expect(find('.film-header').contains(find('[aria-label="Mute"]'))).toBe(true);
+  for (const selector of ['#film-caption', '[aria-label="Playback position"]', '.film-actions']) {
+    expect(find('.film-controls').contains(find(selector))).toBe(true);
+  }
 });

@@ -7,10 +7,10 @@ import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
 
 const { chapters, duration } = timeline;
-const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v2.mp4';
+const videoUrl = (process.env.PUBLIC_URL || '') + '/movo-guide-v3.mp4';
 const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
-// The film and its cue times come from the same recorded frames. The media clock
+// The phone and camera moves are part of the recording. The media clock
 // also drives captions when playback stalls, changes speed or seeks.
 export default function MovoGuide({ onDone }) {
   const media = useRef(null);
@@ -22,19 +22,6 @@ export default function MovoGuide({ onDone }) {
   const index = chapters.reduce((current, item, i) => item.start <= seconds ? i : current, 0);
   const chapter = chapters[index];
   const cue = chapter.steps.reduce((current, step) => step.at <= seconds ? step : current);
-  // A chapter can cross several pages. Only animate the marked cuts, not each instruction.
-  const page = chapter.steps.reduce((start, step) =>
-    step.pageChange && step.at <= seconds ? step.at : start, chapter.start);
-  useEffect(() => {
-    if (!canAnimate() || !media.current) return undefined;
-    const zoom = media.current.animate?.([
-      { transform: 'scale(1)' },
-      { transform: 'scale(1.055)', offset: 0.4 },
-      { transform: 'scale(1)' },
-    ], { duration: 920, easing: 'ease-in-out' });
-    return () => zoom?.cancel();
-  }, [page]);
-
   const ended = seconds >= duration;
 
   function seek(time) {
@@ -88,7 +75,7 @@ export default function MovoGuide({ onDone }) {
         {failed ? <div role="status">
           <p>{tr('Video unavailable. Read the steps below or try again.')}</p>
           <button type="button" className="secondary-button" onClick={() => { setReading(false); setSeconds(0); setFailed(false); }}>{tr('Try again')}</button>
-        </div> : <video src={videoUrl} muted={muted} playsInline autoPlay={canAnimate()} preload="auto" ref={media}
+        </div> : <video src={videoUrl} width={828} height={1768} muted={muted} playsInline autoPlay={canAnimate()} preload="auto" ref={media}
           aria-label={tr('MOVO guide')} aria-describedby="film-caption" disablePictureInPicture
           onTimeUpdate={e => setSeconds(e.currentTarget.currentTime)}
           onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}

@@ -31,16 +31,16 @@ const NON_EXPENSE = { income: { id: 'income', label: 'Income', icon: 'arrowDown'
 
 /* Generated from docs/TRANSACTION_CATEGORIES.md §3 (22 detailed groups). Stable ids: `group` or `group:sub`. */
 export const GROUPS = [
-  { id: 'food', label: "Food & Dining", primary: 'food', subs: [["groceries", "Groceries"], ["restaurants", "Restaurants"], ["fast_food", "Fast Food"], ["coffee_and_tea", "Coffee & Tea"], ["food_delivery", "Food Delivery"], ["snacks_and_desserts", "Snacks & Desserts"], ["bakery", "Bakery"], ["alcohol_and_beverages", "Alcohol & Beverages"], ["convenience_stores", "Convenience Stores"], ["dining_out", "Dining Out"]] },
-  { id: 'transport', label: "Transportation", primary: 'transport', subs: [["fuel_gas", "Fuel / Gas"], ["public_transportation", "Public Transportation"], ["taxi", "Taxi"], ["ride_hailing", "Ride-Hailing"], ["parking", "Parking"], ["toll_fees", "Toll Fees"], ["car_maintenance", "Car Maintenance"], ["car_wash", "Car Wash"], ["vehicle_registration", "Vehicle Registration"], ["car_insurance", "Car Insurance"], ["motorcycle_expenses", "Motorcycle Expenses"], ["bicycle_expenses", "Bicycle Expenses"], ["car_rental", "Car Rental"], ["airfare", "Airfare"], ["train_and_bus_tickets", "Train & Bus Tickets"], ["ferry_tickets", "Ferry Tickets"]] },
-  { id: 'housing', label: "Housing & Home", primary: 'housing', subs: [["rent", "Rent"], ["mortgage", "Mortgage"], ["home_repairs", "Home Repairs"], ["home_maintenance", "Home Maintenance"], ["furniture", "Furniture"], ["home_appliances", "Home Appliances"], ["home_supplies", "Home Supplies"], ["cleaning_services", "Cleaning Services"], ["home_improvement", "Home Improvement"], ["property_taxes", "Property Taxes"], ["condo_association_fees", "Condo Association Fees"], ["security_services", "Security Services"]] },
-  { id: 'bills', label: "Bills & Utilities", primary: 'bills', subs: [["electricity", "Electricity"], ["water", "Water"], ["internet", "Internet"], ["mobile_phone", "Mobile Phone"], ["landline", "Landline"], ["cable_tv", "Cable TV"], ["streaming_services", "Streaming Services"], ["gas_utility", "Gas Utility"], ["waste_collection", "Waste Collection"], ["association_dues", "Association Dues"], ["cloud_storage", "Cloud Storage"], ["software_subscriptions", "Software Subscriptions"]] },
+  { id: 'food', label: "Food & Dining", primary: 'food', subs: [["groceries", "Groceries"], ["restaurants", "Restaurants"], ["fast_food", "Fast Food"], ["coffee_and_tea", "Coffee & Tea"], ["food_delivery", "Food Delivery"], ["snacks_and_desserts", "Snacks & Desserts"], ["bakery", "Bakery"], ["alcohol_and_beverages", "Alcohol & Beverages"], ["convenience_stores", "Convenience Stores"], ["dining_out", "Dining Out"], ["water_refills", "Water refills"]] },
+  { id: 'transport', label: "Transportation", primary: 'transport', subs: [["fuel_gas", "Fuel / Gas"], ["public_transportation", "Public Transportation"], ["taxi", "Taxi"], ["ride_hailing", "Ride-Hailing"], ["parking", "Parking"], ["toll_fees", "Toll Fees"], ["car_maintenance", "Car Maintenance"], ["car_wash", "Car Wash"], ["vehicle_registration", "Vehicle Registration"], ["car_insurance", "Car Insurance"], ["motorcycle_expenses", "Motorcycle Expenses"], ["bicycle_expenses", "Bicycle Expenses"], ["car_rental", "Car Rental"], ["airfare", "Airfare"], ["train_and_bus_tickets", "Train & Bus Tickets"], ["ferry_tickets", "Ferry Tickets"], ["ev_charging", "EV charging"]] },
+  { id: 'housing', label: "Housing & Home", primary: 'housing', subs: [["rent", "Rent"], ["mortgage", "Mortgage"], ["home_repairs", "Home Repairs"], ["home_maintenance", "Home Maintenance"], ["furniture", "Furniture"], ["home_appliances", "Home Appliances"], ["appliance_repair", "Appliance repair"], ["home_supplies", "Home Supplies"], ["cleaning_services", "Cleaning Services"], ["home_improvement", "Home Improvement"], ["property_taxes", "Property Taxes"], ["condo_association_fees", "Condo Association Fees"], ["security_services", "Security Services"]] },
+  { id: 'bills', label: "Bills & Utilities", primary: 'bills', subs: [["electricity", "Electricity"], ["water", "Water"], ["internet", "Internet"], ["mobile_phone", "Mobile Phone"], ["mobile_data", "Mobile data"], ["landline", "Landline"], ["cable_tv", "Cable TV"], ["streaming_services", "Streaming Services"], ["gas_utility", "Gas Utility"], ["waste_collection", "Waste Collection"], ["association_dues", "Association Dues"], ["cloud_storage", "Cloud Storage"], ["software_subscriptions", "Software Subscriptions"]] },
   { id: 'shopping', label: "Shopping & Personal Items", primary: 'shopping', subs: [["clothing", "Clothing"], ["shoes", "Shoes"], ["bags_and_accessories", "Bags & Accessories"], ["electronics", "Electronics"], ["gadgets", "Gadgets"], ["household_items", "Household Items"], ["beauty_products", "Beauty Products"], ["personal_care", "Personal Care"], ["jewelry", "Jewelry"], ["online_shopping", "Online Shopping"], ["gifts", "Gifts"], ["general_merchandise", "General Merchandise"]] },
-  { id: 'health', label: "Health & Medical", primary: 'health', subs: [["doctor_consultation", "Doctor Consultation"], ["hospital", "Hospital"], ["medicine_and_pharmacy", "Medicine & Pharmacy"], ["laboratory_tests", "Laboratory Tests"], ["dental_care", "Dental Care"], ["eye_care", "Eye Care"], ["health_insurance", "Health Insurance"], ["medical_equipment", "Medical Equipment"], ["vitamins_and_supplements", "Vitamins & Supplements"], ["therapy", "Therapy"], ["fitness_and_wellness", "Fitness & Wellness"]] },
+  { id: 'health', label: "Health & Medical", primary: 'health', subs: [["doctor_consultation", "Doctor Consultation"], ["hospital", "Hospital"], ["medicine_and_pharmacy", "Medicine & Pharmacy"], ["laboratory_tests", "Laboratory Tests"], ["dental_care", "Dental Care"], ["eye_care", "Eye Care"], ["health_insurance", "Health Insurance"], ["medical_equipment", "Medical Equipment"], ["vitamins_and_supplements", "Vitamins & Supplements"], ["therapy", "Therapy"], ["mental_health", "Mental health"], ["fitness_and_wellness", "Fitness & Wellness"]] },
   { id: 'lifestyle', label: "Personal Care & Lifestyle", primary: 'personal_care', subs: [["haircut_and_barber", "Haircut & Barber"], ["salon_and_spa", "Salon & Spa"], ["skincare", "Skincare"], ["cosmetics", "Cosmetics"], ["massage", "Massage"], ["laundry", "Laundry"], ["dry_cleaning", "Dry Cleaning"], ["gym_membership", "Gym Membership"], ["sports_and_recreation", "Sports & Recreation"], ["hobbies", "Hobbies"], ["personal_services", "Personal Services"]] },
   { id: 'entertainment', label: "Entertainment & Recreation", primary: 'entertainment', subs: [["movies", "Movies"], ["concerts", "Concerts"], ["events_and_tickets", "Events & Tickets"], ["gaming", "Gaming"], ["video_games", "Video Games"], ["music_subscriptions", "Music Subscriptions"], ["streaming_entertainment", "Streaming Entertainment"], ["books", "Books"], ["hobbies", "Hobbies"], ["amusement_parks", "Amusement Parks"], ["nightlife", "Nightlife"], ["sports_activities", "Sports Activities"]] },
   { id: 'travel', label: "Travel & Accommodation", primary: 'travel', subs: [["hotels", "Hotels"], ["resorts", "Resorts"], ["vacation_rentals", "Vacation Rentals"], ["flights", "Flights"], ["travel_packages", "Travel Packages"], ["travel_insurance", "Travel Insurance"], ["local_tours", "Local Tours"], ["international_tours", "International Tours"], ["travel_documents", "Travel Documents"], ["visa_fees", "Visa Fees"], ["luggage", "Luggage"], ["travel_supplies", "Travel Supplies"]] },
-  { id: 'education', label: "Education & Learning", primary: 'education', subs: [["tuition_fees", "Tuition Fees"], ["school_supplies", "School Supplies"], ["books_and_references", "Books & References"], ["online_courses", "Online Courses"], ["training", "Training"], ["certifications", "Certifications"], ["school_transportation", "School Transportation"], ["examination_fees", "Examination Fees"], ["educational_software", "Educational Software"], ["seminars_and_workshops", "Seminars & Workshops"]] },
+  { id: 'education', label: "Education & Learning", primary: 'education', subs: [["tuition_fees", "Tuition Fees"], ["tutoring", "Tutoring"], ["school_supplies", "School Supplies"], ["books_and_references", "Books & References"], ["online_courses", "Online Courses"], ["training", "Training"], ["certifications", "Certifications"], ["school_transportation", "School Transportation"], ["examination_fees", "Examination Fees"], ["educational_software", "Educational Software"], ["seminars_and_workshops", "Seminars & Workshops"]] },
   { id: 'family', label: "Family & Children", primary: 'other', subs: [["childcare", "Childcare"], ["baby_supplies", "Baby Supplies"], ["children_s_clothing", "Children's Clothing"], ["school_expenses", "School Expenses"], ["toys", "Toys"], ["allowance", "Allowance"], ["family_support", "Family Support"], ["elderly_care", "Elderly Care"], ["family_activities", "Family Activities"], ["child_health_expenses", "Child Health Expenses"]] },
   { id: 'pets', label: "Pets", primary: 'other', subs: [["pet_food", "Pet Food"], ["veterinary_care", "Veterinary Care"], ["pet_medicine", "Pet Medicine"], ["grooming", "Grooming"], ["pet_supplies", "Pet Supplies"], ["pet_insurance", "Pet Insurance"], ["pet_boarding", "Pet Boarding"], ["pet_training", "Pet Training"], ["pet_accessories", "Pet Accessories"]] },
   { id: 'fees', label: "Financial Expenses", primary: 'financial', subs: [["bank_fees", "Bank Fees"], ["atm_withdrawal_fees", "ATM Withdrawal Fees"], ["credit_card_interest", "Credit Card Interest"], ["loan_interest", "Loan Interest"], ["loan_fees", "Loan Fees"], ["annual_card_fees", "Annual Card Fees"], ["foreign_transaction_fees", "Foreign Transaction Fees"], ["currency_conversion_fees", "Currency Conversion Fees"], ["investment_fees", "Investment Fees"], ["financial_advisory_fees", "Financial Advisory Fees"], ["late_payment_fees", "Late Payment Fees"], ["overdraft_fees", "Overdraft Fees"]] },
@@ -83,9 +83,15 @@ export function categoryId(value) {
   const raw = String(value || '').trim();
   if (!raw) return '';
   const [g, s] = raw.split(':');
-  if (NON_EXPENSE[raw] || PRIMARY_BY_ID[raw]) return raw;
-  if (GROUP_BY_ID[g] && (!s || GROUP_BY_ID[g].subs.some(([sid]) => sid === s))) return raw;
-  return BY_LABEL[norm(raw)] || '';
+  if (Object.hasOwn(NON_EXPENSE, raw) || Object.hasOwn(PRIMARY_BY_ID, raw)) return raw;
+  if (Object.hasOwn(GROUP_BY_ID, g) && (raw === g || (raw === g + ':' + s && GROUP_BY_ID[g].subs.some(([sid]) => sid === s)))) return raw;
+  return Object.hasOwn(BY_LABEL, norm(raw)) ? BY_LABEL[norm(raw)] : '';
+}
+
+export function typedCategory(value) {
+  const text = String(value || '').trim().replace(/\s+/gu, ' ').slice(0, 60);
+  const id = categoryId(text);
+  return id === 'income' || id === 'transfer' ? '' : id || text;
 }
 
 /**
@@ -136,7 +142,7 @@ export const RULES = [
   ['food:convenience_stores', /7-?eleven|alfamart|ministop|lawson|family ?mart|sari-?sari/i],
   ['food:groceries', /supermarket|grocery|groceries|puregold|savemore|landmark|palengke|\bmarket\b|\b(bigas|gulay|prutas|itlog|manok|baboy|isda|saging)\b/i],
   ['food:restaurants', /restaurant|\bgrill\b|carinderia|\b(lunch|dinner|breakfast|meal|kain|pagkain|ulam|merienda)\b/i],
-  ['bills:electricity', /meralco|electric|kuryente|davao light/i],
+  ['bills:electricity', /meralco|electric(?! vehicle)|kuryente|davao light/i],
   ['bills:water', /maynilad|manila water|water district|\btubig\b|primewater/i],
   ['bills:internet', /\bpldt\b|converge|sky ?fiber|\binternet\b|\bwifi\b/i],
   ['bills:mobile_phone', /\b(globe|smart|dito|tnt)\b|\bprepaid\b|\bpostpaid\b|\bload\b/i],
@@ -163,6 +169,9 @@ export const RULES = [
   ['travel:flights', /cebu pacific|philippine airlines|airasia|airfare|\bflight/i],
 ];
 
+// Compare the complete description in any script. Keep significant marks, emoji and store numbers.
+const descriptionKey = text => foldText(text).replace(/[\p{P}\s]+/gu, ' ').trim();
+
 /**
  * Remembers how the person categorised each description before: folded description → their category (newest record
  * first). Built on the device from their own records; nothing is sent anywhere.
@@ -171,8 +180,8 @@ export function buildCategoryMemory(records = []) {
   const memory = new Map();
   (records || []).forEach(t => {
     if (!t || t.type !== 'expense') return;
-    const key = foldText(t.merchant);
-    const cat = String(t.category || '').trim();
+    const key = descriptionKey(t.merchant);
+    const cat = String(t.categoryId || t.category || '').trim();
     if (!key || !cat || memory.has(key) || categoryId(cat) === NEEDS_REVIEW || categoryId(cat) === 'income' || categoryId(cat) === 'transfer') return;
     memory.set(key, categoryId(cat) || cat);
   });
@@ -184,10 +193,22 @@ export function buildCategoryMemory(records = []) {
  * Order of evidence: the person's own earlier choice for the same description (`memory`), then merchant rules,
  * then everyday words in any of MOVO's languages (categoryWords.js).
  */
-export function guessCategory(text = '', { memory } = {}) {
-  const remembered = memory && memory.get ? memory.get(foldText(text)) : '';
+export function guessCategory(text = '', { memory, categorySuggestions = [] } = {}) {
+  const key = descriptionKey(text);
+  if (!key) return NEEDS_REVIEW;
+  const remembered = memory?.get?.(key);
   if (remembered) return remembered;
-  const hits = [...RULES.filter(([, re]) => re.test(text)).map(([id]) => id), ...wordHits(text).map(h => h.id)];
+  const personal = categorySuggestions.find(name => descriptionKey(name) === key);
+  if (personal) return personal;
+  const words = wordHits(text);
+  // A specific phrase such as “refill ng tubig” is stronger than a generic word inside it.
+  const signals = RULES.filter(([, re]) => {
+    const match = re.exec(text);
+    if (!match) return false;
+    const token = foldText(match[0]);
+    return !words.some(({ word }) => word.length > token.length && word.includes(token));
+  });
+  const hits = [...signals.map(([id]) => id), ...words.map(h => h.id)];
   if (!hits.length) return NEEDS_REVIEW;
   const primaries = new Set(hits.map(id => categoryOf(id).primary));
   if (primaries.size !== 1) return NEEDS_REVIEW;

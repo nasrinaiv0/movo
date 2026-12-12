@@ -1,6 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-
 :root {
+  --app-font: 'Nunito Variable', ui-rounded, system-ui, sans-serif;
   --accent: #086b3a; --accent-rgb: 8,107,58; --accent-2: #138653;
   --bg: #f3f3f7; --bg-grad: none;
   --card: rgba(255,255,255,.9); --card-solid: #fff; --text: #000; --muted: #7d8294; --line: rgba(20,24,40,.045);
@@ -8,7 +7,7 @@
   --green: #12a566; --green-bg: rgba(18,165,102,.12); --red: #d32f2f; --red-bg: rgba(211,47,47,.12);
   --nav-bg: rgba(255,255,255,.92); --nav-active: #14161f; --nav-muted: #7d8294; --chip-bg: rgba(255,255,255,.8);
   --sheet-bg: #fff; --overlay: rgba(15,18,30,.4); --field: rgba(20,24,40,.045); --on-accent: #fff;
-  font-family: var(--app-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-family: var(--app-font);
 }
 .accent-blue { --accent: #2f6bff; --accent-rgb: 47,107,255; --accent-2: #5f8aff; }
 .accent-purple { --accent: #7c4dff; --accent-rgb: 124,77,255; --accent-2: #a56bff; }
@@ -392,7 +391,7 @@ h1, h2, h3, p { margin: 0; }
 .sample-data-notice .sample-data-signin { flex-shrink: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: var(--card-solid); font-weight: 600; }
 @media (max-width: 430px) { .sample-data-notice { align-items: stretch; flex-direction: column; } .sample-data-notice .sample-data-signin { width: 100%; } }
 .storage-warning .retry-save { flex-shrink: 0; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-weight: 600; color: var(--text); background: var(--card-solid); }
-.brand-mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--text); color: var(--bg); font: 800 34px/1 'Inter', sans-serif; letter-spacing: -3px; padding-bottom: 5px; }
+.brand-mark { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--text); color: var(--bg); font: 800 34px/1 var(--app-font); letter-spacing: -3px; padding-bottom: 5px; }
 .sync-indicator { position: fixed; z-index: 70; right: 16px; bottom: 100px; display: flex; align-items: center; gap: 9px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card-solid); box-shadow: var(--shadow); font-size: 11px; }
 .spinner { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -1021,9 +1020,38 @@ html.appearance-reveal *, html.appearance-reveal *::before, html.appearance-reve
 .tx-chips button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px 0 6px; border: var(--hair) solid var(--line); border-radius: 12px; background: var(--card-solid); color: var(--text); font-size: 13px; font-weight: 500; }
 .tx-chips button.selected { border-color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
 .tx-chip-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
-.tx-meta { display: flex; gap: 8px; }
-.tx-meta label { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border-radius: 14px; background: var(--card-solid); border: var(--hair) solid var(--line); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
-.tx-meta input, .tx-meta select, .tx-account select { border: 0; padding: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; outline: none; min-height: 24px; width: 100%; }
+/* Date, manual time and the live clock share two equally sized value rows. */
+.tx-meta {
+  container-type: inline-size;
+  font-size: max(16px, 16px * var(--font-scale, 1));
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.875em), 1fr)); gap: 8px;
+}
+.tx-meta > :is(label, .tx-clock) {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto;
+  align-items: center; row-gap: 2px; padding: 8px clamp(7px, 2.7vw, 12px); min-width: 0;
+  border-radius: 14px; background: var(--card-solid); border: var(--hair) solid var(--line);
+  color: var(--muted); text-align: start; font-size: 10px; line-height: 1.3;
+  font-weight: 600; letter-spacing: .5px; text-transform: uppercase;
+}
+.tx-meta :is(input, b) {
+  margin: 0; border: 0; padding: 0; background: transparent; min-width: 0; width: 100%;
+  font-family: var(--app-font); color: var(--text); font-size: 16px; font-weight: 650;
+  font-variant-numeric: tabular-nums; line-height: 1.5; height: 1.5em;
+  letter-spacing: 0; text-align: start; text-transform: none;
+}
+.tx-meta input::-webkit-datetime-edit, .tx-meta input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+.tx-meta input::-webkit-date-and-time-value { text-align: start; margin: 0; }
+.tx-meta input::-webkit-calendar-picker-indicator { margin: 0; padding: 0; }
+/* Keep AM/PM clear of the native picker icons when the sheet is narrow. */
+@container (max-width: 19em) {
+  .tx-meta label { position: relative; }
+  .tx-meta label span { padding-inline-end: 20px; }
+  .tx-meta input::-webkit-calendar-picker-indicator {
+    position: absolute; inset-inline-end: 8px; inset-block-start: 3px;
+  }
+}
+.tx-meta > :focus-within { outline: 2px solid var(--accent-ink); }
+.tx-account select { border: 0; padding: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; outline: none; min-height: 24px; width: 100%; }
 .tx-pad { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px 10px 28px; border-radius: 22px; background: var(--card-solid); border: var(--hair) solid var(--line); }
 .tx-pad .k { min-height: 50px; border: 0; border-radius: 14px; background: var(--field); color: var(--text); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 .tx-pad .k.op { background: rgba(var(--accent-rgb), .1); color: var(--accent-ink, var(--accent)); font-size: 20px; }
@@ -1307,8 +1335,6 @@ button.account-tile:active { transform: scale(.98); }
 .sheet.sheet-center .sheet-close { top: 18px; right: 16px; }
 .sheet.sheet-center > :nth-child(n+3) { animation-delay: 0s; }
 .glass-on .sheet.sheet-center { border-bottom: var(--hair) solid rgba(255,255,255,var(--glass-edge)); }
-.tx-clock { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 8px 12px; border: var(--hair) solid var(--line); border-radius: 14px; background: var(--card-solid); color: var(--muted); text-align: left; font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; min-height: 0; }
-.tx-clock b { color: var(--text); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
 .glass-on .tx-sheet .tx-clock { background-color: var(--card-solid); }
 
 /* ===== Compact balance-by-type boxes ===== */
@@ -5578,7 +5604,7 @@ button.account-tile:active { transform: scale(.98); }
   --control-placeholder: var(--muted); --focus-ring: rgba(var(--accent-rgb), .42);
   --control-radius: 13px; --control-height: 46px;
   color-scheme: light;
-  font-family: var(--app-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-family: var(--app-font);
 }
 .movo-app.theme-dark {
   --surface-hover: rgba(var(--accent-rgb), .14); --surface-pressed: rgba(var(--accent-rgb), .2);
@@ -5593,7 +5619,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app.theme-dark.tint-orange { --bg: #1d1510; --nav-bg: rgba(44, 29, 19, .96); }
 
 .movo-app :where(button, input, select, textarea) {
-  font-family: var(--app-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-family: var(--app-font);
 }
 .movo-app :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea) {
   color: var(--text); caret-color: var(--accent);
@@ -5629,7 +5655,7 @@ button.account-tile:active { transform: scale(.98); }
 
 .movo-app :where(.sheet-form, .form-card, .credit-log-form, .fp-credit-card-fields, .fp-credit-log-form, .search-field) :where(input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea) {
   color: var(--text); background-color: var(--surface-2); border-color: var(--border-subtle);
-  border-radius: var(--control-radius); font-family: var(--app-font, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  border-radius: var(--control-radius); font-family: var(--app-font);
 }
 .movo-app :where(.sheet-form, .form-card, .credit-log-form, .fp-credit-card-fields, .fp-credit-log-form) :where(input, select, textarea):focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
@@ -8256,7 +8282,7 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 
 /* ===== Top header buttons (owner, 2026-11-12) =====
    Icons stand on the page: no capsule, border, ring or fill around the utility icons or the back button, and they
-   sit closer together (40px apart, 44px tall touch areas). Only the Plus ("add") button keeps its filled circle.
+   sit closer together (44px minimum touch areas). Only the Plus ("add") button keeps its filled circle.
    Applies on the web and Android; the iPhone app's native top bar does the same in GlassChrome.swift. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons) {
   background: none !important;
@@ -8285,16 +8311,17 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action)::after { display: none !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill) > :is(.round-button, .home-header-action) {
-  flex: 0 0 40px !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
-  height: 44px !important;
-  min-height: 44px !important;
-  max-height: 44px !important;
-  border-radius: 12px !important;
+  --header-target: clamp(44px, 11vw, 48px);
+  flex: 0 0 var(--header-target) !important;
+  width: var(--header-target) !important;
+  min-width: var(--header-target) !important;
+  max-width: var(--header-target) !important;
+  height: var(--header-target) !important;
+  min-height: var(--header-target) !important;
+  max-height: var(--header-target) !important;
+  border-radius: 50% !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):active { opacity: .55; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):active { opacity: .8; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .screen-header .header-actions { gap: 6px !important; column-gap: 6px !important; }
 
@@ -10052,7 +10079,12 @@ html:has(.web-update[open]) { overflow: hidden; }
 
 /* Fade the selected accent on every screen into the page canvas, leaving photo scenery visible. */
 .movo-app.theme-dark { --screen-accent-opacity: .18; }
-.movo-app:not(.has-scenery) > .app-shell {
+.winter-scenery {
+  -webkit-mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
+  mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
+}
+.movo-app:not(.has-scenery) > .app-shell,
+.movo-app .winter-scenery + .app-shell {
   background-image: linear-gradient(to bottom,
     rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)),
     transparent clamp(260px, 48svh, 440px));
@@ -10061,4 +10093,33 @@ html:has(.web-update[open]) { overflow: hidden; }
 /* Let the sample card stand out against the plain dark Wallet canvas. */
 .movo-app.theme-dark:not(.has-scenery) > .app-shell:has(main[data-view="Wallet"] .empty-preview) {
   background-image: none;
+}
+
+/* Keep the glyphs optically centered while the hit areas grow with the viewport. */
+.movo-app .screen-header .round-button::before { border-radius: inherit; }
+.movo-app .screen-header .notification-bell .red-dot { top: 6px; right: 7px; pointer-events: none; }
+.movo-app .screen-header .notification-bell > svg { transform-origin: 50% 20%; }
+.movo-app .screen-header .notification-bell:has(.red-dot) > svg path:first-child { fill: currentColor; fill-opacity: .14; }
+.movo-app .screen-header .round-button:is(:focus-visible, :active)::before { background: rgba(var(--accent-rgb), .1); }
+.movo-app .screen-header .header-utility-group .round-button > svg { stroke-width: 1.9; }
+.movo-app .screen-header .header-add-action { color: var(--on-accent); box-shadow: 0 3px 10px rgba(var(--accent-rgb), .2); }
+@media (hover: hover) {
+  .movo-app .screen-header .header-utility-group .round-button:hover::before { background: rgba(var(--accent-rgb), .09); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .screen-header .notification-bell[data-bell-pulse] > svg {
+    animation: movo-notification-ring .68s ease-in-out;
+  }
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) {
+    transition: transform .18s var(--spring), background-color .18s, box-shadow .18s;
+  }
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active { transform: scale(.92); }
+}
+@keyframes movo-notification-ring {
+  0%, 100% { transform: rotate(0); }
+  14% { transform: rotate(-18deg); }
+  30% { transform: rotate(16deg); }
+  47% { transform: rotate(-11deg); }
+  64% { transform: rotate(7deg); }
+  81% { transform: rotate(-3deg); }
 }

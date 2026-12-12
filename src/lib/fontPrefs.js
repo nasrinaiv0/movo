@@ -16,13 +16,13 @@ export const FONT_SIZES = [
   { key: 'largest', scale: 1.3, label: 'Largest' },
 ];
 
-const INTER = "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const SOFT = "'Nunito Variable', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif";
 export const FONT_STYLES = [
-  { key: 'default', label: 'Default', stack: INTER },
+  { key: 'default', label: 'Default', stack: SOFT },
   { key: 'system', label: 'System', stack: "-apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif" },
-  { key: 'rounded', label: 'Rounded', stack: "ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif", google: 'Nunito:wght@400;500;600;700;800' },
+  { key: 'rounded', label: 'Rounded', stack: "ui-rounded, 'SF Pro Rounded', 'Nunito Variable', system-ui, sans-serif" },
   { key: 'serif', label: 'Serif', stack: "ui-serif, 'New York', 'Lora', Georgia, serif", google: 'Lora:wght@400;500;600;700' },
-  { key: 'readable', label: 'Readable', stack: "'Atkinson Hyperlegible', " + INTER, google: 'Atkinson+Hyperlegible:wght@400;700' },
+  { key: 'readable', label: 'Readable', stack: "'Atkinson Hyperlegible', " + SOFT, google: 'Atkinson+Hyperlegible:wght@400;700' },
 ];
 
 export const fontScaleOf = (key) => (FONT_SIZES.find(s => s.key === key) || FONT_SIZES[1]).scale;
