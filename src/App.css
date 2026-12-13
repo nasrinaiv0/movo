@@ -9656,6 +9656,12 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 /* Eye patches follow the same transforms as their original portrait. */
 .plush-expression-art { display: block; position: relative; }
 .plush-blink-layer { position: absolute; inset: 0; pointer-events: none; }
+.plush-flush {
+  position: absolute;
+  background: radial-gradient(ellipse 44% 26% at 50% 73%, #ff3038aa, transparent),
+    radial-gradient(ellipse 49% 30% at 50% 30%, #fa293789, transparent);
+  mix-blend-mode: multiply;
+}
 .plush-blink-eye { position: absolute; opacity: 0; background-repeat: no-repeat; }
 @media (prefers-reduced-motion: no-preference) {
   .plush-blink-layer[data-blink-active="true"] .plush-blink-eye {

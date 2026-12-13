@@ -13,6 +13,8 @@ import PlanningCard from '../components/PlanningCard';
 import RamMascot from '../components/RamMascot';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesExpressions from '../components/AriesExpressions';
+import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
+import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
 import { PlushCollection, PlushPortrait, plushExpressionForMood, resolveHomeMascot } from '../components/PlushMascots';
 import { mascotMood, moodMessage } from '../lib/mascotMood';
 import { dayKey, money, monthLabel, shown } from '../lib/format';
@@ -64,7 +66,9 @@ export default function Home({ c }) {
   const [editing, setEditing] = useState(false);
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
   const { can, plan, requireFeature } = usePlan() || {};
-  const hero = resolveHero(prefs.homeHero, { premium: !!can?.(HERO_FEATURE) });
+  const canUsePremiumMascots = !!can?.('premiumMascots');
+  const galaxy = resolveGalaxy(prefs.mascotStyle, canUsePremiumMascots);
+  const hero = mascotTheme(prefs, canUsePremiumMascots) ? null : resolveHero(prefs.homeHero, { premium: !!can?.(HERO_FEATURE) });
   // Pro and Pro+ get a glowing header edge in their badge colour (gold / platinum), whatever background they chose.
   const heroTier = hero && can?.(HERO_FEATURE) ? ` hero-tier hero-tier-${plan === 'pro_plus' ? 'plus' : 'pro'}` : '';
   const heroEdge = heroTier ? <span className="hero-edge" aria-hidden="true" /> : null;
@@ -87,19 +91,19 @@ export default function Home({ c }) {
     <Icon name="chevron" size={13} className="home-period-chevron" />
   </button>;
   const file = useRef(null);
-  const plushTrigger = useRef(null);
-  const canUsePremiumMascots = !!can?.('premiumMascots');
-  const { mode: mascotMode, plush } = resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots);
+  const mascotTrigger = useRef(null);
+  const { mode: mascotMode, plush } = galaxy ? { mode: 'galaxy' } : resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots);
   const openMascots = () => setMascotTab(mascotMode);
   const closeMascots = () => setMascotTab('');
   const chooseMascotTab = (mode) => {
     setMascotTab(mode);
-    if (mode !== 'plush') setPref('mascotStyle', mode);
+    if (mode === 'ram' || mode === 'photo') setPref('mascotStyle', mode);
   };
-  const equipPlush = (style) => {
+  const equipMascot = style => {
+    if (style !== 'plush:aries' && !requireFeature('premiumMascots')) return;
     setPref('mascotStyle', style);
     closeMascots();
-    window.requestAnimationFrame(() => plushTrigger.current?.focus({ preventScroll: true }));
+    window.requestAnimationFrame(() => mascotTrigger.current?.focus({ preventScroll: true }));
   };
   const selectedYear = Number((homeMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`).slice(0, 4));
   const selectedMonth = Number((homeMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`).slice(5, 7));
@@ -187,25 +191,28 @@ export default function Home({ c }) {
     const firstBox = arrange(boxes.filter(b => b.node), homeLayout).find(b => !hiddenBoxes.includes(b.id));
     const hoist = !!hero && !editing && firstBox?.id === 'balance';
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
-    const header = <header className={`screen-header home-header${season ? ' has-season' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
+    const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${season ? ' has-season' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
       {season && <SeasonalDecor season={season} />}
-      {ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
-        : plush ? <button type="button" className="mascot plush-home-mascot" ref={plushTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
-          <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} lookAt blink={!mascotTab && !periodSheet} />
+      {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
+        onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
+        paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
+        : ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
+        : plush ? <button type="button" className="mascot plush-home-mascot" ref={mascotTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
+          <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
         </button>
         : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
           {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}
         </button>}
-      <div className="hello home-greeting" aria-live="polite"><small>{season ? tr(season.greeting) : tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush ? ramMessage : subline}</p></div>
+      <div className="hello home-greeting" aria-live="polite"><small>{season ? tr(season.greeting) : tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush || galaxy ? ramMessage : subline}</p></div>
       <div className="header-actions">
         <div className="header-action-buttons home-utility-pill header-utility-group" role="group" aria-label={tr('Utilities')}>
           <IconButton icon="search" label={tr('Search')} onClick={c.openSearch} size={24} className="home-header-action" />
           <IconButton icon="bell" label={tr('Notifications')} onClick={() => go('Notifications')} dot={unread} size={24} className="home-header-action" />
           <IconButton icon="gearSolid" label={tr('Settings')} onClick={() => go('Settings')} size={24} className="home-header-action" />
         </div>
-        {!balanceShown && periodPill(false)}
       </div>
+      {!balanceShown && periodPill(false)}
     </header>;
     return <>
       {hoist ? <div className={`home-hero-block hero-${hero.kind}${heroTier}`} style={heroStyle} data-hero={hero.id}>
@@ -231,9 +238,11 @@ export default function Home({ c }) {
     </Sheet>}
     {mascotTab && <Sheet title={tr('Your mascot')} subtitle={mascotTab === 'ram' ? tr('The MOVO ram watches your spending limits: it smiles when you are well under, looks disappointed near a limit and gets angry past one.') : mascotTab === 'photo' ? tr('Use your own photo as the Home mascot. It greets you and stays on this device.') : undefined} onClose={closeMascots} className="movo-mascot-sheet">
       {close => <>
-        <Chips label={tr('Home mascot')} items={[{ key: 'ram', label: tr('Aries') }, { key: 'plush', label: tr('Plush Zodiac') }, { key: 'photo', label: tr('Photo') }]} value={mascotTab} onChange={chooseMascotTab} />
+        <Chips label={tr('Home mascot')} items={[{ key: 'ram', label: tr('Aries') }, { key: 'plush', label: tr('Plush Zodiac') }, { key: 'galaxy', label: tr('Galaxy') }, { key: 'photo', label: tr('Photo') }]} value={mascotTab} onChange={chooseMascotTab} />
         {mascotTab === 'ram' && <AriesExpressions />}
-        {mascotTab === 'plush' && <PlushCollection equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipPlush} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
+        {mascotTab === 'plush' && <PlushCollection equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
+        {mascotTab === 'galaxy' && <GalaxyCollection equipped={galaxy} paused={prefs.mascotPaused === true}
+          onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature('premiumMascots'); }} />}
         {mascotTab === 'photo' && <>
           <div className="mascot-preview"><span className="mascot big">{prefs.mascot ? <img src={prefs.mascot} alt={tr('Current mascot')} /> : <span>{user.initial}</span>}</span><div className="hello bubble"><small>{tr(timeGreeting())},</small><h1>{user.firstName}</h1></div></div>
           {mascotError && <p className="form-error" role="alert">{mascotError}</p>}

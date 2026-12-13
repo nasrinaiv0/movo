@@ -14,6 +14,10 @@ Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a comp
 
 Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.
 
+## 2026-12-13 — Platinum Galaxy Zodiac, living scenes and angry expressions
+
+Codex tested the Platinum picker, six animated scenes, facial redness and optional offline art on `feat/platinum-galaxy-zodiac`. All 2,152 Jest tests and 15 prebuild checks passed. The unsigned store packaging check passed. The [Chromium recording](engineering/updates/evidence/2026-12-13-galaxy/MOVO-zodiac.mp4) uses synthetic data. Hosted checks, rights review and signed devices are pending. Open PRs #421–424 still have failed iOS checks. [Implementation and validation](engineering/updates/2026-12-13-galaxy-zodiac.md)
+
 ## 2026-12-12 — MOVO welcome, video guide and frontend motion
 
 Codex extended the Home accent fade to the shared app shell for #419. The optimized build passed. Chromium at 390 × 844 showed the custom purple accent on Home, Wallet, Transactions, Menu and NasrinAI Chat in both light and dark modes. The fade retains the existing scenery exception and uses 26% opacity in light mode and 18% in dark mode.

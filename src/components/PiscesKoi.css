@@ -1,0 +1,44 @@
+/* The still pose faces inwards. The path stays below the eyes as the fish
+   cross in front, then the fish dive behind the hair on the return journey. */
+.gx-koi {
+  position: absolute; display: block; width: 30%; height: 22%; left: 35%; top: 50%; z-index: 2;
+  transform: translate(-116%, 3%) rotate(-38deg);
+}
+.gx-koi.gx-koi-partner { transform: translate(116%, 3%) scaleX(-1) rotate(-38deg); }
+.gx-koi svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.gx-koi-tail { transform-origin: 29px 42px; }
+.gx-koi-fin { transform-origin: 55px 32px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .movo-app:not([data-mascot-paused]) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi {
+    --flick: gx-tail; --paddle: gx-fin; --bank: gx-bank;
+    animation: gx-swim 7.8s linear infinite;
+  }
+  html:not(.ios-reduce-motion) .movo-app:not([data-mascot-paused]) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi-partner { animation-delay: -3.9s; }
+  .gx-koi svg { animation: var(--bank, none) 7.8s steps(1,end) infinite; animation-delay: inherit; }
+  .gx-koi-tail { animation: var(--flick, none) .53s ease-in-out infinite alternate; }
+  .gx-koi-fin { animation: var(--paddle, none) .94s ease-in-out infinite alternate; }
+  .gx-koi-partner .gx-koi-tail, .gx-koi-partner .gx-koi-fin { animation-delay: -.32s; }
+}
+@keyframes gx-tail { from { transform: rotate(-23deg); } to { transform: rotate(30deg); } }
+@keyframes gx-fin { from { transform: rotate(15deg); } to { transform: rotate(-28deg); } }
+@keyframes gx-bank { 0% { transform: scaleY(1); } 50%, 95% { transform: scaleY(-1); } 96%, 100% { transform: scaleY(1); } }
+@keyframes gx-swim {
+  0% { transform: translate(-116%, 4%) rotate(36deg) scale(.69,.97); z-index: 2; }
+  100% { transform: translate(-116%, 4%) rotate(-324deg) scale(.69,.97); z-index: 2; }
+  6%  { transform: translate(-104%, 37%) rotate(22deg) scale(.91,1.03); }
+  13% { transform: translate(-79%, 65%) rotate(14deg) scale(1.04); }
+  20% { transform: translate(-36%, 76%) rotate(2deg) scale(1.08); }
+  26% { transform: translate(9%, 70%) rotate(-10deg) scale(1.09); }
+  34% { transform: translate(65%, 52%) rotate(-20deg) scale(1.05); }
+  42% { transform: translate(104%, 28%) rotate(-36deg) scale(.92,1.02); }
+  47% { transform: translate(115%, -2%) rotate(-68deg) scale(.82,.97); z-index: 2; }
+  50% { transform: translate(116%, -18%) rotate(-90deg) scale(.72,.9); z-index: 0; }
+  54% { transform: translate(107%, -38%) rotate(-138deg) scale(.81,.82); }
+  60% { transform: translate(94%, -48%) rotate(-164deg) scale(.79,.8); }
+  68% { transform: translate(48%, -53%) rotate(-178deg) scale(.8,.8); }
+  75% { transform: translate(0, -50%) rotate(-180deg) scale(.8,.8); }
+  83% { transform: translate(-56%, -43%) rotate(-190deg) scale(.81,.81); }
+  91% { transform: translate(-99%, -32%) rotate(-205deg) scale(.84,.84); z-index: 0; }
+  96% { transform: translate(-114%, -17%) rotate(-257deg) scale(.73,.88); z-index: 2; }
+  99% { transform: translate(-116%, -2%) rotate(-306deg) scale(.7,.92); }
+}

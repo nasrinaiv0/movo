@@ -95,6 +95,7 @@ export function ariesSVG(state = 'welcome', options = {}) {
     <linearGradient id="${p}-scarf" x1="142" y1="211" x2="219" y2="248" gradientUnits="userSpaceOnUse"><stop stop-color="#3f7050"/><stop offset="1" stop-color="#1c4935"/></linearGradient>
     <linearGradient id="${p}-scarf-tail" x1="207" y1="230" x2="237" y2="277" gradientUnits="userSpaceOnUse"><stop stop-color="#346746"/><stop offset="1" stop-color="#204832"/></linearGradient>
     <linearGradient id="${p}-hoof" x1="152" y1="300" x2="160" y2="323" gradientUnits="userSpaceOnUse"><stop stop-color="#616451"/><stop offset="1" stop-color="#3e4438"/></linearGradient>
+    ${state === 'angry' ? '<radialGradient id="' + p + '-flush"><stop stop-color="#ff4046" stop-opacity=".67"/><stop offset="1" stop-color="#f92b33" stop-opacity="0"/></radialGradient>' : ''}
     <radialGradient id="${p}-blush"><stop stop-color="#e9b49c" stop-opacity=".72"/><stop offset="1" stop-color="#e9b49c" stop-opacity="0"/></radialGradient>
     <radialGradient id="${p}-shadow"><stop stop-color="#1c1d17" stop-opacity=".3"/><stop offset=".55" stop-color="#1c1d17" stop-opacity=".12"/><stop offset="1" stop-color="#1c1d17" stop-opacity="0"/></radialGradient>
     <radialGradient id="${p}-contact"><stop stop-color="#11120e" stop-opacity=".62"/><stop offset=".6" stop-color="#11120e" stop-opacity=".22"/><stop offset="1" stop-color="#11120e" stop-opacity="0"/></radialGradient>
@@ -136,6 +137,7 @@ export function ariesSVG(state = 'welcome', options = {}) {
       <path d="M128 131q5-12 19-12m13-16q5-5 12-2m26-2q8 0 10 7" stroke="#fffdf7" stroke-width="4" stroke-linecap="round" opacity=".78"/>
       <path d="M163 111c0-12 14-19 22-14-8-1-12 6-10 11 7-6 17-4 21 4-12-5-19 2-21 8-6 0-11-4-12-9Z" fill="#f9efdb"/>
       ${options.christmasBonnet === true ? classicBonnetMarkup() : ''}
+      ${state === 'angry' ? '<g class="aries-flush" fill="' + url('flush') + '"><ellipse cx="180" cy="150" rx="57" ry="36"/><ellipse cx="141" cy="184" rx="28" ry="20"/><ellipse cx="219" cy="184" rx="28" ry="20"/></g>' : ''}
       ${brow}
       ${eye(157)}${eye(204,true)}
       <ellipse cx="140" cy="185" rx="16" ry="10" fill="${url('blush')}"/><ellipse cx="220" cy="185" rx="16" ry="10" fill="${url('blush')}"/>
