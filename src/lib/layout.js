@@ -66,7 +66,12 @@ const read = (nativeGeometry = null) => {
   const mq = (q) => { try { return window.matchMedia(q).matches; } catch { return false; } };
   const width = document.documentElement.clientWidth || window.innerWidth;
   const height = window.innerHeight;
-  const nativePanes = panesFromNative(nativeGeometry, width, height);
+  const ios = document.documentElement.dataset.iosWindow;
+  let geometry = nativeGeometry;
+  if (ios) {
+    try { geometry = JSON.parse(ios); } catch { /* Unusable host data falls back to browser segments. */ }
+  }
+  const nativePanes = panesFromNative(geometry, width, height);
   const panes = nativePanes.length ? nativePanes : browserPanes();
   const pane = preferredPane(panes, width, height, document.documentElement.dir === 'rtl');
   // Only a validated, aligned pair can share the UI. Trifolds and slivers keep one safe workspace.
@@ -85,9 +90,11 @@ const read = (nativeGeometry = null) => {
   const rightRail = !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
   const usable = pane?.width ?? (rightRail ? width - 76 : width);
   const expanded = mode === 'phone' && usable < BREAKPOINTS.tablet && usable >= (rightRail ? 560 : 600);
-  const splitChat = rightRail && usable >= 560 && height <= 500;
+  const visibleHeight = Math.min(window.visualViewport?.height || height, height);
+  const splitChat = rightRail && usable >= 560 && visibleHeight <= 500;
+  const keyboardCompact = rightRail && visibleHeight < (splitChat ? 300 : 425);
   const size = usable < 360 ? { cover: true } : expanded ? { expanded: true } : {};
-  return { mode, dual, ...size, ...(rightRail ? { rightRail: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
+  return { mode, dual, ...size, ...(rightRail ? { rightRail: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {
@@ -101,7 +108,7 @@ export function useLayout() {
     window.addEventListener('orientationchange', update);
     window.visualViewport?.addEventListener('resize', update);
     const direction = new MutationObserver(update);
-    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class'] });
+    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class', 'data-ios-window'] });
     const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
     queries.forEach(q => q?.addEventListener?.('change', update));
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {

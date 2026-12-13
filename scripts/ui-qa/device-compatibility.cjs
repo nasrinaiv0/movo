@@ -124,6 +124,29 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.setViewportSize({ width: 674, height: 898 });
     await page.locator('[data-nav-target="NasrinAI"]').first().click();
     await record('expanded-chat', true);
+    const dockFrost = await page.evaluate(() => {
+      const nav = document.querySelector('nav.bottom-nav');
+      const bar = nav.getBoundingClientRect();
+      const frost = document.querySelector('.bottom-fade');
+      const box = frost.getBoundingClientRect();
+      const css = getComputedStyle(frost);
+      const targets = Array.from(nav.querySelectorAll('button'), el => el.getBoundingClientRect()).sort((a,b) => a.left - b.left);
+      if (targets.length !== 5 || targets.some((r, i) => r.width < 44 || r.height < 44 ||
+          r.left < bar.left || r.right > bar.right || (i && targets[i - 1].right > r.left + 1))) return false;
+      const scrim = getComputedStyle(document.querySelector('.movo-ai-chat'), '::after');
+      if (!scrim.backgroundImage.includes('rgba(') || scrim.backgroundImage.includes('rgb(')) return false;
+      return box.width >= innerWidth - 1 && box.top <= bar.top && box.bottom >= innerHeight - 1 &&
+        css.pointerEvents === 'none' && css.backdropFilter.includes('blur(') &&
+        getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
+    });
+    assert.ok(dockFrost, 'Frost must cover the entire scrolling area behind and below navigation');
+    assert.ok(await page.locator('.movo-ai-composer').evaluate(form => {
+      const input = form.querySelector('textarea').getBoundingClientRect();
+      const targets = Array.from(form.querySelectorAll('.movo-ai-circle'), el => el.getBoundingClientRect())
+        .filter(r => r.width > 0).sort((a, b) => a.left - b.left);
+      return targets.length >= 2 && targets.every((r, i) => r.top - 7 >= input.bottom &&
+        (!i || targets[i - 1].right + 14 <= r.left));
+    }), 'Chat hit areas intersect the input or another control');
     const composer = await page.locator('.movo-ai-composer').boundingBox();
     assert.ok(composer.width > 402 && composer.x >= 0 && composer.x + composer.width <= 674);
     // Simulate the plugin's advertised capability, never paint or fake the native controls.
@@ -141,9 +164,43 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       assert.ok(threadBox.y + threadBox.height <= compose.y || threadBox.x + threadBox.width <= compose.x ||
         compose.x + compose.width <= threadBox.x, 'Chat content extends behind the input');
     }
+    // Opening a keyboard can shrink visualViewport without resizing the layout viewport.
+    for (const [width, height, visible] of [[667, 375, 165], [390, 760, 310]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(h => {
+        document.documentElement.classList.add('ios-vertical-bars');
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: h });
+        document.documentElement.style.setProperty('--ios-viewport-height', h + 'px');
+        window.visualViewport.dispatchEvent(new Event('resize'));
+      }, visible);
+      await page.locator('.keyboard-compact').waitFor();
+      await record('keyboard-chat-' + width);
+      const compose = await page.locator('.movo-ai-composer').boundingBox();
+      const prompt = await page.locator('.movo-ai-signin').boundingBox();
+      assert.ok(compose.y >= 0 && compose.y + compose.height <= visible, 'Keyboard covers chat controls');
+      assert.ok(prompt.y >= compose.y + compose.height || prompt.y + prompt.height <= compose.y,
+        'Keyboard caused the sign-in prompt to overlap the chat controls');
+    }
+    await page.evaluate(() => {
+      delete window.visualViewport.height;
+      document.documentElement.classList.remove('ios-vertical-bars');
+      document.documentElement.style.removeProperty('--ios-viewport-height');
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
     await page.locator('[data-nav-target="Home"]').first().evaluate(el => el.click());
     await page.locator('main[data-view="Home"]').waitFor();
     assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
+    await page.setViewportSize({ width: 636, height: 860 });
+    await page.locator('.layout-expanded').waitFor();
+    const ranges = page.locator('.flow-ranges button');
+    await ranges.first().waitFor();
+    assert.ok(await ranges.evaluateAll(items => items.every(item => {
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      const text = range.getBoundingClientRect(), box = item.getBoundingClientRect();
+      return text.left >= box.left - 1 && text.right <= box.right + 1 && box.height >= 44;
+    })), 'Money Flow labels must fit their own touch targets');
+    await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => document.documentElement.classList.remove('native-chrome'));
     await record('right-rail-fallback', true);
     const side = await page.locator('.side-nav').boundingBox();

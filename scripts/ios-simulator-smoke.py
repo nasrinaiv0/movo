@@ -59,7 +59,12 @@ def choose_iphone(simulator_json, family="iphone"):
             version = tuple(map(int, match.groups())) if match else (-1, -1)
             for device in devices:
                 name = device.get("name", "")
-                matches = ("iPad" in name if family == "ipad" else "iPhone" in name and (family != "duo" or "Duo" in name))
+                if family == "duo":
+                    matches = "iPhone Duo" in name and version >= (27, 1)
+                elif family == "ipad":
+                    matches = "iPad" in name
+                else:
+                    matches = "iPhone" in name and "Duo" not in name
                 if (device.get("isAvailable") and matches
                         and device.get("udid")):
                     phones.append({**device, "_runtime": runtime, "_version": version})
@@ -101,7 +106,7 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
 
 
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
-                                   xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
+                                   require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
     """Repeat only a killed XCTest runner that failed before connecting to the simulator."""
     for attempt in (1, 2):
         attempt_dir = evidence / f"attempt-{attempt}"
@@ -117,7 +122,9 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 "-derivedDataPath", str(derived_data), "-resultBundlePath", str(result),
                 "-parallel-testing-enabled", "NO", "CODE_SIGNING_ALLOWED=YES",
                 "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-",
-                "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=", action,
+                "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=",
+                *(["OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO"] if require_duo else []),
+                action,
             ], stdout=output, stderr=subprocess.STDOUT, check=False).returncode
         with log.open(errors="replace") as output:
             print("".join(deque(output, maxlen=120)), flush=True)
@@ -344,12 +351,13 @@ def main():
     if sys.argv[1:2] == ["xctest"]:
         parser = argparse.ArgumentParser()
         parser.add_argument("--device", required=True)
+        parser.add_argument("--require-duo", action="store_true")
         parser.add_argument("--derived-data", type=Path, required=True)
         parser.add_argument("--results", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)
         args = parser.parse_args(sys.argv[2:])
         try:
-            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence)
+            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

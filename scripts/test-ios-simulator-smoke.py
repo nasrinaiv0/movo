@@ -24,7 +24,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         "** TEST FAILED **\n"
     )
 
-    def run_xctest_attempts(self, first, second=None, screenshot=tiny_png()):
+    def run_xctest_attempts(self, first, second=None, screenshot=tiny_png(), require_duo=False):
         outcomes = [first] if second is None else [first, second]
         commands = []
         with tempfile.TemporaryDirectory() as directory:
@@ -53,13 +53,20 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             try:
                 status = smoke.run_xctest_with_bootstrap_retry(
                     "ipad-test-device", root / "build", results, artifacts,
-                    xcodebuild=xcodebuild, runner=simulator,
+                    xcodebuild=xcodebuild, runner=simulator, require_duo=require_duo,
                     sleeper=lambda seconds: commands.append(["settle", seconds]),
                 )
             except smoke.SmokeFailure as error:
                 status = str(error)
             paths = sorted(str(item.relative_to(artifacts)) for item in artifacts.rglob("*"))
         return status, commands, paths
+
+    def test_duo_requires_an_expanded_window_in_the_ui_test(self):
+        status, commands, _ = self.run_xctest_attempts((0, "ok"), require_duo=True)
+        self.assertIsNone(status)
+        self.assertIn("OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO", commands[0])
+        _, regular, _ = self.run_xctest_attempts((0, "ok"))
+        self.assertFalse(any("MOVO_REQUIRE_DUO" in value for value in regular[0]))
 
     def test_xctest_recovers_a_runner_killed_before_connecting(self):
         status, commands, paths = self.run_xctest_attempts(
@@ -125,6 +132,15 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.choose_iphone(json.dumps({"devices": {"iOS 27.1": [
                 {"name": "iPhone 18", "udid": "phone", "isAvailable": True}
             ]}}), "duo")
+
+    def test_standard_phone_and_full_display_duo_cannot_be_substituted(self):
+        import json
+        old_duo = json.dumps({"devices": {"iOS 27.0": [
+            {"name": "iPhone Duo", "udid": "duo", "isAvailable": True},
+        ]}})
+        for family in ("iphone", "duo"):
+            with self.assertRaises(smoke.SmokeFailure):
+                smoke.choose_iphone(old_duo, family)
 
     def test_prefers_booted_iphone(self):
         devices = {

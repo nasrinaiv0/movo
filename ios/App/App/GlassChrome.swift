@@ -74,15 +74,21 @@ private final class GlassSurface: UIVisualEffectView {
     }
 }
 
-/// The soft blur behind the top bar fades out at its lower edge, like the iOS scroll edge effect.
+/// Fade the scrolling page into the material at the top or bottom screen edge.
 private final class FadingBlur: UIVisualEffectView {
     private let fade = CAGradientLayer()
 
-    init() {
+    init(bottom: Bool = false) {
         super.init(effect: UIBlurEffect(style: .systemUltraThinMaterial))
         translatesAutoresizingMaskIntoConstraints = false
-        fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
-        fade.locations = [0, 0.62, 1]
+        isUserInteractionEnabled = false
+        if bottom {
+            fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor]
+            fade.locations = [0, 0.075, 1]
+        } else {
+            fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+            fade.locations = [0, 0.62, 1]
+        }
         layer.mask = fade
         refreshMaterial()
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
@@ -202,6 +208,7 @@ final class GlassChrome: NSObject {
     private var railRight: NSLayoutConstraint!
     private var railOnRight = false
 
+    private let bottomBlur = FadingBlur(bottom: true)
     private let dockGlass = GlassSurface(radius: 31)
     private let dockStack = UIStackView()
     private let dockScroll = UIScrollView()
@@ -306,6 +313,16 @@ final class GlassChrome: NSObject {
     }
 
     private func buildDock(in host: UIView) {
+        bottomBlur.isHidden = true
+        host.addSubview(bottomBlur)
+        NSLayoutConstraint.activate([
+            bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
+            bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
+            // The WKWebView composer ends 76pt above the safe bottom. Fade
+            // through the 6pt gap and reach full material at the dock edge.
+            bottomBlur.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -76),
+            bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        ])
         dockGlass.alpha = 0
         host.addSubview(dockGlass)
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
@@ -366,6 +383,7 @@ final class GlassChrome: NSObject {
             let style: UIUserInterfaceStyle = theme == "system" ? .unspecified : theme == "dark" ? .dark : .light
             topBar.overrideUserInterfaceStyle = style
             dockGlass.overrideUserInterfaceStyle = style
+            bottomBlur.overrideUserInterfaceStyle = style
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
         }
         if let color = UIColor(hex: hex) {
@@ -441,6 +459,7 @@ final class GlassChrome: NSObject {
             }
             dockScroll.setContentOffset(.zero, animated: false)
         }
+        bottomBlur.isHidden = vertical || flag(dock["hidden"])
         setVisible(dockGlass, !flag(dock["hidden"]))
         let tabs = (dock["tabs"] as? JSArray ?? []).compactMap { $0 as? JSObject }
         while tabButtons.count < tabs.count {

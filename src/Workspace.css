@@ -152,8 +152,8 @@
 .movo-app.layout-expanded .screen > * { grid-column: 1 / -1; min-width: 0; }
 .movo-app.layout-expanded .screen > .box-slot:is(.size-S, .size-M) { grid-column: auto; }
 .movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen > .box-slot:empty { display: none; }
-.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen[data-view="Home"] > .box-slot:is([data-box="balance"], [data-box="summary"]),
-.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen[data-view="Wallet"] > .box-slot:is([data-box="cards"], [data-box="recent"]) {
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop):not(.layout-dual) .screen[data-view="Home"] > .box-slot:is([data-box="balance"], [data-box="summary"]),
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop):not(.layout-dual) .screen[data-view="Wallet"] > .box-slot:is([data-box="cards"], [data-box="recent"]) {
   grid-column: 1 / -1;
 }
 .movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen .movo-ai-suggestions {
@@ -226,7 +226,7 @@
 .movo-app:is(.fold-tabletop, .split-chat):is(.layout-expanded, .layout-tablet, .layout-desktop) .movo-ai-chat {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  grid-template-rows: auto;
+  grid-template-rows: auto max-content;
   align-items: start;
   align-content: start;
   column-gap: var(--page-gap);
@@ -323,6 +323,8 @@
 .ios-interface .movo-app.layout-right-rail main.screen[data-view="NasrinAI"] {
   padding-block: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
   height: var(--ios-viewport-height, 100vh);
+  overflow-y: auto;
+  scroll-padding-block: 12px;
 }
 .ios-interface .movo-app.layout-right-rail .movo-ai-chat {
   height: 100%;
@@ -331,7 +333,7 @@
 }
 .ios-interface .movo-app.layout-right-rail .movo-ai-chat::after { display: none; }
 .ios-interface .movo-app.layout-right-rail .movo-ai-thread {
-  min-height: 80px;
+  min-height: 56px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
@@ -380,3 +382,115 @@
   padding: 0;
 }
 .ios-interface .movo-app.layout-right-rail :is(.side-brand, .side-label, .bottom-fade) { display: none; }
+
+/* Keep localized labels and amounts in their own control, even on a narrow
+   pane with large Dynamic Type. Each Money Flow range can take a second row. */
+.movo-app .screen .flow-ranges { flex-wrap: wrap; }
+.movo-app .screen .flow-ranges button {
+  flex: 1 1 auto;
+  min-width: min(100%, 44px);
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movo-app .screen .flow-ranges button::before { inset: 0; }
+.movo-app .screen .balance-card.notched {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  align-items: center;
+  row-gap: 4px;
+  height: auto;
+  max-height: none;
+}
+.movo-app .balance-card.notched > :is(.balance-label, .balance-amount, .balance-note) {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.movo-app .balance-card.notched .balance-amount { container-type: inline-size; }
+.movo-app .balance-card.notched .balance-amount .money {
+  max-width: 100%;
+  font-size: min(1em, max(16px, calc(100cqi / (var(--len, 9) * .66))));
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.movo-app .screen .balance-card.notched .balance-go {
+  grid-column: 2;
+  justify-self: end;
+  position: relative;
+  inset: auto;
+  width: 44px;
+  height: 44px;
+}
+.movo-app .balance-card.notched > :is(.chip-good, .chip-bad, .chip-flat, .chip-neutral) {
+  grid-column: 1;
+  justify-self: start;
+  margin: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* The floating payment prompt also appears outside the sheet system. */
+.movo-app:is(.layout-pane, .layout-right-rail) .log-prompt {
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  flex-wrap: wrap;
+}
+.movo-app:is(.layout-pane, .layout-right-rail) .log-prompt .menu-main {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.movo-app:is(.with-companion, .layout-right-rail) .log-prompt { bottom: max(12px, env(safe-area-inset-bottom)); }
+.ios-interface .movo-app.layout-right-rail .log-prompt {
+  left: calc(env(safe-area-inset-left) + var(--usable-width) / 2);
+  max-width: calc(var(--usable-width) - 24px);
+}
+
+/* The keyboard can reduce just the visual viewport without a rotation. */
+.ios-interface .movo-app.split-chat .movo-ai-chat {
+  grid-template-rows: auto max-content minmax(0, 1fr);
+  grid-auto-rows: max-content;
+}
+.ios-interface .movo-app.split-chat .movo-ai-chat .movo-ai-thread {
+  grid-row: 2 / 4;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+}
+.ios-interface .movo-app.split-chat .movo-ai-chat .movo-ai-composer { align-self: start; }
+.ios-interface .movo-app.split-chat .movo-ai-chat .movo-ai-composer textarea { max-height: 60px; }
+.ios-interface .movo-app.split-chat .movo-ai-heading p { display: none; }
+.ios-interface .movo-app.split-chat .movo-ai-chat > :is(.movo-ai-signin, .movo-ai-review, .movo-ai-error, .movo-ai-history-status) {
+  align-self: stretch;
+  overflow-y: auto;
+  min-height: 44px;
+}
+.ios-interface .movo-app.keyboard-compact .movo-ai-chat :is(.movo-ai-shortcuts, .movo-ai-chat-header) { display: none; }
+/* Drop the header row too. Otherwise the first status auto-places in that
+   empty track and overlaps the composer when a keyboard opens. */
+.ios-interface .movo-app.keyboard-compact.split-chat .movo-ai-chat { grid-template-rows: max-content minmax(0, 1fr); }
+.ios-interface .movo-app.keyboard-compact.split-chat .movo-ai-chat .movo-ai-thread { grid-row: 1 / 3; }
+.ios-interface .movo-app.keyboard-compact.split-chat .movo-ai-chat .movo-ai-composer { grid-row: 1; }
+.ios-interface .movo-app.keyboard-compact:not(.split-chat) .movo-ai-thread { min-height: 0; }
+.ios-interface .movo-app.keyboard-compact:not(.split-chat) .movo-ai-chat > :is(.movo-ai-signin, .movo-ai-history-status) {
+  max-height: 44px; overflow-y: auto;
+}
+
+.ios-interface .movo-app:is(.split-chat, .keyboard-compact) .movo-ai-signin.compact {
+  align-items: flex-start;
+  align-items: safe center;
+}
+.ios-interface .movo-app.keyboard-compact .movo-ai-signin.compact {
+  justify-content: center;
+  padding-block: 0;
+}
+.ios-interface .movo-app.keyboard-compact .movo-ai-signin.compact p { display: none; }
+.ios-interface .movo-app.keyboard-compact .movo-ai-signin.compact .link-button {
+  white-space: normal;
+  min-height: 44px;
+}

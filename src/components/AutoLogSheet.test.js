@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import AutoLogSheet from './AutoLogSheet';
+import { readLogLink, sameKey } from '../lib/autoLog';
 import { nativePlatform } from '../lib/platform';
 
 jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), nativePlatform: jest.fn(() => 'web') }));
@@ -34,6 +35,14 @@ test('only Copy key includes the authorization value in all six generated recipe
   let text = await copyPrompt();
   await act(async () => button('Copy key').click());
   expect(copied.at(-1)).toBe(`Bearer ${KEY}`);
+  await act(async () => button('Copy review link').click());
+  const review = copied.at(-1);
+  expect(review).not.toContain(KEY);
+  expect(review).not.toContain('&k=');
+  const entry = readLogLink(new URL(review.replace('AMOUNT', '12.34')).hash);
+  expect(entry.amount).toBe(12.34);
+  expect(entry.source).toBe('Notification');
+  expect(sameKey(entry.key, KEY)).toBe(false);
   expect(text).toContain('source = notification');
   expect(text).toContain('Key notice');
   expect(text).not.toContain('Choose from Menu');
@@ -139,8 +148,11 @@ test('prompts work without registration, keys wait until ready, missing clipboar
   const button = label => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label));
   try {
     Object.assign(navigator, { clipboard: undefined });
-    render('registering');
-    expect(button('Copy key').disabled).toBe(true);
+    for (const status of ['registering', 'error']) {
+      render(status);
+      expect(button('Copy key').disabled).toBe(true);
+      expect(button('Copy review link').disabled).toBe(true);
+    }
     expect(button('Copy prompt').disabled).toBe(false);
     render('ready');
     await act(async () => button('Copy prompt').click());

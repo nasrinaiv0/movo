@@ -95,3 +95,12 @@ test('Duo bar traits update live and never survive an older native response', ()
   applyIosInterface({}, root);
   expect(root.classList.contains('ios-right-rail')).toBe(false);
 });
+
+test('native fold geometry exists only while a division is active', () => {
+  const root = document.createElement('div');
+  const windowLayout = { width: 674, height: 898, folds: [{ left: 337, right: 337, top: 0, bottom: 898, separating: true }] };
+  applyIosInterface({ windowLayout }, root);
+  expect(root.dataset.iosWindow).toEqual(JSON.stringify(windowLayout));
+  applyIosInterface({ windowLayout: { ...windowLayout, folds: [] } }, root);
+  expect(root.dataset.iosWindow).toBeUndefined();
+});

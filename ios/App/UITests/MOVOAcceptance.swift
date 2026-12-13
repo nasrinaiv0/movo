@@ -118,7 +118,9 @@ final class MOVOAcceptance: XCTestCase {
             if menu.exists && menu.isEnabled && menu.isHittable { break }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        let guestReady = tapIfVisible(menu, timeout: 10)
+        // Cold simulators can spend tens of seconds updating accessibility
+        // after the final sheet closes. Resolve the current Menu on each try.
+        let guestReady = tapIfVisible(menu, timeout: 60)
         if !guestReady {
             attach("MOVO-guest-navigation-not-ready")
             // The screenshot artifact is not always retrievable and the log can start mid-test: print which first-run
@@ -136,6 +138,11 @@ final class MOVOAcceptance: XCTestCase {
         let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        #if MOVO_REQUIRE_DUO
+        XCTAssertGreaterThanOrEqual(app.frame.width, 600, "Duo acceptance requires the expanded display")
+        XCTAssertEqual(app.frame.minX, springboard.frame.minX, accuracy: 1, "Duo app left a screen gutter")
+        XCTAssertEqual(app.frame.maxX, springboard.frame.maxX, accuracy: 1, "Duo app left a screen gutter")
+        #endif
         if app.frame.width >= 600 {
             XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native navigation on the expanded display")
             XCTAssertEqual(web.frame.minX, app.frame.minX, accuracy: 1, "Unexpected left gutter")

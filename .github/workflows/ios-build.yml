@@ -72,7 +72,8 @@ jobs:
     needs: prepare-branding
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
-    runs-on: macos-26
+    # The standard macos-26 image lacks the SDK for full-display Duo windows.
+    runs-on: ${{ inputs.require_duo && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -185,6 +186,21 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_verify_ios_web_bundle.py' -v
           python3 scripts/verify_ios_web_bundle.py --bundle ios/App/App/public --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/capacitor-web-provenance.json"
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/compiled-web-provenance.json"
+      - name: Install and launch on actual iPhone Duo Simulator when explicitly required
+        if: inputs.require_duo
+        run: |
+          set -euo pipefail
+          python3 scripts/ios-simulator-smoke.py \
+            --device-family duo \
+            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
+            --screenshot "$RUNNER_TEMP/movo-duo-smoke/duo-simulator-smoke.png"
+          DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True), family="duo")["udid"])')
+          python3 scripts/ios-simulator-smoke.py xctest --require-duo \
+            --device "$DEVICE" \
+            --derived-data "$RUNNER_TEMP/movo-derived-data" \
+            --results "$RUNNER_TEMP/movo-duo-results" \
+            --evidence "$RUNNER_TEMP/movo-duo-smoke"
+          xcrun simctl shutdown "$DEVICE"
       - name: Boot iPhone Simulator and launch MOVO
         run: |
           set -euo pipefail
@@ -244,13 +260,6 @@ jobs:
             --evidence "$RUNNER_TEMP/movo-ipad-smoke" || STATUS=$?
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
           test "$STATUS" -eq 0
-      - name: Install and launch on actual iPhone Duo Simulator when explicitly required
-        if: inputs.require_duo
-        run: |
-          python3 scripts/ios-simulator-smoke.py \
-            --device-family duo \
-            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
-            --screenshot "$RUNNER_TEMP/movo-duo-smoke/duo-simulator-smoke.png"
       - name: Upload additional device smoke screenshots
         if: always()
         uses: actions/upload-artifact@v4

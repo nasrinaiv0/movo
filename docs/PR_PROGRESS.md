@@ -1,3 +1,7 @@
+## 2026-12-13 — Full-width frost and Duo review
+
+Codex continued [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 4c10d627. The dock frosts scrolling content through the bottom inset. Independent review led to keyboard, touch target, native pose and keyless Shortcuts review-link fixes. The web build passed 2,145 Jest tests and 14 Node checks. The iOS source contract and 45 simulator tooling checks passed. [Engineering notes and verification limits](engineering/updates/2026-12-13-glass-and-duo.md) distinguish browser coverage from native acceptance.
+
 ## 2026-12-12 — MOVO redesign for single screens and folds
 
 Codex is implementing the approved [plan](superpowers/plans/2026-12-12-adaptive-movo.md) in [draft #421](https://github.com/nasrinaiv0/movo/pull/421). The new book and tabletop layouts use the other segment for navigation. [Engineering notes](engineering/updates/2026-12-12-adaptive-movo.md) record the tests, decisions and outstanding device checks. Shared styles now adapt dashboards, controls, lists and chat to the active pane. Shortcuts setup now keeps credentials out of generated instructions. The iOS app now places the floating native menu at the right edge and paints the full canvas underneath. No production rollout.

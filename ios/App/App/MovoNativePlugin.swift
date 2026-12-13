@@ -42,6 +42,26 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     private var verticalBars = false
+    private var divisionSize = CGSize.zero
+    private var divisions: [CGRect] = []
+
+    func updateDivisions(size: CGSize, frames: [CGRect]) {
+        guard frames != divisions || (!frames.isEmpty && size != divisionSize) else { return }
+        divisionSize = size
+        divisions = frames
+        interfacePreferencesChanged()
+    }
+
+    private var windowLayout: JSObject {
+        let folds: [JSObject] = divisions.map { frame in
+            // Keep a zero-width crease. The pane validator rejects off-screen
+            // or non-separating regions.
+            ["left": Double(max(0, frame.minX)), "top": Double(max(0, frame.minY)),
+             "right": Double(min(divisionSize.width, frame.maxX)),
+             "bottom": Double(min(divisionSize.height, frame.maxY)), "separating": true]
+        }
+        return ["width": Double(divisionSize.width), "height": Double(divisionSize.height), "folds": folds]
+    }
 
     func updateVerticalBars(_ value: Bool) {
         guard value != verticalBars else { return }
@@ -66,6 +86,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "supportsSystemAppearance": true,
             "supportsRightRail": true,
             "verticalBars": verticalBars,
+            "windowLayout": windowLayout,
             "colors": colors,
             "textScale": Double(UIFont.preferredFont(forTextStyle: .body).pointSize / 17),
             "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),

@@ -174,3 +174,31 @@ test('UIKit uses a right rail on the expanded display or a compact vertical-bar 
     delete window.getWindowSegments;
   }
 });
+
+test('native division reports choose the safe pane, clearing on unfold and keeping keyboard chat reachable', () => {
+  const html = document.documentElement;
+  html.classList.add('ios-right-rail');
+  const original = { w: innerWidth, h: innerHeight, viewport: window.visualViewport };
+  try {
+    window.innerWidth = 898; window.innerHeight = 674;
+    window.visualViewport = Object.assign(new EventTarget(), { height: 350 });
+    expect(probe([])).toMatchObject({ rightRail: true, splitChat: true });
+    html.dataset.iosWindow = JSON.stringify({ width: 898, height: 674, folds: [
+      { left: 447, right: 451, top: 0, bottom: 674, separating: true },
+    ] });
+    expect(probe([])).toMatchObject({ posture: 'book', pane: { width: 447 }, companion: { x: 451 } });
+    delete html.dataset.iosWindow;
+    expect(probe([]).pane).toBeUndefined();
+    window.innerWidth = 390; window.innerHeight = 760;
+    html.classList.add('ios-vertical-bars');
+    window.visualViewport.height = 310;
+    expect(probe([]).keyboardCompact).toBe(true);
+    window.visualViewport.height = 760;
+    expect(probe([]).keyboardCompact).toBeUndefined();
+  } finally {
+    html.classList.remove('ios-vertical-bars');
+    delete html.dataset.iosWindow;
+    html.classList.remove('ios-right-rail');
+    window.innerWidth = original.w; window.innerHeight = original.h; window.visualViewport = original.viewport;
+  }
+});

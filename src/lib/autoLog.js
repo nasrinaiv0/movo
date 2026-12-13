@@ -15,7 +15,12 @@ export const newKey = () => {
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 };
 
-export const linkTemplate = (origin, key, src = 'applepay') => `${origin}/#log?src=${src}&k=${key}&amount=AMOUNT&merchant=MERCHANT&card=CARD`;
+// Review links must always ask, even if the recipient enabled automatic logging.
+// Continue accepting existing keyed automations in readLogLink.
+export const linkTemplate = (origin, mode) => {
+  const source = { applepay: 'applepay', googlepay: 'googlepay', voice: 'siri_shortcut', sms: 'bank' }[mode] || 'notification';
+  return `${origin}/#log?src=${source}&amount=AMOUNT&merchant=MERCHANT&card=CARD`;
+};
 
 /*
  * iPhone Shortcuts setup. One recipe drives both the prompt copied for “Describe a shortcut” (Apple Intelligence) and

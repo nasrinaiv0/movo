@@ -1782,7 +1782,8 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .screen > .movo-ai-chat { animation-name: fade; }
 .movo-app .movo-ai-chat .movo-ai-composer { position: fixed; z-index: 36; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(402px, calc(100vw - 28px)); display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-height: 104px; padding: 10px 10px 8px; border-radius: 24px; }
 .movo-app .movo-ai-chat .movo-ai-composer textarea { flex: none; min-height: 44px; max-height: 140px; padding: 4px 6px; font-size: 14px; line-height: 20px; resize: none; overflow-y: auto; }
-.movo-ai-composer-bar { display: flex; align-items: center; gap: 6px; }
+/* Each 30px circle has a 7px hit inset. Keep the full 44px clear of adjacent controls and text. */
+.movo-ai-composer-bar { display: flex; align-items: center; gap: 14px; margin-top: 5px; }
 .movo-ai-composer-gap { flex: 1; }
 .movo-app .movo-ai-chat .movo-ai-composer .movo-ai-circle { display: inline-grid; place-items: center; width: 34px; height: 34px; min-width: 34px; padding: 0; border-radius: 50%; }
 .movo-app .movo-ai-chat :is(.movo-ai-review, .movo-ai-signin, .movo-ai-error) { margin-bottom: 0; }

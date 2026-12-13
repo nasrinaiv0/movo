@@ -88,7 +88,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
   };
   const origin = appOrigin();
   const backendOrigin = apiOrigin();
-  const masked = key ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '…';
+  const reviewLink = linkTemplate(origin, mode);
   const recipe = android ? androidAlertRecipe(backendOrigin, mode) : shortcutRecipe(backendOrigin, selectedRecipeMode);
   const manual = android || mode === 'sms' || mode === 'applepay-alerts';
   const canCopyKey = status === 'ready' && cloudMode && !!key && (mode !== 'googlepay' || current?.enabled === true);
@@ -149,10 +149,10 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
     <details className="al-more">
       <summary>{tr('Advanced')}</summary>
       <small className="al-hint">{tr('Review link: opens MOVO to confirm instead of logging in the background.')}</small>
-      <code className="al-code">{linkTemplate(origin, masked)}</code>
+      <code className="al-code">{reviewLink}</code>
       <div className="al-actions">
         <button type="button" className="secondary-button" disabled={!key} onClick={onResetKey}><Icon name="refresh" size={16} /> {tr('Reset key')}</button>
-        <button type="button" className="secondary-button" disabled={!key} onClick={() => copy(linkTemplate(origin, key), tr('Review link copied.'))}><Icon name="doc" size={16} /> {tr('Copy review link')}</button>
+        <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(reviewLink, tr('Review link copied.'))}><Icon name="doc" size={16} /> {tr('Copy review link')}</button>
       </div>
     </details>
   </Sheet>;

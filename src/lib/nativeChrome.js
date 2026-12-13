@@ -32,7 +32,10 @@ export function readChrome(doc = document) {
   const actions = actionButtons.length ? actionButtons : fallbackActions;
   const rail = doc.querySelector('nav.side-nav');
   const navItems = Array.from(doc.querySelectorAll(rail ? 'nav.side-nav button' : 'nav.bottom-nav .nav-item'));
-  const overlay = !!doc.querySelector('[aria-modal="true"], .search-overlay');
+  // A partially open display uses the WebView's pane-local controls. Full-window
+  // bars could straddle the hinge or mask the controls on the other side.
+  const segmented = !!doc.querySelector('.movo-app.layout-pane');
+  const overlay = segmented || !!doc.querySelector('[aria-modal="true"], .search-overlay, .log-prompt');
   return {
     overlay,
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),
@@ -114,7 +117,15 @@ export function startNativeChrome() {
   let activeBackTarget;
   let timer = 0; let last = '';
   let iconRetries = 0; // syncs repeated only because artwork missed ICON_TIMEOUT_MS; reset by any page change
+  let recoveryAttempts = 0;
+  let retryAt = 0;
   const restoreWebChrome = () => {
+    // WKWebView can finish loading before the plugin is ready. Keep real web
+    // controls during the handoff and retry even if the page stays unchanged.
+    if (recoveryAttempts < 3) {
+      recoveryAttempts += 1;
+      retryAt = Date.now() + CONFIRM_MS * recoveryAttempts;
+    }
     last = '';
     buttons = { back: null, actions: [], tabs: [] };
     activeBackTarget = undefined;
@@ -172,7 +183,7 @@ export function startNativeChrome() {
       || state.dock.tabs.some((t, i) => t.svg && !tabIcons[i]);
     if (missingIcon && iconRetries < 3) { iconRetries += 1; schedule(true); }
     // System mode keeps UIKit unspecified, but a resolved light/dark change must refresh its semantic colors.
-    const key = JSON.stringify({ ...payload, resolvedTheme: dark ? 'dark' : 'light' });
+    const key = JSON.stringify({ ...payload, segmented: !!document.querySelector('.movo-app.layout-pane'), resolvedTheme: dark ? 'dark' : 'light' });
     // React can replace equivalent controls without changing their mirrored payload.
     if (key === last) { buttons = state.buttons; return; }
     try {
@@ -180,7 +191,13 @@ export function startNativeChrome() {
       activeBackTarget = backTarget;
       const settings = await MovoNative.setChrome(payload);
       if (!stopped && current === generation && settings?.supportsSystemAppearance === true) applyIosInterface(settings, root);
-      if (!stopped && current === generation) { buttons = state.buttons; last = key; root.classList.add('native-chrome'); }
+      if (!stopped && current === generation) {
+        buttons = state.buttons;
+        last = key;
+        recoveryAttempts = 0;
+        retryAt = 0;
+        root.classList.toggle('native-chrome', !document.querySelector('.movo-app.layout-pane'));
+      }
     } catch {
       if (!stopped && current === generation) restoreWebChrome();
     }
@@ -203,7 +220,8 @@ export function startNativeChrome() {
   const confirm = setInterval(() => {
     if (stopped || document.hidden) return;
     const main = document.querySelector('main.screen');
-    if (main === shown) return;
+    if (main === shown && !(retryAt && Date.now() >= retryAt)) return;
+    retryAt = 0;
     shown = main; last = ''; schedule();
   }, CONFIRM_MS);
 

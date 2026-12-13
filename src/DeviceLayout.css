@@ -121,7 +121,7 @@
   overscroll-behavior: contain;
   background: radial-gradient(ellipse at 50% 0, rgba(var(--accent-rgb), .16), transparent 65%), var(--bg);
 }
-.movo-app.with-companion:has([aria-modal="true"], .search-overlay, .lock-screen, main[inert]) .fold-nav,
+.movo-app.with-companion:has([aria-modal="true"], .search-overlay, .log-prompt, .lock-screen, main[inert]) .fold-nav,
 .movo-app.with-companion .fold-nav:is(.is-locked, [inert]) { display: none; }
 .fold-nav .side-brand {
   justify-content: flex-start;
