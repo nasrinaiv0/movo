@@ -1,3 +1,7 @@
+## 2026-12-13 — iOS sheets on Apple's Liquid Glass
+
+At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
