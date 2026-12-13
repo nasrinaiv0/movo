@@ -1,3 +1,7 @@
+## 2026-12-13 — HD clarity audit: sharper welcome cards and portrait card label
+
+Claude audited the frontend at iPhone 3x density. Text, icons, charts and card faces are vector, and card wallpapers are stored at 3x, so most of MOVO was already sharp. The visible change is that the welcome cards now render at 3x (774 px instead of 640 px). Two smaller fixes: the portrait card-type label no longer sits on a fractional-pixel transform, which iPhone WebKit can blur, and logos fetched by name at 16–64 px now request the 128 px favicon. Remaining soft content needs new source artwork, as listed in the [audit and evidence](engineering/updates/2026-12-13-hd-clarity.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
