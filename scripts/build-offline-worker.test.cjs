@@ -14,6 +14,7 @@ const publicFiles = {
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
   '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
+  '/static/media/galaxy-pisces.01234567.webp': 'image/webp', '/static/media/pisces.98765432.webp': 'image/webp',
   '/wallpapers/card.webp': 'image/webp', '/ocr/lang/eng.traineddata.gz': 'application/octet-stream',
 };
 const fixtureName = '/static/js/main.fixture.js';
@@ -21,14 +22,15 @@ const fixtureName = '/static/js/main.fixture.js';
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-worker-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js', 'build/fonts']) {
+  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js', 'build/static/media', 'build/fonts']) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
   fs.copyFileSync(path.join(__dirname, 'build-offline-worker.cjs'), path.join(root, 'scripts/build-offline-worker.cjs'));
   fs.copyFileSync(path.join(__dirname, '../public/sw.js'), path.join(root, 'public/sw.js'));
   const appFile = name => path.join(root, 'build', name);
   fs.writeFileSync(appFile('asset-manifest.json'), JSON.stringify({
-    files: { main: fixtureName, 'movo-owner.js': '/static/js/movo-owner.fixture.chunk.js' },
+    files: { main: fixtureName, 'static/media/galaxy-pisces.webp': '/static/media/galaxy-pisces.01234567.webp',
+      'static/media/pisces.webp': '/static/media/pisces.98765432.webp', 'movo-owner.js': '/static/js/movo-owner.fixture.chunk.js' },
   }));
   for (const name of Object.keys(publicFiles)) fs.writeFileSync(appFile(name), name);
   fs.writeFileSync(appFile('/wallpapers/excluded.html'), 'not artwork');
@@ -218,4 +220,23 @@ test('activation accepts the exact waiting revision from one customer tab and cl
   assert.deepEqual((await stub.caches.keys()).sort(), [
     'movo-shell-device-backup', 'movo-web-art-' + revision, 'movo-web-shell-' + revision, 'other-app',
   ].sort());
+});
+
+test('Galaxy has unique manifest names and uses the verified on-demand artwork cache, including offline reuse', async t => {
+  const art = path.join(__dirname, '../src/assets/galaxy-zodiac');
+  const files = fs.readdirSync(art).filter(name => name.endsWith('.webp'));
+  assert.ok(files.length >= 12);
+  const { cache, dispatch, request, revision, stub } = fixture(t);
+  await dispatch('install');
+  const name = '/static/media/galaxy-pisces.01234567.webp';
+  const shell = cache('movo-web-shell-' + revision);
+  assert.ok(shell.has('/static/media/pisces.98765432.webp'));
+  assert.equal(shell.has(name), false);
+  assert.ok(files.every(file => /^galaxy-[a-z-]+\.webp$/.test(file)), 'Galaxy names must not collide with Plush in the CRA manifest');
+  assert.equal(request(name + '?private=1'), undefined);
+  assert.equal(request(name, { headers: new Headers({ Authorization: 'Bearer fixture' }) }), undefined);
+  assert.equal(await (await request(name)).text(), name);
+  assert.ok(cache('movo-web-art-' + revision).has(name));
+  stub.fetch = () => { throw Error('offline'); };
+  assert.equal(await (await request(name)).text(), name);
 });

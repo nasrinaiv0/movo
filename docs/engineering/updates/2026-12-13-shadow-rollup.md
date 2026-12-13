@@ -4,3 +4,4 @@ The owner requested importing the supplied Shadow HD archive and merging the sev
 
 - [#422](https://github.com/nasrinaiv0/movo/pull/422) at 625a2333 — Preserved file routing and app deep links. Retained both progress logs.
 - [#423](https://github.com/nasrinaiv0/movo/pull/423) at 7dc2ed5a — Retained the owner workspace, accessible sign-in, MFA and plan controls.
+- [#425](https://github.com/nasrinaiv0/movo/pull/425) at 5919ddff — Combined mascot scenes and accents with the adaptive layout, glass dock and accessible labels. Rebuilt the dictionaries from both catalogues.

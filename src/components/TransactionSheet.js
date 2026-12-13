@@ -177,7 +177,7 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
     <ReceiptField form={form} setForm={setForm} cloudMode={cloudMode} />
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="tx-bottom">
-      <button type="submit" className="primary-button tx-save" disabled={!canSave}>{busy ? tr('Saving…') : editing ? tr('Save changes') : tr(`Save ${TYPE_LABEL[type]}`)}</button>
+      <button type="submit" className="primary-button tx-save" aria-busy={!!busy} disabled={!canSave}>{busy ? tr('Saving…') : editing ? tr('Save changes') : tr(`Save ${TYPE_LABEL[type]}`)}</button>
     </div>
   </form>}</Sheet>;
 }
