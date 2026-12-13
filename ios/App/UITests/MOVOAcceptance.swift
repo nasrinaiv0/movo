@@ -83,6 +83,15 @@ final class MOVOAcceptance: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.nasrinai.movo")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // simctl openurl can leave SpringBoard's confirmation above the prior process.
+        // On iPad a snapshot of the relaunched WebView can stall behind it. Resolve only
+        // this synthetic MOVO prompt before requesting any accessibility snapshot of MOVO.
+        let movoOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
+        if movoOpenPrompt.exists {
+            attach("MOVO-smoke-url-before-relaunch")
+            XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Cannot cancel the previous MOVO URL")
+            XCTAssertTrue(movoOpenPrompt.waitForNonExistence(timeout: 5), "The previous MOVO URL prompt is still blocking launch")
+        }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let web = app.webViews.firstMatch
@@ -93,13 +102,12 @@ final class MOVOAcceptance: XCTestCase {
         // leaves as soon as Menu is usable, so fast runs are unaffected; a cold CI iPad simulator can take 25-30 s
         // per real tap and needs the longer window to finish the same steps.
         let deadline = Date().addingTimeInterval(180)
-        let staleOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         while Date() < deadline {
             // The preceding simulator smoke can leave an unrelated URL prompt.
             // Dismiss only that prompt before the deliberate URL test below.
-            if staleOpenPrompt.exists {
+            if movoOpenPrompt.exists {
                 attach("MOVO-stale-smoke-url-prompt")
-                XCTAssertTrue(tapIfVisible(staleOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
+                XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
                 continue
             }
             let closePlans = app.buttons["Close MOVO plans"]
@@ -220,7 +228,7 @@ final class MOVOAcceptance: XCTestCase {
             return
         }
         app.open(URL(string: "movo://log?src=siri_shortcut&amount=12.34&merchant=Simulator%20Test")!)
-        let open = springboard.alerts.buttons["Open"].firstMatch
+        let open = movoOpenPrompt.buttons["Open"]
         if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         // XCUIApplication.open can relaunch the process. Foreground does not

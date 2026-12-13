@@ -18,6 +18,22 @@ spec.loader.exec_module(smoke)
 
 
 class IosSimulatorSmokeTests(unittest.TestCase):
+    def test_url_prompt_preflight_precedes_launch_and_keeps_entitlement_checks(self):
+        # The first WebView query can time out behind the previous simctl openurl dialog.
+        # Actual behavior is exercised by MOVOVisualAcceptance on both macOS runners.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        preflight, after_launch = source.split("app.launch()", 1)
+        self.assertIn('label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO"', preflight)
+        self.assertIn('movoOpenPrompt.buttons["Cancel"]', preflight)
+        self.assertIn('movoOpenPrompt.waitForNonExistence', preflight)
+        self.assertNotIn('buttons["Open"]', preflight)
+        startup, delivery = after_launch.split('app.open(URL(string: "movo://log?', 1)
+        self.assertIn("web.waitForExistence(timeout: 40)", startup)
+        self.assertIn('movoOpenPrompt.buttons["Open"]', delivery)
+        self.assertNotIn('springboard.alerts.buttons["Open"]', delivery)
+        self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
+        self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
+
     def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
         already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
         listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}

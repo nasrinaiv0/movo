@@ -10,6 +10,10 @@ Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrin
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
 
+## 2026-12-13 — Clear the prior smoke prompt before the first WebView query
+
+[#424](https://github.com/nasrinaiv0/movo/pull/424) now checks for the exact MOVO open-URL prompt before relaunch. The isolated iPad recording showed the earlier smoke prompt throughout startup. Local orchestration and contract tests passed. Both hosted devices are still required. [Implementation and validation](engineering/updates/2026-12-13-ipad-url-preflight.md)
+
 ## 2026-12-13 — Require independent iPhone and iPad simulator runs
 
 Codex updated [#424](https://github.com/nasrinaiv0/movo/pull/424) after the host stalled during iPad recovery. Each simulator now requires launch, XCTest and independent evidence. The original time limits remain. Local validation passed 29 Node checks and 86 Python tests. The next macOS run determines hosted acceptance. [Implementation and validation](engineering/updates/2026-12-13-isolated-apple-runners.md)
