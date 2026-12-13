@@ -45,8 +45,12 @@ def generate(root, data, sha, out):
     splash=Image.new('RGB',(2732,2732),'white'); splash.paste(master.resize((512,512),Image.Resampling.LANCZOS),(1110,1110))
     for name in ('splash-2732x2732.png','splash-2732x2732-1.png','splash-2732x2732-2.png'):
         save('ios/App/App/Assets.xcassets/Splash.imageset/'+name,splash)
-    for name,size in [('icon-192.png',192),('icon-512.png',512),('apple-touch-icon.png',180)]:
+    for name,size in [('favicon.png',32),('icon-192.png',192),('icon-512.png',512),('apple-touch-icon.png',180)]:
         save('public/'+name,master.resize((size,size),Image.Resampling.LANCZOS))
+    # Keep clients requesting the legacy favicon URL on the same approved artwork.
+    import struct
+    png = files['public/favicon.png']
+    files['public/favicon.ico'] = struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 24, len(png), 22) + png
     manifest=json.loads((root/'public/manifest.json').read_text()); manifest['icons']=[x for x in manifest['icons'] if not x['src'].endswith('.svg')]
     files['public/manifest.json']=(json.dumps(manifest,indent=2)+'\n').encode()
     html=(root/'public/index.html').read_text(); html=re.sub(r'<link\b[^>]*href="[^"\n]*favicon\.svg"[^>]*>','',html); files['public/index.html']=html.encode()

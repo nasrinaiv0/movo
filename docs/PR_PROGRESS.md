@@ -1,3 +1,7 @@
+## 2026-12-13 — Shadow HD asset replacement
+
+Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
+
 ## 2026-12-13 — Clear navigation with 120% refraction
 
 Codex updated [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 9d7a3bf1. The web and Android dock bends the live backdrop at its edges while keeping the icons sharp. The iPhone Duo simulator check now captures both displays. The production build passed 2,147 Jest tests and 14 Node checks. Both language runs, 17 glass scenarios and 50 simulator tooling checks passed. [Engineering notes](engineering/updates/2026-12-13-glass-and-duo.md) record the 3× visual check and native testing limits.

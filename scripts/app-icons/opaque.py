@@ -1,11 +1,11 @@
-"""App Store icons must not carry an alpha channel: re-save the rendered badge icons as opaque RGB PNGs."""
+"""Legacy post-render check. The approved iOS exports must stay byte-identical."""
 from pathlib import Path
 from PIL import Image
 
 root = Path(__file__).resolve().parents[2] / 'ios/App/App/Assets.xcassets'
-for path in sorted(root.glob('AppIcon-*.appiconset/AppIcon-*.png')):
-    image = Image.open(path)
-    rgb = Image.new('RGB', image.size, (18, 18, 19))
-    rgb.paste(image, mask=image.split()[3] if image.mode == 'RGBA' else None)
-    rgb.save(path, optimize=True)
-    print('opaque', path.name, rgb.mode, rgb.size)
+for path in sorted(root.glob('AppIcon*.appiconset/*.png')):
+    with Image.open(path, formats=['PNG']) as image:
+        if image.size != (1024, 1024) or image.mode != 'RGB' or 'transparency' in image.info:
+            raise ValueError(f'{path} is not an opaque 1024px app icon')
+        image.verify()
+        print('opaque', path.name)

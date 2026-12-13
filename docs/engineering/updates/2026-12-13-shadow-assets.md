@@ -1,0 +1,7 @@
+# MOVO Shadow HD assets
+
+Codex verified the owner-supplied MOVO-Shadow-HD-Icons.zip (SHA-256 985204df4c518fb926a9bd9d253c64202fd325c59ea448d1011cb3dc532a1dec). The earlier staging overlay is unchanged. This import reads the verified archive directly, retaining the eight master checksums. No concept sheet or archive is shipped.
+
+Run `python3 scripts/app-icons/import-shadow.py /path/to/MOVO-Shadow-HD-Icons.zip` with Pillow 13.0.0, Python 3 and Node from the repository root. The deterministic PNG checks run in Phase 1 CI. The web app uses the 32px PNG directly and wraps those same bytes in favicon.ico for default requests. The manifest uses the supplied 192 and 512 PNGs. Apple Touch and the five named iOS icons retain their exact bytes. The 512px tile is centered on the three native splash canvases. Android uses the exact legacy tiles, round variants and safe-zone foregrounds. Wear OS uses the round launcher. The seven transparent marks are downsampled from 2048 to 512 to keep memory bounded. Notification and offline paths retain their existing names. The owner’s seasonal publishing path remains separate. No new native icon entitlements or release actions.
+
+Local tests covered 28 asset, server and offline checks, Java launcher policy, seasonal overrides and the iOS release source contract. Reimported the original archive and verified all 16 pinned artwork and launcher tests. Device, signed catalog and installed-client updates require native builds. Rollback requires restoring the matching assets, generators, cache list and references together.

@@ -10,7 +10,7 @@ const { execFileSync } = require('node:child_process');
 const origin = 'https://movo.test';
 const publicFiles = {
   '/index.html': 'text/html', '/splash.js': 'application/javascript', '/manifest.json': 'application/json',
-  '/favicon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
+  '/favicon.png': 'image/png', '/shadow/color-mark.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
   '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
@@ -21,7 +21,7 @@ const fixtureName = '/static/js/main.fixture.js';
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-worker-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js', 'build/fonts']) {
+  for (const dir of ['scripts', 'public', 'build/brands/offline', 'build/wallpapers', 'build/ocr/lang', 'build/static/js', 'build/fonts', 'build/shadow']) {
     fs.mkdirSync(path.join(root, dir), { recursive: true });
   }
   fs.copyFileSync(path.join(__dirname, 'build-offline-worker.cjs'), path.join(root, 'scripts/build-offline-worker.cjs'));
@@ -101,6 +101,8 @@ test('only approved, verified public resources are stored and any packaged conte
   await dispatch('install');
   const shell = cache('movo-web-shell-' + revision);
   assert.ok(shell.has('/splash.js'));
+  assert.ok(shell.has('/favicon.png'));
+  assert.ok(shell.has('/shadow/color-mark.png'));
   assert.ok(shell.has('/movo-christmas-full.webp'));
   assert.ok(shell.has('/movo-christmas-full-tall.webp'));
   assert.ok(shell.has(fixtureName));
