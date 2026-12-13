@@ -3258,8 +3258,8 @@ function App() {
 
       <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />
       {navTier && <NavTierDefs />}
-      {webGlass && prefs.glass && prefs.glassEffect && layout.mode === 'phone' && !companion && <DockRefraction />}
       {layout.mode === 'phone' && !companion && !layout.rightRail ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+        {webGlass && prefs.glass && <DockRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';

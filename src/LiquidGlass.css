@@ -1,10 +1,11 @@
-/* The moving page is the optical source. Only the selected lens displaces
+/* The moving page is the optical source. Only the capsule perimeter displaces
    backdrop pixels. Labels, icons and the tap targets stay on a sharp layer. */
 .movo-app.web-glass {
   --frost-color: 250, 251, 254;
   --frost-glint: .78;
   --frost-depth: .12;
   --frost-blur: clamp(10px, var(--glass-blur, 16px), 20px);
+  --page-frost: clamp(4px, calc(var(--glass-blur, 16px) * .33), 8px);
 }
 .movo-app.web-glass.theme-dark {
   --frost-color: 23, 24, 28;
@@ -12,7 +13,7 @@
   --frost-depth: .35;
 }
 .movo-app.web-glass.platform-android { --frost-blur: 10px; }
-.movo-app.web-glass.glass-fx { --lens-strength: .18; --frost-glint: .92; }
+.movo-app.web-glass.glass-fx { --frost-glint: .92; }
 .movo-app.web-glass.glass-fx.theme-dark { --frost-glint: .44; }
 
 /* Cover the full width and the home-indicator gap, even with photo scenery.
@@ -35,19 +36,24 @@
     /* Overscan the edge so the filter kernel stays outside the visible gap. */
     bottom: -24px;
     height: calc(124px + env(safe-area-inset-bottom));
-    -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(135%);
-    backdrop-filter: blur(var(--frost-blur)) saturate(135%);
+    -webkit-backdrop-filter: blur(var(--page-frost)) saturate(115%);
+    backdrop-filter: blur(var(--page-frost)) saturate(115%);
     -webkit-mask-image: linear-gradient(transparent, black 32px);
     mask-image: linear-gradient(transparent, black 32px);
-    background: linear-gradient(to bottom, rgba(var(--frost-color), .18), rgba(var(--frost-color), .54) 32px, rgba(var(--frost-color), .86) 70px, rgba(var(--frost-color), .96) 92px);
+    background: linear-gradient(to bottom, transparent, rgba(var(--frost-color), .34) 32px, rgba(var(--frost-color), .42) 80px, rgba(var(--frost-color), .94) 99px);
+  }
+  /* WebKit accepts the filter URL syntax but can skip the actual backdrop
+     pass. Fade the page to a neutral material before it reaches the icons. */
+  @supports (-webkit-backdrop-filter: blur(1px)) {
+    .movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .bottom-fade {
+      background: linear-gradient(transparent, rgba(var(--frost-color), .97) 32px, var(--bg) 98px);
+    }
   }
   /* The chat scrim used to paint an opaque panel over the scrolling thread.
      Let the frosted composer and the full-width dock sample the same page. */
   .movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .movo-ai-chat::after {
     background: linear-gradient(transparent, rgba(var(--frost-color), .35) 24px);
   }
-  .movo-app.web-glass.glass-on nav.bottom-nav,
-  .movo-app.web-glass.platform-android.glass-on:not(.theme-dark) nav.bottom-nav,
   .movo-app.web-glass.glass-on .movo-ai-chat .movo-ai-composer,
   .movo-app.web-glass.glass-on nav.side-nav {
     background-color: rgba(var(--glass-tint), clamp(.48, var(--glass-sheet-fill, .68), .91));
@@ -57,29 +63,67 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,var(--frost-glint)), inset 0 -1px 0 rgba(var(--glass-ink),.08),
       inset 0 0 0 1px rgba(255,255,255,.11), 0 8px 24px rgba(var(--glass-ink),var(--frost-depth));
   }
-  /* The backdrop below the dock is already blurred in one pass. */
-  .movo-app.web-glass.platform-android.glass-on nav.bottom-nav {
-    -webkit-backdrop-filter: saturate(125%);
-    backdrop-filter: saturate(125%);
+  /* The content has already passed through the frost layer. The glass itself
+     has zero blur. Keep the SVG icons above the optical surface at all times. */
+  .movo-app.web-glass.glass-on.layout-phone nav.bottom-nav,
+  .movo-app.web-glass.platform-android.glass-on:not(.theme-dark) nav.bottom-nav {
+    --nav-muted: #454956;
+    --edge-light: .85;
+    --edge-mid: .24;
+    --edge-shadow: .17;
+    border: 0;
+    background: rgba(237, 242, 255, .032);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 6px 16px rgba(0,0,0,.09);
   }
-  .movo-app.web-glass.glass-on .bottom-nav .nav-pill {
-    background-color: rgba(var(--accent-rgb), var(--lens-strength, .105));
-    -webkit-backdrop-filter: saturate(155%);
-    backdrop-filter: saturate(155%);
+  .movo-app.web-glass.glass-on.theme-dark nav.bottom-nav {
+    --nav-muted: #c7c9d2;
+    --edge-light: .48;
+    --edge-mid: .11;
+    --edge-shadow: .35;
+    background: rgba(231, 240, 255, .028);
+    box-shadow: 0 1px 2px rgba(0,0,0,.23), 0 6px 18px rgba(0,0,0,.2);
   }
-  .movo-app.web-glass.glass-on .bottom-nav .nav-pill::before {
+  /* One narrow glint at opposing corners, with no gradient across the face. */
+  .movo-app.web-glass.glass-on nav.bottom-nav::before,
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before {
     content: '';
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(155deg, rgba(255,255,255,.16), transparent 45%, rgba(var(--accent-rgb),.08));
-    box-shadow: inset 0 1px 0 rgba(255,255,255,var(--frost-glint)),
-      inset 1px 0 1px rgba(145,212,255,.26), inset -1px -1px 1px rgba(255,179,212,.18);
+    padding: 1px;
+    background: linear-gradient(140deg, rgba(255,255,255,var(--edge-light)), rgba(255,255,255,var(--edge-mid)) 25%,
+      rgba(40,48,63,var(--edge-shadow)) 53%, rgba(255,255,255,var(--edge-mid)) 76%, rgba(255,255,255,var(--edge-light)));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill {
+    background: rgba(var(--glass-ink),.07);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .movo-app.web-glass.glass-on.theme-dark nav.bottom-nav .nav-pill {
+    background: rgba(255,255,255,.09);
+  }
+  @media (min-resolution: 2dppx) {
+    .movo-app.web-glass.glass-on nav.bottom-nav::before,
+    .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { padding: .66px; }
+  }
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { opacity: .5; }
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-item .nav-icon {
+    opacity: 1;
+    will-change: auto;
+    backface-visibility: visible;
+  }
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-center .orb {
+    box-shadow: none;
   }
   @supports (backdrop-filter: url("#movo-lens")) {
-    .movo-app.web-glass.glass-on.glass-fx .bottom-nav .nav-pill {
-      backdrop-filter: url("#movo-lens") saturate(155%);
+    .movo-app.web-glass.glass-on.layout-phone nav.bottom-nav:has(#movo-lens) {
+      backdrop-filter: url("#movo-lens");
     }
   }
   .movo-app.web-glass.glass-on .movo-ai-chat .movo-ai-shortcuts button {
@@ -106,5 +150,6 @@
   .movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .movo-ai-chat::after {
     background: linear-gradient(transparent, var(--bg) 24px);
   }
-  .movo-app.web-glass.glass-on .bottom-nav .nav-pill::before { display: none; }
+  .movo-app.web-glass.glass-on nav.bottom-nav::before,
+  .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill::before { display: none; }
 }

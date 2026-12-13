@@ -130,7 +130,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       const frost = document.querySelector('.bottom-fade');
       const box = frost.getBoundingClientRect();
       const css = getComputedStyle(frost);
-      const targets = Array.from(nav.querySelectorAll('button'), el => el.getBoundingClientRect()).sort((a,b) => a.left - b.left);
+      const targets = Array.from(nav.querySelectorAll('button'), el => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
       if (targets.length !== 5 || targets.some((r, i) => r.width < 44 || r.height < 44 ||
           r.left < bar.left || r.right > bar.right || (i && targets[i - 1].right > r.left + 1))) return false;
       const scrim = getComputedStyle(document.querySelector('.movo-ai-chat'), '::after');
@@ -147,6 +147,24 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       return targets.length >= 2 && targets.every((r, i) => r.top - 7 >= input.bottom &&
         (!i || targets[i - 1].right + 14 <= r.left));
     }), 'Chat hit areas intersect the input or another control');
+    const opticalMap = page.locator('nav.bottom-nav #movo-lens feImage');
+    await opticalMap.waitFor({ state: 'attached' });
+    assert.ok(await opticalMap.evaluate(map => {
+      const nav = map.closest('nav');
+      return Number(map.getAttribute('width')) === nav.offsetWidth &&
+        Number(map.getAttribute('height')) === nav.offsetHeight;
+    }), 'Refraction must match the dock dimensions, including after resize');
+    const optics = await page.locator('nav.bottom-nav').evaluate(nav => {
+      const surface = getComputedStyle(nav);
+      return { lens: surface.backdropFilter, surface: surface.backgroundColor,
+        icons: [...nav.querySelectorAll('.nav-icon')].map(node => {
+          const css = getComputedStyle(node);
+          return css.opacity === '1' && css.filter === 'none' && !!node.querySelector('svg');
+        }) };
+    });
+    assert.ok(!optics.lens.includes('blur(') && optics.icons.length === 5 && optics.icons.every(Boolean),
+      'Keep the lens clear and render each vector icon at full opacity');
+    assert.ok(Number(optics.surface.split(',').pop().replace(')', '')) < .1, 'A heavy tint obscures the dock');
     const composer = await page.locator('.movo-ai-composer').boundingBox();
     assert.ok(composer.width > 402 && composer.x >= 0 && composer.x + composer.width <= 674);
     // Simulate the plugin's advertised capability, never paint or fake the native controls.
@@ -187,7 +205,10 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       document.documentElement.style.removeProperty('--ios-viewport-height');
       window.visualViewport.dispatchEvent(new Event('resize'));
     });
-    await page.locator('[data-nav-target="Home"]').first().evaluate(el => el.click());
+    // The rail and dock have different buttons. Resolve Home only after
+    // React has applied the new pose and installed the replacement controls.
+    await page.locator('.layout-right-rail').waitFor({ state: 'detached' });
+    await page.locator('nav.bottom-nav [data-nav-target="Home"]').evaluate(el => el.click());
     await page.locator('main[data-view="Home"]').waitFor();
     assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
     await page.setViewportSize({ width: 636, height: 860 });

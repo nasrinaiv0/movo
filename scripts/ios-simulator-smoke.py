@@ -29,9 +29,10 @@ POST_BOOT_SETTLE_SECONDS = 60
 
 
 class SmokeFailure(Exception):
-    def __init__(self, message, *, timed_out=False):
+    def __init__(self, message, *, timed_out=False, returncode=None):
         super().__init__(message)
         self.timed_out = timed_out
+        self.returncode = returncode
 
 
 def run_command(args, timeout):
@@ -44,7 +45,7 @@ def run_command(args, timeout):
         print(result.stdout[-3000:], flush=True)
     if result.returncode:
         details = (result.stderr or result.stdout or "").strip()[-3000:]
-        raise SmokeFailure(f"{args} exited {result.returncode}: {details}")
+        raise SmokeFailure(f"{args} exited {result.returncode}: {details}", returncode=result.returncode)
     return result.stdout
 
 
@@ -240,14 +241,20 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
     raise SmokeFailure("Simulator launch did not complete")
 
 
-def capture_screenshot_with_timeout_retry(device_id, screenshot, *, runner=run_command, sleeper=time.sleep):
+def capture_screenshot_with_timeout_retry(device_id, screenshot, *, display=None, runner=run_command, sleeper=time.sleep):
     """Retry one CoreSimulator screenshot timeout without masking repeat failures.
 
     App install, launch and deep-link failures remain hard failures. A second
     screenshot timeout or a non-timeout error still fails the iOS CI gate.
     """
-    command = ["xcrun", "simctl", "io", device_id, "screenshot", screenshot]
+    command = ["xcrun", "simctl", "io", device_id, "screenshot"]
+    if display is not None:
+        command.append(f"--display={display}")
+    command.append(screenshot)
     for attempt in (1, 2):
+        if display is not None:
+            # A timed-out panel capture may already have written its file.
+            fresh_capture_destination(screenshot)
         try:
             runner(command, timeout=90)
             return
@@ -260,7 +267,38 @@ def capture_screenshot_with_timeout_retry(device_id, screenshot, *, runner=run_c
     raise SmokeFailure("Simulator screenshot failed after bounded retries")
 
 
-def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
+def capture_duo_screenshots(device_id, screenshot, *, runner, sleeper):
+    """Use simctl's two-display diagnostic to identify both panels on this boot.
+
+    The larger image is the main artifact. Only XCTest establishes which panel
+    actually hosts the expanded MOVO window.
+    """
+    try:
+        capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+    except SmokeFailure as error:
+        if error.returncode != 22 or "Cannot choose between 2 displays. Specify one with --display:" not in str(error):
+            raise
+        choices = re.findall(r"^[ \t]*--display=(\d+)[ \t]+.*?\b([1-9]\d*)x([1-9]\d*)[ \t]*$",
+                             str(error), re.MULTILINE)
+        panels = [(int(key), int(width), int(height)) for key, width, height in choices]
+        if len(panels) != 2 or panels[0][0] == panels[1][0]:
+            raise
+    else:
+        raise SmokeFailure("Duo screenshot did not identify both displays")
+
+    panels.sort(key=lambda panel: panel[1] * panel[2], reverse=True)
+    if panels[0][1] * panels[0][2] == panels[1][1] * panels[1][2]:
+        raise SmokeFailure("Cannot distinguish the Duo displays by pixel area")
+    inner = Path(screenshot)
+    cover = inner.with_name(f"{inner.stem}-cover{inner.suffix}")
+    for (display, width, height), target in zip(panels, (inner, cover)):
+        capture_screenshot_with_timeout_retry(device_id, str(target), display=display, runner=runner, sleeper=sleeper)
+        dimensions = require_png(target)
+        if dimensions not in ((width, height), (height, width)):
+            raise EvidenceError(f"{target.name} has size {dimensions}, expected display {display} at {width}x{height}")
+
+
+def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family="iphone", *,
                                                runner=run_command, sleeper=time.sleep, clock=time.monotonic):
     """Recover from a stuck CoreSimulator screenshot service at most once.
 
@@ -268,8 +306,9 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
     requires a screenshot from the same app after the recovery. Non-timeout
     errors, installation failures and failed reboots must still fail the job.
     """
+    capture = capture_duo_screenshots if family == "duo" else capture_screenshot_with_timeout_retry
     try:
-        capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+        capture(device_id, screenshot, runner=runner, sleeper=sleeper)
         return
     except SmokeFailure as error:
         if not error.timed_out:
@@ -287,7 +326,7 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
             SMOKE_LOG_URL], timeout=90)
     sleeper(3)
     # The screenshot remains mandatory after restart; a second stall fails CI.
-    capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+    capture(device_id, screenshot, runner=runner, sleeper=sleeper)
 
 
 def open_log_url_with_one_cold_recovery(device_id, app, *,
@@ -340,7 +379,7 @@ def smoke(app, screenshot, family="iphone"):
     time.sleep(3)
     try:
         fresh_capture_destination(screenshot)
-        capture_screenshot_with_one_cold_recovery(device_id, app, screenshot)
+        capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family)
         require_png(screenshot)
     except (EvidenceError, OSError) as error:
         raise SmokeFailure(f"Invalid iOS screenshot evidence: {error}") from error

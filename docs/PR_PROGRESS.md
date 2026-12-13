@@ -1,3 +1,7 @@
+## 2026-12-13 — Clear navigation with 120% refraction
+
+Codex updated [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 9d7a3bf1. The web and Android dock bends the live backdrop at its edges while keeping the icons sharp. The iPhone Duo simulator check now captures both displays. The production build passed 2,147 Jest tests and 14 Node checks. Both language runs, 17 glass scenarios and 50 simulator tooling checks passed. [Engineering notes](engineering/updates/2026-12-13-glass-and-duo.md) record the 3× visual check and native testing limits.
+
 ## 2026-12-13 — Full-width frost and Duo review
 
 Codex continued [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 4c10d627. The dock frosts scrolling content through the bottom inset. Independent review led to keyboard, touch target, native pose and keyless Shortcuts review-link fixes. The web build passed 2,145 Jest tests and 14 Node checks. The iOS source contract and 45 simulator tooling checks passed. [Engineering notes and verification limits](engineering/updates/2026-12-13-glass-and-duo.md) distinguish browser coverage from native acceptance.

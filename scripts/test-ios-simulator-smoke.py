@@ -2,18 +2,110 @@
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
 import importlib.util
 import pathlib
+import struct
 import subprocess
 import tempfile
 import unittest
 from unittest import mock
+import zlib
 
-from test_native_evidence import tiny_png
+from test_native_evidence import chunk, tiny_png
 
 
 SOURCE = pathlib.Path(__file__).with_name("ios-simulator-smoke.py")
 spec = importlib.util.spec_from_file_location("ios_simulator_smoke", SOURCE)
 smoke = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(smoke)
+
+
+class DuoScreenshotTests(unittest.TestCase):
+    # CoreSimulator on iOS 27.2, hosted run 49058555229.
+    diagnostic = (
+        "An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):\n"
+        "Cannot choose between 2 displays. Specify one with --display:\n"
+        "    --display=3  LCD-1 (primary-1) 2007x2853\n"
+        "    --display=1  LCD (primary) 1398x2034\n"
+        "Invalid argument"
+    )
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = pathlib.Path(directory.name)
+        self.inner = self.root / "duo.png"
+        self.outer = self.root / "duo-cover.png"
+
+    @staticmethod
+    def png(width, height):
+        # A 1-bit image keeps the full-size fixture small.
+        header = struct.pack(">IIBBBBB", width, height, 1, 0, 0, 0, 0)
+        rows = bytes((1 + (width + 7) // 8) * height)
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+    def run_duo(self, images, message=diagnostic, status=22):
+        def simulator(command, **options):
+            if command[2] == "list":
+                devices = ('{"devices":{"iOS 27.2":[{"name":"iPhone Duo","udid":"duo",'
+                           '"isAvailable":true,"state":"Booted"}]}}')
+                return subprocess.CompletedProcess(command, 0, devices, "")
+            if command[2] == "io":
+                self.assertEqual(command[:5], ["xcrun", "simctl", "io", "duo", "screenshot"])
+                if len(command) == 6:
+                    return subprocess.CompletedProcess(command, status, "", message)
+                image = images[command[5]]
+                if image is not None:
+                    pathlib.Path(command[6]).write_bytes(image)
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(smoke.subprocess, "run", side_effect=simulator), \
+                mock.patch.object(smoke, "settle_after_boot"), mock.patch.object(smoke.time, "sleep"):
+            smoke.smoke(str(self.root), str(self.inner), "duo")
+
+    def test_duo_records_larger_display_as_main_and_cover_separately(self):
+        self.run_duo({"--display=3": self.png(2007, 2853), "--display=1": self.png(1398, 2034)})
+        self.assertEqual((2007, 2853), smoke.require_png(self.inner))
+        self.assertEqual((1398, 2034), smoke.require_png(self.outer))
+
+    def test_duo_uses_display_area_not_order_id_or_orientation(self):
+        message = self.diagnostic.replace("=3 ", "=91 ").replace("2007x2853", "700x900")
+        self.run_duo({"--display=91": self.png(900, 700), "--display=1": self.png(1398, 2034)}, message)
+        self.assertEqual((1398, 2034), smoke.require_png(self.inner))
+        self.assertEqual((900, 700), smoke.require_png(self.outer))
+
+    def test_duo_rejects_stale_cover_and_mismatched_dimensions(self):
+        self.outer.write_bytes(self.png(1398, 2034))
+        for cover in (None, b"invalid PNG", tiny_png()):
+            with self.subTest(cover=cover), self.assertRaisesRegex(smoke.SmokeFailure, "screenshot evidence"):
+                self.run_duo({"--display=3": self.png(2007, 2853), "--display=1": cover})
+
+    def test_duo_timeout_cannot_supply_evidence_for_a_noop_retry(self):
+        attempts = 0
+
+        def simulator(command, timeout):
+            nonlocal attempts
+            if len(command) == 6:
+                raise smoke.SmokeFailure(self.diagnostic, returncode=22)
+            if command[5] == "--display=3":
+                self.inner.write_bytes(self.png(2007, 2853))
+            else:
+                attempts += 1
+                if attempts == 1:
+                    self.outer.write_bytes(self.png(1398, 2034))
+                    raise smoke.SmokeFailure("stalled", timed_out=True)
+
+        with self.assertRaisesRegex(smoke.EvidenceError, "Missing"):
+            smoke.capture_screenshot_with_one_cold_recovery(
+                "duo", str(self.root), str(self.inner), "duo", runner=simulator, sleeper=lambda _: None)
+        self.assertEqual(2, attempts)
+
+    def test_duo_does_not_guess_for_ambiguous_or_unrelated_errors(self):
+        for message, status in ((self.diagnostic, 1), ("Invalid argument", 22),
+                                (self.diagnostic.replace("=3 ", "=1 "), 22),
+                                (self.diagnostic.replace("1398x2034", "unknown"), 22),
+                                (self.diagnostic.replace("1398x2034", "2853x2007"), 22)):
+            with self.subTest(message=message, status=status), self.assertRaises(smoke.SmokeFailure):
+                self.run_duo({}, message, status)
 
 
 class IosSimulatorSmokeTests(unittest.TestCase):

@@ -53,4 +53,4 @@ The owner specified a floating physical right menu and edge-to-edge canvas for t
 
 ## Delivery
 
-- [ ] Run `CI=true TZ=UTC npm run build`, verify browser results with fictional data, review the complete diff, update draft #421 and check hosted results. Keep physical devices and account-gated flows explicit.
+- [x] Run `CI=true TZ=UTC npm run build`, verify browser results with fictional data, review the complete diff, update draft #421 and check hosted results. Keep physical devices and account-gated flows explicit.
