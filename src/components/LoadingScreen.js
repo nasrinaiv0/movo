@@ -32,6 +32,7 @@ export default function LoadingScreen({ screen, theme, status }) {
     <MovoMark size={92} />
     <span className="w">{christmas ? DEFAULT_TITLE : (screen?.title || DEFAULT_TITLE)}</span>
     <span className="s">{christmas ? 'Merry Christmas' : (screen?.tagline || DEFAULT_TAGLINE)}</span>
+    {screen && !christmas && <span className="mv-load-dots" aria-hidden="true"><i /><i /><i /></span>}
     {!screen && <AppShellSkeleton />}
     <span className="movo-splash-status">{status}</span>
   </div>;

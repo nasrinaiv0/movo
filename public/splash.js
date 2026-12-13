@@ -12,7 +12,10 @@
    */
   try {
     var shell = document.getElementById('movo-splash');
-    var saved = shell && window.localStorage.getItem('movo.preferences.v3');
+    // Match readPreferenceScope's device-only precedence, including installations
+    // from before the device key. Never open a guest or signed-in record scope.
+    var saved = shell && (window.localStorage.getItem('movo.preferences.device.v1') ||
+      window.localStorage.getItem('movo.preferences.v3'));
     if (saved && saved.length < 100000) {
       var p = JSON.parse(saved);
       var THEMES = { light: 'light', blue: 'light', purple: 'light', orange: 'light', dark: 'dark' };

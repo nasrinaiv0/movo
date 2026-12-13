@@ -28,6 +28,9 @@ The local production build passed 2,133 Jest tests and 14 server, offline and QR
 ## 2026-12-12 — Return 404 for missing web assets
 
 Codex confirmed that the missing WebP and homepage served identical HTML on `6febd31f`. The [Vercel routing fix and evidence](engineering/updates/2026-12-12-web-static-miss.md) cover missing files, owner and public pages, and API exclusions. All 44 focused tests passed locally. Hosted verification and independent review are pending.
+## 2026-12-13 — Responsive launch screens and a chapter-aware MOVO guide
+
+Improved startup, long copy, contrast between the saved and device themes, responsive video and reading layouts, keyboard focus, retry at the selected cue and replay. Production web build passed 2,138 Jest tests. Twenty browser profiles, targeted accessibility scans, offline lifecycle and unsigned asset checks passed. No automatic setup completion or release. [Implementation and validation](engineering/updates/2026-12-13-launch-and-guide.md)
 
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
