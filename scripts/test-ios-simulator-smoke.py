@@ -126,6 +126,24 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
+    def test_first_run_resolves_visible_sheets_before_guest_navigation(self):
+        # Main run 49136198613 reached plans at 210s and never inspected
+        # the subsequently displayed agreement. Do not spend an action's
+        # entire wait budget on accessibility calls for previous actions.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        setup = source.split("// Follow real first-run controls.", 1)[1].split("let menuPlanning", 1)[0]
+        self.assertNotIn("while Date() < deadline", setup)
+        self.assertIn("try nextGuestStep", setup)
+        self.assertIn("try app.snapshot()", source)
+        self.assertIn('case .agreement:', setup)
+        self.assertIn('age.waitForExistence', setup)
+        self.assertIn('if !accept.isEnabled { age.tap() }', setup)
+        self.assertIn('tapIfVisible(accept', setup)
+        self.assertIn('tapIfVisible(menu', setup)
+        self.assertLess(setup.index('case .agreement:'), setup.index('tapIfVisible(menu'))
+        self.assertIn('XCTAssertTrue(guestReady', setup)
+        self.assertIn('testFirstRunTransitionsOnSlowIPad', source)
+
     def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
         already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
         listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}

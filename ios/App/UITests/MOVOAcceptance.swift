@@ -77,6 +77,72 @@ final class MOVOAcceptance: XCTestCase {
         """
     }
 
+    // The onboarding sheet, plan offer and agreement are separate screens. Menu
+    // may already be in the tree behind a sheet. Never tap through a closing one.
+    private enum GuestStep: String, CaseIterable {
+        case plans = "Close MOVO plans"
+        case walkthrough = "Skip"
+        case agreement = "Accept and continue"
+        case menu = "Menu"
+
+        static func visible(buttons: Set<String>, menuEnabled: Bool, completed: Set<GuestStep>) -> GuestStep? {
+            guard let front = allCases.first(where: { buttons.contains($0.rawValue) }),
+                  !completed.contains(front), front != .menu || menuEnabled else { return nil }
+            return front
+        }
+    }
+
+    func testFirstRunTransitionsOnSlowIPad() {
+        // The iPad trace closed plans at t=219s. Its next query must still
+        // inspect the agreement, even with an underlying navigation control.
+        var completed: Set<GuestStep> = []
+        func current(_ labels: [String], enabled: Bool = true) -> GuestStep? {
+            GuestStep.visible(buttons: Set(labels), menuEnabled: enabled, completed: completed)
+        }
+        XCTAssertEqual(current(["Skip", "Menu"]), .walkthrough)
+        completed.insert(.walkthrough)
+        XCTAssertNil(current(["Skip", "Menu"]))
+        XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
+        completed.insert(.plans)
+        XCTAssertNil(current(["Close MOVO plans", "Menu"]))
+        XCTAssertEqual(current(["Accept and continue", "Menu"]), .agreement)
+        completed.insert(.agreement)
+        XCTAssertNil(current(["Accept and continue", "Menu"]))
+        XCTAssertNil(current(["Menu"], enabled: false))
+        XCTAssertEqual(current(["Menu"]), .menu)
+        XCTAssertNil(current([]))
+    }
+
+    @MainActor
+    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>) throws -> GuestStep? {
+        // Split the existing 180 seconds of readiness waits across at most
+        // four screens. A slow successful tap cannot exhaust the next wait.
+        let deadline = Date().addingTimeInterval(45)
+        repeat {
+            if prompt.exists {
+                attach("MOVO-stale-smoke-url-prompt")
+                guard tapIfVisible(prompt.buttons["Cancel"], timeout: 5),
+                      prompt.waitForNonExistence(timeout: 5) else { return nil }
+            }
+            // One fresh hierarchy per poll. On a cold iPad, issuing a separate
+            // existence query for each absent control can take 10s per query.
+            var elements = [try app.snapshot()]
+            var buttons = Set<String>()
+            var menuEnabled = false
+            while let item = elements.popLast() {
+                elements.append(contentsOf: item.children)
+                guard item.elementType == .button else { continue }
+                buttons.insert(item.label)
+                if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
+            }
+            if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
+                return step
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        } while Date() < deadline
+        return nil
+    }
+
     @MainActor
     func testGuestPlanningAndDeepLinkEntitlementGate() throws {
         continueAfterFailure = false
@@ -98,37 +164,27 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout: 40), "MOVO WebView did not appear")
         // Follow real first-run controls. Do not inject local storage or bypass consent.
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Menu")).firstMatch
-        // A budget for the whole first run (guide, tour, plans sheets, Terms), not a wait for one control. The loop
-        // leaves as soon as Menu is usable, so fast runs are unaffected; a cold CI iPad simulator can take 25-30 s
-        // per real tap and needs the longer window to finish the same steps.
-        let deadline = Date().addingTimeInterval(180)
-        while Date() < deadline {
-            // The preceding simulator smoke can leave an unrelated URL prompt.
-            // Dismiss only that prompt before the deliberate URL test below.
-            if movoOpenPrompt.exists {
-                attach("MOVO-stale-smoke-url-prompt")
-                XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
-                continue
-            }
-            let closePlans = app.buttons["Close MOVO plans"]
-            if closePlans.exists && tapIfVisible(closePlans) { continue }
-            let skip = app.buttons["Skip"]
-            if skip.exists && tapIfVisible(skip) { continue }
-            let legal = web.staticTexts["Before you start"]
-            if legal.exists {
+        var completed = Set<GuestStep>()
+        var guestReady = false
+        for _ in GuestStep.allCases {
+            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed) else { break }
+            print("MOVO guest setup: \(step.rawValue)")
+            switch step {
+            case .plans, .walkthrough:
+                XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
+            case .agreement:
+                XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
                 XCTAssertTrue(age.waitForExistence(timeout: 10), "Legal acknowledgement not accessible")
                 let accept = web.buttons["Accept and continue"]
                 if !accept.isEnabled { age.tap() }
                 XCTAssertTrue(tapIfVisible(accept, timeout: 10), "Unable to accept synthetic guest setup")
-                continue
+            case .menu:
+                guestReady = tapIfVisible(menu, timeout: 60)
             }
-            if menu.exists && menu.isEnabled && menu.isHittable { break }
-            Thread.sleep(forTimeInterval: 0.5)
+            if step == .menu { break }
+            completed.insert(step)
         }
-        // Cold simulators can spend tens of seconds updating accessibility
-        // after the final sheet closes. Resolve the current Menu on each try.
-        let guestReady = tapIfVisible(menu, timeout: 60)
         if !guestReady {
             attach("MOVO-guest-navigation-not-ready")
             // The screenshot artifact is not always retrievable and the log can start mid-test: print which first-run

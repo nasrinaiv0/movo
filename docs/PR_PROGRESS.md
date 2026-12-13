@@ -1,3 +1,7 @@
+## 2026-12-13 — Keep iPad consent reachable after slow setup taps
+
+Codex reproduced the guest navigation failure in the exact-main iOS trace and separated the waits for each visible screen. The 96 Python and 27 Node checks passed. Native acceptance remains pending. [Evidence](engineering/updates/2026-12-13-ios-guest-first-run.md)
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
