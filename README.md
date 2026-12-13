@@ -101,6 +101,8 @@ npm run build
 npm start
 ```
 
+`npm start` serves the development build on `127.0.0.1:3000` by default. Set `PORT` to change the port. Set `HOST` only when you need another trusted interface. Host and origin checks stay enabled. `HTTPS=true` and the CRA certificate variables are supported.
+
 Production builds run the test suite before building. GitHub Actions also runs the test suite and build on feature-branch pushes and pull requests targeting `main`.
 
 ### Crypto market data
