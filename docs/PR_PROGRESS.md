@@ -1,3 +1,7 @@
+## 2026-12-13 — iPad guest setup in native acceptance
+
+Codex traced the [post-merge iPad failure](https://github.com/nasrinaiv0/movo/actions/runs/49136198613/job/151159126801) to the test waiting for Menu while the consent sheet was still open. [Test change and validation](engineering/updates/2026-12-13-ios-guest-navigation.md) cover a bounded, progress-aware first run. No app or consent behavior changed. The seven PRs in [#421](https://github.com/nasrinaiv0/movo/pull/421) merged at [e6725167](https://github.com/nasrinaiv0/movo/commit/e672516781a16da35673bfe47f7f0bacc2ba1a02). All 16 PR workflows passed after the [Wear OS rerun](https://github.com/nasrinaiv0/movo/actions/runs/49132682634). Web promotion remains separate.
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.

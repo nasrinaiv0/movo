@@ -126,6 +126,18 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
+    def test_guest_setup_never_switches_to_menu_only_polling_after_closing_plans(self):
+        # A slow iPad can reveal Terms only after the final plans tap. Keep
+        # handling it in the same loop that actually opens Menu.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        startup = source.split("app.launch()", 1)[1].split('if !guestReady {', 1)[0]
+        self.assertNotIn("let guestReady = tapIfVisible(menu", startup)
+        step = startup.split("let guestReady = openGuestMenu {", 1)[1]
+        self.assertIn('app.buttons["Close MOVO plans"]', step)
+        self.assertIn('web.staticTexts["Before you start"]', step)
+        self.assertIn('if !accept.isEnabled { age.tap() }', step)
+        self.assertLess(step.index("tapIfVisible(accept"), step.index("tapIfVisible(menu"))
+
     def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
         already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
         listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}
