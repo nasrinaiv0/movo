@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
 import Icon from './Icon';
-import { MovoMark } from './MovoLogo';
 import { APP_ICONS, appIconById, appIconLockReason, appIconsAvailable } from '../lib/appIcons';
 import { setNativeAppIcon } from '../lib/native';
 import { isNativeApp } from '../lib/platform';
@@ -9,9 +8,8 @@ import { t as tr } from '../lib/i18n';
 /** The MOVO mark in an icon's colours on its tile, as it appears on the home screen. */
 export function AppIconPreview({ icon, size = 60 }) {
   return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px`, background: icon.bg }} aria-hidden="true">
-    {icon.id === 'default' && process.env.REACT_APP_MOVO_SEASONAL_BRANDING === 'true'
-      ? <img src={process.env.PUBLIC_URL + '/icon-192.png'} alt="" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'inherit'}} />
-      : <MovoMark size={Math.round(size * 0.62)} tone={icon.tone} depth />}
+    <img src={(process.env.PUBLIC_URL || '') + (icon.id === 'default' ? '/icon-192.png' : '/shadow/' + icon.tone + '.png')}
+      alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} />
   </span>;
 }
 

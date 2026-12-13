@@ -51,19 +51,45 @@ export function useAppConfig() {
     && navigator.onLine !== false && document.getElementById('movo-splash')));
   useEffect(() => {
     if (!supabase) return undefined;
-    let alive = true, last = 0;
+    let alive = true, reading = false, last = 0, retryOnline = false, periodic;
     const deadline = window.setTimeout(() => setLaunchPending(false), 650);
-    const refresh = () => {
-      if (Date.now() - last < REFRESH_MS) return;
+    const refresh = (force = false) => {
+      if (!alive || navigator.onLine === false) return;
+      if (reading) { if (force) retryOnline = true; return; }
+      if (!force && Date.now() - last < REFRESH_MS) return;
+      reading = true;
       last = Date.now();
-      fetchAppConfig().then(next => { if (alive && next) setConfig(next); }).catch(() => {}).finally(() => {
-        if (alive) { window.clearTimeout(deadline); setLaunchPending(false); }
+      let updated = false;
+      fetchAppConfig().then(next => {
+        if (alive && next) { updated = true; setConfig(next); }
+      }).catch(() => {}).finally(() => {
+        reading = false;
+        if (!alive) return;
+        window.clearTimeout(deadline);
+        setLaunchPending(false);
+        // A connection may have returned while the offline request was still failing.
+        const retry = retryOnline && !updated;
+        retryOnline = false;
+        if (!updated) last = 0;
+        if (retry) { refresh(true); return; }
+        // Restart the interval after every response, including a mid-interval reconnect.
+        window.clearTimeout(periodic);
+        periodic = window.setTimeout(onVisible, REFRESH_MS);
       });
     };
     const timer = window.setTimeout(refresh, 0);
     const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    const onOnline = () => refresh(true);
     document.addEventListener('visibilitychange', onVisible);
-    return () => { alive = false; window.clearTimeout(deadline); window.clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+    window.addEventListener('online', onOnline);
+    return () => {
+      alive = false;
+      window.clearTimeout(deadline);
+      window.clearTimeout(timer);
+      window.clearTimeout(periodic);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
   return { config, launchPending };
 }

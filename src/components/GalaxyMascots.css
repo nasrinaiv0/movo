@@ -1,0 +1,158 @@
+/* Use the standard avatar grid area. The enlarged artwork has no pedestal, filter or extra header row. */
+.gx-orbit { display: contents; }
+.gx-portrait {
+  display: block; flex: none; aspect-ratio: 1; position: relative; isolation: isolate;
+  user-select: none; pointer-events: none; transition-property: none; image-rendering: auto;
+}
+.gx-drawing {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden;
+}
+.gx-portrait .gx-drawing > img {
+  display: block; position: absolute; height: 200%; max-width: none; max-height: none;
+  object-fit: fill; border-radius: 0; transition: none;
+}
+.gx-drawing > svg { width: 54%; height: 54%; }
+.gx-portrait > svg.gx-costume {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
+}
+.gx-portrait::before, .gx-perch::before, .gx-preview::before, .plush-home-mascot::before, .plush-stage-art::before {
+  content: ""; position: absolute; pointer-events: none; width: 62%; height: 10%; left: 19%; bottom: 0;
+  border-radius: 50%; background: radial-gradient(ellipse, #0a0416b3, #0d092b66 38%, transparent 72%);
+}
+.plush-stage-art, .plush-home-mascot { position: relative; }
+.plush-stage-art .plush-look-at, .plush-home-mascot .plush-look-at { position: relative; }
+:is(.gx-perch,.gx-preview) .gx-portrait::before { display: none; }
+.gx-perch[data-pose="sit"]::before { transform: scale(1.18,1.05); bottom: 2%; }
+.gx-portrait[data-expression="jump"]::before { opacity: .45; transform: scale(.74); }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.gx-orbit,.gx-stage)[data-moving=true] [data-pose="jump"]::before { animation: gx-contact .54s ease-out; }
+}
+@keyframes gx-contact {
+  0%, 100% { transform: scale(1); }
+  46% { transform: scale(.54,.68); opacity: .3; }
+  88% { transform: scale(1.12,.95); }
+}
+.movo-app .home-header.has-galaxy .gx-play {
+  --gx-size: 100px;
+  --gx-inset: 11px;
+  grid-area: avatar; position: relative; width: 100px; height: 80px; padding: 0;
+  color: inherit; background: transparent; border: none; touch-action: manipulation;
+  box-shadow: none; cursor: pointer; overflow: visible; border-radius: 18px;
+}
+.gx-track {
+  position: absolute; display: block; pointer-events: none; direction: ltr;
+  inset: auto calc(var(--gx-size) - 3px) -18px calc(-1 * var(--gx-inset));
+  height: var(--gx-size);
+}
+.movo-app[dir="rtl"] .gx-track { left: -3px; right: calc(var(--gx-size) - var(--gx-inset)); }
+.gx-travel { position: absolute; inset: 0; }
+.gx-perch { position: absolute; inset: auto auto 0 0; width: var(--gx-size); }
+.gx-perch .gx-portrait { width: 100%; transform-origin: 50% 94%; }
+.gx-tools {
+  grid-area: hello; position: absolute; z-index: 2; inset-inline-start: 0; align-self: center;
+  display: flex; width: max-content; max-width: 100%; align-items: center; gap: 2px;
+}
+.gx-tools button {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; width: 44px; border-radius: 22px; border: none; background: var(--card-solid);
+  color: var(--text); cursor: pointer; font: inherit; font-size: 13px; padding: 0;
+}
+.gx-tools button span { display: none; }
+.gx-orbit:has(.gx-tools) + .home-greeting { opacity: 0; }
+.gx-orbit button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+@media (min-width: 580px) {
+  .movo-app .home-header.has-galaxy .gx-play { --gx-size: 112px; width: clamp(140px, 19vw, 215px); height: 88px; }
+}
+@media (min-width: 900px) {
+  .gx-tools .gx-change { width: auto; max-width: min(220px, 73%); padding-inline: 14px; }
+  .gx-tools .gx-change span { display: block; overflow-wrap: anywhere; }
+}
+@media (max-width: 379px) {
+  .movo-app.movo-app .screen > .screen-header.home-header.has-galaxy {
+    grid-template-areas: "avatar hello hello" "avatar actions actions" "period period period";
+    grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; column-gap: 10px;
+  }
+  .movo-app .home-header.has-galaxy > .home-greeting { min-height: 46px; }
+  .movo-app .home-header.has-galaxy .gx-play { --gx-size: 102px; --gx-inset: 8px; height: 88px; }
+  .movo-app .home-header.has-galaxy .gx-track { bottom: -13px; }
+  .movo-app .home-header.has-galaxy .home-utility-pill { justify-self: start; }
+}
+/* When the balance card is hidden the date control lives next to the
+   greeting. It is a date selector, not one of the circular utility buttons. */
+.movo-app .home-header > .home-period-filter:not(.is-hidden) {
+  min-height: 44px; padding-inline: 10px; gap: 5px; white-space: nowrap;
+}
+.movo-app .home-header.has-galaxy > .home-period-filter .period-long { display: none; }
+.movo-app .home-header.has-galaxy > .home-period-filter .period-short { display: inline; }
+@media (min-width: 380px) {
+  .movo-app .home-header.has-galaxy > .home-period-filter:not(.is-hidden) { min-width: 120px; }
+  .movo-app.movo-app .screen > .home-header.has-galaxy:has(> .home-period-filter:not(.is-hidden)) {
+    grid-template-areas: "avatar hello actions" "avatar hello period"; row-gap: 0;
+  }
+}
+@media (max-width: 379px) {
+  .movo-app.movo-app .screen > .home-header.has-galaxy:has(> .home-period-filter:not(.is-hidden)) {
+    grid-template-areas: "avatar hello hello" "avatar actions period"; column-gap: 5px;
+  }
+  .movo-app .home-header.has-galaxy > .home-period-filter:not(.is-hidden) { width: 44px; padding: 0; }
+  .movo-app .home-header.has-galaxy > .home-period-filter :is(.home-period-current, .home-period-chevron) { display: none; }
+}
+.gx-picker { display: grid; gap: 12px; min-width: 0; }
+.gx-stage {
+  display: flex; align-items: center; justify-content: center; gap: 8%;
+  margin: 0; padding: 15px 10px 8px; border-radius: 23px; overflow: hidden;
+  background: linear-gradient(100deg, #1016331c, #080521ac), var(--gx-scene) center / cover no-repeat #19152f; color: white; isolation: isolate; position: relative;
+}
+.gx-stage .gx-preview { position: relative; width: min(48%, 17dvh, 160px); min-width: 92px; }
+.gx-stage .gx-portrait { width: 100%; }
+.gx-stage .gx-stars { position: absolute; inset-inline: 0 auto; width: 52%; height: 94%; z-index: -1; opacity: .54; }
+.gx-stage figcaption { display: grid; justify-items: center; gap: 4px; max-width: 45%; text-shadow: 0 2px 6px #160a33; }
+.gx-stage figcaption svg { width: 32px; height: 32px; color: #ffe39b; }
+.gx-stage strong { font-size: clamp(16px, 4.8vw, 23px); overflow-wrap: anywhere; text-align: center; }
+.gx-stage figcaption span { color: #dffaff; border-radius: 20px; background: #211d59db; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.gx-poses, .gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.gx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.gx-poses { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.gx-poses button { grid-column: span 3; }
+.gx-poses button:nth-child(n+5) { grid-column: span 4; }
+.gx-poses button, .gx-grid button {
+  position: relative; min-width: 0; min-height: 44px; border-radius: 14px; font: inherit; cursor: pointer;
+  font-weight: 690; font-size: 13px; color: var(--text); background: var(--field); border: 1px solid transparent;
+  padding: 6px 3px; overflow-wrap: anywhere;
+}
+.gx-poses button[aria-pressed=true] { color: var(--accent-ink); border-color: var(--accent); background: rgba(var(--accent-rgb),.10); }
+.gx-grid button {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  font-size: 11px; color: white; background: radial-gradient(ellipse at 50% 38%, #5f469c, #22194d 60%, #181237);
+}
+.gx-grid .gx-portrait { width: min(100%,82px); overflow: hidden; }
+.gx-grid .gx-koi { width: 26%; height: 19%; left: 37%; }
+.gx-grid button > svg { position: absolute; inset-inline-end: 2px; top: 2px; background: #221446; border-radius: 50%; padding: 3px; box-sizing: content-box; }
+.gx-grid button[aria-pressed=true] { border-color: #e2cbff; box-shadow: inset 0 0 12px #8e76ff, 0 0 0 2px #8458e7; }
+@media (max-width: 359px) { .gx-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media (max-width: 424px) {
+  .movo-app .movo-mascot-sheet .chip-row { gap: 2px; }
+  .movo-app .movo-mascot-sheet .chip-row > button[data-chip] { padding-inline: 9px; }
+}
+/* Pose changes always switch to a separate illustration, including the seated and airborne anatomy. */
+.gx-perch[data-pose="sit"] .gx-portrait { transform: scale(.91); }
+@media (prefers-reduced-motion: no-preference) {
+  .gx-orbit[data-moving=true] .gx-travel { transition: transform .54s cubic-bezier(.35,0,.5,1); }
+  .gx-orbit[data-moving=true] .gx-perch[data-pose="jump"] .gx-portrait,
+  .gx-stage[data-moving=true] .gx-portrait[data-expression="jump"] { animation: gx-jump .54s both; }
+  .gx-orbit[data-moving=true] .gx-perch[data-pose="surprised"] { animation: gx-anticipate .17s ease-out; }
+  .gx-orbit[data-moving=true] .gx-perch[data-pose="sit"] .gx-portrait { animation: gx-settle .62s ease-out; }
+  .gx-orbit[data-moving=true] .gx-perch:is([data-pose="happy"],[data-pose="calm"]) .gx-portrait { animation: gx-breathe 4.8s ease-in-out infinite; }
+  .gx-stage[data-moving=true] .gx-portrait:not([data-expression="jump"]) { animation: gx-peek .36s ease-out; }
+  .gx-grid button:active, .gx-poses button:active { transform: scale(.97); }
+}
+@keyframes gx-peek { 0% { transform: translateY(5px) rotate(-3deg); } 65% { transform: translateY(-2px) rotate(.8deg); } }
+@keyframes gx-anticipate { 0% { transform: translateY(0); } 75%,100% { transform: translateY(3px); } }
+@keyframes gx-jump {
+  0% { transform: translateY(2px) rotate(-3deg); animation-timing-function: cubic-bezier(.23,.64,.55,1); }
+  46% { transform: translateY(-12px) rotate(3deg); animation-timing-function: cubic-bezier(.4,0,.8,.5); }
+  88% { transform: translateY(2px); animation-timing-function: ease-out; }
+  100% { transform: translateY(0); }
+}
+@keyframes gx-settle { 0% { transform: translateY(-4px) scale(.94); } 35% { transform: translateY(2px) scale(.91); } 70% { transform: translateY(-1px) scale(.91); } }
+@keyframes gx-breathe { 35%, 85% { transform: translateY(-2px) rotate(1.2deg); } 55% { transform: translateY(0); } }

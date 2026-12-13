@@ -8,3 +8,82 @@
 .occ-check.occ-bonnet-toggle input, .occ-check.occ-snow-toggle input { margin-block-start: 0; }
 .occ-bonnet-preview > svg { flex: 0 0 72px; max-width: 72px; height: auto; }
 .occ-bonnet-preview > span { min-width: 0; overflow-wrap: anywhere; }
+
+[data-mascot-costume] { pointer-events: none; }
+.occ-root .occ-costumes {
+  border: 0;
+  min-inline-size: 0;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 8px;
+  color: var(--occ-ink);
+}
+.occ-root .occ-costumes legend {
+  padding: 0;
+  font-size: 16px;
+  font-weight: 760;
+  letter-spacing: -.02em;
+}
+.occ-root .occ-costumes p,
+.occ-root .occ-costumes small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--occ-ink) 78%, var(--occ-surface));
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.occ-root .occ-costumes .occ-evergreen { margin: -6px 0 8px; }
+.occ-root .occ-costumes .occ-bonnet-toggle { font-weight: 650; font-size: 14px; }
+.occ-root .occ-costumes .occ-bonnet-toggle input { width: 20px; height: 20px; flex-shrink: 0; }
+.occ-costume-label { font-size: 14px; }
+.occ-costume-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+  gap: 8px;
+  margin: 4px 0;
+}
+.occ-root .occ-costume-grid .occ-costume-choice {
+  display: grid;
+  grid-template-columns: 50px minmax(0,1fr) 22px;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 12px 11px 8px;
+  min-height: 72px;
+  border: 1px solid var(--occ-line);
+  border-radius: 16px;
+  cursor: pointer;
+  background: var(--occ-bg);
+  color: var(--occ-ink);
+}
+.occ-root .occ-costume-grid .occ-costume-choice.selected {
+  border-color: var(--occ-green);
+  background: var(--occ-green-light);
+}
+.occ-root .occ-costume-choice:focus-within {
+  outline: 2px solid var(--occ-green);
+  outline-offset: 2px;
+}
+.occ-costume-choice > svg { width: 100%; max-width: 50px; height: auto; }
+.occ-costume-choice strong,
+.occ-costume-today strong { display: block; color: var(--occ-ink); font-size: 14px; line-height: 1.24; overflow-wrap: anywhere; }
+.occ-costume-choice small,
+.occ-costume-today small { display: block; margin-top: 2px; }
+.occ-root .occ-costume-choice input[type="checkbox"] {
+  margin: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--occ-green);
+  cursor: inherit;
+}
+.occ-root .occ-costume-today {
+  background: var(--occ-bg);
+  padding: 8px 14px;
+  border-radius: 16px;
+}
+.occ-root .occ-costume-today > svg { flex-basis: 84px; max-width: 42%; }
+@media (prefers-reduced-motion: no-preference) {
+  .occ-costume-choice { transition: background-color .16s, border-color .16s; }
+  .occ-costume-choice > svg { transition: transform .2s ease-out; }
+  .occ-costume-choice.selected > svg { transform: translateY(-1px) rotate(-6deg); }
+}

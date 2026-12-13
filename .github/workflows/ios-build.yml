@@ -68,16 +68,20 @@ jobs:
           path: ${{ runner.temp }}/branding-master.png
           if-no-files-found: error
           retention-days: 1
-  build-ios:
+  # A second CoreSimulator on the same host has stalled even after confirmed shutdown.
+  # Give each family a fresh macOS job with the same time and acceptance limits.
+  simulators:
     needs: prepare-branding
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
-    name: build-ios${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
-    runs-on: macos-26
+    name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
+    # Only the manually requested, full-display Duo check needs Xcode 27.1+.
+    runs-on: ${{ matrix.device == 'Duo' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
+        device: ${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
         variant: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 347 && github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["baseline","svg-candidate"]') || fromJSON('["baseline"]') }}
     steps:
       - name: Checkout
@@ -125,7 +129,7 @@ jobs:
         run: npx cap sync ios
       - name: Select newest installed stable Xcode and report Duo toolchain availability
         env:
-          REQUIRE_DUO: ${{ inputs.require_duo && 'true' || 'false' }}
+          REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
         run: |
           args=()
           if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
@@ -133,6 +137,7 @@ jobs:
       - name: Show Xcode version
         run: xcodebuild -version
       - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
+        if: matrix.device == 'iPhone'
         run: |
           set -o pipefail
           xcodebuild \
@@ -158,6 +163,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 200
       - name: Compile unsigned Release for physical iOS target
+        if: matrix.device == 'iPhone'
         # This catches production-only Swift/Capacitor compilation defects; it is not a signed IPA.
         run: |
           set -o pipefail
@@ -185,13 +191,41 @@ jobs:
           python3 -m unittest discover -s scripts -p 'test_verify_ios_web_bundle.py' -v
           python3 scripts/verify_ios_web_bundle.py --bundle ios/App/App/public --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/capacitor-web-provenance.json"
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "$MOVO_PR_HEAD" --output "$RUNNER_TEMP/movo-ios-smoke/compiled-web-provenance.json"
+      - name: Install and launch on actual iPhone Duo Simulator when explicitly required
+        id: duo-test
+        if: matrix.device == 'Duo' && inputs.require_duo
+        run: |
+          set -euo pipefail
+          python3 scripts/ios-simulator-smoke.py \
+            --device-family duo \
+            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
+            --screenshot "$RUNNER_TEMP/movo-duo-smoke/duo-simulator-smoke.png"
+          DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True), family="duo")["udid"])')
+          python3 scripts/ios-simulator-smoke.py xctest --require-duo \
+            --device "$DEVICE" \
+            --derived-data "$RUNNER_TEMP/movo-derived-data" \
+            --results "$RUNNER_TEMP/movo-duo-results" \
+            --evidence "$RUNNER_TEMP/movo-duo-smoke"
+          python3 scripts/ios-simulator-smoke.py shutdown --device "$DEVICE"
+      - name: Upload Duo smoke screenshots
+        if: always() && matrix.device == 'Duo'
+        uses: actions/upload-artifact@v4
+        with:
+          name: movo-duo-simulator-smoke
+          path: ${{ runner.temp }}/movo-duo-smoke/
+          if-no-files-found: error
+          retention-days: 7
       - name: Boot iPhone Simulator and launch MOVO
+        id: phone-launch
+        if: matrix.device == 'iPhone'
         run: |
           set -euo pipefail
           python3 scripts/ios-simulator-smoke.py \
             --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
             --screenshot "$RUNNER_TEMP/movo-ios-smoke/iphone-simulator-smoke.png"
       - name: Assert actual MOVO native screens with XCTest
+        id: phone-test
+        if: matrix.device == 'iPhone'
         # Sign to Run Locally (ad hoc, simulator only): an unsigned app cannot use the
         # Keychain, so the finance vault stays locked and the guest UI never appears.
         run: |
@@ -212,25 +246,30 @@ jobs:
           test "$STATUS" -eq 0
           test -n "$(find "$RUNNER_TEMP/movo-ios-smoke/native-attachments" -type f -name '*.png' -print -quit)"
       - name: Upload simulator smoke-test screenshot
-        if: always()
+        if: always() && matrix.device == 'iPhone'
         uses: actions/upload-artifact@v4
         with:
           name: movo-iphone-simulator-smoke${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
           path: ${{ runner.temp }}/movo-ios-smoke/
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
-      - name: Shut down the completed disposable iPhone simulator before iPad
+      - name: Shut down the completed disposable iPhone simulator
+        if: matrix.device == 'iPhone'
         run: |
           set -euo pipefail
           test -n "$MOVO_IPHONE_DEVICE"
-          xcrun simctl shutdown "$MOVO_IPHONE_DEVICE"
+          python3 scripts/ios-simulator-smoke.py shutdown --device "$MOVO_IPHONE_DEVICE"
       - name: Install and launch on iPad Simulator
+        id: pad-launch
+        if: matrix.device == 'iPad'
         run: |
           python3 scripts/ios-simulator-smoke.py \
             --device-family ipad \
             --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
             --screenshot "$RUNNER_TEMP/movo-ipad-smoke/ipad-simulator-smoke.png"
       - name: Assert actual MOVO iPad screens with XCTest
+        id: pad-test
+        if: matrix.device == 'iPad'
         # Sign to Run Locally (ad hoc, simulator only): an unsigned app cannot use the
         # Keychain, so the finance vault stays locked and the guest UI never appears.
         run: |
@@ -244,24 +283,31 @@ jobs:
             --evidence "$RUNNER_TEMP/movo-ipad-smoke" || STATUS=$?
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-ipad-visual-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ipad-smoke/compiled-web-provenance.json"
           test "$STATUS" -eq 0
-      - name: Install and launch on actual iPhone Duo Simulator when explicitly required
-        if: inputs.require_duo
-        run: |
-          python3 scripts/ios-simulator-smoke.py \
-            --device-family duo \
-            --app "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app" \
-            --screenshot "$RUNNER_TEMP/movo-duo-smoke/duo-simulator-smoke.png"
       - name: Upload additional device smoke screenshots
-        if: always()
+        if: always() && matrix.device == 'iPad'
         uses: actions/upload-artifact@v4
         with:
           name: movo-ipad-duo-simulator-smoke${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
-          path: |
-            ${{ runner.temp }}/movo-ipad-smoke/
-            ${{ runner.temp }}/movo-duo-smoke/
-          if-no-files-found: ignore
+          path: ${{ runner.temp }}/movo-ipad-smoke/
+          if-no-files-found: error
           retention-days: 7
 
+      - name: Reject incomplete device acceptance
+        env:
+          DEVICE_FAMILY: ${{ matrix.device }}
+          PHONE_LAUNCH: ${{ steps.phone-launch.outcome }}
+          PHONE_TEST: ${{ steps.phone-test.outcome }}
+          PAD_LAUNCH: ${{ steps.pad-launch.outcome }}
+          PAD_TEST: ${{ steps.pad-test.outcome }}
+          DUO_TEST: ${{ steps.duo-test.outcome }}
+        run: |
+          set -euo pipefail
+          case "$DEVICE_FAMILY" in
+            iPhone) test "$PHONE_LAUNCH/$PHONE_TEST" = success/success ;;
+            iPad) test "$PAD_LAUNCH/$PAD_TEST" = success/success ;;
+            Duo) test "$DUO_TEST" = success ;;
+            *) exit 1 ;;
+          esac
       - name: Collect bounded CoreSimulator failure diagnostics
         if: ${{ failure() && !cancelled() }}
         run: python3 scripts/ios_failure_diagnostics.py --output "$RUNNER_TEMP/movo-ios-failure-diagnostics"
@@ -269,7 +315,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: movo-ios-failure-diagnostics${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
+          name: movo-ios-failure-diagnostics-${{ matrix.device }}${{ matrix.variant == 'svg-candidate' && '-svg-candidate' || '' }}
           path: ${{ runner.temp }}/movo-ios-failure-diagnostics/
           if-no-files-found: ignore
           retention-days: 7
@@ -282,7 +328,19 @@ jobs:
         if: always() && matrix.variant == 'svg-candidate'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: movo-svg-provenance-ios
+          name: movo-svg-provenance-ios-${{ matrix.device }}
           path: ${{ runner.temp }}/movo-svg-provenance.json
           if-no-files-found: error
           retention-days: 7
+
+  # Preserve the single required status and fail it on skipped or failed simulators.
+  build-ios:
+    needs: simulators
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require both simulator families
+        env:
+          SIMULATORS: ${{ needs.simulators.result }}
+        run: test "$SIMULATORS" = success

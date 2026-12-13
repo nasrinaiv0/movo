@@ -15,7 +15,9 @@ class BrandingGeneratorTest(unittest.TestCase):
             (root/'public').mkdir();(root/'public/manifest.json').write_text('{"icons":[{"src":"favicon.svg"},{"src":"icon-192.png"}]}');(root/'public/index.html').write_text('<link href="favicon.svg"/><link href="icon-192.png"/>')
             master=Image.new('RGB',(1024,1024),'white');ImageDraw.Draw(master).ellipse((200,200,824,824),fill='#126f48')
             buf=io.BytesIO();master.save(buf,format='PNG');data=buf.getvalue();sha=hashlib.sha256(data).hexdigest()
-            record=g.generate(root,data,sha,out);self.assertEqual(len(record['files']),28)
+            record=g.generate(root,data,sha,out);self.assertEqual(len(record['files']),30)
+            with Image.open(out/'public/favicon.png') as im:self.assertEqual(im.size,(32,32))
+            self.assertEqual((out/'public/favicon.ico').read_bytes()[22:],(out/'public/favicon.png').read_bytes())
             for path,h in record['files'].items(): self.assertEqual(hashlib.sha256((out/path).read_bytes()).hexdigest(),h)
             for density,size in g.DENSITIES.items():
                 for suffix in ('','_round'):

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesMascot from '../components/AriesMascot';
-import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
+import { ChristmasBonnetContext, CostumeSample } from '../components/ChristmasBonnet';
+import { activeMascotCostume } from '../lib/christmasBonnet';
 import LoadingScreen from '../components/LoadingScreen';
 import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
 import { MovoMark } from '../components/MovoLogo';
@@ -86,6 +87,48 @@ export function SeasonPreview({ id, name = 'Alex', compact = false }) {
   </div>;
 }
 
+const COSTUME_NAMES = {
+  christmas: 'Holly bonnet', new_year: 'Star crown', lunar_new_year: 'Lantern cap',
+  valentines: 'Heart bow', eid: 'Crescent crown', halloween: 'Witch hat', diwali: 'Marigold wreath',
+};
+
+function CostumeCalendar({ value, set, published, live, draftLive, disabled }) {
+  const selected = value.mascotCostumes || [];
+  const preview = activeMascotCostume(value, draftLive);
+  const current = activeMascotCostume(published, live);
+  const pick = (id, checked) => {
+    const next = SEASON_IDS.filter(key => key === id ? checked : selected.includes(key));
+    set({ mascotCostumes: !next.length && !published?.mascotCostumes ? undefined : next });
+  };
+  return <fieldset className="occ-costumes" disabled={disabled}>
+    <legend>Mascot costumes</legend>
+    <label className="occ-check occ-bonnet-toggle" id="owner-mascot-hats">
+      <input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} />
+      Christmas bonnets on mascots
+    </label>
+    <p className="occ-evergreen"><strong>{published?.christmasBonnets ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong>
+      {Boolean(value.christmasBonnets) !== Boolean(published?.christmasBonnets) &&
+        (value.christmasBonnets ? ' Preview: enabled. Save to apply.' : ' Preview: disabled. Save to apply.')}
+      {' '}This switch works year-round, including on older versions with bonnets. A scheduled costume takes its place during that holiday.</p>
+    <strong className="occ-costume-label">Follow the holiday theme</strong>
+    <p id="occ-costume-help">Select the looks to show when each holiday is active. Dates follow the holiday mode above.</p>
+    <div className="occ-costume-grid">
+      {SEASON_IDS.map(id => <label key={id} className={'occ-check occ-costume-choice' + (selected.includes(id) ? ' selected' : '')}>
+        <CostumeSample id={id} />
+        <span><strong>{SEASONS[id].name}</strong><small>{COSTUME_NAMES[id]}</small></span>
+        <input data-costume-choice={id} aria-describedby="occ-costume-help" type="checkbox" checked={selected.includes(id)}
+          onChange={e => pick(id, e.target.checked)} />
+      </label>)}
+    </div>
+    <div className="occ-bonnet-preview occ-costume-today" data-costume-preview="">
+      <ChristmasBonnetContext.Provider value={preview}><AriesMascot animated={false} size={84} /></ChristmasBonnetContext.Provider>
+      <span aria-live="polite"><strong>Today’s preview · {COSTUME_NAMES[preview] || 'No costume'}</strong>
+        <small>Published · {COSTUME_NAMES[current] || 'No costume'}</small></span>
+    </div>
+    <p>These styles need a compatible app version. After that, changes arrive on launch, reconnect or refresh. People can turn them off in Appearance.</p>
+  </fieldset>;
+}
+
 function HolidayTheme({ setting, request, refresh, today }) {
   const [draft, setDraft, version, setVersion] = useSetting(setting);
   const value = draft || DEFAULTS.seasonal_theme;
@@ -125,11 +168,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
       <label>Show from (optional)<input type="date" value={value.startsOn} onChange={e => set({ startsOn: e.target.value })} /></label>
       <label>Show until (optional)<input type="date" value={value.endsOn} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
     </div>}
-    <label className="occ-check occ-bonnet-toggle" id="owner-mascot-hats"><input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} /> Christmas bonnets on mascots</label>
-    <div className="occ-bonnet-preview">
-      <ChristmasBonnetContext.Provider value={value.christmasBonnets === true}><AriesMascot animated={false} size={72} /></ChristmasBonnetContext.Provider>
-      <span><strong>{setting?.value?.christmasBonnets === true ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong><br />{value.christmasBonnets !== (setting?.value?.christmasBonnets === true) && (value.christmasBonnets === true || setting?.value?.christmasBonnets === true) ? (value.christmasBonnets === true ? 'Preview: enabled. Save to apply. ' : 'Preview: disabled. Save to apply. ') : ''}All built-in mascots. Independent of Home decorations; user holiday opt-out still applies.</span>
-    </div>
+    <CostumeCalendar value={value} set={set} published={setting?.value} live={live} draftLive={draftLive} disabled={busy} />
     <label className="occ-check occ-snow-toggle"><input type="checkbox" checked={value.snow === true} onChange={e => set({ snow: e.target.checked })} /> Falling snow on Home and other pages</label>
     <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow shows whenever this is on, whatever the date; people can turn it off with holiday themes in Settings, and it stays off with reduced motion.</p>
     <div className="occ-preview-wrap"><span className="occ-preview-label">Preview of Home {value.mode === 'auto' ? 'today' : ''}</span><SeasonPreview id={value.mode === 'off' ? '' : shown} /></div>
@@ -140,9 +179,9 @@ function HolidayTheme({ setting, request, refresh, today }) {
 export function SplashPreview({ value, season }) {
   const colors = value.enabled ? LOADING_PALETTES[value.palette]?.colors : null;
   const christmas = season?.id === 'christmas';
-  return <div className={'occ-splash-preview' + (colors ? '' : ' system')} style={splashStyle(colors)} data-season={season?.id || 'none'}>
+  return <div className={'occ-splash-preview' + (colors ? '' : ' system')} data-palette={colors ? 'owner' : undefined} style={splashStyle(colors)} data-season={season?.id || 'none'}>
     {season && !christmas && <SeasonalDecor season={season} className="occ-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" />}
-    <MovoMark size={64} />
+    <MovoMark animatePalette size={64} />
     <strong>{christmas ? DEFAULT_TITLE : ((value.enabled && value.title.trim()) || DEFAULT_TITLE)}</strong>
     <small>{christmas ? 'Merry Christmas' : ((value.enabled && value.tagline.trim()) || DEFAULT_TAGLINE)}</small>
   </div>;

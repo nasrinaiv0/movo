@@ -30,6 +30,8 @@ jobs:
           node-version-file: .nvmrc
       - name: Confirm Node.js 26 runtime
         run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
+      - name: Verify Shadow HD artwork and native launchers
+        run: node --test scripts/app-icons/shadow-web.test.cjs scripts/app-icons/ios-shadow.test.cjs scripts/app-icons/verify-shadow-import.test.cjs scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
       - name: Verify documentation accompanies each implementation commit
         if: github.event_name == 'pull_request'
         env:

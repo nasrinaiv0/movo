@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const { LEGAL_ACCEPTANCE_DATE, LEGAL_VERSION } = require('../../src/lib/legalVersion.js');
 const base = process.env.MOVO_COMPAT_BASE_URL || 'http://127.0.0.1:4195';
 const output = process.env.MOVO_COMPAT_OUTPUT || '/tmp/movo-device-acceptance';
 const account = '10000000-0000-4000-8000-000000000093';
@@ -22,11 +23,11 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
   try {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
     await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
-    await context.addInitScript(({ id, language, fontSize }) => {
+    await context.addInitScript(({ id, language, fontSize, legalAccepted, legalAcceptedRevision }) => {
       if (localStorage.getItem('movo.finance.vault.initialized.v1')) return;
-      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted: '2026-11-30', legalAcceptedRevision: '2026-11-30-r1' } }));
+      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted, legalAcceptedRevision } }));
       localStorage.setItem('movo.local.accounts.v1', JSON.stringify([{ id, name: 'Synthetic adaptive cash', account_type: 'cash', opening_balance: 100.25, currency: 'PHP' }]));
-    }, { id: account, language, fontSize });
+    }, { id: account, language, fontSize, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', error => errors.push(error.message));
@@ -80,6 +81,9 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await setSegments([{ left: 0, top: 0, width: 520, height: 900 }, { left: 540, top: 0, width: 520, height: 900 }]);
     await page.locator('.layout-pane').waitFor();
     await record('vertical-hinge-draft', true);
+    const controls = page.locator('nav.fold-nav');
+    assert.equal(await controls.count(), 1);
+    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
     assert.equal((await page.locator('.layout-pane').boundingBox()).x, language === 'ar' ? 540 : 0);
     await setSegments([{ left: 0, top: 0, width: 500, height: 900 }, { left: 520, top: 0, width: 540, height: 900 }]);
     await record('larger-right-pane-draft', true);
@@ -98,8 +102,141 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.getByTitle(label('Wallet'), { exact: true }).first().click();
     await page.waitForFunction(value => document.querySelector('main')?.textContent.includes(value), expectedBalance);
     await record('tabletop-saved-wallet', true);
+    assert.equal((await controls.boundingBox()).y, 370);
+    await controls.locator('[data-nav-target="NasrinAI"]').click();
+    await page.locator('main[data-view="NasrinAI"]').waitFor();
+    await record('tabletop-chat', true);
+    assert.ok((await page.locator('.movo-ai-chat-header').boundingBox()).y >= -1);
+    assert.equal(await page.locator('nav [data-nav-target]').count(), 5);
+    const thread = await page.locator('.movo-ai-thread').boundingBox();
+    const input = await page.locator('.movo-ai-composer').boundingBox();
+    assert.ok(thread.x + thread.width <= input.x + 1 || input.x + input.width <= thread.x + 1, 'Tabletop input overlaps the thread');
+    assert.ok(input.y + input.height <= 350, 'Tabletop input crosses the fold');
+    await setSegments([{ left: 0, top: 0, width: 440, height: 720 }, { left: 460, top: 0, width: 440, height: 720 }]);
+    await page.locator('.fold-book').waitFor();
+    await page.waitForFunction(x => document.querySelector('nav.fold-nav')?.getBoundingClientRect().x === x, language === 'ar' ? 0 : 460);
+    assert.equal((await controls.boundingBox()).width, 440);
+    await controls.locator('[data-nav-target="Wallet"]').click();
+    await page.locator('main[data-view="Wallet"]').waitFor();
+    await record('book-wallet', true);
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
+    await page.setViewportSize({ width: 674, height: 898 });
+    await page.locator('[data-nav-target="NasrinAI"]').first().click();
+    await record('expanded-chat', true);
+    const dockFrost = await page.evaluate(() => {
+      const nav = document.querySelector('nav.bottom-nav');
+      const bar = nav.getBoundingClientRect();
+      const frost = document.querySelector('.bottom-fade');
+      const box = frost.getBoundingClientRect();
+      const css = getComputedStyle(frost);
+      const targets = Array.from(nav.querySelectorAll('button'), el => el.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      if (targets.length !== 5 || targets.some((r, i) => r.width < 44 || r.height < 44 ||
+          r.left < bar.left || r.right > bar.right || (i && targets[i - 1].right > r.left + 1))) return false;
+      const scrim = getComputedStyle(document.querySelector('.movo-ai-chat'), '::after');
+      if (!scrim.backgroundImage.includes('rgba(') || scrim.backgroundImage.includes('rgb(')) return false;
+      return box.width >= innerWidth - 1 && box.top <= bar.top && box.bottom >= innerHeight - 1 &&
+        css.pointerEvents === 'none' && css.backdropFilter.includes('blur(') &&
+        getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
+    });
+    assert.ok(dockFrost, 'Frost must cover the entire scrolling area behind and below navigation');
+    assert.ok(await page.locator('.movo-ai-composer').evaluate(form => {
+      const input = form.querySelector('textarea').getBoundingClientRect();
+      const targets = Array.from(form.querySelectorAll('.movo-ai-circle'), el => el.getBoundingClientRect())
+        .filter(r => r.width > 0).sort((a, b) => a.left - b.left);
+      return targets.length >= 2 && targets.every((r, i) => r.top - 7 >= input.bottom &&
+        (!i || targets[i - 1].right + 14 <= r.left));
+    }), 'Chat hit areas intersect the input or another control');
+    const opticalMap = page.locator('nav.bottom-nav #movo-lens feImage');
+    await opticalMap.waitFor({ state: 'attached' });
+    assert.ok(await opticalMap.evaluate(map => {
+      const nav = map.closest('nav');
+      return Number(map.getAttribute('width')) === nav.offsetWidth &&
+        Number(map.getAttribute('height')) === nav.offsetHeight;
+    }), 'Refraction must match the dock dimensions, including after resize');
+    const optics = await page.locator('nav.bottom-nav').evaluate(nav => {
+      const surface = getComputedStyle(nav);
+      return { lens: surface.backdropFilter, surface: surface.backgroundColor,
+        icons: [...nav.querySelectorAll('.nav-icon')].map(node => {
+          const css = getComputedStyle(node);
+          return css.opacity === '1' && css.filter === 'none' && !!node.querySelector('svg');
+        }) };
+    });
+    assert.ok(!optics.lens.includes('blur(') && optics.icons.length === 5 && optics.icons.every(Boolean),
+      'Keep the lens clear and render each vector icon at full opacity');
+    assert.ok(Number(optics.surface.split(',').pop().replace(')', '')) < .1, 'A heavy tint obscures the dock');
+    const composer = await page.locator('.movo-ai-composer').boundingBox();
+    assert.ok(composer.width > 402 && composer.x >= 0 && composer.x + composer.width <= 674);
+    // Simulate the plugin's advertised capability, never paint or fake the native controls.
+    await page.evaluate(() => document.documentElement.classList.add('ios-interface', 'ios-right-rail', 'native-chrome'));
+    await page.locator('.layout-right-rail').waitFor();
+    for (const viewport of [{ width: 674, height: 898 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      await record('right-rail-chat-' + viewport.width);
+      const canvas = await page.locator('.app-shell').boundingBox();
+      assert.ok(canvas.x === 0 && canvas.width === viewport.width, 'Canvas must reach both edges under the native menu');
+      const compose = await page.locator('.movo-ai-composer').boundingBox();
+      const threadBox = await page.locator('.movo-ai-thread').boundingBox();
+      assert.ok(compose.x >= 0 && compose.x + compose.width <= viewport.width - 76);
+      assert.ok(compose.y + compose.height <= viewport.height, 'Chat input extends off the visible screen');
+      assert.ok(threadBox.y + threadBox.height <= compose.y || threadBox.x + threadBox.width <= compose.x ||
+        compose.x + compose.width <= threadBox.x, 'Chat content extends behind the input');
+    }
+    // Opening a keyboard can shrink visualViewport without resizing the layout viewport.
+    for (const [width, height, visible] of [[667, 375, 165], [390, 760, 310]]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(h => {
+        document.documentElement.classList.add('ios-vertical-bars');
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: h });
+        document.documentElement.style.setProperty('--ios-viewport-height', h + 'px');
+        window.visualViewport.dispatchEvent(new Event('resize'));
+      }, visible);
+      await page.locator('.keyboard-compact').waitFor();
+      await record('keyboard-chat-' + width);
+      const compose = await page.locator('.movo-ai-composer').boundingBox();
+      const prompt = await page.locator('.movo-ai-signin').boundingBox();
+      assert.ok(compose.y >= 0 && compose.y + compose.height <= visible, 'Keyboard covers chat controls');
+      assert.ok(prompt.y >= compose.y + compose.height || prompt.y + prompt.height <= compose.y,
+        'Keyboard caused the sign-in prompt to overlap the chat controls');
+    }
+    await page.evaluate(() => {
+      delete window.visualViewport.height;
+      document.documentElement.classList.remove('ios-vertical-bars');
+      document.documentElement.style.removeProperty('--ios-viewport-height');
+      window.visualViewport.dispatchEvent(new Event('resize'));
+    });
+    // The rail and dock have different buttons. Resolve Home only after
+    // React has applied the new pose and installed the replacement controls.
+    await page.locator('.layout-right-rail').waitFor({ state: 'detached' });
+    await page.locator('nav.bottom-nav [data-nav-target="Home"]').evaluate(el => el.click());
+    await page.locator('main[data-view="Home"]').waitFor();
+    assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
+    await page.setViewportSize({ width: 636, height: 860 });
+    await page.locator('.layout-expanded').waitFor();
+    const ranges = page.locator('.flow-ranges button');
+    await ranges.first().waitFor();
+    assert.ok(await ranges.evaluateAll(items => items.every(item => {
+      const range = document.createRange();
+      range.selectNodeContents(item);
+      const text = range.getBoundingClientRect(), box = item.getBoundingClientRect();
+      return text.left >= box.left - 1 && text.right <= box.right + 1 && box.height >= 44;
+    })), 'Money Flow labels must fit their own touch targets');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => document.documentElement.classList.remove('native-chrome'));
+    await record('right-rail-fallback', true);
+    const side = await page.locator('.side-nav').boundingBox();
+    const content = await page.locator('main').boundingBox();
+    assert.ok(side.x >= 844 - 76 && content.x + content.width <= side.x);
+    assert.ok(side.y > 0 && side.y + side.height < 390, 'The menu should float above the canvas');
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'ios-right-rail'));
+    await page.setViewportSize({ width: 674, height: 898 });
+    await page.locator('.bottom-nav').waitFor();
+    await page.locator('[data-nav-target="Menu"]').first().click();
+    await page.locator('.menu-hero').click();
+    await page.setViewportSize({ width: 320, height: 690 });
+    await record('cover-profile', true);
+    const swatches = await page.locator('.accent-row button').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+    assert.ok(swatches.length && swatches.every(r => r.x >= 0 && r.right <= 320 && r.width >= 44));
     for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }]) {
       await page.setViewportSize(viewport);
       for (const name of ['Home', 'Wallet', 'Transactions', 'Menu']) {

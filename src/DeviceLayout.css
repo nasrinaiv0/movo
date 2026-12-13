@@ -86,3 +86,94 @@
 @media (pointer: coarse) {
   .movo-app :is(.side-item, .back-button, .round-button, .sheet-close) { min-width: 44px; min-height: 44px; }
 }
+
+/* The transformed pane anchors fixed descendants. Offset only navigation into the
+   second safe rectangle. Content still scrolls and clips inside the first one. */
+.movo-app.layout-pane.with-companion {
+  overflow: visible;
+  --side-w: 0px;
+}
+.movo-app.layout-pane.with-companion > .app-shell {
+  margin: 0;
+  width: 100%;
+  overflow-x: clip;
+}
+.movo-app.with-companion .bottom-fade { display: none; }
+.movo-app.with-companion .screen { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.movo-app.with-companion .movo-ai-chat .movo-ai-composer {
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+.movo-app.with-companion .fold-nav {
+  position: fixed;
+  left: var(--companion-left);
+  top: var(--companion-top);
+  width: var(--companion-width);
+  height: var(--companion-height);
+  display: grid;
+  grid-template-columns: minmax(0, 360px);
+  grid-auto-rows: min-content;
+  justify-content: center;
+  align-content: safe center;
+  gap: 9px;
+  padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+           max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: radial-gradient(ellipse at 50% 0, rgba(var(--accent-rgb), .16), transparent 65%), var(--bg);
+}
+.movo-app.with-companion:has([aria-modal="true"], .search-overlay, .log-prompt, .lock-screen, main[inert]) .fold-nav,
+.movo-app.with-companion .fold-nav:is(.is-locked, [inert]) { display: none; }
+.fold-nav .side-brand {
+  justify-content: flex-start;
+  margin: 0 0 10px;
+  padding-inline: 9px;
+  letter-spacing: .4px;
+}
+.fold-nav .side-spacer { height: 6px; }
+.fold-nav .side-item {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 56px;
+  padding: 10px 15px;
+  color: var(--text);
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  text-align: start;
+}
+.fold-nav .side-label { text-align: inherit; font-size: 15px; font-weight: 720; overflow-wrap: anywhere; }
+.fold-nav .side-icon { flex: none; color: var(--accent-ink); }
+.fold-nav .side-item:is(.active, :hover) {
+  border-color: rgba(var(--accent-rgb), .62);
+  background: rgba(var(--accent-rgb), .15);
+}
+.fold-nav .side-item.active::after {
+  content: '';
+  margin-inline-start: auto;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-ink);
+}
+.fold-nav .side-item.side-add { color: var(--on-accent); background: var(--accent); }
+.fold-nav .side-add .side-icon { color: inherit; }
+.fold-nav .side-item:active { opacity: .78; }
+.fold-nav .side-item:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.movo-app.fold-tabletop .fold-nav {
+  grid-template-columns: repeat(4, minmax(0, 206px));
+  gap: 10px;
+  padding-block: max(12px, env(safe-area-inset-bottom));
+}
+.fold-tabletop .fold-nav .side-brand { justify-content: center; margin: 0; grid-column: 1 / -1; }
+.fold-tabletop .fold-nav .side-item {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 76px;
+  text-align: center;
+  padding: 10px 6px;
+}
+.fold-tabletop .fold-nav .side-spacer, .fold-tabletop .fold-nav .side-item.active::after { display: none; }
+.fold-tabletop .fold-nav .side-add { grid-column: span 2; }

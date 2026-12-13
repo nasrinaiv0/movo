@@ -10,7 +10,7 @@ function render(ui) {
   act(() => root.render(ui));
   return { node, cleanup: () => { act(() => root.unmount()); node.remove(); } };
 }
-const fills = node => Array.from(node.querySelectorAll('svg.movo-mark path')).map(p => p.getAttribute('fill'));
+const artwork = node => node.querySelector('svg.movo-mark image').getAttribute('href');
 
 test('Gold wears the gold MOVO logo, Platinum the platinum one, the free month the white one; Free shows none', () => {
   expect(planBadge('pro')).toEqual(expect.objectContaining({ tone: 'gold', label: 'Gold', plan: 'Gold' }));
@@ -25,7 +25,7 @@ test('renders the toned MOVO mark with an accessible name', () => {
   const mark = pro.node.querySelector('.plan-badge-mark.tone-gold');
   // The badge says the plan only (owner, 2026-11-16); the gold tile colour stays.
   expect(mark.getAttribute('aria-label')).toBe('Gold');
-  expect(fills(pro.node)).toContain('#e3b04a');
+  expect(artwork(pro.node)).toMatch(/\/shadow\/gold-mark\.png$/);
   pro.cleanup();
   const plus = render(<PlanBadge plan="pro_plus" label />);
   expect(plus.node.querySelector('.tone-platinum')).not.toBeNull();

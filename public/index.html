@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="MOVO — Money Organizer &amp; Visual Outflow. A calm, private view of your money." />
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="%PUBLIC_URL%/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <link rel="stylesheet" href="%PUBLIC_URL%/fonts/nunito.css" />
@@ -20,6 +20,10 @@
       .movo-brand-splash svg { width: 92px; height: 80px; margin-bottom: 12px; }
       .movo-brand-splash .w { font-size: 30px; font-weight: 700; letter-spacing: -.5px; color: var(--mv-splash-title); }
       .movo-brand-splash .s { max-width: calc(100vw - 40px); padding: 0 8px; font-size: 13px; line-height: 1.5; text-align: center; letter-spacing: .02em; color: var(--mv-splash-sub); }
+      /* The ink fits the original viewBox. Allow its soft contact shadow beyond the lower edge. */
+      svg.movo-mark, #movo-splash > svg:not(.movo-splash-decor) { overflow: visible; }
+      .mv-wallet-palette { opacity: 0; }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-palette="owner"]:not([data-season="christmas"]) .mv-wallet-palette { opacity: .62; }
       .movo-brand-splash :is(.d, .mm-dark) { fill: #0b7a54; animation: mv-d 4.8s ease-in-out infinite; }
       .movo-brand-splash :is(.l, .mm-light) { fill: #3dba78; animation: mv-l 4.8s ease-in-out infinite; }
       .movo-brand-splash :is(.m, .mm-mid) { fill: #10a866; animation: mv-m 4.8s ease-in-out infinite; }
@@ -27,12 +31,40 @@
       @keyframes mv-l { 0%, 30%, 100% { fill: #3dba78; } 50%, 80% { fill: var(--mv-splash-l); } }
       @keyframes mv-m { 0%, 30%, 100% { fill: #10a866; } 50%, 80% { fill: var(--mv-splash-m); } }
       .movo-brand-splash[data-theme="dark"] { --mv-splash-bg: #0f0f0f; --mv-splash-title: #fff; --mv-splash-sub: #8e8e93; --mv-splash-d: #d4d4d8; --mv-splash-l: #ffffff; --mv-splash-m: #e9e9ec; }
-      @media (prefers-color-scheme: dark) { #movo-splash { --mv-splash-bg: #0f0f0f; --mv-splash-title: #fff; --mv-splash-sub: #8e8e93; --mv-splash-d: #d4d4d8; --mv-splash-l: #ffffff; --mv-splash-m: #e9e9ec; } }
+      @media (prefers-color-scheme: dark) { #movo-splash:not([data-theme="light"]) { --mv-splash-bg: #0f0f0f; --mv-splash-title: #fff; --mv-splash-sub: #8e8e93; --mv-splash-d: #d4d4d8; --mv-splash-l: #ffffff; --mv-splash-m: #e9e9ec; } }
       .movo-splash-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
       /* Owner loading screen (public/splash.js): holiday decoration across the top, behind the mark. */
       .movo-brand-splash { isolation: isolate; }
       .movo-brand-splash .movo-splash-decor { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: min(520px, 60vh, 100%); aspect-ratio: 2 / 1; height: auto; z-index: -1; pointer-events: none; }
       @media (prefers-reduced-motion: reduce) { .movo-brand-splash :is(.d, .l, .m, .mm-dark, .mm-light, .mm-mid) { animation: none; } .movo-brand-splash { transition: none; } }
+      /* Cold and session branding share one signal. Its dots convey activity, never percent complete. */
+      .mv-load-dots { display: none; }
+      .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) {
+        box-sizing: border-box; grid-template-columns: minmax(0, 460px); align-content: center;
+        padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+        background-image: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--mv-splash-m) 9%, transparent), transparent 62%);
+      }
+      .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) :is(.w, .s) {
+        box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; text-align: center; text-wrap: balance;
+      }
+      .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) .w { font-size: clamp(25px, 4vw, 34px); line-height: 1.2; letter-spacing: -.035em; }
+      .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) .s { font-size: 14px; }
+      .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) .mv-load-dots {
+        display: flex; gap: 7px; margin-top: 15px; color: var(--mv-splash-sub);
+      }
+      .mv-load-dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .42; }
+      .mv-load-dots i:nth-child(2) { opacity: 1; background: var(--mv-splash-m); }
+      .movo-brand-splash:not([data-palette]) .mv-load-dots i:nth-child(2) { background: #10a866; }
+      @media (prefers-reduced-motion: no-preference) {
+        .mv-load-dots i { animation: mv-loading 1.4s ease-in-out 3; }
+        .mv-load-dots i:nth-child(2) { animation-delay: .13s; }
+        .mv-load-dots i:nth-child(3) { animation-delay: .26s; }
+      }
+      @keyframes mv-loading { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-4px); opacity: 1; } }
+      @media (max-height: 420px) {
+        .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) > svg:not(.movo-splash-decor) { width: 64px; height: 56px; margin-bottom: 2px; }
+        .movo-brand-splash[data-mode="brand"]:not([data-season="christmas"]) .mv-load-dots { margin-top: 6px; }
+      }
       /* Fixed Christmas composition. Only the canonical wallet remains live. */
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] {
         --mv-art-width: min(100%, 56.28vh);
@@ -52,6 +84,15 @@
       .occ-splash-preview[data-season="christmas"] { --mv-art-width: 100%; }
       @media (max-aspect-ratio: 1/2) {
         .movo-brand-splash[data-season="christmas"] { --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full-tall.webp"); --mv-logo-y: 47.15%; }
+      }
+      /* Use the same local artwork to carry the colors into wide side margins.
+         The central image and wallet keep their original dimensions and stacking. */
+      @media (min-aspect-ratio: 3/5) {
+        .movo-brand-splash[data-season="christmas"]::before {
+          content: ''; position: absolute; inset: -8%; pointer-events: none; z-index: -1;
+          background: var(--mv-art-image) center / 100% 100% no-repeat;
+          filter: blur(clamp(28px, 5vw, 76px)); opacity: .4;
+        }
       }
       /* Keep readable fallback text underneath the opaque image if the bundled asset cannot load. */
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"]::after {
@@ -84,7 +125,7 @@
          card, three figures, a section and the dock. Static blocks that fade in once (no shimmer loop, no pulsing) and
          nothing about the person: no names, numbers or records. Sizes follow Home so nothing jumps when it fills in. */
       .mv-sk, .mv-sk-nav { display: none; }
-      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) { display: block; justify-items: normal; place-content: normal; --mv-sk-block: rgba(20,24,40,.07); --mv-sk-card: #fff; --mv-splash-bg: #f3f3f7; }
+      :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) { display: block; justify-items: normal; place-content: normal; --mv-sk-block: rgba(20,24,40,.07); overflow: hidden; --mv-sk-tone: var(--mv-sk-accent, var(--accent, #82998f)); background-image: linear-gradient(180deg, color-mix(in srgb, var(--mv-sk-tone) 14%, transparent), transparent min(48vh, 380px)); --mv-sk-card: #fff; --mv-splash-bg: #f3f3f7; }
       :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) > :is(svg, .w, .s) { display: none; }
       :is(#movo-splash, .movo-session-splash):not([data-mode="brand"]) :is(.mv-sk, .mv-sk-nav) { display: block; animation: mv-sk-in .32s ease-out both; }
       :is(#movo-splash, .movo-session-splash):not([data-mode="brand"])[data-theme="dark"] { --mv-sk-block: rgba(255,255,255,.09); --mv-sk-card: #1c1c1e; --mv-splash-bg: #0f0f0f; }
@@ -98,13 +139,36 @@
       .mv-sk-head > span:not(.mv-sk-acts) > i:last-child { width: 58%; height: 20px; border-radius: 8px; }
       .mv-sk-acts { display: flex !important; gap: 14px; flex: none !important; }
       .mv-sk-acts > i { flex: none; width: 26px; height: 26px; border-radius: 50%; }
-      .mv-sk-hero { height: 132px; margin-top: 18px; border-radius: 22px !important; background: color-mix(in srgb, var(--mv-sk-accent, var(--accent, #9aa0aa)) 30%, transparent) !important; }
+      .mv-sk .mv-sk-hero {
+        height: 132px; margin-top: 18px; border-radius: 22px;
+        background: linear-gradient(115deg, color-mix(in srgb, var(--mv-sk-tone) 38%, var(--mv-sk-card)), color-mix(in srgb, var(--mv-sk-tone) 22%, var(--mv-sk-card)));
+      }
       .mv-sk-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
-      .mv-sk-row > i, .mv-sk-card { height: 72px; border-radius: 22px !important; background: var(--mv-sk-card) !important; box-shadow: inset 0 0 0 1px var(--mv-sk-block); }
+      .mv-sk-row > i, .mv-sk-card { height: 72px; border-radius: 22px !important; background: var(--mv-sk-card) !important; }
       .mv-sk-title { width: 46%; height: 16px; margin: 30px 2px 12px; border-radius: 8px !important; }
       .mv-sk-card { height: 112px; }
       .mv-sk-card + .mv-sk-card { height: 220px; margin-top: 14px; }
       .mv-sk-nav { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); width: min(calc(100% - 36px), 520px); height: 64px; transform: translateX(-50%); border-radius: 32px; background: var(--mv-sk-card); box-shadow: inset 0 0 0 1px var(--mv-sk-block); }
+      .mv-sk :is(.mv-sk-hero, .mv-sk-row > i, .mv-sk-card) { position: relative; }
+      .mv-sk :is(.mv-sk-hero, .mv-sk-row > i, .mv-sk-card)::before, .mv-sk :is(.mv-sk-hero, .mv-sk-row > i, .mv-sk-card)::after {
+        content: ''; position: absolute; inset-inline-start: 15px; top: 19%; width: 40%; max-width: 115px; height: 10px; border-radius: 8px; background: var(--mv-sk-block);
+      }
+      .mv-sk :is(.mv-sk-hero, .mv-sk-row > i, .mv-sk-card)::after { top: calc(19% + 20px); width: 58%; height: 16px; max-width: 184px; }
+      .mv-sk .mv-sk-hero::after { height: 27px; }
+      .mv-sk .mv-sk-card + .mv-sk-card::before { top: 22px; }
+      .mv-sk .mv-sk-card + .mv-sk-card::after { top: 45px; height: 30px; max-width: none; width: calc(100% - 30px); }
+      .mv-sk-nav::before {
+        content: ''; display: block; height: 100%; margin: 0 12px;
+        background: radial-gradient(circle, var(--mv-sk-block) 11px, transparent 12px) left center / 20% 100%;
+      }
+      @media (max-width: 767px) {
+        .mv-sk { max-height: calc(100% - env(safe-area-inset-bottom, 0px) - 88px); overflow: hidden; }
+      }
+      @media (min-width: 768px) {
+        .mv-sk { width: min(calc(100% - 136px), 940px); max-width: none; margin-inline-start: max(108px, (100% - 850px) / 2); padding-top: calc(env(safe-area-inset-top, 0px) + 32px); }
+        .mv-sk-nav { inset: 0 auto 0 0; width: 80px; height: auto; transform: none; border-radius: 0; box-shadow: none; }
+        .mv-sk-nav::before { margin: 36px 0 0; height: min(75vh, 410px); background-size: 100% 20%; }
+      }
       @keyframes mv-sk-in { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { :is(#movo-splash, .movo-session-splash) :is(.mv-sk, .mv-sk-nav) { animation: none !important; } }
     </style>
@@ -112,9 +176,10 @@
   <body>
     <noscript>You need to enable JavaScript to run Movo.</noscript>
     <div id="movo-splash" class="movo-brand-splash" role="status" aria-label="Loading MOVO">
-      <svg viewBox="0 0 120 104" aria-hidden="true"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></svg>
+      <svg viewBox="0 0 120 104" aria-hidden="true"><image href="%PUBLIC_URL%/shadow/color-mark.png" x="-29" y="-34" width="178" height="178"/><g class="mv-wallet-palette"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></g></svg>
       <span class="w">MOVO</span>
       <span class="s">Money Organizer &amp; Visual Outflow</span>
+      <span class="mv-load-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       <div class="mv-sk" aria-hidden="true">
         <div class="mv-sk-head"><i></i><span><i></i><i></i></span><span class="mv-sk-acts"><i></i><i></i><i></i></span></div>
         <i class="mv-sk-hero"></i>

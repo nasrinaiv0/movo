@@ -7,6 +7,15 @@ const generations = new WeakMap();
 /** Device accessibility settings are ephemeral; never save them into an account's preferences. */
 export function applyIosInterface(settings, root = document.documentElement) {
   generations.set(root, (generations.get(root) || 0) + 1);
+  root.classList.toggle('ios-right-rail', settings?.supportsRightRail === true);
+  root.classList.toggle('ios-vertical-bars', settings?.verticalBars === true);
+  const geometry = settings?.windowLayout;
+  if (geometry?.folds?.length) {
+    const value = JSON.stringify(geometry);
+    if (root.dataset.iosWindow !== value) root.dataset.iosWindow = value;
+  } else {
+    delete root.dataset.iosWindow;
+  }
   root.classList.toggle('ios-system-appearance', settings?.supportsSystemAppearance === true);
   for (const [key, name] of Object.entries({ panel: '--ios-panel-bg', field: '--ios-field-bg', separator: '--ios-separator' })) {
     const color = settings?.colors?.[key];
@@ -50,7 +59,8 @@ export function startIosInterface() {
     Promise.resolve(listener).then(handle => handle?.remove()).catch(() => {});
     viewport?.removeEventListener('resize', resize);
     viewport?.removeEventListener('scroll', resize);
-    root.classList.remove('ios-interface', 'ios-system-appearance', 'ios-reduce-motion', 'ios-reduce-transparency', 'ios-bold-text', 'ios-increase-contrast');
+    delete root.dataset.iosWindow;
+    root.classList.remove('ios-interface', 'ios-right-rail', 'ios-vertical-bars', 'ios-system-appearance', 'ios-reduce-motion', 'ios-reduce-transparency', 'ios-bold-text', 'ios-increase-contrast');
     for (const name of ['--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
   };
 }

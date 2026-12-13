@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
 import importlib.util
+import json
 import pathlib
+import struct
 import subprocess
 import tempfile
 import unittest
 from unittest import mock
+import zlib
 
-from test_native_evidence import tiny_png
+from test_native_evidence import chunk, tiny_png
 
 
 SOURCE = pathlib.Path(__file__).with_name("ios-simulator-smoke.py")
@@ -16,7 +19,159 @@ smoke = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(smoke)
 
 
+class DuoScreenshotTests(unittest.TestCase):
+    # CoreSimulator on iOS 27.2, hosted run 49058555229.
+    diagnostic = (
+        "An error was encountered processing the command (domain=NSPOSIXErrorDomain, code=22):\n"
+        "Cannot choose between 2 displays. Specify one with --display:\n"
+        "    --display=3  LCD-1 (primary-1) 2007x2853\n"
+        "    --display=1  LCD (primary) 1398x2034\n"
+        "Invalid argument"
+    )
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = pathlib.Path(directory.name)
+        self.inner = self.root / "duo.png"
+        self.outer = self.root / "duo-cover.png"
+
+    @staticmethod
+    def png(width, height):
+        # A 1-bit image keeps the full-size fixture small.
+        header = struct.pack(">IIBBBBB", width, height, 1, 0, 0, 0, 0)
+        rows = bytes((1 + (width + 7) // 8) * height)
+        return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+                + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+    def run_duo(self, images, message=diagnostic, status=22):
+        def simulator(command, **options):
+            if command[2] == "list":
+                devices = ('{"devices":{"iOS 27.2":[{"name":"iPhone Duo","udid":"duo",'
+                           '"isAvailable":true,"state":"Booted"}]}}')
+                return subprocess.CompletedProcess(command, 0, devices, "")
+            if command[2] == "io":
+                self.assertEqual(command[:5], ["xcrun", "simctl", "io", "duo", "screenshot"])
+                if len(command) == 6:
+                    return subprocess.CompletedProcess(command, status, "", message)
+                image = images[command[5]]
+                if image is not None:
+                    pathlib.Path(command[6]).write_bytes(image)
+            return subprocess.CompletedProcess(command, 0, "", "")
+
+        with mock.patch.object(smoke.subprocess, "run", side_effect=simulator), \
+                mock.patch.object(smoke, "settle_after_boot"), mock.patch.object(smoke.time, "sleep"):
+            smoke.smoke(str(self.root), str(self.inner), "duo")
+
+    def test_duo_records_larger_display_as_main_and_cover_separately(self):
+        self.run_duo({"--display=3": self.png(2007, 2853), "--display=1": self.png(1398, 2034)})
+        self.assertEqual((2007, 2853), smoke.require_png(self.inner))
+        self.assertEqual((1398, 2034), smoke.require_png(self.outer))
+
+    def test_duo_uses_display_area_not_order_id_or_orientation(self):
+        message = self.diagnostic.replace("=3 ", "=91 ").replace("2007x2853", "700x900")
+        self.run_duo({"--display=91": self.png(900, 700), "--display=1": self.png(1398, 2034)}, message)
+        self.assertEqual((1398, 2034), smoke.require_png(self.inner))
+        self.assertEqual((900, 700), smoke.require_png(self.outer))
+
+    def test_duo_rejects_stale_cover_and_mismatched_dimensions(self):
+        self.outer.write_bytes(self.png(1398, 2034))
+        for cover in (None, b"invalid PNG", tiny_png()):
+            with self.subTest(cover=cover), self.assertRaisesRegex(smoke.SmokeFailure, "screenshot evidence"):
+                self.run_duo({"--display=3": self.png(2007, 2853), "--display=1": cover})
+
+    def test_duo_timeout_cannot_supply_evidence_for_a_noop_retry(self):
+        attempts = 0
+
+        def simulator(command, timeout):
+            nonlocal attempts
+            if len(command) == 6:
+                raise smoke.SmokeFailure(self.diagnostic, returncode=22)
+            if command[5] == "--display=3":
+                self.inner.write_bytes(self.png(2007, 2853))
+            else:
+                attempts += 1
+                if attempts == 1:
+                    self.outer.write_bytes(self.png(1398, 2034))
+                    raise smoke.SmokeFailure("stalled", timed_out=True)
+
+        with self.assertRaisesRegex(smoke.EvidenceError, "Missing"):
+            smoke.capture_screenshot_with_one_cold_recovery(
+                "duo", str(self.root), str(self.inner), "duo", runner=simulator, sleeper=lambda _: None)
+        self.assertEqual(2, attempts)
+
+    def test_duo_does_not_guess_for_ambiguous_or_unrelated_errors(self):
+        for message, status in ((self.diagnostic, 1), ("Invalid argument", 22),
+                                (self.diagnostic.replace("=3 ", "=1 "), 22),
+                                (self.diagnostic.replace("1398x2034", "unknown"), 22),
+                                (self.diagnostic.replace("1398x2034", "2853x2007"), 22)):
+            with self.subTest(message=message, status=status), self.assertRaises(smoke.SmokeFailure):
+                self.run_duo({}, message, status)
+
+
 class IosSimulatorSmokeTests(unittest.TestCase):
+    def test_url_prompt_preflight_precedes_launch_and_keeps_entitlement_checks(self):
+        # The first WebView query can time out behind the previous simctl openurl dialog.
+        # Actual behavior is exercised by MOVOVisualAcceptance on both macOS runners.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        preflight, after_launch = source.split("app.launch()", 1)
+        self.assertIn('label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO"', preflight)
+        self.assertIn('movoOpenPrompt.buttons["Cancel"]', preflight)
+        self.assertIn('movoOpenPrompt.waitForNonExistence', preflight)
+        self.assertNotIn('buttons["Open"]', preflight)
+        startup, delivery = after_launch.split('app.open(URL(string: "movo://log?', 1)
+        self.assertIn("web.waitForExistence(timeout: 40)", startup)
+        self.assertIn('movoOpenPrompt.buttons["Open"]', delivery)
+        self.assertNotIn('springboard.alerts.buttons["Open"]', delivery)
+        self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
+        self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
+
+    def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
+        already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
+        listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}
+        runner = mock.Mock(side_effect=[already_off, json.dumps(listed)])
+        smoke.shutdown_device("phone", runner=runner)
+        self.assertEqual(runner.call_args_list, [
+            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=90),
+            mock.call(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30),
+        ])
+
+    def test_shutdown_rejects_missing_running_and_ambiguous_devices(self):
+        for raw in ['{}', 'not JSON', '{"devices":[]}', '{"devices":{"iOS":[null]}}',
+                    '{"devices":{"iOS":[{"udid":"other","state":"Shutdown"}]}}',
+                    '{"devices":{"iOS":[{"udid":"phone","state":"Booted"}]}}',
+                    '{"devices":{"iOS":[{"udid":"phone","state":"Shutdown"},{"udid":"phone","state":"Booted"}]}}']:
+            with self.subTest(raw=raw), self.assertRaises(smoke.SmokeFailure):
+                error = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
+                smoke.shutdown_device("phone", runner=mock.Mock(side_effect=[error, raw]))
+
+    def test_shutdown_keeps_all_other_errors_fatal(self):
+        for error in (smoke.SmokeFailure('timed out', timed_out=True),
+                      smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=1),
+                      smoke.SmokeFailure('Unavailable', returncode=149)):
+            runner = mock.Mock(side_effect=error)
+            with self.subTest(error=error), self.assertRaises(smoke.SmokeFailure):
+                smoke.shutdown_device("phone", runner=runner)
+            runner.assert_called_once()
+
+    def test_shutdown_command_refuses_device_groups_and_passes_exact_udid(self):
+        udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
+        with mock.patch.object(smoke, 'shutdown_device') as shutdown:
+            with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', 'all']), \
+                    mock.patch('sys.stderr'), self.assertRaises(SystemExit):
+                smoke.main()
+            shutdown.assert_not_called()
+            with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]):
+                self.assertEqual(smoke.main(), 0)
+            shutdown.assert_called_once_with(udid)
+
+    def test_shutdown_from_real_command_result_checks_the_selected_device(self):
+        stopped = subprocess.CompletedProcess([], 149, '', 'Unable to shutdown device in current state: Shutdown')
+        state = subprocess.CompletedProcess([], 0, '{"devices":{"iOS":[{"udid":"phone","state":"Shutdown"}]}}', '')
+        with mock.patch.object(subprocess, 'run', side_effect=[stopped, state]) as command:
+            smoke.shutdown_device("phone")
+        self.assertEqual(command.call_count, 2)
+
     bootstrap_exit = (
         "Testing failed:\n  MOVOVisualAcceptance-Runner (68094) encountered an error "
         "(Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. "
@@ -24,7 +179,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         "** TEST FAILED **\n"
     )
 
-    def run_xctest_attempts(self, first, second=None, screenshot=tiny_png()):
+    def run_xctest_attempts(self, first, second=None, screenshot=tiny_png(), require_duo=False):
         outcomes = [first] if second is None else [first, second]
         commands = []
         with tempfile.TemporaryDirectory() as directory:
@@ -53,13 +208,20 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             try:
                 status = smoke.run_xctest_with_bootstrap_retry(
                     "ipad-test-device", root / "build", results, artifacts,
-                    xcodebuild=xcodebuild, runner=simulator,
+                    xcodebuild=xcodebuild, runner=simulator, require_duo=require_duo,
                     sleeper=lambda seconds: commands.append(["settle", seconds]),
                 )
             except smoke.SmokeFailure as error:
                 status = str(error)
             paths = sorted(str(item.relative_to(artifacts)) for item in artifacts.rglob("*"))
         return status, commands, paths
+
+    def test_duo_requires_an_expanded_window_in_the_ui_test(self):
+        status, commands, _ = self.run_xctest_attempts((0, "ok"), require_duo=True)
+        self.assertIsNone(status)
+        self.assertIn("OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO", commands[0])
+        _, regular, _ = self.run_xctest_attempts((0, "ok"))
+        self.assertFalse(any("MOVO_REQUIRE_DUO" in value for value in regular[0]))
 
     def test_xctest_recovers_a_runner_killed_before_connecting(self):
         status, commands, paths = self.run_xctest_attempts(
@@ -125,6 +287,15 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.choose_iphone(json.dumps({"devices": {"iOS 27.1": [
                 {"name": "iPhone 18", "udid": "phone", "isAvailable": True}
             ]}}), "duo")
+
+    def test_standard_phone_and_full_display_duo_cannot_be_substituted(self):
+        import json
+        old_duo = json.dumps({"devices": {"iOS 27.0": [
+            {"name": "iPhone Duo", "udid": "duo", "isAvailable": True},
+        ]}})
+        for family in ("iphone", "duo"):
+            with self.assertRaises(smoke.SmokeFailure):
+                smoke.choose_iphone(old_duo, family)
 
     def test_prefers_booted_iphone(self):
         devices = {

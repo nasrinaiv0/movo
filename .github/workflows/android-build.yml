@@ -9,7 +9,7 @@ on:
       - "scripts/app-icons/android-badge-icons*"
       - "scripts/app-icons/LauncherIconSelectionTest.java"
       - "scripts/app-icons/LauncherIconCompatibilityTest.java"
-      - "public/favicon.svg"
+      - "public/favicon.png"
       - "src/lib/native*"
       - "src/lib/supabaseClient.js"
       - "capacitor.config.json"

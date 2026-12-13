@@ -5,8 +5,8 @@ import { thirdPartyArtworkAllowed } from '../lib/assetRights';
 import offlineLogos from '../lib/offlineBrandLogos.json';
 
 /** The MOVO mark in a neutral app-icon tile: shown wherever a bank, wallet or merchant logo cannot be fetched. */
-export function MovoFallback({ className = '' }) {
-  return <span className={`brand-fallback ${className}`.trim()} aria-hidden="true"><MovoMark size={24} /></span>;
+export function MovoFallback({ className = '', tone }) {
+  return <span className={`brand-fallback ${className}`.trim()} aria-hidden="true"><MovoMark size={24} tone={tone} /></span>;
 }
 
 /** A remote brand logo that falls back to the MOVO mark (or a given `fallback`) when there is no URL or it fails. */

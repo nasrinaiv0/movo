@@ -84,3 +84,23 @@ test('a newer native appearance response wins over the initial settings snapshot
   resolve({ textScale: 1, colors: { panel: 'rgba(255, 255, 255, 1)' } }); await flush();
   expect(document.documentElement.style.getPropertyValue('--ios-panel-bg')).toBe('rgba(28, 28, 30, 1)');
 });
+
+test('Duo bar traits update live and never survive an older native response', () => {
+  const root = document.createElement('div');
+  applyIosInterface({ supportsRightRail: true, verticalBars: true }, root);
+  expect(root.classList.contains('ios-right-rail')).toBe(true);
+  expect(root.classList.contains('ios-vertical-bars')).toBe(true);
+  applyIosInterface({ supportsRightRail: true, verticalBars: false }, root);
+  expect(root.classList.contains('ios-vertical-bars')).toBe(false);
+  applyIosInterface({}, root);
+  expect(root.classList.contains('ios-right-rail')).toBe(false);
+});
+
+test('native fold geometry exists only while a division is active', () => {
+  const root = document.createElement('div');
+  const windowLayout = { width: 674, height: 898, folds: [{ left: 337, right: 337, top: 0, bottom: 898, separating: true }] };
+  applyIosInterface({ windowLayout }, root);
+  expect(root.dataset.iosWindow).toEqual(JSON.stringify(windowLayout));
+  applyIosInterface({ windowLayout: { ...windowLayout, folds: [] } }, root);
+  expect(root.dataset.iosWindow).toBeUndefined();
+});

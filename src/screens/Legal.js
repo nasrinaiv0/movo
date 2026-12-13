@@ -52,7 +52,7 @@ function LegalPage({ c, title, current, effectiveDate, children }) {
           <h2 id="legal-title">{title}</h2>
           <p>{tr('Effective date: {date}', { date: formatDate(effectiveDate, { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }, 'effective') })}</p>
         </div>
-        <div className="legal-intro-brand" aria-label="MOVO">
+        <div className="legal-intro-brand" aria-hidden="true">
           <MovoMark size={44} tone="color" />
           <span>MOVO</span>
         </div>

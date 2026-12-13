@@ -217,6 +217,18 @@ test('owner settings are validated, sanitized and saved through the audited func
     expect(r.status).toHaveBeenCalledWith(400);expect(b.rpc).not.toHaveBeenCalled();
   }
 });
+test('only fixed costume identifiers reach the authenticated owner setting RPC',async()=>{
+  const a=admin(), value={...holiday,mascotCostumes:['christmas','eid']};
+  const result=await post(a,{action:'config_set',key:'seasonal_theme',value:{...value,actor:OTHER},expectedUpdatedAt:null});
+  expect(result.status).toHaveBeenCalledWith(200);
+  expect(a.rpc).toHaveBeenCalledWith('movo_owner_config_set',{p_actor:OWNER,p_key:'seasonal_theme',p_value:value,p_expected:null});
+  for(const list of [['unknown'],['christmas','christmas'],[1],['https://example.org/test.svg']]){
+    const b=admin();
+    const response=await post(b,{action:'config_set',key:'seasonal_theme',value:{...holiday,mascotCostumes:list},expectedUpdatedAt:null});
+    expect(response.status).toHaveBeenCalledWith(400);
+    expect(b.rpc).not.toHaveBeenCalled();
+  }
+});
 test('a setting changed by another owner is not overwritten',async()=>{
   const a=admin();a.rpc.mockResolvedValue({data:null,error:null});
   const response=await post(a,{action:'config_set',key:'seasonal_theme',value:holiday,expectedUpdatedAt:'2026-12-04T01:00:00Z'});

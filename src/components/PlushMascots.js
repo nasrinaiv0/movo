@@ -74,7 +74,7 @@ export function plushExpressionForMood(mood) {
   return 'calm';
 }
 
-export function PlushPortrait({ mascot, expression = 'calm', lazy = false, lookAt = false, blink = false }) {
+export function PlushPortrait({ mascot, expression = 'calm', angry = false, lazy = false, lookAt = false, blink = false }) {
   const portrait = <FestivePortrait sign={mascot.id} className="plush-portrait" data-expression={expression} src={mascot.portraits[expression]} alt="" width="320" height="320"
     loading={lazy ? 'lazy' : undefined} decoding="async" draggable={false} />;
   if (!lookAt) return portrait;
@@ -83,7 +83,7 @@ export function PlushPortrait({ mascot, expression = 'calm', lazy = false, lookA
     <span className="plush-look-at-art">
       <span className="plush-expression-art" data-expression={expression}>
         {portrait}
-        {blink && <PlushBlink sign={mascot.id} expression={expression} />}
+        {(blink || angry) && <PlushBlink sign={mascot.id} expression={expression} angry={angry} blink={blink} />}
       </span>
     </span>
   </span>;

@@ -47,40 +47,43 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   const { shortcutRecipe: recipe, shortcutPrompt: prompt, SHORTCUT_MODES } = require('./autoLog');
   const ORIGIN = 'https://movo.nasrinai.com';
 
-  test.each(SHORTCUT_MODES)('%s: secure POST to MOVO, key only in the header, MOVO\'s own reply', (mode) => {
-    const text = prompt(ORIGIN, 'KEY123', mode);
+  test.each(SHORTCUT_MODES)('%s: secure POST to MOVO, placeholder only in the header, MOVO\'s own reply', (mode) => {
+    const text = prompt(ORIGIN, mode);
     expect(text).toContain(`${ORIGIN}/api/log`);
     expect(text).toContain('Method: POST');
-    expect(text).toContain('Authorization = Bearer KEY123');
+    expect(text).toContain('Authorization = [MOVO AUTHORIZATION]');
+    expect(text).not.toMatch(/Bearer |in lowercase/);
+    expect(text.match(/Method: POST/g)).toHaveLength(1);
+    expect(text).toMatch(/do not retry/i);
+    if (mode === 'automatic' || mode === 'interactive') expect(text).toContain('occurredAt = Formatted Date');
     expect(text).toContain('Request Body: JSON');
-    expect(text.match(/KEY123/g)).toHaveLength(1);
     expect(text).toContain('Never use Open URLs');
     expect(text).toMatch(/Never write your own “logged”/);
     // Every numbered step in the prompt is the same step MOVO shows on screen.
-    recipe(ORIGIN, 'KEY123', mode).steps.forEach((step, i) => expect(text).toContain(`${i + 1}. ${step}`));
+    recipe(ORIGIN, mode).steps.forEach((step, i) => expect(text).toContain(`${i + 1}. ${step}`));
   });
 
   test('bank notifications (automatic): Notification trigger per app, whole text sent, quiet unless MOVO returns a notice', () => {
-    const r = recipe(ORIGIN, 'K', 'notifications-automatic');
+    const r = recipe(ORIGIN, 'notifications-automatic');
     expect(r.trigger).toMatch(/iOS 27/);
     expect(r.trigger).toMatch(/Automation → \+ → Notification → App:/);
     expect(r.trigger).toMatch(/Run Immediately → turn off Notify When Run/);
     expect(r.trigger).toMatch(/one automation per app/);
-    expect(r.steps).toHaveLength(4);
+    expect(r.steps).toHaveLength(5);
     expect(r.steps[0]).toMatch(/Shortcut Input › Title.*Shortcut Input › Subtitle.*Shortcut Input › Body/);
-    expect(r.steps[1]).toMatch(/text = Text, app = .*source = notification/);
-    expect(r.steps[2]).toBe('Get Dictionary Value — Get Value for Key notice in Contents of URL.');
-    expect(r.steps[3]).toMatch(/^If — Dictionary Value has any value: Show Notification/);
-    const text = prompt(ORIGIN, 'K', 'notifications-automatic');
+    expect(r.steps[1]).toMatch(/Stop This Shortcut.*verification codes/);
+    expect(r.steps[2]).toMatch(/text = Text, app = .*source = notification/);
+    expect(r.steps[3]).toBe('Get Dictionary Value — Get Value for Key notice in Contents of URL.');
+    expect(r.steps[4]).toMatch(/^If — Dictionary Value has any value: Show Notification/);
+    const text = prompt(ORIGIN, 'notifications-automatic');
     expect(text).not.toContain('Choose from Menu');
     expect(text).toMatch(/No menus/);
-    expect(text).toMatch(/Do not filter, summarise, split or rewrite it/);
-    // The old prompt told the model never to send OTPs, which made it add its own filters; MOVO filters on the server.
-    expect(text).not.toMatch(/Never send OTPs/);
+    expect(text).toContain('Do not extract amounts');
+    expect(text.indexOf('Stop This Shortcut')).toBeLessThan(text.indexOf('Method: POST'));
   });
 
   test('bank notifications (Log / Skip): the menu shows the notification, Skip sends nothing', () => {
-    const steps = recipe(ORIGIN, 'K', 'notifications').steps.join('\n');
+    const steps = recipe(ORIGIN, 'notifications').steps.join('\n');
     expect(steps).toMatch(/Choose from Menu — Prompt: Text · Options: Log and Skip/);
     expect(steps).toMatch(/Under Log: Get Contents of URL/);
     expect(steps).toMatch(/Under Skip: no actions \(nothing is sent\)/);
@@ -88,28 +91,28 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   });
 
   test('Apple Pay: the Transaction trigger\'s own values and an ISO date; automatic is quiet for duplicates', () => {
-    const auto = recipe(ORIGIN, 'K', 'automatic');
+    const auto = recipe(ORIGIN, 'automatic');
     expect(auto.trigger).toMatch(/Automation → \+ → Transaction/);
     expect(auto.steps.join(' ')).toMatch(/amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = applepay, occurredAt = Formatted Date/);
     expect(auto.steps[0]).toMatch(/Format Date — .*ISO 8601/);
     expect(auto.steps.join(' ')).toMatch(/Key notice/);
-    expect(prompt(ORIGIN, 'K', 'automatic')).not.toContain('Choose from Menu');
-    const ask = recipe(ORIGIN, 'K', 'interactive').steps.join(' ');
+    expect(prompt(ORIGIN, 'automatic')).not.toContain('Choose from Menu');
+    const ask = recipe(ORIGIN, 'interactive').steps.join(' ');
     expect(ask).toMatch(/Choose from Menu/);
     expect(ask).toMatch(/Key message/);
   });
 
   test('Siri: dictated sentence with the Siri source, spoken reply, no extra fields', () => {
-    const steps = recipe(ORIGIN, 'K', 'voice').steps.join(' ');
+    const steps = recipe(ORIGIN, 'voice').steps.join(' ');
     expect(steps).toMatch(/Dictate Text/);
     expect(steps).toMatch(/text = Dictated Text, source = siri_shortcut\./);
     expect(steps).toMatch(/Speak Text — Dictionary Value/);
-    expect(prompt(ORIGIN, 'K', 'voice')).toMatch(/Do not add amount or merchant fields/);
-    expect(recipe(ORIGIN, 'K', 'voice-interactive').steps.join(' ')).toMatch(/Under Skip: no actions/);
+    expect(prompt(ORIGIN, 'voice')).toMatch(/Do not add amount or merchant fields/);
+    expect(recipe(ORIGIN, 'voice-interactive').steps.join(' ')).toMatch(/Under Skip: no actions/);
   });
 
   test('an unknown mode falls back to the bank notifications recipe', () => {
-    expect(prompt(ORIGIN, 'K', 'messages')).toMatch(/MOVO Bank Notifications/);
+    expect(prompt(ORIGIN, 'messages')).toMatch(/MOVO Bank Notifications/);
   });
 });
 

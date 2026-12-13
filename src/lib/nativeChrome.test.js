@@ -126,6 +126,21 @@ describe('native bridge startup and fallback', () => {
     expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
   });
 
+  test('recovers from an early bridge failure even when the visible page stays still', async () => {
+    jest.useFakeTimers();
+    try {
+      MovoNative.setChrome.mockRejectedValueOnce(new Error('bridge not ready'));
+      stop = startNativeChrome(); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      jest.advanceTimersByTime(CONFIRM_MS + 60); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(false);
+    } finally {
+      stop?.(); stop = null;
+      jest.useRealTimers();
+    }
+  });
+
   test('a system light/dark change refreshes UIKit semantic colors even when the mirrored buttons do not change', async () => {
     stop = startNativeChrome(); await flush();
     document.querySelector('.movo-app').classList.replace('theme-dark', 'theme-light');
@@ -381,4 +396,26 @@ describe('native bridge startup and fallback', () => {
     const overlay = document.createElement('section'); overlay.setAttribute('aria-modal', 'true'); document.body.append(overlay);
     tap({ kind: 'action', index: 0 }); expect(click).toHaveBeenCalledTimes(1);
   });
+});
+
+test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hides with the dialog', direction => {
+  const doc = page(`<div class="movo-app layout-right-rail" dir="${direction}"><nav class="side-nav">
+    <button data-nav-target="Home" aria-label="Home"></button>
+    <button class="active" data-nav-target="Wallet" aria-label="Wallet"></button>
+  </nav></div>`);
+  expect(readChrome(doc).dock).toMatchObject({ placement: 'right', hidden: false, active: 1, direction });
+  doc.body.insertAdjacentHTML('beforeend', '<section aria-modal="true" role="dialog"></section>');
+  expect(readChrome(doc).dock.hidden).toBe(true);
+});
+
+test('a pending payment alert blocks native taps while the user reviews the amount', () => {
+  const doc = page('<nav class="side-nav"><button>Home</button></nav><div class="log-prompt" role="alertdialog"></div>');
+  expect(readChrome(doc).dock.hidden).toBe(true);
+});
+
+test('a partial fold releases full-window chrome so the header stays inside its own safe pane', () => {
+  const doc = page('<div class="movo-app layout-pane"><main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main><nav class="fold-nav"><button>Home</button></nav></div>');
+  const state = readChrome(doc);
+  expect(state.top.hidden).toBe(true);
+  expect(state.dock.hidden).toBe(true);
 });

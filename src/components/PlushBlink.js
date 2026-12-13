@@ -7,7 +7,7 @@ const { width, height, frames } = atlas;
 const PORTRAIT_SIZE = 320;
 const percent = (part, whole) => `${part / whole * 100}%`;
 
-export default function PlushBlink({ sign, expression }) {
+export default function PlushBlink({ sign, expression, angry = false, blink = true }) {
   const layerRef = useRef(null);
 
   useEffect(() => {
@@ -33,7 +33,11 @@ export default function PlushBlink({ sign, expression }) {
   if (!eyes) return null;
 
   return <span className="plush-blink-layer" ref={layerRef} aria-hidden="true">
-    {eyes.map(([x, y, w, h, atlasX, atlasY, stagger]) => <span className="plush-blink-eye" key={atlasX + ':' + atlasY}
+    {angry && eyes.map(([x, y, w, h], i) => <span key={i} className="plush-flush" style={{
+      left: percent(x - w*.85, PORTRAIT_SIZE), top: percent(y - h*.95, PORTRAIT_SIZE),
+      width: percent(w*2.7, PORTRAIT_SIZE), height: percent(h*2.95, PORTRAIT_SIZE),
+    }} />)}
+    {blink && eyes.map(([x, y, w, h, atlasX, atlasY, stagger]) => <span className="plush-blink-eye" key={atlasX + ':' + atlasY}
       style={{
         left: percent(x, PORTRAIT_SIZE), top: percent(y, PORTRAIT_SIZE),
         width: percent(w, PORTRAIT_SIZE), height: percent(h, PORTRAIT_SIZE),

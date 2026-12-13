@@ -237,12 +237,6 @@
 .movo-app:is(.layout-tablet, .layout-desktop) .search-results { min-height: 0; padding: 0 var(--dialog-padding) var(--dialog-padding); }
 .movo-app:is(.layout-tablet, .layout-desktop) .search-overlay.closing .search-panel { animation-name: dialog-out; }
 
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet.plan-panel { padding-block-end: 0; }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet.plan-panel .plan-panel-foot {
-  margin-inline: calc(0px - var(--dialog-padding));
-  padding-inline: var(--dialog-padding);
-}
-
 @container movo-wide-sheet (min-width: 560px) {
   .movo-backup-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movo-backup-layout > :nth-child(n+3) { grid-column: 1 / -1; }

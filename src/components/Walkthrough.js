@@ -7,6 +7,14 @@ import AriesMascot from './AriesMascot';
 import { t as tr } from '../lib/i18n';
 import { parseImportFile, IMPORT_MAX_BYTES } from '../lib/dataImport';
 
+// Echo the engraved lines on the MOVO card, using the current accent.
+function WelcomeWaves() {
+  return <svg className="intro-waves" aria-hidden="true" focusable="false" viewBox="0 0 460 230" preserveAspectRatio="none" fill="none" stroke="currentColor">
+    {Array.from({ length: 21 }, (_, i) => <path key={i} strokeWidth=".75"
+      d={`M-10 ${60 + i * 5} C116 ${72 - i * 3} 190 ${290 - i * 4} 314 ${138 + i * 2} S436 ${34 + i * 6} 476 ${46 + i * 6}`} />)}
+  </svg>;
+}
+
 // The tutorial is optional. Opening it never commits a setup choice or an import.
 export default function Walkthrough({ onGuide, onDone, onAccount, onImport }) {
   const { duration } = timeline;
@@ -94,25 +102,29 @@ export default function Walkthrough({ onGuide, onDone, onAccount, onImport }) {
     <div className="intro-layout">
       <div className="intro-lead">
         <div className="intro-art" aria-hidden="true">
+          <WelcomeWaves />
           <JadeCards />
           <Icon name="spark" size={18} />
           <AriesMascot pose="hello" size={188} />
         </div>
         <h2 id="tour-title">{tr('Welcome to MOVO')}</h2>
         <p>{tr('A private place to track your money. Your records stay on this device unless you sign in.')}</p>
-        {onGuide && <button type="button" className="intro-play primary-button" onClick={onGuide}>
-          <Icon name="play" size={22} /><span>{tr('Watch the video tutorial')}</span><small dir="ltr">{Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}</small>
+        {onGuide && <button type="button" className="intro-play" onClick={onGuide}>
+          <Icon name="play" size={16} /><span>{tr('Watch the video tutorial')}</span><small dir="ltr">{Math.floor(duration / 60)}:{String(Math.floor(duration % 60)).padStart(2, '0')}</small>
         </button>}
       </div>
-      <div className="intro-options">
-        <h3>{tr('Get started')}</h3>
-        {onAccount && <button type="button" onClick={() => onAccount('signin')}><Icon name="user" size={21} /><span>{tr('Sign in')}</span><Icon name="chevron" size={16} /></button>}
-        {onAccount && <button type="button" onClick={() => onAccount('signup')}><Icon name="spark" size={21} /><span>{tr('Sign up')}</span><Icon name="chevron" size={16} /></button>}
-        <button type="button" onClick={() => (onImport ? setLocal(true) : onDone())}>
-          <Icon name="lock" size={21} /><span>{tr('Continue with this device only')}<small>{tr('Keep everything on this device, import a file if you like')}</small></span><Icon name="chevron" size={16} />
+      <section className="intro-options" aria-labelledby="intro-start">
+        <h3 id="intro-start">{tr('Get started')}</h3>
+        {onAccount && <div className="intro-account">
+          <button type="button" className="intro-signin" onClick={() => onAccount('signin')}><Icon name="user" size={19} /><span>{tr('Sign in')}</span></button>
+          <button type="button" onClick={() => onAccount('signup')}><Icon name="spark" size={19} /><span>{tr('Sign up')}</span></button>
+        </div>}
+        <button type="button" className="intro-device" onClick={() => (onImport ? setLocal(true) : onDone())}>
+          <span><Icon name="lock" size={17} />{tr('Continue with this device only')}</span>
+          <small>{tr('Keep everything on this device, import a file if you like')}</small>
         </button>
         <button type="button" className="link-button intro-skip" onClick={onDone}>{tr('Skip')}</button>
-      </div>
+      </section>
     </div>
   </div>;
 }

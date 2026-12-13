@@ -83,6 +83,15 @@ final class MOVOAcceptance: XCTestCase {
         let app = XCUIApplication(bundleIdentifier: "com.nasrinai.movo")
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // simctl openurl can leave SpringBoard's confirmation above the prior process.
+        // On iPad a snapshot of the relaunched WebView can stall behind it. Resolve only
+        // this synthetic MOVO prompt before requesting any accessibility snapshot of MOVO.
+        let movoOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
+        if movoOpenPrompt.exists {
+            attach("MOVO-smoke-url-before-relaunch")
+            XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Cannot cancel the previous MOVO URL")
+            XCTAssertTrue(movoOpenPrompt.waitForNonExistence(timeout: 5), "The previous MOVO URL prompt is still blocking launch")
+        }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let web = app.webViews.firstMatch
@@ -93,13 +102,12 @@ final class MOVOAcceptance: XCTestCase {
         // leaves as soon as Menu is usable, so fast runs are unaffected; a cold CI iPad simulator can take 25-30 s
         // per real tap and needs the longer window to finish the same steps.
         let deadline = Date().addingTimeInterval(180)
-        let staleOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         while Date() < deadline {
             // The preceding simulator smoke can leave an unrelated URL prompt.
             // Dismiss only that prompt before the deliberate URL test below.
-            if staleOpenPrompt.exists {
+            if movoOpenPrompt.exists {
                 attach("MOVO-stale-smoke-url-prompt")
-                XCTAssertTrue(tapIfVisible(staleOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
+                XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Could not dismiss stale MOVO smoke URL prompt")
                 continue
             }
             let closePlans = app.buttons["Close MOVO plans"]
@@ -118,7 +126,9 @@ final class MOVOAcceptance: XCTestCase {
             if menu.exists && menu.isEnabled && menu.isHittable { break }
             Thread.sleep(forTimeInterval: 0.5)
         }
-        let guestReady = tapIfVisible(menu, timeout: 10)
+        // Cold simulators can spend tens of seconds updating accessibility
+        // after the final sheet closes. Resolve the current Menu on each try.
+        let guestReady = tapIfVisible(menu, timeout: 60)
         if !guestReady {
             attach("MOVO-guest-navigation-not-ready")
             // The screenshot artifact is not always retrievable and the log can start mid-test: print which first-run
@@ -136,6 +146,30 @@ final class MOVOAcceptance: XCTestCase {
         let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        #if MOVO_REQUIRE_DUO
+        XCTAssertGreaterThanOrEqual(app.frame.width, 600, "Duo acceptance requires the expanded display")
+        XCTAssertEqual(app.frame.minX, springboard.frame.minX, accuracy: 1, "Duo app left a screen gutter")
+        XCTAssertEqual(app.frame.maxX, springboard.frame.maxX, accuracy: 1, "Duo app left a screen gutter")
+        #endif
+        if app.frame.width >= 600 {
+            XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native navigation on the expanded display")
+            XCTAssertEqual(web.frame.minX, app.frame.minX, accuracy: 1, "Unexpected left gutter")
+            XCTAssertEqual(web.frame.maxX, app.frame.maxX, accuracy: 1, "Web view must extend underneath the native rail")
+            let rail = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+                .allElementsBoundByIndex.filter { $0.isHittable }
+            XCTAssertGreaterThanOrEqual(rail.count, 5)
+            for (index, tab) in rail.enumerated() {
+                XCTAssertGreaterThan(tab.frame.minX, app.frame.midX)
+                XCTAssertGreaterThanOrEqual(tab.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(tab.frame.height, 44)
+                XCTAssertLessThanOrEqual(menuPlanning.frame.maxX, tab.frame.minX)
+                if settings.exists { XCTAssertLessThanOrEqual(settings.frame.maxX, tab.frame.minX) }
+                for other in rail.dropFirst(index + 1) {
+                    XCTAssertFalse(tab.frame.intersects(other.frame), "Native menu buttons overlap")
+                }
+            }
+            attach("MOVO-expanded-right-menu")
+        }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
         XCTAssertTrue(settingsOpened, "Settings action missing")
@@ -220,7 +254,7 @@ final class MOVOAcceptance: XCTestCase {
             return
         }
         app.open(URL(string: "movo://log?src=siri_shortcut&amount=12.34&merchant=Simulator%20Test")!)
-        let open = springboard.alerts.buttons["Open"].firstMatch
+        let open = movoOpenPrompt.buttons["Open"]
         if open.waitForExistence(timeout: 5) { open.tap() }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         // XCUIApplication.open can relaunch the process. Foreground does not

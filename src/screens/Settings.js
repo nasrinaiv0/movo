@@ -13,6 +13,7 @@ import { SubHeader, Toggle, Sheet } from '../components/ui';
 import { t as tr } from '../lib/i18n';
 import { longDate, money } from '../lib/format';
 import { countryName } from '../lib/regions';
+import { mascotTheme } from '../lib/mascotTheme';
 import { SCENERIES, BACKGROUNDS, WINTER, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
 import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
@@ -42,6 +43,8 @@ export function applyTheme(c, theme) {
 
 export function ThemePicker({ c, compact }) {
   const { prefs, setPref } = c;
+  const { can } = usePlan();
+  const activeAccent = mascotTheme(prefs, can('premiumMascots')) ? 'matched' : prefs.accent;
   const current = segmentOf(prefs.theme);
   return <>
     <section className="theme-segments" role="radiogroup" aria-label={tr('App appearance')}>
@@ -52,7 +55,7 @@ export function ThemePicker({ c, compact }) {
     </section>
     <h3 className="mini-title">{compact ? tr('App Theme Color') : tr('Accent Color')}</h3>
     <div className="accent-row" role="radiogroup" aria-label={tr('Accent color')}>
-      {ACCENTS.map(([key, color]) => <button type="button" key={key} role="radio" aria-checked={prefs.accent === key} aria-label={tr('{name} accent', { name: tr(key[0].toUpperCase() + key.slice(1)) })} className={prefs.accent === key ? 'selected' : ''} style={{ '--dot': color }} onClick={() => setPref('accent', key)}>{prefs.accent === key && <Icon name="check" size={16} strokeWidth={3} />}</button>)}
+      {ACCENTS.map(([key, color]) => <button type="button" key={key} role="radio" aria-checked={activeAccent === key} aria-label={tr('{name} accent', { name: tr(key[0].toUpperCase() + key.slice(1)) })} className={activeAccent === key ? 'selected' : ''} style={{ '--dot': color }} onClick={() => setPref('accent', key)}>{activeAccent === key && <Icon name="check" size={16} strokeWidth={3} />}</button>)}
     </div>
     <NavAccentPicker c={c} />
   </>;
@@ -88,7 +91,7 @@ export function ThemeSheet({ c }) {
 }
 
 export function NavPreview({ accentName }) {
-  return <div className={`nav-preview accent-${accentName}`} aria-label={tr('Navigation preview')}>
+  return <div className={`nav-preview accent-${accentName}`} role="group" aria-label={tr('Navigation preview')}>
     {[['home', true], ['wallet'], ['spark'], ['list'], ['user']].map(([icon, on], i) => i === 2
       ? <span key="orb" className="orb small"><NasrinMark size={22} /></span>
       : <span key={icon} className={on ? 'on' : ''}><Icon name={icon} size={22} strokeWidth={1.8} filled={on} /></span>)}
@@ -410,13 +413,15 @@ export default function Settings({ c, onOpenWebUpdate }) {
 const PICKS = 11;
 
 /** Background scenery: plain, one of the Scenery wallpapers, or your own photo, with a visibility slider. */
-function SceneryPicker({ c }) {
-  const { requireFeature } = usePlan();
+export function SceneryPicker({ c }) {
+  const { can, requireFeature } = usePlan();
   const { prefs, setPref, sceneryPhoto, setSceneryPhoto } = c;
   const [all, setAll] = useState(false);
   const [error, setError] = useState('');
   const file = useRef(null);
-  const current = prefs.scenery || '';
+  const companion = mascotTheme({ mascotStyle: prefs.mascotStyle }, can('premiumMascots'));
+  const matched = !!companion && prefs.matchMascot !== false;
+  const current = matched ? null : prefs.scenery || '';
   const pick = (id) => { if (id === PHOTO && !requireFeature('styleUploads')) return; setError(''); setPref('scenery', id); };
   const upload = async (e) => {
     if (!requireFeature('styleUploads')) return;
@@ -433,6 +438,15 @@ function SceneryPicker({ c }) {
   if (current && !isWinter(current) && current !== PHOTO && !shortList.some(s => s.id === current)) { const chosen = SCENERIES.find(s => s.id === current); if (chosen) shortList.unshift(chosen); }
   const tile = (s) => <button type="button" key={s.id} className={`scenery-tile${current === s.id ? ' selected' : ''}`} aria-pressed={current === s.id} aria-label={tr('{name} background', { name: isWinter(s.id) ? tr(s.name) : s.name })} onClick={() => pick(s.id)}><img src={s.thumb} alt="" loading="lazy" decoding="async" /></button>;
   return <section className="card pad scenery-settings">
+    {companion && <div className="glass-head">
+      <span className="menu-main"><strong>{tr('Match my mascot')}</strong>
+        <small>{tr('Use matching backgrounds, colors and effects.')}</small></span>
+      <Toggle checked={prefs.matchMascot !== false} onChange={value => setPref('matchMascot', value)} label={tr('Match my mascot')}/>
+    </div>}
+    {companion && <div className="glass-head">
+      <span className="menu-main"><strong>{tr('Pause animation')}</strong></span>
+      <Toggle checked={prefs.mascotPaused === true} onChange={value => setPref('mascotPaused', value)} label={tr('Pause animation')}/>
+    </div>}
     <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
       <Toggle checked={!!c.snowOn} onChange={value => setPref('fallingSnow', value)} label={tr('Falling snow')} />
     </div>
@@ -443,8 +457,8 @@ function SceneryPicker({ c }) {
       </button>)}
     </div>
     <div className="scenery-row" role="group" aria-label={tr('Background scenery')}>
-      <button type="button" className={`scenery-tile plain${current ? '' : ' selected'}`} aria-pressed={!current} aria-label={tr('Plain background')} onClick={() => pick('')}><span>{tr('None')}</span></button>
-      <button type="button" className={`scenery-tile photo${current === PHOTO ? ' selected' : ''}`} aria-pressed={current === PHOTO} aria-label={sceneryPhoto ? tr('Your photo') : tr('Upload your own background')} onClick={() => { if (requireFeature('styleUploads')) { if (sceneryPhoto) pick(PHOTO); else file.current?.click(); } }}>
+      <button type="button" className={`scenery-tile plain${current !== '' ? '' : ' selected'}`} aria-pressed={current === ''} aria-label={`${tr('None')} · ${tr('Plain background')}`} onClick={() => pick('')}><span>{tr('None')}</span></button>
+      <button type="button" className={`scenery-tile photo${current === PHOTO ? ' selected' : ''}`} aria-pressed={current === PHOTO} aria-label={tr('Your photo')} title={sceneryPhoto ? undefined : tr('Upload your own background')} onClick={() => { if (requireFeature('styleUploads')) { if (sceneryPhoto) pick(PHOTO); else file.current?.click(); } }}>
         {sceneryPhoto ? <img src={sceneryPhoto} alt="" /> : <span><Icon name="upload" size={18} />{tr('Your photo')}</span>}
       </button>
       {shortList.map(tile)}
@@ -471,7 +485,7 @@ const HERO_TABS = [['scenery', 'Scenery'], ['zodiac', 'Zodiac'], ['glow', 'Glow'
 export function HomeHeroPicker({ c }) {
   const { can, requireFeature } = usePlan();
   const { prefs, setPref } = c;
-  const current = prefs.homeHero || 'plain';
+  const current = mascotTheme(prefs, can('premiumMascots')) ? 'matched' : prefs.homeHero || 'plain';
   const [tab, setTab] = useState(() => (current.startsWith('zodiac:') ? 'zodiac' : current.startsWith('glow:') ? 'glow' : 'scenery'));
   const [all, setAll] = useState(false);
   const premium = can(HERO_FEATURE);

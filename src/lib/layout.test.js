@@ -26,6 +26,20 @@ test('phone by default, tablet and desktop by width, dual on two-segment screens
   expect(probe(['vertical-viewport-segments: 2'])).toEqual({ mode: 'phone', dual: true });
 });
 
+test('a continuous open phone pairs sections, while a narrow cover never inherits its width', () => {
+  const original = window.innerWidth;
+  try {
+    window.innerWidth = 674;
+    expect(probe([])).toMatchObject({ mode: 'phone', expanded: true });
+    window.getWindowSegments = () => [0, 354].map(x => ({ x, y: 0, width: 320, height: 720 }));
+    expect(probe([])).toMatchObject({ mode: 'phone', cover: true, posture: 'book' });
+    expect(probe([]).expanded).toBeUndefined();
+  } finally {
+    window.innerWidth = original;
+    delete window.getWindowSegments;
+  }
+});
+
 test('native physical-pixel hinges scale into the current WebView CSS viewport', () => {
   const panes = panesFromNative({ width: 2000, height: 1600, folds: [{ left: 980, right: 1020, top: 0, bottom: 1600, separating: true }] }, 1000, 800);
   expect(panes).toEqual([{ x: 0, y: 0, width: 490, height: 800 }, { x: 510, y: 0, width: 490, height: 800 }]);
@@ -84,12 +98,29 @@ describe('live resizing and native lifecycle', () => {
     window.getWindowSegments = () => [{ left: 0, top: 0, width: half, height: innerHeight }, { left: half, top: 0, width: half, height: innerHeight }];
     window.dispatchEvent(new Event('resize')); await flush();
     expect(seen.pane.x).toBe(0);
+    expect(seen.posture).toBe('book');
+    expect(seen.companion.x).toBe(half);
     document.documentElement.dir = 'rtl'; await flush(); await flush();
     expect(seen.pane.x).toBe(half);
+    expect(seen.companion.x).toBe(0);
     window.getWindowSegments = () => [];
     window.dispatchEvent(new Event('orientationchange')); await flush();
     expect(seen.pane).toBeUndefined();
+    expect(seen.companion).toBeUndefined();
     expect(bridge.getWindowLayout).not.toHaveBeenCalled();
+  });
+
+  test('a tabletop exposes controls below the screen, tiny or multiple folds stay single-pane', async () => {
+    window.getWindowSegments = () => [{ x: 0, y: 0, width: 700, height: 350 }, { x: 0, y: 370, width: 700, height: 350 }];
+    root.renderProbe(); await flush();
+    expect(seen.posture).toBe('tabletop');
+    expect(seen.companion.y).toBe(370);
+    for (const widths of [[700, 180], [300, 300, 300]]) {
+      window.getWindowSegments = () => widths.map((width, i) => ({ x: widths.slice(0, i).reduce((a, b) => a + b, 0), y: 0, width, height: 680 }));
+      window.dispatchEvent(new Event('resize')); await flush();
+      expect(seen.pane.x).toBe(0);
+      expect(seen.companion).toBeUndefined();
+    }
   });
 
   test('new native events beat a stale initial snapshot and no callbacks survive unmount', async () => {
@@ -116,4 +147,58 @@ describe('live resizing and native lifecycle', () => {
     root.renderProbe(); await flush();
     expect(seen).toEqual({ mode: 'phone', dual: false });
   });
+});
+
+test('UIKit uses a right rail on the expanded display or a compact vertical-bar pose', () => {
+  const html = document.documentElement;
+  const original = window.innerWidth;
+  const height = window.innerHeight;
+  try {
+    window.innerWidth = 674;
+    expect(probe([]).rightRail).toBeUndefined();
+    html.classList.add('ios-right-rail');
+    expect(probe([]).rightRail).toBe(true);
+    window.innerHeight = 390;
+    expect(probe([]).splitChat).toBe(true);
+    window.innerWidth = 390;
+    expect(probe([]).splitChat).toBeUndefined();
+    expect(probe([]).rightRail).toBeUndefined();
+    html.classList.add('ios-vertical-bars');
+    expect(probe([])).toMatchObject({ rightRail: true, cover: true });
+    window.getWindowSegments = () => [0, 200].map(x => ({ x, y: 0, width: 190, height: 390 }));
+    expect(probe([]).rightRail).toBeUndefined();
+  } finally {
+    window.innerWidth = original;
+    window.innerHeight = height;
+    html.classList.remove('ios-right-rail', 'ios-vertical-bars');
+    delete window.getWindowSegments;
+  }
+});
+
+test('native division reports choose the safe pane, clearing on unfold and keeping keyboard chat reachable', () => {
+  const html = document.documentElement;
+  html.classList.add('ios-right-rail');
+  const original = { w: innerWidth, h: innerHeight, viewport: window.visualViewport };
+  try {
+    window.innerWidth = 898; window.innerHeight = 674;
+    window.visualViewport = Object.assign(new EventTarget(), { height: 350 });
+    expect(probe([])).toMatchObject({ rightRail: true, splitChat: true });
+    html.dataset.iosWindow = JSON.stringify({ width: 898, height: 674, folds: [
+      { left: 447, right: 451, top: 0, bottom: 674, separating: true },
+    ] });
+    expect(probe([])).toMatchObject({ posture: 'book', pane: { width: 447 }, companion: { x: 451 } });
+    delete html.dataset.iosWindow;
+    expect(probe([]).pane).toBeUndefined();
+    window.innerWidth = 390; window.innerHeight = 760;
+    html.classList.add('ios-vertical-bars');
+    window.visualViewport.height = 310;
+    expect(probe([]).keyboardCompact).toBe(true);
+    window.visualViewport.height = 760;
+    expect(probe([]).keyboardCompact).toBeUndefined();
+  } finally {
+    html.classList.remove('ios-vertical-bars');
+    delete html.dataset.iosWindow;
+    html.classList.remove('ios-right-rail');
+    window.innerWidth = original.w; window.innerHeight = original.h; window.visualViewport = original.viewport;
+  }
 });

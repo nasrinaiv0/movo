@@ -29,9 +29,10 @@ POST_BOOT_SETTLE_SECONDS = 60
 
 
 class SmokeFailure(Exception):
-    def __init__(self, message, *, timed_out=False):
+    def __init__(self, message, *, timed_out=False, returncode=None):
         super().__init__(message)
         self.timed_out = timed_out
+        self.returncode = returncode
 
 
 def run_command(args, timeout):
@@ -44,7 +45,7 @@ def run_command(args, timeout):
         print(result.stdout[-3000:], flush=True)
     if result.returncode:
         details = (result.stderr or result.stdout or "").strip()[-3000:]
-        raise SmokeFailure(f"{args} exited {result.returncode}: {details}")
+        raise SmokeFailure(f"{args} exited {result.returncode}: {details}", returncode=result.returncode)
     return result.stdout
 
 
@@ -59,7 +60,12 @@ def choose_iphone(simulator_json, family="iphone"):
             version = tuple(map(int, match.groups())) if match else (-1, -1)
             for device in devices:
                 name = device.get("name", "")
-                matches = ("iPad" in name if family == "ipad" else "iPhone" in name and (family != "duo" or "Duo" in name))
+                if family == "duo":
+                    matches = "iPhone Duo" in name and version >= (27, 1)
+                elif family == "ipad":
+                    matches = "iPad" in name
+                else:
+                    matches = "iPhone" in name and "Duo" not in name
                 if (device.get("isAvailable") and matches
                         and device.get("udid")):
                     phones.append({**device, "_runtime": runtime, "_version": version})
@@ -93,15 +99,33 @@ def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
     return remaining
 
 
+def shutdown_device(device_id, *, runner=run_command):
+    """XCTest can shut down the target before cleanup. Confirm the exact UDID in that case."""
+    try:
+        runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    except SmokeFailure as error:
+        if error.returncode != 149 or "Unable to shutdown device in current state: Shutdown" not in str(error):
+            raise
+        raw = runner(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30)
+        try:
+            states = [device["state"] for runtime in json.loads(raw)["devices"].values()
+                      for device in runtime if device["udid"] == device_id]
+        except (ValueError, KeyError, TypeError, AttributeError) as parse_error:
+            raise SmokeFailure("Cannot confirm CoreSimulator shutdown state") from parse_error
+        if states != ["Shutdown"]:
+            raise
+        print(f"Confirmed {device_id} is already shut down.", flush=True)
+
+
 def recover_stalled_simulator(device_id, *, runner=run_command):
     """Restart the selected disposable simulator without erasing installed data."""
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
 
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
-                                   xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
+                                   require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
     """Repeat only a killed XCTest runner that failed before connecting to the simulator."""
     for attempt in (1, 2):
         attempt_dir = evidence / f"attempt-{attempt}"
@@ -117,7 +141,9 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 "-derivedDataPath", str(derived_data), "-resultBundlePath", str(result),
                 "-parallel-testing-enabled", "NO", "CODE_SIGNING_ALLOWED=YES",
                 "CODE_SIGNING_REQUIRED=NO", "CODE_SIGN_STYLE=Manual", "CODE_SIGN_IDENTITY=-",
-                "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=", action,
+                "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=",
+                *(["OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO"] if require_duo else []),
+                action,
             ], stdout=output, stderr=subprocess.STDOUT, check=False).returncode
         with log.open(errors="replace") as output:
             print("".join(deque(output, maxlen=120)), flush=True)
@@ -233,14 +259,20 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
     raise SmokeFailure("Simulator launch did not complete")
 
 
-def capture_screenshot_with_timeout_retry(device_id, screenshot, *, runner=run_command, sleeper=time.sleep):
+def capture_screenshot_with_timeout_retry(device_id, screenshot, *, display=None, runner=run_command, sleeper=time.sleep):
     """Retry one CoreSimulator screenshot timeout without masking repeat failures.
 
     App install, launch and deep-link failures remain hard failures. A second
     screenshot timeout or a non-timeout error still fails the iOS CI gate.
     """
-    command = ["xcrun", "simctl", "io", device_id, "screenshot", screenshot]
+    command = ["xcrun", "simctl", "io", device_id, "screenshot"]
+    if display is not None:
+        command.append(f"--display={display}")
+    command.append(screenshot)
     for attempt in (1, 2):
+        if display is not None:
+            # A timed-out panel capture may already have written its file.
+            fresh_capture_destination(screenshot)
         try:
             runner(command, timeout=90)
             return
@@ -253,7 +285,38 @@ def capture_screenshot_with_timeout_retry(device_id, screenshot, *, runner=run_c
     raise SmokeFailure("Simulator screenshot failed after bounded retries")
 
 
-def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
+def capture_duo_screenshots(device_id, screenshot, *, runner, sleeper):
+    """Use simctl's two-display diagnostic to identify both panels on this boot.
+
+    The larger image is the main artifact. Only XCTest establishes which panel
+    actually hosts the expanded MOVO window.
+    """
+    try:
+        capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+    except SmokeFailure as error:
+        if error.returncode != 22 or "Cannot choose between 2 displays. Specify one with --display:" not in str(error):
+            raise
+        choices = re.findall(r"^[ \t]*--display=(\d+)[ \t]+.*?\b([1-9]\d*)x([1-9]\d*)[ \t]*$",
+                             str(error), re.MULTILINE)
+        panels = [(int(key), int(width), int(height)) for key, width, height in choices]
+        if len(panels) != 2 or panels[0][0] == panels[1][0]:
+            raise
+    else:
+        raise SmokeFailure("Duo screenshot did not identify both displays")
+
+    panels.sort(key=lambda panel: panel[1] * panel[2], reverse=True)
+    if panels[0][1] * panels[0][2] == panels[1][1] * panels[1][2]:
+        raise SmokeFailure("Cannot distinguish the Duo displays by pixel area")
+    inner = Path(screenshot)
+    cover = inner.with_name(f"{inner.stem}-cover{inner.suffix}")
+    for (display, width, height), target in zip(panels, (inner, cover)):
+        capture_screenshot_with_timeout_retry(device_id, str(target), display=display, runner=runner, sleeper=sleeper)
+        dimensions = require_png(target)
+        if dimensions not in ((width, height), (height, width)):
+            raise EvidenceError(f"{target.name} has size {dimensions}, expected display {display} at {width}x{height}")
+
+
+def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family="iphone", *,
                                                runner=run_command, sleeper=time.sleep, clock=time.monotonic):
     """Recover from a stuck CoreSimulator screenshot service at most once.
 
@@ -261,15 +324,16 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
     requires a screenshot from the same app after the recovery. Non-timeout
     errors, installation failures and failed reboots must still fail the job.
     """
+    capture = capture_duo_screenshots if family == "duo" else capture_screenshot_with_timeout_retry
     try:
-        capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+        capture(device_id, screenshot, runner=runner, sleeper=sleeper)
         return
     except SmokeFailure as error:
         if not error.timed_out:
             raise
     print("::warning::CoreSimulator screenshot service stalled twice; "
           "cold restarting the disposable simulator and repeating full native smoke once.", flush=True)
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
@@ -280,7 +344,7 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, *,
             SMOKE_LOG_URL], timeout=90)
     sleeper(3)
     # The screenshot remains mandatory after restart; a second stall fails CI.
-    capture_screenshot_with_timeout_retry(device_id, screenshot, runner=runner, sleeper=sleeper)
+    capture(device_id, screenshot, runner=runner, sleeper=sleeper)
 
 
 def open_log_url_with_one_cold_recovery(device_id, app, *,
@@ -304,7 +368,7 @@ def open_log_url_with_one_cold_recovery(device_id, app, *,
             raise
     print("::warning::CoreSimulator openurl timed out after native launch; "
           "cold restarting this disposable iOS simulator and retrying once.", flush=True)
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
@@ -333,7 +397,7 @@ def smoke(app, screenshot, family="iphone"):
     time.sleep(3)
     try:
         fresh_capture_destination(screenshot)
-        capture_screenshot_with_one_cold_recovery(device_id, app, screenshot)
+        capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family)
         require_png(screenshot)
     except (EvidenceError, OSError) as error:
         raise SmokeFailure(f"Invalid iOS screenshot evidence: {error}") from error
@@ -341,15 +405,28 @@ def smoke(app, screenshot, family="iphone"):
 
 
 def main():
+    if sys.argv[1:2] == ["shutdown"]:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--device", required=True, type=str)
+        args = parser.parse_args(sys.argv[2:])
+        if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", args.device):
+            parser.error("An explicit simulator UDID is required")
+        try:
+            shutdown_device(args.device)
+        except (SmokeFailure, OSError) as error:
+            print(f"::error::{error}", file=sys.stderr)
+            return 1
+        return 0
     if sys.argv[1:2] == ["xctest"]:
         parser = argparse.ArgumentParser()
         parser.add_argument("--device", required=True)
+        parser.add_argument("--require-duo", action="store_true")
         parser.add_argument("--derived-data", type=Path, required=True)
         parser.add_argument("--results", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)
         args = parser.parse_args(sys.argv[2:])
         try:
-            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence)
+            run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

@@ -5,7 +5,7 @@ import { W, H, rng, hash, defaultThemeFor, findSticker, useCustomStickers } from
 import { money, shown } from '../lib/format';
 import { canAnimate } from '../lib/motion';
 import { EmvChip, Contactless } from './EmvChip';
-import BrandLogo from './BrandLogo';
+import BrandLogo, { MovoFallback } from './BrandLogo';
 import { t as tr } from '../lib/i18n';
 import { institutionLogoUrl } from '../lib/institutions';
 import { cardFaceFor, cardTypeLabel, finishOf, movoFaceFor } from '../lib/cardFaces';
@@ -245,7 +245,7 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   const face = finish || (theme || remoteSticker ? null : cardFaceFor(a));
   const ink = theme ? theme.ink : face ? face.ink : 'light';
   const network = String(cardNetwork || a.cardNetwork || a.card_network || '').toLowerCase();
-  const networkName = NETWORKS[network] || '';
+  const networkName = network === 'other' ? tr('Other') : NETWORKS[network] || '';
   const details = displayMode === 'details';
   const showName = visibleFields.accountName !== false;
   const showNumber = visibleFields.cardNumber !== false && details;
@@ -268,7 +268,7 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
       <div className="ccx-head">
         {movo
           ? <span className="ccx-brand"><span className="ccx-logo ccx-movo-logo"><MovoMark size={44} /></span><span className="ccx-titles"><span className="ccx-name">{a.institution_name || a.name || 'MOVO'}</span><small className="ccx-sub">{tr('Financial Tracker')}</small></span></span>
-          : <span className="ccx-brand"><span className="ccx-logo"><BrandLogo src={institutionLogo} size={128} onMissing={setLogoMissing} /></span>{showName && <span className="ccx-name">{a.institution_name || a.name}</span>}</span>}
+          : <span className="ccx-brand"><span className="ccx-logo"><BrandLogo src={institutionLogo} fallback={<MovoFallback tone={cardInk === 'light' ? 'white' : 'color'} />} size={128} onMissing={setLogoMissing} /></span>{showName && <span className="ccx-name">{a.institution_name || a.name}</span>}</span>}
         {details && (movo
           ? <span className="ccx-type"><span className="ccx-type-line"><b>{tr(typeLabel)}</b>{a.account_type === 'card' && typeLabel !== 'Card' ? <> {tr('Card')}</> : null}</span>{movo.tier && <em className="ccx-tier">{tr(movo.tier)}</em>}</span>
           : <span className="ccx-type">{tr(typeLabel)}</span>)}

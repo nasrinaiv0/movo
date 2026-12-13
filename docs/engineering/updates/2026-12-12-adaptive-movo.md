@@ -1,0 +1,33 @@
+# Adaptive MOVO frontend and private Shortcuts setup
+
+Codex · 12 December 2026 · draft #421 on `ui/centered-welcome-and-plans`. The owner approved the [design](../../superpowers/specs/2026-12-12-adaptive-movo-design.md) and requested redesign across all layouts. This follows the [audit](2026-12-12-adaptive-movo-audit.md).
+
+## First change · secondary navigation
+
+The existing geometry reader in `src/lib/layout.js` now recognizes aligned, usable pairs from browser and Android rectangles. `src/App.js` reuses the same destinations and actions for the other pane. The main screen and form keep their identity. A single navigation surface remains active. Without support for modal-aware CSS, the older single-pane layout remains. `src/DeviceLayout.css` positions the panel and suppresses it under modal or locked states. Empty chat no longer scrolls to a nonexistent message.
+
+Two new geometry assertions failed against the original hook. Then 77 Jest checks passed across layout, native chrome and chat. A local production bundle passed Chromium checks in English and Arabic with largest text. `scripts/ui-qa/device-compatibility.cjs` now reads the current consent fixture and checks modal blocking, book positions and tabletop chat. A first measurement caught the previous position during a rotation. The test now waits for the new rectangle and checks width separately. Each 30-step run saved a single fictional PHP 12.34 expense against PHP 100.25 and retained PHP 87.91 after reload. No real user data or financial request was used.
+
+Physical folds, native chrome and assistive devices still require hardware checks. To roll back, revert the corresponding frontend commits together. No backend, stored preferences or schema change.
+
+## Second change · responsive page layouts
+
+The active pane, measured in CSS pixels, now selects the cover treatment below 360 and expanded-phone treatment at 600–767. `src/Workspace.css` is loaded after existing styles. It addresses shared reading, list, empty, menu, picker, finance and chat views. Home and Wallet keep user-defined widget order via `EditableBoxes` and use the existing editing path. Settings, Menu, Transactions and chat use paired groups when space permits. CSS supports older browsers through the existing single-screen defaults. Stock fallback labels, visible filter labels, AC, preview semantics and trend contrast were checked against the audit.
+
+The layout assertion for 674 px failed before adding the expanded state. The stock row label assertion also failed before including its ticker. Focused layout, Settings, transaction entry and widget tests passed (32), plus six stock tests. Chromium and WebKit rendered all five tabs in nine windows. The first review caught an undersized Wallet card and chat content behind the composer. A second check caught longer Arabic messaging pushing the input below the hinge. Tabletop now reserves the first row beside the thread for input. The revised production bundle passed 32 geometry, draft and save checks in each language at largest type. The harness checks that the composer is visible above the fold, is wider than 402 px in the expanded view and avoids the thread. The Profile accent buttons must fit the narrow cover and retain 44 px targets.
+
+## Third change · automation
+
+Codex separated the device-only Authorization value from generated iPhone and Android instructions. The prompt retains trigger-specific input, one authorized POST, a no-send Skip path for confirmation flows, and response handling without automatic retry. Manual setup is still available. Updated localized notes explain where to paste the key. No API, billing or ledger change.
+
+The new privacy and trigger checks failed before the change. All 21 focused tests passed after it. With fictional data and intercepted clipboard writes, 20 Chromium and WebKit prompt copies showed no fixture secret or conflicting case instruction. An isolated render of the sheet checked 320, 390, 674 and 890 px widths, including stacked copy actions on the narrow cover. Actual Shortcuts execution and device lock behavior have not been tested.
+
+## Fourth change · edge-to-edge iPhone Duo
+
+The owner requested native navigation on the physical right and a full canvas with no blank strip. Codex used the existing Capacitor controller and UIKit GlassChrome. A small SDK-guarded bridge reads the verticalBarEdge trait for compact vertical poses. The bridge advertises support so previous binaries can use their existing chrome. A continuous native window at least 600 points wide also uses the rail. On short wide screens the input and conversation share a row. Only the content clears the rail and the safe area. The background, accent and scenery fill the web view. The glass hugs the menu buttons and can scroll independently. The header width ends before that region in both reading directions. UIKit replaces the web utility buttons on Home.
+
+The placement and pose tests failed before the implementation. All 48 focused tests passed. Additional browser checks caught the chat input covering the thread in landscape, a duplicate set of Home icons and a background stopping at the menu. The revised production bundle passed 35 steps each in English and Arabic with the largest app font. The simulated bridge checks include both canvas edges, chat bounds, fallback menu, hidden duplicate Home controls, rotation and the original PHP 87.91 result. A separate Chromium and WebKit pass examined 60 primary screen states using fictional data. No page errors or horizontal page overflow in that sample. Screenshots made by simulating interface preferences are layout evidence only. They cannot render the UIKit controls.
+
+The first full build flagged two non-translatable programming tokens and the calculator accessibility label. Reused the existing Clear amount translation after AC, and marked only the literal selector and placeholder as technical strings. The next full build passed 14 Node tests, type checking, 312 Jest suites and 2,140 tests, production compilation and offline packaging. The toolchain and simulator harnesses passed 42 Python tests. They do not run Xcode.
+
+The new native acceptance assertions check the app and web view edges, target sizes, header actions, menu button spacing and page content on expanded windows. [Apple's iPhone Duo guidance](https://developer.apple.com/iphone-duo/prepare/) requires building with the iOS 27.1 SDK or later for full-display behavior. Linux cannot certify that build or the actual Duo simulator. Hosted SDK availability, camera, system bar, keyboard and physical device validation remain separate checks. No signing or production deployment.

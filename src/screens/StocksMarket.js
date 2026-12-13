@@ -417,7 +417,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                 <div className="stock-row stock-global-row" key={item.symbol}>
                   <span className="stock-global-rank">{item.rank}</span>
                   <button className="stock-global-detail" type="button" onClick={() => setSelected(item)}
-                    aria-label={'View ' + item.name + ' stock details'}>
+                    aria-label={'View ' + item.name + ' ' + item.symbol + ' stock details'}>
                     <StockLogo symbol={item.symbol}/>
                     <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
                   </button>

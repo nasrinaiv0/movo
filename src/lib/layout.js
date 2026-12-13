@@ -4,8 +4,8 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 const MovoWindow = registerPlugin('MovoWindow');
 
 /*
- * Pick navigation from usable window width. Separating folds keep the existing app mounted in one safe pane;
- * continuous displays retain the full responsive workspace. Device names never determine the layout.
+ * Keep the active screen in one safe pane. A second usable segment can host navigation.
+ * Continuous displays use the available width, regardless of device name.
  */
 export const BREAKPOINTS = { tablet: 768, desktop: 1100 };
 
@@ -66,13 +66,35 @@ const read = (nativeGeometry = null) => {
   const mq = (q) => { try { return window.matchMedia(q).matches; } catch { return false; } };
   const width = document.documentElement.clientWidth || window.innerWidth;
   const height = window.innerHeight;
-  const nativePanes = panesFromNative(nativeGeometry, width, height);
-  const pane = preferredPane(nativePanes.length ? nativePanes : browserPanes(), width, height, document.documentElement.dir === 'rtl');
+  const ios = document.documentElement.dataset.iosWindow;
+  let geometry = nativeGeometry;
+  if (ios) {
+    try { geometry = JSON.parse(ios); } catch { /* Unusable host data falls back to browser segments. */ }
+  }
+  const nativePanes = panesFromNative(geometry, width, height);
+  const panes = nativePanes.length ? nativePanes : browserPanes();
+  const pane = preferredPane(panes, width, height, document.documentElement.dir === 'rtl');
+  // Only a validated, aligned pair can share the UI. Trifolds and slivers keep one safe workspace.
+  const other = pane && panes.length === 2 ? panes.find(p => p !== pane) : null;
+  const posture = other && panes.every(p => p.width >= 280 && p.height >= 240) && (
+    (other.y === pane.y && other.height === pane.height && pane.height >= 360 && 'book')
+    || (other.x === pane.x && other.width === pane.width && pane.width >= 420 && 'tabletop')
+  );
   const dual = !!pane || mq('(horizontal-viewport-segments: 2)') || mq('(vertical-viewport-segments: 2)');
   const wideDual = mq('(horizontal-viewport-segments: 2)');
   const mode = pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
-  return { mode, dual, ...(pane ? { pane } : {}) };
+  // A new UIKit host can place the rail on the right. Width includes the
+  // 64 pt control strip and two 6 pt gutters, even during the initial handoff.
+  const flags = document.documentElement.classList;
+  const rightRail = !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
+  const usable = pane?.width ?? (rightRail ? width - 76 : width);
+  const expanded = mode === 'phone' && usable < BREAKPOINTS.tablet && usable >= (rightRail ? 560 : 600);
+  const visibleHeight = Math.min(window.visualViewport?.height || height, height);
+  const splitChat = rightRail && usable >= 560 && visibleHeight <= 500;
+  const keyboardCompact = rightRail && visibleHeight < (splitChat ? 300 : 425);
+  const size = usable < 360 ? { cover: true } : expanded ? { expanded: true } : {};
+  return { mode, dual, ...size, ...(rightRail ? { rightRail: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {
@@ -86,7 +108,7 @@ export function useLayout() {
     window.addEventListener('orientationchange', update);
     window.visualViewport?.addEventListener('resize', update);
     const direction = new MutationObserver(update);
-    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir'] });
+    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class', 'data-ios-window'] });
     const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
     queries.forEach(q => q?.addEventListener?.('change', update));
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {

@@ -9,6 +9,8 @@ test('the welcome page offers the video without completing setup or creating sam
   const root = createRoot(app); const onDone = jest.fn(); const onGuide = jest.fn();
   act(() => root.render(<Walkthrough onGuide={onGuide} onDone={onDone} />));
   expect(app.textContent).toContain('Welcome to MOVO');
+  const choices = app.querySelector('section.intro-options');
+  expect(document.getElementById(choices.getAttribute('aria-labelledby')).textContent).toBe('Get started');
   expect(app.querySelector('.getting-started, [role=progressbar]')).toBeNull();
   act(() => app.querySelector('.intro-play').click());
   expect(onGuide).toHaveBeenCalledTimes(1);

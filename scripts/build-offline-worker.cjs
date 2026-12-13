@@ -24,17 +24,23 @@ function asset(name) {
   return [name, types[path.extname(name)], bytes.length, sha256(bytes)];
 }
 
+// Decorative Galaxy sheets have distinct CRA manifest names from Plush.
+// Keep them in the digest-verified artwork cache on demand. First launch and
+// worker upgrades should not depend on downloading every premium outfit.
+const galaxy = name => /^\/static\/media\/galaxy-[a-z-]+\.[a-f0-9]+\.webp$/.test(name);
 const shell = [
-  '/index.html', '/splash.js', '/manifest.json', '/favicon.svg', '/icon-192.png', '/icon-512.png',
+  '/index.html', '/splash.js', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
   '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp',
   ...['/third-party-notices.txt'].filter(name => fs.existsSync(path.join(root, name))),
+  ...filesIn('shadow').filter(name => /^\/shadow\/[a-z-]+\.png$/.test(name)),
   ...filesIn('fonts').filter(name => /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(name)),
   ...filesIn('brands/offline').filter(name => /\.(?:png|jpg|svg|webp)$/.test(name)),
   ...Object.values(manifest.files).filter(name =>
     /^\/static\/(?:js|css|media)\/[\w.-]+\.(?:js|css|woff2?|ttf|png|svg|webp)$/.test(name) &&
-    !/^\/static\/(?:js|css)\/movo-owner\./.test(name)),
+    !galaxy(name) && !/^\/static\/(?:js|css)\/movo-owner\./.test(name)),
 ];
 const artwork = [
+  ...Object.values(manifest.files).filter(galaxy),
   ...filesIn('wallpapers').filter(name => /\.(?:webp|jpg|png|mp4)$/.test(name)),
   ...filesIn('mascot').filter(name => /\.(?:jpg|png|bin)$/.test(name)),
   ...filesIn('ocr').filter(name => /\.(?:m?js|gz)$/.test(name)),

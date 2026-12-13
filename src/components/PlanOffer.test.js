@@ -15,7 +15,7 @@ async function render(props) {
   await act(async () => root.render(<PlanOffer {...handlers} {...props} />));
   return { el, handlers, cleanup: () => { act(() => root.unmount()); el.remove(); } };
 }
-const fills = node => Array.from(node.querySelectorAll('svg.movo-mark path')).map(p => p.getAttribute('fill'));
+const artwork = node => node.querySelector('svg.movo-mark image').getAttribute('href');
 const button = (el, text) => Array.from(el.querySelectorAll('button')).find(b => b.textContent.trim() === text);
 
 beforeEach(() => { isNativePurchasePlatform.mockReturnValue(false); getStoreProducts.mockResolvedValue([]); localStorage.removeItem('movo.store-prices.v1'); });
@@ -23,17 +23,13 @@ beforeEach(() => { isNativePurchasePlatform.mockReturnValue(false); getStoreProd
 test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles with their MOVO marks', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false } });
   expect(el.textContent).toContain('Upgrade MOVO');
+  const scrollArea = el.querySelector('.plan-offer-scroll');
+  expect(scrollArea.contains(el.querySelector('.plan-stage'))).toBe(true);
+  expect(scrollArea.nextElementSibling.classList.contains('plan-panel-foot')).toBe(true);
   expect(button(el, 'Monthly').getAttribute('aria-pressed')).toBe('true');
   const tiles = Array.from(el.querySelectorAll('.plan-tile'));
   expect(tiles.map(t => t.querySelector('strong').textContent)).toEqual(['Free', 'Gold', 'Platinum']);
-  expect(fills(tiles[0])).toContain('#10a866'); // green Free
-  expect(fills(tiles[1])).toContain('#e3b04a'); // gold Pro
-  // Platinum Pro+ is a platinum base with a holographic sheen, not flat lavender.
-  expect(tiles[2].querySelector('svg.movo-mark').classList.contains('is-metal')).toBe(true);
-  expect(Array.from(tiles[2].querySelectorAll('svg.movo-mark path')).map(p => p.getAttribute('data-tone'))).toContain('#d8dadc');
-  const stops = Array.from(tiles[2].querySelectorAll('stop')).map(stop => stop.getAttribute('stop-color'));
-  expect(stops).not.toContain('#dcd9ef');
-  expect(stops).toEqual(expect.arrayContaining(['#f1d3e2', '#cdeef2', '#f3e7c8'])); // rose, aqua, champagne
+  expect(tiles.map(artwork)).toEqual(['/shadow/color-mark.png', '/shadow/gold-mark.png', '/shadow/platinum-mark.png']);
   // No "Gold MOVO" / "Platinum MOVO" labels on the tiles: the mark's colour says it (owner, 2026-11-09).
   expect(el.querySelector('.plan-tile-chip')).toBeNull();
   // Every tile shows its amount (owner, 2026-11-12): Free ₱0; paid plans the store price, or "Price in app" without a store.
@@ -62,7 +58,7 @@ test('a first-time person gets the free month with the white MOVO mark and no au
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: true } });
   expect(el.textContent).toContain('1 month free');
   expect(el.textContent).toContain('no automatic charge');
-  expect(fills(el.querySelector('.plan-view.is-active .plan-price'))).toContain('#e9e9ec'); // white mark
+  expect(artwork(el.querySelector('.plan-view.is-active .plan-price'))).toBe('/shadow/white-mark.png'); // white mark
   expect(el.querySelector('.plan-cta').textContent).toBe('Start my free month');
   // The free month never renews, so the fine print must not say it does.
   const shown = el.querySelector('.plan-view.is-active');

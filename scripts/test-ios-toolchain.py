@@ -38,6 +38,16 @@ class ToolchainTests(unittest.TestCase):
         self.assertEqual("/Applications/Xcode_27.1.app/Contents/Developer", calls[0].kwargs["env"]["DEVELOPER_DIR"])
         self.assertEqual(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], calls[1].args[0])
 
+    def test_duo_build_uses_capable_runner_and_exercises_the_native_ui(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ios-build.yml").read_text()
+        self.assertIn("matrix.device == 'Duo' && 'xcode-27' || 'macos-26'", workflow)
+        duo = workflow.split("Install and launch on actual iPhone Duo Simulator")[1].split("- name:")[0]
+        self.assertIn("matrix.device == 'Duo' && inputs.require_duo", duo)
+        self.assertEqual(workflow.count("--device-family duo"), 1)
+        self.assertIn("--device-family duo", duo)
+        self.assertIn('family="duo"', duo)
+        self.assertIn("ios-simulator-smoke.py xctest --require-duo", duo)
+
     def test_duo_requirement_rejects_old_sdk_instead_of_substituting(self):
         with self.assertRaisesRegex(SystemExit, "requires Xcode 27.1"):
             self.execute(True, {"/Applications/Xcode_26.6.app": "26.6"})

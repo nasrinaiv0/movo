@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import AutoLogSheet from './AutoLogSheet';
+import { readLogLink, sameKey } from '../lib/autoLog';
 import { nativePlatform } from '../lib/platform';
 
 jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), nativePlatform: jest.fn(() => 'web') }));
@@ -8,14 +9,20 @@ jest.mock('../lib/platform', () => ({ ...jest.requireActual('../lib/platform'), 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const KEY = 'c33352427f9f5a1b2c3d4e5f60718293';
 
-test('opens on bank notifications, shows a masked key, copies the real one, and switches recipes by mode', async () => {
+test('only Copy key includes the authorization value in all six generated recipes', async () => {
   const copied = [];
   Object.assign(navigator, { clipboard: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } });
   const el = document.createElement('div'); document.body.appendChild(el);
   const root = createRoot(el);
   const render = (autoLog) => act(() => root.render(<AutoLogSheet prefs={{ autoLog, autoLogKey: KEY }} setPref={() => {}} status="ready" accounts={[]} cloudMode notify={() => {}} onResetKey={() => {}} onClose={() => {}} />));
   const button = (label) => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label));
-  const copyPrompt = async () => { await act(async () => { button('Copy prompt').click(); }); return copied[copied.length - 1]; };
+  const copyPrompt = async () => {
+    await act(async () => { button('Copy prompt').click(); });
+    const prompt = copied.at(-1);
+    expect(prompt).toContain('Authorization = [MOVO AUTHORIZATION]');
+    expect(prompt).not.toContain(KEY);
+    return prompt;
+  };
   render(true);
   expect(el.textContent).toContain('Registered for background logging');
   expect(el.textContent).not.toContain(KEY);
@@ -26,7 +33,16 @@ test('opens on bank notifications, shows a masked key, copies the real one, and 
   // Steps with a second action keep it on screen (“If — … : Show Notification — Title: MOVO”).
   expect(el.textContent).toContain('Show Notification — Title: MOVO');
   let text = await copyPrompt();
-  expect(text).toContain(`Authorization = Bearer ${KEY}`);
+  await act(async () => button('Copy key').click());
+  expect(copied.at(-1)).toBe(`Bearer ${KEY}`);
+  await act(async () => button('Copy review link').click());
+  const review = copied.at(-1);
+  expect(review).not.toContain(KEY);
+  expect(review).not.toContain('&k=');
+  const entry = readLogLink(new URL(review.replace('AMOUNT', '12.34')).hash);
+  expect(entry.amount).toBe(12.34);
+  expect(entry.source).toBe('Notification');
+  expect(sameKey(entry.key, KEY)).toBe(false);
   expect(text).toContain('source = notification');
   expect(text).toContain('Key notice');
   expect(text).not.toContain('Choose from Menu');
@@ -42,6 +58,9 @@ test('opens on bank notifications, shows a masked key, copies the real one, and 
   text = await copyPrompt();
   expect(text).toContain('source = siri_shortcut');
   render(false);
+  expect(await copyPrompt()).toContain('Under Skip');
+  await act(async () => button('Apple Pay').click());
+  expect(await copyPrompt()).toContain('occurredAt');
   await act(async () => { button('Bank notifications').click(); });
   text = await copyPrompt();
   expect(text).toContain('Choose from Menu');
@@ -117,5 +136,30 @@ test('Android loads the Google Pay setting, confirms each toggle with the server
   } finally {
     act(() => root.unmount()); el.remove();
     global.fetch = originalFetch; nativePlatform.mockReturnValue('web');
+  }
+});
+
+test('prompts work without registration, keys wait until ready, missing clipboard gives feedback', async () => {
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const original = navigator.clipboard;
+  const notify = jest.fn();
+  const render = status => act(() => root.render(<AutoLogSheet prefs={{ autoLogKey: KEY }} status={status} cloudMode notify={notify} onClose={() => {}} />));
+  const button = label => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label));
+  try {
+    Object.assign(navigator, { clipboard: undefined });
+    for (const status of ['registering', 'error']) {
+      render(status);
+      expect(button('Copy key').disabled).toBe(true);
+      expect(button('Copy review link').disabled).toBe(true);
+    }
+    expect(button('Copy prompt').disabled).toBe(false);
+    render('ready');
+    await act(async () => button('Copy prompt').click());
+    expect(notify).toHaveBeenCalledWith(expect.stringMatching(/Could not copy/));
+    expect(notify).toHaveBeenCalledTimes(1);
+  } finally {
+    Object.assign(navigator, { clipboard: original });
+    act(() => root.unmount()); el.remove();
   }
 });
