@@ -52,6 +52,18 @@ Codex updated the owner logo, icons, light and dark landscapes, layouts and moti
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
 
+## 2026-12-13 — Clear the prior smoke prompt before the first WebView query
+
+[#424](https://github.com/nasrinaiv0/movo/pull/424) now checks for the exact MOVO open-URL prompt before relaunch. The isolated iPad recording showed the earlier smoke prompt throughout startup. Local orchestration and contract tests passed. Both hosted devices are still required. [Implementation and validation](engineering/updates/2026-12-13-ipad-url-preflight.md)
+
+## 2026-12-13 — Require independent iPhone and iPad simulator runs
+
+Codex updated [#424](https://github.com/nasrinaiv0/movo/pull/424) after the host stalled during iPad recovery. Each simulator now requires launch, XCTest and independent evidence. The original time limits remain. Local validation passed 29 Node checks and 86 Python tests. The next macOS run determines hosted acceptance. [Implementation and validation](engineering/updates/2026-12-13-isolated-apple-runners.md)
+
+## 2026-12-12 — iOS simulator cleanup
+
+Codex reproduced the [#423](https://github.com/nasrinaiv0/movo/pull/423) exit 149 handling gap. The [cleanup check](engineering/updates/2026-12-12-simulator-cleanup.md) confirms the selected simulator is already stopped before proceeding. All 43 host orchestration and 39 discovery tests passed. Hosted iPhone and iPad acceptance remains required.
+
 ## 2026-12-12 — Wallet card preview and theme icons
 
 Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.

@@ -5,7 +5,11 @@ const GITHUB_ACTIONS_INTEGRATION = 15368;
 const CHECKS = [
   ['phase1-ci.yml', [['Automated verification']]],
   ['finance-tenant-isolation.yml', [['Isolated financial RPC regression (PostgreSQL 17.11)'], ['Isolated financial RPC regression (PostgreSQL 18)']]],
-  ['ios-build.yml', [['build-ios', 'Assert actual MOVO native screens with XCTest', 'Assert actual MOVO iPad screens with XCTest']]],
+  ['ios-build.yml', [
+    ['build-ios', 'Require both simulator families'],
+    ['build-ios (iPhone)', 'Boot iPhone Simulator and launch MOVO', 'Assert actual MOVO native screens with XCTest'],
+    ['build-ios (iPad)', 'Install and launch on iPad Simulator', 'Assert actual MOVO iPad screens with XCTest'],
+  ]],
   ['android-build.yml', [['native-android', 'Compile debug, isolated auth-test and R8 release variants (unsigned)', 'Verify isolated Android auth-test APK']]],
 ];
 const PROTECTED_CHECKS = CHECKS.slice(0, 2).flatMap(([, jobs]) => jobs.map(([name]) => name));

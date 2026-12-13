@@ -40,8 +40,10 @@ class ToolchainTests(unittest.TestCase):
 
     def test_duo_build_uses_capable_runner_and_exercises_the_native_ui(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ios-build.yml").read_text()
-        self.assertIn("inputs.require_duo && 'xcode-27' || 'macos-26'", workflow)
+        self.assertIn("matrix.device == 'Duo' && 'xcode-27' || 'macos-26'", workflow)
         duo = workflow.split("Install and launch on actual iPhone Duo Simulator")[1].split("- name:")[0]
+        self.assertIn("matrix.device == 'Duo' && inputs.require_duo", duo)
+        self.assertEqual(workflow.count("--device-family duo"), 1)
         self.assertIn("--device-family duo", duo)
         self.assertIn('family="duo"', duo)
         self.assertIn("ios-simulator-smoke.py xctest --require-duo", duo)

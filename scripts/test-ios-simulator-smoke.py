@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
 import importlib.util
+import json
 import pathlib
 import struct
 import subprocess
@@ -109,6 +110,68 @@ class DuoScreenshotTests(unittest.TestCase):
 
 
 class IosSimulatorSmokeTests(unittest.TestCase):
+    def test_url_prompt_preflight_precedes_launch_and_keeps_entitlement_checks(self):
+        # The first WebView query can time out behind the previous simctl openurl dialog.
+        # Actual behavior is exercised by MOVOVisualAcceptance on both macOS runners.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        preflight, after_launch = source.split("app.launch()", 1)
+        self.assertIn('label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO"', preflight)
+        self.assertIn('movoOpenPrompt.buttons["Cancel"]', preflight)
+        self.assertIn('movoOpenPrompt.waitForNonExistence', preflight)
+        self.assertNotIn('buttons["Open"]', preflight)
+        startup, delivery = after_launch.split('app.open(URL(string: "movo://log?', 1)
+        self.assertIn("web.waitForExistence(timeout: 40)", startup)
+        self.assertIn('movoOpenPrompt.buttons["Open"]', delivery)
+        self.assertNotIn('springboard.alerts.buttons["Open"]', delivery)
+        self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
+        self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
+
+    def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
+        already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
+        listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}
+        runner = mock.Mock(side_effect=[already_off, json.dumps(listed)])
+        smoke.shutdown_device("phone", runner=runner)
+        self.assertEqual(runner.call_args_list, [
+            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=90),
+            mock.call(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30),
+        ])
+
+    def test_shutdown_rejects_missing_running_and_ambiguous_devices(self):
+        for raw in ['{}', 'not JSON', '{"devices":[]}', '{"devices":{"iOS":[null]}}',
+                    '{"devices":{"iOS":[{"udid":"other","state":"Shutdown"}]}}',
+                    '{"devices":{"iOS":[{"udid":"phone","state":"Booted"}]}}',
+                    '{"devices":{"iOS":[{"udid":"phone","state":"Shutdown"},{"udid":"phone","state":"Booted"}]}}']:
+            with self.subTest(raw=raw), self.assertRaises(smoke.SmokeFailure):
+                error = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
+                smoke.shutdown_device("phone", runner=mock.Mock(side_effect=[error, raw]))
+
+    def test_shutdown_keeps_all_other_errors_fatal(self):
+        for error in (smoke.SmokeFailure('timed out', timed_out=True),
+                      smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=1),
+                      smoke.SmokeFailure('Unavailable', returncode=149)):
+            runner = mock.Mock(side_effect=error)
+            with self.subTest(error=error), self.assertRaises(smoke.SmokeFailure):
+                smoke.shutdown_device("phone", runner=runner)
+            runner.assert_called_once()
+
+    def test_shutdown_command_refuses_device_groups_and_passes_exact_udid(self):
+        udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
+        with mock.patch.object(smoke, 'shutdown_device') as shutdown:
+            with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', 'all']), \
+                    mock.patch('sys.stderr'), self.assertRaises(SystemExit):
+                smoke.main()
+            shutdown.assert_not_called()
+            with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]):
+                self.assertEqual(smoke.main(), 0)
+            shutdown.assert_called_once_with(udid)
+
+    def test_shutdown_from_real_command_result_checks_the_selected_device(self):
+        stopped = subprocess.CompletedProcess([], 149, '', 'Unable to shutdown device in current state: Shutdown')
+        state = subprocess.CompletedProcess([], 0, '{"devices":{"iOS":[{"udid":"phone","state":"Shutdown"}]}}', '')
+        with mock.patch.object(subprocess, 'run', side_effect=[stopped, state]) as command:
+            smoke.shutdown_device("phone")
+        self.assertEqual(command.call_count, 2)
+
     bootstrap_exit = (
         "Testing failed:\n  MOVOVisualAcceptance-Runner (68094) encountered an error "
         "(Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. "
