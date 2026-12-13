@@ -1,5 +1,16 @@
 # MOVO remediation register
 
+## December 12, 2026 · release remains blocked
+
+| ID | Priority | Status | Evidence and action |
+| --- | --- | --- | --- |
+| WEB-404 | P0 | FIXED LOCALLY | `vercel.json:66` adds a file-miss rule before the CRA fallback. Live and exact-main preview returned HTML with 200 for a missing image. The 44 focused checks passed locally. Test on Vercel before approval. |
+| WEB-GATE | P0 | BLOCKED | `.github/workflows/verify-vercel-preview.yml` requires the protected environment. Restrict it to main, verify the workflow and independently gate alias assignment. The existing production alias moved before all four CI runs finished. |
+
+The [release recheck](updates/2026-12-12-web-static-miss.md) records current main, production, preview, rollback, CI, seasonal visuals, database and outstanding controls.
+
+## December 9 baseline
+
 Evidence through December 9, 2026. GitHub main: `b149d9aab2f8ae6b4b61cc64e037bf9ec06646da`. Vercel production: `ed65329d6b73a656552bd8a657b8a07c79b8a5eb`. These are independent draft candidates. An integrated release SHA and its acceptance evidence are still required. [Draft and check snapshot](updates/2026-12-09-remediation-draft-evidence.md)
 
 **Production decision: NO-GO.** The domain serves a stale artifact. Hosted migration and authentication evidence, effective release protections, and signed native/store acceptance are outstanding.

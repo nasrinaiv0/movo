@@ -1,3 +1,7 @@
+## 2026-12-13 — Shadow HD and open PR integration
+
+Codex is integrating [#421](https://github.com/nasrinaiv0/movo/pull/421) through #427 at the owner’s request. See the [verification record](engineering/updates/2026-12-13-shadow-rollup.md) for each branch and remaining device checks.
+
 ## 2026-12-13 — Clear navigation with 120% refraction
 
 Codex updated [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 9d7a3bf1. The web and Android dock bends the live backdrop at its edges while keeping the icons sharp. The iPhone Duo simulator check now captures both displays. The production build passed 2,147 Jest tests and 14 Node checks. Both language runs, 17 glass scenarios and 50 simulator tooling checks passed. [Engineering notes](engineering/updates/2026-12-13-glass-and-duo.md) record the 3× visual check and native testing limits.
@@ -21,6 +25,9 @@ Codex started `ui/centered-welcome-and-plans` at [6febd31f](https://github.com/n
 The owner requested centered setup choices, a welcome background and cleaner upgrade and wallet screens. Add card now shows the chosen network before saving. Credit amounts use a single themed field each. The active card format has an accent fill and check, and the portrait preview leaves room for balances in Account details. A tap check exposed an animated title intercepting the wallet close control. The control now sits above the title.
 
 The local production build passed 2,133 Jest tests and 14 server, offline and QR checks. [Engineering notes and browser evidence](engineering/updates/2026-12-12-centered-welcome.md) cover the layouts, sample data and remaining checks. Review, physical iPhone testing and hosted checks are pending. No production change.
+## 2026-12-12 — Return 404 for missing web assets
+
+Codex confirmed that the missing WebP and homepage served identical HTML on `6febd31f`. The [Vercel routing fix and evidence](engineering/updates/2026-12-12-web-static-miss.md) cover missing files, owner and public pages, and API exclusions. All 44 focused tests passed locally. Hosted verification and independent review are pending.
 
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
