@@ -116,3 +116,75 @@ test('only the recorded screen is framed and controls stay available outside it'
     expect(find('.film-controls').contains(find(selector))).toBe(true);
   }
 });
+
+test('the reader follows the current cue, seeks by timestamp and returns to a paused video', () => {
+  jest.spyOn(video, 'pause').mockImplementation(() => {});
+  click('[aria-label="Next"]');
+  click('.film-read');
+  const list = find('#film-steps');
+  expect(find('.film-read').getAttribute('aria-controls')).toBe(list.id);
+  expect(find('.film-read').getAttribute('aria-expanded')).toBe('true');
+  expect(list.querySelector('[aria-current="step"]').textContent).toContain(chapters[1].steps[0].text);
+  click('li:nth-child(3) button');
+  expect(list.querySelectorAll('[aria-current="step"]')).toHaveLength(1);
+  expect(list.querySelector('[aria-current="step"]').textContent).toContain(chapters[1].steps[2].text);
+  expect(video.currentTime).toBe(chapters[1].steps[2].at);
+  click('.film-read');
+  expect(find('ol')).toBeNull();
+  expect(find('#film-caption').textContent).toBe(chapters[1].steps[2].text);
+  expect(video.paused).toBe(true);
+  expect(onDone).not.toHaveBeenCalled();
+});
+
+test('offline chapters and retries keep a chosen cue and mute setting, even after repeated errors', () => {
+  click('[aria-label="Mute"]');
+  event('error');
+  expect(find('[role="status"]').textContent).toContain('Video unavailable');
+  click('[aria-label="Next"]');
+  click('li:nth-child(2) button');
+  for (let i = 0; i < 2; i++) {
+    click('.secondary-button');
+    video = find('video');
+    expect(video.muted).toBe(true);
+    expect(video.autoplay).toBe(false);
+    event('timeupdate'); // a reset to zero can arrive before metadata on a fresh media element
+    event('loadedmetadata');
+    expect(video.currentTime).toBe(chapters[1].steps[1].at);
+    expect(find('#film-caption').textContent).toBe(chapters[1].steps[1].text);
+    if (!i) event('error');
+  }
+  expect(onDone).not.toHaveBeenCalled();
+});
+
+test('keyboard focus wraps within the dialog and playback keys leave the reader alone', () => {
+  const key = (name, reverse = false) => {
+    const e = new KeyboardEvent('keydown', { key: name, shiftKey: reverse, bubbles: true, cancelable: true });
+    act(() => { document.activeElement.dispatchEvent(e); });
+    return e.defaultPrevented;
+  };
+  find('.film-read').focus();
+  expect(key('Tab')).toBe(true);
+  expect(document.activeElement).toBe(find('[aria-label="Mute"]'));
+  expect(key('Tab', true)).toBe(true);
+  expect(document.activeElement).toBe(find('.film-read'));
+  key('ArrowRight');
+  expect(video.currentTime).toBe(5);
+  jest.spyOn(video, 'pause').mockImplementation(() => {});
+  click('.film-read');
+  expect(key('ArrowRight')).toBe(false);
+  expect(video.currentTime).toBe(5);
+});
+
+test('slow playback, completion and replay signal real media state without finishing setup', () => {
+  event('waiting');
+  expect(find('.film-screen').getAttribute('aria-busy')).toBe('true');
+  event('playing');
+  expect(find('.film-screen').getAttribute('aria-busy')).toBe('false');
+  event('ended');
+  expect(find('.film-finished[role="status"]').textContent).toContain('Done');
+  expect(find('.film-actions .primary-button').textContent).toBe('Replay');
+  jest.spyOn(video, 'play').mockResolvedValue();
+  click('.film-actions .primary-button');
+  expect(find('.film-finished')).toBeNull();
+  expect(onDone).not.toHaveBeenCalled();
+});

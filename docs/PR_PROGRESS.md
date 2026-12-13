@@ -1,3 +1,7 @@
+## 2026-12-13 — Responsive launch screens and a chapter-aware MOVO guide
+
+Improved startup, long copy, contrast between the saved and device themes, responsive video and reading layouts, keyboard focus, retry at the selected cue and replay. Production web build passed 2,138 Jest tests. Twenty browser profiles, targeted accessibility scans, offline lifecycle and unsigned asset checks passed. No automatic setup completion or release. [Implementation and validation](engineering/updates/2026-12-13-launch-and-guide.md)
+
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
 Codex updated [draft PR #420](https://github.com/nasrinaiv0/movo/pull/420) with the re-recorded phone tutorial, three winter backgrounds, selectable falling snow, softer typography, theme-aware header controls and a bell animation for new notifications. Budgets, spending limits and expenses share custom category names. The expense sheet aligns the date with live and manual times. [Implementation and validation](engineering/updates/2026-12-12-movo-video-guide.md) include the category changes, asset sources and compact-screen checks.

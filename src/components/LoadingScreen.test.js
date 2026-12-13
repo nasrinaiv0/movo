@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
+import fs from 'fs';
+import path from 'path';
 import LoadingScreen from './LoadingScreen';
 import { loadingScreenFor } from '../lib/loadingScreen';
 import { t } from '../lib/i18n';
@@ -39,4 +40,24 @@ test('the shared session loading screen exposes only the live holiday and keeps 
     expect(surface().querySelector('.mv-sk').textContent).toBe('');
     expect(surface().querySelector('.movo-splash-status').textContent).toBe('Loading your workspace');
   } finally { act(() => root.unmount()); node.remove(); }
+});
+
+test('the first frame and the session agree on decorative loading marks and private status', () => {
+  const firstFrame = fs.readFileSync(path.join(__dirname, '../../public/index.html'), 'utf8');
+  const cold = new DOMParser().parseFromString(firstFrame, 'text/html').getElementById('movo-splash');
+  const node = document.createElement('div');
+  const root = createRoot(node);
+  try {
+    act(() => root.render(<LoadingScreen screen={{ title: 'MOVO', tagline: 'Welcome' }} theme="light" status="Loading…" />));
+    for (const surface of [cold, node.firstElementChild]) {
+      const signal = surface.querySelector('.mv-load-dots');
+      expect(surface.getAttribute('role')).toBe('status');
+      expect(signal.getAttribute('aria-hidden')).toBe('true');
+      expect(signal.children).toHaveLength(3);
+      expect(signal.textContent).toBe('');
+    }
+    act(() => root.render(<LoadingScreen theme="light" status="Loading…" />));
+    expect(node.querySelector('.mv-sk').textContent).toBe('');
+    expect(node.querySelector('.movo-splash-status').textContent).toBe('Loading…');
+  } finally { act(() => root.unmount()); }
 });
