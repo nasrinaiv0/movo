@@ -1,3 +1,7 @@
+## 2026-12-13 — Seven-PR integration and in-app marks
+
+Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
+
 ## 2026-12-13 — Shadow HD asset replacement
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.

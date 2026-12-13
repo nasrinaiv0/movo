@@ -20,6 +20,10 @@
       .movo-brand-splash svg { width: 92px; height: 80px; margin-bottom: 12px; }
       .movo-brand-splash .w { font-size: 30px; font-weight: 700; letter-spacing: -.5px; color: var(--mv-splash-title); }
       .movo-brand-splash .s { max-width: calc(100vw - 40px); padding: 0 8px; font-size: 13px; line-height: 1.5; text-align: center; letter-spacing: .02em; color: var(--mv-splash-sub); }
+      /* The ink fits the original viewBox. Allow its soft contact shadow beyond the lower edge. */
+      svg.movo-mark, #movo-splash > svg:not(.movo-splash-decor) { overflow: visible; }
+      .mv-wallet-palette { opacity: 0; }
+      :is(.movo-brand-splash, .occ-splash-preview)[data-palette="owner"]:not([data-season="christmas"]) .mv-wallet-palette { opacity: .62; }
       .movo-brand-splash :is(.d, .mm-dark) { fill: #0b7a54; animation: mv-d 4.8s ease-in-out infinite; }
       .movo-brand-splash :is(.l, .mm-light) { fill: #3dba78; animation: mv-l 4.8s ease-in-out infinite; }
       .movo-brand-splash :is(.m, .mm-mid) { fill: #10a866; animation: mv-m 4.8s ease-in-out infinite; }
@@ -172,7 +176,7 @@
   <body>
     <noscript>You need to enable JavaScript to run Movo.</noscript>
     <div id="movo-splash" class="movo-brand-splash" role="status" aria-label="Loading MOVO">
-      <svg viewBox="0 0 120 104" aria-hidden="true"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></svg>
+      <svg viewBox="0 0 120 104" aria-hidden="true"><image href="%PUBLIC_URL%/shadow/color-mark.png" x="-29" y="-34" width="178" height="178"/><g class="mv-wallet-palette"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></g></svg>
       <span class="w">MOVO</span>
       <span class="s">Money Organizer &amp; Visual Outflow</span>
       <span class="mv-load-dots" aria-hidden="true"><i></i><i></i><i></i></span>

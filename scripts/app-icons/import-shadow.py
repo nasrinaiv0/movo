@@ -46,6 +46,11 @@ def export(source, root):
             'store/apple-icon.png': 'ios-app-icon-1024.png',
         }.items():
             files[target] = archive.read('color/' + original)
+        # Play requires a 32-bit PNG. Keep the RGB values and add opaque alpha.
+        with Image.open(BytesIO(files['store/google-play-icon.png'])) as tile:
+            play = BytesIO()
+            tile.convert('RGBA').save(play, format='PNG', optimize=True)
+            files['store/google-play-icon.png'] = play.getvalue()
         files['public/email-mark.png'] = scaled(archive, 'color', 192)
         # One lossless 32px PNG entry for clients that request /favicon.ico directly.
         png = files['public/favicon.png']

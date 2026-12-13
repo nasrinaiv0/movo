@@ -19,7 +19,10 @@ test('browser and installed web app select the supplied Shadow HD icons', () => 
     ['icon-192.png','192x192','image/png'], ['icon-512.png','512x512','image/png'],
   ]);
   assert.deepEqual(read('public/icon-192.png'), read('public/shadow/color.png'));
-  assert.deepEqual(read('public/icon-512.png'), read('store/google-play-icon.png'));
+  const play = read('store/google-play-icon.png');
+  assert.deepEqual([play.readUInt32BE(16), play.readUInt32BE(20), play[25]], [512, 512, 6]);
+  assert.ok(play.length <= 1024 * 1024);
+  assert.equal(hash('store/google-play-icon.png'), '83442962ae77a3cde4d440eebdb9aef0a3362f5356fc28753749b9f5ad525b5e');
   assert.equal(hash('store/apple-icon.png'), MASTERS.color);
 });
 

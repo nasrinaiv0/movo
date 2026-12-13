@@ -1,6 +1,6 @@
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 
-/* The MOVO mark: a wallet whose V-notched flap forms an "M", in three flat tones (no gradients). */
+/* Original paths and tones remain available for QR codes, owner palettes and offline fallback. */
 export const LOGO_TONES = {
   color: { light: '#3dba78', mid: '#10a866', dark: '#0b7a54' },
   mono: { light: '#8a8a8a', mid: '#555559', dark: '#2b2b2e' },
@@ -29,21 +29,30 @@ export const MARK_PATHS = {
   clasp: 'M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z',
 };
 
-export function MovoMark({ size = 40, tone = 'color', className = '', title, depth = false }) {
-  const t = LOGO_TONES[tone] || LOGO_TONES.color;
+export function MovoMark({ size = 40, tone = 'color', className = '', title, animatePalette = false }) {
+  const token = Object.hasOwn(LOGO_TONES, tone) ? tone : 'color';
+  const t = LOGO_TONES[token];
+  const [failed, setFailed] = useState(null);
+  // The 512px exports have padding around the wallet. Map its ink bounds
+  // (95,127)–(428,385) to the original logo coordinates, including the clasp.
+  const showArtwork = failed !== token;
   const uid = useId().replace(/:/g, '');
   const metal = t.metal;
   const paint = key => (metal ? `url(#mm-${key}-${uid})` : t[key]);
-  return <svg className={`movo-mark${metal ? ' is-metal' : ''} ${className}`.trim()} width={size} height={Math.round(size * 104 / 120)} viewBox={MARK_VIEWBOX} data-depth={depth ? 'shadow' : undefined} style={depth ? { overflow: 'visible' } : undefined} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-    {metal && <defs>{['light', 'mid', 'dark'].map(key => <linearGradient key={key} id={`mm-${key}-${uid}`} x1="0" y1="0" x2="1" y2="1">
-      {metal[key].map((color, i) => <stop key={i} offset={`${(i / (metal[key].length - 1)) * 100}%`} stopColor={color} />)}
-    </linearGradient>)}</defs>}
-    <g style={depth ? { filter: 'drop-shadow(0px 3px 3px rgba(0,0,0,.22))' } : undefined}>
-    <path className="mm-dark" d={MARK_PATHS.body} fill={paint('dark')} data-tone={t.dark} />
-    <path className="mm-light" d={MARK_PATHS.flapLeft} fill={paint('light')} data-tone={t.light} />
-    <path className="mm-mid" d={MARK_PATHS.flapRight} fill={paint('mid')} data-tone={t.mid} />
-    <path className="mm-mid" d={MARK_PATHS.clasp} fill={paint('mid')} data-tone={t.mid} style={depth ? { filter: 'drop-shadow(0px 2px 1px rgba(0,0,0,.24))' } : undefined} />
-    <circle className="mm-light" cx="94" cy="76" r="5" fill={paint('light')} data-tone={t.light} />
-    </g>
+  return <svg className={`movo-mark${metal ? ' is-metal' : ''} ${className}`.trim()} width={size} height={Math.round(size * 104 / 120)} viewBox={MARK_VIEWBOX} data-depth={showArtwork ? 'shadow' : undefined} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+    {showArtwork && <image href={(process.env.PUBLIC_URL || '') + '/shadow/' + token + '-mark.png'}
+      x="-29" y="-34" width="178" height="178" onError={() => setFailed(token)} />}
+    {(!showArtwork || animatePalette) && <>
+      {metal && <defs>{['light', 'mid', 'dark'].map(key => <linearGradient key={key} id={`mm-${key}-${uid}`} x1="0" y1="0" x2="1" y2="1">
+        {metal[key].map((color, i) => <stop key={i} offset={`${(i / (metal[key].length - 1)) * 100}%`} stopColor={color} />)}
+      </linearGradient>)}</defs>}
+      <g className={showArtwork ? 'mv-wallet-palette' : undefined}>
+      <path className="mm-dark" d={MARK_PATHS.body} fill={paint('dark')} data-tone={t.dark} />
+      <path className="mm-light" d={MARK_PATHS.flapLeft} fill={paint('light')} data-tone={t.light} />
+      <path className="mm-mid" d={MARK_PATHS.flapRight} fill={paint('mid')} data-tone={t.mid} />
+      <path className="mm-mid" d={MARK_PATHS.clasp} fill={paint('mid')} data-tone={t.mid} />
+      <circle className="mm-light" cx="94" cy="76" r="5" fill={paint('light')} data-tone={t.light} />
+      </g>
+    </>}
   </svg>;
 }

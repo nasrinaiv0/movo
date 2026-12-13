@@ -1,19 +1,10 @@
 import React from 'react';
+import { MovoMark } from '../components/MovoLogo';
 import AriesMascot from '../components/AriesMascot';
 
-// The owner's version of the wallet keeps MOVO's V-shaped flap and adds an
-// inset card. All of the artwork is inline so signing in needs no image host.
 export function OwnerBrand() {
   return <div className="occ-brand">
-    <svg width="48" height="44" viewBox="0 0 56 50" fill="none" aria-hidden="true">
-      <path d="M4 18Q4 11 11 9L39 2Q45 1 46 7V19Z" fill="#036247"/>
-      <rect x="10" y="11" width="34" height="14" rx="3" transform="rotate(-10 10 11)" fill="#baf3c5"/>
-      <rect x="3" y="11" width="49" height="36" rx="10" fill="#067658"/>
-      <path d="M3 21Q3 11 13 11H21L28 22V30H3Z" fill="#48c982"/>
-      <path d="M28 22L35 11H42Q52 11 52 21V30H28Z" fill="#10aa72"/>
-      <path d="M43 25H51Q55 25 55 29V34Q55 38 51 38H43A6.5 6.5 0 0 1 43 25" fill="#084c3d"/>
-      <circle cx="44" cy="31.5" r="2.6" fill="#adf7bd"/>
-    </svg>
+    <MovoMark size={48} />
     <div><strong>MOVO</strong><small>Owner Console</small></div>
   </div>;
 }
