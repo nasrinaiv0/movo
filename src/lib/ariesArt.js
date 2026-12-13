@@ -137,7 +137,7 @@ export function ariesSVG(state = 'welcome', options = {}) {
       ${state === 'angry' ? '<g class="aries-flush" fill="' + url('flush') + '"><ellipse cx="180" cy="150" rx="57" ry="36"/><ellipse cx="141" cy="184" rx="28" ry="20"/><ellipse cx="219" cy="184" rx="28" ry="20"/></g>' : ''}
       <path d="M128 131q5-12 19-12m13-16q5-5 12-2m26-2q8 0 10 7" stroke="#fffdf7" stroke-width="4" stroke-linecap="round" opacity=".78"/>
       <path d="M163 111c0-12 14-19 22-14-8-1-12 6-10 11 7-6 17-4 21 4-12-5-19 2-21 8-6 0-11-4-12-9Z" fill="#f9efdb"/>
-      ${options.christmasBonnet === true ? classicBonnetMarkup() : ''}
+      ${options.christmasBonnet ? classicBonnetMarkup(options.christmasBonnet) : ''}
       ${brow}
       ${eye(157)}${eye(204,true)}
       <ellipse cx="140" cy="185" rx="16" ry="10" fill="${url('blush')}"/><ellipse cx="220" cy="185" rx="16" ry="10" fill="${url('blush')}"/>

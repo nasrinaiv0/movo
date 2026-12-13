@@ -73,6 +73,10 @@ Codex replaced the two slide decks and Home completion checklist with an optiona
 
 Codex added local Kokoro female narration, original music, chapter tones and a mute control to #419. The video stream hash is unchanged. Five player tests, three packaging checks and Chromium playback at 320 and 900 pixels passed. Physical phones and hosted checks remain pending.
 
+## 2026-12-13 — Seasonal mascot outfits and owner controls
+
+Added seven owner-controlled seasonal looks, an independent legacy Christmas switch, opt-out and safe refresh on reconnect. 2,141 Jest tests, TypeScript, production build, eight Chromium profiles and offline lifecycle passed. New artwork needs a compatible installed client. No live setting changed. [Implementation and validation](engineering/updates/2026-12-13-mascot-costumes.md)
+
 ## 2026-12-12 — Show scheduled launch artwork even when Home is off
 
 Codex integrated main for PR #418 and preserved the #415 update dialog and both progress entries. All 89 focused tests passed across five suites.

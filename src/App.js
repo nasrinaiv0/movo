@@ -151,7 +151,7 @@ import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/
 import { activeSeason, snowEnabled } from './lib/seasonalThemes';
 import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
-import { christmasBonnetsEnabled } from './lib/christmasBonnet';
+import { activeMascotCostume } from './lib/christmasBonnet';
 import { loadingScreenFor } from './lib/loadingScreen';
 import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
@@ -3223,7 +3223,7 @@ function App() {
   const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
-  return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
+  return <ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={winter ? 'scenery winter-scenery' : 'scenery'} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}

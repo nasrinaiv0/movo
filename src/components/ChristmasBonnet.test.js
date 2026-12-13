@@ -24,7 +24,14 @@ test('switch decorates every plush expression and sign-in mascot without changin
     expect([...host.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual(urls);
     expect(host.querySelectorAll('.plush-look-at [data-christmas-bonnet]')).toHaveLength(42);
     expect(host.querySelectorAll('.auth-zodiac-row [data-christmas-bonnet]')).toHaveLength(14);
+    for (const id of ['new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali']) {
+      render(id);
+      expect(host.querySelectorAll('[data-christmas-bonnet]')).toHaveLength(0);
+      expect(host.querySelectorAll('[data-mascot-costume="' + id + '"]')).toHaveLength(57);
+      expect([...host.querySelectorAll('img')].map(img => img.getAttribute('src'))).toEqual(urls);
+    }
     render(false);
+    expect(host.querySelector('[data-mascot-costume]')).toBeNull();
     expect(host.querySelectorAll('[data-christmas-bonnet]')).toHaveLength(0);
   } finally { act(() => root.unmount()); }
 });
