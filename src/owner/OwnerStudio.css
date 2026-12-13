@@ -1,14 +1,5 @@
 /* MOVO owner studio (2026-12-04): grouped navigation, module search, customizable Overview, App experience,
    Downloads & reviews and console settings. Uses the console tokens from OwnerConsole.css. */
-.occ-root .occ-sidebar{overflow-y:auto}
-.occ-root .occ-sidebar nav{gap:12px}
-.occ-nav-group{display:flex;flex-direction:column;gap:1px}
-@media(min-width:761px){.occ-root .occ-nav-item{padding-block:8px}}
-.occ-nav-group .occ-nav-label{margin:0 0 4px}
-.occ-root .occ-nav-search{margin:0;max-width:none;height:38px;border:1px solid var(--occ-line);background:var(--occ-bg)}
-.occ-root .occ-nav-search input{height:36px;min-height:0;padding:0;border:0;background:transparent;font-size:12px}
-.occ-nav-empty{font-size:12px;padding:6px 13px}
-
 .occ-overview-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--occ-muted);flex-wrap:wrap}
 .occ-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
 .occ-overview-grid>.occ-span-all{grid-column:1/-1;min-width:0}
@@ -132,11 +123,6 @@
 .occ-preview-select{max-width:240px}
 @media(max-width:900px){.occ-splash-layout{grid-template-columns:1fr}.occ-overview-grid{grid-template-columns:1fr}.occ-store-summary{grid-template-columns:1fr}}
 @media(max-width:760px){
-  .occ-root .occ-nav-search{display:none}
-  .occ-sidebar.expanded .occ-nav-search{display:flex;margin:10px 15px 0}
-  .occ-sidebar.expanded nav{display:flex;flex-direction:column}
-  .occ-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  .occ-nav-group .occ-nav-label{display:block;grid-column:1/-1;padding:4px 4px 0}
   .occ-grant-fields.occ-three{grid-template-columns:1fr 1fr}
   .occ-store-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
   .occ-user-search{flex-wrap:wrap}

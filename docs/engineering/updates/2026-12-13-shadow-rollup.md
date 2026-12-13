@@ -3,3 +3,4 @@
 The owner requested importing the supplied Shadow HD archive and merging the seven open MOVO PRs. Codex is combining their original commits on #421. This lets GitHub verify the resulting tree before it reaches main. The new assets, automated checks and any remaining device checks are recorded below. No change to payment, seasonal controls, signing or store publication.
 
 - [#422](https://github.com/nasrinaiv0/movo/pull/422) at 625a2333 — Preserved file routing and app deep links. Retained both progress logs.
+- [#423](https://github.com/nasrinaiv0/movo/pull/423) at 7dc2ed5a — Retained the owner workspace, accessible sign-in, MFA and plan controls.

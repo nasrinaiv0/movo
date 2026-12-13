@@ -5,6 +5,50 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const origin=process.env.OWNER_QA_URL||'http://127.0.0.1:3000';
+
+async function checkPlanDialog(page, width, recipient, grantRequests) {
+  const manage = page.getByRole('button', {name:'Manage', exact:true});
+  const plan = page.getByRole('dialog', {name:'Manage plan'});
+  const submit = plan.getByRole('button', {name:'Confirm and grant access'});
+  await manage.click();
+  await plan.waitFor();
+  await plan.and(page.locator(':focus-within')).waitFor();
+  assert.ok(await submit.isDisabled(), 'A new grant needs confirmation');
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({colorScheme});
+    await page.screenshot({path:`${process.env.OWNER_QA_OUT || '/tmp'}/plan-${width}-${colorScheme}.png`, animations:'disabled'});
+    assert.ok(await plan.evaluate(el => {
+      const {left, top, right, bottom} = el.getBoundingClientRect();
+      return left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight &&
+        el.scrollWidth <= el.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+    }), `Manage plan must fit at ${width}px in ${colorScheme}`);
+  }
+  await page.keyboard.press('Escape');
+  await plan.waitFor({state:'hidden'});
+  await manage.and(page.locator(':focus')).waitFor();
+  assert.deepEqual(grantRequests, [], 'Dismissing Manage must not grant access');
+
+  await page.emulateMedia({colorScheme:'light'});
+  await manage.click();
+  await plan.getByRole('radio', {name:'Platinum'}).check();
+  await plan.getByRole('combobox', {name:'Duration'}).selectOption('7');
+  const reason = 'Fictional support request';
+  const audit = plan.getByRole('textbox', {name:'Reason for audit log'});
+  const confirmation = plan.getByRole('checkbox');
+  await audit.fill('Test');
+  await confirmation.check();
+  assert.ok(await submit.isDisabled(), 'The audit reason needs at least five characters');
+  await confirmation.uncheck();
+  await audit.fill(reason);
+  assert.ok(await submit.isDisabled(), 'The audit reason alone must not authorize a grant');
+  await confirmation.check();
+  assert.ok(await submit.isEnabled());
+  await submit.click();
+  await plan.waitFor({state:'hidden'});
+  await page.locator('.occ-success').waitFor();
+  assert.deepEqual(grantRequests, [{action:'grant', userId:recipient, tier:'pro_plus', days:7, reason}]);
+}
+
 async function run(){
   const owner='11111111-1111-4111-8111-111111111111';
   const recipient='22222222-2222-4222-8222-222222222222';
@@ -15,9 +59,15 @@ async function run(){
     user:{id:owner,email:'owner@example.test',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z'}};
   const browser=await chromium.launch({...(process.env.OWNER_QA_CHROME?{executablePath:process.env.OWNER_QA_CHROME}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   try{
-    for(const width of [390,768,1440]){
+    for(const width of [320,390,768,1024,1440]){
       const page=await browser.newPage({viewport:{width,height:900}});
       const errors=[];
+      const grantRequests=[];
+      page.setDefaultTimeout(10000);
+      await page.route('**/*', route => {
+        const url = new URL(route.request().url());
+        return url.origin === origin && !url.pathname.startsWith('/api/') ? route.continue() : route.abort();
+      });
       page.on('pageerror',e=>errors.push(e.message));
       await page.addInitScript(({session})=>{
         localStorage.setItem('sb-example-auth-token',JSON.stringify(session));
@@ -25,7 +75,10 @@ async function run(){
       await page.route('**/auth/v1/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({user:session.user})}));
       await page.route('**/api/owner?**',route=>{
         const view=new URL(route.request().url()).searchParams.get('view');
-        if(route.request().method()==='POST')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'})});
+        if(route.request().method()==='POST'){
+          if(view==='grants')grantRequests.push(route.request().postDataJSON());
+          return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc'})});
+        }
         const metrics=Object.fromEntries(['accounts','transactions','subscriptions','grants','pro','plus'].map((name,i)=>[name,{value:[42,300,12,3,9,3][i],status:'verified'}]));
         const item={id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',area:'support',title:'Follow up on billing issue',notes:'Illustrative only',status:'pending',priority:'medium',
           created_at:'2026-11-09T00:00:00Z',updated_at:'2026-11-09T00:00:00Z',updated_by:owner};
@@ -51,7 +104,7 @@ async function run(){
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:4210,rating:4.6,ratings:980,reviews:240,note:''},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd3',platform:'apple',day:'2026-11-24',downloads:1380,rating:4.7,ratings:290,reviews:85,note:''},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd4',platform:'google',day:'2026-11-24',downloads:3900,rating:4.6,ratings:930,reviews:228,note:''}]}:
-          view==='settings'?{items:[],status:'ready',dashboard:{status:'ready',settings:{owner_dashboard:{value:{cards:['kpis','activity','plans','signups','channels','stores'],landing:'overview',refreshMinutes:0},updatedAt:null}}}}:
+          view==='branding'?{approved:[],drafts:[],dispatchReady:false}:view==='settings'?{items:[],status:'ready',dashboard:{status:'ready',settings:{owner_dashboard:{value:{cards:['kpis','activity','plans','signups','channels','stores'],landing:'overview',refreshMinutes:0},updatedAt:null}}}}:
           {items:view==='support'?[item]:[],server:'reachable',database:'reachable',status:'ready'};
         return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});
       });
@@ -66,15 +119,16 @@ async function run(){
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-overview-'+width+'.png',fullPage:true});
       const overflow=await page.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
       assert.ok(overflow[0]<=overflow[1]+1,'page overflow '+width+': '+overflow);
-      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      if(await page.locator('.occ-mobile-toggle').isVisible())await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Users & Access/}).first().click();
       await page.getByRole('heading',{name:'Users & Access',exact:true}).waitFor();
       await page.getByText('te•••@example.org').first().waitFor({timeout:10000});
       assert.ok((await page.locator('.occ-table-scroll').innerText()).includes('te•••@example.org'));
       assert.ok((await page.locator('.occ-table-scroll').innerText()).includes('Free month'),'trial plan source');
-      await page.getByRole('button',{name:'Manage',exact:true}).click();
-      assert.equal(await page.getByRole('button',{name:'Confirm and grant access'}).isDisabled(),true);
-      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      const directory = page.locator('.occ-table-scroll').first();
+      assert.ok(await directory.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'User actions must fit at '+width);
+      await checkPlanDialog(page, width, recipient, grantRequests);
+      if(await page.locator('.occ-mobile-toggle').isVisible())await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Support Center/}).first().click();
       await page.getByRole('heading',{name:'Support Center',exact:true}).waitFor();
       await page.locator('.occ-work-item').first().waitFor({timeout:10000});
@@ -91,7 +145,7 @@ async function run(){
       });
       assert.equal(obstruction,null,'obstructed new-item button '+width);
       // App Experience: choose a holiday theme and see its preview; Downloads & Reviews; Owner Settings.
-      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      if(await page.locator('.occ-mobile-toggle').isVisible())await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/App Experience/}).first().click();
       await page.getByRole('heading',{name:'App Experience',exact:true}).waitFor();
       await page.getByRole('radio',{name:'Choose a theme'}).click();
@@ -144,13 +198,13 @@ async function run(){
       await release.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-web-release-dark-'+width+'.png',animations:'disabled'});
       await page.emulateMedia({colorScheme:'light'});
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-experience-'+width+'.png',fullPage:true});
-      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      if(await page.locator('.occ-mobile-toggle').isVisible())await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Downloads & Reviews/}).first().click();
       await page.getByRole('heading',{name:'Downloads & Reviews',exact:true}).waitFor();
       await page.locator('.occ-store-tile').first().waitFor();
       assert.ok((await page.locator('.occ-store-summary').innerText()).includes('+140 vs last entry'),'store change since last entry');
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-stores-'+width+'.png',fullPage:true});
-      if(width<=760)await page.locator('.occ-mobile-toggle').click();
+      if(await page.locator('.occ-mobile-toggle').isVisible())await page.locator('.occ-mobile-toggle').click();
       await page.getByRole('button',{name:/Owner Settings/}).first().click();
       await page.getByRole('heading',{name:'Console layout'}).waitFor();
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-settings-'+width+'.png',fullPage:true});
@@ -158,7 +212,28 @@ async function run(){
       assert.ok(overflowAfter[0]<=overflowAfter[1]+1,'page overflow after studio '+width+': '+overflowAfter);
       assert.deepEqual(errors,[],'browser javascript errors');
       await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/occ-'+width+'.png',fullPage:true});
-      console.log('PASS '+width+'px: dashboard, user grant guard, support form, holiday theme, loading screen, store figures, settings, no horizontal overflow or obstructed controls');
+      console.log('PASS '+width+'px: dashboard, Manage plan dialog and fixture grant, support form, holiday theme, loading screen, store figures, settings, no horizontal overflow or obstructed controls');
+      // Visit all real navigation entries with synthetic API records in each scheme.
+      const modules = await page.locator('.occ-nav-item').allTextContents();
+      assert.equal(modules.length, 16);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      for (const name of modules) {
+        if(await page.locator('.occ-mobile-toggle').isVisible()) await page.locator('.occ-mobile-toggle').click();
+        await page.getByRole('navigation',{name:'Owner modules'}).getByRole('button',{name,exact:true}).click();
+        await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
+        await page.locator('.occ-page-meta').waitFor({state:'detached'});
+        for (const colorScheme of ['light','dark']) {
+          await page.emulateMedia({colorScheme});
+          const scroll = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+          assert.ok(scroll<=1, name+' overflow at '+width+' in '+colorScheme+': '+scroll);
+          if (['Overview','App Experience','Users & Access'].includes(name)) {
+            const file = name.toLowerCase().replace(/[^a-z]+/g,'-');
+            await page.screenshot({path:(process.env.OWNER_QA_OUT||'/tmp')+'/'+file+'-'+width+'-'+colorScheme+'.png'});
+          }
+        }
+      }
+      assert.deepEqual(errors,[],'module errors at '+width);
+      console.log('PASS '+width+'px: 16 modules, light and dark');
       await page.close();
     }
   } finally{await browser.close();}
