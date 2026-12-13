@@ -1,10 +1,11 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { GalaxyCollection, GalaxyCompanion } from './GalaxyMascots';
+import { GalaxyCollection, GalaxyCompanion, GalaxyPortrait } from './GalaxyMascots';
+import { ChristmasBonnetContext } from './ChristmasBonnet';
 import { PlanProvider } from '../lib/PlanContext';
 import { canUseFeature } from '../lib/planAccess';
 import { ZODIAC } from '../lib/homeHero';
-import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
+import { mascotTheme, mascotClasses, resolveGalaxy } from '../lib/mascotTheme';
 import LoggedBurst from './LoggedBurst';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -34,6 +35,36 @@ test('all twelve signs, including Aries, the app background and the header requi
   }
   expect(resolveGalaxy('galaxy:__proto__', true)).toBeUndefined();
   expect(resolveGalaxy('plush:aries', true)).toBeUndefined();
+});
+
+test('the approved outfit follows each pose, stays decorative and vanishes on opt-out or missing art', () => {
+  const render = enabled => act(() => root.render(<ChristmasBonnetContext.Provider value={enabled}>
+    {ZODIAC.map(({id}) => ['calm', 'happy', 'concerned', 'surprised', 'sit', 'jump', 'angry'].map(pose =>
+      <GalaxyPortrait sign={resolveGalaxy('galaxy:' + id, true)} pose={pose} key={id + pose} />))}
+  </ChristmasBonnetContext.Provider>));
+  render(true);
+  const hats = () => host.querySelectorAll('.gx-portrait .gx-costume [data-christmas-bonnet]');
+  expect(hats()).toHaveLength(12 * 7);
+  const seated = host.querySelector('[data-expression="sit"] .gx-costume g');
+  expect(seated.getAttribute('transform')).not.toBe(hats()[0].getAttribute('transform'));
+  for (const hat of hats()) {
+    expect(hat.closest('svg').getAttribute('aria-hidden')).toBe('true');
+    expect(hat.closest('svg').getAttribute('focusable')).toBe('false');
+  }
+  expect(host.querySelectorAll('[data-expression="angry"] .gx-drawing img')).toHaveLength(12);
+  act(() => host.querySelector('.gx-drawing img').dispatchEvent(new Event('error')));
+  expect(hats()).toHaveLength(83);
+  render(false);
+  expect(hats()).toHaveLength(0);
+});
+
+test('only resolved scenes decorate the whole customer workspace, including portalled controls', () => {
+  const scene = resolveGalaxy('galaxy:scorpio', true);
+  expect(mascotClasses(scene, false)).toBe(' has-mascot-scene habitat-dunes');
+  expect(mascotClasses(undefined, true)).toBe(' mascot-paused');
+  expect(mascotClasses(false, false)).toBe('');
+  expect(mascotClasses(resolveGalaxy('galaxy:pisces', false), false)).toBe('');
+  expect(mascotClasses(mascotTheme({ mascotStyle: 'plush:virgo' }, true), true)).toBe(' has-mascot-scene habitat-garden mascot-paused');
 });
 
 test('preview is temporary and never enables an expired plan', () => {

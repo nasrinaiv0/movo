@@ -32,10 +32,22 @@ async function run() {
       await page.goto(origin+'/?'+query);
       await page.locator('.screen-header, .scenery-settings, .skeleton').first().waitFor();
     };
+    await page.setViewportSize({width:1200,height:700});
+    await page.goto(origin+'/?wardrobe&festive');
+    await page.locator('#wardrobe').waitFor();
+    await page.evaluate(() => Promise.all([...document.images].map(img=>img.decode())));
+    assert.equal(await page.locator('.gx-costume g[data-christmas-bonnet]').count(), 84);
+    assert.equal(await page.locator('.gx-costume').evaluateAll(els=>els.every(el=>{
+      const frame = el.parentElement.getBoundingClientRect(), hat = el.querySelector('g').getBoundingClientRect();
+      return hat.top >= frame.top-1 && hat.bottom < frame.top+frame.height*.38 &&
+        hat.left >= frame.left && hat.right <= frame.right && hat.width >= 20;
+    })),true,'All seven poses keep the accessory inside the sprite and above the eyes');
+    await shot('wardrobe');
     for (const [width,height,theme,sign] of [[390,844,'dark','scorpio'],[320,568,'light','pisces'],[430,932,'light','gemini'],
       [768,1024,'dark','sagittarius'],[1280,800,'light','aries'],[844,390,'dark','leo']]) {
       await page.setViewportSize({width,height});
-      await goto('sign='+sign+'&theme='+theme);
+      await goto('sign='+sign+'&theme='+theme+(width===390 || width===320?'&festive':''));
+      assert.equal(await page.locator('.gx-perch .gx-costume').count(),width===390 || width===320?1:0);
       await pose('calm');
       await page.waitForTimeout(380);
       await shot('home-'+width);
@@ -68,7 +80,7 @@ async function run() {
       await page.locator('[data-galaxy-sign="taurus"]').click();
       await page.locator('.gx-actions .primary-button').click();
       await page.locator('.gx-play[aria-label*="Taurus"]').waitFor();
-      assert.equal(await page.locator('.movo-app').getAttribute('data-mascot-effect'), 'garden');
+      assert.equal(await page.locator('.movo-app.habitat-garden').count(),1);
       console.log('PASS',width,theme,sign);
     }
     await page.setViewportSize({width:390,height:844});
@@ -91,10 +103,11 @@ async function run() {
       assert.equal(await page.evaluate(()=>window.upgrade),'premiumMascots');
       await goto('settings&'+query);
       assert.equal(await page.locator('[aria-label="Match my mascot"]').count(),0);
-      assert.equal(await page.locator('.movo-app[data-mascot-effect]').count(),0);
+      assert.equal(await page.locator('.movo-app.has-mascot-scene').count(),0);
     }
     await goto('settings&sign=virgo');
-    const effect = () => page.locator('.movo-app').getAttribute('data-mascot-effect');
+    const effect = () => page.locator('.movo-app').evaluate(n =>
+      [...n.classList].find(c=>c.startsWith('habitat-'))?.slice('habitat-'.length) || null);
     assert.equal(await effect(), 'garden');
     await page.locator('[aria-label="Match my mascot"]').click();
     assert.equal(await effect(), null);
@@ -105,7 +118,7 @@ async function run() {
     await page.locator('[aria-label="Match my mascot"]').click();
     assert.equal(await effect(), 'garden');
     await page.locator('[aria-label="Pause animation"]').click();
-    assert.equal(await page.locator('.movo-app').getAttribute('data-mascot-paused'), 'true');
+    assert.equal(await page.locator('.movo-app.mascot-paused').count(), 1);
     await shot('matching-preferences');
     await page.locator('[aria-label="Pause animation"]').click();
     await goto('sign=pisces&transaction');

@@ -12,6 +12,9 @@
   object-fit: fill; border-radius: 0; transition: none;
 }
 .gx-drawing > svg { width: 54%; height: 54%; }
+.gx-portrait > svg.gx-costume {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
+}
 .gx-portrait::before, .gx-perch::before, .gx-preview::before, .plush-home-mascot::before, .plush-stage-art::before {
   content: ""; position: absolute; pointer-events: none; width: 62%; height: 10%; left: 19%; bottom: 0;
   border-radius: 50%; background: radial-gradient(ellipse, #0a0416b3, #0d092b66 38%, transparent 72%);

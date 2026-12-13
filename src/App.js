@@ -117,7 +117,7 @@ import { AUTOMATION_SOURCES } from './lib/transactionSources';
 import { BudgetsSheet, SpendingLimitsSheet, budgetProgress } from './components/Budgets';
 import { monthOverMonth } from './lib/trend';
 import { totalBalance, balanceAsOf } from './lib/totalBalance';
-import { mascotTheme, appearancePatch } from './lib/mascotTheme';
+import { mascotTheme, mascotClasses, appearancePatch } from './lib/mascotTheme';
 import { MascotAtmosphere } from './components/GalaxyMascots';
 import { readableAccent, contrastTextForAccent } from './lib/accentContrast';
 import { isWinter, scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
@@ -3129,7 +3129,8 @@ function App() {
   const rootStyle = { ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': accentHex, '--accent-rgb': hexToRgb(accentHex) } : {}) };
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
-  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`;
+  const rootClass = `movo-app plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+    + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
   if (navIdx !== 2 && navIdx >= 0) lastTab.current = navIdx;
@@ -3208,7 +3209,7 @@ function App() {
   const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
-  return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-mascot-effect={scene?.effect} data-mascot-paused={prefs.mascotPaused === true || undefined} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
+  return <ChristmasBonnetContext.Provider value={christmasBonnetsEnabled(appConfig.seasonal_theme, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={winter ? 'scenery winter-scenery' : 'scenery'} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}

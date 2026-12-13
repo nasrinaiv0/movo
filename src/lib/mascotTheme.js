@@ -34,6 +34,13 @@ export function mascotTheme(prefs, platinum) {
   return sign && style !== sign.style ? { ...sign, style } : sign;
 }
 
+// Share the scene across customer content and sheets portalled to the root.
+// The only input is a sign resolved from the built-in catalog above.
+export function mascotClasses(scene, paused) {
+  return (scene ? ' has-mascot-scene habitat-' + scene.effect : '') +
+    (paused === true ? ' mascot-paused' : '');
+}
+
 const manualChoices = new Set(['accent', 'homeHero', 'scenery']);
 export function appearancePatch(prefs, key, value, platinum) {
   const patch = { [key]: value };

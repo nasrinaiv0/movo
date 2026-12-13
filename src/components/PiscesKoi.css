@@ -9,11 +9,11 @@
 .gx-koi-tail { transform-origin: 29px 42px; }
 .gx-koi-fin { transform-origin: 55px 32px; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.ios-reduce-motion) .movo-app:not([data-mascot-paused]) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi {
+  html:not(.ios-reduce-motion) .movo-app:not(.mascot-paused) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi {
     --flick: gx-tail; --paddle: gx-fin; --bank: gx-bank;
     animation: gx-swim 7.8s linear infinite;
   }
-  html:not(.ios-reduce-motion) .movo-app:not([data-mascot-paused]) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi-partner { animation-delay: -3.9s; }
+  html:not(.ios-reduce-motion) .movo-app:not(.mascot-paused) :is(.gx-orbit[data-moving=true], .gx-stage[data-moving=true], .logged-mark) .gx-koi-partner { animation-delay: -3.9s; }
   .gx-koi svg { animation: var(--bank, none) 7.8s steps(1,end) infinite; animation-delay: inherit; }
   .gx-koi-tail { animation: var(--flick, none) .53s ease-in-out infinite alternate; }
   .gx-koi-fin { animation: var(--paddle, none) .94s ease-in-out infinite alternate; }

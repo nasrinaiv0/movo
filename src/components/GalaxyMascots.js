@@ -8,6 +8,7 @@ import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import Icon from './Icon';
 import PiscesKoi from './PiscesKoi';
+import { BonnetShapes, useChristmasBonnet } from './ChristmasBonnet';
 import './GalaxyMascots.css';
 import './MascotTheme.css';
 import angryA from '../assets/galaxy-zodiac/galaxy-angry-a.webp';
@@ -34,6 +35,24 @@ const flushed = {
 };
 const poses = ['calm', 'happy', 'concerned', 'surprised', 'sit', 'jump', 'angry'];
 const captions = ['Calm', 'Happy', 'Concerned', 'Surprised', 'Sitting', 'Jump', 'Angry'];
+// Per-sign crown and hair anchors in percent of a single sprite, measured at
+// the brim. Offset the accessory to leave the eyes and signature details clear.
+const outfitPins = {
+  aries: [55, 21, 30, 7], taurus: [53, 21, 30, 6], gemini: [66, 22, 27, 14],
+  cancer: [34, 23, 29, -13], leo: [63, 21, 29, 14], virgo: [65, 21, 29, 14],
+  libra: [37, 22, 28, -12], scorpio: [35, 23, 31, -16], sagittarius: [62, 22, 30, 14],
+  capricorn: [36, 21, 28, -13], aquarius: [64, 21, 28, 12], pisces: [34, 23, 27, -14],
+};
+function Outfit({ id, pose }) {
+  const active = useChristmasBonnet();
+  if (!active || !outfitPins[id]) return null;
+  const [x, y, width, tilt] = outfitPins[id];
+  const brim = y + (pose === 'sit' ? 4 : pose === 'jump' && id !== 'aquarius' ? 2 : 0);
+  return <svg className="gx-costume" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <BonnetShapes positions={[[x, brim, width, tilt]]} />
+  </svg>;
+}
+
 // Each state is a separate drawing. Swapping a pose reuses the same local image.
 export function GalaxyPortrait({ sign, pose }) {
   const angry = pose === 'angry';
@@ -54,6 +73,7 @@ export function GalaxyPortrait({ sign, pose }) {
         onError={() => setMissing(sheet)} style={{ width: columns * 100 + '%',
           left: -(frame % columns) * 100 + '%', top: frame < columns ? 0 : '-100%' }} />}
     </span>
+    {missing !== sheet && <Outfit id={sign.id} pose={pose} />}
     {sign.id === 'pisces' && missing !== sheet && <PiscesKoi />}
   </span>;
 }
@@ -223,7 +243,7 @@ export function GalaxyCollection({ equipped, onApply, onCancel, onOpenPlans, pau
   const allowed = can('premiumMascots');
   const current = sign === equipped;
   return <div className="gx-picker">
-    <figure className="gx-stage" data-mascot-effect={sign.effect} data-moving={motion && !paused}>
+    <figure className={'gx-stage habitat-' + sign.effect} data-moving={motion && !paused}>
       <Constellation sign={sign} />
       <Weather effect={sign.effect} paused={paused} />
       <span className="gx-preview" data-pose={pose}>

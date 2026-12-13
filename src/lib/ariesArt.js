@@ -134,10 +134,10 @@ export function ariesSVG(state = 'welcome', options = {}) {
       <path d="M130 207c-7 5-10 17-2 22 19 14 74 15 99 2 7-4 7-15 1-21Z" fill="${url('scarf')}"/>
       <path d="M131 216q48 17 95 1" stroke="#78966c" stroke-opacity=".2" stroke-width="3" stroke-linecap="round"/>
       <path d="M116 151c-4-17 4-32 17-37 0-14 14-22 26-19 6-15 27-17 38-7 14-3 29 6 30 19 17 2 27 15 25 29 14 8 17 23 10 35 6 16-2 29-15 33-5 14-18 20-32 17-10 10-25 13-38 8-15 6-30 0-37-8-15 2-28-9-29-21-13-9-14-26-7-38Z" fill="${url('face')}" filter="${url('soft-shadow')}"/>
+      ${state === 'angry' ? '<g class="aries-flush" fill="' + url('flush') + '"><ellipse cx="180" cy="150" rx="57" ry="36"/><ellipse cx="141" cy="184" rx="28" ry="20"/><ellipse cx="219" cy="184" rx="28" ry="20"/></g>' : ''}
       <path d="M128 131q5-12 19-12m13-16q5-5 12-2m26-2q8 0 10 7" stroke="#fffdf7" stroke-width="4" stroke-linecap="round" opacity=".78"/>
       <path d="M163 111c0-12 14-19 22-14-8-1-12 6-10 11 7-6 17-4 21 4-12-5-19 2-21 8-6 0-11-4-12-9Z" fill="#f9efdb"/>
       ${options.christmasBonnet === true ? classicBonnetMarkup() : ''}
-      ${state === 'angry' ? '<g class="aries-flush" fill="' + url('flush') + '"><ellipse cx="180" cy="150" rx="57" ry="36"/><ellipse cx="141" cy="184" rx="28" ry="20"/><ellipse cx="219" cy="184" rx="28" ry="20"/></g>' : ''}
       ${brow}
       ${eye(157)}${eye(204,true)}
       <ellipse cx="140" cy="185" rx="16" ry="10" fill="${url('blush')}"/><ellipse cx="220" cy="185" rx="16" ry="10" fill="${url('blush')}"/>

@@ -9,8 +9,9 @@ import Home from '../../src/screens/Home';
 import TransactionSheet from '../../src/components/TransactionSheet';
 import LoggedBurst from '../../src/components/LoggedBurst';
 import { canUseFeature } from '../../src/lib/planAccess';
-import { mascotTheme, appearancePatch } from '../../src/lib/mascotTheme';
-import { MascotAtmosphere } from '../../src/components/GalaxyMascots';
+import { galaxySigns, mascotTheme, mascotClasses, appearancePatch } from '../../src/lib/mascotTheme';
+import { ChristmasBonnetContext } from '../../src/components/ChristmasBonnet';
+import { GalaxyPortrait, MascotAtmosphere } from '../../src/components/GalaxyMascots';
 import { Skeleton } from '../../src/components/ui';
 import { readableAccent, contrastTextForAccent } from '../../src/lib/accentContrast';
 import { PlanProvider } from '../../src/lib/PlanContext';
@@ -42,9 +43,8 @@ function Fixture() {
   const scene = mascotTheme(prefs, allowed);
   const rgb = scene?.color.slice(1).match(/../g).map(n=>parseInt(n,16)).join(',');
   return <PlanProvider entitlement={plan} onUpgrade={feature => { window.upgrade = feature; }}>
-    <div className={'movo-app plan-' + tier + ' theme-' + theme + (scene ? ' accent-custom' : ' accent-purple') + ' layout-' + layout}
-      dir={query.has('rtl') ? 'rtl' : 'ltr'} data-mascot-paused={prefs.mascotPaused || undefined}
-      data-mascot-effect={scene?.effect} style={scene ? {'--font-scale':query.get('scale') || '1','--accent':scene.color,'--accent-rgb':rgb,'--accent-ink':readableAccent(scene.color,theme === 'dark'),'--on-accent':contrastTextForAccent(scene.color)} : {}}>
+    <div className={'movo-app plan-' + tier + ' theme-' + theme + (scene ? ' accent-custom' : ' accent-purple') + ' layout-' + layout + mascotClasses(scene, prefs.mascotPaused)}
+      dir={query.has('rtl') ? 'rtl' : 'ltr'} style={scene ? {'--font-scale':query.get('scale') || '1','--accent':scene.color,'--accent-rgb':rgb,'--accent-ink':readableAccent(scene.color,theme === 'dark'),'--on-accent':contrastTextForAccent(scene.color)} : {}}>
       <div className="app-shell"><MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true}/><main className="screen" data-view={query.has('settings') ? 'Settings' : 'Home'}>
         {query.has('settings') ? <><HomeHeroPicker c={c}/><SceneryPicker c={c}/></> : query.has('loading') ? <Skeleton lines={5} figure/> : <Home c={c}/>}
       </main>
@@ -57,4 +57,14 @@ function Fixture() {
   </PlanProvider>;
 }
 
-createRoot(document.getElementById('root')).render(<Fixture/>);
+function Wardrobe() {
+  return <div id="wardrobe" style={{display:'grid',gridTemplateColumns:'repeat(12, 100px)',background:'#1a1634'}}>
+    {['calm','happy','concerned','surprised','sit','jump','angry'].map(pose =>
+      galaxySigns.map(s => <GalaxyPortrait key={s.id+pose} sign={s} pose={pose}/>))}
+  </div>;
+}
+
+createRoot(document.getElementById('root')).render(
+  <ChristmasBonnetContext.Provider value={query.get('costume') || query.has('festive')}>
+    {query.has('wardrobe') ? <Wardrobe /> : <Fixture />}
+  </ChristmasBonnetContext.Provider>);
