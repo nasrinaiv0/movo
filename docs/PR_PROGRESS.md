@@ -6,6 +6,10 @@ Codex combined the exact commits from #422–#427 with [#421](https://github.com
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
 
+## 2026-12-13 — Automation retries and inbox isolation
+
+Codex repaired three outdated automation fixtures, hardened missing-result checks and connected the suites to both database jobs. Sixteen isolated SQL suites passed, including all three retry tests. The public catalog comparison found no unexplained differences. Hosted CI remains required. [Evidence](engineering/updates/2026-12-13-automation-sql-isolation.md)
+
 ## 2026-12-13 — Shadow HD and open PR integration
 
 Codex is integrating [#421](https://github.com/nasrinaiv0/movo/pull/421) through #427 at the owner’s request. See the [verification record](engineering/updates/2026-12-13-shadow-rollup.md) for each branch and remaining device checks.
