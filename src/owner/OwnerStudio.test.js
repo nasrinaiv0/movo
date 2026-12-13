@@ -167,3 +167,27 @@ test('Owner can preview and save Christmas bonnets independently of the holiday 
   click(checkbox);
   expect(card.querySelector('[data-christmas-bonnet]')).toBeNull();
 });
+
+test('costumes can be previewed, discarded and independently saved without changing snow or older phones', async () => {
+  const request = jest.fn().mockResolvedValue({ ok:true, updatedAt: '2026-12-13T05:00:00.000Z' });
+  const values = settings();
+  const initial = { ...DEFAULTS.seasonal_theme, mode: 'theme', theme: 'halloween', snow: true, christmasBonnets: false };
+  const version = '2026-12-13T04:00:00.000Z';
+  values.seasonal_theme = { value: initial, updatedAt: version };
+  const node = render(<OwnerExperience payload={{ status:'ready', settings: values }} request={request} refresh={jest.fn()} />);
+  const card = node.querySelector('#owner-holiday-theme');
+  const witch = card.querySelector('input[data-costume-choice="halloween"]');
+  expect(!!witch).toBe(true);
+  expect(card.querySelectorAll('input[data-costume-choice]')).toHaveLength(7);
+  click(witch);
+  expect(card.querySelector('[data-costume-preview] [data-mascot-costume="halloween"]')).not.toBeNull();
+  expect(request).not.toHaveBeenCalled();
+  click(button(card, 'Discard'));
+  expect(witch.checked).toBe(false);
+  expect(card.querySelector('[data-costume-preview] [data-mascot-costume]')).toBeNull();
+  click(witch);
+  click(card.querySelector('input[data-costume-choice="eid"]'));
+  await act(async () => button(card, 'Save and publish').click());
+  expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: version,
+    value: { ...initial, mascotCostumes: ['eid', 'halloween'] } });
+});

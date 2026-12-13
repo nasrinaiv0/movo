@@ -99,9 +99,27 @@ def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
     return remaining
 
 
+def shutdown_device(device_id, *, runner=run_command):
+    """XCTest can shut down the target before cleanup. Confirm the exact UDID in that case."""
+    try:
+        runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    except SmokeFailure as error:
+        if error.returncode != 149 or "Unable to shutdown device in current state: Shutdown" not in str(error):
+            raise
+        raw = runner(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30)
+        try:
+            states = [device["state"] for runtime in json.loads(raw)["devices"].values()
+                      for device in runtime if device["udid"] == device_id]
+        except (ValueError, KeyError, TypeError, AttributeError) as parse_error:
+            raise SmokeFailure("Cannot confirm CoreSimulator shutdown state") from parse_error
+        if states != ["Shutdown"]:
+            raise
+        print(f"Confirmed {device_id} is already shut down.", flush=True)
+
+
 def recover_stalled_simulator(device_id, *, runner=run_command):
     """Restart the selected disposable simulator without erasing installed data."""
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
@@ -315,7 +333,7 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family
             raise
     print("::warning::CoreSimulator screenshot service stalled twice; "
           "cold restarting the disposable simulator and repeating full native smoke once.", flush=True)
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
@@ -350,7 +368,7 @@ def open_log_url_with_one_cold_recovery(device_id, app, *,
             raise
     print("::warning::CoreSimulator openurl timed out after native launch; "
           "cold restarting this disposable iOS simulator and retrying once.", flush=True)
-    runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+    shutdown_device(device_id, runner=runner)
     runner(["xcrun", "simctl", "boot", device_id], timeout=90)
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
@@ -387,6 +405,18 @@ def smoke(app, screenshot, family="iphone"):
 
 
 def main():
+    if sys.argv[1:2] == ["shutdown"]:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--device", required=True, type=str)
+        args = parser.parse_args(sys.argv[2:])
+        if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", args.device):
+            parser.error("An explicit simulator UDID is required")
+        try:
+            shutdown_device(args.device)
+        except (SmokeFailure, OSError) as error:
+            print(f"::error::{error}", file=sys.stderr)
+            return 1
+        return 0
     if sys.argv[1:2] == ["xctest"]:
         parser = argparse.ArgumentParser()
         parser.add_argument("--device", required=True)

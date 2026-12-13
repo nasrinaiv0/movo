@@ -2,6 +2,10 @@
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
 
+## 2026-12-13 — Shadow HD and open PR integration
+
+Codex is integrating [#421](https://github.com/nasrinaiv0/movo/pull/421) through #427 at the owner’s request. See the [verification record](engineering/updates/2026-12-13-shadow-rollup.md) for each branch and remaining device checks.
+
 ## 2026-12-13 — Clear navigation with 120% refraction
 
 Codex updated [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 9d7a3bf1. The web and Android dock bends the live backdrop at its edges while keeping the icons sharp. The iPhone Duo simulator check now captures both displays. The production build passed 2,147 Jest tests and 14 Node checks. Both language runs, 17 glass scenarios and 50 simulator tooling checks passed. [Engineering notes](engineering/updates/2026-12-13-glass-and-duo.md) record the 3× visual check and native testing limits.
@@ -25,6 +29,12 @@ Codex started `ui/centered-welcome-and-plans` at [6febd31f](https://github.com/n
 The owner requested centered setup choices, a welcome background and cleaner upgrade and wallet screens. Add card now shows the chosen network before saving. Credit amounts use a single themed field each. The active card format has an accent fill and check, and the portrait preview leaves room for balances in Account details. A tap check exposed an animated title intercepting the wallet close control. The control now sits above the title.
 
 The local production build passed 2,133 Jest tests and 14 server, offline and QR checks. [Engineering notes and browser evidence](engineering/updates/2026-12-12-centered-welcome.md) cover the layouts, sample data and remaining checks. Review, physical iPhone testing and hosted checks are pending. No production change.
+## 2026-12-12 — Return 404 for missing web assets
+
+Codex confirmed that the missing WebP and homepage served identical HTML on `6febd31f`. The [Vercel routing fix and evidence](engineering/updates/2026-12-12-web-static-miss.md) cover missing files, owner and public pages, and API exclusions. All 44 focused tests passed locally. Hosted verification and independent review are pending.
+## 2026-12-13 — Responsive launch screens and a chapter-aware MOVO guide
+
+Improved startup, long copy, contrast between the saved and device themes, responsive video and reading layouts, keyboard focus, retry at the selected cue and replay. Production web build passed 2,138 Jest tests. Twenty browser profiles, targeted accessibility scans, offline lifecycle and unsigned asset checks passed. No automatic setup completion or release. [Implementation and validation](engineering/updates/2026-12-13-launch-and-guide.md)
 
 ## 2026-12-12 — Portrait MOVO guide, winter themes and expense entry
 
@@ -34,13 +44,41 @@ The full suite passed locally with 2,132 tests across 312 suites. TypeScript, th
 
 Codex traced the [offline startup failure on e20a18ef](https://github.com/nasrinaiv0/movo/actions/runs/48970011315) to the portable server's no-store response for Nunito. A new regression test reproduced the header mismatch. After allowing revalidated caching for the font assets, all 11 worker and server tests and the production Chromium PWA lifecycle check passed. The alignment checks also passed on mobile WebKit at all three widths.
 
+## 2026-12-12 — Owner workspace and passwordless authentication
+
+Codex added the [Manage plan dialog](engineering/updates/2026-12-12-owner-plan-dialog.md) to [#423](https://github.com/nasrinaiv0/movo/pull/423). TypeScript, all 2,160 tests and the build passed. Chromium exercised synthetic grants in five widths with both themes. The prior iOS job reached the end of iPhone acceptance, then failed when asked to shut down an already stopped simulator. A fresh native check and independent review are pending.
+
+Codex updated the owner logo, icons, light and dark landscapes, layouts and motion on `ui/owner-workspace-auth`. The console now waits for server authorization, separates verification from resend, and clears grant confirmation when a different recipient is selected. [Implementation, checks and screenshots](engineering/updates/2026-12-12-owner-workspace.md) record 2,158 passing Jest tests, TypeScript, an optimized test build, ten browser sign-in profiles and all 16 modules at five widths in two themes. Hosted review, real provider and physical-device acceptance remain pending.
+
+[PR #422](https://github.com/nasrinaiv0/movo/pull/422) separately verified the missing-asset 404 correction on its branch preview. [PR #421](https://github.com/nasrinaiv0/movo/pull/421) remains independent. Production promotion requires protected verification and approval.
+
 ## 2026-12-12 — Initial compact tutorial player (superseded)
 
 Codex updated [PR #420](https://github.com/nasrinaiv0/movo/pull/420) with a compact phone frame, smaller captions and theme-aware controls. The media clock triggers a brief zoom at chapter boundaries and marked page changes. Reduced motion suppresses zoom. The recording and narration remain unchanged. The optimized build and 75 guide and App tests passed. Chromium verified playback, mute, seeking and reading at 320, 430 and 900 pixels. Physical iOS verification is pending.
 
+## 2026-12-13 — Clear the prior smoke prompt before the first WebView query
+
+[#424](https://github.com/nasrinaiv0/movo/pull/424) now checks for the exact MOVO open-URL prompt before relaunch. The isolated iPad recording showed the earlier smoke prompt throughout startup. Local orchestration and contract tests passed. Both hosted devices are still required. [Implementation and validation](engineering/updates/2026-12-13-ipad-url-preflight.md)
+
+## 2026-12-13 — Require independent iPhone and iPad simulator runs
+
+Codex updated [#424](https://github.com/nasrinaiv0/movo/pull/424) after the host stalled during iPad recovery. Each simulator now requires launch, XCTest and independent evidence. The original time limits remain. Local validation passed 29 Node checks and 86 Python tests. The next macOS run determines hosted acceptance. [Implementation and validation](engineering/updates/2026-12-13-isolated-apple-runners.md)
+
+## 2026-12-12 — iOS simulator cleanup
+
+Codex reproduced the [#423](https://github.com/nasrinaiv0/movo/pull/423) exit 149 handling gap. The [cleanup check](engineering/updates/2026-12-12-simulator-cleanup.md) confirms the selected simulator is already stopped before proceeding. All 43 host orchestration and 39 discovery tests passed. Hosted iPhone and iPad acceptance remains required.
+
 ## 2026-12-12 — Wallet card preview and theme icons
 
 Codex restored the single sample card and made navigation follow theme selection. The [validation notes](engineering/updates/2026-12-12-wallet-card-preview.md) cover the build, 107 passing tests and three Chromium sizes. Hosted checks and review pending.
+
+## 2026-12-13 — Keep holiday accessories on all Galaxy expressions
+
+[#425](https://github.com/nasrinaiv0/movo/pull/425) now fits holiday artwork to every Galaxy pose, under the existing owner switch and user opt-out. Browser checks covered all 84 positions. 2,154 Jest tests, TypeScript, web and unsigned asset builds and PWA lifecycle passed. Calendar artwork depends on #426. Native acceptance is outstanding. [Implementation and validation](engineering/updates/2026-12-13-galaxy-holidays.md)
+
+## 2026-12-13 — Platinum Galaxy Zodiac, living scenes and angry expressions
+
+Codex tested the Platinum picker, six animated scenes, facial redness and optional offline art on `feat/platinum-galaxy-zodiac`. All 2,152 Jest tests and 15 prebuild checks passed. The unsigned store packaging check passed. The [Chromium recording](engineering/updates/evidence/2026-12-13-galaxy/MOVO-zodiac.mp4) uses synthetic data. Hosted checks, rights review and signed devices are pending. Open PRs #421–424 still have failed iOS checks. [Implementation and validation](engineering/updates/2026-12-13-galaxy-zodiac.md)
 
 ## 2026-12-12 — MOVO welcome, video guide and frontend motion
 
@@ -53,6 +91,10 @@ Codex integrated main for PR #419. Settings retains the update prompt and narrat
 Codex replaced the two slide decks and Home completion checklist with an optional chaptered tutorial. The new welcome page keeps all setup choices available. [Engineering notes and validation](engineering/updates/2026-12-12-movo-video-guide.md) cover local work on `ui/movo-video-guide` from `8a6d90c`. Opened [draft PR #419](https://github.com/nasrinaiv0/movo/pull/419). Codex reviewed the open branches for #418 (scheduled launch art) and #415 (PWA update prompt) and kept their scopes separate. The earlier #347 merged on November 28. The motion pass adds on-demand Three.js artwork, improves readability and fixes misleading historical labels. Local checks passed across 310 suites. At 851fc81 hosted verification and browser render jobs passed. The [container](https://github.com/nasrinaiv0/movo/actions/runs/48953799755) and [iOS](https://github.com/nasrinaiv0/movo/actions/runs/48953799738) builds rejected the new unlisted film. Codex pinned its exact digest and verified the original-only package locally. New hosted checks, independent review and native device QA remain release gates.
 
 Codex added local Kokoro female narration, original music, chapter tones and a mute control to #419. The video stream hash is unchanged. Five player tests, three packaging checks and Chromium playback at 320 and 900 pixels passed. Physical phones and hosted checks remain pending.
+
+## 2026-12-13 — Seasonal mascot outfits and owner controls
+
+Added seven owner-controlled seasonal looks, an independent legacy Christmas switch, opt-out and safe refresh on reconnect. 2,141 Jest tests, TypeScript, production build, eight Chromium profiles and offline lifecycle passed. New artwork needs a compatible installed client. No live setting changed. [Implementation and validation](engineering/updates/2026-12-13-mascot-costumes.md)
 
 ## 2026-12-12 — Show scheduled launch artwork even when Home is off
 

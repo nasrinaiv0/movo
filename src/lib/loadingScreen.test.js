@@ -178,6 +178,18 @@ describe('public/splash.js app shell (owner, 2026-12-07)', () => {
     expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('#12ab34');
   });
 
+  test('prefers the current device appearance and never consults private preference scopes', () => {
+    localStorage.setItem('movo.preferences.v3', JSON.stringify({ theme: 'dark', accent: 'blue' }));
+    localStorage.setItem('movo.preferences.device.v1', JSON.stringify({ theme: 'light', accent: 'red' }));
+    const read = jest.spyOn(Storage.prototype, 'getItem');
+    try {
+      run();
+      expect(el().getAttribute('data-theme')).toBe('light');
+      expect(el().style.getPropertyValue('--mv-sk-accent')).toBe('#d32f2f');
+      expect(read.mock.calls.map(([key]) => key)).toEqual(['movo.preferences.device.v1', SPLASH_SNAPSHOT]);
+    } finally { read.mockRestore(); }
+  });
+
   test('a first visit can paint fresh settings over the shell once, without storing anything', () => {
     run();
     const update = snap => el().dispatchEvent(new CustomEvent('movo:launch', { detail: snap }));

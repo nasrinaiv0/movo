@@ -54,3 +54,10 @@ test('QR codes are listed for restore only for restored accounts this device has
     { accountQrCodes: { 'new-card': 'mine' } }, map, DEFAULTS);
   expect(qrCodes).toEqual([{ from: 'old-bank', to: 'new-bank' }]);
 });
+
+test('mascot preferences restore only booleans and respect the existing device choice', () => {
+  const saved = backup({ mascotStyle: 'galaxy:virgo', matchMascot: false, mascotPaused: true });
+  expect(planPreferenceRestore(saved).patch).toEqual({ mascotStyle: 'galaxy:virgo', matchMascot: false, mascotPaused: true });
+  expect(planPreferenceRestore(saved, { matchMascot: true, mascotPaused: false, mascotStyle: 'photo' }).patch).toEqual({});
+  expect(planPreferenceRestore(backup({ matchMascot: 'true', mascotPaused: 1 })).patch).toEqual({});
+});

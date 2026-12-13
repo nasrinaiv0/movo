@@ -64,10 +64,17 @@ function validateConfig(key, raw) {
     if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
     if (raw.christmasBonnets !== undefined && typeof raw.christmasBonnets !== 'boolean') return { ok: false, error: 'invalid_season' };
     if (raw.snow !== undefined && typeof raw.snow !== 'boolean') return { ok: false, error: 'invalid_season' };
+    const costumes = raw.mascotCostumes;
+    if (costumes !== undefined && (!Array.isArray(costumes) || costumes.length > SEASON_IDS.length
+      || new Set(costumes).size !== costumes.length || !costumes.every(id => SEASON_IDS.includes(id)))) {
+      return { ok: false, error: 'invalid_season' };
+    }
+    // Stored values are identifiers only. The artwork always ships in the app.
     // Optional for backward compatibility with older rows and clients; absent means off.
     return { ok: true, value: { mode, theme, startsOn, endsOn, holidays,
       ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }),
-      ...(raw.snow === undefined ? {} : { snow: raw.snow }) } };
+      ...(raw.snow === undefined ? {} : { snow: raw.snow }),
+      ...(costumes === undefined ? {} : { mascotCostumes: SEASON_IDS.filter(id => costumes.includes(id)) }) } };
   }
   if (key === 'announcement') {
     const title = text(raw.title ?? '', 60), body = text(raw.body ?? '', 240);
