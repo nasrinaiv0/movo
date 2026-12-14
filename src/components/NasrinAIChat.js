@@ -147,6 +147,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const privacyAcceptedRef = useRef(privacyAccepted);
   privacyAcceptedRef.current = privacyAccepted;
   const [consentOpen, setConsentOpen] = useState(false);
+  const consentRevision = useRef(0);
   const [consentSaving, setConsentSaving] = useState(false);
   const [consentError, setConsentError] = useState('');
   const [listening, setListening] = useState(false);
@@ -345,19 +346,25 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const accept = async () => {
     if (!session?.user?.id || consentSaving) return;
     const epoch = requestEpochRef.current;
+    const revision = consentRevision.current;
+    const isCurrent = () => epoch === requestEpochRef.current && revision === consentRevision.current;
     setConsentSaving(true);
     setConsentError('');
     try {
-      // A slow first request can store the consent after the app has stopped waiting. Before reporting a failure,
-      // ask the account whether it was saved, so a saved consent never shows "Could not save".
-      try { await accountAIConsent(session, true); }
-      catch (cause) { if (await accountAIConsent(session).catch(() => false) !== true) throw cause; }
-      if (epoch !== requestEpochRef.current) return;
+      try {
+        await accountAIConsent(session, true);
+      } catch (cause) {
+        // A slow save can succeed after the request times out. Confirm once without repeating the write.
+        if (!isCurrent()) return;
+        const accepted = await accountAIConsent(session);
+        if (accepted !== true) throw cause;
+      }
+      if (!isCurrent()) return;
       setAIConsent(session.user.id, true);
       setPrivacyAccepted(true); setConsentOpen(false); setError('');
       inputRef.current?.focus();
     } catch {
-      if (epoch === requestEpochRef.current) setConsentError(tr('Could not save. Please try again.'));
+      if (isCurrent()) setConsentError(tr('Could not save. Please try again.'));
     } finally { setConsentSaving(false); }
   };
 
@@ -541,7 +548,11 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   useEffect(() => watchAIConsent(session?.user?.id, accepted => {
     privacyAcceptedRef.current = accepted;
     setPrivacyAccepted(accepted);
-    if (!accepted) stopVoice(true);
+    if (!accepted) {
+      // A later withdrawal takes precedence over any in-flight save or confirmation.
+      consentRevision.current += 1;
+      stopVoice(true);
+    }
     // Current resources are held in refs; one subscription per account session.
   }), [session?.user?.id]);
 

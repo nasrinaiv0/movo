@@ -58,3 +58,11 @@ This supersedes the 2026-11-12 rule that only the Plus keeps its filled circle.
   - a computed-style probe found no border or spread ring above 0.25px on those screens, apart from the streak-badge medal rims.
 - Full suite, typecheck and strict build are listed in the PR for its head.
 - Not checked: a real iPhone and Android device; the iPhone app's native bars until the next app build.
+
+## 2026-12-14 follow-up by Codex on #445
+
+Two regression tests failed against 008a27a. A late account reply restored local consent after withdrawal, and a failed save initiated a second request after an account switch. NasrinAIChat now checks the chat epoch and a withdrawal counter before confirming a failed save and before recording the result. Failed reads leave the prompt available for retry. No API or database changes.
+
+The global App.css rule hid the film loading indicator, the feature tour highlight and empty AI task boxes. These functional markers now retain their colour. Chromium confirmed the spinner and highlight were transparent before the fix and visible afterward, while ordinary borders stayed transparent. All 89 tests in NasrinAIChat, aiConsent, FeatureTour and nativeChrome passed. The updated PR still needs hosted checks and physical device validation. Revert the follow-up for the original confirmation and hairline behaviour.
+
+The owner also requested that all local changes be committed to their PRs. AGENTS.md and CLAUDE.md now point to the commit, push and remote verification steps in docs/PR_WORKFLOW.md.

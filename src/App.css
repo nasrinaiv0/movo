@@ -10032,9 +10032,8 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
    for contrast on the current theme, as the other header icons use).
    Edges: none where a tonal fill already separates the surface (chat welcome, composer, dock, header utility
    buttons); everything else is clamped to var(--hair) (0.25px), including buttons and pseudo-element rims. Kept:
-   loading spinners, camera guides and badge medal rims (artwork, not borders), the send button and the keyboard
+   loading spinners, guide highlights, task markers, camera guides and badge medal rims (artwork, not borders), the send button and the keyboard
    focus ring. The iPhone app's native dock draws the same unfilled Plus (nativeChrome.js). */
-:root { --hair: .25px; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center .orb,
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center.nav-active .orb {
   background: none !important;
@@ -10075,15 +10074,15 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 /* Everything else: at most a 0.25px hairline. iPhone WebKit draws it as one device pixel, the finest line the screen
    has. Chromium (Android, desktop) widens any border under 1px to a full 1px, so there the hairline becomes clear:
    no border rather than a thick one. */
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .ft-ring, .movo-ai-check, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::before,
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::after {
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *, .film-screen[aria-busy=true]))::after {
   border-width: var(--hair) !important;
 }
 @supports not (-webkit-touch-callout: none) {
-  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .ft-ring, .movo-ai-check, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
   .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::before,
-  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::after {
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *, .film-screen[aria-busy=true]))::after {
     border-color: transparent !important;
   }
 }

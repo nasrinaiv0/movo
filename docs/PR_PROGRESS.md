@@ -1,10 +1,12 @@
-## 2026-12-14 — Unfilled Plus, hairline-only edges, AI consent save confirmation
-
-Owner request: no fill behind the Plus, and no borders where possible (0.25px at most). Every Plus is now a bare glyph in the theme's readable accent: the dock centre, the header add actions, the chat's new-chat and attach buttons, and the iPhone app's native dock and top bar. The chat welcome card, sign-in note, composer, dock and header icons have no edge. Every other border is capped at 0.25px; on Chromium (Android, desktop), which cannot draw lines under 1px, those borders are transparent. The AI consent dialog no longer shows "Could not save" when the consent was stored after a slow first request: it confirms with the account first. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
-
 ## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
 
 Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).
+
+## 2026-12-14 — Unfilled Plus, hairline-only edges, AI consent save confirmation (#445)
+
+Owner request: no fill behind the Plus, and no borders where possible (0.25px at most). Every Plus is now a bare glyph in the theme's readable accent: the dock centre, the header add actions, the chat's new-chat and attach buttons, and the iPhone app's native dock and top bar. The chat welcome card, sign-in note, composer, dock and header icons have no edge. Every other border is capped at 0.25px; on Chromium (Android, desktop), which cannot draw lines under 1px, those borders are transparent. The AI consent dialog no longer shows "Could not save" when the consent was stored after a slow first request: it confirms with the account first. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
+
+Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Local focused tests passed. Integration with #442 and fresh hosted checks are pending.
 
 ## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
 
