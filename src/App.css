@@ -9920,3 +9920,13 @@ html:has(.web-update[open]) { overflow: hidden; }
     rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)),
     transparent clamp(260px, 48svh, 440px));
 }
+
+/* ---------- Seasonal scenery: no card blur (2026-12-14) ----------
+   The automatic seasonal scene sits behind a page-coloured veil and is soft by design, so blurring it under each card
+   changes nothing visible (compared in light and dark) while every blurred card is its own GPU layer redrawn on scroll
+   (see "Smoothness on every phone", 2026-11-17). Because the scene is everyone's default, cards skip the blur over it.
+   A background picked by hand, such as a photo, keeps its real glass. The dock, the scrolled header and sheets are
+   unchanged. */
+.movo-app.scenery-seasonal :is(.card, .chip-row > button):not(.home-hero-block *) {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}

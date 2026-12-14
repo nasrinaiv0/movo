@@ -1299,6 +1299,7 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
 
   test('Accept stays off until the box is ticked; accepting saves the version and opens the dashboard', async () => {
     await start({ legalAccepted: '' });
+    expect(container.querySelector('.scenery')).toBeNull();
     const accept = container.querySelector('.setup-agreement-accept');
     expect(accept.disabled).toBe(true);
     act(() => accept.click());
@@ -1311,6 +1312,9 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     expect(prefs().legalAcceptedRevision).toBe(LEGAL_VERSION);
     expect(Number.isNaN(Date.parse(prefs().legalAcceptedAt))).toBe(false);
     expect(navButtons().some(b => b.disabled)).toBe(false);
+    // The seasonal scene (everyone's default) waits for setup, then paints without blurred cards (owner, 2026-12-14).
+    expect(container.querySelector('.scenery')).not.toBeNull();
+    expect(container.firstChild.classList.contains('scenery-seasonal')).toBe(true);
     act(() => navButtons().find(b => b.getAttribute('aria-label') === 'Wallet').click());
     expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Wallet');
   });

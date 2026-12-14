@@ -1,3 +1,9 @@
+## 2026-12-14 — Seasonal scenery without the blur cost
+
+The new default seasonal background no longer turns every card into a blurred GPU layer; the blur changes nothing
+visible over the soft, veiled scene. The scene also waits until first-run setup is done. Both keep launch and
+scrolling as light as before. See the [update](engineering/updates/2026-12-14-seasonal-scenery-performance.md).
+
 ## 2026-12-14 — Seasonal scenery
 
 The app background now follows the seasons by default:
