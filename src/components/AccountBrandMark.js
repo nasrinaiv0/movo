@@ -8,7 +8,7 @@ export default function AccountBrandMark({ account, size = 44 }) {
   const issuer = String(account?.institution_name || account?.name || '');
   const candidates = institutionLogoCandidates(issuer, { size: 128 });
   const network = account?.cardNetwork || account?.brand || '';
-  const networkFallback = account?.account_type === 'card' ? cardNetworkLogoUrl(network, 64) : '';
+  const networkFallback = account?.account_type === 'card' ? cardNetworkLogoUrl(network) : '';
   const sources = [...candidates, networkFallback].filter(Boolean);
   return <span className="wallet-brand-mark" style={{ '--wallet-brand-mark-size': size + 'px' }} aria-hidden="true">
     <BrandLogo
