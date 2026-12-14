@@ -1,10 +1,33 @@
 ## 2026-12-13 — iOS sheets on Apple's Liquid Glass
 
 At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
+## 2026-12-14 — Reconcile #428/#429 with merged #431
+
+Preserve both iOS guest-test histories and #431's dependency hardening. Owner authorized normal build usage and no new Claude review; production promotion remains prohibited. Offline harness and fixture checks pass; native and current-head GitHub gates remain pending. [Reconciliation and evidence](engineering/updates/2026-12-14-sequential-merge-remediation.md).
+
+## 2026-12-14 — Guest acceptance consolidation candidate
+
+Local source-level candidate only. Preserve the real consent, entitlement and expanded-layout checks. Native XCTest, independent approval and hosted CI are outstanding. [Evidence and limitations](engineering/updates/2026-12-14-guest-consolidation-candidate.md).
+
+## 2026-12-14 — Measure iPad navigation frames once per layout
+
+Codex traced the next iPad failure in #429 to repeated accessibility frame lookups. The regression check failed before the change. All 97 Python and 27 Node tests now pass locally. Both macOS simulator jobs remain mandatory. [Evidence](engineering/updates/2026-12-14-ios-rail-frames.md)
+
+## 2026-12-13 — Keep iPad consent reachable after slow setup taps
+
+Codex reproduced the guest navigation failure in the exact-main iOS trace and separated the waits for each visible screen. The 96 Python and 27 Node checks passed. Native acceptance remains pending. [Evidence](engineering/updates/2026-12-13-ios-guest-first-run.md)
+
+## 2026-12-13 — iPad guest setup in native acceptance
+
+Codex traced the [post-merge iPad failure](https://github.com/nasrinaiv0/movo/actions/runs/49136198613/job/151159126801) to the test waiting for Menu while the consent sheet was still open. [Test change and validation](engineering/updates/2026-12-13-ios-guest-navigation.md) cover a bounded, progress-aware first run. No app or consent behavior changed. The seven PRs in [#421](https://github.com/nasrinaiv0/movo/pull/421) merged at [e6725167](https://github.com/nasrinaiv0/movo/commit/e672516781a16da35673bfe47f7f0bacc2ba1a02). All 16 PR workflows passed after the [Wear OS rerun](https://github.com/nasrinaiv0/movo/actions/runs/49132682634). Web promotion remains separate.
 
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
+
+## 2026-12-13 — Remove legacy development server advisories
+
+Codex pinned the two affected development packages and adapted the CRA launcher. Both audits now return zero on the branch. Local development startup, HMR, worker delivery, 2,212 Jest tests, production and offline builds passed. The production dependency graph is unchanged. [Evidence](engineering/updates/2026-12-13-dev-server-audit.md)
 
 ## 2026-12-13 — Shadow HD asset replacement
 
