@@ -1,3 +1,7 @@
+## 2026-12-14 — Reconcile #441 with merged seasonal scenery
+
+Preserve Apple Wallet parser, tests, native glass, seasonal scenery and all 11 generated locale dictionaries. Both original locale version hashes reproduced; generated combined version `aaaa0b474cec`. Hosted exact-head CI and physical iPhone acceptance remain outstanding. No production promotion. [Engineering record](engineering/updates/2026-12-14-apple-wallet-seasonal-reconciliation.md).
+
 ## 2026-12-14 — Reconcile Apple Wallet alerts with merged native glass and frontend handover
 
 Preserve the original #441 code, test, locale and documentation blobs; integrate current main without overriding prior progress. [Reconciliation record](engineering/updates/2026-12-14-apple-wallet-main-reconciliation.md). Exact-head CI and iPhone acceptance remain pending; no production promotion.
@@ -6,6 +10,25 @@ Preserve the original #441 code, test, locale and documentation blobs; integrate
 
 Automatic logging can now read Apple Wallet's own payment notifications, so online and in-app Apple Pay purchases (which the tap-only Transaction trigger misses) are logged. A tap reported by both is stored once. Wallet notices without a payment are ignored. A store name containing "fee" (Coffee Bean) is no longer mistaken for a fee amount. [Engineering record](engineering/updates/2026-12-14-apple-wallet-alerts.md).
 
+## 2026-12-14 — Reconcile #437 with main
+
+Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-seasonal-scenery-main-reconciliation.md). Fresh checks pending; no production promotion.
+
+## 2026-12-14 — Seasonal scenery without the blur cost
+
+The new default seasonal background no longer turns every card into a blurred GPU layer; the blur changes nothing
+visible over the soft, veiled scene. The scene also waits until first-run setup is done. Both keep launch and
+scrolling as light as before. See the [update](engineering/updates/2026-12-14-seasonal-scenery-performance.md).
+
+## 2026-12-14 — Seasonal scenery
+
+The app background now follows the seasons by default:
+- the grey snow scene in winter;
+- new original spring, summer and autumn scenes drawn in code in the same style.
+
+Countries in the southern hemisphere get the opposite season. Settings → Appearance has a **Seasonal scenery** switch
+with a four-season preview. Picking a background by hand turns the seasons off. People who already chose a background
+keep it. See the [update](engineering/updates/2026-12-14-seasonal-scenery.md).
 ## 2026-12-13 — iOS sheets on Apple's Liquid Glass
 
 At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
