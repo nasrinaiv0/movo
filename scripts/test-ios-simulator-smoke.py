@@ -144,6 +144,16 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('XCTAssertTrue(guestReady', setup)
         self.assertIn('testFirstRunTransitionsOnSlowIPad', source)
 
+    def test_first_run_admission_uses_monotonic_bounded_waits(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
+        self.assertIn("min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)", polling)
+        self.assertIn("while ProcessInfo.processInfo.systemUptime < deadline", polling)
+        self.assertIn("guard ProcessInfo.processInfo.systemUptime < deadline", polling.split("try app.snapshot()", 1)[1])
+        self.assertNotIn("Date()", polling)
+        self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
+        self.assertIn("overallDeadline: overallDeadline", source)
+
     def test_expanded_layout_compares_the_real_frames_without_requerying_each_pair(self):
         # A live XCUIElement.frame lookup can trigger an expensive new WebView snapshot.
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()

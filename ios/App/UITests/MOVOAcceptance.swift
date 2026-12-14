@@ -21,6 +21,7 @@ final class MOVOAcceptance: XCTestCase {
                 element.tap()
                 return true
             }
+            if Date() >= deadline { return false }
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < deadline
         return false
@@ -114,11 +115,11 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     @MainActor
-    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>) throws -> GuestStep? {
+    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
         // Split the existing 180 seconds of readiness waits across at most
         // four screens. A slow successful tap cannot exhaust the next wait.
-        let deadline = Date().addingTimeInterval(45)
-        repeat {
+        let deadline = min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)
+        while ProcessInfo.processInfo.systemUptime < deadline {
             if prompt.exists {
                 attach("MOVO-stale-smoke-url-prompt")
                 guard tapIfVisible(prompt.buttons["Cancel"], timeout: 5),
@@ -126,7 +127,10 @@ final class MOVOAcceptance: XCTestCase {
             }
             // One fresh hierarchy per poll. On a cold iPad, issuing a separate
             // existence query for each absent control can take 10s per query.
+            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
             var elements = [try app.snapshot()]
+            // A blocked XCTest call may return after its readiness budget.
+            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
             var buttons = Set<String>()
             var menuEnabled = false
             while let item = elements.popLast() {
@@ -135,11 +139,13 @@ final class MOVOAcceptance: XCTestCase {
                 buttons.insert(item.label)
                 if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
             }
+            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
             if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
                 return step
             }
-            Thread.sleep(forTimeInterval: 0.5)
-        } while Date() < deadline
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            if remaining > 0 { Thread.sleep(forTimeInterval: min(0.5, remaining)) }
+        }
         return nil
     }
 
@@ -164,10 +170,13 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(web.waitForExistence(timeout: 40), "MOVO WebView did not appear")
         // Follow real first-run controls. Do not inject local storage or bypass consent.
         let menu = app.buttons.matching(NSPredicate(format: "label == %@", "Menu")).firstMatch
+        // Preserve #428's outer admission bound and #429's per-screen waits.
+        // XCTest calls cannot be interrupted here; results after the bound fail closed.
+        let overallDeadline = ProcessInfo.processInfo.systemUptime + 420
         var completed = Set<GuestStep>()
         var guestReady = false
         for _ in GuestStep.allCases {
-            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed) else { break }
+            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
             case .plans, .walkthrough:
@@ -180,7 +189,11 @@ final class MOVOAcceptance: XCTestCase {
                 if !accept.isEnabled { age.tap() }
                 XCTAssertTrue(tapIfVisible(accept, timeout: 10), "Unable to accept synthetic guest setup")
             case .menu:
-                guestReady = tapIfVisible(menu, timeout: 60)
+                let remaining = overallDeadline - ProcessInfo.processInfo.systemUptime
+                guard remaining > 0 else { break }
+                guestReady = tapIfVisible(menu, timeout: min(60, remaining), whileCurrent: {
+                    ProcessInfo.processInfo.systemUptime < overallDeadline
+                }) && ProcessInfo.processInfo.systemUptime < overallDeadline
             }
             if step == .menu { break }
             completed.insert(step)
