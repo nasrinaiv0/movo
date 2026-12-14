@@ -1,3 +1,9 @@
+## 2026-12-14 — Frosted header on an iPhone simulator
+
+A small macOS workflow captures Mobile Safari on an iPhone simulator before and after this change: Home with the winter
+scenery, at the top and scrolled under the header, light and dark. It runs only when the capture itself changes. See the
+[update](engineering/updates/2026-12-14-frosted-header-simulator.md).
+
 ## 2026-12-14 — Frosted header while scrolling
 
 The pale strip under the pinned header (most visible over the winter scenery) is gone. A scrolled header is now frosted

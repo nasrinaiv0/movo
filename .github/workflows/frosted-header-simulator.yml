@@ -1,0 +1,50 @@
+name: MOVO frosted header simulator capture
+# Real iPhone simulator (Mobile Safari / WebKit at device scale) screenshots of the pinned header before and after a
+# change. Runs only when this capture itself changes, so it does not add a macOS job to ordinary App.css edits.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/ui-qa/frost-header-simulator.sh'
+      - '.github/workflows/frosted-header-simulator.yml'
+permissions:
+  contents: read
+concurrency:
+  group: movo-frost-sim-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - run: npx --yes npm@11.19.1 ci
+      - name: Build the PR head
+        run: |
+          CI=true npx react-scripts build
+          mv build "$RUNNER_TEMP/build-head"
+      - name: Build the base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git checkout --detach "$BASE_SHA"
+          CI=true npx react-scripts build
+          mv build "$RUNNER_TEMP/build-base"
+          git checkout --detach "$HEAD_SHA"
+      - name: Capture Mobile Safari on an iPhone simulator
+        run: bash scripts/ui-qa/frost-header-simulator.sh "$RUNNER_TEMP/build-base" "$RUNNER_TEMP/build-head" "$RUNNER_TEMP/movo-frost-sim"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: movo-frost-header-simulator
+          path: ${{ runner.temp }}/movo-frost-sim/
+          if-no-files-found: error
+          retention-days: 7

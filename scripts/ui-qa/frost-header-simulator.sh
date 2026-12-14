@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Captures the pinned page header in Mobile Safari on an iPhone simulator (real WebKit, at the device's own scale),
+# for a base build and a head build: Home with the grey winter scenery, at the top and scrolled under the header,
+# in light and dark. QA copies of each build get one same-origin script that seeds the guest preferences before the
+# app starts and then scrolls; the product build itself is not changed. No network access is needed beyond localhost.
+# Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir>
+set -euo pipefail
+BASE_BUILD="$1"; HEAD_BUILD="$2"; OUT="$3"
+WAIT_FOR_RENDER=14
+mkdir -p "$OUT"
+WORK="$(mktemp -d)"
+
+qa_copy() { # $1 source build, $2 destination
+  cp -R "$1" "$2"
+  cat > "$2/qa-frost.js" <<'JS'
+(function () {
+  var q = new URLSearchParams(location.search);
+  var theme = q.get('theme') === 'dark' ? 'dark' : 'light';
+  var y = Math.max(0, Math.min(2000, Number(q.get('y')) || 0));
+  var prefs = { theme: theme, scenery: 'snow-gray', onboarded: true, tutorialSeen: true, planWelcomeSeen: true,
+    logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-07', legalAcceptedRevision: '2026-12-07-r1' };
+  localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: prefs }));
+  addEventListener('load', function () { setTimeout(function () { scrollTo(0, y); }, 4000); });
+})();
+JS
+  # Load the seeding script before the app bundle (same origin, so the page's script policy allows it).
+  perl -0pi -e 's#<head>#<head><script src="/qa-frost.js"></script>#' "$2/index.html"
+  grep -q 'qa-frost.js' "$2/index.html"
+}
+
+qa_copy "$BASE_BUILD" "$WORK/base"
+qa_copy "$HEAD_BUILD" "$WORK/head"
+python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>&1 &
+BASE_PID=$!
+python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>&1 &
+HEAD_PID=$!
+trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
+
+UDID="$(xcrun simctl list devices available --json | python3 -c '
+import json, re, sys
+data = json.load(sys.stdin)["devices"]
+best = None
+for runtime, devices in data.items():
+    m = re.search(r"iOS-(\d+)-(\d+)", runtime)
+    if not m:
+        continue
+    version = (int(m.group(1)), int(m.group(2)))
+    for d in devices:
+        name = d.get("name", "")
+        if name.startswith("iPhone") and "Duo" not in name and d.get("isAvailable", True):
+            rank = (version, "Pro" in name and "Max" not in name)
+            if best is None or rank > best[0]:
+                best = (rank, d["udid"], name, runtime)
+if not best:
+    sys.exit("No available iPhone simulator")
+print(best[1]); print(best[2], best[3], file=sys.stderr)
+')"
+xcrun simctl boot "$UDID" 2>/dev/null || true
+xcrun simctl bootstatus "$UDID" -b
+sleep 20
+
+for which in base head; do
+  port=8181; [ "$which" = head ] && port=8182
+  for theme in light dark; do
+    for y in 0 260 330; do
+      xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y"
+      sleep "$WAIT_FOR_RENDER"
+      xcrun simctl io "$UDID" screenshot "$OUT/$which-$theme-$y.png"
+      echo "captured $which-$theme-$y"
+    done
+  done
+done
