@@ -68,4 +68,5 @@ test('uses curated card-network logo fallbacks only for supported network names'
   expect(new URL(cardNetworkLogoUrl('Mastercard')).searchParams.get('domain')).toBe('mastercard.com');
   expect(new URL(cardNetworkLogoUrl('American Express')).searchParams.get('domain')).toBe('americanexpress.com');
   expect(cardNetworkLogoUrl('Unknown Network')).toBe('');
+  expect(new URL(cardNetworkLogoUrl('Visa')).searchParams.get('sz')).toBe('128');
 });
