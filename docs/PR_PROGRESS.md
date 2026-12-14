@@ -1,3 +1,7 @@
+## 2026-12-14 — Remove the Quick Add Plus circle
+
+Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Added focused React and native icon regression tests; hosted CI and device QA pending. Based on main after #435, #440 and #441 merged. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
+
 ## 2026-12-14 — Ordered reconciliation of #441 after #440
 
 Preserve preceding native and frontend changes, original Wallet financial implementation and tests, and all translations. Eleven regenerated full dictionaries contain 3,548 keys each; cache version `f194d6f9e353`. Hosted CI and physical iPhone acceptance pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-441-ordered-merge-reconciliation.md).

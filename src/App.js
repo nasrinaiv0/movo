@@ -3262,7 +3262,7 @@ function App() {
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
           const name = center ? tr('Quick add') : tr(label);
           return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => (center ? setSheet({ name: 'quickAdd' }) : goTab(target))} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
-            <span className="nav-icon">{center ? <span className="orb"><Icon name="plus" size={26} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
+            <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
         })}
