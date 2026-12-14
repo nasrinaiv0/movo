@@ -36,6 +36,15 @@ This supersedes the 2026-11-12 rule that only the Plus keeps its filled circle.
 - Production evidence (read-only Supabase edge logs): the consent insert for the owner's account returned 201 at 14:09:20 UTC on 2026-12-14, a few minutes after the new production deployment went live. The dialog still showed "Could not save. Please try again." The app gives up on the request after 15 seconds; a slow first (cold) request can store the consent after that. Vercel runtime logs returned no entries for the period, so the request duration could not be confirmed.
 - `components/NasrinAIChat.js` `accept()`: when the save request fails, the app asks the account whether consent is stored (`accountAIConsent(session)`, the existing read). It shows the error only if the account says no. Consent is still only ever recorded through the explicit **I understand** tap. No server, database or policy change.
 
+## Data, security and rollback
+
+- No database, migration, API, RLS or grant change. The consent check reuses the existing read (`GET /api/nasrinai/chat?consent=1`) and never records consent by itself.
+- Rollback: revert this commit. The styling lives in one final block of `src/App.css`; the native change is two lines in `src/lib/nativeChrome.js`.
+- Remaining release gates:
+  - check the Vercel preview on a real iPhone;
+  - promote to production;
+  - make a new iPhone app build for the native bars.
+
 ## Validation
 
 - `src/components/NasrinAIChat.test.js`:
