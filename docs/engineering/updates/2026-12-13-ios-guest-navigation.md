@@ -1,0 +1,9 @@
+# iPad guest navigation on a slow simulator
+
+The owner reported failing tests and a stale live web app. Codex verified all 16 workflows for the final PR head after Maven Central stopped rate limiting the Wear OS job. Both round emulators passed at 1× and 2× text. The main-branch iPad launch [timed out](https://github.com/nasrinaiv0/movo/actions/runs/49136198613/job/151150409793). On the [next runner](https://github.com/nasrinaiv0/movo/actions/runs/49136198613/job/151159126801), the app launched. The plans tap finished at 220 seconds of test time. XCTest then polled only for Menu while the accessibility tree showed “Before you start” and an unchecked agreement. The test failed before opening Menu.
+
+In `ios/App/UITests/MOVOAcceptance.swift`, check the current first-run controls and Menu together. Start with 180 seconds and allow 90 seconds after a successful interaction, capped at 420 seconds from the start. A stalled screen cannot renew the deadline just by existing. Retain the real synthetic guest consent, Menu content, native layout, sign-in and deep-link assertions, screenshot requirements and job limits. This change does not address a failure to boot or launch the app.
+
+The new guard in `scripts/test-ios-simulator-smoke.py` failed on the old handoff and passed after the change. All 89 local simulator, toolchain, bundle and diagnostics checks passed. The Swift test uses a controlled clock to exercise delayed Terms, a stalled screen and recurring sheets. GitHub's macOS jobs must compile and run it alongside the actual iPhone and iPad test. Expanded Duo requires a separate unfolded run.
+
+No app, user data, authentication, consent policy, database, billing or deployment changes. Revert the test commit to restore the previous timing. Web promotion requires independent verification and owner approval for the release candidate.
