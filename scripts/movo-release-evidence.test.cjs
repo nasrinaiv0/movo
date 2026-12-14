@@ -6,7 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { createMovoServer } = require('./serve-movo.cjs');
-const { releaseCommit, verifyEvidence, verifyVercel, writeEvidence } = require('./movo-release-evidence.cjs');
+const { releaseCommit, verifyEvidence, verifyVercel, verifyStagedProduction, writeEvidence } = require('./movo-release-evidence.cjs');
 
 const COMMIT = 'a'.repeat(40);
 const ART = ['movo-christmas-full.webp', 'movo-christmas-full-tall.webp'];
@@ -114,6 +114,7 @@ test('hosted verification rejects a different project, production target, and un
   const fetch = t.mock.method(globalThis, 'fetch');
   for (const [override, error] of [
     [{ projectId: 'prj_other' }, /different deployment or project/],
+    [{ id: 'dpl_other', url: 'dpl_candidate' }, /different deployment or project/],
     [{ project: { id: 'prj_other' } }, /different deployment or project/],
     [{ target: 'production' }, /READY preview/],
     [{ alias: ['movo.nasrinai.com'] }, /serves the production/],
@@ -163,4 +164,113 @@ test('the exact hosted preview uses separate credentials for deployment metadata
     assert.equal(verified.deploymentId, 'dpl_candidate');
     assert.equal(verified.paths.length, 8);
   }
+});
+
+const stageEnv = {
+  MOVO_VERCEL_READ_TOKEN: 'metadata-only', MOVO_VERCEL_TEAM_ID: 'team_valid',
+  MOVO_VERCEL_PROJECT_ID: 'prj_valid', MOVO_VERCEL_STAGED_BYPASS: 'stage-only',
+  MOVO_VERCEL_PREVIEW_BYPASS: 'preview-only',
+};
+
+function stagedFixture(t, serve, publicCommit = 'b'.repeat(40)) {
+  const staged = {
+    projectId: 'prj_valid', id: 'dpl_staged', target: 'production', readyState: 'READY',
+    url: 'movo-staged-nasrinai-inc.vercel.app', source: 'git', alias: ['movo-git-main-nasrinai-inc.vercel.app'],
+    gitSource: { type: 'github', repoId: 1416421136, sha: COMMIT, ref: 'main' },
+  };
+  const live = {
+    ...staged, id: 'dpl_previous', alias: ['movo.nasrinai.com'], url: 'movo-live-nasrinai-inc.vercel.app',
+    gitSource: { ...staged.gitSource, sha: 'b'.repeat(40) },
+  };
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (target, options) => {
+    assert.equal(options.redirect, 'error');
+    if (target.hostname === 'api.vercel.com') {
+      assert.deepEqual(options.headers, { Authorization: 'Bearer metadata-only' });
+      assert.equal(target.searchParams.get('teamId'), 'team_valid');
+      assert.equal(target.searchParams.get('withGitRepoInfo'), 'true');
+      const id = target.pathname.split('/').pop();
+      assert.ok(['dpl_staged', 'movo.nasrinai.com'].includes(id));
+      calls.push(id);
+      return Response.json(id === 'dpl_staged' ? staged : live);
+    }
+    if (target.hostname === 'movo.nasrinai.com') {
+      assert.equal(target.href, 'https://movo.nasrinai.com/.well-known/movo-release.json');
+      assert.equal(options.headers, undefined);
+      calls.push('read public manifest');
+      return Response.json({ schema: 1, commit: publicCommit });
+    }
+    assert.equal(target.origin, 'https://movo-staged-nasrinai-inc.vercel.app');
+    assert.deepEqual(options.headers, { 'x-vercel-protection-bypass': 'stage-only' });
+    calls.push(target.pathname);
+    return serve(target, live);
+  });
+  return { staged, live, calls };
+}
+
+test('binds staged production to its own immutable files and a stable live rollback ID', async t => {
+  const { dir, url } = await fixture(t);
+  await writeEvidence(dir, COMMIT);
+  const request = globalThis.fetch;
+  const { calls } = stagedFixture(t, target => request(new URL(target.pathname, url)));
+  const checked = await verifyStagedProduction('dpl_staged', COMMIT, stageEnv);
+  assert.equal(checked.deploymentId, 'dpl_staged');
+  assert.equal(checked.rollbackId, 'dpl_previous');
+  assert.equal(checked.rollbackSha, 'b'.repeat(40));
+  assert.equal(checked.paths.length, 8);
+  assert.deepEqual(calls.filter(item => item === 'movo.nasrinai.com'), ['movo.nasrinai.com', 'movo.nasrinai.com']);
+  for (const file of checked.paths) assert.ok(calls.includes(file));
+  assert.ok(calls.includes('read public manifest'));
+  assert.equal(calls.at(-1), 'movo.nasrinai.com');
+});
+
+test('staged check fails before any file request if identity, protection or rollback changed', async t => {
+  const { staged, live, calls } = stagedFixture(t, () => assert.fail('No artifact request expected'));
+  const stage = structuredClone(staged);
+  const previous = structuredClone(live);
+  const attempt = () => verifyStagedProduction('dpl_staged', COMMIT, stageEnv);
+  for (const [object, invalid] of [
+    [staged, { id: 'dpl_rebuild' }], [staged, { target: null }], [staged, { readyState: 'BUILDING' }],
+    [staged, { alias: ['movo.nasrinai.com'] }], [staged, { url: 'other.vercel.app' }],
+    [staged, { source: 'cli' }], [staged, { projectId: 'prj_unrelated' }],
+    [staged, { gitSource: { ...stage.gitSource, ref: 'unreviewed' } }],
+    [staged, { gitSource: { ...stage.gitSource, sha: 'c'.repeat(40) } }],
+    [live, { id: 'dpl_staged' }], [live, { readyState: 'ERROR' }], [live, { target: null }],
+    [live, { projectId: 'prj_other' }], [live, { gitSource: null }],
+  ]) {
+    Object.assign(object, invalid);
+    await assert.rejects(attempt());
+    Object.assign(staged, stage);
+    Object.assign(live, previous);
+  }
+  await assert.rejects(verifyStagedProduction('https://movo.nasrinai.com', COMMIT, stageEnv), /deployment ID/);
+  assert.ok(calls.every(item => !item.startsWith('/')));
+});
+
+test('a stale production build cannot borrow passing preview evidence, even with the same source SHA', async t => {
+  const { dir, url } = await fixture(t);
+  await writeEvidence(dir, COMMIT);
+  await fs.appendFile(path.join(dir, 'index.html'), '<script src="extra.js"></script>');
+  const request = globalThis.fetch;
+  stagedFixture(t, target => request(new URL(target.pathname, url)));
+  await assert.rejects(verifyStagedProduction('dpl_staged', COMMIT, stageEnv), /exceeded its expected size/);
+});
+
+test('public rollback evidence must agree with the deployment API without receiving any credential', async t => {
+  const { dir, url } = await fixture(t);
+  await writeEvidence(dir, COMMIT);
+  const request = globalThis.fetch;
+  stagedFixture(t, target => request(new URL(target.pathname, url)), COMMIT);
+  await assert.rejects(verifyStagedProduction('dpl_staged', COMMIT, stageEnv), /public production manifest/);
+});
+
+test('live alias movement during verification invalidates the staged result', async t => {
+  const { dir, url } = await fixture(t);
+  await writeEvidence(dir, COMMIT);
+  const request = globalThis.fetch;
+  stagedFixture(t, (target, live) => {
+    live.id = 'dpl_changed';
+    return request(new URL(target.pathname, url));
+  });
+  await assert.rejects(verifyStagedProduction('dpl_staged', COMMIT, stageEnv), /changed during/);
 });
