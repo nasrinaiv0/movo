@@ -114,6 +114,47 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertNil(current([]))
     }
 
+    // SpringBoard can leave the previous simctl confirmation on screen after a successful
+    // Cancel tap. Only retry that specific alert, and require observed dismissal either way.
+    private func dismissStalePrompt(isPresent: () -> Bool, cancel: () -> Bool, waitForDismissal: () -> Bool) -> Bool {
+        for _ in 0..<2 {
+            guard isPresent() else { return true }
+            guard cancel() else { return !isPresent() }
+            if waitForDismissal() { return true }
+        }
+        return false
+    }
+
+    @MainActor
+    private func clearSmokePrompt(_ movoOpenPrompt: XCUIElement) -> Bool {
+        dismissStalePrompt(
+            isPresent: { movoOpenPrompt.exists },
+            cancel: { self.tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5) },
+            waitForDismissal: { movoOpenPrompt.waitForNonExistence(timeout: 5) }
+        )
+    }
+
+    func testStalePromptDismissal() {
+        var taps = 0
+        func dismiss(present: Bool, clearsAfter: Int) -> Bool {
+            taps = 0
+            return dismissStalePrompt(
+                isPresent: { present },
+                cancel: { taps += 1; return true },
+                waitForDismissal: { taps >= clearsAfter }
+            )
+        }
+        XCTAssertTrue(dismiss(present: false, clearsAfter: 1))
+        XCTAssertEqual(taps, 0)
+        XCTAssertTrue(dismiss(present: true, clearsAfter: 1))
+        XCTAssertEqual(taps, 1)
+        XCTAssertTrue(dismiss(present: true, clearsAfter: 2))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(dismiss(present: true, clearsAfter: 3))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(dismissStalePrompt(isPresent: { true }, cancel: { false }, waitForDismissal: { true }))
+    }
+
     @MainActor
     private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
         // Split the existing 180 seconds of readiness waits across at most
@@ -122,8 +163,7 @@ final class MOVOAcceptance: XCTestCase {
         while ProcessInfo.processInfo.systemUptime < deadline {
             if prompt.exists {
                 attach("MOVO-stale-smoke-url-prompt")
-                guard tapIfVisible(prompt.buttons["Cancel"], timeout: 5),
-                      prompt.waitForNonExistence(timeout: 5) else { return nil }
+                guard clearSmokePrompt(prompt) else { return nil }
             }
             // One fresh hierarchy per poll. On a cold iPad, issuing a separate
             // existence query for each absent control can take 10s per query.
@@ -161,8 +201,7 @@ final class MOVOAcceptance: XCTestCase {
         let movoOpenPrompt = springboard.alerts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Open in", "MOVO")).firstMatch
         if movoOpenPrompt.exists {
             attach("MOVO-smoke-url-before-relaunch")
-            XCTAssertTrue(tapIfVisible(movoOpenPrompt.buttons["Cancel"], timeout: 5), "Cannot cancel the previous MOVO URL")
-            XCTAssertTrue(movoOpenPrompt.waitForNonExistence(timeout: 5), "The previous MOVO URL prompt is still blocking launch")
+            XCTAssertTrue(clearSmokePrompt(movoOpenPrompt), "The previous MOVO URL prompt is still blocking launch")
         }
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))

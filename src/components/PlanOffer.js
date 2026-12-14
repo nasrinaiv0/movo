@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { PENDING_REFERRAL_EVENT, activateNativeReferral, clearPendingReferralCode, pendingReferralCode, savePendingReferralCode, trialReferralCode } from '../lib/referrals';
 import { canAnimate } from '../lib/motion';
+import { useDocumentVisible } from '../lib/useDocumentVisible';
 import { Sheet } from './ui';
 import { apiUrl } from '../lib/platform';
 import { MovoMark } from './MovoLogo';
@@ -55,10 +56,12 @@ const PLANS = [
 // feature added to a plan appears in the table too: Free's rows are in every plan, Gold's in Gold and Platinum.
 export const PLAN_TABLE = PLANS.flatMap((plan, from) => plan.features.map(feature => ({ feature, tiers: PLANS.map((_, i) => i >= from) })));
 
-// A calm, generated backdrop behind the header: soft light in the selected plan's colours and a few still sparkles.
-// Colours follow the tier through CSS; motion is a slow drift (transform only), off with reduced motion.
+// A generated backdrop (owner, 2026-12-14): four soft glows in the selected plan's colours drift across the sheet
+// and fade between colours, plus a few still sparkles. Colours follow the tier through CSS; motion is transform and
+// opacity only, pauses while the page is hidden and is off with reduced motion.
 function PlanSky() {
-  return <div className="plan-sky" aria-hidden="true"><i /><i /><i /><b /><b /><b /><b /></div>;
+  const visible = useDocumentVisible();
+  return <div className={`plan-sky${visible ? '' : ' is-paused'}`} aria-hidden="true"><i /><i /><i /><i /><b /><b /><b /><b /></div>;
 }
 
 function PlanTable({ selected }) {

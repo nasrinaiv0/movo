@@ -1,6 +1,6 @@
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
-Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. Fresh hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
+Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
 
 ## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
 
@@ -9,6 +9,10 @@ Rows that reached the account through a sync kept a stale revision in the device
 ## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
 
 A phone automation that could not be logged can now be logged as an expense, an income or a transfer between two of the person's own accounts in the same currency. The alert's own direction is chosen first. No new strings, no database change. [Engineering record](engineering/updates/2026-12-14-away-log-type.md).
+
+## 2026-12-14 — Plans sheet: moving colour glow (#446)
+
+The Upgrade MOVO sheet now has four soft colour glows behind it that drift slowly and blend from one colour to the next, in the colours of the selected plan. The glows are transform/opacity only, pause while the app is hidden and stay still with Reduce Motion. Codex corrected the hidden-state CSS priority and checked all eight animation layers in Chromium. The owner also requested a borderless sheet. The outer rim, billing inset, tile stroke, referral field border and footer divider are gone, with keyboard focus retained. Codex added a bounded Cancel retry for the stale MOVO simulator prompt that blocked the plans test in [run 49394368158](https://github.com/nasrinaiv0/movo/actions/runs/49394368158). Local checks passed. Both simulator families must still pass on this revision. [Engineering record](engineering/updates/2026-12-14-plans-moving-glow.md).
 
 ## 2026-12-14 — Ordered reconciliation of #441 after #440
 
