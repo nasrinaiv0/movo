@@ -66,3 +66,9 @@ Two regression tests failed against 008a27a. A late account reply restored local
 The global App.css rule hid the film loading indicator, the feature tour highlight and empty AI task boxes. These functional markers now retain their colour. Chromium confirmed the spinner and highlight were transparent before the fix and visible afterward, while ordinary borders stayed transparent. All 89 tests in NasrinAIChat, aiConsent, FeatureTour and nativeChrome passed. The updated PR still needs hosted checks and physical device validation. Revert the follow-up for the original confirmation and hairline behaviour.
 
 The owner also requested that all local changes be committed to their PRs. AGENTS.md and CLAUDE.md now point to the commit, push and remote verification steps in docs/PR_WORKFLOW.md.
+
+## 2026-12-14 rendered Plus checks by Codex
+
+The combined phone build still showed a filled Wallet Add Transaction circle and receipt Plus. Wallet now identifies the Plus by icon instead of action order. App.css gives it and the receipt glyph transparent surfaces and the readable accent. NasrinAIChat uses the same accent for header and attachment controls. Labelled primary buttons and Send retain their fills.
+
+The App, NasrinAIChat and TransactionSheet suites passed 120 tests, including the Wallet quick-action check. The combined candidate with #442 and #446 passed typecheck and strict compilation. Chromium at 430×932 in both themes verified transparent surfaces, no shadows, and matching accent colours on the dock, Wallet action, receipt picker and chat controls. The desktop rail remained available at 1280×900. No data or API changes. Revert this follow-up to restore the prior styling. Hosted checks remain pending.
