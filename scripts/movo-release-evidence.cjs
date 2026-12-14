@@ -136,29 +136,78 @@ async function verifyEvidence(rawOrigin, commit, headers) {
   return paths;
 }
 
-async function verifyVercel(reference, commit, env = process.env) {
-  const host = MOVO_PREVIEW_URL.exec(reference)?.[1];
-  const id = VERCEL_ID.test(reference) ? reference : null;
-  expect((id || host) && COMMIT.test(commit), 'Supply the preview deployment ID or immutable MOVO Preview URL and approved SHA');
-  const { MOVO_VERCEL_READ_TOKEN: token, MOVO_VERCEL_TEAM_ID: teamId, MOVO_VERCEL_PROJECT_ID: projectId, MOVO_VERCEL_PREVIEW_BYPASS: bypass } = env;
+const LIVE_DOMAIN = 'movo.nasrinai.com';
+
+async function deploymentMetadata(reference, env) {
+  const { MOVO_VERCEL_READ_TOKEN: token, MOVO_VERCEL_TEAM_ID: teamId, MOVO_VERCEL_PROJECT_ID: projectId } = env;
   expect(token && /^team_[a-z0-9]+$/i.test(teamId ?? '') && /^prj_[a-z0-9]+$/i.test(projectId ?? ''), 'Configure read access to the expected Vercel project');
-  const response = await loadResponse('https://api.vercel.com', `/v13/deployments/${id || host}?teamId=${teamId}&withGitRepoInfo=true`, 2 * 1024 * 1024, { Authorization: `Bearer ${token}` });
-  const deployment = JSON.parse(response.bytes);
-  expect(VERCEL_ID.test(deployment.id) && (id ? deployment.id === id : deployment.url === host)
-    && (deployment.projectId ?? deployment.project?.id) === projectId
-    && (!deployment.project?.id || deployment.project.id === projectId), 'Vercel returned a different deployment or project');
-  expect(deployment.readyState === 'READY' && deployment.target === null, 'Vercel deployment must be a READY preview');
-  expect(!deployment.alias?.includes('movo.nasrinai.com'), 'Vercel preview already serves the production domain');
+  const response = await loadResponse('https://api.vercel.com', `/v13/deployments/${reference}?teamId=${teamId}&withGitRepoInfo=true`, 2 * 1024 * 1024, { Authorization: `Bearer ${token}` });
+  let deployment;
+  try { deployment = JSON.parse(response.bytes); }
+  catch { throw Error('Vercel returned invalid deployment metadata'); }
+  expect(VERCEL_ID.test(deployment?.id) && (deployment.projectId ?? deployment.project?.id) === projectId
+    && (!deployment.project?.id || deployment.project.id === projectId)
+    && (reference === LIVE_DOMAIN || (VERCEL_ID.test(reference) ? deployment.id === reference : deployment.url === reference)),
+  'Vercel returned a different deployment or project');
+  return deployment;
+}
+
+function validateGitSource(deployment, commit) {
   const source = deployment.gitSource;
   expect(deployment.source === 'git' && source?.type === 'github' && String(source.repoId) === MOVO_GITHUB_REPO_ID, 'Vercel deployment is missing the canonical MOVO Git source');
-  expect(source.sha === commit && (!deployment.meta?.githubCommitSha || deployment.meta.githubCommitSha === commit), 'Vercel deployment SHA differs from the approved commit');
-  expect(/^[a-z0-9-]+\.vercel\.app$/i.test(deployment.url), 'Vercel deployment hostname is invalid');
+  expect(COMMIT.test(commit ?? '') && source.sha === commit && (!deployment.meta?.githubCommitSha || deployment.meta.githubCommitSha === commit), 'Vercel deployment SHA differs from the approved commit');
+}
+
+async function verifyFiles(deployment, commit, bypass) {
   const origin = `https://${deployment.url}`;
+  // A project-scoped credential must never be sent to a custom alias or another team.
+  expect(MOVO_PREVIEW_URL.exec(origin)?.[1] === deployment.url && typeof deployment.url === 'string',
+    'Expected an immutable MOVO deployment hostname');
   const paths = await verifyEvidence(origin, commit, bypass ? { 'x-vercel-protection-bypass': bypass } : undefined);
   return { deploymentId: deployment.id, origin, paths };
 }
 
-module.exports = { writeEvidence, verifyEvidence, verifyVercel, releaseCommit };
+async function verifyVercel(reference, commit, env = process.env) {
+  const host = MOVO_PREVIEW_URL.exec(reference)?.[1];
+  const id = VERCEL_ID.test(reference) ? reference : null;
+  expect((id || host) && COMMIT.test(commit), 'Supply the preview deployment ID or immutable MOVO Preview URL and approved SHA');
+  const deployment = await deploymentMetadata(id || host, env);
+  expect(deployment.readyState === 'READY' && deployment.target === null, 'Vercel deployment must be a READY preview');
+  expect(!deployment.alias?.includes(LIVE_DOMAIN), 'Vercel preview already serves the production domain');
+  validateGitSource(deployment, commit);
+  return verifyFiles(deployment, commit, env.MOVO_VERCEL_PREVIEW_BYPASS);
+}
+
+async function verifyStagedProduction(id, commit, env = process.env) {
+  expect(VERCEL_ID.test(id) && COMMIT.test(commit), 'Supply a staged production deployment ID and approved SHA');
+  const staged = await deploymentMetadata(id, env);
+  expect(staged.readyState === 'READY' && staged.target === 'production', 'Expected a READY staged production deployment');
+  expect(!staged.alias?.includes(LIVE_DOMAIN), 'Staged artifact already serves the public domain');
+  validateGitSource(staged, commit);
+  expect(staged.gitSource.ref === 'main' && (!staged.meta?.githubCommitRef || staged.meta.githubCommitRef === 'main'),
+    'Staged production must be built from main');
+
+  // Read the public alias independently. A build's own alias list may be stale.
+  const current = await deploymentMetadata(LIVE_DOMAIN, env);
+  expect(current.id !== id && current.readyState === 'READY' && current.target === 'production',
+    'Missing distinct READY rollback deployment');
+  validateGitSource(current, current.gitSource?.sha);
+  const verified = await verifyFiles(staged, commit, env.MOVO_VERCEL_STAGED_BYPASS);
+  // Vercel metadata alone cannot show which commit the public edge actually serves.
+  // The public request must never carry any Vercel credential.
+  const manifest = await loadResponse(`https://${LIVE_DOMAIN}`, RELEASE_PATH, 32768);
+  assertMime(RELEASE_PATH, manifest.mime);
+  const visible = JSON.parse(manifest.bytes);
+  expect(visible.schema === 1 && visible.commit === current.gitSource.sha,
+    'The public production manifest differs from the rollback deployment');
+  const after = await deploymentMetadata(LIVE_DOMAIN, env);
+  expect(after.id === current.id && after.readyState === 'READY' && after.target === 'production',
+    'Live production changed during verification');
+  validateGitSource(after, current.gitSource.sha);
+  return { ...verified, rollbackId: current.id, rollbackSha: current.gitSource.sha };
+}
+
+module.exports = { writeEvidence, verifyEvidence, verifyVercel, verifyStagedProduction, releaseCommit };
 
 if (require.main === module) {
   const [action, target, sha] = process.argv.slice(2);
@@ -172,7 +221,11 @@ if (require.main === module) {
     } else if (action === 'vercel-preview') {
       const { deploymentId, origin, paths } = await verifyVercel(target, sha);
       console.log(`Verified ${paths.length} release files and a missing-asset 404 at ${origin} (${deploymentId}) for ${sha}.`);
-    } else throw Error('Usage: movo-release-evidence.cjs build [directory] | verify origin sha | vercel-preview deployment_id_or_url sha');
+    } else if (action === 'vercel-staged') {
+      const verified = await verifyStagedProduction(target, sha);
+      console.log(`Verified ${verified.paths.length} release files and a missing-asset 404 at ${verified.origin} (${verified.deploymentId}) for ${sha}.`);
+      console.log(`Existing live rollback target ${verified.rollbackId} at ${verified.rollbackSha}. Separate owner approval required. No deployment changed.`);
+    } else throw Error('Usage: movo-release-evidence.cjs build [directory] | verify origin sha | vercel-preview deployment_id_or_url sha | vercel-staged production_id sha');
   }
   main().catch(error => { console.error(`Release verification failed: ${error.message}`); process.exitCode = 1; });
 }
