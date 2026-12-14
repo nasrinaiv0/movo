@@ -1,0 +1,25 @@
+# 2026-12-14 — Moving colour glow behind the plans sheet
+
+Owner request: the **Upgrade MOVO** plans sheet background should glow and move, with the colours slowly blending into each other.
+
+## Behaviour
+
+- `components/Plans.css` (`.plan-sky`): the static tinted top band is replaced by four large, soft colour glows that cover the whole sheet. Each one drifts slowly on its own path (19–25 s, ease-in-out, back and forth, transform only). A second layer inside each glow cross-fades to the next colour (9–13 s, opacity only), so the gradient keeps changing hue.
+- The colours follow the selected tier: mint for Free, warm gold for Gold, periwinkle, rose and aqua for Platinum. A mask keeps the middle of the sheet (the comparison table) calmer than the top and bottom edges. Dark mode shows the glow at 72% strength.
+- `components/PlanOffer.js` (`PlanSky`): renders the four glows plus the existing sparkles. It uses `useDocumentVisible()` and pauses every animation while the page is hidden.
+- Calm motion rules hold: no bounce, no pulsing, no vibration. Under `prefers-reduced-motion` or the iOS Reduce Motion setting (`html.ios-reduce-motion`) the glows stay still. The art is drawn in CSS; no images, no new strings.
+
+## Data, security and rollback
+
+- No data, account, network, database or permission change. Purely visual.
+- Rollback: revert this commit; the sheet returns to the earlier static backdrop.
+
+## Validation
+
+- `src/components/PlanOffer.test.js`: the backdrop renders four glows and is not paused while visible.
+- Playwright at 430×932, dark and light, Platinum selected: frames at 0, 6 and 12 s show the glows moving and changing colour. Computed styles confirm the drift animation is running (transform changes) and the colour layer opacity changes.
+- Full suite, typecheck and strict build are listed in the PR for its head.
+
+## Remaining gates
+
+- Vercel preview check on the PR head. The iPhone app shows the change after its next build.

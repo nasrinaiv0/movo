@@ -1,3 +1,7 @@
+## 2026-12-14 — Plans sheet: moving colour glow
+
+The Upgrade MOVO sheet now has four soft colour glows behind it that drift slowly and blend from one colour to the next, in the colours of the selected plan. The glows are transform/opacity only, pause while the app is hidden and stay still with Reduce Motion. [Engineering record](engineering/updates/2026-12-14-plans-moving-glow.md).
+
 ## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
 
 Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).

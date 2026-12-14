@@ -233,5 +233,7 @@ test('one table compares Free, Gold and Platinum, and the chosen plan\'s column 
   // The per-plan feature lists are gone: the table is the one comparison.
   expect(el.querySelector('.plan-features')).toBeNull();
   expect(el.querySelector('.plan-sky')).not.toBeNull();
+  expect(el.querySelectorAll('.plan-sky i')).toHaveLength(4);
+  expect(el.querySelector('.plan-sky').classList.contains('is-paused')).toBe(false);
   cleanup();
 });
