@@ -4,6 +4,8 @@ import { merchantLogoUrl } from '../lib/merchantFavicons';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
 import offlineLogos from '../lib/offlineBrandLogos.json';
 
+const LOGO_FETCH_SIZE = 128;
+
 /** The MOVO mark in a neutral app-icon tile: shown wherever a bank, wallet or merchant logo cannot be fetched. */
 export function MovoFallback({ className = '', tone }) {
   return <span className={`brand-fallback ${className}`.trim()} aria-hidden="true"><MovoMark size={24} tone={tone} /></span>;
@@ -11,7 +13,8 @@ export function MovoFallback({ className = '', tone }) {
 
 /** A remote brand logo that falls back to the MOVO mark (or a given `fallback`) when there is no URL or it fails. */
 export default function BrandLogo({ src, name, fallbackSrcs = [], fallback, className = '', size, onMissing }) {
-  const remoteSources = !thirdPartyArtworkAllowed() ? [] : [src, name ? merchantLogoUrl(name, { size: size || 64 }) : '', ...fallbackSrcs];
+  // `size` is the on-screen size. Always fetch the largest favicon so logos stay sharp on 2x and 3x screens.
+  const remoteSources = !thirdPartyArtworkAllowed() ? [] : [src, name ? merchantLogoUrl(name, { size: LOGO_FETCH_SIZE }) : '', ...fallbackSrcs];
   const sources = remoteSources.flatMap(value => {
     try {
       const url = new URL(value);
