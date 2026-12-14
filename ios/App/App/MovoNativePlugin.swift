@@ -26,7 +26,12 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareFriendInvite", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "copyFriendInvite", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "copyFriendInvite", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "captureSheetBackdrop", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showSheetGlass", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "updateSheetGlass", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hideSheetGlass", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "releaseSheetBackdrop", returnType: CAPPluginReturnPromise)
     ]
     public override func load() {
         super.load()
@@ -250,6 +255,69 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var chrome: GlassChrome?
+    private var sheetGlass: SheetGlass?
+
+    private func sheetGlassHost() -> SheetGlass? {
+        if let existing = sheetGlass { return existing }
+        guard let web = bridge?.webView else { return nil }
+        sheetGlass = SheetGlass(webView: web)
+        return sheetGlass
+    }
+
+    private func sheetFrame(_ call: CAPPluginCall) -> CGRect? {
+        guard let x = call.getDouble("x"), let y = call.getDouble("y"),
+              let width = call.getDouble("width"), let height = call.getDouble("height"),
+              [x, y, width, height].allSatisfy({ $0.isFinite }), width > 0, height > 0 else { return nil }
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+
+    /// Native Liquid Glass behind the topmost web sheet (SheetGlass.swift, src/lib/nativeSheetGlass.js).
+    @objc func captureSheetBackdrop(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty, id.count <= 64 else { call.resolve(["captured": false]); return }
+        DispatchQueue.main.async { [weak self] in
+            guard let glass = self?.sheetGlassHost() else { call.resolve(["captured": false]); return }
+            glass.capture(id: id) { captured in call.resolve(["captured": captured]) }
+        }
+    }
+
+    @objc func showSheetGlass(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), let frame = sheetFrame(call),
+              let tint = sheetGlassColor(call.getString("tint"), alpha: call.getDouble("tintAlpha") ?? 0.66),
+              let dim = sheetGlassColor(call.getString("dim"), alpha: call.getDouble("dimAlpha") ?? 0.4) else {
+            call.resolve(["shown": false]); return
+        }
+        let radius = CGFloat(max(0, min(60, call.getDouble("radius") ?? 0)))
+        let bottomRadius = CGFloat(max(0, min(60, call.getDouble("bottomRadius") ?? 0)))
+        let dark = call.getBool("dark") ?? false
+        DispatchQueue.main.async { [weak self] in
+            let shown = self?.sheetGlassHost()?.show(id: id, frame: frame, radius: radius, bottomRadius: bottomRadius,
+                                                     tint: tint, dim: dim, dark: dark) ?? false
+            call.resolve(["shown": shown])
+        }
+    }
+
+    @objc func updateSheetGlass(_ call: CAPPluginCall) {
+        guard let frame = sheetFrame(call) else { call.resolve(); return }
+        DispatchQueue.main.async { [weak self] in
+            self?.sheetGlass?.update(frame: frame)
+            call.resolve()
+        }
+    }
+
+    @objc func hideSheetGlass(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            self?.sheetGlass?.hide()
+            call.resolve()
+        }
+    }
+
+    @objc func releaseSheetBackdrop(_ call: CAPPluginCall) {
+        let id = call.getString("id") ?? ""
+        DispatchQueue.main.async { [weak self] in
+            self?.sheetGlass?.release(id: id)
+            call.resolve()
+        }
+    }
 
     @objc func biometricStatus(_ call: CAPPluginCall) {
         let context = LAContext()
