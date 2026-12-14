@@ -1,3 +1,8 @@
+## 2026-12-14 — Solid Quick add icons
+
+Quick add's Log transaction (receipt with a plus badge) and Chat (two speech bubbles) icons are now solid shapes, with
+cut-out gaps so the details stay clear. See the [update](engineering/updates/2026-12-14-quick-add-filled-icons.md).
+
 ## 2026-12-14 — Dock: Quick add Plus and the iPhone selection
 
 At the owner's request:

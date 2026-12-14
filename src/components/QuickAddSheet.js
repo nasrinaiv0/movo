@@ -11,11 +11,11 @@ export default function QuickAddSheet({ onLog, onChat, onClose }) {
   return <Sheet title={tr('Quick add')} onClose={onClose} className="quick-add-sheet">
     <div className="quick-add-options">
       <button type="button" className="quick-add-option" onClick={onLog}>
-        <span className="quick-add-icon" aria-hidden="true"><Icon name="receiptAdd" size={28} strokeWidth={1.8} /></span>
+        <span className="quick-add-icon" aria-hidden="true"><Icon name="receiptAdd" size={28} filled /></span>
         <span className="quick-add-label">{tr('Log transaction')}</span>
       </button>
       <button type="button" className="quick-add-option" onClick={onChat}>
-        <span className="quick-add-icon" aria-hidden="true"><Icon name="chat" size={28} strokeWidth={1.8} /></span>
+        <span className="quick-add-icon" aria-hidden="true"><Icon name="chat" size={28} filled /></span>
         <span className="quick-add-label">{tr('Chat')}</span>
         <span className="quick-add-sub">{tr('Ask NasrinAI')}</span>
       </button>

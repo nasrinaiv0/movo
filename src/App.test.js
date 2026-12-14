@@ -850,6 +850,12 @@ describe('MOVO finance frontend', () => {
     act(() => plus.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     const options = Array.from(document.querySelectorAll('.quick-add-option'));
     expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
+    // Both glyphs are solid (owner, 2026-12-14): filled with the ink colour, no outline strokes.
+    options.forEach(option => {
+      const svg = option.querySelector('.quick-add-icon svg');
+      expect(svg.getAttribute('fill')).toBe('currentColor');
+      expect(svg.getAttribute('stroke')).toBe('none');
+    });
     act(() => options[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(document.querySelector('.quick-add-sheet')).toBeNull();
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
