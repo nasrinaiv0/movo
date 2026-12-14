@@ -144,6 +144,22 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('XCTAssertTrue(guestReady', setup)
         self.assertIn('testFirstRunTransitionsOnSlowIPad', source)
 
+    def test_expanded_layout_compares_the_real_frames_without_requerying_each_pair(self):
+        # A live XCUIElement.frame lookup can trigger an expensive new WebView snapshot.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        layout = source.split("let menuRendered", 1)[1].split('attach("MOVO-expanded-right-menu")', 1)[0]
+        self.assertIn("filter { $0.isHittable }", layout)
+        self.assertIn("map { $0.frame }", layout)
+        self.assertEqual(layout.count("menuPlanning.frame"), 1)
+        self.assertEqual(layout.count("settings.frame"), 1)
+        comparisons = layout.split("in tabFrames.enumerated()", 1)[1]
+        self.assertNotIn(".frame", comparisons)
+        self.assertIn("tabFrames.dropFirst(index + 1)", comparisons)
+        self.assertIn("XCTAssertFalse(tab.intersects(other)", comparisons)
+        self.assertIn("XCTAssertGreaterThanOrEqual(tabFrames.count, 5)", layout)
+        for side in ("width", "height"):
+            self.assertIn(f"XCTAssertGreaterThanOrEqual(tab.{side}, 44)", comparisons)
+
     def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
         already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
         listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}

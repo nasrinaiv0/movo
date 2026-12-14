@@ -1,3 +1,7 @@
+## 2026-12-14 — Measure iPad navigation frames once per layout
+
+Codex traced the next iPad failure in #429 to repeated accessibility frame lookups. The regression check failed before the change. All 97 Python and 27 Node tests now pass locally. Both macOS simulator jobs remain mandatory. [Evidence](engineering/updates/2026-12-14-ios-rail-frames.md)
+
 ## 2026-12-13 — Keep iPad consent reachable after slow setup taps
 
 Codex reproduced the guest navigation failure in the exact-main iOS trace and separated the waits for each visible screen. The 96 Python and 27 Node checks passed. Native acceptance remains pending. [Evidence](engineering/updates/2026-12-13-ios-guest-first-run.md)
