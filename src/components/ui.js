@@ -8,6 +8,7 @@ import { percentLabel } from '../lib/trend';
 import { isFresh } from '../lib/freshRecords';
 import BrandLogo from './BrandLogo';
 import { pushBackLayer } from '../lib/backNavigation';
+import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
 
@@ -152,6 +153,10 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(typeof document === 'undefined' ? null : document.activeElement);
   const closeRef = useRef(null);
+  const backdropRef = useRef(null);
+  const glassRef = useRef(null);
+  // iOS app: the sheet stays invisible for a frame or two while the page behind it is captured for the native glass.
+  const [capturing, setCapturing] = useState(() => !inline && sheetGlassSupported());
   // Screen entrances create stacking contexts. Mount over the app shell so every
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
@@ -196,11 +201,19 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
       if (previous && previous !== document.body && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };
   }, []);
+  useEffect(() => {
+    if (inline) return undefined;
+    const glass = openSheetGlass({ sheet: dialogRef.current, backdrop: backdropRef.current, reveal: () => setCapturing(false) });
+    glassRef.current = glass;
+    return () => { glassRef.current = null; glass.release(); };
+  }, []); // mount-only: the sheet and backdrop nodes live as long as this component
+  // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
+  useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0); }, [closing, dy]);
   closeRef.current = close;
   const down = (e) => { drag.current = { y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
   const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
   const up = () => { if (!drag.current) return; const far = dy > 110; drag.current = null; if (far) close(); else setDy(0); };
-  const sheet = <div className={`sheet-backdrop${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+  const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <section ref={dialogRef} className={`sheet${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
       {!center && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span className="sheet-grabber" /></div>}
       {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}

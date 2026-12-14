@@ -1,0 +1,187 @@
+import { MovoNative } from './native';
+import { nativePlatform } from './platform';
+import { canAnimate } from './motion';
+
+/*
+ * iOS app: Apple's own Liquid Glass (UIGlassEffect) behind MOVO's web sheets (owner, 2026-12-13).
+ *
+ * The system material can only blur native layers, and a sheet's page is drawn inside the web view. So, for the
+ * topmost sheet:
+ *   1. capture: the new sheet stays hidden for a frame or two while iOS snapshots the page at full screen
+ *      resolution (it is modal, so the page behind it does not change while it is open);
+ *   2. reveal: the sheet slides in exactly as before, with its normal opaque background;
+ *   3. glass: once settled, the native side places that snapshot, the dim layer and a UIGlassEffect panel the size
+ *      of the sheet under the web view, and the web view shows only the sheet's own content on top
+ *      (`html.native-sheet-glass`).
+ * Dragging, closing, a sheet opened on top, a change of window width or any native refusal (Reduce Transparency,
+ * old iOS, a failed snapshot) returns the sheet to its normal opaque look. The web, Android and tests are unchanged.
+ */
+
+export const CAPTURE_TIMEOUT_MS = 180; // a sheet is never held back longer than this
+export const SETTLE_FALLBACK_MS = 650; // longest sheet entrance (.55s) plus a frame or two
+const ROOT_CLASS = 'native-sheet-glass';
+const ACTIVE_ATTR = 'data-glass-active';
+// Glass tint: the sheet's own colour at this strength keeps every line of text at its normal contrast.
+export const TINT_ALPHA = 0.66;
+
+const defaults = () => ({ platform: nativePlatform(), bridge: MovoNative, doc: typeof document === 'undefined' ? null : document });
+let deps = null;
+const env = () => deps || defaults();
+/** Tests swap the platform, bridge and document. */
+export function configureSheetGlass(next) { deps = next ? { ...defaults(), ...next } : null; reset(); }
+
+export function sheetGlassSupported() {
+  const { platform, bridge, doc } = env();
+  return platform === 'ios' && !!bridge && !!doc;
+}
+
+const stack = []; // open sheets, oldest first
+let shown = null; // the entry whose glass is on screen
+let serial = 0;
+
+function reset() { stack.length = 0; shown = null; }
+
+/** rgb()/rgba() from getComputedStyle → { hex: '#rrggbb', alpha }. */
+export function parseColor(value) {
+  const m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+%?))?\s*\)$/i.exec(String(value || '').trim());
+  if (!m) return null;
+  const hex = '#' + [m[1], m[2], m[3]].map(n => Math.min(255, Number(n)).toString(16).padStart(2, '0')).join('');
+  const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : Number(m[4]);
+  return { hex, alpha: Math.max(0, Math.min(1, a)) };
+}
+
+function rectOf(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: r.width, height: r.height };
+}
+
+function payload(entry) {
+  const view = entry.doc.defaultView;
+  const sheet = view.getComputedStyle(entry.sheet);
+  const backdrop = view.getComputedStyle(entry.backdrop);
+  const tint = parseColor(sheet.backgroundColor) || { hex: '#ffffff', alpha: 1 };
+  const dim = parseColor(backdrop.backgroundColor) || { hex: '#000000', alpha: 0 };
+  const appearance = entry.doc.querySelector('.movo-app')?.getAttribute('data-appearance');
+  return {
+    id: entry.id, ...rectOf(entry.sheet),
+    radius: parseFloat(sheet.borderTopLeftRadius) || 0,
+    bottomRadius: parseFloat(sheet.borderBottomLeftRadius) || 0,
+    tint: tint.hex, tintAlpha: TINT_ALPHA, dim: dim.hex, dimAlpha: dim.alpha,
+    dark: appearance === 'dark',
+  };
+}
+
+function setActive(entry, on) {
+  const root = entry.doc.documentElement;
+  if (on) { entry.backdrop.setAttribute(ACTIVE_ATTR, ''); root.classList.add(ROOT_CLASS); return; }
+  entry.backdrop.removeAttribute(ACTIVE_ATTR);
+  if (!stack.some(e => e !== entry && e.backdrop.hasAttribute(ACTIVE_ATTR))) root.classList.remove(ROOT_CLASS);
+}
+
+function hide(entry) {
+  if (shown !== entry) return;
+  shown = null;
+  setActive(entry, false); // the page and the opaque sheet come back first, over an identical snapshot
+  Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {});
+}
+
+/** Puts the glass behind the topmost settled sheet, and takes it away from every other one. */
+function sync() {
+  const top = stack[stack.length - 1] || null;
+  const want = top && top.captured && top.settled && !top.suspended && !top.retired ? top : null;
+  if (shown && shown !== want) hide(shown);
+  if (!want || shown === want || want.pending) return;
+  want.pending = true;
+  Promise.resolve().then(() => env().bridge.showSheetGlass(payload(want))).then(result => {
+    want.pending = false;
+    if (!result?.shown) { want.retired = true; return; }
+    const still = stack[stack.length - 1] === want && want.settled && !want.suspended && !want.retired;
+    if (!still) { Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {}); sync(); return; }
+    shown = want;
+    setActive(want, true);
+  }).catch(() => { want.pending = false; want.retired = true; });
+}
+
+function track(entry) {
+  const view = entry.doc.defaultView;
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    if (shown !== entry) return;
+    Promise.resolve().then(() => env().bridge.updateSheetGlass?.(rectOf(entry.sheet))).catch(() => {});
+  };
+  const schedule = () => { if (!frame) frame = view.requestAnimationFrame(update); };
+  const width = view.innerWidth;
+  // The snapshot shows the page at the size it was taken; after a rotation or window resize it no longer matches.
+  const resized = () => { if (view.innerWidth !== width) { entry.retired = true; sync(); } else schedule(); };
+  const ro = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
+  ro?.observe(entry.sheet);
+  view.addEventListener('resize', resized);
+  view.visualViewport?.addEventListener('resize', schedule);
+  return () => {
+    if (frame) view.cancelAnimationFrame(frame);
+    ro?.disconnect();
+    view.removeEventListener('resize', resized);
+    view.visualViewport?.removeEventListener('resize', schedule);
+  };
+}
+
+/**
+ * Registers an open sheet. `reveal()` is called once the page behind it has been captured (or straight away if that
+ * is not possible); until then the sheet should stay hidden. Returns { setSuspended(bool), release() }.
+ */
+export function openSheetGlass({ sheet, backdrop, reveal }) {
+  const noop = { setSuspended() {}, release() {} };
+  if (!sheetGlassSupported() || !sheet || !backdrop) { reveal?.(); return noop; }
+  const { doc, bridge } = env();
+  const entry = { id: `sheet-${++serial}`, sheet, backdrop, doc, captured: false, settled: false, suspended: false, retired: false, pending: false };
+  // A sheet opened on top of another: the lower one returns to its opaque look so the capture includes it.
+  if (shown) hide(shown);
+  stack.push(entry);
+  let revealed = false;
+  const show = () => { if (revealed) return; revealed = true; reveal?.(); };
+  const timer = setTimeout(() => { entry.retired = true; show(); }, CAPTURE_TIMEOUT_MS);
+  Promise.resolve().then(() => bridge.captureSheetBackdrop({ id: entry.id })).then(result => {
+    if (entry.released) return;
+    if (result?.captured && !entry.retired) entry.captured = true; else entry.retired = true;
+    clearTimeout(timer); show();
+    settle();
+  }).catch(() => { entry.retired = true; clearTimeout(timer); show(); });
+
+  let settleTimer = 0;
+  const onEnd = (e) => { if (e.target === sheet) finishSettle(); };
+  function finishSettle() {
+    if (entry.settled || entry.released) return;
+    entry.settled = true;
+    clearTimeout(settleTimer);
+    sheet.removeEventListener('animationend', onEnd);
+    sync();
+  }
+  function settle() {
+    if (!entry.captured || entry.released) return;
+    if (!canAnimate()) { finishSettle(); return; }
+    sheet.addEventListener('animationend', onEnd);
+    settleTimer = setTimeout(finishSettle, SETTLE_FALLBACK_MS);
+  }
+  const untrack = track(entry);
+
+  return {
+    setSuspended(value) {
+      if (entry.suspended === !!value) return;
+      entry.suspended = !!value;
+      sync();
+    },
+    release() {
+      if (entry.released) return;
+      entry.released = true;
+      clearTimeout(timer); clearTimeout(settleTimer);
+      sheet.removeEventListener('animationend', onEnd);
+      untrack();
+      hide(entry);
+      const i = stack.indexOf(entry);
+      if (i >= 0) stack.splice(i, 1);
+      Promise.resolve().then(() => bridge.releaseSheetBackdrop?.({ id: entry.id })).catch(() => {});
+      sync(); // the sheet underneath, if any, takes the glass back
+    },
+  };
+}

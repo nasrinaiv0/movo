@@ -12,3 +12,19 @@ To validate the compact bill payment sheet, build the fixture and serve `/tmp/mo
 
 
 Solid popup and planning navigation checks: run `NODE_ENV=development node scripts/ui-qa/build.cjs`, then `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=<installed-headless-browser> node scripts/ui-qa/solid-panels.cjs`. The runner serves the fixture itself on 4175 and closes it afterward. Covers 320/390/430/768/1280px, both themes with page glass enabled, opaque non-gradient dialog backgrounds, no panel blur/overflow, 44px close controls, Menu consolidation and Plans/Limits switching. Blocks all external requests and mocks the entitlement response; saves synthetic screenshots and JSON to `/tmp/movo-solid-panels` (override with `QA_OUTPUT`). This verifies component integration, not native audio or store purchases.
+
+## Holiday wardrobe and returning guests
+
+Use Node 26, a separate Playwright installation on `NODE_PATH`, and Chromium at `OWNER_QA_CHROME`. Run from the repository root with dependencies installed. Both runners use a loopback origin and isolate browser storage. Screenshots contain synthetic data only.
+
+```sh
+BABEL_ENV=development MOVO_UI_QA_ENTRY=galaxy node scripts/ui-qa/build.cjs
+QA_OUTPUT=/tmp/movo-galaxy node scripts/ui-qa/galaxy.cjs
+
+npm run build
+QA_OUTPUT=/tmp/movo-guest-screens node scripts/ui-qa/guest-screens.cjs
+```
+
+The Galaxy fixture checks all 12 signs in seven poses across seven holidays, the legacy Christmas switch, and disabled and unknown costumes. It checks one correctly positioned accessory per enabled portrait, including separate frames on shared sprite sheets. The rest of the run exercises motion, reduced motion, subscription gates, feedback and RTL layouts.
+
+The guest run serves `build/`, blocks APIs, writes and external traffic, and opens ten actual screens at 320, 375, 390, 430, 768, 1024, 1280 and 1440 CSS pixels in light and dark mode. It waits for the startup shell and finite transitions to finish before checking horizontal bounds. Expect 160 PNGs and 16 PASS lines in a clean run. On failure, inspect the viewport, screen and diagnostic screenshot. Signed-in flows, provider availability and real devices require separate acceptance.

@@ -45,7 +45,9 @@ const manualChoices = new Set(['accent', 'homeHero', 'scenery']);
 export function appearancePatch(prefs, key, value, platinum) {
   const patch = { [key]: value };
   if (key === 'accent') patch.navAccent = 'app';
+  // Picking a background by hand stops the seasonal rotation (lib/seasonalScenery.js).
+  if (key === 'scenery') patch.seasonalScenery = false;
   // Apply the user's explicit choice together with the switch in one preference write.
-  if (manualChoices.has(key) && mascotTheme(prefs, platinum)) patch.matchMascot = false;
+  if ((manualChoices.has(key) || (key === 'seasonalScenery' && value === true)) && mascotTheme(prefs, platinum)) patch.matchMascot = false;
   return patch;
 }
