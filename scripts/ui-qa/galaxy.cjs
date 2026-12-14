@@ -9,6 +9,38 @@ const origin = 'http://127.0.0.1:4548';
 const folder = process.env.QA_OUTPUT || '/tmp/movo-galaxy';
 fs.mkdirSync(folder, {recursive:true});
 
+async function checkWardrobe(page, query, expected) {
+  await page.goto(origin + '/?wardrobe' + query);
+  await page.locator('#wardrobe').waitFor();
+  await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
+  const portraits = await page.locator('#wardrobe .gx-portrait').evaluateAll(items => items.map(item => {
+    const frame = item.getBoundingClientRect();
+    const image = item.querySelector('.gx-drawing img');
+    const accessories = [...item.querySelectorAll('.gx-costume g[data-mascot-costume]')];
+    const hat = accessories[0]?.getBoundingClientRect();
+    return {
+      pose: item.dataset.expression,
+      // Angry portraits share sprite sheets. Count distinct frames, not just image URLs.
+      sprite: image && [image.currentSrc, image.style.left, image.style.top].join('|'),
+      costumes: accessories.map(el => el.dataset.mascotCostume),
+      fits: hat && hat.top >= frame.top - 1 && hat.bottom < frame.top + frame.height * .38 &&
+        hat.left >= frame.left && hat.right <= frame.right && hat.width >= 20 && hat.height > 0,
+    };
+  }));
+  const label = query || 'off';
+  assert.equal(portraits.length, 84, label);
+  for (const pose of ['calm', 'happy', 'concerned', 'surprised', 'sit', 'jump', 'angry']) {
+    const row = portraits.filter(item => item.pose === pose);
+    assert.equal(row.length, 12, label + ' ' + pose);
+    assert.equal(new Set(row.map(p => p.sprite).filter(Boolean)).size, 12, label + ' ' + pose + ' missing sign');
+  }
+  portraits.forEach(({ pose, costumes, fits }, index) => {
+    const location = label + ' ' + pose + ' portrait ' + (index % 12 + 1);
+    assert.deepEqual(costumes, expected ? [expected] : [], location);
+    if (expected) assert.ok(fits, location + ' must stay inside the sprite and above the eyes');
+  });
+}
+
 async function run() {
   const browser = await chromium.launch({executablePath: process.env.OWNER_QA_CHROME, args:['--no-sandbox','--disable-dev-shm-usage']});
   try {
@@ -33,16 +65,17 @@ async function run() {
       await page.locator('.screen-header, .scenery-settings, .skeleton').first().waitFor();
     };
     await page.setViewportSize({width:1200,height:700});
-    await page.goto(origin+'/?wardrobe&festive');
-    await page.locator('#wardrobe').waitFor();
-    await page.evaluate(() => Promise.all([...document.images].map(img=>img.decode())));
+    // Keep the legacy evergreen bonnet path distinct from owner-selected outfits.
+    await checkWardrobe(page, '&festive', 'christmas');
     assert.equal(await page.locator('.gx-costume g[data-christmas-bonnet]').count(), 84);
-    assert.equal(await page.locator('.gx-costume').evaluateAll(els=>els.every(el=>{
-      const frame = el.parentElement.getBoundingClientRect(), hat = el.querySelector('g').getBoundingClientRect();
-      return hat.top >= frame.top-1 && hat.bottom < frame.top+frame.height*.38 &&
-        hat.left >= frame.left && hat.right <= frame.right && hat.width >= 20;
-    })),true,'All seven poses keep the accessory inside the sprite and above the eyes');
     await shot('wardrobe');
+    for (const id of ['christmas', 'new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali']) {
+      await checkWardrobe(page, '&costume=' + id, id);
+      await shot('wardrobe-' + id);
+    }
+    await checkWardrobe(page, '&costume=unknown', null);
+    await checkWardrobe(page, '', null);
+    console.log('PASS 588 holiday portraits, evergreen bonnets, unknown and disabled outfits');
     for (const [width,height,theme,sign] of [[390,844,'dark','scorpio'],[320,568,'light','pisces'],[430,932,'light','gemini'],
       [768,1024,'dark','sagittarius'],[1280,800,'light','aries'],[844,390,'dark','leo']]) {
       await page.setViewportSize({width,height});
