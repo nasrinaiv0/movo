@@ -701,6 +701,12 @@ def main():
             "redemption blocked during pending account erasure")
         sql((ROOT / "supabase/tests/service_ledger_write_fence.test.sql").read_text(),
             "hosted service grants deny raw ledger writes and preserve idempotent automation")
+        sql((ROOT / "supabase/tests/automation_dedup.test.sql").read_text(),
+            "device-token idempotency, cross-source duplicates and distinct ledger entries")
+        sql((ROOT / "supabase/tests/automation_transfers.test.sql").read_text(),
+            "transfer retries, revoked credentials, account ownership and currency isolation")
+        sql((ROOT / "supabase/tests/automation_inbox.test.sql").read_text(),
+            "device opt-in, retry-safe automation inbox and cross-user resolution denial")
         sql((ROOT / "supabase/tests/security_definer_tenant_isolation.test.sql").read_text(),
             "12 SECURITY DEFINER cross-tenant denials and owner-only controls")
         sql((ROOT / "supabase/tests/hybrid_sync_operations.test.sql").read_text(),
