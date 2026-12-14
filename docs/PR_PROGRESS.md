@@ -1,3 +1,6 @@
+## 2026-12-13 — HD clarity audit: sharper welcome cards and portrait card label
+
+Claude audited the frontend at iPhone 3x density. Text, icons, charts and card faces are vector, and card wallpapers are stored at 3x, so most of MOVO was already sharp. The visible change is that the welcome cards now render at 3x (774 px instead of 640 px). Two smaller fixes: the portrait card-type label no longer sits on a fractional-pixel transform, which iPhone WebKit can blur, and logos fetched by name at 16–64 px now request the 128 px favicon. Remaining soft content needs new source artwork, as listed in the [audit and evidence](engineering/updates/2026-12-13-hd-clarity.md).
 ## 2026-12-14 — Refresh automation isolation regression PR
 
 Reconciled #430 against merged #431 while preserving all original approved test blobs and complete progress history. No runtime or database change. Fresh hosted checks required. [Engineering record](engineering/updates/2026-12-14-automation-isolation-rebase.md).
