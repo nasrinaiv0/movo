@@ -33,7 +33,7 @@ export const linkTemplate = (origin, mode) => {
  * Modes: notifications-automatic / notifications (bank and e-wallet app notifications, iOS 27+), automatic /
  * interactive (Apple Pay Transaction trigger), voice / voice-interactive (Siri).
  */
-export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'automatic', 'interactive', 'voice', 'voice-interactive'];
+export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wallet-automatic', 'wallet', 'automatic', 'interactive', 'voice', 'voice-interactive'];
 
 const AUTH_PLACEHOLDER = '[MOVO AUTHORIZATION]';
 
@@ -62,22 +62,28 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
   const show = `Show Notification — Title: MOVO · Body: Dictionary Value.`;
   const stopOnSkip = [`Under Skip: no actions (nothing is sent).`, `End Menu.`];
 
-  const bankAlert = /^(notifications|sms|applepay-alerts)(?:-automatic)?$/.test(mode);
+  const bankAlert = /^(notifications|sms|applepay-alerts|wallet)(?:-automatic)?$/.test(mode);
   if (bankAlert) {
     const sms = mode.startsWith('sms');
     const applePayAlert = mode.startsWith('applepay-alerts');
+    // Apple Wallet's own payment notifications cover online and in-app Apple Pay, which the Transaction trigger misses.
+    const wallet = mode.startsWith('wallet');
     const interactive = !mode.endsWith('-automatic');
     const notification = sms
       ? `Text — Use the incoming message content from Shortcut Input. Exclude verification codes and messages without a completed transaction.`
       : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Body (some iPhones call Body “Message”).`;
     const source = sms ? 'bank' : 'notification';
-    const filter = `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender. End If.`;
-    const send = post(`text = Text, app = the selected institution’s name as plain text, source = ${source}`);
+    const filter = wallet
+      ? `If — Stop This Shortcut locally unless Text contains an amount. Wallet notices without a payment (card added, order updates, passes, declined or pending payments) send nothing. End If.`
+      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender. End If.`;
+    const send = post(`text = Text, app = ${wallet ? `Wallet` : `the selected institution’s name as plain text`}, source = ${source}`);
     return {
-      name: sms ? `MOVO Bank SMS` : applePayAlert ? `MOVO Apple Pay issuer alerts` : `MOVO Bank Notifications`,
+      name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Apple Wallet` : applePayAlert ? `MOVO Apple Pay issuer alerts` : `MOVO Bank Notifications`,
       trigger: sms
         ? `Shortcuts → Automation → + → Message → Sender: choose the verified bank sender → Run Immediately. Use an iOS version that passes the message content to the shortcut.`
-        : applePayAlert
+        : wallet
+          ? `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: Wallet → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Wallet reports online and in-app Apple Pay as well as taps; a tap that the Apple Pay automation already logged is recognised and not added twice.`
+          : applePayAlert
           ? `If Shortcuts offers a Notification trigger, select the card issuer and filter the message for Apple Pay. Forward completed payment alerts, including online and in-app purchases when the issuer reports them. For issuer texts, use Bank SMS.`
           : `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: choose a single bank or wallet app → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field. If unavailable, use Bank SMS or Siri.`,
       steps: interactive ? [
@@ -138,8 +144,8 @@ export function shortcutPrompt(origin, mode = 'notifications-automatic') {
   const selected = SHORTCUT_MODES.includes(mode) ? mode : 'notifications-automatic';
   const recipe = shortcutRecipe(origin, selected);
   const voice = selected === 'voice' || selected === 'voice-interactive';
-  const bank = selected.startsWith('notifications');
-  const ask = ['notifications', 'interactive', 'voice-interactive'].includes(selected);
+  const bank = selected.startsWith('notifications') || selected.startsWith('wallet');
+  const ask = ['notifications', 'wallet', 'interactive', 'voice-interactive'].includes(selected);
   return [
     voice ? `Create an iPhone shortcut named “${recipe.name}”.` : `Build the actions for my iPhone personal automation “${recipe.name}”.`,
     `Setup on my phone: ${recipe.trigger}`,

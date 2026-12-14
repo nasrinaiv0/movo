@@ -53,6 +53,10 @@ test('only Copy key includes the authorization value in all six generated recipe
   await act(async () => { button('Apple Pay issuer alerts').click(); });
   expect(el.textContent).toContain('including online and in-app purchases when the issuer reports them');
   expect(el.textContent).toContain('source = notification');
+  await act(async () => { button('Apple Wallet alerts').click(); });
+  expect(el.textContent).toContain('App: Wallet');
+  text = await copyPrompt();
+  expect(text).toContain('app = Wallet, source = notification');
   await act(async () => { button('Siri voice').click(); });
   expect(el.textContent).toContain('Dictate Text');
   text = await copyPrompt();

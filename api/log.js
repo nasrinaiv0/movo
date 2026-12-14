@@ -214,6 +214,9 @@ module.exports = async function handler(req, res) {
         voice = { ...message, accountHint: message.accountHint };
       }
     }
+    // Apple Wallet alerts arrive as `notification` (a separate channel from the tap trigger, so a tap reported by both
+    // is caught by the cross-source checks) but are labelled by where they came from.
+    const label = message && /^(?:apple\s+)?wallet$/i.test(cleanText(body.app, 60)) ? 'Apple Wallet' : SOURCE_LABELS[source];
     const amount = voice ? voice.amount : amountValue(body.amount);
     // Wallet sometimes reports a payment without a merchant name; keep the payment rather than dropping it.
     const merchant = voice ? cleanText(voice.merchant, 160) : (cleanText(body.merchant, 160) || (amountValue(body.amount) ? `${SOURCE_LABELS[source].replace(/^./, c => c.toUpperCase())} purchase` : ''));
@@ -238,7 +241,7 @@ module.exports = async function handler(req, res) {
       if (from.id === to.id) return reply(422, 'transfer_same_account');
       const currency = requestedCurrency || from.currency || 'PHP';
       const transferId = idempotencyKey({ source, amount, merchant: `${from.id}>${to.id}`, card: '', occurredAt, reference, type });
-      const transferNote = [`Logged from ${SOURCE_LABELS[source]}`, reference ? `Ref ${reference}` : ''].filter(Boolean).join(' · ');
+      const transferNote = [`Logged from ${label}`, reference ? `Ref ${reference}` : ''].filter(Boolean).join(' · ');
       stage = 'persist_transfer';
       const { data: moved, error: moveError } = await api.admin.rpc('log_automation_transfer', { p_token_hash: tokenHash, p_request_id: transferId, p_user_id: registered.user_id, p_from_account_id: from.id, p_to_account_id: to.id, p_amount: amount, p_currency: currency, p_occurred_at: occurredAt, p_note: transferNote, p_source: source, p_external_reference: reference || null });
       if (moveError) {
@@ -259,7 +262,7 @@ module.exports = async function handler(req, res) {
     const account = accountFor(accounts || [], card) || (registered.default_account_id && (accounts || []).find(a => a.id === registered.default_account_id)) || null;
     if (!account) return fail(409, accounts?.length ? 'account_match_required' : 'account_required');
     const requestId = idempotencyKey({ source, amount, merchant, card, occurredAt, reference, type });
-    const note = [`Logged from ${SOURCE_LABELS[source]}`, card ? `Account hint: ${card}` : '', reference ? `Ref ${reference}` : '', message ? message.text : ''].filter(Boolean).join(' · ').slice(0, 1000);
+    const note = [`Logged from ${label}`, card ? `Account hint: ${card}` : '', reference ? `Ref ${reference}` : '', message ? message.text : ''].filter(Boolean).join(' · ').slice(0, 1000);
     const category = cleanText(body.category, 40) || (message && message.transfer ? 'transfer' : guessCategory(`${merchant} ${voice ? body.text : ''}`, type));
     stage = 'persist_transaction';
     // One shared, idempotent path for every channel: request retries, cross-source duplicates, RLS-equivalent

@@ -182,6 +182,17 @@ describe('POST /api/log handler', () => {
     expect((await call(load(), { action: 'google_pay', deviceKey: KEY }, 'user-session')).statusCode).toBe(404);
   });
 
+  test('Apple Wallet alerts log online and in-app Apple Pay on the card account, labelled Apple Wallet', async () => {
+    const handler = load();
+    const res = await call(handler, { text: 'BPI Amore Cashback Card\n₱1,250.00 at SM Supermarket', app: 'Wallet', source: 'notification' });
+    expect(res.statusCode).toBe(200);
+    expect(calls[0].params).toMatchObject({ p_source: 'notification', p_transaction_type: 'expense', p_amount: 1250, p_merchant: 'SM Supermarket', p_account_id: 'acct-bpi' });
+    expect(calls[0].params.p_note).toMatch(/^Logged from Apple Wallet/);
+    const notice = await call(handler, { text: 'BPI Amore Cashback Card\nYour card is ready to use with Apple Pay.', app: 'Wallet', source: 'notification' });
+    expect(notice.body).toMatchObject({ ignored: true, reason: 'not_a_transaction' });
+    expect(calls).toHaveLength(1);
+  });
+
   test('notice: shown for a new record or a problem, left out for duplicates and ignored notifications', async () => {
     const handler = load();
     const logged = await call(handler, { text: 'You have paid PHP 250.00 to MERALCO. Ref No. ABC12345.', app: 'BPI', source: 'notification' });

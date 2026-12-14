@@ -110,6 +110,16 @@ Shortcuts **Notification** trigger, it can run when a chosen app posts a notific
   for GCash, Maya or the bank app; action *HTTP Request* POST to `/api/log`) sending
   `{ "text": "<notification title and text>", "app": "<app name>", "source": "notification" }` and the same
   Authorization header.
+- **Apple Wallet alerts (2026-12-14):** the Apple Pay **Transaction** trigger only runs for taps at a terminal. Wallet
+  also posts a notification for Apple Pay payments the card issuer reports, including online and in-app purchases.
+  Shortcuts → Automation → + → **Notification** → App: **Wallet** → Run Immediately → turn off Notify When Run, with
+  the same Text / Get Contents of URL steps and `{ "text": <Text>, "app": "Wallet", "source": "notification" }`.
+  MOVO → Settings → Automatic logging → **Apple Wallet alerts** shows the steps. For `app: "Wallet"` the server reads
+  the title as the card name (or the store, when the body names the card after "with") and the body for the amount,
+  type and store, so a card called "Amore Cashback" is not read as income. Wallet notices without an amount (card
+  added, order or pass updates) and declined or pending payments are ignored and not stored. A tap that the Transaction
+  automation already logged is a different automation channel, so the 3-minute cross-source rule stores it once.
+  Notes read "Logged from Apple Wallet".
 - Bank SMS uses `source: "bank"` for backwards compatibility. Its setup limits forwarding to a sender that the person selected.
 
 What the server reads:
@@ -124,6 +134,9 @@ What the server reads:
 | "Payment successful · You've paid ₱150.00 to Jollibee" (push) | Expense · Jollibee |
 | "Your BDO card ending 1234 was used for PHP 2,500.00 at SM STORE" (push) | Expense · SM STORE · account hint "BDO 1234" |
 | "Get ₱50 cashback when you pay bills today" (promo) | Ignored, not stored |
+| Wallet: "BPI Amore Cashback Card" / "₱1,250.00 at SM Supermarket" | Expense · SM Supermarket · account hint "BPI" |
+| Wallet: "Starbucks" / "₱180.00 with BPI Amore Card" | Expense · Starbucks · account hint "BPI" |
+| Wallet: "BPI Amore Cashback Card" / "Your card is ready to use with Apple Pay." | Ignored, not stored |
 
 - The amount is the transaction amount, never a balance, limit or fee. Dates without a zone are Philippine time
   (MM-DD-YY, as GCash and Maya write them). Phone numbers are removed from names.
