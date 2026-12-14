@@ -23,7 +23,6 @@ const files = {
   'fork-ts-checker-webpack-plugin/lib/eslint-reporter/reporter/EsLintReporter.js':'47f47afc2a2c9775ed5d71897e0d98a24f0163f24707d90f9570f1841ad3f855',
   '@jest/core/node_modules/rimraf/rimraf.js':rimrafHash,
   'flat-cache/node_modules/rimraf/rimraf.js':rimrafHash,
-  'webpack-dev-server/node_modules/rimraf/rimraf.js':rimrafHash,
 };
 const hash = text => createHash('sha256').update(text).digest('hex');
 const changes=[];

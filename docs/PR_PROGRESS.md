@@ -1,6 +1,18 @@
+## 2026-12-14 — Refresh release verification on merged security baseline
+
+Reconciled #436 with merged #431, preserving exact original release verifier and test blobs, manual dispatch and read-only release protection. Fresh hosted validation and GitHub approval remain required. No promotion. [Engineering record](engineering/updates/2026-12-14-release-verification-reconciliation.md).
+
+## 2026-12-14 — Verify staged production and rollback independently
+
+Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
+
+## 2026-12-13 — Remove legacy development server advisories
+
+Codex pinned the two affected development packages and adapted the CRA launcher. Both audits now return zero on the branch. Local development startup, HMR, worker delivery, 2,212 Jest tests, production and offline builds passed. The production dependency graph is unchanged. [Evidence](engineering/updates/2026-12-13-dev-server-audit.md)
 
 ## 2026-12-13 — Shadow HD asset replacement
 
@@ -9,10 +21,6 @@ Codex imported the verified owner archive for [#421](https://github.com/nasrinai
 ## 2026-12-13 — Shadow HD and open PR integration
 
 Codex is integrating [#421](https://github.com/nasrinaiv0/movo/pull/421) through #427 at the owner’s request. See the [verification record](engineering/updates/2026-12-13-shadow-rollup.md) for each branch and remaining device checks.
-
-## 2026-12-14 — Verify staged production and rollback independently
-
-Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
 
 ## 2026-12-13 — Clear navigation with 120% refraction
 
