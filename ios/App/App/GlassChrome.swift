@@ -131,7 +131,10 @@ private final class ChromeButton: UIButton {
         translatesAutoresizingMaskIntoConstraints = false
         imageView?.contentMode = .scaleAspectFit
         dot.backgroundColor = .systemRed
-        dot.layer.cornerRadius = 4
+        // A ring in the bar's own background lifts the badge off the icon it overlaps.
+        dot.layer.cornerRadius = 5
+        dot.layer.borderWidth = 2
+        dot.layer.borderColor = UIColor.systemBackground.cgColor
         dot.isHidden = true
         dot.isUserInteractionEnabled = false
         dot.translatesAutoresizingMaskIntoConstraints = false
@@ -139,8 +142,8 @@ private final class ChromeButton: UIButton {
         NSLayoutConstraint.activate([
             widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
             heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-            dot.widthAnchor.constraint(equalToConstant: 8),
-            dot.heightAnchor.constraint(equalToConstant: 8),
+            dot.widthAnchor.constraint(equalToConstant: 10),
+            dot.heightAnchor.constraint(equalToConstant: 10),
             dot.topAnchor.constraint(equalTo: topAnchor, constant: size * 0.2),
             dot.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -size * 0.2)
         ])
@@ -166,6 +169,7 @@ private final class ChromeButton: UIButton {
     override func layoutSubviews() {
         super.layoutSubviews()
         if backgroundColor != nil { layer.cornerRadius = bounds.width / 2 }
+        dot.layer.borderColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
     }
 }
 
@@ -335,9 +339,16 @@ final class GlassChrome: NSObject {
         dockStack.translatesAutoresizingMaskIntoConstraints = false
         dockStack.axis = .horizontal
         dockStack.distribution = .fillEqually
-        selection.layer.cornerRadius = 25
-        selection.layer.cornerCurve = .continuous
+        selection.layer.cornerCurve = .circular
         selection.isUserInteractionEnabled = false
+        // A neutral glass lens under the active tab (owner reference, 2026-12-14): a soft grey fill, a bright rim and a
+        // faint shadow, with the accent kept for the filled icon itself.
+        selection.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 0.45, alpha: 0.13) }
+        selection.layer.borderWidth = 1
+        selection.layer.shadowColor = UIColor.black.cgColor
+        selection.layer.shadowOffset = CGSize(width: 0, height: 2)
+        selection.layer.shadowRadius = 6
+        refreshSelectionRim()
         dockGlass.onLayout = { [weak self] in self?.placeSelection(animated: false) }
 
         let fittingWidth = dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)
@@ -386,10 +397,7 @@ final class GlassChrome: NSObject {
             bottomBlur.overrideUserInterfaceStyle = style
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
         }
-        if let color = UIColor(hex: hex) {
-            accent = color
-            selection.backgroundColor = color.withAlphaComponent(0.16)
-        }
+        if let color = UIColor(hex: hex) { accent = color }
         if let top = top { applyTop(top) }
         if let dock = dock { applyDock(dock) }
     }
@@ -495,9 +503,13 @@ final class GlassChrome: NSObject {
             return
         }
         let button = tabButtons[activeTab]
-        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: 2, dy: 4)
+        // Concentric with the dock: the same gap on every side, and a true capsule (radius = half the shorter side).
+        // A fixed 25pt radius on a 42pt-tall highlight drew a pointed lens (owner screenshot, 2026-12-13).
+        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: 4, dy: 4)
         let update = {
             self.selection.frame = frame
+            self.selection.layer.cornerRadius = min(frame.width, frame.height) / 2
+            self.refreshSelectionRim()
             self.selection.alpha = 1
         }
         if animated && !UIAccessibility.isReduceMotionEnabled {
@@ -505,6 +517,12 @@ final class GlassChrome: NSObject {
         } else {
             update()
         }
+    }
+
+    private func refreshSelectionRim() {
+        let dark = selection.traitCollection.userInterfaceStyle == .dark
+        selection.layer.borderColor = UIColor(white: 1, alpha: dark ? 0.16 : 0.85).cgColor
+        selection.layer.shadowOpacity = dark ? 0 : 0.10
     }
 
     private func setVisible(_ view: UIView, _ visible: Bool) {

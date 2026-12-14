@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { CONFIRM_MS, ICON_TIMEOUT_MS, SYNC_DEADLINE_MS, readChrome, startNativeChrome } from './nativeChrome';
+import { CONFIRM_MS, ICON_TIMEOUT_MS, ORB_PX, SYNC_DEADLINE_MS, iconMarkup, readChrome, startNativeChrome } from './nativeChrome';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -418,4 +418,28 @@ test('a partial fold releases full-window chrome so the header stays inside its 
   const state = readChrome(doc);
   expect(state.top.hidden).toBe(true);
   expect(state.dock.hidden).toBe(true);
+});
+
+describe('native dock icons', () => {
+  const mark = () => {
+    const holder = document.createElement('div');
+    holder.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="1" opacity="0.5"/></svg>';
+    return holder.firstChild;
+  };
+
+  test('the NasrinAI tab is drawn like the web dock: the mark in a filled accent orb', () => {
+    const markup = iconMarkup(mark(), { original: true, orb: { fill: '#2e7d32', ink: '#ffffff' } });
+    expect(markup).toContain(`width="${ORB_PX}" height="${ORB_PX}" viewBox="0 0 40 40"`);
+    expect(markup).toContain('<circle cx="20" cy="20" r="20" fill="#2e7d32"/>');
+    expect(markup).toContain('x="6.5" y="6.5" width="27" height="27" viewBox="0 0 24 24" color="#ffffff" fill="#ffffff"');
+    expect(markup).toContain('opacity="0.5"');
+    expect(markup).not.toContain('currentColor');
+  });
+
+  test('other tabs stay black template icons', () => {
+    const markup = iconMarkup(mark());
+    expect(markup).toContain('width="72" height="72"');
+    expect(markup).toContain('fill="#000000"');
+    expect(markup).not.toContain('<circle cx="20"');
+  });
 });

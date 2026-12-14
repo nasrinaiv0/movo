@@ -1,3 +1,7 @@
+## 2026-12-14 — Ordered reconciliation of #440 after #435
+
+Preserve Quick Add and plans CSS, native glass, the existing locale version and all progress histories. Append the exact frosted header CSS and retain the simulator workflow/script. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-440-ordered-merge-reconciliation.md).
+
 ## 2026-12-14 — Reconcile #440 after seasonal scenery merge
 
 Retain both progress histories, seasonal performance rules and frost styles. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-seasonal-reconciliation.md). Fresh checks pending; no production promotion.
@@ -18,6 +22,54 @@ The pale strip under the pinned header (most visible over the winter scenery) is
 glass on every page: content passing under it is blurred behind a light tint of the page colour, and the frost thins out
 at the bottom instead of ending on a line. See the [update](engineering/updates/2026-12-14-frosted-header.md).
 
+## 2026-12-14 — Ordered reconciliation of #435 after #434
+
+Preserve native glass, plans table, sheet accessibility and all translations. Verified exact source locale hashes and regenerated the eleven full dictionaries, version `a25a0e0a3fbe`. Preserve both CSS blocks and both progress histories. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-435-ordered-merge-reconciliation.md).
+
+## 2026-12-14 — Reconcile #435 with merged seasonal scenery and native glass
+
+Preserve Plans comparison, focus navigation, touch targets, native iOS glass and all generated translations. Both input locale cache hashes reproduced; combined version `4c4eae4e7c1a`. Source patches applied exactly; fresh hosted checks and device QA required. No production promotion. [Engineering record](engineering/updates/2026-12-14-plans-table-seasonal-reconciliation.md).
+
+## 2026-12-14 — Softer plans sheet
+
+At the owner's request ("all smooth and softer"):
+- the plans table drops its ruled lines and its hard-edged selected column, for rounded banded rows, a rounded header
+  pill and round check chips;
+- scrolling content fades at the sheet edges instead of being cut off.
+
+See the [update](engineering/updates/2026-12-14-plans-soft-edges.md).
+
+## 2026-12-14 — Plans comparison table and smaller close buttons
+
+At the owner's request:
+- The plans sheet compares Free, Gold and Platinum in one table, with the chosen plan's column highlighted.
+- The plans sheet has a calm, generated backdrop in the selected plan's colours.
+- Close circles are 32px (still a 44px touch target) with no accent ring.
+- Sheets open with focus on the sheet itself, so nothing is outlined on open. Tab stays inside the sheet.
+
+[Update](engineering/updates/2026-12-14-plans-table-close-buttons.md).
+
+## 2026-12-14 — Reconcile #434 with merged seasonal scenery
+
+Preserve Quick Add navigation and native iOS dock/sheet glass, seasonal scenery and all generated translations. Both input locale cache hashes reproduced; combined version `963e8315bb00`. Source patches applied exactly; fresh hosted checks and device QA required. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-seasonal-reconciliation.md).
+
+## 2026-12-14 — Reconcile #434 with main
+
+Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-dock-quick-add-main-reconciliation.md). Fresh checks pending; no production promotion.
+
+## 2026-12-14 — Solid Quick add icons
+
+Quick add's Log transaction (receipt with a plus badge) and Chat (two speech bubbles) icons are now solid shapes, with
+cut-out gaps so the details stay clear. See the [update](engineering/updates/2026-12-14-quick-add-filled-icons.md).
+
+## 2026-12-14 — Dock: Quick add Plus and the iPhone selection
+
+At the owner's request:
+- The dock's centre sphere is now an accent Plus. It opens **Quick add**, with Log transaction first and then Chat (NasrinAI). New `receiptAdd` and `chat` icons are drawn in MOVO's stroke style. This applies to the web, Android and iOS.
+- On iPhone, the selection highlight is a true capsule, concentric with the dock, instead of a pointed lens. It is now a neutral glass lens with a bright rim, under the filled accent icon. The badge has a white ring.
+- The centre orb is drawn as on the web, instead of black dots.
+
+[Update](engineering/updates/2026-12-14-dock-quick-add.md).
 ## 2026-12-14 — Reconcile #437 with main
 
 Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-seasonal-scenery-main-reconciliation.md). Fresh checks pending; no production promotion.
