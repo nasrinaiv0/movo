@@ -27,6 +27,19 @@ async function readGitHub(path, token) {
   return response.json();
 }
 
+async function checkReleaseEnvironment(token) {
+  const path = '/environments/movo-release-verification';
+  const environment = await readGitHub(path, token);
+  const policy = environment.deployment_branch_policy;
+  const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
+  requireEvidence(environment.can_admins_bypass === false && review?.prevent_self_review === true
+    && review.reviewers?.length > 0 && policy?.protected_branches === false && policy.custom_branch_policies === true,
+    'The release environment requires independent approval, no admin bypass and selected branches');
+  const { total_count: count, branch_policies: branches } = await readGitHub(path + '/deployment-branch-policies', token);
+  requireEvidence(count === 1 && branches?.length === 1 && branches[0].type === 'branch' && branches[0].name === 'main',
+    'The release environment must allow only the main branch');
+}
+
 async function checkReleaseCI(sha, token) {
   requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
   const [branch, rules] = await Promise.all([
@@ -39,6 +52,8 @@ async function checkReleaseCI(sha, token) {
   const required = new Set(rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy === true)
     .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
   requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
+
+  await checkReleaseEnvironment(token);
 
   const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' });
   return Promise.all(CHECKS.map(async ([workflow, jobs]) => {

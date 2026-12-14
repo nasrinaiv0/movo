@@ -40,6 +40,14 @@ function job(name, steps = []) {
 function fixture(t) {
   const views = new Map([
     ['/branches/main', { protected: true, commit: { sha: SHA } }],
+    ['/environments/movo-release-verification', {
+      can_admins_bypass: false,
+      deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+      protection_rules: [{ type: 'required_reviewers', prevent_self_review: true, reviewers: [{ type: 'User' }] }],
+    }],
+    ['/environments/movo-release-verification/deployment-branch-policies', {
+      total_count: 1, branch_policies: [{ name: 'main', type: 'branch' }],
+    }],
     ['/rules/branches/main', [
       { type: 'pull_request', parameters: { required_approving_review_count: 1 } },
       { type: 'required_status_checks', parameters: { strict_required_status_checks_policy: true, required_status_checks: ['Automated verification', ...financeJobs].map(context => ({ context, integration_id: 15368 })) } },
@@ -83,7 +91,7 @@ function fixture(t) {
 test('accepts only protected exact-main CI with actual native acceptance steps', async t => {
   const { requests } = fixture(t);
   assert.deepEqual(await checkReleaseCI(SHA, TOKEN), [1, 2, 3, 4].map(id => `https://github.com/nasrinaiv0/movo/actions/runs/${id}`));
-  assert.equal(requests.mock.callCount(), 10);
+  assert.equal(requests.mock.callCount(), 12);
 });
 
 test('refuses stale approvals without looking for release runs', async t => {
@@ -201,4 +209,52 @@ test('release requires separate exact-source iPhone and iPad acceptance even wit
   }
   jobs[0].conclusion = 'cancelled';
   await assert.rejects(checkReleaseCI(SHA, TOKEN), /missing successful job build-ios/);
+});
+
+test('release verification requires an independent reviewer and only the main branch', async t => {
+  const { views } = fixture(t);
+  const path = '/environments/movo-release-verification';
+  const env = views.get(path);
+  const branches = views.get(path + '/deployment-branch-policies');
+  for (const patch of [
+    { can_admins_bypass: true }, { deployment_branch_policy: null }, { protection_rules: [] },
+    { protection_rules: [{ ...env.protection_rules[0], reviewers: [] }] },
+    { protection_rules: [{ ...env.protection_rules[0], prevent_self_review: false }] },
+  ]) {
+    views.set(path, { ...env, ...patch });
+    await assert.rejects(checkReleaseCI(SHA, TOKEN), /release environment/);
+  }
+  views.set(path, env);
+  for (const invalid of [
+    { total_count: 2 }, { branch_policies: [{ type: 'branch', name: '*' }] },
+    { branch_policies: [{ type: 'tag', name: 'main' }] }, { branch_policies: [] },
+  ]) {
+    views.set(path + '/deployment-branch-policies', { ...branches, ...invalid });
+    await assert.rejects(checkReleaseCI(SHA, TOKEN), /only the main branch/);
+  }
+});
+
+test('manual verification checks the preview before inspecting a separate staged ID without deployment rights', () => {
+  const workflow = workflowFor('verify-vercel-preview.yml');
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  assert.deepEqual(workflow.permissions, { contents: 'read', actions: 'read' });
+  const verification = workflow.jobs.verify;
+  assert.equal(verification.environment, 'movo-release-verification');
+  assert.equal(verification.if, "github.ref == 'refs/heads/main'");
+  const steps = verification.steps;
+  const preview = steps.findIndex(s => s.run?.includes('vercel-preview '));
+  const staged = steps.findIndex(s => s.run?.includes('vercel-staged '));
+  assert.ok(preview >= 0 && staged > preview);
+  const ci = steps.filter(s => s.run?.includes('node scripts/check-movo-release-ci.cjs'));
+  assert.equal(ci.length, 2, 'Review main and all four workflows before and after inspecting deployments');
+  assert.ok(steps.indexOf(ci[0]) < preview && steps.indexOf(ci[1]) > staged);
+  assert.equal(ci[1].if, undefined, 'Recheck both preview-only and staged runs');
+  assert.equal(ci[1].env.CANDIDATE_SHA, ci[0].env.CANDIDATE_SHA);
+  assert.equal(ci[1].env.MOVO_GITHUB_RELEASE_TOKEN, ci[0].env.MOVO_GITHUB_RELEASE_TOKEN);
+  assert.doesNotMatch(JSON.stringify(ci), /MOVO_VERCEL_/);
+  assert.equal(steps[staged].env.PRODUCTION_ID, '${{ inputs.production_deployment_id }}');
+  assert.equal(steps[staged].env.MOVO_VERCEL_PREVIEW_BYPASS, undefined);
+  assert.equal(steps[preview].env.MOVO_VERCEL_STAGED_BYPASS, undefined);
+  assert.equal(steps[staged].if, "inputs.production_deployment_id != ''");
+  assert.doesNotMatch(JSON.stringify(steps), /--prod\b|vercel promote|continue-on-error/);
 });
