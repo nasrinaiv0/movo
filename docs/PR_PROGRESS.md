@@ -1,3 +1,7 @@
+## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
+
+Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).
+
 ## 2026-12-14 — Ordered reconciliation of #441 after #440
 
 Preserve preceding native and frontend changes, original Wallet financial implementation and tests, and all translations. Eleven regenerated full dictionaries contain 3,548 keys each; cache version `f194d6f9e353`. Hosted CI and physical iPhone acceptance pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-441-ordered-merge-reconciliation.md).
