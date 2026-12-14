@@ -1,0 +1,19 @@
+# Guest acceptance consolidation candidate — 2026-12-14
+
+Status: **unapproved review candidate**, not merged or native-verified. PR #429 exact head `c1f2b775cd44c0934a9e4ad679ee285918c1a091`; #428 exact head `3dd02e46e82609a5638b2d881cb5da9cdd06a55c`; common main `e672516781a16da35673bfe47f7f0bacc2ba1a02`.
+
+Retain #429's single-snapshot visible-sheet selection and cached real rail frames. Preserve #428's immediate-poll guard, historical progress entry and engineering record. Enforce monotonic admission deadlines: existing 45-second per-screen polling budget and #428's proposed 420-second outer bound. Reject a snapshot that returns after its polling deadline; cap the final Menu admission within the outer deadline. These are admission bounds, not guarantees that an in-flight XCTest call can be interrupted. Existing consent, synthetic guest identity, actual Menu and settings actions, geometry checks, financial sign-in and automation entitlement assertions, screenshots, workflows, and signing restrictions remain intact. No production runtime files or database changes.
+
+## Verification before creating the detached candidate
+
+- Recovered the original offline handover; all nine SHA-256 manifest entries verified. Fresh isolated Linux Swift 6.2.1 harness: three expected baseline failures, six candidate passes. Four Python consolidation tests passed. These tests use deterministic boundary doubles, not Xcode, actual devices, or full repository acceptance.
+- All six full source/documentation preimages were independently recomputed as Git blob SHA-1s and matched the exact recorded original IDs. The retrieved Swift excerpt and transformed excerpt matched the locally tested source (Git blob IDs `d1488e2d77811d4db17a5b423c275cfd7c8902dc` and `971376d17bbb66c2e5bb26ebe62dd2f168a485af`).
+- Expected candidate blob IDs: Swift `2ed4000c06576d304e0b786b6af0d546fd9cdc82`, Python `9e7a62a14d7a8909ceeb724d1350bd183accfbc6`, progress register `9463a5d073e7267ef0ebeda916c244ce8826ce02`, retained #428 historical note `ee630e3992b55c433e437b972d5afd8ddd381d6c`. Preserve the entire existing progress history.
+- Direct GitHub cloning failed DNS resolution in the OpenAI Linux sandbox. Use a detached Git data object on the exact #429 parent as an alternative review artifact; do not create/update branches or tags. No workflow rerun, deployment, promotion, signing, migration or paid external model call was initiated. Full integration, native compilation, both device families, and independent review remain mandatory.
+- Active GitHub ruleset 29151264 requires one approval and strict status checks with no bypass actors. Stale approvals are not automatically dismissed; check the exact SHA. Vercel remains Git-linked on a Pro team; automatic production-assignment and future zero-cost execution were not established by the available read-only API. Do not push or merge until those protections and independent approval are verified.
+
+## Independent review
+
+Review consent ordering and the real guest/financial/deep-link assertions, admission deadlines, stale or blocked accessibility calls, 45-second stage budget, real geometry measurements and screenshot evidence. Do not mistake a bounded source-level double for actual iOS acceptance. Review the combined frontend PRs for focus, accessibility, native glass performance, responsive layout, typography, padding, buttons, animation, reduced motion, translations and security. Record exact reviewed SHA, findings and independent disposition; no self-approval or paid external inference.
+
+Rollback: leave existing #428 and #429 refs intact; discard the detached candidate if rejected. Preserve all release protections. Do not silently close #428; reconcile ancestry or close it as superseded only after approved integration and owner workflow verification. Unattached Git objects may be garbage-collected; retain the offline exact-head patch generator and evidence.

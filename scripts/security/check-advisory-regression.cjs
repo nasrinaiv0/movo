@@ -42,9 +42,16 @@ function verify(report, lock) {
   }
   return counts;
 }
+// Preserve the historical comparison for isolated experiments. CI also
+// rejects previously accepted advisories, even if npm returns status 0.
+function verifyClean(report, lock) {
+  const counts = verify(report, lock);
+  assert.equal(counts.total, 0, 'Unresolved development dependency advisories');
+  return counts;
+}
 if (require.main === module) {
   const [audit,lock] = process.argv.slice(2);
   assert(audit && lock, 'usage: check-advisory-regression.cjs audit.json package-lock.json');
-  console.log(JSON.stringify(verify(JSON.parse(fs.readFileSync(audit,'utf8')),JSON.parse(fs.readFileSync(lock,'utf8')))));
+  console.log(JSON.stringify(verifyClean(JSON.parse(fs.readFileSync(audit,'utf8')),JSON.parse(fs.readFileSync(lock,'utf8')))));
 }
-module.exports={verify};
+module.exports={verify, verifyClean};

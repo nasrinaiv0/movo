@@ -30,7 +30,7 @@
     "zod": "4.6.7"
   },
   "scripts": {
-    "start": "react-scripts start",
+    "start": "node scripts/start-movo.cjs",
     "build": "react-scripts build",
     "test": "react-scripts test --watchAll=false",
     "prebuild": "node scripts/security/install-glob-compat.cjs && node scripts/validate-public-api-origin.cjs && node --test scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs scripts/withdrawal-qr.test.cjs && node scripts/validate-supabase-email-template.cjs && npm run i18n && npm run typecheck && react-scripts test --watchAll=false --runInBand",
@@ -71,7 +71,8 @@
   },
   "overrides": {
     "react-scripts@5.0.1": {
-      "@svgr/webpack": "6.5.1"
+      "@svgr/webpack": "6.5.1",
+      "webpack-dev-server": "5.2.6"
     },
     "@svgr/plugin-svgo@6.5.1": {
       "svgo": "2.8.4"
@@ -104,6 +105,9 @@
     "rimraf@>=6 <7": {
       "glob": "14.0.7"
     },
-    "glob@>=7 <8": "14.0.7"
+    "glob@>=7 <8": "14.0.7",
+    "webpack-dev-server@5.2.6": {
+      "webpack-dev-middleware": "7.4.6"
+    }
   }
 }

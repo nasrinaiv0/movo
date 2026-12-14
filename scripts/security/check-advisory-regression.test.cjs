@@ -48,3 +48,10 @@ test('accept the existing webpack dev-server advisory reported through the optio
   manifest.packages[peerPath].dev = false;
   assert.throws(() => verify(make(registryReport), manifest), /not dev-only/);
 });
+
+test('CI requires a clean audit even for historically accepted development advisories', () => {
+  const { verifyClean } = require('./check-advisory-regression.cjs');
+  assert.equal(verifyClean(make(), lock).total, 0);
+  assert.throws(() => verifyClean(make({'nth-check':entry}), lock), /Unresolved development/);
+  assert.throws(() => verifyClean({...make(), error:{}}, lock), /invalid registry audit/);
+});
