@@ -9908,6 +9908,17 @@ html:has(.web-update[open]) { overflow: hidden; }
   81% { transform: rotate(-3deg); }
 }
 
+/* ── HD clarity (2026-12-13) ─────────────────────────────────────────────
+   WebKit rasterizes text inside a translate(-50%, -50%) box at whatever fractional
+   position the percentage produces, which can soften the portrait card's centred
+   card-type label on iPhone. Centre it with inset + auto margins instead, so the
+   text sits on whole pixels and no transform layer is created. */
+.movo-app.movo-app .credit-card.ccx.ccx.orientation-portrait .ccx-type,
+.movo-app.movo-app .credit-card.ccx.ccx.ccx-movo.orientation-portrait .ccx-type {
+  inset: 0; margin: auto; width: max-content; max-width: 100%; height: max-content; transform: none;
+}
+
+
 /* ===== Frosted header while scrolling (owner, 2026-12-14) =====
    The pinned page header used to end in a 24px strip that faded from the page colour to clear. Over a scenery
    picture that strip read as a pale band under the header. The header is now frosted glass instead: whatever
