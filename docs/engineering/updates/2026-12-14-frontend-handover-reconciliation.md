@@ -1,0 +1,3 @@
+# Reconcile Frontend 2.0 handover — 2026-12-14
+
+Refresh documentation-only PR #439 from `c11e913f1959f7bda04fc5ed6cb8fea38be4951c` against current main `67213263a86fc5a1009d011dac6c2ad98eff4ca2`. The original audit and handover files are retained byte-for-byte, including their original baseline, limitations and implementation status. The new progress entry and this record preserve all prior history; no runtime, dependency, database, CI policy, release or store changes. This does not implement the proposed Frontend 2.0 architecture. Existing GitHub approval and fresh required web/finance checks remain mandatory. No additional Claude review or production promotion. Original branch history is preserved.
