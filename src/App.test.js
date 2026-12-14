@@ -71,8 +71,13 @@ function setInputValue(input, value) {
 }
 
 const nav = (container, name) => {
-  const button = Array.from(container.querySelectorAll('.bottom-nav .nav-item')).find(item => item.getAttribute('aria-label') === name);
+  // NasrinAI is reached through the dock's centre Plus: Quick add → Chat (owner, 2026-12-14).
+  const label = name === 'NasrinAI' ? 'Quick add' : name;
+  const button = Array.from(container.querySelectorAll('.bottom-nav .nav-item')).find(item => item.getAttribute('aria-label') === label);
   act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  if (name !== 'NasrinAI') return;
+  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'Chat');
+  act(() => chat.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
 // Profile now lives under the Menu tab.
 const openProfile = (container) => {
@@ -836,6 +841,24 @@ describe('MOVO finance frontend', () => {
     act(() => effect().dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(container.firstChild.className).not.toContain('glass-fx');
     expect(JSON.parse(readPreferenceFixture(null)).glassEffect).toBe(false);
+  });
+
+  test('the dock centre Plus offers Log transaction and Chat', () => {
+    const plus = container.querySelector('.bottom-nav .nav-center');
+    expect(plus.getAttribute('aria-label')).toBe('Quick add');
+    expect(plus.getAttribute('aria-haspopup')).toBe('dialog');
+    act(() => plus.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const options = Array.from(document.querySelectorAll('.quick-add-option'));
+    expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
+    // Both glyphs are solid (owner, 2026-12-14): filled with the ink colour, no outline strokes.
+    options.forEach(option => {
+      const svg = option.querySelector('.quick-add-icon svg');
+      expect(svg.getAttribute('fill')).toBe('currentColor');
+      expect(svg.getAttribute('stroke')).toBe('none');
+    });
+    act(() => options[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(document.querySelector('.quick-add-sheet')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
   });
 
   test('NasrinAI chat works locally for logging and offers sign-in for questions', () => {

@@ -129,7 +129,14 @@ const click = async (container, name) => {
   if (!button) throw new Error('Button not found: ' + name);
   await act(async () => { button.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
-const nav = (container, name) => click(container, name);
+// NasrinAI is reached through the dock's centre Plus: Quick add → Chat (owner, 2026-12-14).
+const nav = async (container, name) => {
+  if (name !== 'NasrinAI') return click(container, name);
+  await click(container, 'Quick add');
+  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'Chat');
+  if (!chat) throw new Error('Quick add Chat not found');
+  await act(async () => { chat.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+};
  // Existing fixtures are historical; transaction navigation defaults to the current billing cycle.
  // Use the real user-facing selector so cross-month saves and deletions remain covered.
  const selectAllBillingCycles = async container => {
@@ -332,7 +339,7 @@ describe('offline-first with Cloud Sync on', () => {
     act(() => root.unmount());
     root = createRoot(container);
     await act(async () => { root.render(<App />); });
-    await waitFor(() => container.querySelector('.bottom-nav button[aria-label="NasrinAI"]'), 'the reloaded app');
+    await waitFor(() => container.querySelector('.bottom-nav button[aria-label="Quick add"]'), 'the reloaded app');
     mockNet.down = true;
     await logInChat('Spent 250 on Grab');
     await waitFor(() => loadOfflineWorkspace(OWNER)?.dirty === true, 'the offline save');
