@@ -1,3 +1,7 @@
+## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
+
+A phone automation that could not be logged can now be logged as an expense, an income or a transfer between two of the person's own accounts in the same currency. The alert's own direction is chosen first. No new strings, no database change. [Engineering record](engineering/updates/2026-12-14-away-log-type.md).
+
 ## 2026-12-14 — Ordered reconciliation of #441 after #440
 
 Preserve preceding native and frontend changes, original Wallet financial implementation and tests, and all translations. Eleven regenerated full dictionaries contain 3,548 keys each; cache version `f194d6f9e353`. Hosted CI and physical iPhone acceptance pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-441-ordered-merge-reconciliation.md).
