@@ -9917,3 +9917,23 @@ html:has(.web-update[open]) { overflow: hidden; }
 .movo-app.movo-app .credit-card.ccx.ccx.ccx-movo.orientation-portrait .ccx-type {
   inset: 0; margin: auto; width: max-content; max-width: 100%; height: max-content; transform: none;
 }
+
+/* ── iOS native glass sheets (owner, 2026-12-13) ─────────────────────────
+   lib/nativeSheetGlass.js puts Apple's own Liquid Glass (UIGlassEffect) behind the topmost sheet in the iOS app.
+   Capture: the new sheet is invisible (not hidden, so focus still moves into it) for a frame or two while iOS
+   snapshots the page behind it. Active: the snapshot, dim and glass are drawn natively under the web view, so the
+   page is hidden and only the sheet's own content is drawn, on a transparent background. Everything else, including
+   the sheet's sticky footers and fields, keeps its normal colours so text stays at its usual contrast. */
+.movo-app .sheet-backdrop[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
+html.native-sheet-glass, html.native-sheet-glass body, html.native-sheet-glass #root { background: transparent !important; }
+html.native-sheet-glass .movo-app.movo-app { visibility: hidden; }
+html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] {
+  visibility: visible; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* Confirmations and the status toast open over a sheet and must stay on screen while the page is hidden. */
+html.native-sheet-glass .movo-app.movo-app .confirm-layer,
+html.native-sheet-glass .movo-app.movo-app .toast { visibility: visible; }
+html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] > .sheet.sheet {
+  background: transparent !important; box-shadow: none !important; border-color: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}

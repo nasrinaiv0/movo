@@ -1,3 +1,6 @@
+## 2026-12-13 — iOS sheets on Apple's Liquid Glass
+
+At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
 ## 2026-12-14 — Reconcile Frontend 2.0 documentation
 
 Refresh #439 against merged #431 without altering its original audit or handover scope. Preserve all historical progress sections and record that this remains documentation only. [Reconciliation record](engineering/updates/2026-12-14-frontend-handover-reconciliation.md).
