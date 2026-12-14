@@ -36,3 +36,14 @@ test('known bank artwork is bundled so it renders without an external connection
   expect(el.querySelector('img').getAttribute('src')).toBe('/brands/offline/bpi.com.ph.png');
   act(() => root.unmount());
 });
+
+test('fetches the 128px favicon whatever the on-screen size, so small logos stay sharp on 3x screens', () => {
+  const el = document.createElement('div'); const root = createRoot(el);
+  for (const size of [16, 44, 64]) {
+    act(() => root.render(<BrandLogo name="Netflix" size={size} />));
+    const url = new URL(el.querySelector('img').getAttribute('src'));
+    expect(url.searchParams.get('sz')).toBe('128');
+    expect(el.querySelector('img').getAttribute('width')).toBe(String(size));
+  }
+  act(() => root.unmount());
+});
