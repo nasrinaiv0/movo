@@ -10,6 +10,10 @@ Codex imported the verified owner archive for [#421](https://github.com/nasrinai
 
 Codex is integrating [#421](https://github.com/nasrinaiv0/movo/pull/421) through #427 at the owner’s request. See the [verification record](engineering/updates/2026-12-13-shadow-rollup.md) for each branch and remaining device checks.
 
+## 2026-12-14 — Verify staged production and rollback independently
+
+Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
+
 ## 2026-12-13 — Clear navigation with 120% refraction
 
 Codex updated [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 9d7a3bf1. The web and Android dock bends the live backdrop at its edges while keeping the icons sharp. The iPhone Duo simulator check now captures both displays. The production build passed 2,147 Jest tests and 14 Node checks. Both language runs, 17 glass scenarios and 50 simulator tooling checks passed. [Engineering notes](engineering/updates/2026-12-13-glass-and-duo.md) record the 3× visual check and native testing limits.
