@@ -126,6 +126,50 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
+    def test_first_run_resolves_visible_sheets_before_guest_navigation(self):
+        # Main run 49136198613 reached plans at 210s and never inspected
+        # the subsequently displayed agreement. Do not spend an action's
+        # entire wait budget on accessibility calls for previous actions.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        setup = source.split("// Follow real first-run controls.", 1)[1].split("let menuPlanning", 1)[0]
+        self.assertNotIn("while Date() < deadline", setup)
+        self.assertIn("try nextGuestStep", setup)
+        self.assertIn("try app.snapshot()", source)
+        self.assertIn('case .agreement:', setup)
+        self.assertIn('age.waitForExistence', setup)
+        self.assertIn('if !accept.isEnabled { age.tap() }', setup)
+        self.assertIn('tapIfVisible(accept', setup)
+        self.assertIn('tapIfVisible(menu', setup)
+        self.assertLess(setup.index('case .agreement:'), setup.index('tapIfVisible(menu'))
+        self.assertIn('XCTAssertTrue(guestReady', setup)
+        self.assertIn('testFirstRunTransitionsOnSlowIPad', source)
+
+    def test_first_run_admission_uses_monotonic_bounded_waits(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
+        self.assertIn("min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)", polling)
+        self.assertIn("while ProcessInfo.processInfo.systemUptime < deadline", polling)
+        self.assertIn("guard ProcessInfo.processInfo.systemUptime < deadline", polling.split("try app.snapshot()", 1)[1])
+        self.assertNotIn("Date()", polling)
+        self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
+        self.assertIn("overallDeadline: overallDeadline", source)
+
+    def test_expanded_layout_compares_the_real_frames_without_requerying_each_pair(self):
+        # A live XCUIElement.frame lookup can trigger an expensive new WebView snapshot.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        layout = source.split("let menuRendered", 1)[1].split('attach("MOVO-expanded-right-menu")', 1)[0]
+        self.assertIn("filter { $0.isHittable }", layout)
+        self.assertIn("map { $0.frame }", layout)
+        self.assertEqual(layout.count("menuPlanning.frame"), 1)
+        self.assertEqual(layout.count("settings.frame"), 1)
+        comparisons = layout.split("in tabFrames.enumerated()", 1)[1]
+        self.assertNotIn(".frame", comparisons)
+        self.assertIn("tabFrames.dropFirst(index + 1)", comparisons)
+        self.assertIn("XCTAssertFalse(tab.intersects(other)", comparisons)
+        self.assertIn("XCTAssertGreaterThanOrEqual(tabFrames.count, 5)", layout)
+        for side in ("width", "height"):
+            self.assertIn(f"XCTAssertGreaterThanOrEqual(tab.{side}, 44)", comparisons)
+
     def test_shutdown_is_already_complete_only_for_the_selected_stopped_simulator(self):
         already_off = smoke.SmokeFailure('Unable to shutdown device in current state: Shutdown', returncode=149)
         listed = {'devices': {'iOS-26': [{'udid': 'phone', 'state': 'Shutdown'}]}}
