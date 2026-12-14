@@ -30,7 +30,7 @@ const SETTINGS = {
   compact: 'boolean', fontStyle: 'string', fontSize: 'string', categoryColors: 'boolean', showBalance: 'boolean',
   showBalanceAfterTransaction: 'boolean', language: 'string', currency: 'string', country: 'string', profileName: 'string',
   phone: 'string', location: 'string', mascotStyle: 'string', matchMascot: 'boolean', mascotPaused: 'boolean', briefing: 'boolean', autocat: 'boolean', walletView: 'object',
-  layouts: 'object', scenery: 'string',
+  layouts: 'object', scenery: 'string', seasonalScenery: 'boolean',
 };
 const IMAGE_DATA = /^data:image\/(jpeg|png|webp|gif|avif);base64,[A-Za-z0-9+/]*={0,2}$/;
 const IMAGE_SETTINGS = ['profilePhoto', 'mascot'];

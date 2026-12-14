@@ -124,6 +124,7 @@ import { mascotTheme, mascotClasses, appearancePatch } from './lib/mascotTheme';
 import { MascotAtmosphere } from './components/GalaxyMascots';
 import { readableAccent, contrastTextForAccent } from './lib/accentContrast';
 import { isWinter, scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
+import { effectiveScenery, seasonalOn } from './lib/seasonalScenery';
 import { loadLocalTransactions, saveLocalTransactions, loadLocalAccounts, saveLocalAccounts, clearLocalFinanceData } from './lib/localFinanceStore';
 import { loadOfflineWorkspace, saveOfflineWorkspace, updateOfflineWorking, clearOfflineWorkspace, recordOfflineDeletions, restoreOfflineRows, holdOfflineWorkspaceForApproval } from './lib/offlineWorkspaceStore';
 import { reconcileAndCommitOfflineWorkspace } from './lib/offlineSyncTransport';
@@ -1335,7 +1336,11 @@ function App() {
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
-  const winter = isWinter(prefs.scenery);
+  /* The background follows the seasons unless the person picked one (owner, 2026-12-14). Only a hand-picked winter
+     scene turns falling snow on by default; the seasonal winter scene leaves snow to its own switch. */
+  const sceneryId = effectiveScenery(prefs);
+  const seasonalScene = seasonalOn(prefs);
+  const winter = !seasonalScene && isWinter(prefs.scenery);
   const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor, prefs.fallingSnow, winter);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
@@ -3105,7 +3110,9 @@ function App() {
   const accentName = scene ? 'custom' : prefs.accent;
   const clarity = Math.min(100, Math.max(0, Number(prefs.clarity) || 0)) / 100; const dark = resolved === 'dark';
   const glassVars = prefs.glass ? { '--glass-blur': `${Math.round(34 - 30 * clarity)}px`, '--glass-fill': (dark ? 0.6 - 0.48 * clarity : 0.78 - 0.64 * clarity).toFixed(2), '--glass-sheet-fill': (dark ? 0.92 - 0.4 * clarity : 0.94 - 0.42 * clarity).toFixed(2), '--glass-edge': (0.16 + 0.18 * clarity).toFixed(2) } : {};
-  const scenery = scene ? '' : scenerySrc(prefs.scenery === 'photo' && !can('styleUploads') ? '' : prefs.scenery, sceneryPhoto);
+  // The automatic seasonal scene waits until first-run setup is done: the dashboard is covered until then, so painting
+  // it would only add work to the welcome, plans and agreement sheets.
+  const scenery = scene || (seasonalScene && !setupDone) ? '' : scenerySrc(sceneryId === 'photo' && !can('styleUploads') ? '' : sceneryId, sceneryPhoto);
   const accentHex = scene?.color || (accentName === 'custom' ? prefs.customColor : (ACCENTS.find(([n]) => n === accentName)?.[1] || '#086b3a'));
   /* Text: size scales every font-size through --font-scale (see lib/fontPrefs.js); the style swaps the font stack. */
   const fontScale = fontScaleOf(prefs.fontSize);
@@ -3145,7 +3152,7 @@ function App() {
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const webGlass = nativePlatform() !== 'ios';
-  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''} layout-${layout.mode}${layout.rightRail ? ' layout-right-rail' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${layout.mode}${layout.rightRail ? ' layout-right-rail' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
     + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3226,7 +3233,7 @@ function App() {
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   return <ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {scenery && <div className={winter ? 'scenery winter-scenery' : 'scenery'} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
+    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
