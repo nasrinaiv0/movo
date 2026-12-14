@@ -153,3 +153,12 @@
 .winter-picks button[aria-pressed=true] img { box-shadow: 0 0 0 2px var(--card-solid), 0 0 0 4px var(--accent); }
 .winter-picks span { display: block; margin-top: 7px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .winter-picks button[aria-pressed=true] { color: var(--accent-ink); }
+
+/* Seasonal scenery (owner, 2026-12-14): a quiet preview of the four seasonal scenes, the current one marked. */
+.season-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; padding: 0; list-style: none; }
+.season-picks li { min-width: 0; }
+.season-picks img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: center 58%; border-radius: 12px; opacity: .72; }
+.season-picks li[aria-current] img { opacity: 1; box-shadow: 0 0 0 2px var(--card-solid), 0 0 0 4px var(--accent); }
+.season-picks span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 7px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+.season-picks li[aria-current] span { color: var(--text); }
+.season-picks em { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(var(--accent-rgb), .14); color: var(--accent-ink, var(--accent)); }

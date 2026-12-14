@@ -196,7 +196,7 @@ test('a manual color, scenery or Home background takes effect immediately withou
   }
   expect(appearancePatch(prefs, 'accent', 'blue', true)).toHaveProperty('navAccent', 'app');
   expect(appearancePatch(prefs, 'theme', 'dark', true)).toEqual({ theme: 'dark' });
-  expect(appearancePatch({ mascotStyle: 'photo' }, 'scenery', 'winter', true)).toEqual({ scenery: 'winter' });
+  expect(appearancePatch({ mascotStyle: 'photo' }, 'scenery', 'winter', true)).toEqual({ scenery: 'winter', seasonalScenery: false });
 });
 
 test('themed scenery decorates the workspace only with a valid scene, and inactive saves keep the ordinary wallet mark', () => {
