@@ -6728,6 +6728,22 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   width: 27px;
   height: 27px;
 }
+/* The centre Quick Add Plus is a bare glyph; the button retains its full touch target. */
+.movo-app .bottom-nav .nav-center .quick-add-glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent-ink, var(--accent));
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.movo-app .bottom-nav .nav-center .quick-add-glyph > svg {
+  width: 27px;
+  height: 27px;
+}
 .movo-app .bottom-nav .nav-pill {
   box-shadow: none !important;
 }

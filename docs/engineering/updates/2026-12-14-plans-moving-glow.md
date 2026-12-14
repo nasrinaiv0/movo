@@ -35,3 +35,7 @@ All 14 PlanOffer tests, typecheck and the strict Node 26 compile passed. At 430Ã
 The owner supplied a dark-mode screenshot and asked for the borders to be removed. The common sheet rule in src/App.css accepts a local border override with its previous value as the default. Only the plans sheet sets it to none. In src/components/Plans.css, the active plan uses shading, the referral input uses its surface fill, and the footer uses spacing. The monthly and annual controls now fill the former 3px inset with a 44px target. The backdrop, plan choices, billing behaviour and keyboard focus indication are unchanged.
 
 All 14 PlanOffer tests, typecheck and strict Node 26 compilation passed. Chromium at 430Ã—932 in light and dark showed no borders, inset shadows or resting outlines on the panel, descendants or their rendered pseudo-elements. Checked the screenshots, billing toggle, keyboard focus, hidden state and reduced motion. No data, API or permission changes. Revert this follow-up to restore the borders. Hosted CI and physical devices remain separate checks.
+
+## 2026-12-14 main reconciliation by Codex
+
+Integrated merged #442 at 696613f, recording its successful iOS retry and retaining both branches' CSS and register entries. The local candidate with all three PRs passed 2,272 tests, the strict build and both Chromium themes. On #446 at c25def0 the iPhone test could not clear the previous simulator prompt before launch. That test still needs a fix and fresh hosted verification. No data or API change in this merge.
