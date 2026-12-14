@@ -1,0 +1,152 @@
+import UIKit
+import WebKit
+
+/// Apple's own Liquid Glass behind MOVO's web sheets (owner, 2026-12-13; web side: src/lib/nativeSheetGlass.js).
+///
+/// UIGlassEffect can only blur native layers, and a sheet's page lives inside the web view. When a sheet opens, the
+/// web app keeps it invisible for a frame or two while `capture` snapshots the page at screen resolution. Once the
+/// sheet has slid in, `show` places that snapshot, the dim layer and a glass panel the size of the sheet under the web
+/// view's scroll view and makes the web view transparent, and the page then draws only the sheet's content on top.
+/// The sheet is modal, so the page behind it cannot change while the glass is shown. Every refusal leaves the web
+/// sheet exactly as it was.
+final class SheetGlass {
+    private weak var webView: WKWebView?
+    private var captures: [String: UIImage] = [:]
+    private var order: [String] = []
+    private var backdrop: UIView?
+    private var glass: UIVisualEffectView?
+    private var saved: (opaque: Bool, background: UIColor?, scroll: UIColor?, underPage: UIColor?)?
+
+    /// Snapshots are full-screen bitmaps; a handful of stacked sheets is the most MOVO ever opens.
+    private static let maxCaptures = 4
+
+    init(webView: WKWebView) { self.webView = webView }
+
+    func capture(id: String, completion: @escaping (Bool) -> Void) {
+        guard let web = webView, web.window != nil, !web.bounds.isEmpty else { completion(false); return }
+        let config = WKSnapshotConfiguration()
+        config.rect = web.bounds
+        // Wait for the frame in which the new sheet is still invisible.
+        config.afterScreenUpdates = true
+        web.takeSnapshot(with: config) { [weak self] image, _ in
+            guard let self = self, let image = image else { completion(false); return }
+            self.order.removeAll { $0 == id }
+            while self.order.count >= Self.maxCaptures { self.captures.removeValue(forKey: self.order.removeFirst()) }
+            self.order.append(id)
+            self.captures[id] = image
+            completion(true)
+        }
+    }
+
+    func release(id: String) {
+        captures.removeValue(forKey: id)
+        order.removeAll { $0 == id }
+    }
+
+    /// Returns false (and changes nothing) when the glass cannot be shown.
+    func show(id: String, frame: CGRect, radius: CGFloat, bottomRadius: CGFloat,
+              tint: UIColor, dim: UIColor, dark: Bool) -> Bool {
+        guard let web = webView, let image = captures[id], !frame.isEmpty,
+              !UIAccessibility.isReduceTransparencyEnabled,
+              image.size.width.rounded() == web.bounds.width.rounded() else { return false }
+        hide()
+
+        let container = UIView(frame: web.bounds)
+        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.isUserInteractionEnabled = false
+        container.accessibilityElementsHidden = true
+
+        let page = UIImageView(image: image)
+        page.frame = container.bounds
+        page.contentMode = .scaleToFill
+        page.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.addSubview(page)
+
+        let dimView = UIView(frame: container.bounds)
+        dimView.backgroundColor = dim
+        dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.addSubview(dimView)
+
+        let panel = UIVisualEffectView(effect: Self.effect(tint: tint, dark: dark))
+        panel.frame = frame
+        panel.layer.cornerRadius = radius
+        panel.layer.cornerCurve = .continuous
+        if bottomRadius < 0.5 { panel.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner] }
+        panel.clipsToBounds = true
+        if !Self.isSystemGlass(panel.effect) {
+            // Before Liquid Glass: the system material plus the sheet's own colour, for the same contrast.
+            let wash = UIView(frame: panel.bounds)
+            wash.backgroundColor = tint
+            wash.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            panel.contentView.addSubview(wash)
+        }
+        container.addSubview(panel)
+
+        saved = (web.isOpaque, web.backgroundColor, web.scrollView.backgroundColor, Self.underPage(web))
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.backgroundColor = .clear
+        Self.setUnderPage(web, .clear)
+        web.insertSubview(container, belowSubview: web.scrollView)
+        backdrop = container
+        glass = panel
+        return true
+    }
+
+    func update(frame: CGRect) {
+        guard let panel = glass, !frame.isEmpty else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        panel.frame = frame
+        CATransaction.commit()
+    }
+
+    func hide() {
+        backdrop?.removeFromSuperview()
+        backdrop = nil
+        glass = nil
+        guard let web = webView, let saved = saved else { return }
+        web.isOpaque = saved.opaque
+        web.backgroundColor = saved.background
+        web.scrollView.backgroundColor = saved.scroll
+        Self.setUnderPage(web, saved.underPage)
+        self.saved = nil
+    }
+
+    private static func effect(tint: UIColor, dark: Bool) -> UIVisualEffect {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            let glass = UIGlassEffect(style: .regular)
+            glass.tintColor = tint
+            glass.isInteractive = false
+            return glass
+        }
+        #endif
+        return UIBlurEffect(style: dark ? .systemThickMaterialDark : .systemThickMaterialLight)
+    }
+
+    private static func isSystemGlass(_ effect: UIVisualEffect?) -> Bool {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { return effect is UIGlassEffect }
+        #endif
+        return false
+    }
+
+    private static func underPage(_ web: WKWebView) -> UIColor? {
+        if #available(iOS 15.0, *) { return web.underPageBackgroundColor }
+        return nil
+    }
+
+    private static func setUnderPage(_ web: WKWebView, _ color: UIColor?) {
+        if #available(iOS 15.0, *), let color = color { web.underPageBackgroundColor = color }
+    }
+}
+
+/// `#rrggbb` plus an alpha from the web app; nil for anything else.
+func sheetGlassColor(_ hex: String?, alpha: Double) -> UIColor? {
+    guard var text = hex?.trimmingCharacters(in: .whitespaces), text.hasPrefix("#") else { return nil }
+    text.removeFirst()
+    guard text.count == 6, let value = UInt32(text, radix: 16) else { return nil }
+    return UIColor(red: CGFloat((value >> 16) & 0xff) / 255, green: CGFloat((value >> 8) & 0xff) / 255,
+                   blue: CGFloat(value & 0xff) / 255, alpha: CGFloat(min(1, max(0, alpha))))
+}

@@ -44,6 +44,22 @@ is needed: the native project is generated and synced on Linux, and builds, sign
 - iOS 26: `UIGlassEffect` (Liquid Glass). iOS 15–18: a system blur material. The window follows MOVO's light/dark
   theme so the status bar, keyboard and pickers match.
 
+## Liquid Glass sheets (`src/lib/nativeSheetGlass.js`, `ios/App/App/SheetGlass.swift`)
+
+Owner, 2026-12-13: sheets in the iOS app sit on Apple's own Liquid Glass. `UIGlassEffect` can only blur native layers, and a sheet's page is drawn inside the web view, so:
+- **Capture.** A new sheet is invisible (opacity 0, so focus still moves into it) for at most 180 ms while `captureSheetBackdrop` snapshots the page at screen resolution.
+- **Glass.** Once the sheet has slid in, `showSheetGlass` inserts that snapshot, the dim layer and a `UIGlassEffect` panel the size of the sheet under the web view's scroll view, and makes the web view transparent. `html.native-sheet-glass` then hides the page, so only the sheet's own content is drawn on top.
+
+Sheets are modal, so the page behind cannot change while the glass is shown. The glass is tinted with the sheet's own colour (66%) so text keeps its contrast.
+
+The sheet returns to its normal opaque look in these cases:
+- the sheet is dragged or closed, or a sheet is opened on top (only the topmost sheet has glass);
+- the window width changes;
+- Reduce Transparency is on;
+- the snapshot fails.
+
+iOS 15–25 get the thick system material plus the sheet colour. The web, Android and tests are unchanged.
+
 ## Commands
 
 The installed UI is bundled on the device; server APIs still require an available backend. [Hosting resilience](MOVO_HOSTING_RESILIENCE.md) describes an independent Node host using the same handlers/database. Keeping the owned production hostname preserves old binaries and callbacks. An optional reviewed `REACT_APP_API_ORIGIN` changes React API routing only after rebuilding; it does not remotely update installed binaries, old Shortcuts or public auth/share links.
