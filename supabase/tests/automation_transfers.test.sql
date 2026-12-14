@@ -1,5 +1,4 @@
--- Run after applying 20261103010000_automation_transfers.sql (as a superuser / SQL editor).
--- Everything runs inside one transaction and is rolled back.
+-- Synthetic fixtures for the complete migration chain in a disposable local database only.
 begin;
 do $$
 declare
@@ -14,7 +13,12 @@ begin
     raise exception 'only service_role may log automation transfers';
   end if;
 
-  insert into auth.users (id, email) values (a, a || '@example.test'), (b, b || '@example.test');
+  -- The hardened ledger requires a trusted identity even when inserting test fixtures.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into auth.users (id, email, email_confirmed_at) values (a, a || '@example.test', now()), (b, b || '@example.test', now());
+  insert into public.movo_manual_plan_grants (user_id, tier, expires_at, reason)
+  values (a, 'pro_plus', now() + interval '1 day', 'Synthetic automation A'),
+         (b, 'pro_plus', now() + interval '1 day', 'Synthetic automation B');
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'BPI', 'bank', 'PHP') returning id into bpi;
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'GCash', 'e_wallet', 'PHP') returning id into gcash;
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'Wise USD', 'bank', 'USD') returning id into usd;
@@ -22,10 +26,11 @@ begin
   insert into public.financial_accounts (user_id, name, account_type, currency) values (b, 'B Cash', 'cash', 'PHP') returning id into b_acct;
   insert into public.movo_automation_tokens (token_hash, user_id, label) values (tok, a, 'iOS Shortcuts'), (tok_b, b, 'Android');
   insert into public.movo_automation_tokens (token_hash, user_id, label, active) values (tok_off, a, 'revoked', false);
+  set local role service_role;
 
   -- One transfer row, the same shape the app uses.
   r := public.log_automation_transfer(tok, md5('t1') || md5('t1'), a, bpi, gcash, 500, 'PHP', t0, 'Logged from Siri', 'siri_shortcut', null);
-  if (r->>'duplicate')::boolean then raise exception 'first transfer must be created: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'first transfer must be created: %', r; end if;
   first_id := (r->>'transaction_id')::uuid;
   select count(*) into n from public.transactions
   where id = first_id and transaction_type = 'transfer' and account_id = bpi and transfer_to_account_id = gcash
@@ -34,21 +39,21 @@ begin
 
   -- Retry -> same row. Same transfer reported again within 15 minutes -> duplicate.
   r := public.log_automation_transfer(tok, md5('t1') || md5('t1'), a, bpi, gcash, 500, 'PHP', t0, '', 'siri_shortcut', null);
-  if r->>'matched_by' <> 'request' or (r->>'transaction_id')::uuid <> first_id then raise exception 'retry must be idempotent: %', r; end if;
+  if r->>'matched_by' is distinct from 'request' or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'retry must be idempotent: %', r; end if;
   r := public.log_automation_transfer(tok, md5('t2') || md5('t2'), a, bpi, gcash, 500, 'PHP', t0 + interval '5 minutes', '', 'bank', null);
-  if r->>'matched_by' <> 'cross_source' or (r->>'transaction_id')::uuid <> first_id then raise exception 'same transfer within 15 minutes must be a duplicate: %', r; end if;
+  if r->>'matched_by' is distinct from 'cross_source' or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'same transfer within 15 minutes must be a duplicate: %', r; end if;
 
   -- Different direction or amount, or an hour later -> a new transfer.
   r := public.log_automation_transfer(tok, md5('t3') || md5('t3'), a, gcash, bpi, 500, 'PHP', t0, '', 'siri_shortcut', null);
-  if (r->>'duplicate')::boolean then raise exception 'the opposite direction is a different transfer: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'the opposite direction is a different transfer: %', r; end if;
   r := public.log_automation_transfer(tok, md5('t4') || md5('t4'), a, bpi, gcash, 500, 'PHP', t0 + interval '1 hour', '', 'siri_shortcut', null);
-  if (r->>'duplicate')::boolean then raise exception 'an hour later is a different transfer: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'an hour later is a different transfer: %', r; end if;
 
   -- Same reference -> same transfer whatever the time.
   r := public.log_automation_transfer(tok, md5('t5') || md5('t5'), a, bpi, gcash, 750, 'PHP', t0, '', 'bank', 'REF-77');
   first_id := (r->>'transaction_id')::uuid;
   r := public.log_automation_transfer(tok, md5('t6') || md5('t6'), a, bpi, gcash, 750, 'PHP', t0 + interval '3 hours', '', 'notification', 'REF-77');
-  if (r->>'transaction_id')::uuid <> first_id then raise exception 'same reference must match: %', r; end if;
+  if (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'same reference must match: %', r; end if;
 
   -- Rejections: same account, another person's account, archived, currency mismatch, revoked or foreign key.
   begin perform public.log_automation_transfer(tok, md5('x1') || md5('x1'), a, bpi, bpi, 10, 'PHP', t0, '', 'siri_shortcut', null); raise exception 'same account must be refused';
