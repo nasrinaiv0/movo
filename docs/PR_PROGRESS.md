@@ -1,6 +1,14 @@
+## 2026-12-14 — Refresh automation isolation regression PR
+
+Reconciled #430 against merged #431 while preserving all original approved test blobs and complete progress history. No runtime or database change. Fresh hosted checks required. [Engineering record](engineering/updates/2026-12-14-automation-isolation-rebase.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.
+
+## 2026-12-13 — Remove legacy development server advisories
+
+Codex pinned the two affected development packages and adapted the CRA launcher. Both audits now return zero on the branch. Local development startup, HMR, worker delivery, 2,212 Jest tests, production and offline builds passed. The production dependency graph is unchanged. [Evidence](engineering/updates/2026-12-13-dev-server-audit.md)
 
 ## 2026-12-13 — Shadow HD asset replacement
 

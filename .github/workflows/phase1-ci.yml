@@ -71,11 +71,13 @@ jobs:
         run: npm test -- --runInBand --roots api --testMatch '**/*.test.js' --runTestsByPath api/owner/index.test.js
       - name: Verify installed proxy compatibility (loopback fixtures only)
         run: node --test scripts/security/proxy-compatibility.test.cjs
+      - name: Exercise the development compiler and HMR on loopback
+        run: node --test scripts/security/dev-server.test.cjs
       - name: Validate Android public auth configuration contract
         run: node --test scripts/validate-android-auth-config.test.cjs scripts/build-offline-worker.test.cjs scripts/serve-movo.test.cjs
       - name: Audit production dependencies
         run: npm run audit:production
-      - name: Record full locked dependency advisories (non-production diagnostic)
+      - name: Record full locked dependency audit
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/movo-dependency-audit"
@@ -93,11 +95,11 @@ jobs:
           path: ${{ runner.temp }}/movo-dependency-audit/
           if-no-files-found: warn
           retention-days: 7
-      - name: Enforce development advisory regression baseline
+      - name: Require zero locked dependency advisories
         run: |
           set -euo pipefail
           STATUS=$(cat "$RUNNER_TEMP/movo-dependency-audit/exit-code.txt")
-          test "$STATUS" -eq 0 || test "$STATUS" -eq 1
+          test "$STATUS" -eq 0
           node scripts/security/check-advisory-regression.cjs "$RUNNER_TEMP/movo-dependency-audit/audit.json" package-lock.json
       - name: TypeScript typecheck
         run: npm run typecheck
