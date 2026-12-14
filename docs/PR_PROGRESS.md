@@ -1,3 +1,7 @@
+## 2026-12-14 — Reconcile #437 with main
+
+Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-seasonal-scenery-main-reconciliation.md). Fresh checks pending; no production promotion.
+
 ## 2026-12-14 — Seasonal scenery without the blur cost
 
 The new default seasonal background no longer turns every card into a blurred GPU layer; the blur changes nothing
@@ -13,6 +17,9 @@ The app background now follows the seasons by default:
 Countries in the southern hemisphere get the opposite season. Settings → Appearance has a **Seasonal scenery** switch
 with a four-season preview. Picking a background by hand turns the seasons off. People who already chose a background
 keep it. See the [update](engineering/updates/2026-12-14-seasonal-scenery.md).
+## 2026-12-13 — iOS sheets on Apple's Liquid Glass
+
+At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
 ## 2026-12-14 — Reconcile Frontend 2.0 documentation
 
 Refresh #439 against merged #431 without altering its original audit or handover scope. Preserve all historical progress sections and record that this remains documentation only. [Reconciliation record](engineering/updates/2026-12-14-frontend-handover-reconciliation.md).
@@ -84,6 +91,10 @@ Codex continued [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 4
 ## 2026-12-12 — MOVO redesign for single screens and folds
 
 Codex is implementing the approved [plan](superpowers/plans/2026-12-12-adaptive-movo.md) in [draft #421](https://github.com/nasrinaiv0/movo/pull/421). The new book and tabletop layouts use the other segment for navigation. [Engineering notes](engineering/updates/2026-12-12-adaptive-movo.md) record the tests, decisions and outstanding device checks. Shared styles now adapt dashboards, controls, lists and chat to the active pane. Shortcuts setup now keeps credentials out of generated instructions. The iOS app now places the floating native menu at the right edge and paints the full canvas underneath. No production rollout.
+
+## 2026-12-14 — Cover every Galaxy costume and ten guest screens
+
+Added coverage for 588 holiday portraits and ten returning-guest routes. Both browser suites passed. Deliberate missing-accessory and persistent overflow controls failed as expected. The narrow Home header still needs compact spacing. [Evidence](engineering/updates/2026-12-14-galaxy-and-guest-qa.md)
 
 ## 2026-12-12 — Foldable layouts and Shortcuts audit
 

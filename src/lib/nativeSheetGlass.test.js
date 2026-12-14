@@ -1,0 +1,174 @@
+import { configureSheetGlass, openSheetGlass, parseColor, sheetGlassSupported, CAPTURE_TIMEOUT_MS } from './nativeSheetGlass';
+
+const flush = async () => { for (let i = 0; i < 20; i += 1) await Promise.resolve(); };
+
+function makeSheet() {
+  const app = document.createElement('div');
+  app.className = 'movo-app'; app.setAttribute('data-appearance', 'light');
+  const backdrop = document.createElement('div');
+  backdrop.className = 'sheet-backdrop'; backdrop.style.backgroundColor = 'rgba(15, 18, 30, 0.4)';
+  const sheet = document.createElement('section');
+  sheet.className = 'sheet'; sheet.style.backgroundColor = 'rgb(255, 255, 255)'; sheet.style.borderTopLeftRadius = '30px';
+  sheet.getBoundingClientRect = () => ({ left: 0, top: 400, width: 430, height: 532, right: 430, bottom: 932 });
+  backdrop.appendChild(sheet); app.appendChild(backdrop); document.body.appendChild(app);
+  return { app, backdrop, sheet };
+}
+
+function bridge(overrides = {}) {
+  return {
+    captureSheetBackdrop: jest.fn(async () => ({ captured: true })),
+    showSheetGlass: jest.fn(async () => ({ shown: true })),
+    updateSheetGlass: jest.fn(async () => {}),
+    hideSheetGlass: jest.fn(async () => {}),
+    releaseSheetBackdrop: jest.fn(async () => {}),
+    ...overrides,
+  };
+}
+
+afterEach(() => {
+  configureSheetGlass(null);
+  document.body.innerHTML = '';
+  document.documentElement.className = '';
+  jest.useRealTimers();
+});
+
+test('does nothing outside the iOS app: the sheet is revealed at once and no native call is made', () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'web', bridge: native });
+  expect(sheetGlassSupported()).toBe(false);
+  const { sheet, backdrop } = makeSheet();
+  const reveal = jest.fn();
+  const glass = openSheetGlass({ sheet, backdrop, reveal });
+  expect(reveal).toHaveBeenCalledTimes(1);
+  glass.setSuspended(true); glass.release();
+  expect(native.captureSheetBackdrop).not.toHaveBeenCalled();
+  expect(native.showSheetGlass).not.toHaveBeenCalled();
+});
+
+test('captures the page, reveals the sheet, then puts the glass behind it with the sheet colours', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { sheet, backdrop } = makeSheet();
+  const reveal = jest.fn();
+  const glass = openSheetGlass({ sheet, backdrop, reveal });
+  expect(reveal).not.toHaveBeenCalled();
+  await flush();
+  expect(native.captureSheetBackdrop).toHaveBeenCalledWith({ id: expect.stringMatching(/^sheet-\d+$/) });
+  expect(reveal).toHaveBeenCalledTimes(1);
+  const shown = native.showSheetGlass.mock.calls[0][0];
+  expect(shown).toMatchObject({ x: 0, y: 400, width: 430, height: 532, radius: 30, bottomRadius: 0, tint: '#ffffff', dim: '#0f121e', dimAlpha: 0.4, dark: false });
+  expect(shown.tintAlpha).toBeGreaterThan(0.5);
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(true);
+  expect(backdrop.hasAttribute('data-glass-active')).toBe(true);
+  glass.release();
+  await flush();
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+  expect(native.hideSheetGlass).toHaveBeenCalled();
+  expect(native.releaseSheetBackdrop).toHaveBeenCalledWith({ id: shown.id });
+});
+
+test('dragging or closing returns the sheet to its opaque look; letting go brings the glass back', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { sheet, backdrop } = makeSheet();
+  const glass = openSheetGlass({ sheet, backdrop, reveal: () => {} });
+  await flush();
+  glass.setSuspended(true);
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+  await flush();
+  expect(native.hideSheetGlass).toHaveBeenCalledTimes(1);
+  glass.setSuspended(false);
+  await flush();
+  expect(native.showSheetGlass).toHaveBeenCalledTimes(2);
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(true);
+  glass.release();
+});
+
+test('a refusal (Reduce Transparency, old iOS) or a failed capture keeps the normal sheet', async () => {
+  const refused = bridge({ showSheetGlass: jest.fn(async () => ({ shown: false })) });
+  configureSheetGlass({ platform: 'ios', bridge: refused });
+  let s = makeSheet();
+  const a = openSheetGlass({ sheet: s.sheet, backdrop: s.backdrop, reveal: () => {} });
+  await flush();
+  expect(refused.showSheetGlass).toHaveBeenCalledTimes(1);
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+  a.setSuspended(true); a.setSuspended(false); await flush();
+  expect(refused.showSheetGlass).toHaveBeenCalledTimes(1); // not retried for this sheet
+  a.release();
+
+  const failed = bridge({ captureSheetBackdrop: jest.fn(async () => { throw new Error('no snapshot'); }) });
+  configureSheetGlass({ platform: 'ios', bridge: failed });
+  s = makeSheet();
+  const reveal = jest.fn();
+  const b = openSheetGlass({ sheet: s.sheet, backdrop: s.backdrop, reveal });
+  await flush();
+  expect(reveal).toHaveBeenCalledTimes(1);
+  expect(failed.showSheetGlass).not.toHaveBeenCalled();
+  b.release();
+});
+
+test('a slow capture never holds the sheet back', async () => {
+  jest.useFakeTimers();
+  const native = bridge({ captureSheetBackdrop: jest.fn(() => new Promise(() => {})) });
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { sheet, backdrop } = makeSheet();
+  const reveal = jest.fn();
+  const glass = openSheetGlass({ sheet, backdrop, reveal });
+  jest.advanceTimersByTime(CAPTURE_TIMEOUT_MS);
+  expect(reveal).toHaveBeenCalledTimes(1);
+  await flush();
+  expect(native.showSheetGlass).not.toHaveBeenCalled();
+  glass.release();
+});
+
+test('only the topmost sheet has glass; closing it gives the glass back to the one underneath', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const first = makeSheet();
+  const a = openSheetGlass({ sheet: first.sheet, backdrop: first.backdrop, reveal: () => {} });
+  await flush();
+  expect(first.backdrop.hasAttribute('data-glass-active')).toBe(true);
+  const second = makeSheet();
+  const b = openSheetGlass({ sheet: second.sheet, backdrop: second.backdrop, reveal: () => {} });
+  // The lower sheet returns to its opaque look before the new capture, so the snapshot includes it.
+  expect(first.backdrop.hasAttribute('data-glass-active')).toBe(false);
+  await flush();
+  expect(second.backdrop.hasAttribute('data-glass-active')).toBe(true);
+  b.release();
+  await flush();
+  expect(first.backdrop.hasAttribute('data-glass-active')).toBe(true);
+  expect(native.showSheetGlass.mock.calls.at(-1)[0].id).toBe(native.showSheetGlass.mock.calls[0][0].id);
+  a.release();
+  await flush();
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+});
+
+test('a change of window width retires the glass for that sheet', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { sheet, backdrop } = makeSheet();
+  const glass = openSheetGlass({ sheet, backdrop, reveal: () => {} });
+  await flush();
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(true);
+  const width = window.innerWidth;
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width + 200 });
+  window.dispatchEvent(new Event('resize'));
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  glass.release();
+});
+
+test('parseColor reads computed rgb() and rgba() values', () => {
+  expect(parseColor('rgb(24, 27, 37)')).toEqual({ hex: '#181b25', alpha: 1 });
+  expect(parseColor('rgba(0, 0, 0, 0.6)')).toEqual({ hex: '#000000', alpha: 0.6 });
+  expect(parseColor('transparent')).toBeNull();
+});
+
+test('while a glass sheet hides the page, confirmations and the toast stay visible', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8');
+  const block = css.slice(css.indexOf('iOS native glass sheets'));
+  expect(block).toMatch(/html\.native-sheet-glass \.movo-app\.movo-app \{ visibility: hidden; \}/);
+  expect(block).toMatch(/html\.native-sheet-glass \.movo-app\.movo-app \.confirm-layer,\s*html\.native-sheet-glass \.movo-app\.movo-app \.toast \{ visibility: visible; \}/);
+});
