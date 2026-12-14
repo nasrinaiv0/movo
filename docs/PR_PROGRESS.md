@@ -1,3 +1,12 @@
+## 2026-12-14 — Dock: Quick add Plus and the iPhone selection
+
+At the owner's request:
+- The dock's centre sphere is now an accent Plus. It opens **Quick add**, with Log transaction first and then Chat (NasrinAI). New `receiptAdd` and `chat` icons are drawn in MOVO's stroke style. This applies to the web, Android and iOS.
+- On iPhone, the selection highlight is a true capsule, concentric with the dock, instead of a pointed lens. It is now a neutral glass lens with a bright rim, under the filled accent icon. The badge has a white ring.
+- The centre orb is drawn as on the web, instead of black dots.
+
+[Update](engineering/updates/2026-12-14-dock-quick-add.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.

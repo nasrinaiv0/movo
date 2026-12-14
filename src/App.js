@@ -158,6 +158,8 @@ import LoadingScreen from './components/LoadingScreen';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { listBills, listOccurrences, createBill } from './lib/billsRepository';
+// Small and opened from the dock, so it ships with the shell and opens on the first frame.
+import QuickAddSheet from './components/QuickAddSheet';
 
 // The first screen waits this long at most for the opening sync before showing the saved copy.
 const LAUNCH_SYNC_WAIT_MS = 4000;
@@ -3250,8 +3252,10 @@ function App() {
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.
           const pressNav = (e) => { if (center || e.button > 0) return; const bar = e.currentTarget.parentElement; const pill = bar?.querySelector('.nav-pill'); const idx = NAV.findIndex(n => n[2] === target); if (pill && idx >= 0) { pill.style.setProperty('--idx', String(idx)); pill.classList.remove('hidden'); } bar?.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('nav-active', item === e.currentTarget)); };
-          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => goTab(target)} aria-current={active ? 'page' : undefined} aria-label={tr(label)} title={tr(label)}>
-            <span className="nav-icon">{center ? <span className="orb"><NasrinMark size={27} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
+          // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
+          const name = center ? tr('Quick add') : tr(label);
+          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => (center ? setSheet({ name: 'quickAdd' }) : goTab(target))} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
+            <span className="nav-icon">{center ? <span className="orb"><Icon name="plus" size={26} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
         })}
@@ -3269,6 +3273,7 @@ function App() {
         <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button>
       </nav>}
 
+      {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
       {sheet?.name === 'transaction' && <TransactionSheet categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}

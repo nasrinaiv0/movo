@@ -101,6 +101,9 @@ const P = {
   grid: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   rows: <><rect x="4" y="4.5" width="16" height="6" rx="2" /><rect x="4" y="13.5" width="16" height="6" rx="2" /></>,
   receipt: <><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" /><path d="M9 8h6M9 11.5h6M9 15h3.5" /></>,
+  // Quick add (owner, 2026-12-14): two overlapping speech bubbles for NasrinAI chat, and a receipt with a small Plus.
+  chat: <><path d="M14.9 8.2a6 6 0 1 0-9.6 6.4L4.4 17h3.4" /><path d="M20 18.6a4.6 4.6 0 1 0-3.4 1.4h3.6l-.9-1.6" /></>,
+  receiptAdd: <><path d="M16 10.6V3.5H5v17l1.8-1.3 1.8 1.3 1.8-1.3 1.8 1.3 1.2-.9" /><path d="M8 8h5M8 11.5h5M8 15h2.5" /><circle cx="17.6" cy="17.6" r="4" /><path d="M17.6 15.9v3.4M15.9 17.6h3.4" /></>,
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
   calc: <><path d="M5 7h5M7.5 4.5v5M14 7h5M5.5 15.5l4 4M9.5 15.5l-4 4M14 15.5h5M14 19h5" /></>,
   backspace: <><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z" /><path d="m11.5 9.5 5 5M16.5 9.5l-5 5" /></>,
