@@ -6,7 +6,7 @@ Owner request (screenshot of the NasrinAI chat on movo.nasrinai.com): "why there
 
 This supersedes the 2026-11-12 rule that only the Plus keeps its filled circle.
 
-- Web and Android (`src/App.css`, last block): the dock centre `.orb`, the header add actions (`.round-button.accent`, `.header-add-action`, `.wallet-header-add`, `.transaction-header-add`), the chat header buttons (open site, history, new chat) and the composer's attach button have no background, ring or shadow. The glyph uses `--accent-ink`, the accent tuned for contrast on the current theme (the colour the other header icons already use). The Send button stays filled, as the composer's one primary action.
+- Web and Android (`src/App.css`, last block): the dock centre `.quick-add-glyph`, the header add actions (`.round-button.accent`, `.header-add-action`, `.wallet-header-add`, `.transaction-header-add`), the chat header buttons (open site, history, new chat) and the composer's attach button have no background, ring or shadow. The glyph uses `--accent-ink`, the accent tuned for contrast on the current theme (the colour the other header icons already use). The Send button stays filled, as the composer's one primary action.
 - iPhone app (`src/lib/nativeChrome.js`):
   - The native dock draws the centre Plus with no circle, in `--accent-ink`. `iconMarkup` omits the circle when `orb.fill` is empty.
   - No header action is marked `primary`, so `GlassChrome.swift` draws the Plus like the other icons. The Swift code is unchanged. This takes effect in the next iPhone build.
@@ -72,3 +72,7 @@ The owner also requested that all local changes be committed to their PRs. AGENT
 The combined phone build still showed a filled Wallet Add Transaction circle and receipt Plus. Wallet now identifies the Plus by icon instead of action order. App.css gives it and the receipt glyph transparent surfaces and the readable accent. NasrinAIChat uses the same accent for header and attachment controls. Labelled primary buttons and Send retain their fills.
 
 The App, NasrinAIChat and TransactionSheet suites passed 120 tests, including the Wallet quick-action check. The combined candidate with #442 and #446 passed typecheck and strict compilation. Chromium at 430×932 in both themes verified transparent surfaces, no shadows, and matching accent colours on the dock, Wallet action, receipt picker and chat controls. The desktop rail remained available at 1280×900. No data or API changes. Revert this follow-up to restore the prior styling. Hosted checks remain pending.
+
+## 2026-12-14 integration with #442 by Codex
+
+Merged main 696613f into #445. The phone uses #442's transparent artwork and the wide NasrinAI rail keeps its original colour treatment. The header retains #445's unfilled action buttons. Removed the obsolete dock orb overrides in App.css and kept the native icon tests for both stroked and filled SVG shapes. All 148 App, nativeChrome and NasrinAIChat tests passed after resolving the conflicts. A combined candidate including #446 also passed 2,272 tests, a strict build and light/dark Chromium checks. No new data or permission changes. Reverting #445 preserves #442. Hosted checks remain pending.

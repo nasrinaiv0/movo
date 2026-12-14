@@ -6729,6 +6729,22 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   width: 27px;
   height: 27px;
 }
+/* The centre Quick Add Plus is a bare glyph; the button retains its full touch target. */
+.movo-app .bottom-nav .nav-center .quick-add-glyph {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--accent-ink, var(--accent));
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.movo-app .bottom-nav .nav-center .quick-add-glyph > svg {
+  width: 27px;
+  height: 27px;
+}
 .movo-app .bottom-nav .nav-pill {
   box-shadow: none !important;
 }
@@ -10036,17 +10052,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
    buttons); everything else is clamped to var(--hair) (0.25px), including buttons and pseudo-element rims. Kept:
    loading spinners, guide highlights, task markers, camera guides and badge medal rims (artwork, not borders), the send button and the keyboard
    focus ring. The iPhone app's native dock draws the same unfilled Plus (nativeChrome.js). */
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center .orb,
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center.nav-active .orb {
-  background: none !important;
-  box-shadow: none !important;
-  color: var(--accent-ink, var(--accent)) !important;
-}
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center .orb > svg {
-  width: 30px;
-  height: 30px;
-  color: var(--accent-ink, var(--accent)) !important;
-}
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button.accent, .header-add-action, .wallet-header-add, .transaction-header-add),
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-chat-header :is(.movo-ai-open-site, .movo-ai-reset),
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer .movo-ai-circle:not(.movo-ai-send):not(.live) {

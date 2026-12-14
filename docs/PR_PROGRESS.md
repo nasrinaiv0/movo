@@ -1,3 +1,7 @@
+## 2026-12-14 — Remove the Quick Add Plus circle
+
+Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
+
 ## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
 
 Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).
@@ -6,7 +10,7 @@ Rows that reached the account through a sync kept a stale revision in the device
 
 Owner request: no fill behind the Plus, and no borders where possible (0.25px at most). Every Plus is now a bare glyph in the theme's readable accent: the dock centre, the header add actions, the chat's new-chat and attach buttons, and the iPhone app's native dock and top bar. The chat welcome card, sign-in note, composer, dock and header icons have no edge. Every other border is capped at 0.25px; on Chromium (Android, desktop), which cannot draw lines under 1px, those borders are transparent. The AI consent dialog no longer shows "Could not save" when the consent was stored after a slow first request: it confirms with the account first. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
-Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integration with #442 and fresh hosted checks are pending.
+Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integrated #442, retaining the wide rail and bare phone dock. All 148 focused integration tests passed. Fresh hosted checks pending.
 
 ## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
 
