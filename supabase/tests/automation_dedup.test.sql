@@ -1,5 +1,4 @@
--- Run after applying 20261102010000_automation_sources_and_cross_source_dedup.sql (as a superuser / SQL editor).
--- Everything runs inside one transaction and is rolled back.
+-- Synthetic fixtures for the complete migration chain in a disposable local database only.
 begin;
 do $$
 declare
@@ -19,68 +18,76 @@ begin
     raise exception 'automation tables must stay server-only';
   end if;
 
-  insert into auth.users (id, email) values (a, a || '@example.test'), (b, b || '@example.test');
+  -- The hardened ledger requires a trusted identity even when inserting test fixtures.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into auth.users (id, email, email_confirmed_at) values (a, a || '@example.test', now()), (b, b || '@example.test', now());
+  insert into public.movo_manual_plan_grants (user_id, tier, expires_at, reason)
+  values (a, 'pro_plus', now() + interval '1 day', 'Synthetic automation A'),
+         (b, 'pro_plus', now() + interval '1 day', 'Synthetic automation B');
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'BPI Visa', 'card', 'PHP') returning id into acct;
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'BPI Savings', 'bank', 'PHP') returning id into acct2;
   insert into public.financial_accounts (user_id, name, account_type, currency, is_archived) values (a, 'Old', 'cash', 'PHP', true) returning id into archived;
   insert into public.financial_accounts (user_id, name, account_type, currency) values (b, 'B Cash', 'cash', 'PHP') returning id into b_acct;
   insert into public.movo_automation_tokens (token_hash, user_id, label) values (tok_ios, a, 'iOS Shortcuts'), (tok_android, a, 'Android'), (tok_b, b, 'iOS Shortcuts');
   insert into public.movo_automation_tokens (token_hash, user_id, label, active) values (tok_off, a, 'revoked', false);
+  set local role service_role;
 
   -- Every real source is persisted (this failed before the constraint was widened).
   r := public.log_automation_transaction_v2(tok_ios, md5('r1') || md5('r1'), a, acct, 'expense', 109, 'PHP', 'GADC Jollibee', 'Food', t0, 'Logged from Apple Pay', 'applepay', null);
-  if (r->>'duplicate')::boolean then raise exception 'first Apple Pay log must create a record: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'first Apple Pay log must create a record: %', r; end if;
   first_id := (r->>'transaction_id')::uuid;
   select count(*) into n from public.transactions where id = first_id and source = 'applepay' and amount = 109 and currency = 'PHP' and merchant = 'GADC Jollibee' and occurred_at = t0 and account_id = acct;
   if n <> 1 then raise exception 'amount, currency, time, merchant, account and source must be preserved'; end if;
 
   -- a. Same request retried -> same record, nothing new.
   r := public.log_automation_transaction_v2(tok_ios, md5('r1') || md5('r1'), a, acct, 'expense', 109, 'PHP', 'GADC Jollibee', 'Food', t0, '', 'applepay', null);
-  if not (r->>'duplicate')::boolean or r->>'matched_by' <> 'request' or (r->>'transaction_id')::uuid <> first_id then raise exception 'retry must be idempotent: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from true or r->>'matched_by' is distinct from 'request' or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'retry must be idempotent: %', r; end if;
 
   -- d. The bank SMS for the same swipe, 2 minutes later, other merchant wording, other account -> duplicate.
   r := public.log_automation_transaction_v2(tok_android, md5('r2') || md5('r2'), a, acct2, 'expense', 109, 'PHP', 'POS PURCHASE GADC-MKT', 'Other', t0 + interval '2 minutes', '', 'bank', null);
-  if not (r->>'duplicate')::boolean or r->>'matched_by' <> 'cross_source' or (r->>'transaction_id')::uuid <> first_id then raise exception 'bank echo of an Apple Pay purchase must be a duplicate: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from true or r->>'matched_by' is distinct from 'cross_source' or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'bank echo of an Apple Pay purchase must be a duplicate: %', r; end if;
 
   -- Google Pay with a similar merchant 10 minutes later -> duplicate (merchant agrees within 15 minutes).
   r := public.log_automation_transaction_v2(tok_android, md5('r3') || md5('r3'), a, acct, 'expense', 109, 'PHP', 'Jollibee', 'Other', t0 + interval '10 minutes', '', 'googlepay', null);
-  if not (r->>'duplicate')::boolean or (r->>'transaction_id')::uuid <> first_id then raise exception 'similar merchant within 15 minutes must match: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from true or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'similar merchant within 15 minutes must match: %', r; end if;
 
   -- Same amount, different merchant, 10 minutes later -> a new purchase.
   r := public.log_automation_transaction_v2(tok_ios, md5('r4') || md5('r4'), a, acct, 'expense', 109, 'PHP', 'Mercury Drug', 'Health', t0 + interval '10 minutes', '', 'applepay', null);
-  if (r->>'duplicate')::boolean then raise exception 'different merchant 10 minutes later is a new purchase: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'different merchant 10 minutes later is a new purchase: %', r; end if;
 
   -- Same channel, same amount, different merchant 1 minute later -> a new purchase (only cross-channel echoes merge).
   r := public.log_automation_transaction_v2(tok_ios, md5('r5') || md5('r5'), a, acct, 'expense', 109, 'PHP', 'Watsons', 'Health', t0 + interval '1 minute', '', 'applepay', null);
-  if (r->>'duplicate')::boolean then raise exception 'same channel, other merchant is a new purchase: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'same channel, other merchant is a new purchase: %', r; end if;
 
   -- References: same reference = same payment whatever the time; different references never merge.
   r := public.log_automation_transaction_v2(tok_android, md5('r6') || md5('r6'), a, acct2, 'expense', 500, 'PHP', 'Meralco', 'Bills', t0, '', 'bank', 'REF-123');
   first_id := (r->>'transaction_id')::uuid;
   r := public.log_automation_transaction_v2(tok_ios, md5('r7') || md5('r7'), a, acct, 'expense', 500, 'PHP', 'MERALCO ONLINE', 'Bills', t0 + interval '2 hours', '', 'siri_shortcut', 'REF-123');
-  if not (r->>'duplicate')::boolean or (r->>'transaction_id')::uuid <> first_id then raise exception 'same reference must match: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from true or (r->>'transaction_id')::uuid is distinct from first_id then raise exception 'same reference must match: %', r; end if;
   r := public.log_automation_transaction_v2(tok_ios, md5('r8') || md5('r8'), a, acct2, 'expense', 500, 'PHP', 'Meralco', 'Bills', t0 + interval '1 minute', '', 'applepay', 'REF-999');
-  if (r->>'duplicate')::boolean then raise exception 'different references are different payments: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'different references are different payments: %', r; end if;
 
   -- A hand-entered record is also found (voice log after a manual entry).
+  reset role;
   insert into public.transactions (user_id, account_id, transaction_type, amount, currency, merchant, category, occurred_at, source)
   values (a, acct, 'expense', 3, 'PHP', 'Banana', 'Food', t0, 'manual');
+  set local role service_role;
   r := public.log_automation_transaction_v2(tok_ios, md5('r9') || md5('r9'), a, acct, 'expense', 3, 'PHP', 'banana', 'Food', t0 + interval '5 minutes', '', 'siri_shortcut', null);
-  if not (r->>'duplicate')::boolean then raise exception 'voice log of a hand-entered purchase must match: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from true then raise exception 'voice log of a hand-entered purchase must match: %', r; end if;
 
   -- Income is supported and never merges with an expense of the same amount.
   r := public.log_automation_transaction_v2(tok_android, md5('r10') || md5('r10'), a, acct2, 'income', 109, 'PHP', 'GADC Jollibee', 'Income', t0, '', 'android_assistant', null);
-  if (r->>'duplicate')::boolean then raise exception 'income must not merge with an expense: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'income must not merge with an expense: %', r; end if;
   select count(*) into n from public.transactions where id = (r->>'transaction_id')::uuid and transaction_type = 'income' and source = 'android_assistant';
   if n <> 1 then raise exception 'income from the Android assistant must be stored as such'; end if;
 
   -- Other currencies are kept and do not merge across currencies.
   r := public.log_automation_transaction_v2(tok_ios, md5('r11') || md5('r11'), a, acct, 'expense', 109, 'USD', 'GADC Jollibee', 'Food', t0, '', 'bank', null);
-  if (r->>'duplicate')::boolean then raise exception 'different currency is a different payment: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'different currency is a different payment: %', r; end if;
 
   -- Isolation: person B's identical purchase is never matched to A's record, and B cannot log into A's account.
   r := public.log_automation_transaction_v2(tok_b, md5('r12') || md5('r12'), b, b_acct, 'expense', 109, 'PHP', 'GADC Jollibee', 'Food', t0, '', 'applepay', null);
-  if (r->>'duplicate')::boolean then raise exception 'other people''s records must never match: %', r; end if;
+  if (r->>'duplicate')::boolean is distinct from false then raise exception 'other people''s records must never match: %', r; end if;
   begin
     perform public.log_automation_transaction_v2(tok_b, md5('r13') || md5('r13'), b, acct, 'expense', 1, 'PHP', 'X', 'Other', t0, '', 'applepay', null);
     raise exception 'logging into another person''s account must fail';
@@ -117,7 +124,7 @@ begin
     raise exception 'rate limit not enforced';
   exception when others then if sqlerrm <> 'rate_limited' then raise; end if; end;
   r := public.log_automation_transaction_v2(tok_b, md5('r12') || md5('r12'), b, b_acct, 'expense', 109, 'PHP', 'GADC Jollibee', 'Food', t0, '', 'applepay', null);
-  if r->>'matched_by' <> 'request' then raise exception 'retries must succeed even when rate limited: %', r; end if;
+  if r->>'matched_by' is distinct from 'request' then raise exception 'retries must succeed even when rate limited: %', r; end if;
 
   raise notice 'automation_dedup: all checks passed';
 end $$;
