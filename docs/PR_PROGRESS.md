@@ -1,3 +1,9 @@
+## 2026-12-14 — Frosted header while scrolling
+
+The pale strip under the pinned header (most visible over the winter scenery) is gone. A scrolled header is now frosted
+glass on every page: content passing under it is blurred behind a light tint of the page colour, and the frost thins out
+at the bottom instead of ending on a line. See the [update](engineering/updates/2026-12-14-frosted-header.md).
+
 ## 2026-12-14 — Reconcile #428/#429 with merged #431
 
 Preserve both iOS guest-test histories and #431's dependency hardening. Owner authorized normal build usage and no new Claude review; production promotion remains prohibited. Offline harness and fixture checks pass; native and current-head GitHub gates remain pending. [Reconciliation and evidence](engineering/updates/2026-12-14-sequential-merge-remediation.md).
