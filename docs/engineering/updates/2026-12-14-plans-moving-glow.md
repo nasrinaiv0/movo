@@ -39,3 +39,11 @@ All 14 PlanOffer tests, typecheck and strict Node 26 compilation passed. Chromiu
 ## 2026-12-14 main reconciliation by Codex
 
 Integrated merged #442 at 696613f, recording its successful iOS retry and retaining both branches' CSS and register entries. The local candidate with all three PRs passed 2,272 tests, the strict build and both Chromium themes. On #446 at c25def0 the iPhone test could not clear the previous simulator prompt before launch. That test still needs a fix and fresh hosted verification. No data or API change in this merge.
+
+## 2026-12-14 iOS plans acceptance repair by Codex
+
+[The iPhone test at c25def0](https://github.com/nasrinaiv0/movo/actions/runs/49394368158/job/152040773212) tapped Cancel on the previous synthetic MOVO URL alert. From 3.17 to 8.21 seconds SpringBoard still reported the alert. The preflight assertion failed before the app launched.
+
+In ios/App/UITests/MOVOAcceptance.swift, preflight and late prompt handling now share a bounded helper. It checks that the specific Open in MOVO alert remains before attempting Cancel a second time. An absent prompt needs no tap. A persistent prompt or unavailable Cancel still fails the test. The deliberate deep link, guest consent, plans sheet, Platinum lock and no-posting assertions are unchanged. No product code, signing, data or permissions change in this repair.
+
+Added XCTest cases for absent, dismissed, persistent and non-actionable prompts. The additional scripts/test-ios-simulator-smoke.py check failed on the old code and passed with this change. All 55 smoke tests, 5 toolchain tests, 39 Python discovery tests, 37 Node release checks and iOS release source checks passed locally. Linux cannot run XCTest. Require fresh hosted iPhone, iPad and aggregate results. Reverting this commit restores single-attempt cancellation.

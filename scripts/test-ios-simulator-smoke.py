@@ -126,6 +126,14 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
+    def test_stale_url_prompt_must_clear_before_launch_and_before_snapshot(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        preflight = source.split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[1].split("app.launch()", 1)[0]
+        self.assertIn("XCTAssertTrue(clearSmokePrompt(movoOpenPrompt)", preflight)
+        polling = source.split("private func nextGuestStep", 1)[1].split("try app.snapshot()", 1)[0]
+        self.assertIn("guard clearSmokePrompt(prompt) else { return nil }", polling)
+        self.assertIn("func testStalePromptDismissal", source)
+
     def test_first_run_resolves_visible_sheets_before_guest_navigation(self):
         # Main run 49136198613 reached plans at 210s and never inspected
         # the subsequently displayed agreement. Do not spend an action's
