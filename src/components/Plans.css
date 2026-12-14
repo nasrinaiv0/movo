@@ -268,8 +268,10 @@
   html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(2)::after { animation-duration: 13s; animation-delay: -4s; }
   html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(3)::after { animation-duration: 9s; animation-delay: -7s; }
   html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(4)::after { animation-duration: 12s; animation-delay: -2s; }
+  /* Match the specificity of the animation shorthands above, including nth-child. */
+  html:not(.ios-reduce-motion) .movo-app .plan-sky.is-paused i,
+  html:not(.ios-reduce-motion) .movo-app .plan-sky.is-paused i::after { animation-play-state: paused; }
 }
-.movo-app .plan-sky.is-paused i, .movo-app .plan-sky.is-paused i::after { animation-play-state: paused; }
 @keyframes plan-glow-a { 50% { transform: translate3d(22%, 18%, 0) scale(1.12); } to { transform: translate3d(8%, 34%, 0) scale(.94); } }
 @keyframes plan-glow-b { 50% { transform: translate3d(-26%, 22%, 0) scale(.92); } to { transform: translate3d(-10%, 40%, 0) scale(1.1); } }
 @keyframes plan-glow-c { 50% { transform: translate3d(28%, -20%, 0) scale(1.08); } to { transform: translate3d(12%, -38%, 0) scale(.96); } }
