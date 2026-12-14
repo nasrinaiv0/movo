@@ -8911,7 +8911,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
   --card: var(--pop-bg);
   --card-solid: var(--pop-bg);
   --field: var(--pop-field);
-  border: 1px solid var(--pop-rim) !important;
+  border: var(--sheet-border, 1px solid var(--pop-rim)) !important;
   background: var(--pop-bg) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   box-shadow: var(--pop-shadow) !important;

@@ -29,3 +29,9 @@ Owner request: the **Upgrade MOVO** plans sheet background should glow and move,
 The animation shorthand in Plans.css overrode the hidden-state rule. Chromium reported all eight layers running with is-paused applied. The later pause selectors now match the animation selectors in specificity. PlanOffer.test.js covers initial hidden state and repeated visibility changes. The progress entry sits alongside the other December 14 updates to avoid a register conflict with #442.
 
 All 14 PlanOffer tests, typecheck and the strict Node 26 compile passed. At 430×932 in Chromium, light and dark, all four glows and their colour layers paused on simulated visibility loss and resumed on return. Neither browser reduced motion nor the iOS reduction class allowed animation. No data or permission changes. Revert this follow-up to restore the previous cascade. Fresh hosted checks and physical iPhone verification remain separate.
+
+## 2026-12-14 borderless Upgrade MOVO sheet by Codex
+
+The owner supplied a dark-mode screenshot and asked for the borders to be removed. The common sheet rule in src/App.css accepts a local border override with its previous value as the default. Only the plans sheet sets it to none. In src/components/Plans.css, the active plan uses shading, the referral input uses its surface fill, and the footer uses spacing. The monthly and annual controls now fill the former 3px inset with a 44px target. The backdrop, plan choices, billing behaviour and keyboard focus indication are unchanged.
+
+All 14 PlanOffer tests, typecheck and strict Node 26 compilation passed. Chromium at 430×932 in light and dark showed no borders, inset shadows or resting outlines on the panel, descendants or their rendered pseudo-elements. Checked the screenshots, billing toggle, keyboard focus, hidden state and reduced motion. No data, API or permission changes. Revert this follow-up to restore the borders. Hosted CI and physical devices remain separate checks.

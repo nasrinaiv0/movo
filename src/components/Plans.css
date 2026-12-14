@@ -39,7 +39,7 @@
   --tier-ink: #267751;
   --tier-fill: #99e8bd;
   --plan-muted: color-mix(in srgb, var(--text) 69%, var(--pop-bg));
-  --plan-line: color-mix(in srgb, var(--text) 12%, transparent);
+  --sheet-border: none;
   --plan-surface: color-mix(in srgb, var(--text) 5%, var(--pop-bg));
   --plan-gap: 12px;
   --companion: 62px;
@@ -68,12 +68,12 @@
   padding: 3px 3px var(--plan-gap); margin-inline: -3px; scroll-padding: 6px;
 }
 .movo-app .plan-period {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   width: min(100%, 264px); margin: 0 auto var(--plan-gap); border-radius: 16px;
   background: var(--plan-surface);
 }
 .movo-app .plan-period button {
-  min-width: 0; min-height: 38px; padding: 4px; border-radius: 13px;
+  min-width: 0; min-height: 44px; padding: 4px; border-radius: inherit;
   font-size: 13.5px; font-weight: 700; color: var(--plan-muted); background: transparent;
 }
 .movo-app .plan-period button.selected { background: var(--pop-bg); color: var(--text); }
@@ -109,10 +109,6 @@
 .movo-app .plan-tile.selected {
   background: linear-gradient(155deg, color-mix(in srgb, var(--tier-fill) 30%, var(--pop-bg)), color-mix(in srgb, var(--tier-ink) 6%, var(--pop-bg)));
 }
-.movo-app .plan-tile.selected::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 0 0 1.5px var(--tier-ink);
-}
 
 /* Keep the tallest offer's space while switching plans. */
 .movo-app .plan-stage { display: grid; min-width: 0; margin-top: var(--plan-gap); }
@@ -136,7 +132,7 @@
 .movo-app .plan-features li .movo-icon { flex: none; margin-top: .12em; color: var(--tier-ink); }
 .movo-app .sheet.plan-panel .plan-referral-input {
   width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 8px 13px; border-radius: 14px;
-  background: var(--plan-surface); color: var(--text); border: 1px solid var(--plan-line); font-size: 16px;
+  background: var(--plan-surface); color: var(--text); border: 0; font-size: 16px;
 }
 .movo-app .plan-panel .plan-fine {
   color: var(--plan-muted); font-size: 12px; line-height: 1.45; opacity: 1;
@@ -148,7 +144,7 @@
   text-decoration: underline; text-underline-offset: 3px;
 }
 .movo-app .plan-panel-foot {
-  flex: none; border-top: 1px solid var(--plan-line); padding: 12px 0 6px;
+  flex: none; padding: 6px 0;
   max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 .movo-app .plan-panel-foot .form-error { margin: 0 0 8px; text-align: center; }
@@ -287,4 +283,3 @@
   -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
   mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
 }
-.movo-app .plan-panel-foot { border-top: 0; padding-top: 6px; }

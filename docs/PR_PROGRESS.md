@@ -8,7 +8,7 @@ A phone automation that could not be logged can now be logged as an expense, an 
 
 ## 2026-12-14 — Plans sheet: moving colour glow (#446)
 
-The Upgrade MOVO sheet now has four soft colour glows behind it that drift slowly and blend from one colour to the next, in the colours of the selected plan. The glows are transform/opacity only, pause while the app is hidden and stay still with Reduce Motion. Codex corrected the hidden-state CSS priority and checked all eight animation layers in Chromium. [Engineering record](engineering/updates/2026-12-14-plans-moving-glow.md).
+The Upgrade MOVO sheet now has four soft colour glows behind it that drift slowly and blend from one colour to the next, in the colours of the selected plan. The glows are transform/opacity only, pause while the app is hidden and stay still with Reduce Motion. Codex corrected the hidden-state CSS priority and checked all eight animation layers in Chromium. The owner also requested a borderless sheet. The outer rim, billing inset, tile stroke, referral field border and footer divider are gone, with keyboard focus retained. [Engineering record](engineering/updates/2026-12-14-plans-moving-glow.md).
 
 ## 2026-12-14 — Ordered reconciliation of #441 after #440
 
