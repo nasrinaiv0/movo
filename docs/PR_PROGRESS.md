@@ -16,6 +16,13 @@ At the owner's request:
 - Sheets open with focus on the sheet itself, so nothing is outlined on open. Tab stays inside the sheet.
 
 [Update](engineering/updates/2026-12-14-plans-table-close-buttons.md).
+## 2026-12-14 — Reconcile Frontend 2.0 documentation
+
+Refresh #439 against merged #431 without altering its original audit or handover scope. Preserve all historical progress sections and record that this remains documentation only. [Reconciliation record](engineering/updates/2026-12-14-frontend-handover-reconciliation.md).
+
+## 2026-12-14 — MOVO Frontend 2.0 audit and implementation handover
+
+Owner requested a complete frontend quality/premium UX review and an intelligent, user-controlled financial engagement engine. ChatGPT documented the [source audit and prioritized findings](audits/2026-12-14-movo-frontend-2-0.md), [Codex/Claude implementation handover](engineering/handovers/MOVO_FRONTEND_2_0_IMPLEMENTATION.md) and [dated engineering record](engineering/updates/2026-12-14-frontend-2-0-handover.md) against main `e672516781a16da35673bfe47f7f0bacc2ba1a02` on branch `docs/frontend-2-0-audit-handover-20261214`. Open PRs reconciled at intake: #428, #429, #430, #431, #432, #433, #434, #435, #436; verify live states and avoid duplicate changes. Status: docs-only, implementation and reproduction not started; no new runtime/build/physical QA claimed, no merge or release. Next: Codex baseline/reproduction and architecture; Claude visual system and route polish; coordinate independent review and exact-head evidence.
 ## 2026-12-14 — Refresh release verification on merged security baseline
 
 Reconciled #436 with merged #431, preserving exact original release verifier and test blobs, manual dispatch and read-only release protection. Fresh hosted validation and GitHub approval remain required. No promotion. [Engineering record](engineering/updates/2026-12-14-release-verification-reconciliation.md).
