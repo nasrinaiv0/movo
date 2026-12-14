@@ -55,7 +55,7 @@ export function readChrome(doc = document) {
       placement: rail ? (rail.closest('.layout-right-rail') ? 'right' : 'leading') : 'bottom',
       direction: doc.querySelector('.movo-app')?.getAttribute('dir') || doc.documentElement.dir || 'ltr',
       active: navItems.findIndex(b => b.classList.contains('nav-active') || b.classList.contains('active')),
-      tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', svg: b.querySelector('svg') })),
+      tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', svg: b.querySelector('svg'), svgActive: b.querySelector('svg.nav-glyph-on') })),
     },
     buttons: { back, actions, tabs: navItems },
   };
@@ -71,15 +71,38 @@ function toHex(color) {
   } catch { return undefined; }
 }
 
-const iconCache = new Map();
-/** Render a web icon (an <svg>) to a PNG for the native bars. Monochrome icons become template images. */
-function iconPng(svg, original = false) {
-  if (!svg) return Promise.resolve(undefined);
+// The NasrinAI tab is drawn as the web dock draws it: the mark in a filled accent orb (web: 40px orb, 27px mark).
+export const ORB_PX = 120; // 40pt at 3x
+const ORB_VIEW = 40;
+const ORB_MARK = 27;
+const ORB_PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
+
+/** SVG markup for a native bar icon. Monochrome icons are drawn black (template images); `orb` wraps the icon in a filled circle. */
+export function iconMarkup(svg, { original = false, orb } = {}) {
   const clone = svg.cloneNode(true);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  if (orb) {
+    const inset = (ORB_VIEW - ORB_MARK) / 2;
+    const viewBox = clone.getAttribute('viewBox') || '0 0 24 24';
+    const inner = Array.from(clone.childNodes).map(node => new XMLSerializer().serializeToString(node)).join('').replace(/currentColor/g, orb.ink);
+    // Keep the icon's own paint (a stroked Plus or a filled mark), in the orb's ink colour.
+    const paint = ORB_PAINT.map(name => [name, clone.getAttribute(name)]).filter(([, value]) => value)
+      .map(([name, value]) => ` ${name}="${value === 'currentColor' ? orb.ink : value}"`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${ORB_PX}" height="${ORB_PX}" viewBox="0 0 ${ORB_VIEW} ${ORB_VIEW}">`
+      + `<circle cx="${ORB_VIEW / 2}" cy="${ORB_VIEW / 2}" r="${ORB_VIEW / 2}" fill="${orb.fill}"/>`
+      + `<svg x="${inset}" y="${inset}" width="${ORB_MARK}" height="${ORB_MARK}" viewBox="${viewBox}" color="${orb.ink}"${paint || ` fill="${orb.ink}"`}>${inner}</svg></svg>`;
+  }
   clone.setAttribute('width', String(ICON_PX)); clone.setAttribute('height', String(ICON_PX));
   if (!original) clone.setAttribute('color', '#000000');
-  const markup = new XMLSerializer().serializeToString(clone).replace(/currentColor/g, original ? 'currentColor' : '#000000');
+  return new XMLSerializer().serializeToString(clone).replace(/currentColor/g, original ? 'currentColor' : '#000000');
+}
+
+const iconCache = new Map();
+/** Render a web icon (an <svg>) to a PNG for the native bars. Monochrome icons become template images. */
+function iconPng(svg, original = false, orb) {
+  if (!svg) return Promise.resolve(undefined);
+  const px = orb ? ORB_PX : ICON_PX;
+  const markup = iconMarkup(svg, { original, orb });
   if (iconCache.has(markup)) return iconCache.get(markup);
   const job = new Promise((resolve) => {
     const img = new Image();
@@ -93,8 +116,8 @@ function iconPng(svg, original = false) {
     const deadline = setTimeout(() => finish(undefined, false), ICON_TIMEOUT_MS);
     img.onload = () => {
       try {
-        const canvas = document.createElement('canvas'); canvas.width = ICON_PX; canvas.height = ICON_PX;
-        canvas.getContext('2d').drawImage(img, 0, 0, ICON_PX, ICON_PX);
+        const canvas = document.createElement('canvas'); canvas.width = px; canvas.height = px;
+        canvas.getContext('2d').drawImage(img, 0, 0, px, px);
         finish(canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
       } catch { finish(undefined); }
     };
@@ -164,10 +187,13 @@ export function startNativeChrome() {
     if (backTarget) backTargets.set(screen, backTarget);
     const styles = getComputedStyle(document.querySelector('.movo-app') || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
-    const [backIcon, actionIcons, tabIcons] = await Promise.all([
+    const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
+    const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
-      Promise.all(state.dock.tabs.map(t => iconPng(t.svg, t.original))),
+      Promise.all(state.dock.tabs.map(t => iconPng(t.svg, t.original, t.original ? orb : undefined))),
+      // The active tab shows the same filled glyph as the web dock.
+      Promise.all(state.dock.tabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
     ]);
     const payload = {
       theme: state.appearance === 'system' && root.classList.contains('ios-system-appearance') ? 'system' : dark ? 'dark' : 'light',
@@ -175,7 +201,7 @@ export function startNativeChrome() {
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
       top: { ink: toHex(styles.getPropertyValue('--accent-ink').trim()), fill: toHex(styles.getPropertyValue('--accent').trim()), onFill: toHex(styles.getPropertyValue('--on-accent').trim()), hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i] })) },
+      dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     const missingIcon = (state.top.backSvg && !backIcon)
