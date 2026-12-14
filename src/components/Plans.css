@@ -181,13 +181,14 @@
 @keyframes plan-arrive { from { opacity: .4; } to { opacity: 1; } }
 
 /* ── Plan comparison table and backdrop (owner, 2026-12-14) ─────────────────
-   One table compares Free, Gold and Platinum. The selected plan's column is tinted, so the tiles above and the
-   table read as one choice. Each column's checks use that plan's own colour. */
+   One table compares Free, Gold and Platinum. Each column's checks use that plan's own colour. Everything is soft
+   (owner, 2026-12-14: no sharp edges): rows are gently banded with rounded ends rather than ruled, and the selected
+   plan shows as a rounded header pill with its checks in round chips, never a hard-edged column block. */
 .movo-app .plan-table {
   --ink-free: #267751; --ink-pro: #94610c; --ink-plus: #495e81;
   width: 100%; margin-top: var(--plan-gap); padding: 2px 8px 4px; box-sizing: border-box;
   border-collapse: separate; border-spacing: 0; table-layout: fixed;
-  border-radius: 16px; background: var(--plan-surface); font-size: 13px; line-height: 1.35;
+  border-radius: 22px; background: var(--plan-surface); font-size: 13px; line-height: 1.35;
 }
 .movo-app.theme-dark .plan-table { --ink-free: #99e8bd; --ink-pro: #f1cd78; --ink-plus: #cad8f5; }
 .movo-app .plan-table col.plan-table-tier { width: 18%; }
@@ -199,8 +200,11 @@
 .movo-app .plan-table tbody th {
   padding: 8px 8px 8px 2px; text-align: start; font-weight: 550; color: var(--text); overflow-wrap: anywhere;
 }
-.movo-app .plan-table td { padding: 8px 2px; text-align: center; vertical-align: middle; }
-.movo-app .plan-table tbody tr > * { border-top: 1px solid var(--plan-line); }
+.movo-app .plan-table td { padding: 7px 2px; text-align: center; vertical-align: middle; }
+.movo-app .plan-table tbody th { padding-inline-start: 10px; }
+.movo-app .plan-table tbody tr:nth-child(odd) > * { background: color-mix(in srgb, var(--text) 4.5%, transparent); }
+.movo-app .plan-table tbody tr > :first-child { border-start-start-radius: 12px; border-end-start-radius: 12px; }
+.movo-app .plan-table tbody tr > :last-child { border-start-end-radius: 12px; border-end-end-radius: 12px; }
 .movo-app .plan-table td:nth-child(2) .movo-icon { color: var(--ink-free); }
 .movo-app .plan-table td:nth-child(3) .movo-icon { color: var(--ink-pro); }
 .movo-app .plan-table td:nth-child(4) .movo-icon { color: var(--ink-plus); }
@@ -209,11 +213,11 @@
   display: block; width: 10px; height: 2px; margin: 0 auto; border-radius: 2px;
   background: var(--plan-muted); opacity: .45;
 }
-.movo-app .plan-table :is(th, td).is-selected { background: color-mix(in srgb, var(--tier-fill) 26%, transparent); }
-.movo-app .plan-table thead th.is-selected { border-radius: 12px 12px 0 0; }
-.movo-app .plan-table tbody tr:last-child td.is-selected { border-radius: 0 0 12px 12px; }
+.movo-app .plan-table thead th.is-selected { border-radius: 14px; background: color-mix(in srgb, var(--tier-fill) 24%, transparent); }
+.movo-app .plan-table td .movo-icon { box-sizing: content-box; padding: 5px; border-radius: 50%; }
+.movo-app .plan-table td.is-selected .movo-icon { background: color-mix(in srgb, var(--tier-fill) 26%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.ios-reduce-motion) .movo-app .plan-table :is(th, td) { transition: background-color .22s ease-out; }
+  html:not(.ios-reduce-motion) .movo-app .plan-table :is(thead th, td .movo-icon) { transition: background-color .22s ease-out; }
 }
 
 /* The backdrop: soft light in the selected plan's colours behind the header, fading out before the table. */
@@ -252,3 +256,14 @@
 @keyframes plan-sky-a { to { transform: translate3d(26px, 14px, 0) scale(1.08); } }
 @keyframes plan-sky-b { to { transform: translate3d(-22px, 18px, 0) scale(1.05); } }
 @keyframes plan-sky-c { to { transform: translate3d(-30px, -8px, 0) scale(1.1); } }
+
+/* ── Soft edges (owner, 2026-12-14: "all smooth and softer") ─────────────────
+   Content scrolling inside the plans sheet fades out at the top and bottom instead of being cut off by a flat line.
+   The fade covers only the scroll padding at rest, so nothing is dimmed until it scrolls under the edge. No rule
+   separates the footer; the fade does that work. */
+.movo-app .sheet.plan-panel .plan-offer-scroll {
+  margin-top: -17px; padding-top: 20px; padding-bottom: calc(var(--plan-gap) + 8px);
+  -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
+}
+.movo-app .plan-panel-foot { border-top: 0; padding-top: 6px; }

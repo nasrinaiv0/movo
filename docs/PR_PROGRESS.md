@@ -1,3 +1,12 @@
+## 2026-12-14 — Softer plans sheet
+
+At the owner's request ("all smooth and softer"):
+- the plans table drops its ruled lines and its hard-edged selected column, for rounded banded rows, a rounded header
+  pill and round check chips;
+- scrolling content fades at the sheet edges instead of being cut off.
+
+See the [update](engineering/updates/2026-12-14-plans-soft-edges.md).
+
 ## 2026-12-14 — Plans comparison table and smaller close buttons
 
 At the owner's request:
