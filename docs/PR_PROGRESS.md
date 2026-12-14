@@ -5,6 +5,28 @@ Reconciled #436 with merged #431, preserving exact original release verifier and
 ## 2026-12-14 — Verify staged production and rollback independently
 
 Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
+## 2026-12-14 — Refresh automation isolation regression PR
+
+Reconciled #430 against merged #431 while preserving all original approved test blobs and complete progress history. No runtime or database change. Fresh hosted checks required. [Engineering record](engineering/updates/2026-12-14-automation-isolation-rebase.md).
+## 2026-12-14 — Reconcile #428/#429 with merged #431
+
+Preserve both iOS guest-test histories and #431's dependency hardening. Owner authorized normal build usage and no new Claude review; production promotion remains prohibited. Offline harness and fixture checks pass; native and current-head GitHub gates remain pending. [Reconciliation and evidence](engineering/updates/2026-12-14-sequential-merge-remediation.md).
+
+## 2026-12-14 — Guest acceptance consolidation candidate
+
+Local source-level candidate only. Preserve the real consent, entitlement and expanded-layout checks. Native XCTest, independent approval and hosted CI are outstanding. [Evidence and limitations](engineering/updates/2026-12-14-guest-consolidation-candidate.md).
+
+## 2026-12-14 — Measure iPad navigation frames once per layout
+
+Codex traced the next iPad failure in #429 to repeated accessibility frame lookups. The regression check failed before the change. All 97 Python and 27 Node tests now pass locally. Both macOS simulator jobs remain mandatory. [Evidence](engineering/updates/2026-12-14-ios-rail-frames.md)
+
+## 2026-12-13 — Keep iPad consent reachable after slow setup taps
+
+Codex reproduced the guest navigation failure in the exact-main iOS trace and separated the waits for each visible screen. The 96 Python and 27 Node checks passed. Native acceptance remains pending. [Evidence](engineering/updates/2026-12-13-ios-guest-first-run.md)
+
+## 2026-12-13 — iPad guest setup in native acceptance
+
+Codex traced the [post-merge iPad failure](https://github.com/nasrinaiv0/movo/actions/runs/49136198613/job/151159126801) to the test waiting for Menu while the consent sheet was still open. [Test change and validation](engineering/updates/2026-12-13-ios-guest-navigation.md) cover a bounded, progress-aware first run. No app or consent behavior changed. The seven PRs in [#421](https://github.com/nasrinaiv0/movo/pull/421) merged at [e6725167](https://github.com/nasrinaiv0/movo/commit/e672516781a16da35673bfe47f7f0bacc2ba1a02). All 16 PR workflows passed after the [Wear OS rerun](https://github.com/nasrinaiv0/movo/actions/runs/49132682634). Web promotion remains separate.
 
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
@@ -17,6 +39,10 @@ Codex pinned the two affected development packages and adapted the CRA launcher.
 ## 2026-12-13 — Shadow HD asset replacement
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
+
+## 2026-12-13 — Automation retries and inbox isolation
+
+Codex repaired three outdated automation fixtures, hardened missing-result checks and connected the suites to both database jobs. Sixteen isolated SQL suites passed, including all three retry tests. The public catalog comparison found no unexplained differences. Hosted CI remains required. [Evidence](engineering/updates/2026-12-13-automation-sql-isolation.md)
 
 ## 2026-12-13 — Shadow HD and open PR integration
 
