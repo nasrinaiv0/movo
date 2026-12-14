@@ -4,6 +4,15 @@ import {
 } from 'three';
 import { MARK_PATHS } from '../components/MovoLogo';
 
+// The welcome cards are at most 258 CSS px wide, so 800 device px covers 3x screens without oversizing the buffer.
+const MAX_DENSITY = 3;
+const MAX_RENDER_WIDTH = 800;
+
+/** Drawing-buffer width for a host of `cssWidth` px on a screen of `density` (devicePixelRatio). */
+export function jadeRenderWidth(cssWidth, density) {
+  return Math.round(Math.min(cssWidth * Math.min(MAX_DENSITY, Math.max(1.5, density || 1)), MAX_RENDER_WIDTH));
+}
+
 // All coordinates are illustration units. No account, card or profile data enters a texture.
 function faceTexture() {
   const canvas = document.createElement('canvas');
@@ -87,7 +96,8 @@ export function mountJadeScene(host, onFailure) {
   let x = 0, y = 0, toX = 0, toY = 0;
   const request = () => { if (active && !frame) frame = requestAnimationFrame(draw); };
   function resize() {
-    const width = Math.round(Math.min(host.clientWidth * Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)), 640));
+    // Match the screen's density (up to 3x) so the cards are as sharp as the vector UI around them.
+    const width = jadeRenderWidth(host.clientWidth, window.devicePixelRatio);
     if (width < 1) return;
     renderer.setSize(width, Math.round(width * .75), false);
     request();
