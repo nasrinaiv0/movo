@@ -63,6 +63,19 @@ describe('iPhone Shortcuts recipes and prompts', () => {
     recipe(ORIGIN, mode).steps.forEach((step, i) => expect(text).toContain(`${i + 1}. ${step}`));
   });
 
+  test('Apple Wallet alerts: Notification trigger for Wallet, app = Wallet, online and in-app Apple Pay, taps not doubled', () => {
+    const r = recipe(ORIGIN, 'wallet-automatic');
+    expect(r.name).toBe('MOVO Apple Wallet');
+    expect(r.trigger).toMatch(/Notification → App: Wallet → Run Immediately/);
+    expect(r.trigger).toMatch(/online and in-app Apple Pay/);
+    expect(r.trigger).toMatch(/not added twice/);
+    const text = prompt(ORIGIN, 'wallet-automatic');
+    expect(text).toContain('app = Wallet, source = notification');
+    expect(text).toContain('Use the original Text, including line breaks');
+    expect(text).not.toContain('Choose from Menu');
+    expect(prompt(ORIGIN, 'wallet')).toContain('Choose from Menu');
+  });
+
   test('bank notifications (automatic): Notification trigger per app, whole text sent, quiet unless MOVO returns a notice', () => {
     const r = recipe(ORIGIN, 'notifications-automatic');
     expect(r.trigger).toMatch(/iOS 27/);

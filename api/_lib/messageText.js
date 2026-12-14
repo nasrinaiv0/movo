@@ -27,6 +27,19 @@ const INSTITUTIONS = [
   ['Wise', /\bwise\b/i], ['PayPal', /\bpaypal\b/i],
 ];
 
+const APPLE_WALLET = /^(?:apple\s+)?wallet$/i;
+// The Wallet notification title is the card's name in Wallet ("BPI Amore Cashback Card", "My Travel Visa").
+function walletBody(input) {
+  return String(input || '').split(/\r?\n/).slice(1).join(' ').replace(/[\u2018\u2019]/g, "'").replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
+}
+function walletTitle(input) {
+  const title = clean(String(input || '').split(/\r?\n/)[0], 60);
+  if (!title || /\d[\d,.]*\s*(?:php|pesos?)?$|^(?:apple pay|apple wallet|wallet)$/i.test(title) || amounts(title).length) return '';
+  return title;
+}
+// Some Wallet alerts name the store in the title and the card in the body: "₱180.00 with BPI Amore Card".
+const walletPaidWith = said => clean((said.match(/\b(?:with|using)\s+(?:your\s+)?(.{2,60}?)(?=[.,;]\s|[.,;]?$)/i) || [])[1], 60);
+
 // Order matters: income and transfers are recognised before the generic "paid / sent / purchase" expense words.
 const INCOME = /\b(you(?:'ve| have)? received|received(?=\s?(?:php|p|₱)\s?\d)|has sent you|sent you|credited to your|was credited|has been credited|deposit(?:ed)? to your|refund(?:ed)?|cashback|natanggap)\b/i;
 const TRANSFER_IN = /\b(cash(?:ed)?[- ]?in|cash in from|top[- ]?up(?:ped)? (?:your|from)|transferred to your|fund transfer to your)\b/i;
@@ -36,7 +49,7 @@ const EXPENSE = /\b(you(?:'ve| have)? paid|paid|payment (?:of|to|for)|purchase(?
 const NUMBER_TOKEN = String.raw`\d+(?:[., ']+\d+)*`;
 const MONEY = new RegExp(String.raw`(₱|\b(?:PHP\.?|USD|US\$|EUR|GBP|JPY|CNY|INR)|\bP(?=\s?\d)|[€£₹])\s*(${NUMBER_TOKEN})|(?<![\d.,'$¥-])\b(${NUMBER_TOKEN})\s*(PHP|pesos?|USD|EUR|GBP|JPY|CNY|INR)\b`, 'gi');
 const CURRENCIES = { '₱': 'PHP', P: 'PHP', 'PHP.': 'PHP', PESO: 'PHP', PESOS: 'PHP', 'US$': 'USD', '€': 'EUR', '£': 'GBP', '₹': 'INR' };
-const NOT_THE_AMOUNT = /(bal(?:ance)?|avail(?:able)?|limit|fee|charge of|points?)\W{0,3}(?:\w+\W{0,3}){0,3}$/i;
+const NOT_THE_AMOUNT = /\b(bal(?:ance)?|avail(?:able)?|limit|fee|charge of|points?)\W{0,3}(?:\w+\W{0,3}){0,3}$/i;
 
 function amountValue(token) {
   if (/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?$/.test(token)) return Number(token.replace(/,/g, ''));
@@ -85,16 +98,24 @@ const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').replace(/^[\s:,-]
 function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } = {}) {
   const text = String(input || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
   if (!text) return { ok: false, reason: 'empty' };
+  // Apple Wallet posts one notification per Apple Pay payment the card issuer reports (taps, online and in-app):
+  // the card name is the title and the body is short, e.g. "₱1,250.00 at SM Supermarket", with no "paid" word.
+  // Wallet also posts notices that are not payments (card ready, order and pass updates); without an amount
+  // those are ignored rather than kept for review.
+  const appleWallet = APPLE_WALLET.test(String(app || '').trim());
+  if (appleWallet && !amounts(text).length) return { ok: false, reason: 'not_a_transaction' };
+  // The card name never decides the type or the store ("Amore Cashback" is not income): Wallet alerts read the body.
+  const said = appleWallet ? walletBody(input) || text : text;
   if (ONE_TIME_CODE.test(text) || PURCHASE_CODE.test(text) || NOT_A_PAYMENT.test(text) || UNSUCCESSFUL_PAYMENT.test(text) || UNCONFIRMED_PAYMENT.test(text)) return { ok: false, reason: 'not_a_transaction' };
 
   let type = ''; let transfer = false;
-  if (INCOME.test(text)) type = 'income';
-  else if (TRANSFER_IN.test(text)) { type = 'income'; transfer = true; }
-  else if (TRANSFER_OUT.test(text)) { type = 'expense'; transfer = true; }
-  else if (EXPENSE.test(text)) type = 'expense';
+  if (INCOME.test(said)) type = 'income';
+  else if (TRANSFER_IN.test(said)) { type = 'income'; transfer = true; }
+  else if (TRANSFER_OUT.test(said)) { type = 'expense'; transfer = true; }
+  else if (EXPENSE.test(said) || appleWallet) type = 'expense';
   if (!type) return { ok: false, reason: 'not_a_transaction' };
 
-  const found = amounts(text);
+  const found = amounts(said);
   if (!found.length) return { ok: false, reason: 'amount_missing' };
   const { value: amount, currency } = found[0];
   if (!Number.isFinite(amount) || amount >= 1e9 || found.some(item => item.value !== amount || item.currency !== currency)) {
@@ -104,15 +125,20 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
   const bank = INSTITUTIONS.find(([, re]) => re.test(app))
     || INSTITUTIONS.find(([, re]) => new RegExp(String.raw`(?:${re.source})\s+(?:(?:debit|credit)\s+)?card\b`, 'i').test(text))
     || INSTITUTIONS.find(([, re]) => re.test(text));
-  const institution = bank?.[0] || clean(app, 60);
+  const paidWith = appleWallet ? walletPaidWith(said) : '';
+  const institution = bank?.[0] || (appleWallet ? paidWith || walletTitle(input) : clean(app, 60));
   const last4 = (text.match(/(?:ending(?: in)?|acct\.?|account|card)\s*(?:no\.?\s*)?(?:x+|\*+|•+)?\s*(\d{4})\b/i) || text.match(/(?:x{2,}|\*{2,}|•{2,})(\d{4})\b/i) || [])[1] || '';
 
   // Counterparty: "to NAME on|at|via|.", or for money in "from NAME".
   const stop = '(?=\\s+(?:on|at|via|using|with|thru|through|for)\\s|\\s+\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|[.,;]\\s|\\.?\\s*ref|$)';
   // Money out prefers "at <store>", then "to <payee>", then "for <what>"; money in reads "from <sender>".
   const words = type === 'income' ? ['from'] : ['at', 'to', 'for'];
-  const party = words.map(w => text.match(new RegExp(`\\b${w}\\s+(?!a |an |the |your )(.{2,80}?)${stop.replace('(?:on|', type === 'income' ? '(?:on|to|' : '(?:on|')}`, 'i'))).find(Boolean);
+  const party = words.map(w => said.match(new RegExp(`\\b${w}\\s+(?!a |an |the |your )(.{2,80}?)${stop.replace('(?:on|', type === 'income' ? '(?:on|to|' : '(?:on|')}`, 'i'))).find(Boolean);
   let merchant = party ? clean(party[1].replace(/\b0?9\d{2}\s?\d{3}\s?\d{4}\b|\b\+?63\d{10}\b/g, '').replace(/\b(your|the)\b\s*/i, ''), 160) : '';
+  if (appleWallet) merchant = merchant.replace(/\s+(?:was|is|has been)\s+(?:approved|successful|completed|processed)\b.*$/i, '');
+  // With the card named after "with", the title is the store.
+  if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && paidWith) merchant = walletTitle(input);
+  if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && !transfer) merchant = type === 'income' ? 'Apple Pay refund' : 'Apple Pay purchase';
   if (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) merchant = transfer ? `${institution || 'Account'} transfer` : `${institution || 'Bank'} ${type === 'income' ? 'credit' : 'payment'}`;
 
   const reference = clean((text.match(/\b(?:ref(?:erence)?\.?\s*(?:no\.?|number|#|id)?|(?:txn|transaction)\s+(?:id|no\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{4,40})/i) || [])[1], 120);

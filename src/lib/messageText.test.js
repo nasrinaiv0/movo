@@ -118,3 +118,61 @@ describe('app push notifications (title and body joined by the shortcut)', () =>
   });
 });
 
+describe('Apple Wallet payment notifications (online, in-app and tap)', () => {
+  const wallet = (title, body) => parseMessage(`${title}\n${body}`, { app: 'Wallet', now });
+
+  test('the card name is the title and the body is the amount and store', () => {
+    expect(wallet('BPI Amore Cashback Card', '₱1,250.00 at SM Supermarket')).toMatchObject({
+      ok: true, type: 'expense', transfer: false, amount: 1250, currency: 'PHP', merchant: 'SM Supermarket', accountHint: 'BPI',
+    });
+  });
+
+  test('an online purchase keeps a web store name', () => {
+    expect(wallet('Metrobank Platinum Mastercard', 'PHP 549.00 at Netflix.com')).toMatchObject({ ok: true, type: 'expense', amount: 549, merchant: 'Netflix.com', accountHint: 'Metrobank' });
+  });
+
+  test('a card named by the person (no known bank) is still the account hint', () => {
+    expect(wallet('My Travel Visa', '₱150.00 at Jollibee')).toMatchObject({ ok: true, amount: 150, merchant: 'Jollibee', accountHint: 'My Travel Visa' });
+  });
+
+  test('without a readable store it is an Apple Pay purchase, never a bank payment', () => {
+    expect(wallet('BDO Visa', '₱320.00')).toMatchObject({ ok: true, type: 'expense', amount: 320, merchant: 'Apple Pay purchase', accountHint: 'BDO' });
+  });
+
+  test('a refund is income from the store', () => {
+    expect(wallet('BDO Visa', 'Refund of ₱300.00 from Lazada')).toMatchObject({ ok: true, type: 'income', amount: 300, merchant: 'Lazada' });
+  });
+
+  test('declined and pending payments are not logged', () => {
+    expect(wallet('BDO Visa', 'Payment declined: ₱300.00 at Lazada')).toMatchObject({ ok: false, reason: 'not_a_transaction' });
+    expect(wallet('BDO Visa', 'Pending transaction of ₱300.00 at Lazada')).toMatchObject({ ok: false, reason: 'not_a_transaction' });
+  });
+
+  test('Wallet notices that are not payments are ignored, not kept for review', () => {
+    for (const [title, body] of [
+      ['BPI Visa', 'Your card is ready to use with Apple Pay.'],
+      ['Order update', 'Your order from Lazada has shipped.'],
+      ['Boarding pass', 'Your flight PR 101 boards at 7:40 AM.'],
+    ]) expect(wallet(title, body)).toMatchObject({ ok: false, reason: 'not_a_transaction' });
+  });
+
+  test('the store can be the title, with the card named after "with"', () => {
+    expect(wallet('Starbucks', '₱180.00 with BPI Amore Card')).toMatchObject({ ok: true, type: 'expense', amount: 180, merchant: 'Starbucks', accountHint: 'BPI' });
+    expect(wallet('Lazada', 'You paid ₱799.00 with Metrobank Visa')).toMatchObject({ ok: true, amount: 799, merchant: 'Lazada', accountHint: 'Metrobank' });
+    expect(wallet('Coffee Project', '₱220.00 with My Travel Visa')).toMatchObject({ ok: true, amount: 220, merchant: 'Coffee Project', accountHint: 'My Travel Visa' });
+  });
+
+  test('"was approved" is not part of the store name', () => {
+    expect(wallet('BDO Visa', 'Purchase of PHP 2,000.00 at Shopee was approved')).toMatchObject({ ok: true, amount: 2000, merchant: 'Shopee', accountHint: 'BDO' });
+  });
+
+  test('Google Wallet alerts are read as before', () => {
+    expect(read('You paid PHP 650.00 at BPI Shop with your BDO card ending 4321 via Google Pay.', 'Google Wallet'))
+      .toMatchObject({ ok: true, accountHint: 'BDO 4321', amount: 650 });
+  });
+});
+
+test('a store name containing "fee" or "bal" letters is not read as a fee or balance', () => {
+  expect(parseMessage('You paid PHP 150.00 at Coffee Bean. Ref No. 12345678', { app: 'BPI', now })).toMatchObject({ ok: true, amount: 150 });
+  expect(parseMessage('You paid PHP 150.00 at Coffee Bean. Conv. fee PHP 10.00', { app: 'BPI', now })).toMatchObject({ ok: true, amount: 150 });
+});

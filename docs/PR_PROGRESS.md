@@ -1,3 +1,19 @@
+## 2026-12-14 — Ordered reconciliation of #441 after #440
+
+Preserve preceding native and frontend changes, original Wallet financial implementation and tests, and all translations. Eleven regenerated full dictionaries contain 3,548 keys each; cache version `f194d6f9e353`. Hosted CI and physical iPhone acceptance pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-441-ordered-merge-reconciliation.md).
+
+## 2026-12-14 — Reconcile #441 with merged seasonal scenery
+
+Preserve Apple Wallet parser, tests, native glass, seasonal scenery and all 11 generated locale dictionaries. Both original locale version hashes reproduced; generated combined version `aaaa0b474cec`. Hosted exact-head CI and physical iPhone acceptance remain outstanding. No production promotion. [Engineering record](engineering/updates/2026-12-14-apple-wallet-seasonal-reconciliation.md).
+
+## 2026-12-14 — Reconcile Apple Wallet alerts with merged native glass and frontend handover
+
+Preserve the original #441 code, test, locale and documentation blobs; integrate current main without overriding prior progress. [Reconciliation record](engineering/updates/2026-12-14-apple-wallet-main-reconciliation.md). Exact-head CI and iPhone acceptance remain pending; no production promotion.
+
+## 2026-12-14 — Apple Wallet alerts for online and in-app Apple Pay
+
+Automatic logging can now read Apple Wallet's own payment notifications, so online and in-app Apple Pay purchases (which the tap-only Transaction trigger misses) are logged. A tap reported by both is stored once. Wallet notices without a payment are ignored. A store name containing "fee" (Coffee Bean) is no longer mistaken for a fee amount. [Engineering record](engineering/updates/2026-12-14-apple-wallet-alerts.md).
+
 ## 2026-12-14 — Ordered reconciliation of #440 after #435
 
 Preserve Quick Add and plans CSS, native glass, the existing locale version and all progress histories. Append the exact frosted header CSS and retain the simulator workflow/script. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-440-ordered-merge-reconciliation.md).

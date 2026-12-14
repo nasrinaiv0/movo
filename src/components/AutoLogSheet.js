@@ -18,6 +18,7 @@ const BANK_SMS = ['sms', 'message', 'Bank SMS', 'Payment messages from selected 
 const MODES = [
   BANK_NOTIFICATIONS,
   ['applepay', 'card', 'Apple Pay', 'Wallet transaction trigger'],
+  ['wallet', 'card', 'Apple Wallet alerts', 'Online and in-app Apple Pay from Wallet notifications'],
   ['applepay-alerts', 'card', 'Apple Pay issuer alerts', 'Online and in-app payments reported by your card issuer'],
   BANK_SMS,
   ['voice', 'mic', 'Siri voice', '“Hey Siri, Log to MOVO”'],
