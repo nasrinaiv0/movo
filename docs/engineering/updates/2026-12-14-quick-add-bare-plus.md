@@ -11,3 +11,9 @@ No change to user data, network, billing, permissions, entitlements, database, a
 
 ## Rollback
 Revert this targeted UI change and its corresponding test/document updates; preserve all prior Quick Add, plans, header and Wallet changes.
+
+## 2026-12-14 integration by Codex
+
+Merged main 858fbdb into #442 at 5d00535, retaining both automation entries in the progress register and correcting the phone navigation description in README.md. The original iPhone XCTest run lost the app process during launch. The updated branch needs fresh CI. No XCTest assertions changed.
+
+The integrated tree passed 101 App and native chrome tests, typecheck and a strict Node 26 production compile. In Chromium at 430×932, the transparent 27px Plus had a 78×46 target and opened Log transaction and Chat. Physical devices remain unverified.

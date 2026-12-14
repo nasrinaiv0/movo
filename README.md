@@ -17,7 +17,7 @@ The November 22 handover records Android device-copy and server-denial fixes, an
 
 ## UI redesign (mockup match)
 
-The front end follows the supplied mobile mockups: floating bottom navigation with the NasrinAI orb, Home, Wallet (All / Cards / Bank Accounts / E-Wallets, card carousel, "Your Cards" and "Choose Theme" sheets), Transactions (All / Income / Expenses / Transfers, month picker, breakdown, day grouping, sort chips), Profile, Edit Profile, Settings, Appearance, Notifications (list, detail, settings), and Light / Dark / System / Blue / Purple / Orange / Custom themes with six accent colours.
+The front end follows the supplied mobile mockups: floating bottom navigation with a bare Quick Add Plus for logging a transaction or opening NasrinAI chat, Home, Wallet (All / Cards / Bank Accounts / E-Wallets, card carousel, "Your Cards" and "Choose Theme" sheets), Transactions (All / Income / Expenses / Transfers, month picker, breakdown, day grouping, sort chips), Profile, Edit Profile, Settings, Appearance, Notifications (list, detail, settings), and Light / Dark / System / Blue / Purple / Orange / Custom themes with six accent colours.
 
 - New users start empty; MOVO does not ship a sample-data mode. Tests and audit screenshots use explicitly synthetic fixtures. Financial comparisons use recorded history.
 - Bank, e-wallet and merchant logos use approved curated sources through BrandLogo, with the MOVO mark as fallback; bundled subscription icons retain their trademark notice.

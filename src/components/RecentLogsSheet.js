@@ -7,8 +7,8 @@ import { t as tr } from '../lib/i18n';
 
 /*
  * "While you were away": what was logged since MOVO was last open (Apple Pay, Google Pay, other automations, manual
- * entries) and phone automations that could not be logged. A failed one is logged here to an account the person
- * chooses, or dismissed. Nothing here is bank-verified; it lists the person's own records.
+ * entries) and phone automations that could not be logged. A failed one is logged here as an expense, income or transfer
+ * to the account(s) the person chooses, or dismissed. Nothing here is bank-verified; it lists the person's own records.
  */
 export const SOURCE_LABEL = {
   applepay: 'Apple Pay', apple_pay_export: 'Apple Pay', googlepay: 'Google Pay', bank: 'Bank alert', bank_sync: 'Bank alert',
@@ -24,6 +24,7 @@ export const kindOf = (source) => (source === 'applepay' || source === 'apple_pa
 /** Logged by a phone automation (Apple Pay, Google Pay, Siri, bank notifications), not typed in by the person. */
 export const isAuto = (source) => kindOf(source) !== 'manual';
 // "Auto" (owner, 2026-11-17) gathers every automatic log: Siri, Apple Pay, bank notifications and the other automations.
+const TYPES = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']];
 const FILTERS = [['all', 'All'], ['auto', 'Auto'], ['applepay', 'Apple Pay'], ['googlepay', 'Google Pay'], ['manual', 'Manual'], ['failed', 'Not logged']];
 
 function FailedRow({ item, accounts, show, onLog, onDismiss }) {
@@ -32,8 +33,13 @@ function FailedRow({ item, accounts, show, onLog, onDismiss }) {
   const [amount, setAmount] = useState(item.amount ? String(Number(item.amount)) : '');
   const [merchant, setMerchant] = useState(item.merchant || item.spoken_text || '');
   const [busy, setBusy] = useState(false);
+  // What the payment was (owner, 2026-12-14): the alert may have been money in or a move between the person's own
+  // accounts, so they choose before logging. A transfer needs a second, different account.
+  const [type, setType] = useState(TYPES.some(([k]) => k === item.transaction_type) ? item.transaction_type : 'expense');
+  const [to, setTo] = useState('');
+  const transfer = type === 'transfer';
   const value = Number(String(amount).replace(/,/g, ''));
-  const valid = account && Number.isFinite(value) && value > 0 && value < 1e9 && merchant.trim();
+  const valid = account && Number.isFinite(value) && value > 0 && value < 1e9 && merchant.trim() && (!transfer || (to && to !== account));
   const run = async (fn) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
   const title = item.merchant || item.spoken_text || tr('Payment');
   return <li className={`rl-failed${open ? ' open' : ''}`}>
@@ -48,8 +54,12 @@ function FailedRow({ item, accounts, show, onLog, onDismiss }) {
         </span>}
       </span>
     </div>
-    {open && <form className="rl-fix" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) run(() => onLog(item, { account_id: account, amount: Math.round(value * 100) / 100, merchant: merchant.trim().slice(0, 160) })); }}>
-      <AccountPicker id={`rl-account-${item.id}`} label={tr('Log to')} ariaLabel={tr('Account for {name}', { name: title })} accounts={accounts} value={account} onChange={setAccount} showBalance={show} required />
+    {open && <form className="rl-fix" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) run(() => onLog(item, { account_id: account, amount: Math.round(value * 100) / 100, merchant: merchant.trim().slice(0, 160), transaction_type: type, ...(transfer ? { transfer_to_account_id: to } : {}) })); }}>
+      <div className="seg-control three rl-fix-type" role="group" aria-label={tr('Type')}>
+        {TYPES.map(([k, label]) => <button type="button" key={k} className={type === k ? 'selected' : ''} aria-pressed={type === k} onClick={() => setType(k)}>{tr(label)}</button>)}
+      </div>
+      <AccountPicker id={`rl-account-${item.id}`} label={tr(transfer ? 'From account' : 'Log to')} ariaLabel={tr('Account for {name}', { name: title })} accounts={accounts} value={account} onChange={setAccount} showBalance={show} required />
+      {transfer && <AccountPicker id={`rl-to-${item.id}`} label={tr('To account')} ariaLabel={tr('To account')} accounts={accounts.filter(a => a.id !== account)} value={to === account ? '' : to} onChange={setTo} showBalance={show} required />}
       <div className="rl-fix-fields">
         <label><span>{tr('Amount')}</span><input inputMode="decimal" aria-label={tr('Amount')} value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.,]/g, ''))} placeholder="0.00" required /></label>
         <label><span>{tr('Description')}</span><input aria-label={tr('Description')} maxLength={160} value={merchant} onChange={e => setMerchant(e.target.value)} required /></label>

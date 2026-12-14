@@ -116,6 +116,7 @@ import { positiveMoney } from './lib/moneyMath';
 import { startIosInterface } from './lib/iosInterface';
 import { enableFontScaling, fontScaleCss, fontScaleOf, fontStyleOf, isSmallScreen, loadFontStyle, SMALL_SCREEN_QUERY } from './lib/fontPrefs';
 import RecentLogsSheet, { SOURCE_LABEL } from './components/RecentLogsSheet';
+import { inboxLogPayload } from './lib/inboxLog';
 import { AUTOMATION_SOURCES } from './lib/transactionSources';
 import { BudgetsSheet, SpendingLimitsSheet, budgetProgress } from './components/Budgets';
 import { monthOverMonth } from './lib/trend';
@@ -2723,16 +2724,18 @@ function App() {
       notify(tr('Archive emptied.'));
     } catch { notify(tr('Could not delete this item. Please try again.')); }
   };
-  const logInboxItem = async (item, { account_id, amount, merchant }) => {
-    const type = item.transaction_type === 'income' ? 'income' : 'expense';
-    const occurred_at = item.occurred_at || new Date().toISOString();
-    const account = formAccounts.find(a => a.id === account_id);
-    const dup = findDuplicate({ merchant, amount, type, date: occurred_at, account_id, ref: item.external_reference || '' }, rawTxs);
+  // The person chooses what a failed automation was (owner, 2026-12-14): expense, income or transfer (lib/inboxLog.js).
+  const logInboxItem = async (item, choice) => {
+    const { account_id, amount, merchant } = choice;
+    const built = inboxLogPayload(item, choice, formAccounts, { base, categoryFor: name => guessCategory(name, { memory: categoryMemory }),
+      note: tr('Logged from {source}', { source: tr(SOURCE_LABEL[item.source] || 'Notification') }) });
+    if (built.error) { notify(tr(built.error)); return; }
+    const { type, payload } = built;
+    const dup = findDuplicate({ merchant, amount, type, date: payload.occurred_at, account_id, ref: item.external_reference || '' }, rawTxs);
     try {
       let row = null;
       if (!dup) {
-        row = await createAutomated({ merchant, amount, currency: item.currency || account?.currency || base, transaction_type: type, category: type === 'income' ? 'Income' : guessCategory(merchant, { memory: categoryMemory }), account_id, occurred_at,
-          note: tr('Logged from {source}', { source: tr(SOURCE_LABEL[item.source] || 'Notification') }), source: item.source, external_reference: item.external_reference || undefined });
+        row = await createAutomated(payload);
         markFresh(row.id); setRawTxs(cur => [row, ...cur]);
       }
       await resolveAutomationInboxItem(item.id, { status: 'logged', transactionId: (row || dup).id });

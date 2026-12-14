@@ -10,7 +10,8 @@ const logs = [
   { id: 't3', merchant: 'Salary', amount: 50000, currency: 'PHP', type: 'income', date: now.toISOString(), source: 'manual', accountName: 'BDO' },
 ];
 const failed = [{ id: 'f1', source: 'applepay', reason: 'account_match_required', transaction_type: 'expense', amount: 420, currency: 'PHP', merchant: 'Starbucks', occurred_at: now.toISOString(), created_at: now.toISOString() }];
-const accounts = [{ id: '11111111-1111-1111-1111-111111111111', name: 'BPI', institution_name: 'BPI', account_type: 'card', mask: '3187', currency: 'PHP' }];
+const accounts = [{ id: '11111111-1111-1111-1111-111111111111', name: 'BPI', institution_name: 'BPI', account_type: 'card', mask: '3187', currency: 'PHP' },
+  { id: '22222222-2222-2222-2222-222222222222', name: 'GCash', institution_name: 'GCash', account_type: 'ewallet', currency: 'PHP' }];
 
 function setValue(el, value) {
   act(() => {
@@ -44,7 +45,7 @@ test('lists new logs by source, opens on what needs attention, and logs a failed
   setValue(el.querySelector('input[aria-label="Amount"]'), '425.5');
   expect(save().disabled).toBe(false);
   await act(async () => { save().click(); });
-  expect(onLog).toHaveBeenCalledWith(failed[0], { account_id: accounts[0].id, amount: 425.5, merchant: 'Starbucks' });
+  expect(onLog).toHaveBeenCalledWith(failed[0], { account_id: accounts[0].id, amount: 425.5, merchant: 'Starbucks', transaction_type: 'expense' });
 
   await act(async () => { [...el.querySelectorAll('button')].find(b => b.textContent === 'Archive').click(); });
   expect(onDismiss).toHaveBeenCalledWith(failed[0]);
@@ -78,5 +79,34 @@ test('Auto gathers Siri, Apple Pay and bank notification logs and tags each one;
   expect(rows).toEqual(['Starbucks', 'Jollibee', 'Puregold']);
   expect(el.textContent).toContain('Siri');
   expect(el.textContent).toContain('Notification');
+  act(() => root.unmount());
+});
+
+test('a failed payment can be logged as income or as a transfer to another account', async () => {
+  const onLog = jest.fn().mockResolvedValue(undefined);
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  act(() => root.render(<RecentLogsSheet failed={failed} accounts={accounts} refDate={now} onLog={onLog} onDismiss={() => {}} onOpen={() => {}} onClose={() => {}} />));
+  act(() => [...el.querySelectorAll('button')].find(b => b.textContent === 'Log').click());
+  const typeButtons = () => [...el.querySelectorAll('.rl-fix-type button')];
+  expect(typeButtons().map(b => b.textContent)).toEqual(['Expense', 'Income', 'Transfer']);
+  expect(typeButtons()[0].getAttribute('aria-pressed')).toBe('true'); // the alert's own direction is chosen first
+  const save = () => el.querySelector('button[type="submit"]');
+  setValue(el.querySelector('select'), accounts[0].id);
+
+  act(() => typeButtons()[1].click());
+  await act(async () => { save().click(); });
+  expect(onLog).toHaveBeenLastCalledWith(failed[0], { account_id: accounts[0].id, amount: 420, merchant: 'Starbucks', transaction_type: 'income' });
+
+  act(() => typeButtons()[2].click());
+  expect(el.textContent).toContain('From account');
+  expect(el.textContent).toContain('To account');
+  expect(save().disabled).toBe(true); // a transfer needs a destination
+  const destination = el.querySelectorAll('select')[1];
+  expect([...destination.options].map(o => o.value)).not.toContain(accounts[0].id); // never the same account
+  setValue(destination, accounts[1].id);
+  expect(save().disabled).toBe(false);
+  await act(async () => { save().click(); });
+  expect(onLog).toHaveBeenLastCalledWith(failed[0], { account_id: accounts[0].id, amount: 420, merchant: 'Starbucks', transaction_type: 'transfer', transfer_to_account_id: accounts[1].id });
   act(() => root.unmount());
 });
