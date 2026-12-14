@@ -176,15 +176,15 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     const getFocusable = () => Array.from(dialog.querySelectorAll(
       'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
     )).filter(element => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true');
-    if (!dialog.contains(document.activeElement)) {
-      const first = getFocusable()[0] || dialog;
-      first.focus({ preventScroll: true });
-    }
+    // Focus the dialog itself, not its first control: screen readers announce the sheet by name, and the Close
+    // button no longer opens with a focus ring around it (owner, 2026-12-14). Tab then moves to the first control.
+    if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     const handleTab = event => {
       if (event.key !== 'Tab') return;
       const focusable = getFocusable();
       if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
       const first = focusable[0], last = focusable[focusable.length - 1];
+      if (document.activeElement === dialog) { event.preventDefault(); (event.shiftKey ? last : first).focus(); return; }
       if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
         event.preventDefault(); last.focus();
       } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {

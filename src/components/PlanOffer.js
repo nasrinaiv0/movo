@@ -46,10 +46,37 @@ export function PlanComparison() {
 }
 
 const PLANS = [
-  { tier: 'free', tone: 'color', heading: 'Included:', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
-  { tier: 'pro', tone: 'gold', heading: 'Everything in Free, plus:', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Custom Money Flow', 'Zodiac & glow Home headers', 'Gold badges & app icons'] },
-  { tier: 'pro_plus', tone: 'platinum', heading: 'Everything in Gold, plus:', features: ['Automatic logging', 'Glow and motion finish', 'Premium card styles & uploads', 'Platinum badges & app icons'] },
+  { tier: 'free', tone: 'color', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
+  { tier: 'pro', tone: 'gold', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Custom Money Flow', 'Zodiac & glow Home headers', 'Gold badges & app icons'] },
+  { tier: 'pro_plus', tone: 'platinum', features: ['Automatic logging', 'Glow and motion finish', 'Premium card styles & uploads', 'Platinum badges & app icons'] },
 ];
+
+// The comparison table (owner, 2026-12-14): one row per feature, a column per plan. Rows come from PLANS, so a
+// feature added to a plan appears in the table too: Free's rows are in every plan, Gold's in Gold and Platinum.
+export const PLAN_TABLE = PLANS.flatMap((plan, from) => plan.features.map(feature => ({ feature, tiers: PLANS.map((_, i) => i >= from) })));
+
+// A calm, generated backdrop behind the header: soft light in the selected plan's colours and a few still sparkles.
+// Colours follow the tier through CSS; motion is a slow drift (transform only), off with reduced motion.
+function PlanSky() {
+  return <div className="plan-sky" aria-hidden="true"><i /><i /><i /><b /><b /><b /><b /></div>;
+}
+
+function PlanTable({ selected }) {
+  return <table className="plan-table" data-selected={selected}>
+    <caption className="sr-only">{tr('Compare plans')}</caption>
+    <colgroup><col /><col className="plan-table-tier" /><col className="plan-table-tier" /><col className="plan-table-tier" /></colgroup>
+    <thead><tr><td />{PLANS.map((plan, i) => <th scope="col" key={plan.tier} className={`tier-${plan.tier}${i === selected ? ' is-selected' : ''}`}>
+      <MovoMark size={18} tone={plan.tone} /><span>{planLabel(plan.tier)}</span>
+    </th>)}</tr></thead>
+    <tbody>{PLAN_TABLE.map(row => <tr key={row.feature}>
+      <th scope="row">{tr(row.feature)}</th>
+      {row.tiers.map((included, i) => <td key={PLANS[i].tier} className={i === selected ? 'is-selected' : undefined}>
+        {included ? <Icon name="check" size={15} strokeWidth={2.6} /> : <span className="plan-table-none" aria-hidden="true" />}
+        <span className="sr-only">{included ? tr('Included') : tr('Not included')}</span>
+      </td>)}
+    </tr>)}</tbody>
+  </table>;
+}
 
 /*
  * One compact panel shows the billing period, plan features, and one action. Live store prices take priority over
@@ -182,6 +209,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const action = view.act;
 
   return <Sheet center label={tr('MOVO plans')} size="wide" className={`plan-offer-sheet plan-panel tier-${selected.tier}`} onClose={onClose}>
+    <PlanSky />
     <div className="plan-panel-welcome">
       <AriesMascot className="plan-aries" state={busy ? 'thinking' : error ? 'reminder' : PLAN_ARIES[index]} size={64} />
       <div className="plan-panel-head">
@@ -203,6 +231,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       </div>
       {/* All three plan views share one grid cell and only the selected one is visible, so the panel keeps the
           height of the tallest plan and does not jump when another plan or billing period is chosen (owner, 2026-12-02). */}
+      <PlanTable selected={index} />
       <div className="plan-stage">
         {views.map((v, i) => {
           const on = i === index;
@@ -214,10 +243,6 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
               {v.trial ? <small className="plan-trial-note">{tr('No payment, no automatic charge')}</small>
                 : !free && v.other ? <small>{tr('or {price} / {period}', { price: v.other.priceString, period: tr(period === 'monthly' ? 'year' : 'month') })}{v.saving > 0 && period === 'monthly' ? <em> {tr('(save {n}%)', { n: v.saving })}</em> : null}</small>
                   : null}
-            </div>
-            <div className={`plan-features tier-${v.item.tier}`}>
-              <b>{tr(v.item.heading)}</b>
-              <ul>{v.item.features.map(feat => <li key={feat}><Icon name="check" size={15} strokeWidth={2.4} />{tr(feat)}</li>)}</ul>
             </div>
             {v.trial && <input className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
             <p className="plan-fine" role={on ? 'status' : undefined}>

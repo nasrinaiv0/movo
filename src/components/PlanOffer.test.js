@@ -215,3 +215,23 @@ test('every plan view shares one stage, so choosing another plan cannot change t
   expect(after[1].getAttribute('aria-hidden')).toBe('true');
   cleanup();
 });
+
+test('one table compares Free, Gold and Platinum, and the chosen plan\'s column is highlighted (owner, 2026-12-14)', async () => {
+  const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false } });
+  const table = el.querySelector('table.plan-table');
+  expect(Array.from(table.querySelectorAll('thead th')).map(th => th.textContent)).toEqual(['Free', 'Gold', 'Platinum']);
+  const row = name => Array.from(table.querySelectorAll('tbody tr')).find(tr => tr.querySelector('th').textContent === name);
+  const marks = name => Array.from(row(name).querySelectorAll('td .sr-only')).map(cell => cell.textContent);
+  expect(marks('Export & import')).toEqual(['Included', 'Included', 'Included']);
+  expect(marks('Cloud Sync')).toEqual(['Not included', 'Included', 'Included']);
+  expect(marks('Automatic logging')).toEqual(['Not included', 'Not included', 'Included']);
+  // Gold is selected first; choosing Platinum moves the highlight to its column.
+  expect(table.querySelector('thead th.is-selected').textContent).toBe('Gold');
+  await act(async () => { el.querySelectorAll('.plan-tile')[2].click(); });
+  expect(table.querySelector('thead th.is-selected').textContent).toBe('Platinum');
+  expect(row('Cloud Sync').querySelectorAll('td')[2].classList.contains('is-selected')).toBe(true);
+  // The per-plan feature lists are gone: the table is the one comparison.
+  expect(el.querySelector('.plan-features')).toBeNull();
+  expect(el.querySelector('.plan-sky')).not.toBeNull();
+  cleanup();
+});
