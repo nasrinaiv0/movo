@@ -348,7 +348,10 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     setConsentSaving(true);
     setConsentError('');
     try {
-      await accountAIConsent(session, true);
+      // A slow first request can store the consent after the app has stopped waiting. Before reporting a failure,
+      // ask the account whether it was saved, so a saved consent never shows "Could not save".
+      try { await accountAIConsent(session, true); }
+      catch (cause) { if (await accountAIConsent(session).catch(() => false) !== true) throw cause; }
       if (epoch !== requestEpochRef.current) return;
       setAIConsent(session.user.id, true);
       setPrivacyAccepted(true); setConsentOpen(false); setError('');

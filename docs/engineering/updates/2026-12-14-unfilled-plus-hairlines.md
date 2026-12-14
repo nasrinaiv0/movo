@@ -1,0 +1,51 @@
+# 2026-12-14 — Unfilled Plus, hairline-only edges, AI consent save confirmation
+
+Owner request (screenshot of the NasrinAI chat on movo.nasrinai.com): "why there still a fill background in plus icon? … as much as possible no borders, 0.25px is the max".
+
+## Plus without fill
+
+This supersedes the 2026-11-12 rule that only the Plus keeps its filled circle.
+
+- Web and Android (`src/App.css`, last block): the dock centre `.orb`, the header add actions (`.round-button.accent`, `.header-add-action`, `.wallet-header-add`, `.transaction-header-add`), the chat header buttons (open site, history, new chat) and the composer's attach button have no background, ring or shadow. The glyph uses `--accent-ink`, the accent tuned for contrast on the current theme (the colour the other header icons already use). The Send button stays filled, as the composer's one primary action.
+- iPhone app (`src/lib/nativeChrome.js`):
+  - The native dock draws the centre Plus with no circle, in `--accent-ink`. `iconMarkup` omits the circle when `orb.fill` is empty.
+  - No header action is marked `primary`, so `GlassChrome.swift` draws the Plus like the other icons. The Swift code is unchanged. This takes effect in the next iPhone build.
+
+## Borders
+
+- No edge at all on surfaces that already separate by fill:
+  - the chat welcome card;
+  - the sign-in note;
+  - the composer (its 1px inset ring is removed; the soft drop shadow stays);
+  - the dock (the 1px gradient rim drawn by a mask in `LiquidGlass.css` is hidden, on the dock and on its selection pill);
+  - the header icons.
+- Every other border in `.movo-app`, including buttons and `::before`/`::after`, is capped at `var(--hair)` (0.25px). An earlier global cap excluded buttons and was overridden by more specific 1px rules; this one is more specific and includes buttons.
+- Browser difference, measured in headless Chromium: Chromium computes any non-zero border under 1px as 1px at every device scale, so a 0.25px border would show as a full 1px. Outside iOS WebKit (`@supports not (-webkit-touch-callout: none)`), the capped borders are made transparent instead. On iPhone Safari and the iOS app, WebKit draws them one device pixel wide, the finest line the screen can show.
+- Kept, because they are functional or artwork rather than edges:
+  - loading spinners;
+  - the camera scan guides and shutter;
+  - the friend-scanner frame;
+  - streak-badge medal rims;
+  - radio circles;
+  - the category badge cut-out ring;
+  - the live microphone state;
+  - the keyboard focus ring.
+
+## AI consent: "Could not save" after a slow first request
+
+- Production evidence (read-only Supabase edge logs): the consent insert for the owner's account returned 201 at 14:09:20 UTC on 2026-12-14, a few minutes after the new production deployment went live. The dialog still showed "Could not save. Please try again." The app gives up on the request after 15 seconds; a slow first (cold) request can store the consent after that. Vercel runtime logs returned no entries for the period, so the request duration could not be confirmed.
+- `components/NasrinAIChat.js` `accept()`: when the save request fails, the app asks the account whether consent is stored (`accountAIConsent(session)`, the existing read). It shows the error only if the account says no. Consent is still only ever recorded through the explicit **I understand** tap. No server, database or policy change.
+
+## Validation
+
+- `src/components/NasrinAIChat.test.js`:
+  - a timed-out save that the account confirms closes the dialog without an error;
+  - an unconfirmed save still shows the error.
+- `src/lib/nativeChrome.test.js`:
+  - the unfilled centre Plus markup has no circle and uses the ink colour;
+  - no header action is primary.
+- Visual check:
+  - strict build served locally, Chromium at 430×932, dark and light, on Home, Wallet, Transactions, Menu, Quick add and the NasrinAI chat;
+  - a computed-style probe found no border or spread ring above 0.25px on those screens, apart from the streak-badge medal rims.
+- Full suite, typecheck and strict build are listed in the PR for its head.
+- Not checked: a real iPhone and Android device; the iPhone app's native bars until the next app build.

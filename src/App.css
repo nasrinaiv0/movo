@@ -10025,3 +10025,65 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   background: color-mix(in srgb, var(--bg) 52%, transparent) !important;
 }
 .movo-app.movo-app.movo-app .screen > .screen-header::after { display: none !important; }
+
+/* ===== Unfilled Plus and hairline-only edges (owner, 2026-12-14) =====
+   Supersedes "only the Plus keeps its filled circle" (2026-11-12). Every Plus (dock centre, header add actions, chat
+   new-chat and attach) is a bare glyph with no circle fill, ring or shadow, drawn in --accent-ink (the accent tuned
+   for contrast on the current theme, as the other header icons use).
+   Edges: none where a tonal fill already separates the surface (chat welcome, composer, dock, header utility
+   buttons); everything else is clamped to var(--hair) (0.25px), including buttons and pseudo-element rims. Kept:
+   loading spinners, camera guides and badge medal rims (artwork, not borders), the send button and the keyboard
+   focus ring. The iPhone app's native dock draws the same unfilled Plus (nativeChrome.js). */
+:root { --hair: .25px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center .orb,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center.nav-active .orb {
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--accent-ink, var(--accent)) !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .bottom-nav .nav-center .orb > svg {
+  width: 30px;
+  height: 30px;
+  color: var(--accent-ink, var(--accent)) !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button.accent, .header-add-action, .wallet-header-add, .transaction-header-add),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-chat-header :is(.movo-ai-open-site, .movo-ai-reset),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer .movo-ai-circle:not(.movo-ai-send):not(.live) {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button.accent, .header-add-action, .wallet-header-add, .transaction-header-add) > .movo-icon {
+  color: var(--accent-ink, var(--accent)) !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button.accent, .header-add-action, .wallet-header-add, .transaction-header-add)::after,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-chat-header :is(.movo-ai-open-site, .movo-ai-reset)::after { display: none !important; }
+
+/* Surfaces separated by their own fill carry no edge at all. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.movo-ai-welcome, .movo-ai-signin, .movo-ai-chat .movo-ai-composer, .bottom-nav) {
+  border: 0 !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-chat .movo-ai-composer {
+  box-shadow: 0 8px 24px rgba(var(--glass-ink, 0, 0, 0), var(--frost-depth, .12)) !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.movo-ai-welcome, .movo-ai-signin, .movo-ai-chat .movo-ai-composer)::after,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill::before { display: none !important; }
+
+/* Everything else: at most a 0.25px hairline. iPhone WebKit draws it as one device pixel, the finest line the screen
+   has. Chromium (Android, desktop) widens any border under 1px to a full 1px, so there the hairline becomes clear:
+   no border rather than a thick one. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::after {
+  border-width: var(--hair) !important;
+}
+@supports not (-webkit-touch-callout: none) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live)),
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::before,
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::after {
+    border-color: transparent !important;
+  }
+}

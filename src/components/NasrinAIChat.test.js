@@ -132,6 +132,21 @@ describe('NasrinAI consent and legal links', () => {
     expect(container.querySelector('button[aria-label="Send message"]').disabled).toBe(true);
   });
 
+  test('a consent saved after the request timed out is confirmed with the account instead of showing an error', async () => {
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted')).mockResolvedValueOnce(true);
+    await act(async () => { button('I understand').click(); await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(accountAIConsent).toHaveBeenNthCalledWith(1, expect.objectContaining({ user: { id: 'user-1' } }), true);
+    expect(accountAIConsent).toHaveBeenNthCalledWith(2, expect.objectContaining({ user: { id: 'user-1' } }));
+    expect(container.textContent).not.toContain('Could not save. Please try again.');
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('a consent that the account did not save still shows the error', async () => {
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted')).mockResolvedValueOnce(false);
+    await act(async () => { button('I understand').click(); await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain('Could not save. Please try again.');
+  });
+
   test('sends the chat only after explicit consent and includes the consent flag and language', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,
