@@ -7,6 +7,9 @@ const FILLED = {
   list: <path fillRule="evenodd" d="M8.2 2.6h7.6a4.1 4.1 0 0 1 4.1 4.1v10.6a4.1 4.1 0 0 1-4.1 4.1H8.2a4.1 4.1 0 0 1-4.1-4.1V6.7a4.1 4.1 0 0 1 4.1-4.1Zm.5 5.1a1 1 0 0 0 0 2h6.6a1 1 0 0 0 0-2Zm0 4.1a1 1 0 0 0 0 2h6.6a1 1 0 0 0 0-2Zm0 4.1a1 1 0 0 0 0 2h3.6a1 1 0 0 0 0-2Z" />,
   user: <><circle cx="12" cy="7.6" r="4.4" /><path d="M4 19.6C4 16.5 7.6 14.6 12 14.6s8 1.9 8 5a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 19.6Z" /></>,
   bell: <path d="M12 2.6a6.4 6.4 0 0 0-6.4 6.4c0 4.7-1.7 6.3-2.5 7a.9.9 0 0 0 .6 1.5h16.6a.9.9 0 0 0 .6-1.5c-.8-.7-2.5-2.3-2.5-7A6.4 6.4 0 0 0 12 2.6Zm-2.2 16.2a2.3 2.3 0 0 0 4.4 0Z" />,
+  // Owner, 2026-12-14: solid Quick add glyphs. A 1.4px gap separates the front shape from the one behind it.
+  chat: <><path d="M10.11 16.6A6.6 6.6 0 0 1 7.21 15.98L3.4 17.6l.88-4.3A6.6 6.6 0 1 1 16.6 9.9a6.3 6.3 0 0 0-6.49 6.7Z" /><path d="M18.85 20.44A4.9 4.9 0 1 1 21 17.88l.6 3.52Z" /></>,
+  receiptAdd: <><path fillRule="evenodd" d="M6.6 2.6h7.8a2 2 0 0 1 2 2v7.33a5.8 5.8 0 0 0-3.76 8.67l-2.04-1.4-2 1.4-2-1.4-2 1.4V4.6a2 2 0 0 1 2-2Zm1.8 4.2a.8.8 0 0 0 0 1.6h4.2a.8.8 0 0 0 0-1.6Zm0 3.6a.8.8 0 0 0 0 1.6h3.4a.8.8 0 0 0 0-1.6Zm0 3.6a.8.8 0 0 0 0 1.6h1.6a.8.8 0 0 0 0-1.6Z" /><path fillRule="evenodd" d="M13.2 17.6a4.4 4.4 0 1 0 8.8 0 4.4 4.4 0 1 0-8.8 0Zm3.6-2.2a.8.8 0 0 1 1.6 0v1.4h1.4a.8.8 0 0 1 0 1.6h-1.4v1.4a.8.8 0 0 1-1.6 0v-1.4h-1.4a.8.8 0 0 1 0-1.6h1.4Z" /></>,
 
 };
 // Vector traced from the user-provided Limits gauge, with transparent background.
@@ -101,6 +104,9 @@ const P = {
   grid: <><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></>,
   rows: <><rect x="4" y="4.5" width="16" height="6" rx="2" /><rect x="4" y="13.5" width="16" height="6" rx="2" /></>,
   receipt: <><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z" /><path d="M9 8h6M9 11.5h6M9 15h3.5" /></>,
+  // Quick add (owner, 2026-12-14): two overlapping speech bubbles for NasrinAI chat, and a receipt with a small Plus.
+  chat: <><path d="M14.9 8.2a6 6 0 1 0-9.6 6.4L4.4 17h3.4" /><path d="M20 18.6a4.6 4.6 0 1 0-3.4 1.4h3.6l-.9-1.6" /></>,
+  receiptAdd: <><path d="M16 10.6V3.5H5v17l1.8-1.3 1.8 1.3 1.8-1.3 1.8 1.3 1.2-.9" /><path d="M8 8h5M8 11.5h5M8 15h2.5" /><circle cx="17.6" cy="17.6" r="4" /><path d="M17.6 15.9v3.4M15.9 17.6h3.4" /></>,
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
   calc: <><path d="M5 7h5M7.5 4.5v5M14 7h5M5.5 15.5l4 4M9.5 15.5l-4 4M14 15.5h5M14 19h5" /></>,
   backspace: <><path d="M9 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7z" /><path d="m11.5 9.5 5 5M16.5 9.5l-5 5" /></>,
