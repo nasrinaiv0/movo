@@ -1,0 +1,98 @@
+{
+  "name": "MOVO isolated automation runtime probe (no deployment)",
+  "on": {
+    "push": {
+      "branches": [
+        "ci-movo-automation-runtime-20261214"
+      ]
+    }
+  },
+  "permissions": {
+    "contents": "read"
+  },
+  "jobs": {
+    "source-checkout": {
+      "name": "Exact baseline source checkout",
+      "if": "github.ref == 'refs/heads/ci-movo-automation-runtime-20261214' && github.event.repository.visibility == 'public'",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 8,
+      "steps": [
+        {
+          "uses": "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683",
+          "with": {
+            "ref": "d984d7039cbce670cf8a52de3ddd5808ab74cd21",
+            "persist-credentials": false,
+            "fetch-depth": 1,
+            "lfs": false,
+            "submodules": false
+          }
+        },
+        {
+          "name": "Verify baseline Git objects",
+          "shell": "bash",
+          "run": "set -euo pipefail\ntest \"$(git rev-parse HEAD)\" = d984d7039cbce670cf8a52de3ddd5808ab74cd21\ntest \"$(git rev-parse HEAD:api/log.js)\" = 3366ef635945a30294c0458380ba112f55e77770\ntest \"$(git rev-parse HEAD:src/App.js)\" = ca8a84777ed4a7f18fd8cfc07cb1ab47470a21b5\ntest \"$(git rev-parse HEAD:ios/App/App/MovoNativePlugin.swift)\" = d6d02bf14c04aa523b3aceed034b6b73d7e0dc27\ntest \"$(git rev-parse HEAD:android/app/src/main/java/com/nasrinai/movo/MovoNativePlugin.java)\" = 3efe028ee1238b47f80c8b1b6cc7a26339b415e3\ngit rev-parse HEAD\ngit ls-files | wc -l\necho 'BASELINE SOURCE CHECKOUT PASS (candidate not integrated)'"
+        }
+      ]
+    },
+    "postgres": {
+      "name": "Actual isolated PostgreSQL ${{ matrix.version }}",
+      "if": "github.ref == 'refs/heads/ci-movo-automation-runtime-20261214' && github.event.repository.visibility == 'public'",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 8,
+      "strategy": {
+        "fail-fast": false,
+        "matrix": {
+          "include": [
+            {
+              "version": "17.11",
+              "num": "170011",
+              "image": "docker.io/library/postgres@sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f"
+            },
+            {
+              "version": "18.7",
+              "num": "180007",
+              "image": "docker.io/library/postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+            }
+          ]
+        }
+      },
+      "steps": [
+        {
+          "name": "Run pinned disposable database with no network",
+          "shell": "bash",
+          "env": {
+            "IMAGE": "${{ matrix.image }}",
+            "EXPECTED_VERSION": "${{ matrix.num }}"
+          },
+          "run": "set -euo pipefail\ndocker pull \"$IMAGE\"\ndocker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges --user postgres -e EXPECTED_VERSION --entrypoint bash \"$IMAGE\" -seu <<'PROBE'\nset -o pipefail\ntest \"$(id -u)\" != 0\nroot=$(mktemp -d /tmp/movo-pg.XXXXXX)\nmkdir -m 0700 \"$root/socket\"\nexport PGHOST=\"$root/socket\" PGPORT=55432 PGUSER=postgres PGDATABASE=postgres\ntrap 'pg_ctl -D \"$root/data\" -m immediate stop >/dev/null 2>&1 || true' EXIT\ninitdb -D \"$root/data\" -U postgres -A trust --no-locale --encoding=UTF8\npg_ctl -D \"$root/data\" -l \"$root/server.log\" -o \"-k $root/socket -p 55432 -c listen_addresses='' -c unix_socket_permissions=0700\" -w start\npsql -X -v ON_ERROR_STOP=1 -Atqc 'select version()'\ntest \"$(psql -X -v ON_ERROR_STOP=1 -Atqc 'show server_version_num')\" = \"$EXPECTED_VERSION\"\ntest -z \"$(psql -X -v ON_ERROR_STOP=1 -Atqc 'show listen_addresses')\"\npsql -X -v ON_ERROR_STOP=1 -c 'begin; create table runtime_probe(n integer not null); insert into runtime_probe values (1); rollback;'\ntest \"$(psql -X -v ON_ERROR_STOP=1 -Atqc \"select to_regclass('public.runtime_probe') is null\")\" = t\necho 'RUNTIME PASS: actual server version, socket-only isolation and rollback verified'\nPROBE"
+        }
+      ]
+    },
+    "android-sdk": {
+      "name": "Actual Android API 36 SDK and Java 21",
+      "if": "github.ref == 'refs/heads/ci-movo-automation-runtime-20261214' && github.event.repository.visibility == 'public'",
+      "runs-on": "ubuntu-24.04",
+      "timeout-minutes": 12,
+      "steps": [
+        {
+          "name": "Verify installed Android SDK and compile Keystore API probe",
+          "shell": "bash",
+          "run": "set -euo pipefail\nif [ -n \"${JAVA_HOME_21_X64:-}\" ]; then export JAVA_HOME=\"$JAVA_HOME_21_X64\"; export PATH=\"$JAVA_HOME/bin:$PATH\"; fi\njavac -version 2>&1 | grep -E '^javac 21([.]|$)'\nsdk=${ANDROID_HOME:?Android SDK missing}\nmanager=$(find \"$sdk/cmdline-tools\" -name sdkmanager -type f -print -quit)\ntest -x \"$manager\"\n\"$manager\" --version\nif [ ! -f \"$sdk/platforms/android-36/android.jar\" ] || [ ! -x \"$sdk/build-tools/36.0.0/aapt2\" ]; then \"$manager\" 'platforms;android-36' 'build-tools;36.0.0'; fi\njar=\"$sdk/platforms/android-36/android.jar\"\ntest -s \"$jar\"\n\"$sdk/build-tools/36.0.0/aapt2\" version\nwork=$(mktemp -d)\ncat > \"$work/RuntimeProbe.java\" <<'JAVA'\nimport android.security.keystore.KeyGenParameterSpec;\nimport android.security.keystore.KeyProperties;\nimport javax.crypto.Cipher;\nfinal class RuntimeProbe {\n  static KeyGenParameterSpec spec() { return new KeyGenParameterSpec.Builder(\"synthetic-probe\", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build(); }\n  static Cipher cipher() throws Exception { return Cipher.getInstance(\"AES/GCM/NoPadding\"); }\n}\nJAVA\njavac --release 21 -classpath \"$jar\" -d \"$work\" \"$work/RuntimeProbe.java\"\ntest -s \"$work/RuntimeProbe.class\"\necho 'RUNTIME PASS: actual Android SDK type compilation (not device or MOVO build)'"
+        }
+      ]
+    },
+    "apple-sdk": {
+      "name": "Actual Apple iOS device and simulator SDKs",
+      "if": "github.ref == 'refs/heads/ci-movo-automation-runtime-20261214' && github.event.repository.visibility == 'public'",
+      "runs-on": "macos-26",
+      "timeout-minutes": 12,
+      "steps": [
+        {
+          "name": "Type-check against genuine Apple SDKs without signing",
+          "shell": "bash",
+          "run": "set -euo pipefail\nxcodebuild -version\nxcrun --sdk iphoneos --show-sdk-version\nxcrun --sdk iphonesimulator --show-sdk-version\nxcrun simctl list runtimes\nwork=$(mktemp -d)\ncat > \"$work/RuntimeProbe.swift\" <<'SWIFT'\nimport Foundation\nimport UIKit\nimport Security\nimport CryptoKit\n@MainActor func probe() {\n    let key = SymmetricKey(size: .bits256)\n    _ = try? AES.GCM.seal(Data(), using: key)\n    let query = [kSecClass as String: kSecClassGenericPassword]\n    var item: CFTypeRef?\n    _ = SecItemCopyMatching(query as CFDictionary, &item)\n    _ = UIDevice.current\n}\nSWIFT\nfor sdk in iphoneos iphonesimulator; do\n  target=arm64-apple-ios16.0\n  if [ \"$sdk\" = iphonesimulator ]; then target=arm64-apple-ios16.0-simulator; fi\n  xcrun --sdk \"$sdk\" swiftc -sdk \"$(xcrun --sdk \"$sdk\" --show-sdk-path)\" -target \"$target\" -typecheck \"$work/RuntimeProbe.swift\"\ndone\necho 'RUNTIME PASS: Apple SDK typechecks (not device or MOVO build)'"
+        }
+      ]
+    }
+  }
+}
