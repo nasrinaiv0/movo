@@ -1,3 +1,17 @@
+## 2026-12-14 — Reconcile Frontend 2.0 documentation
+
+Refresh #439 against merged #431 without altering its original audit or handover scope. Preserve all historical progress sections and record that this remains documentation only. [Reconciliation record](engineering/updates/2026-12-14-frontend-handover-reconciliation.md).
+
+## 2026-12-14 — MOVO Frontend 2.0 audit and implementation handover
+
+Owner requested a complete frontend quality/premium UX review and an intelligent, user-controlled financial engagement engine. ChatGPT documented the [source audit and prioritized findings](audits/2026-12-14-movo-frontend-2-0.md), [Codex/Claude implementation handover](engineering/handovers/MOVO_FRONTEND_2_0_IMPLEMENTATION.md) and [dated engineering record](engineering/updates/2026-12-14-frontend-2-0-handover.md) against main `e672516781a16da35673bfe47f7f0bacc2ba1a02` on branch `docs/frontend-2-0-audit-handover-20261214`. Open PRs reconciled at intake: #428, #429, #430, #431, #432, #433, #434, #435, #436; verify live states and avoid duplicate changes. Status: docs-only, implementation and reproduction not started; no new runtime/build/physical QA claimed, no merge or release. Next: Codex baseline/reproduction and architecture; Claude visual system and route polish; coordinate independent review and exact-head evidence.
+## 2026-12-14 — Refresh release verification on merged security baseline
+
+Reconciled #436 with merged #431, preserving exact original release verifier and test blobs, manual dispatch and read-only release protection. Fresh hosted validation and GitHub approval remain required. No promotion. [Engineering record](engineering/updates/2026-12-14-release-verification-reconciliation.md).
+
+## 2026-12-14 — Verify staged production and rollback independently
+
+Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
 ## 2026-12-13 — HD clarity audit: sharper welcome cards and portrait card label
 
 Claude audited the frontend at iPhone 3x density. Text, icons, charts and card faces are vector, and card wallpapers are stored at 3x, so most of MOVO was already sharp. The visible change is that the welcome cards now render at 3x (774 px instead of 640 px). Two smaller fixes: the portrait card-type label no longer sits on a fractional-pixel transform, which iPhone WebKit can blur, and logos fetched by name at 16–64 px now request the 128 px favicon. Remaining soft content needs new source artwork, as listed in the [audit and evidence](engineering/updates/2026-12-13-hd-clarity.md).

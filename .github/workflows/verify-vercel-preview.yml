@@ -7,6 +7,10 @@ on:
         description: Vercel preview deployment ID or immutable MOVO Preview URL
         required: true
         type: string
+      production_deployment_id:
+        description: Optional immutable staged production ID. Leave empty for preview checks only.
+        required: false
+        type: string
       candidate_sha:
         description: Full commit SHA approved for preview verification
         required: true
@@ -54,3 +58,26 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/movo-release-evidence.cjs vercel-preview "$DEPLOYMENT_ID" "$CANDIDATE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify the independently built staged production artifact and rollback target
+        if: inputs.production_deployment_id != ''
+        env:
+          PRODUCTION_ID: ${{ inputs.production_deployment_id }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          MOVO_VERCEL_READ_TOKEN: ${{ secrets.MOVO_VERCEL_READ_TOKEN }}
+          MOVO_VERCEL_STAGED_BYPASS: ${{ secrets.MOVO_VERCEL_STAGED_BYPASS }}
+          MOVO_VERCEL_PROJECT_ID: ${{ vars.MOVO_VERCEL_PROJECT_ID }}
+          MOVO_VERCEL_TEAM_ID: ${{ vars.MOVO_VERCEL_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          node scripts/movo-release-evidence.cjs vercel-staged "$PRODUCTION_ID" "$CANDIDATE_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Mark a preview-only run
+        if: inputs.production_deployment_id == ''
+        run: echo 'Preview only. No staged production artifact verified. Do not promote.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck main, approval policy and latest CI after the artifact checks
+        env:
+          CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node scripts/check-movo-release-ci.cjs "$CANDIDATE_SHA"
+          echo 'Main, release environment and four CI workflows rechecked. No production promotion was performed.' >> "$GITHUB_STEP_SUMMARY"
