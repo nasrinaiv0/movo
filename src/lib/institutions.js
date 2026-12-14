@@ -185,12 +185,12 @@ const CARD_NETWORK_DOMAINS = {
   unionpay: 'unionpayintl.com',
 };
 
-/** Network-brand fallback for cards whose issuer logo is unavailable. */
-export function cardNetworkLogoUrl(network, size = 64) {
+/** Network-brand fallback for cards whose issuer logo is unavailable. Fetched at 128px so it stays sharp on 3x screens. */
+export function cardNetworkLogoUrl(network, size = 128) {
   if (!thirdPartyArtworkAllowed()) return '';
   const key = normalizeInstitutionLabel(network);
   const domain = CARD_NETWORK_DOMAINS[key];
   if (!domain) return '';
-  const safeSize = [16, 32, 48, 64, 128].includes(Number(size)) ? Number(size) : 64;
+  const safeSize = [16, 32, 48, 64, 128].includes(Number(size)) ? Number(size) : 128;
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=${safeSize}`;
 }
