@@ -1,3 +1,7 @@
+## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
+
+Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).
+
 ## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
 
 A phone automation that could not be logged can now be logged as an expense, an income or a transfer between two of the person's own accounts in the same currency. The alert's own direction is chosen first. No new strings, no database change. [Engineering record](engineering/updates/2026-12-14-away-log-type.md).

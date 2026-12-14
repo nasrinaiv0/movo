@@ -13,6 +13,7 @@ export { openHybridFinanceStore };
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const GROUPS = new Set(['financial_accounts', 'transactions']);
+const OUTSTANDING = new Set([SyncStatus.PENDING, SyncStatus.IN_FLIGHT, SyncStatus.CONFLICT]);
 const DEFAULT_LEASE_MS = 60_000;
 const MAX_LEASE_MS = 10 * 60_000;
 
@@ -378,11 +379,17 @@ export async function readHybridMigrationBackup(ownerId) {
   } finally { db.close(); }
 }
 
-/** Retire only intents whose complete net row/tombstone was confirmed by a fresh cloud read. */
+/**
+ * Retire only intents whose complete net row/tombstone was confirmed by a fresh cloud read, then rebase the record
+ * projection on that same read. The projection is the revision fence for the next edit or delete
+ * (commitLocalFinanceChange); rows that reached this account by any other route (a Shortcut or phone automation
+ * written by the server, a device save uploaded by reconciliation, another device) otherwise keep a missing or
+ * stale `updated_at`, and every later edit or delete of them is refused as a concurrent edit.
+ */
 export async function acknowledgeReconciledWorkspace(ownerId, confirmed, expectedOperationIds) {
   validOwner(ownerId);
   const allowed=new Set(expectedOperationIds);
-  return writeHybridFinance('operations', async tx => {
+  return writeHybridFinance(['operations','records'], async tx => {
     const store=tx.objectStore('operations');
     const ops=await request(store.index('owner').getAll(IDBKeyRange.only(ownerId)));
     const remoteMaps=new Map([...GROUPS].map(group=>[group,new Map((confirmed[group]||[]).map(row=>[row.id,row]))]));
@@ -402,8 +409,26 @@ export async function acknowledgeReconciledWorkspace(ownerId, confirmed, expecte
         ? {...last.payload,receipt_path:remote.receipt_path} : last.payload;
       const matches=last.kind==='delete'?!remote:sameSyncedFinanceFields(local,remote,last.group);
       if(!matches)continue;
-      for(const op of rows)if(allowed.has(op.id)&&op.status!==SyncStatus.CONFIRMED)
-        store.put(secureHybridEntry({...op,status:SyncStatus.CONFIRMED,reconciledAt:new Date().toISOString()}));
+      for(const op of rows)if(allowed.has(op.id)&&op.status!==SyncStatus.CONFIRMED){
+        op.status=SyncStatus.CONFIRMED;
+        store.put(secureHybridEntry({...op,reconciledAt:new Date().toISOString()}));
+      }
+    }
+    // A record with an unconfirmed intent keeps its local projection: the fence must still protect that change.
+    const outstanding=new Set(ops.filter(op=>OUTSTANDING.has(op.status)).map(op=>op.group+':'+op.recordId));
+    const records=tx.objectStore('records');
+    for(const group of GROUPS){
+      if(!Array.isArray(confirmed?.[group]))continue;
+      for(const row of confirmed[group]){
+        if(outstanding.has(group+':'+row?.id))continue;
+        // One unusual legacy row must not undo the whole acknowledgement; it simply keeps its old projection.
+        try { validRecord(group,row,ownerId,'update'); } catch { continue; }
+        if(!row.updated_at)continue;
+        const stored=await request(records.get(key(ownerId,group,row.id)));
+        // A direct save acknowledged while the cloud read was in flight is newer than this read: keep it.
+        if(stored?.record?.updated_at&&Date.parse(stored.record.updated_at)>Date.parse(row.updated_at))continue;
+        records.put(secureHybridEntry({ownerId,group,recordId:row.id,record:{...row,user_id:ownerId}}));
+      }
     }
   });
 }
