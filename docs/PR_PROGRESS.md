@@ -1,3 +1,27 @@
+## 2026-12-14 — Ordered reconciliation of #440 after #435
+
+Preserve Quick Add and plans CSS, native glass, the existing locale version and all progress histories. Append the exact frosted header CSS and retain the simulator workflow/script. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-440-ordered-merge-reconciliation.md).
+
+## 2026-12-14 — Reconcile #440 after seasonal scenery merge
+
+Retain both progress histories, seasonal performance rules and frost styles. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-seasonal-reconciliation.md). Fresh checks pending; no production promotion.
+
+## 2026-12-14 — Reconcile #440 with main
+
+Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-main-reconciliation.md). Fresh checks pending; no production promotion.
+
+## 2026-12-14 — Frosted header on an iPhone simulator
+
+A small macOS workflow captures Mobile Safari on an iPhone simulator before and after this change: Home with the winter
+scenery, at the top and scrolled under the header, light and dark. It runs only when the capture itself changes. See the
+[update](engineering/updates/2026-12-14-frosted-header-simulator.md).
+
+## 2026-12-14 — Frosted header while scrolling
+
+The pale strip under the pinned header (most visible over the winter scenery) is gone. A scrolled header is now frosted
+glass on every page: content passing under it is blurred behind a light tint of the page colour, and the frost thins out
+at the bottom instead of ending on a line. See the [update](engineering/updates/2026-12-14-frosted-header.md).
+
 ## 2026-12-14 — Ordered reconciliation of #435 after #434
 
 Preserve native glass, plans table, sheet accessibility and all translations. Verified exact source locale hashes and regenerated the eleven full dictionaries, version `a25a0e0a3fbe`. Preserve both CSS blocks and both progress histories. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-435-ordered-merge-reconciliation.md).
