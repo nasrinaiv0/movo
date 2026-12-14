@@ -1,6 +1,9 @@
 ## 2026-12-13 — HD clarity audit: sharper welcome cards and portrait card label
 
 Claude audited the frontend at iPhone 3x density. Text, icons, charts and card faces are vector, and card wallpapers are stored at 3x, so most of MOVO was already sharp. The visible change is that the welcome cards now render at 3x (774 px instead of 640 px). Two smaller fixes: the portrait card-type label no longer sits on a fractional-pixel transform, which iPhone WebKit can blur, and logos fetched by name at 16–64 px now request the 128 px favicon. Remaining soft content needs new source artwork, as listed in the [audit and evidence](engineering/updates/2026-12-13-hd-clarity.md).
+## 2026-12-14 — Refresh automation isolation regression PR
+
+Reconciled #430 against merged #431 while preserving all original approved test blobs and complete progress history. No runtime or database change. Fresh hosted checks required. [Engineering record](engineering/updates/2026-12-14-automation-isolation-rebase.md).
 ## 2026-12-14 — Reconcile #428/#429 with merged #431
 
 Preserve both iOS guest-test histories and #431's dependency hardening. Owner authorized normal build usage and no new Claude review; production promotion remains prohibited. Offline harness and fixture checks pass; native and current-head GitHub gates remain pending. [Reconciliation and evidence](engineering/updates/2026-12-14-sequential-merge-remediation.md).
@@ -32,6 +35,10 @@ Codex pinned the two affected development packages and adapted the CRA launcher.
 ## 2026-12-13 — Shadow HD asset replacement
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
+
+## 2026-12-13 — Automation retries and inbox isolation
+
+Codex repaired three outdated automation fixtures, hardened missing-result checks and connected the suites to both database jobs. Sixteen isolated SQL suites passed, including all three retry tests. The public catalog comparison found no unexplained differences. Hosted CI remains required. [Evidence](engineering/updates/2026-12-13-automation-sql-isolation.md)
 
 ## 2026-12-13 — Shadow HD and open PR integration
 

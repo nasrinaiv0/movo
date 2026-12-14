@@ -1,5 +1,4 @@
--- Run after applying 20261102020000_automation_inbox.sql (as a superuser / SQL editor).
--- Everything runs inside one transaction and is rolled back.
+-- Synthetic fixtures for the complete migration chain in a disposable local database only.
 begin;
 do $$
 declare
@@ -26,7 +25,12 @@ begin
     raise exception 'RLS must be enabled on movo_automation_inbox';
   end if;
 
-  insert into auth.users (id, email) values (a, a || '@example.test'), (b, b || '@example.test');
+  -- The hardened ledger requires a trusted identity even when inserting test fixtures.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into auth.users (id, email, email_confirmed_at) values (a, a || '@example.test', now()), (b, b || '@example.test', now());
+  insert into public.movo_manual_plan_grants (user_id, tier, expires_at, reason)
+  values (a, 'pro_plus', now() + interval '1 day', 'Synthetic automation A'),
+         (b, 'pro_plus', now() + interval '1 day', 'Synthetic automation B');
   insert into public.financial_accounts (user_id, name, account_type, currency) values (a, 'BPI Visa', 'card', 'PHP') returning id into acct;
   insert into public.transactions (user_id, account_id, transaction_type, amount, currency, merchant, category, occurred_at)
     values (a, acct, 'expense', 250, 'PHP', 'Grab', 'Transport', now()) returning id into tx_a;
@@ -35,11 +39,20 @@ begin
     values (b, (select id from public.financial_accounts where user_id = b limit 1), 'expense', 99, 'PHP', 'Other', 'Other', now()) returning id into tx_b;
   insert into public.movo_automation_tokens (token_hash, user_id, label) values (tok_a, a, 'iOS Shortcuts'), (tok_b, b, 'Android');
   insert into public.movo_automation_tokens (token_hash, user_id, label, active) values (tok_off, a, 'revoked', false);
+  set local role service_role;
+  if (select google_pay_enabled from public.movo_automation_tokens where token_hash = tok_b) is distinct from false then
+    raise exception 'new devices must start with Google Pay disabled';
+  end if;
+  update public.movo_automation_tokens set google_pay_enabled = true where user_id = b and token_hash = tok_b;
+  if (select google_pay_enabled from public.movo_automation_tokens where token_hash = tok_b) is distinct from true
+     or (select google_pay_enabled from public.movo_automation_tokens where token_hash = tok_a) is distinct from false then
+    raise exception 'Google Pay toggle must be scoped to the selected device';
+  end if;
 
   -- Recording: stores the failure, keeps one row per request, rejects foreign or revoked keys.
   item := public.record_automation_failure(tok_a, repeat('1', 64), a, 'applepay', 'account_match_required', 'expense', 250, 'PHP', 'Grab', 'Wallet Visa', null, null, now());
   again := public.record_automation_failure(tok_a, repeat('1', 64), a, 'applepay', 'account_match_required', 'expense', 250, 'PHP', 'Grab', 'Wallet Visa', null, null, now());
-  if item is null or item <> again then raise exception 'a retried request must keep the same inbox row'; end if;
+  if item is null or item is distinct from again then raise exception 'a retried request must keep the same inbox row'; end if;
   begin
     perform public.record_automation_failure(tok_b, repeat('2', 64), a, 'applepay', 'server_error', 'expense', 1, 'PHP', 'X', null, null, null, now());
     raise exception 'a device key must only record for its own user';
@@ -58,6 +71,7 @@ begin
 
   -- Isolation: a person sees and changes only their own items, and can only link their own transactions.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', a::text, true);
   set local role authenticated;
   select count(*) into n from public.movo_automation_inbox;
   if n <> 2 then raise exception 'user a must see exactly their 2 items, saw %', n; end if;
@@ -76,11 +90,19 @@ begin
   exception when insufficient_privilege then null;
   end;
   delete from public.movo_automation_inbox where id = b_item;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', b::text, true);
+  if (select count(*) from public.movo_automation_inbox) <> 1
+     or not exists (select 1 from public.movo_automation_inbox where id = b_item and user_id = b) then
+    raise exception 'user b must see only their own item';
+  end if;
   reset role;
-  if (select status from public.movo_automation_inbox where id = item) <> 'logged' then raise exception 'own item should be resolved'; end if;
+  perform set_config('request.jwt.claim.sub', '', true);
+  if (select status from public.movo_automation_inbox where id = item) is distinct from 'logged' then raise exception 'own item should be resolved'; end if;
   if not exists (select 1 from public.movo_automation_inbox where id = b_item) then raise exception 'user a must not delete user b''s item'; end if;
 
   -- anon sees nothing.
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
   set local role anon;
   begin
     select count(*) into n from public.movo_automation_inbox;
@@ -90,6 +112,8 @@ begin
   reset role;
 
   -- Daily cap: beyond 100 new items a day nothing more is stored.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  set local role service_role;
   for i in 1..110 loop
     perform public.record_automation_failure(tok_a, lpad(to_hex(1000 + i), 64, 'e'), a, 'bank', 'server_error', 'expense', i, 'PHP', 'Cap test', null, null, null, now());
   end loop;
