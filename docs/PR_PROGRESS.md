@@ -13,6 +13,13 @@ The app background now follows the seasons by default:
 Countries in the southern hemisphere get the opposite season. Settings → Appearance has a **Seasonal scenery** switch
 with a four-season preview. Picking a background by hand turns the seasons off. People who already chose a background
 keep it. See the [update](engineering/updates/2026-12-14-seasonal-scenery.md).
+## 2026-12-14 — Refresh release verification on merged security baseline
+
+Reconciled #436 with merged #431, preserving exact original release verifier and test blobs, manual dispatch and read-only release protection. Fresh hosted validation and GitHub approval remain required. No promotion. [Engineering record](engineering/updates/2026-12-14-release-verification-reconciliation.md).
+
+## 2026-12-14 — Verify staged production and rollback independently
+
+Codex added exact environment and per-artifact checks, a public rollback manifest check and a final exact-main recheck. Local verification passed 52 Node and 55 Python tests. The real preflight still stops at the failed main iOS run. No production alias was changed. [Evidence](engineering/updates/2026-12-14-verify-staged-production.md)
 ## 2026-12-13 — HD clarity audit: sharper welcome cards and portrait card label
 
 Claude audited the frontend at iPhone 3x density. Text, icons, charts and card faces are vector, and card wallpapers are stored at 3x, so most of MOVO was already sharp. The visible change is that the welcome cards now render at 3x (774 px instead of 640 px). Two smaller fixes: the portrait card-type label no longer sits on a fractional-pixel transform, which iPhone WebKit can blur, and logos fetched by name at 16–64 px now request the 128 px favicon. Remaining soft content needs new source artwork, as listed in the [audit and evidence](engineering/updates/2026-12-13-hd-clarity.md).
