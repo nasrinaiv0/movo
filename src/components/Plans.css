@@ -39,7 +39,7 @@
   --tier-ink: #267751;
   --tier-fill: #99e8bd;
   --plan-muted: color-mix(in srgb, var(--text) 69%, var(--pop-bg));
-  --plan-line: color-mix(in srgb, var(--text) 12%, transparent);
+  --sheet-border: none;
   --plan-surface: color-mix(in srgb, var(--text) 5%, var(--pop-bg));
   --plan-gap: 12px;
   --companion: 62px;
@@ -68,12 +68,12 @@
   padding: 3px 3px var(--plan-gap); margin-inline: -3px; scroll-padding: 6px;
 }
 .movo-app .plan-period {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   width: min(100%, 264px); margin: 0 auto var(--plan-gap); border-radius: 16px;
   background: var(--plan-surface);
 }
 .movo-app .plan-period button {
-  min-width: 0; min-height: 38px; padding: 4px; border-radius: 13px;
+  min-width: 0; min-height: 44px; padding: 4px; border-radius: inherit;
   font-size: 13.5px; font-weight: 700; color: var(--plan-muted); background: transparent;
 }
 .movo-app .plan-period button.selected { background: var(--pop-bg); color: var(--text); }
@@ -109,10 +109,6 @@
 .movo-app .plan-tile.selected {
   background: linear-gradient(155deg, color-mix(in srgb, var(--tier-fill) 30%, var(--pop-bg)), color-mix(in srgb, var(--tier-ink) 6%, var(--pop-bg)));
 }
-.movo-app .plan-tile.selected::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 0 0 1.5px var(--tier-ink);
-}
 
 /* Keep the tallest offer's space while switching plans. */
 .movo-app .plan-stage { display: grid; min-width: 0; margin-top: var(--plan-gap); }
@@ -136,7 +132,7 @@
 .movo-app .plan-features li .movo-icon { flex: none; margin-top: .12em; color: var(--tier-ink); }
 .movo-app .sheet.plan-panel .plan-referral-input {
   width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 8px 13px; border-radius: 14px;
-  background: var(--plan-surface); color: var(--text); border: 1px solid var(--plan-line); font-size: 16px;
+  background: var(--plan-surface); color: var(--text); border: 0; font-size: 16px;
 }
 .movo-app .plan-panel .plan-fine {
   color: var(--plan-muted); font-size: 12px; line-height: 1.45; opacity: 1;
@@ -148,7 +144,7 @@
   text-decoration: underline; text-underline-offset: 3px;
 }
 .movo-app .plan-panel-foot {
-  flex: none; border-top: 1px solid var(--plan-line); padding: 12px 0 6px;
+  flex: none; padding: 6px 0;
   max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 .movo-app .plan-panel-foot .form-error { margin: 0 0 8px; text-align: center; }
@@ -220,26 +216,37 @@
   html:not(.ios-reduce-motion) .movo-app .plan-table :is(thead th, td .movo-icon) { transition: background-color .22s ease-out; }
 }
 
-/* The backdrop: soft light in the selected plan's colours behind the header, fading out before the table. */
+/* The backdrop (owner, 2026-12-14: "moving glow … that changes the color gradient"): four large, soft glows in the
+   selected plan's colours drift slowly across the whole sheet, and each one fades between two colours, so the
+   gradient keeps shifting. Strongest behind the header and the footer, quieter behind the table. Motion is
+   transform and opacity only, pauses while the page is hidden (`is-paused`) and is off with reduced motion, where
+   the glows stay still in their first colours. The sparkles stay still. */
 .movo-app .sheet.plan-panel { isolation: isolate; }
 .movo-app .sheet.plan-panel > :not(.plan-sky):not(.sheet-close) { position: relative; z-index: 1; }
 .movo-app .sheet.plan-panel > .sheet-close { z-index: 2; }
 .movo-app .plan-sky {
-  --sky-a: #a7ecc8; --sky-b: #d6f5e4; --sky-c: #7fd7ad; --spark: #ffffff;
-  position: absolute; inset: 0 0 auto; height: 250px; z-index: 0; overflow: hidden; pointer-events: none;
+  --g1: #a7ecc8; --g2: #7fd7ad; --g3: #8fdcd2; --g4: #c9eeb0; --spark: #ffffff;
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
   border-radius: inherit;
-  -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent);
+  -webkit-mask-image: linear-gradient(#000, rgba(0, 0, 0, .42) 38%, rgba(0, 0, 0, .3) 62%, #000);
+  mask-image: linear-gradient(#000, rgba(0, 0, 0, .42) 38%, rgba(0, 0, 0, .3) 62%, #000);
 }
-.movo-app .plan-panel.tier-pro .plan-sky { --sky-a: #f7d98c; --sky-b: #fbe9bf; --sky-c: #f2b98f; }
-.movo-app .plan-panel.tier-pro_plus .plan-sky { --sky-a: #dfe6fa; --sky-b: #f3dbe9; --sky-c: #cfeef3; }
-.movo-app.theme-dark .plan-sky { --spark: var(--tier-fill); opacity: .5; }
+.movo-app .plan-panel.tier-pro .plan-sky { --g1: #f7d98c; --g2: #f2b98f; --g3: #f6c7a8; --g4: #fbe3a6; }
+.movo-app .plan-panel.tier-pro_plus .plan-sky { --g1: #b9c8ff; --g2: #f3b6d6; --g3: #a8e6ef; --g4: #d7c4ff; }
+.movo-app.theme-dark .plan-sky { --spark: var(--tier-fill); opacity: .72; }
 .movo-app .plan-sky i {
-  position: absolute; border-radius: 50%; filter: blur(30px); opacity: .75;
-  transition: background-color .45s ease-out;
+  position: absolute; width: 88%; aspect-ratio: 1; border-radius: 50%;
+  filter: blur(42px); opacity: .7; will-change: transform;
+  background-color: var(--glow-from); transition: background-color .45s ease-out;
 }
-.movo-app .plan-sky i:nth-child(1) { width: 210px; height: 210px; left: -60px; top: -100px; background-color: var(--sky-a); }
-.movo-app .plan-sky i:nth-child(2) { width: 180px; height: 180px; right: -50px; top: -70px; background-color: var(--sky-b); }
-.movo-app .plan-sky i:nth-child(3) { width: 150px; height: 150px; left: 38%; top: 10px; background-color: var(--sky-c); opacity: .45; }
+.movo-app .plan-sky i::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0;
+  background-color: var(--glow-to); transition: background-color .45s ease-out;
+}
+.movo-app .plan-sky i:nth-child(1) { --glow-from: var(--g1); --glow-to: var(--g2); left: -38%; top: -26%; }
+.movo-app .plan-sky i:nth-child(2) { --glow-from: var(--g2); --glow-to: var(--g3); right: -42%; top: -18%; width: 80%; }
+.movo-app .plan-sky i:nth-child(3) { --glow-from: var(--g3); --glow-to: var(--g4); left: -30%; bottom: -24%; width: 82%; opacity: .6; }
+.movo-app .plan-sky i:nth-child(4) { --glow-from: var(--g4); --glow-to: var(--g1); right: -36%; bottom: -30%; width: 92%; opacity: .6; }
 .movo-app .plan-sky b {
   position: absolute; width: 9px; height: 9px; background: var(--spark); opacity: .85;
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
@@ -249,13 +256,23 @@
 .movo-app .plan-sky b:nth-of-type(3) { right: 9%; top: 74px; width: 7px; height: 7px; opacity: .6; }
 .movo-app .plan-sky b:nth-of-type(4) { left: 8%; top: 92px; width: 5px; height: 5px; opacity: .55; }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(1) { animation: plan-sky-a 18s ease-in-out infinite alternate; }
-  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(2) { animation: plan-sky-b 22s ease-in-out infinite alternate; }
-  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(3) { animation: plan-sky-c 26s ease-in-out infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(1) { animation: plan-glow-a 19s ease-in-out infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(2) { animation: plan-glow-b 23s ease-in-out -6s infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(3) { animation: plan-glow-c 21s ease-in-out -11s infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(4) { animation: plan-glow-d 25s ease-in-out -3s infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i::after { animation: plan-glow-shift 11s ease-in-out infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(2)::after { animation-duration: 13s; animation-delay: -4s; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(3)::after { animation-duration: 9s; animation-delay: -7s; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(4)::after { animation-duration: 12s; animation-delay: -2s; }
+  /* Match the specificity of the animation shorthands above, including nth-child. */
+  html:not(.ios-reduce-motion) .movo-app .plan-sky.is-paused i,
+  html:not(.ios-reduce-motion) .movo-app .plan-sky.is-paused i::after { animation-play-state: paused; }
 }
-@keyframes plan-sky-a { to { transform: translate3d(26px, 14px, 0) scale(1.08); } }
-@keyframes plan-sky-b { to { transform: translate3d(-22px, 18px, 0) scale(1.05); } }
-@keyframes plan-sky-c { to { transform: translate3d(-30px, -8px, 0) scale(1.1); } }
+@keyframes plan-glow-a { 50% { transform: translate3d(22%, 18%, 0) scale(1.12); } to { transform: translate3d(8%, 34%, 0) scale(.94); } }
+@keyframes plan-glow-b { 50% { transform: translate3d(-26%, 22%, 0) scale(.92); } to { transform: translate3d(-10%, 40%, 0) scale(1.1); } }
+@keyframes plan-glow-c { 50% { transform: translate3d(28%, -20%, 0) scale(1.08); } to { transform: translate3d(12%, -38%, 0) scale(.96); } }
+@keyframes plan-glow-d { 50% { transform: translate3d(-22%, -16%, 0) scale(.94); } to { transform: translate3d(-34%, -30%, 0) scale(1.12); } }
+@keyframes plan-glow-shift { to { opacity: 1; } }
 
 /* ── Soft edges (owner, 2026-12-14: "all smooth and softer") ─────────────────
    Content scrolling inside the plans sheet fades out at the top and bottom instead of being cut off by a flat line.
@@ -266,4 +283,3 @@
   -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
   mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 16px), transparent);
 }
-.movo-app .plan-panel-foot { border-top: 0; padding-top: 6px; }

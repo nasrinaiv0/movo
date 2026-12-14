@@ -76,3 +76,7 @@ The App, NasrinAIChat and TransactionSheet suites passed 120 tests, including th
 ## 2026-12-14 integration with #442 by Codex
 
 Merged main 696613f into #445. The phone uses #442's transparent artwork and the wide NasrinAI rail keeps its original colour treatment. The header retains #445's unfilled action buttons. Removed the obsolete dock orb overrides in App.css and kept the native icon tests for both stroked and filled SVG shapes. All 148 App, nativeChrome and NasrinAIChat tests passed after resolving the conflicts. A combined candidate including #446 also passed 2,272 tests, a strict build and light/dark Chromium checks. No new data or permission changes. Reverting #445 preserves #442. Hosted checks remain pending.
+
+## 2026-12-14 integration with #446 by Codex
+
+All eight workflows and two Vercel checks passed for da3e5ce after the iPad launch retry. GitHub required three checks against current main. Merged dd8fc7f into #445, including the borderless sheet and the tested stale-prompt repair. The combined app source matches the 2,272-test local build byte for byte. No independent data or permission change. Fresh hosted CI pending. Revert the integration on this branch only if the base changes again.

@@ -233,5 +233,24 @@ test('one table compares Free, Gold and Platinum, and the chosen plan\'s column 
   // The per-plan feature lists are gone: the table is the one comparison.
   expect(el.querySelector('.plan-features')).toBeNull();
   expect(el.querySelector('.plan-sky')).not.toBeNull();
+  expect(el.querySelectorAll('.plan-sky i')).toHaveLength(4);
+  expect(el.querySelector('.plan-sky').classList.contains('is-paused')).toBe(false);
   cleanup();
+});
+
+test('the plan glow pauses when hidden and resumes on return', async () => {
+  const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false } });
+  try {
+    const sky = el.querySelector('.plan-sky');
+    expect(sky.classList.contains('is-paused')).toBe(true);
+    for (const state of ['visible', 'hidden', 'visible']) {
+      visibility.mockReturnValue(state);
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      expect(sky.classList.contains('is-paused')).toBe(state === 'hidden');
+    }
+  } finally {
+    cleanup();
+    visibility.mockRestore();
+  }
 });
