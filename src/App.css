@@ -9907,3 +9907,16 @@ html:has(.web-update[open]) { overflow: hidden; }
   64% { transform: rotate(7deg); }
   81% { transform: rotate(-3deg); }
 }
+
+/* ---------- Seasonal scenery (owner, 2026-12-14) ----------
+   The drawn spring, summer and autumn scenes fade into the page like the grey winter scene, so the four seasons read
+   as one set behind the app. */
+.season-scenery {
+  -webkit-mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
+  mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
+}
+.movo-app .season-scenery + .app-shell {
+  background-image: linear-gradient(to bottom,
+    rgba(var(--accent-rgb), var(--screen-accent-opacity, .26)),
+    transparent clamp(260px, 48svh, 440px));
+}

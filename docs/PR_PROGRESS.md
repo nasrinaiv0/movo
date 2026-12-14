@@ -1,3 +1,13 @@
+## 2026-12-14 — Seasonal scenery
+
+The app background now follows the seasons by default:
+- the grey snow scene in winter;
+- new original spring, summer and autumn scenes drawn in code in the same style.
+
+Countries in the southern hemisphere get the opposite season. Settings → Appearance has a **Seasonal scenery** switch
+with a four-season preview. Picking a background by hand turns the seasons off. People who already chose a background
+keep it. See the [update](engineering/updates/2026-12-14-seasonal-scenery.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.

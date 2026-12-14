@@ -14,7 +14,8 @@ import { t as tr } from '../lib/i18n';
 import { longDate, money } from '../lib/format';
 import { countryName } from '../lib/regions';
 import { mascotTheme } from '../lib/mascotTheme';
-import { SCENERIES, BACKGROUNDS, WINTER, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
+import { SCENERIES, BACKGROUNDS, WINTER, SEASON_TILES, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
+import { effectiveScenery, seasonFor, seasonalOn } from '../lib/seasonalScenery';
 import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
@@ -412,7 +413,13 @@ export default function Settings({ c, onOpenWebUpdate }) {
 
 const PICKS = 11;
 
-/** Background scenery: plain, one of the Scenery wallpapers, or your own photo, with a visibility slider. */
+const SEASON_NAMES = { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
+
+/**
+ * Background scenery: the seasons (the default: grey snow in winter, then spring, summer and autumn), plain, one of
+ * the Scenery wallpapers, or your own photo, with a visibility slider. Picking a background by hand stops the
+ * seasonal rotation; the switch brings it back.
+ */
 export function SceneryPicker({ c }) {
   const { can, requireFeature } = usePlan();
   const { prefs, setPref, sceneryPhoto, setSceneryPhoto } = c;
@@ -421,7 +428,11 @@ export function SceneryPicker({ c }) {
   const file = useRef(null);
   const companion = mascotTheme({ mascotStyle: prefs.mascotStyle }, can('premiumMascots'));
   const matched = !!companion && prefs.matchMascot !== false;
-  const current = matched ? null : prefs.scenery || '';
+  const seasonal = seasonalOn(prefs);
+  const now = seasonFor(new Date(), prefs.country);
+  // Hand-picked tiles show as chosen only while the seasons are off; the slider follows whatever is painted.
+  const current = matched || seasonal ? null : prefs.scenery || '';
+  const painted = matched ? '' : effectiveScenery(prefs);
   const pick = (id) => { if (id === PHOTO && !requireFeature('styleUploads')) return; setError(''); setPref('scenery', id); };
   const upload = async (e) => {
     if (!requireFeature('styleUploads')) return;
@@ -447,6 +458,16 @@ export function SceneryPicker({ c }) {
       <span className="menu-main"><strong>{tr('Pause animation')}</strong></span>
       <Toggle checked={prefs.mascotPaused === true} onChange={value => setPref('mascotPaused', value)} label={tr('Pause animation')}/>
     </div>}
+    <div className="glass-head"><span className="menu-main"><strong>{tr('Seasonal scenery')}</strong>
+      <small>{tr('Changes with the seasons where you are.')}</small></span>
+      <Toggle checked={seasonal} onChange={value => setPref('seasonalScenery', value)} label={tr('Seasonal scenery')} />
+    </div>
+    {seasonal && !matched && <ol className="season-picks" aria-label={tr('Seasons')}>
+      {SEASON_TILES.map(scene => <li key={scene.season} aria-current={scene.season === now ? 'true' : undefined}>
+        <img src={scene.thumb} alt="" loading="lazy" decoding="async" />
+        <span>{tr(SEASON_NAMES[scene.season])}{scene.season === now && <em>{tr('Now')}</em>}</span>
+      </li>)}
+    </ol>}
     <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
       <Toggle checked={!!c.snowOn} onChange={value => setPref('fallingSnow', value)} label={tr('Falling snow')} />
     </div>
@@ -468,7 +489,7 @@ export function SceneryPicker({ c }) {
     {sceneryPhoto && <button type="button" className="link-button" onClick={() => file.current?.click()}>{tr('Change photo')}</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
     <label className="clarity"><span className="clarity-top"><b>{tr('Scenery visibility')}</b><em>{prefs.sceneryVisibility <= 33 ? tr('Subtle') : prefs.sceneryVisibility >= 67 ? tr('Vivid') : tr('Balanced')} · {prefs.sceneryVisibility}%</em></span>
-      <input type="range" min="0" max="100" step="1" value={prefs.sceneryVisibility} disabled={!current} aria-label={tr('Scenery visibility')} onChange={e => setPref('sceneryVisibility', Number(e.target.value))} style={{ '--fill': `${prefs.sceneryVisibility}%` }} />
+      <input type="range" min="0" max="100" step="1" value={prefs.sceneryVisibility} disabled={!painted} aria-label={tr('Scenery visibility')} onChange={e => setPref('sceneryVisibility', Number(e.target.value))} style={{ '--fill': `${prefs.sceneryVisibility}%` }} />
       <span className="clarity-ends"><small>{tr('Subtle')}</small><small>{tr('Vivid')}</small></span></label>
     <p className="form-note">{tr('A soft veil in your theme colour keeps text readable. Your own photo stays on this device.')}</p>
     {all && <Sheet title={tr('Background scenery')} subtitle={tr('{n} sceneries', { n: BACKGROUNDS.length })} onClose={() => setAll(false)} label={tr('Background scenery')}>
