@@ -22,6 +22,10 @@ Codex continued [draft #421](https://github.com/nasrinaiv0/movo/pull/421) from 4
 
 Codex is implementing the approved [plan](superpowers/plans/2026-12-12-adaptive-movo.md) in [draft #421](https://github.com/nasrinaiv0/movo/pull/421). The new book and tabletop layouts use the other segment for navigation. [Engineering notes](engineering/updates/2026-12-12-adaptive-movo.md) record the tests, decisions and outstanding device checks. Shared styles now adapt dashboards, controls, lists and chat to the active pane. Shortcuts setup now keeps credentials out of generated instructions. The iOS app now places the floating native menu at the right edge and paints the full canvas underneath. No production rollout.
 
+## 2026-12-14 — Cover every Galaxy costume and ten guest screens
+
+Added coverage for 588 holiday portraits and ten returning-guest routes. Both browser suites passed. Deliberate missing-accessory and persistent overflow controls failed as expected. The narrow Home header still needs compact spacing. [Evidence](engineering/updates/2026-12-14-galaxy-and-guest-qa.md)
+
 ## 2026-12-12 — Foldable layouts and Shortcuts audit
 
 Codex audited [draft #421](https://github.com/nasrinaiv0/movo/pull/421) at `2b3ff787`. The [audit and verification notes](engineering/updates/2026-12-12-adaptive-movo-audit.md) cover 174 distinct browser and layout checks, 66 accessibility scans, two expense draft runs and the six generated iPhone prompts. The [layout proposal](superpowers/specs/2026-12-12-adaptive-movo-design.md) and [key-free prompt drafts](audits/2026-12-12-shortcuts-copy.md) await design approval. The audit changes documentation only. Device and authenticated checks remain open.
