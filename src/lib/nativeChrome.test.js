@@ -9,12 +9,13 @@ const page = (html) => { document.body.innerHTML = html; return document; };
 test('a root screen gives a title, its header buttons and the dock tabs', () => {
   const doc = page(`<main class="screen"><header class="screen-header root"><div class="title-block"><h1>Wallet</h1></div>
     <div class="header-actions"><button class="round-button" aria-label="Search"><svg></svg></button><button class="round-button" aria-label="Notifications"><svg></svg><i class="red-dot"></i></button></div></header></main>
-    <nav class="bottom-nav"><button class="nav-item" aria-label="Home"><svg></svg><i class="nav-badge"></i></button><button class="nav-item nav-active" aria-label="Wallet"><svg></svg></button><button class="nav-item nav-center" aria-label="NasrinAI"><svg></svg></button></nav>`);
+    <nav class="bottom-nav"><button class="nav-item" aria-label="Home"><svg></svg><i class="nav-badge"></i></button><button class="nav-item nav-active" aria-label="Wallet"><svg></svg></button><button class="nav-item nav-center" aria-label="Quick add"><svg></svg></button></nav>`);
   const s = readChrome(doc);
   expect(s.top).toMatchObject({ hidden: false, title: 'Wallet', back: false });
   expect(s.top.actions.map(a => [a.label, a.dot])).toEqual([['Search', false], ['Notifications', true]]);
   expect(s.dock.active).toBe(1);
-  expect(s.dock.tabs.map(t => [t.label, t.badge, t.original])).toEqual([['Home', true, false], ['Wallet', false, false], ['NasrinAI', false, true]]);
+  expect(s.dock.tabs.map(t => [t.label, t.badge, t.original])).toEqual([['Home', true, false], ['Wallet', false, false], ['Quick add', false, true]]);
+  expect(s.dock.tabs.map(t => t.quickAdd)).toEqual([false, false, true]);
 });
 
 test('a wide window mirrors every sidebar action with reading direction and account/setup gates intact', () => {
@@ -27,6 +28,7 @@ test('a wide window mirrors every sidebar action with reading direction and acco
   expect(state.dock).toMatchObject({ hidden: false, placement: 'leading', direction: 'rtl', active: 0 });
   expect(state.dock.tabs.map(tab => tab.label)).toEqual(['Wallet', 'NasrinAI', 'Add transaction', 'Settings']);
   expect(state.dock.tabs[1].original).toBe(true);
+  expect(state.dock.tabs[1].quickAdd).toBe(false);
   expect(state.dock.tabs[2].disabled).toBe(true);
   expect(state.buttons.tabs).toHaveLength(4);
   doc.querySelector('nav').classList.add('is-locked');
@@ -433,6 +435,18 @@ describe('native dock icons', () => {
     expect(markup).toContain('<circle cx="20" cy="20" r="20" fill="#2e7d32"/>');
     expect(markup).toContain('x="6.5" y="6.5" width="27" height="27" viewBox="0 0 24 24" color="#ffffff" fill="#ffffff"');
     expect(markup).toContain('opacity="0.5"');
+    expect(markup).not.toContain('currentColor');
+  });
+
+  test('the phone Quick Add Plus keeps its 3x accent glyph without a filled circle', () => {
+    const holder = document.createElement('div');
+    holder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>';
+    const markup = iconMarkup(holder.firstChild, { original: true, orb: { ink: '#2e7d32' } });
+    expect(markup).toContain('width="120" height="120" viewBox="0 0 40 40"');
+    expect(markup).toContain('width="27" height="27"');
+    expect(markup).toContain('stroke="#2e7d32"');
+    expect(markup).toContain('M12 5v14M5 12h14');
+    expect(markup).not.toContain('<circle');
     expect(markup).not.toContain('currentColor');
   });
 

@@ -39,7 +39,7 @@ is needed: the native project is generated and synced on Linux, and builds, sign
   buttons. **No screen needs to know about the native bars.**
 - Top bar: a soft blur that fades out at its lower edge, a glass back button, the title, and a glass capsule with the
   header actions. Home keeps its greeting in the page and sends only its action buttons.
-- Dock: a floating glass capsule with an accent selection capsule that slides with an ease-out (no bounce). The selection is a true capsule (radius = half its height), inset 10pt from the dock on every side so it stays concentric with the dock's 31pt corners. The selection is a neutral glass lens (grey fill, bright rim) under the filled accent glyph; badges have a ring. The centre Quick add Plus is drawn as on the web, in a filled accent orb (40pt), with no selection capsule.
+- Dock: a floating glass capsule with an accent selection capsule that slides with an ease-out (no bounce). The selection is a true capsule (radius = half its height), inset 10pt from the dock on every side so it stays concentric with the dock's 31pt corners. The selection is a neutral glass lens (grey fill, bright rim) under the filled accent glyph; badges have a ring. The centre Quick add Plus is drawn as on the web: a contrast-adjusted 27pt accent glyph on transparent 40pt artwork, with no circular fill or selection capsule. The button retains its full native touch target; the wide NasrinAI rail is unchanged.
 - While any sheet or dialog is open (`aria-modal="true"`) both bars fade out so they never cover it.
 - iOS 26: `UIGlassEffect` (Liquid Glass). iOS 15–18: a system blur material. The window follows MOVO's light/dark
   theme so the status bar, keyboard and pickers match.

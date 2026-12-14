@@ -55,7 +55,7 @@ export function readChrome(doc = document) {
       placement: rail ? (rail.closest('.layout-right-rail') ? 'right' : 'leading') : 'bottom',
       direction: doc.querySelector('.movo-app')?.getAttribute('dir') || doc.documentElement.dir || 'ltr',
       active: navItems.findIndex(b => b.classList.contains('nav-active') || b.classList.contains('active')),
-      tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', svg: b.querySelector('svg'), svgActive: b.querySelector('svg.nav-glyph-on') })),
+      tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', quickAdd: b.classList.contains('nav-center'), svg: b.querySelector('svg'), svgActive: b.querySelector('svg.nav-glyph-on') })),
     },
     buttons: { back, actions, tabs: navItems },
   };
@@ -71,13 +71,13 @@ function toHex(color) {
   } catch { return undefined; }
 }
 
-// The NasrinAI tab is drawn as the web dock draws it: the mark in a filled accent orb (web: 40px orb, 27px mark).
+// Keep 40pt transparent artwork for Quick Add (27pt glyph); the wide NasrinAI rail retains its original orb.
 export const ORB_PX = 120; // 40pt at 3x
 const ORB_VIEW = 40;
 const ORB_MARK = 27;
 const ORB_PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
 
-/** SVG markup for a native bar icon. Monochrome icons are drawn black (template images); `orb` wraps the icon in a filled circle. */
+/** SVG markup for a native bar icon. Monochrome icons are template images; custom-painted artwork may omit the circle fill. */
 export function iconMarkup(svg, { original = false, orb } = {}) {
   const clone = svg.cloneNode(true);
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
@@ -89,7 +89,7 @@ export function iconMarkup(svg, { original = false, orb } = {}) {
     const paint = ORB_PAINT.map(name => [name, clone.getAttribute(name)]).filter(([, value]) => value)
       .map(([name, value]) => ` ${name}="${value === 'currentColor' ? orb.ink : value}"`).join('');
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${ORB_PX}" height="${ORB_PX}" viewBox="0 0 ${ORB_VIEW} ${ORB_VIEW}">`
-      + `<circle cx="${ORB_VIEW / 2}" cy="${ORB_VIEW / 2}" r="${ORB_VIEW / 2}" fill="${orb.fill}"/>`
+      + (orb.fill ? `<circle cx="${ORB_VIEW / 2}" cy="${ORB_VIEW / 2}" r="${ORB_VIEW / 2}" fill="${orb.fill}"/>` : '')
       + `<svg x="${inset}" y="${inset}" width="${ORB_MARK}" height="${ORB_MARK}" viewBox="${viewBox}" color="${orb.ink}"${paint || ` fill="${orb.ink}"`}>${inner}</svg></svg>`;
   }
   clone.setAttribute('width', String(ICON_PX)); clone.setAttribute('height', String(ICON_PX));
@@ -188,10 +188,11 @@ export function startNativeChrome() {
     const styles = getComputedStyle(document.querySelector('.movo-app') || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
+    const quickAddPaint = { ink: toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill };
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
-      Promise.all(state.dock.tabs.map(t => iconPng(t.svg, t.original, t.original ? orb : undefined))),
+      Promise.all(state.dock.tabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined))),
       // The active tab shows the same filled glyph as the web dock.
       Promise.all(state.dock.tabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
     ]);

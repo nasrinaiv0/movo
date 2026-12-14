@@ -847,6 +847,8 @@ describe('MOVO finance frontend', () => {
     const plus = container.querySelector('.bottom-nav .nav-center');
     expect(plus.getAttribute('aria-label')).toBe('Quick add');
     expect(plus.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(plus.querySelector('.orb')).toBeNull();
+    expect(plus.querySelector('.quick-add-glyph svg path').getAttribute('d')).toBe('M12 5v14M5 12h14');
     act(() => plus.dispatchEvent(new MouseEvent('click', { bubbles: true })));
     const options = Array.from(document.querySelectorAll('.quick-add-option'));
     expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
