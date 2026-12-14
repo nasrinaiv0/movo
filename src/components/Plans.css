@@ -179,3 +179,76 @@
   html:not(.ios-reduce-motion) .plan-view.is-active { animation: plan-arrive .18s ease-out; }
 }
 @keyframes plan-arrive { from { opacity: .4; } to { opacity: 1; } }
+
+/* ── Plan comparison table and backdrop (owner, 2026-12-14) ─────────────────
+   One table compares Free, Gold and Platinum. The selected plan's column is tinted, so the tiles above and the
+   table read as one choice. Each column's checks use that plan's own colour. */
+.movo-app .plan-table {
+  --ink-free: #267751; --ink-pro: #94610c; --ink-plus: #495e81;
+  width: 100%; margin-top: var(--plan-gap); padding: 2px 8px 4px; box-sizing: border-box;
+  border-collapse: separate; border-spacing: 0; table-layout: fixed;
+  border-radius: 16px; background: var(--plan-surface); font-size: 13px; line-height: 1.35;
+}
+.movo-app.theme-dark .plan-table { --ink-free: #99e8bd; --ink-pro: #f1cd78; --ink-plus: #cad8f5; }
+.movo-app .plan-table col.plan-table-tier { width: 18%; }
+.movo-app .plan-table thead th {
+  padding: 10px 2px 7px; vertical-align: bottom; text-align: center;
+  font-size: 12px; font-weight: 750; letter-spacing: -.01em; color: var(--text); overflow-wrap: anywhere;
+}
+.movo-app .plan-table thead th .movo-mark { display: block; margin: 0 auto 4px; }
+.movo-app .plan-table tbody th {
+  padding: 8px 8px 8px 2px; text-align: start; font-weight: 550; color: var(--text); overflow-wrap: anywhere;
+}
+.movo-app .plan-table td { padding: 8px 2px; text-align: center; vertical-align: middle; }
+.movo-app .plan-table tbody tr > * { border-top: 1px solid var(--plan-line); }
+.movo-app .plan-table td:nth-child(2) .movo-icon { color: var(--ink-free); }
+.movo-app .plan-table td:nth-child(3) .movo-icon { color: var(--ink-pro); }
+.movo-app .plan-table td:nth-child(4) .movo-icon { color: var(--ink-plus); }
+.movo-app .plan-table .movo-icon { display: block; margin: 0 auto; }
+.movo-app .plan-table .plan-table-none {
+  display: block; width: 10px; height: 2px; margin: 0 auto; border-radius: 2px;
+  background: var(--plan-muted); opacity: .45;
+}
+.movo-app .plan-table :is(th, td).is-selected { background: color-mix(in srgb, var(--tier-fill) 26%, transparent); }
+.movo-app .plan-table thead th.is-selected { border-radius: 12px 12px 0 0; }
+.movo-app .plan-table tbody tr:last-child td.is-selected { border-radius: 0 0 12px 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .movo-app .plan-table :is(th, td) { transition: background-color .22s ease-out; }
+}
+
+/* The backdrop: soft light in the selected plan's colours behind the header, fading out before the table. */
+.movo-app .sheet.plan-panel { isolation: isolate; }
+.movo-app .sheet.plan-panel > :not(.plan-sky):not(.sheet-close) { position: relative; z-index: 1; }
+.movo-app .sheet.plan-panel > .sheet-close { z-index: 2; }
+.movo-app .plan-sky {
+  --sky-a: #a7ecc8; --sky-b: #d6f5e4; --sky-c: #7fd7ad; --spark: #ffffff;
+  position: absolute; inset: 0 0 auto; height: 250px; z-index: 0; overflow: hidden; pointer-events: none;
+  border-radius: inherit;
+  -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent);
+}
+.movo-app .plan-panel.tier-pro .plan-sky { --sky-a: #f7d98c; --sky-b: #fbe9bf; --sky-c: #f2b98f; }
+.movo-app .plan-panel.tier-pro_plus .plan-sky { --sky-a: #dfe6fa; --sky-b: #f3dbe9; --sky-c: #cfeef3; }
+.movo-app.theme-dark .plan-sky { --spark: var(--tier-fill); opacity: .5; }
+.movo-app .plan-sky i {
+  position: absolute; border-radius: 50%; filter: blur(30px); opacity: .75;
+  transition: background-color .45s ease-out;
+}
+.movo-app .plan-sky i:nth-child(1) { width: 210px; height: 210px; left: -60px; top: -100px; background-color: var(--sky-a); }
+.movo-app .plan-sky i:nth-child(2) { width: 180px; height: 180px; right: -50px; top: -70px; background-color: var(--sky-b); }
+.movo-app .plan-sky i:nth-child(3) { width: 150px; height: 150px; left: 38%; top: 10px; background-color: var(--sky-c); opacity: .45; }
+.movo-app .plan-sky b {
+  position: absolute; width: 9px; height: 9px; background: var(--spark); opacity: .85;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.movo-app .plan-sky b:nth-of-type(1) { left: 18%; top: 22px; }
+.movo-app .plan-sky b:nth-of-type(2) { right: 22%; top: 16px; width: 6px; height: 6px; }
+.movo-app .plan-sky b:nth-of-type(3) { right: 9%; top: 74px; width: 7px; height: 7px; opacity: .6; }
+.movo-app .plan-sky b:nth-of-type(4) { left: 8%; top: 92px; width: 5px; height: 5px; opacity: .55; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(1) { animation: plan-sky-a 18s ease-in-out infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(2) { animation: plan-sky-b 22s ease-in-out infinite alternate; }
+  html:not(.ios-reduce-motion) .movo-app .plan-sky i:nth-child(3) { animation: plan-sky-c 26s ease-in-out infinite alternate; }
+}
+@keyframes plan-sky-a { to { transform: translate3d(26px, 14px, 0) scale(1.08); } }
+@keyframes plan-sky-b { to { transform: translate3d(-22px, 18px, 0) scale(1.05); } }
+@keyframes plan-sky-c { to { transform: translate3d(-30px, -8px, 0) scale(1.1); } }

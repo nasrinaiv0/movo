@@ -1,3 +1,13 @@
+## 2026-12-14 — Plans comparison table and smaller close buttons
+
+At the owner's request:
+- The plans sheet compares Free, Gold and Platinum in one table, with the chosen plan's column highlighted.
+- The plans sheet has a calm, generated backdrop in the selected plan's colours.
+- Close circles are 32px (still a 44px touch target) with no accent ring.
+- Sheets open with focus on the sheet itself, so nothing is outlined on open. Tab stays inside the sheet.
+
+[Update](engineering/updates/2026-12-14-plans-table-close-buttons.md).
+
 ## 2026-12-13 — Seven-PR integration and in-app marks
 
 Codex combined the exact commits from #422–#427 with [#421](https://github.com/nasrinaiv0/movo/pull/421). [Combined checks](engineering/updates/2026-12-13-shadow-rollup.md) include 2,212 passing app tests, unsigned App Store packaging, web and launcher artwork, owner branding, launch screens and the outstanding expanded Duo check. The owner requested a normal GitHub merge of every open MOVO PR.

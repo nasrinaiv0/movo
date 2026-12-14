@@ -9907,3 +9907,23 @@ html:has(.web-update[open]) { overflow: hidden; }
   64% { transform: rotate(7deg); }
   81% { transform: rotate(-3deg); }
 }
+
+/* ── Close buttons and circular controls (owner, 2026-12-14) ──────────────
+   Close / exit circles are smaller (32px drawn) while the touch target stays 44px through an invisible ring.
+   No accent ring around circular buttons: focus shows as a slightly deeper fill instead, and sheets now open with
+   focus on the sheet itself (components/ui.js), so nothing is outlined when a sheet appears. */
+.movo-app.movo-app.movo-app :is(.sheet-close, .tx-close-compact, .account-qr-close) {
+  width: 32px !important; height: 32px !important; min-width: 32px !important; min-height: 32px !important;
+  max-width: 32px; max-height: 32px; flex: 0 0 32px !important;
+}
+.movo-app.movo-app.movo-app :is(.sheet-close, .tx-close-compact, .account-qr-close)::after { inset: -6px; }
+.movo-app.movo-app.movo-app :is(.sheet-close, .tx-close-compact, .account-qr-close) > :is(.movo-icon, svg) {
+  width: 13px !important; height: 13px !important;
+}
+.movo-app.movo-app.movo-app :is(.sheet-close, .tx-close-compact, .account-qr-close, .round-button, .back-button):is(:focus, :focus-visible) {
+  outline: none !important; box-shadow: none !important;
+}
+.movo-app.movo-app.movo-app :is(.sheet-close, .tx-close-compact, .account-qr-close):focus-visible {
+  background: color-mix(in srgb, var(--text) 14%, var(--pop-field, var(--surface-2)));
+}
+.movo-app .sheet:focus, .movo-app .sheet:focus-visible { outline: none; }
