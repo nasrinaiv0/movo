@@ -1,6 +1,9 @@
 ## 2026-12-13 — iOS sheets on Apple's Liquid Glass
 
 At the owner's request, sheets in the iOS app now sit on the system's own Liquid Glass (`UIGlassEffect`) instead of an opaque panel. While a sheet is open, a full-resolution snapshot of the page lies under the web view, with the glass panel on it; the sheet's content draws on top, tinted with the sheet's own colour so text stays readable. Dragging, closing, stacked sheets, Reduce Transparency and older iOS keep the normal sheet. The web and Android are unchanged. [Design and evidence](engineering/updates/2026-12-13-ios-native-glass-sheets.md).
+## 2026-12-14 — Refresh automation isolation regression PR
+
+Reconciled #430 against merged #431 while preserving all original approved test blobs and complete progress history. No runtime or database change. Fresh hosted checks required. [Engineering record](engineering/updates/2026-12-14-automation-isolation-rebase.md).
 ## 2026-12-14 — Reconcile #428/#429 with merged #431
 
 Preserve both iOS guest-test histories and #431's dependency hardening. Owner authorized normal build usage and no new Claude review; production promotion remains prohibited. Offline harness and fixture checks pass; native and current-head GitHub gates remain pending. [Reconciliation and evidence](engineering/updates/2026-12-14-sequential-merge-remediation.md).
@@ -32,6 +35,10 @@ Codex pinned the two affected development packages and adapted the CRA launcher.
 ## 2026-12-13 — Shadow HD asset replacement
 
 Codex imported the verified owner archive for [#421](https://github.com/nasrinaiv0/movo/pull/421), including app launchers and the web favicon. [Reproduction and validation](engineering/updates/2026-12-13-shadow-assets.md) cover the native resources, offline cache and original artwork.
+
+## 2026-12-13 — Automation retries and inbox isolation
+
+Codex repaired three outdated automation fixtures, hardened missing-result checks and connected the suites to both database jobs. Sixteen isolated SQL suites passed, including all three retry tests. The public catalog comparison found no unexplained differences. Hosted CI remains required. [Evidence](engineering/updates/2026-12-13-automation-sql-isolation.md)
 
 ## 2026-12-13 — Shadow HD and open PR integration
 
