@@ -4,7 +4,7 @@ const { createClient } = require('@supabase/supabase-js');
 
 const MAX_BODY_BYTES = 8192;
 const KEY_RE = /^[a-f0-9]{32,128}$/i;
-const { cleanText, amountValue, accountFor } = require('../src/lib/automationInputs/payment');
+const { cleanText, amountValue, accountFor } = require('./_lib/payment');
 const { parseVoice, guessCategory } = require('./_lib/voice');
 const { parseMessage, excludedAlert } = require('./_lib/messageText');
 // Every channel that may post here; stored as transactions.source (see migration 20261102010000).

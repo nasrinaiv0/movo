@@ -26,7 +26,11 @@ try {
       assert.match(await (await fetch(base+'/third-party-notices.txt')).text(),/Third-party software notices/);
       assert.deepEqual(await (await fetch(base+'/api/purchases/config?platform=apple')).json(),{enabled:false});
       assert.equal((await fetch(base+'/api/friends')).status,401);
-      for(const file of ['/.env.production','/api/lib/iapSecurity.js','/brands/offline/bpi.com.ph.png','/wallpapers/live/l01.mp4'])assert.equal((await fetch(base+file)).status,404,file);
+      // The log handler must load its three shared parsers without the web source tree.
+      const log=await fetch(base+'/api/log');
+      assert.equal(log.status,405);
+      assert.equal((await log.json()).error,'method_not_allowed');
+      for(const file of ['/.env.production','/api/lib/iapSecurity.js','/api/_lib/voice.js','/brands/offline/bpi.com.ph.png','/wallpapers/live/l01.mp4'])assert.equal((await fetch(base+file)).status,404,file);
       assert.equal(JSON.parse(fs.readFileSync('/app/build/app-store-assets.json')).policy,'original-only');
       console.log('Cloud Run container smoke: PASS (non-root, injected PORT, container interface, read-only filesystem, public shell/notices, auth/billing gates, source/asset exclusions).');
     })().catch(failure=>{console.error(failure.message);process.exitCode=1;});

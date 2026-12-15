@@ -2,9 +2,11 @@
 
 Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. Simulator validation of the fix is pending. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
-## 2026-12-15 — iOS Shortcuts and Siri review actions
+## 2026-12-15 — iOS Shortcuts and Siri review actions (#448)
 
 Codex added seven authenticated foreground actions, including three structured Siri tools for eligible iOS 27.3 builds, a local tester for all six iPhone inputs, and twelve credential-free setup prompts. The logging API now checks persistence receipts and filters unconfirmed alerts before inbox creation. Local production compilation, 2,340 tests and 15 prebuild checks passed. The final focused rerun passed 224 tests, including three additional native contract checks. Inspected light and dark phone previews with fictional input. Hosted CI, independent review and physical-device Siri discovery remain separate gates. [Implementation, privacy, validation and rollback](engineering/updates/2026-12-15-ios-shortcuts.md).
+
+Codex corrected [the initial container smoke failure](https://github.com/nasrinaiv0/movo/actions/runs/49442545494/job/152195373231) by packaging the three shared parsers inside the API. The complete non-root Cloud Run image smoke, runtime source exclusion, configuration test and 144 focused tests passed locally. An isolated combined build with #447 also passed all 2,343 tests and scrolling checks. The updated PR still needs hosted checks and independent review.
 
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
