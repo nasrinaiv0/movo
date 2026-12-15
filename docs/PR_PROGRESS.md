@@ -1,6 +1,6 @@
 ## 2026-12-15 — Bottom bar: the highlight glides like glass (web and Android)
 
-When a tab is chosen, the bar's highlight now stretches out behind itself as it slides, lifts slightly over the icons as a small glass lens, and settles behind the new tab. It is built on the existing sliding highlight (no new layout, transform/scale only, ease-out, no overshoot). Skipped with Reduce Motion and in the iPhone app, which draws its own native dock. [Engineering record](engineering/updates/2026-12-15-dock-glass-glide.md).
+When a tab is chosen, the bar's highlight now stretches out behind itself as it slides, lifts slightly over the icons as a small glass lens, and settles behind the new tab. It is built on the existing sliding highlight (no new layout, transform/scale only, ease-out, no overshoot). While moving it is a clear lens with no border: in Chromium (web and Android) it refracts the icons through MOVO's Clarity lens at 100% refraction (63 dispersion, no blur), bending them at its edge with a colour fringe. Skipped with Reduce Motion and in the iPhone app, which draws its own native dock. [Engineering record](engineering/updates/2026-12-15-dock-glass-glide.md).
 
 ## 2026-12-15 — iPad Appearance navigation (#445)
 

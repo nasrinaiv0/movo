@@ -44,7 +44,7 @@ import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
 import './LiquidGlass.css';
-import DockRefraction from './components/DockRefraction';
+import DockRefraction, { PillRefraction } from './components/DockRefraction';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
 import { Sheet, SubHeader, BellActivity } from './components/ui';
@@ -3256,6 +3256,7 @@ function App() {
       {navTier && <NavTierDefs />}
       {layout.mode === 'phone' && !companion && !layout.rightRail ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         {webGlass && prefs.glass && <DockRefraction />}
+        {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';

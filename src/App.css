@@ -10096,23 +10096,38 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 
 /* ---------- Bottom bar: the highlight glides like a drop of glass (owner, 2026-12-15; web and Android) ----------
    lib/dockGlide.js plays the stretch (`scale`) while `transform` slides the highlight as before. While it travels the
-   highlight lifts above the icons as a small lens (they show softly through it), with a faint light rim and a hint of
-   colour at its two ends; it drops back behind the new tab when it settles. The iPhone app draws a native dock and
-   reduced motion skips the glide entirely, so neither ever gets the `is-gliding` class. */
+   highlight lifts above the icons as a clear lens with no border and no blur (owner: "100% refraction effect and no
+   borders"). Where the browser can filter a backdrop through SVG (Chromium: web and the Android WebView) the icons
+   bend at its rounded edge and split into colour (components/DockRefraction.js `PillRefraction`: the Clarity lens at
+   100% refraction, 63 dispersion); the highlight is a soft sheen, never a line. It drops back behind the new tab when
+   it settles. The iPhone app draws a native dock and reduced motion skips the glide, so neither gets `is-gliding`. */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
   z-index: 2;
   pointer-events: none;
   transition-duration: 360ms, 200ms;
-  -webkit-backdrop-filter: blur(1.5px) saturate(1.5);
-  backdrop-filter: blur(1.5px) saturate(1.5);
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .26), inset 2px 0 3px -2px rgba(255, 120, 150, .32),
-    inset -2px 0 3px -2px rgba(110, 170, 255, .32) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: saturate(1.35);
+  backdrop-filter: saturate(1.35);
+  background-color: rgba(255, 255, 255, .05);
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .2), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .1), transparent 46%);
 }
 .movo-app.movo-app.movo-app.movo-app:not(.theme-dark) nav.bottom-nav .nav-pill.is-gliding {
-  background: rgba(120, 128, 145, .22);
-  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .7), inset 2px 0 3px -2px rgba(255, 120, 150, .28),
-    inset -2px 0 3px -2px rgba(110, 170, 255, .28) !important;
+  background-color: rgba(255, 255, 255, .12);
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .55), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .3), transparent 46%);
 }
-.movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
-  background: rgba(52, 52, 56, .86);
+@supports (backdrop-filter: url("#movo-pill-lens")) {
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) .nav-pill.is-gliding {
+    backdrop-filter: url("#movo-pill-lens") saturate(1.35);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+    background-color: var(--card-solid);
+  }
 }

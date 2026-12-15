@@ -4,10 +4,13 @@ import React, { useEffect, useRef, useState } from 'react';
 // compositor backdrop, keeping the app and its controls out of the texture.
 export const CLARITY = { refraction: 120, dispersion: 63, highlight: 100, blur: 0 };
 
-export function lensGeometry(w, h, density) {
+// The gliding tab highlight is the same lens at the reference's 100% refraction (owner, 2026-12-15).
+export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
+
+export function lensGeometry(w, h, density, refraction = CLARITY.refraction) {
   const scale = Math.max(1, Math.min(4, density || 1));
   return { width: Math.round(w * scale), height: Math.round(h * scale), w, h, r: h / 2,
-    reach: h * 107 / 389, bend: h * 77.75 / 389 * CLARITY.refraction / 100 };
+    reach: h * 107 / 389, bend: h * 77.75 / 389 * refraction / 100 };
 }
 
 // Signed distance to the capsule's center line. Only the rounded perimeter
@@ -43,7 +46,6 @@ function displacement(lens) {
   return { url: canvas.toDataURL(), width: lens.w, height: lens.h, scale: 2 * lens.bend };
 }
 
-const lensId = 'movo-lens';
 const split = CLARITY.dispersion / 100 * .032;
 const channels = [
   ['red', 1 + split, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'],
@@ -51,20 +53,23 @@ const channels = [
   ['blue', 1 - split, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'],
 ];
 
-export default function DockRefraction() {
-  const ref = useRef(null);
+/**
+ * Builds the displacement map for one element's live backdrop. Only Chromium (web and the Android WebView) can apply
+ * an SVG filter to a backdrop; Safari reports `-webkit-backdrop-filter` and keeps the plain glass instead.
+ */
+function useLensMap(ref, findTarget, id, refraction) {
   const [map, setMap] = useState(null);
   useEffect(() => {
-    const nav = ref.current?.parentElement;
-    if (!nav || !window.CSS?.supports?.('backdrop-filter', `url(#${lensId})`) ||
-        window.CSS.supports('-webkit-backdrop-filter', 'none')) return;
+    const target = findTarget(ref.current);
+    if (!target || !window.CSS?.supports?.('backdrop-filter', `url(#${id})`) ||
+        window.CSS.supports('-webkit-backdrop-filter', 'none')) return undefined;
     const reduce = window.matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)');
     let last;
     const update = () => {
       if (reduce.matches) { last = null; setMap(null); return; }
-      const width = nav.offsetWidth, height = nav.offsetHeight;
+      const width = target.offsetWidth, height = target.offsetHeight;
       if (!height || width < height) return;
-      const lens = lensGeometry(width, height, window.devicePixelRatio);
+      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction);
       if (last?.width === lens.width && last?.height === lens.height) return;
       last = lens;
       // Only the lens geometry is rasterized, once per size change.
@@ -72,7 +77,7 @@ export default function DockRefraction() {
     };
     update();
     const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
-    watch?.observe(nav);
+    watch?.observe(target);
     window.addEventListener('resize', update);
     reduce.addEventListener?.('change', update);
     return () => {
@@ -80,10 +85,14 @@ export default function DockRefraction() {
       window.removeEventListener('resize', update);
       reduce.removeEventListener?.('change', update);
     };
-  }, []);
-  return <svg ref={ref} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
+  }, [ref, findTarget, id, refraction]);
+  return map;
+}
+
+function LensFilter({ svgRef, id, map }) {
+  return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
     {map && <defs>
-      <filter id={lensId} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width} height={map.height} colorInterpolationFilters="sRGB">
+      <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width} height={map.height} colorInterpolationFilters="sRGB">
         <feImage href={map.url} result="rim" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
         {channels.map(([name, scale, values]) => <React.Fragment key={name}>
           <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
@@ -94,4 +103,21 @@ export default function DockRefraction() {
       </filter>
     </defs>}
   </svg>;
+}
+
+const barOf = svg => svg?.parentElement || null;
+const pillOf = svg => svg?.parentElement?.querySelector('.nav-pill') || null;
+
+/** The whole bar, with the Glass setting on (Clarity, 120% refraction). */
+export default function DockRefraction() {
+  const ref = useRef(null);
+  const map = useLensMap(ref, barOf, 'movo-lens', CLARITY.refraction);
+  return <LensFilter svgRef={ref} id="movo-lens" map={map} />;
+}
+
+/** The tab highlight while it glides between tabs (Clarity at 100% refraction), web and Android. */
+export function PillRefraction() {
+  const ref = useRef(null);
+  const map = useLensMap(ref, pillOf, 'movo-pill-lens', PILL_CLARITY.refraction);
+  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
 }
