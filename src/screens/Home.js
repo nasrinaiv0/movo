@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
 import Icon from '../components/Icon';
-import { Chips, IconButton, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
+import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
 import { UpcomingList } from './Subscriptions';
 import { toDay } from '../lib/subscriptions';
@@ -206,11 +206,11 @@ export default function Home({ c }) {
         </button>}
       <div className="hello home-greeting" aria-live="polite"><small>{season ? tr(season.greeting) : tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush || galaxy ? ramMessage : subline}</p></div>
       <div className="header-actions">
-        <div className="header-action-buttons home-utility-pill header-utility-group" role="group" aria-label={tr('Utilities')}>
+        <UtilityGroup className="header-action-buttons home-utility-pill">
           <IconButton icon="search" label={tr('Search')} onClick={c.openSearch} size={24} className="home-header-action" />
           <IconButton icon="bell" label={tr('Notifications')} onClick={() => go('Notifications')} dot={unread} size={24} className="home-header-action" />
           <IconButton icon="gearSolid" label={tr('Settings')} onClick={() => go('Settings')} size={24} className="home-header-action" />
-        </div>
+        </UtilityGroup>
       </div>
       {!balanceShown && periodPill(false)}
     </header>;
