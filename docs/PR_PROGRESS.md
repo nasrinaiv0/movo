@@ -1,7 +1,3 @@
-## 2026-12-15 — Hide scrollbars throughout MOVO
-
-The owner requested no visible scrolling bars, starting with the Upgrade MOVO sheet. Codex removed web and native scroll indicators while preserving scrolling. Chromium reached the final plan details with the bars hidden. The local build passed all 2,272 tests. Hosted native checks pending. [Engineering record](engineering/updates/2026-12-15-hidden-scrollbars.md).
-
 ## 2026-12-15 — iPad Appearance navigation (#445)
 
 Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. [#445](https://github.com/nasrinaiv0/movo/pull/445) merged as [a770b80](https://github.com/nasrinaiv0/movo/commit/a770b806ce44b889a91e053d3861a2a8de047e3f) after all eight workflows passed on 74d873d, including [both iOS simulators](https://github.com/nasrinaiv0/movo/actions/runs/49431725637). Vercel skipped the branch preview under its ignored build step. The automatic main build reached READY. Physical devices and the public domain remain unverified. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
@@ -19,6 +15,10 @@ Rows that reached the account through a sync kept a stale revision in the device
 Owner request: no fill behind the Plus, and no borders where possible (0.25px at most). Every Plus is now a bare glyph in the theme's readable accent: the dock centre, the header add actions, the chat's new-chat and attach buttons, and the iPhone app's native dock and top bar. The chat welcome card, sign-in note, composer, dock and header icons have no edge. Every other border is capped at 0.25px; on Chromium (Android, desktop), which cannot draw lines under 1px, those borders are transparent. The AI consent dialog no longer shows "Could not save" when the consent was stored after a slow first request: it confirms with the account first. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
 Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integrated #442, retaining the wide rail and bare phone dock. All 148 focused integration tests passed. Eight workflows passed on da3e5ce, including the [iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/49401709752). GitHub required fresh checks against merged #446. The combined source passed 2,272 local tests and a strict build.
+
+## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
+
+The owner requested no visible scrolling bars, starting with the Upgrade MOVO sheet. Codex removed web and native scroll indicators while preserving scrolling. Chromium reached the final plan details with the bars hidden. The local build passed 2,272 tests. All eleven hosted workflows passed on 680854f. The follow-up covers the generated iPhone referral page and places this entry clear of the new bottom-bar entry in #449. Both compact browser checks and 34 referral tests passed. The new head needs hosted checks and independent approval. [Engineering record](engineering/updates/2026-12-15-hidden-scrollbars.md).
 
 ## 2026-12-14 — While you were away: log a failed payment as expense, income or transfer
 

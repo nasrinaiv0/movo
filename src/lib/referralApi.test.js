@@ -145,6 +145,7 @@ test('download (iPhone): the App Store from APPLE_APP_ID, with a page that shows
   expect(r.headers['Content-Type']).toBe('text/html; charset=utf-8');
   const html = r.end.mock.calls[0][0];
   expect(html).toContain('data-ref="M78038"');
+  expect(html).toContain('<link rel="stylesheet" href="/scrollbars.css">');
   expect(html).toContain('href="https://apps.apple.com/app/id6754321098"');
   expect(html).toContain('<script src="/get-movo.js" defer></script>');
   expect(html).not.toMatch(/<script>(?!<\/script>)/); // no inline script (the site CSP blocks it)

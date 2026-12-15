@@ -15,3 +15,9 @@ All six HTML entry points in public load scrollbars.css. The stylesheet hides st
 ## Impact and rollback
 
 No changes to financial records, permissions, billing, authentication or APIs. Revert this change to restore platform scroll indicators and the earlier offline shell. Scrollable lists still respond to native gestures and keyboard navigation.
+
+## Follow-up on PR #447
+
+Codex identified one more customer surface in `api/download.js`. The iPhone referral page is generated on request and now links to the same stylesheet as the six static HTML entry points. The code, copy action and allowlisted redirects are unchanged. Added a regression assertion in `src/lib/referralApi.test.js`. Moved this PR’s progress entry away from the insertion point in the newly opened bottom-bar PR #449 to prevent a merge conflict.
+
+All eleven workflows passed on [680854f](https://github.com/nasrinaiv0/movo/commit/680854f81bec0be389d7129205d04ac6e10b1691), including the [two Apple simulator families](https://github.com/nasrinaiv0/movo/actions/runs/49438900514) and [two Wear OS profiles](https://github.com/nasrinaiv0/movo/actions/runs/49438900480). A combined local build with #448 and #450 passed 2,367 tests and 15 prebuild checks before the referral follow-up. For this change all 34 referral tests passed, and Chromium scrolled the actual generated page to the end at 568 × 195 dark and 320 × 225 light with native scrollbar suppression disabled. Only the local document, script and stylesheet were requested. No live store or referral was used. Revert the link and test together to undo the page change. Hosted checks on the updated head, independent review and physical-device QA remain separate.
