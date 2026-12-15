@@ -24,6 +24,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getAppIconState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "consumeShortcutRequest", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareFriendInvite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "copyFriendInvite", returnType: CAPPluginReturnPromise),
@@ -35,6 +36,8 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
     public override func load() {
         super.load()
+        NotificationCenter.default.addObserver(self, selector: #selector(shortcutReady),
+                                               name: MOVOShortcutInbox.changed, object: nil)
         for name in [UIContentSizeCategory.didChangeNotification,
                      UIAccessibility.reduceMotionStatusDidChangeNotification,
                      UIAccessibility.reduceTransparencyStatusDidChangeNotification,
@@ -45,6 +48,20 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func shortcutReady() {
+        notifyListeners("shortcutReady", data: [:])
+    }
+
+    @objc func consumeShortcutRequest(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let request = MOVOShortcutInbox.consume(), call.getBool("discard") != true {
+                call.resolve(["request": request])
+            } else {
+                call.resolve()
+            }
+        }
+    }
 
     private var verticalBars = false
     private var divisionSize = CGSize.zero
