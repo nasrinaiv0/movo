@@ -1,4 +1,4 @@
-import { dockIndexAt, holdOffset, holdDockPill, trackDockPill, releaseDockPill, LIFT_MS } from './dockGlide';
+import { dockIndexAt, holdOffset, holdDockPill, trackDockPill, releaseDockPill, SETTLE_MS } from './dockGlide';
 
 jest.mock('./motion', () => ({ canAnimate: () => true }));
 jest.mock('./platform', () => ({ nativePlatform: () => 'web' }));
@@ -55,7 +55,7 @@ describe('dock hold and slide', () => {
     expect(pill.classList.contains('is-settling')).toBe(true);
     expect(pill.style.translate).toBe('0px 0');
     expect(trackDockPill(pill, 100)).toBe(-1);
-    jest.advanceTimersByTime(LIFT_MS);
+    jest.advanceTimersByTime(SETTLE_MS);
     expect(pill.className).toBe('nav-pill');
     expect(pill.style.translate).toBe('');
     expect(pill.style.transformOrigin).toBe('');

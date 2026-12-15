@@ -1,3 +1,13 @@
+## 2026-12-15 — Glass drop: no grey blob; the bar follows the chip glass
+
+Owner, with a screenshot of the Transactions chip row: "it should be like this", "Fix the grey blob" and "the glass effect must follow what i sent to you the picture". Probes showed that Chromium fills only an element's unscaled box with an SVG-filtered backdrop. The part of a stretched drop past that box was drawn grey; a plain backdrop filter on the same stretched element is clean. Now:
+- The drop that stretches (chips and bar) is a clear tint and sheen with no backdrop filter of its own while the lens is on.
+- The lens rides a sibling core (`data-glide-core`, `.chip-ind-core`, `.nav-pill-core`): the destination's size, never scaled, moved on the drop's own running slide (its keyframes and timing are copied from the CSS transition) and faded in and out with the glide (`playCore` in `lib/dockGlide.js`).
+- The bar's drop stays inside the bar like the chip glass: the iPhone-style lift profile (`liftFrames`) is removed, the glide is slide-only, the held drop keeps its size (no swell) and carries the lens itself, and the bar uses the chip zoom (`DROP_ZOOM`).
+- The bar's lens, which has no colour split, bends the backdrop once instead of as three screened channels; the screen blend turned the bar's translucent layer grey.
+
+Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-glass-core-no-blob.md). Rollback: revert this commit.
+
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
 Owner: "remove that bluish effect on the glass effect of nav bar, then add that glass effect when I hold it to hover to the next icon". The moving drop's blue inner edge is removed and its refraction no longer splits colour (`PillRefraction` uses `clear` channels), so only a faint white sheen marks its edge. Pressing a tab now lifts the drop as the clear lens under the finger; while the finger stays down the drop follows it along the bar, the icon under it takes the selected colour, and releasing drops it into that tab and opens it (released over the Plus, Quick add opens and the drop returns). A plain tap works as before; the pressed tab's hover pill is hidden while the drop is held. Web and Android with motion allowed; reduced motion and the iPhone app keep the plain tap. No data, storage or security change. Rollback: revert this commit.

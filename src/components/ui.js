@@ -148,7 +148,9 @@ export function Chips({ items, value, onChange, trailing, label }) {
   // With Liquid Glass on (web and Android), the selection glides like the bottom bar's highlight: it stretches,
   // lifts over the labels as a clear lens while it moves, then settles behind the new chip.
   const indEl = useRef(null);
-  const lens = useLiquidLens(indEl, { enabled: Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
+  // The lens rides an unscaled core beside the highlight (lib/dockGlide.js `playCore`): the highlight itself stretches.
+  const coreEl = useRef(null);
+  const lens = useLiquidLens(coreEl, { enabled: Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
   const keys = items.map(item => (typeof item === 'string' ? item : item.key));
   const lastValue = useRef(value);
   useLayoutEffect(() => {
@@ -162,6 +164,7 @@ export function Chips({ items, value, onChange, trailing, label }) {
   }, [value]);
   return <div className="chip-row" role="group" aria-label={label} ref={row}>
     {ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
+    {ind && <span ref={coreEl} className="chip-ind-core" data-glide-core="" aria-hidden="true" />}
     {lens}
     {items.map(item => {
       const key = typeof item === 'string' ? item : item.key; const text = typeof item === 'string' ? item : item.label;

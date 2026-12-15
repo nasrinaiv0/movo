@@ -3262,6 +3262,7 @@ function App() {
         {webGlass && prefs.glass && <DockRefraction />}
         {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
+        {webGlass && <span className="nav-pill-core" data-glide-core="" aria-hidden="true" />}
         {NAV.map(([label, icon, target]) => {
           const center = target === 'NasrinAI';
           // The centre Plus is grey like the other icons and takes the accent only while it is selected: Quick add is
