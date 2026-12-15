@@ -1,3 +1,7 @@
+## 2026-12-15 — iOS CI: simulators run with Reduce Motion
+
+The iPad simulator test had failed on every iOS build since early 15 Dec, on unrelated branches too. On the failing main run, MOVO was on Home with Menu enabled, but each XCTest accessibility snapshot took 30–60 s while the holiday theme and falling snow (both switched on in production config since 12 Dec) animated without pause, so the 420 s admission budget ran out. `scripts/ios-simulator-smoke.py` now turns on iOS Reduce Motion on the disposable simulator after boot and before install. MOVO already switches that motion off under Reduce Motion, so the acceptance test checks the same screens and controls on an idle web view; animated rendering stays covered by the web tests. No app code, data, storage or security change. Rollback: revert this commit.
+
 ## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
 
 Owner: "remove the yellowing". The moving drop's warm edge glow is now a clear white highlight, and the drop no longer adds its own stronger colour split (`DROP_SPLIT` and the warm channel option are removed), because any stronger split leaves a warm fringe opposite the blue one. Moving drops use the same gentle Clarity split as the rest of the glass. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
