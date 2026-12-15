@@ -97,6 +97,9 @@ import LanguageSheet from './components/LanguageSheet';
 import { COUNTRIES, countryName, regionalLocale } from './lib/regions';
 import SearchOverlay from './components/SearchOverlay';
 import TransactionSheet from './components/TransactionSheet';
+import ShortcutReview from './components/ShortcutReview';
+import useShortcutInbox from './lib/useShortcutInbox';
+import { readShortcutDraft, shortcutForm, shortcutAccounts, validShortcutAccounts } from './lib/shortcutDraft';
 import AccountSheet from './components/AccountSheet';
 import AccountDetailsSheet from './components/AccountDetailsSheet';
 import LoyaltyDetailsSheet from './components/LoyaltyDetailsSheet';
@@ -1573,6 +1576,15 @@ function App() {
     // A transfer stores one amount, so both accounts must use the same currency; otherwise the receiving account's
     // balance would be re-converted at each day's rate (audit 2026-11-23).
     if (type === 'transfer' && !sameTransferCurrency(formAccounts, draft.account_id, draft.transfer_to_account_id)) { setError(tr('Transfers move money between accounts in the same currency. For another currency, record an expense from one account and an income in the other.')); return false; }
+    if (sheet?.name === 'shortcutReview') {
+      if (locked || !setupDone || busy || !can('automation') || !safeCloudAccess
+        || sheet.epoch !== preferenceEpochRef.current || preferenceOwnerRef.current !== session?.user?.id) {
+        setError(tr('Could not save. Please try again.')); return false;
+      }
+      if (!validShortcutAccounts(draft, formAccounts, sheet.currency)) {
+        setError(tr('Choose an account before saving this transaction.')); return false;
+      }
+    }
     const category = type === 'income' ? 'Income' : type === 'transfer' ? 'Transfer' : draft.category;
     // Time is recorded automatically (hour, minute, second) at the moment of saving unless one was set.
     const clock = /^\d{2}:\d{2}(:\d{2})?$/.test(draft.time || '') ? (draft.time.length === 5 ? `${draft.time}:00` : draft.time) : new Date().toTimeString().slice(0, 8);
@@ -1724,7 +1736,8 @@ function App() {
         if (backgroundUpload) backgroundUpload.then(done => { if (done) removeOld(); });
         else await removeOld();
       }
-      setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null }); setSheet(null); return true;
+      if (sheet?.name !== 'shortcutReview') setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
+      setSheet(null); return true;
     } catch (err) {
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
       setError(err?.message || (editingId ? 'Could not update this transaction. Check the details and try again.' : 'Could not save this transaction. Check the selected account and try again.'));
@@ -3173,11 +3186,42 @@ function App() {
     preferenceBlockedRef.current.has(preferenceOwnerRef.current) ||
     !!document.querySelector(OTHER_DIALOG), setWebUpdate), []);
 
+  const showSetupAgreement = setupGateOn && authReady && !locked && prefs.onboarded &&
+    prefs.planWelcomeSeen && !legalAccepted && !SETUP_READING.has(view) && sheet?.name !== 'deleteAccount';
+  const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
+    !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
+
+  const formAccounts = accountsView.filter(a => !a.is_archived);
+  useShortcutInbox({
+    enabled: nativePlatform() === 'ios' && authReady,
+    epoch: preferenceEpoch,
+    ready: setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
+      && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && view !== 'Sign in'
+      && preferenceOwner === (session?.user?.id || null)
+      && (!session?.user || (entitlementReady && safeCloudAccess)),
+    onRequest: request => {
+      if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== preferenceOwner || sheetOpenRef.current) return;
+      if (request.kind === 'scanner') { c.openScanner(); return; }
+      if (request.kind === 'setup' || !can('automation')) { c.openAutoLog(); return; }
+      if (request.kind === 'scheduled') { go('ScheduledTransactions'); return; }
+      const draft = readShortcutDraft(request);
+      if (!draft.ok) { notify(tr('No clear transaction found. Check the amount and description.')); return; }
+      if (!shortcutAccounts(formAccounts, draft.currency).length) {
+        notify(draft.currency ? tr('Choose an account in {currency}.', { currency: draft.currency })
+          : tr('Add an account or card in Wallet first, then log this transaction.'));
+        return;
+      }
+      dupAck.current = '';
+      setError('');
+      const initial = shortcutForm(draft, formAccounts, { memory: categoryMemory, categorySuggestions, autoCategory: prefs.autocat !== false });
+      setSheet({ name: 'shortcutReview', initial, currency: draft.currency, epoch: preferenceEpoch });
+    },
+  });
+
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
     <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
-  const formAccounts = accountsView.filter(a => !a.is_archived);
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
     setPref('membershipCards', visibleLoyaltyCards(prefs).filter(card => card.id !== id));
@@ -3230,11 +3274,6 @@ function App() {
     }
   })();
 
-  const showSetupAgreement = setupGateOn && authReady && !locked && prefs.onboarded &&
-    prefs.planWelcomeSeen && !legalAccepted && !SETUP_READING.has(view) && sheet?.name !== 'deleteAccount';
-  const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
-    !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
-
   return <ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
@@ -3285,6 +3324,10 @@ function App() {
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
+      {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview
+        initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
+        categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}
+        cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { dupAck.current = ''; setSheet(null); setError(''); }} />}
       {sheet?.name === 'transaction' && <TransactionSheet categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}

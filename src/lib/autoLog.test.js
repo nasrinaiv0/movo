@@ -137,3 +137,16 @@ test('Siri App Intent links create a reviewable, untrusted expense', () => {
   expect(sameKey(entry.key, '')).toBe(false);
   expect(readLogLink('#/log?src=siri_shortcut&amount=0&merchant=Groceries')).toEqual({ invalid: true });
 });
+
+test.each(['sms', 'applepay-alerts'])('%s prompts keep the selected source and confirmation mode', source => {
+  const { shortcutPrompt, SHORTCUT_MODES } = require('./autoLog');
+  expect(new Set(SHORTCUT_MODES).size).toBe(12);
+  for (const mode of [source, source + '-automatic']) {
+    const prompt = shortcutPrompt('https://movo.example', mode);
+    expect(prompt).toContain(source === 'sms' ? 'source = bank' : 'explicitly mentions Apple Pay');
+    expect(prompt).toContain('Use the original Text');
+    expect(prompt.includes('Only Log may send')).toBe(mode === source);
+    expect(prompt.includes('Choose from Menu')).toBe(mode === source);
+    expect(prompt).toContain(mode === source ? 'Key message' : 'Key notice');
+  }
+});

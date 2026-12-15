@@ -167,3 +167,61 @@ test('prompts work without registration, keys wait until ready, missing clipboar
     act(() => root.unmount()); el.remove();
   }
 });
+
+test('all iPhone sources support local reviews without a key, network or stale input', async () => {
+  const priorFetch = global.fetch;
+  const priorClipboard = navigator.clipboard;
+  const fetcher = jest.fn();
+  const copy = jest.fn(async () => {});
+  nativePlatform.mockReturnValue('ios');
+  global.fetch = fetcher;
+  Object.assign(navigator, { clipboard: { writeText: copy } });
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const render = (showBalance, autoLog) => act(async () => root.render(<AutoLogSheet showBalance={showBalance} prefs={{ autoLog }} setPref={() => {}} status="needs-signin" accounts={[{ id: 'a', name: 'Cash', currency: 'PHP' }, { id: 'b', name: 'Savings', currency: 'PHP' }]} notify={() => {}} onClose={() => {}} />));
+  const click = async (name, selector = 'button') => act(async () => {
+    const button = Array.from(el.querySelectorAll(selector)).find(b => b.textContent.trim() === name);
+    expect(button).toBeDefined();
+    button.click();
+  });
+  const result = () => el.querySelector('.al-example [role="status"]').textContent;
+  try {
+    await render(true, false);
+    for (const [name, expected] of [
+      ['Bank notifications', 'Expense'], ['Apple Pay', 'Expense'], ['Apple Wallet alerts', 'Expense'],
+      ['Apple Pay issuer alerts', 'Expense'], ['Bank SMS', 'Income'], ['Siri voice', 'Expense'],
+    ]) {
+      await click(name, '.al-mode strong');
+      const details = el.querySelector('.al-test');
+      expect(details.open).toBe(false);
+      await act(async () => { details.open = true; details.dispatchEvent(new Event('toggle')); });
+      expect(result()).toBe('');
+      await click('Preview', '.al-example button');
+      expect(result()).toContain(expected);
+      expect(result()).toContain(name === 'Bank SMS' ? '1,500.00' : '150.00');
+      expect(el.querySelector('.al-example').textContent).toContain('Confirm each record in MOVO.');
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(copy).not.toHaveBeenCalled();
+    }
+    await click('Transfer', '.al-examples button');
+    expect(result()).toBe('');
+    await click('Preview', '.al-example button');
+    expect(result()).toContain('Cash → Savings');
+    await render(false, true);
+    expect(result()).not.toContain('500');
+    const box = el.querySelector('.al-example textarea');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'I paid 20 for coffee and 50 for lunch');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(result()).toBe('');
+    await click('Preview', '.al-example button');
+    expect(result()).toContain('No clear transaction found');
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount()); el.remove();
+    global.fetch = priorFetch; navigator.clipboard = priorClipboard;
+    nativePlatform.mockReturnValue('web');
+  }
+});

@@ -13,6 +13,26 @@
 - The API rejects invalid amounts, malformed dates, unregistered/revoked keys, missing accounts, and ambiguous account matches.
 - The token and event tables have RLS enabled and no direct privileges for `anon` or `authenticated`. The RPC is executable only by `service_role`.
 
+## Review without a device key on iOS 16+
+
+Open **Shortcuts → Apps → MOVO**. Choose an action below. Transaction reviews require Platinum. The receipt scanner follows its existing Gold or Platinum entitlement. No action can send money. MOVO opens for review even if **Log without asking** is enabled for background logging.
+
+| Action in Shortcuts | Input | In MOVO |
+| --- | --- | --- |
+| Review an expense in MOVO | Amount, merchant, optional account name | Edit and save a purchase |
+| Review income in MOVO | Amount, payer, optional account name | Edit and save income |
+| Review a transfer in MOVO | Amount and two different account names | Confirm an earlier transfer between your own accounts in the same currency |
+| Review an Apple Pay purchase in MOVO | Map Transaction input to Amount, Merchant and optional Card or Pass | Confirm the expense |
+| Review a payment alert in MOVO | Select Bank or wallet app, Bank SMS, Apple Wallet or Apple Pay issuer. Map the alert text and optional institution name | Inspect the recognized payment. Pass only a completed payment from a trusted sender |
+| Review a spoken transaction in MOVO | Dictate Text or a sentence such as “I transferred 500 from Cash to Savings” | Confirm the type, accounts, currency, amount and description |
+| Open a MOVO automation | Receipt scanner, Scheduled transactions or Automatic logging | Open the selected screen with the usual plan checks |
+
+Start with a fictional example in **Settings → Automatic logging → Test shortcut**. Select a source and tap **Preview**. Voice includes examples for all three transaction types. Only the preview runs on-device. It neither registers the input nor calls the logging API. The surrounding settings screen may still register an eligible device for background logging. Closing the tester or changing source clears the example. The Apple Pay input expects a positive numeric amount with a decimal point. Dictation supports English and Filipino patterns. A single amount and a description are required.
+
+The native bridge carries a single request in app memory for at most two minutes. A second request cannot overwrite it. MOVO waits for setup, unlock, account loading and any open sheet. Changing accounts discards the request. Ambiguous names remain unselected. Choose an active account in the detected currency. Close the review to discard the draft. Save uses the existing duplicate checks and offline sync behavior. No bearer key, URL or clipboard is used for the review.
+
+The [iOS 27.3 Siri AI Developer Preview](APPLE_SDK_INTEGRATION.md#siri-ai-developer-preview-on-ios-273) adds three structured review tools on eligible internal builds. Siri cannot read balances or list accounts through these tools. The app does not read Wallet history. Use only the inputs Shortcuts actually offers on the device.
+
 ## Required deployment configuration
 
 The MOVO Vercel Production environment needs:
@@ -26,10 +46,10 @@ The current Vercel project has the existing client Supabase variables and a prod
 
 1. Sign in to MOVO with cloud storage enabled.
 2. Open Settings → Automatic logging and keep the sheet open until it says the device is registered.
-3. Copy the generated Shortcuts prompt. It uses the device key as an Authorization bearer value, not a URL query parameter.
+3. Use **Copy prompt** to generate the steps for the selected source and confirmation mode. After checking the generated actions, use **Copy key** separately to replace the entire `[MOVO AUTHORIZATION]` header value in the HTTP action. Keep the key out of prompts and URLs.
 4. In the Apple Pay Transaction automation, use Run Immediately if offered. The Choose from Menu action still asks the user to select Log or Skip.
 5. Under Log, use Get Contents of URL, POST, JSON body, and `Content-Type: application/json`. Under Skip, stop the shortcut without making a request.
-6. Test with a small purchase and verify exactly one expense appears in the same MOVO account. Re-run the same transaction payload to verify idempotency.
+6. Check the preview first. Verify deduplication with fictional records in an isolated account. If MOVO cannot confirm a database result, inspect the ledger before retrying.
 7. Use Reset key to revoke the old server token before the app registers the replacement.
 
 ## Request contract
@@ -63,12 +83,12 @@ Registration uses `action: "register"`, a Supabase user access token in the Auth
 - A Wallet payment without a merchant name is kept as “Apple Pay purchase” instead of being rejected.
 - A per-device **default account** (Automatic logging → Default account, stored as `movo_automation_tokens.default_account_id` and re-checked for ownership on every write) is used when the Wallet card name does not match exactly one account.
 - **Account matching (2026-11-02, PR #133):** account names follow the bank, so a BPI card and a BPI bank account are both "BPI". When the Wallet card name (or a spoken account hint) fits several accounts at one bank, the payment goes to that bank's **bank account**. A distinctive word also matches ("GoTyme Debit" finds GoTyme Bank); exact last-4 digits still name the card; two bank accounts at one bank are never guessed between (the default account is used). The same rule applies to `/api/log` and to in-app review links.
-- **Nothing is silently lost:** once the device key is verified, a request MOVO cannot log (no matching account, unclear amount, invalid data, rate limit, server error) is stored in `movo_automation_inbox` through the service-role function `record_automation_failure` (retry-safe, 100 per person per day). The reply says "Saved in MOVO so you can log it from the app". The person logs it to a chosen account, or dismisses it, from the "While you were away" sheet. Needs migration `20261102020000` (not applied in production as of 2026-11-02; until then failures are not stored, and the reply says only what failed).
+- **Review inbox.** Once the device key is verified, MOVO tries to save an unmatched payment, unclear amount, invalid entry or rate-limited request in `movo_automation_inbox` through the service-role function `record_automation_failure` (retry-safe, 100 per person per day). The reply says "Saved in MOVO so you can log it from the app". The person logs it to a chosen account, or dismisses it, from the "While you were away" sheet. Needs migration `20261102020000` (not applied in production as of 2026-11-02; until then failures are not stored, and the reply says only what failed).
 - The copied prompt and the on-screen steps come from one recipe (`shortcutRecipe` in `src/lib/autoLog.js`) naming the exact actions: Format Date (ISO 8601 with time) → Get Contents of URL (POST, Authorization header, JSON body) → Get Dictionary Value `message` → Show Notification (or Speak Text for Siri). “Describe a shortcut” is generated by Apple Intelligence, so always open the generated shortcut and compare it with the steps before relying on it.
 
 ## Manual setup per platform (verify on a real device)
 
-Nothing here has been verified on a physical iPhone or Android phone from this repository; test with one small real transaction first.
+Verify the selected trigger and exact Shortcuts input on a physical device with isolated test data before relying on it.
 
 **Prerequisites:** apply migration `20261102010000_automation_sources_and_cross_source_dedup.sql`, deploy the API, sign in to MOVO with cloud storage, open Settings → Automatic logging and wait for “registered”.
 
@@ -86,7 +106,7 @@ Select only the Wallet or bank app that should send transaction alerts. For SMS,
 
 **Android — voice (Gemini / Google Assistant).** Gemini does not run arbitrary web requests by itself. Use an automation app's assistant/voice trigger (or a home-screen shortcut with speech input) that sends `{ "text": <spoken text>, "source": "android_assistant" }` and reads back `message`. Capabilities vary by device, language and assistant rollout; confirm on the person's phone.
 
-**Fallback (any device, no server).** A link `https://<movo>/#log?src=applepay|googlepay|bank&k=<device key>&amount=…&merchant=…&card=…` opens MOVO, which logs it (key matches and “Log without asking” is on) or shows a Log / Skip prompt. The record keeps its channel as its source and is checked against existing records with `findDuplicate`.
+**Review links.** The advanced template opens a confirmation screen. Leave credentials out of the URL. On iOS, prefer the native review action so even the payment details remain outside URL history. Rotate a key that was previously placed in a link or prompt.
 
 ## Bank and e-wallet app notifications
 

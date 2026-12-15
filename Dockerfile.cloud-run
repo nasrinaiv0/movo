@@ -9,8 +9,9 @@ RUN --mount=type=secret,id=npm_ca,required=false \
     if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi && \
     npx --yes npm@11.19.1 ci --no-audit --fund=false && \
     npm run build:app-store && \
-    mkdir -p /runtime/scripts && \
+    mkdir -p /runtime/scripts /runtime/src/lib && \
     cp package.json package-lock.json vercel.json /runtime/ && \
+    cp -a src/lib/automationInputs /runtime/src/lib/ && \
     cp -a api build /runtime/ && \
     cp scripts/serve-movo.cjs /runtime/scripts/ && \
     rm -rf /app/node_modules /root/.npm
