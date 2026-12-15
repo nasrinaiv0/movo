@@ -44,7 +44,7 @@ import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
 import './LiquidGlass.css';
-import DockRefraction from './components/DockRefraction';
+import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
 import { Sheet, SubHeader, BellActivity } from './components/ui';
@@ -91,6 +91,7 @@ import LoyaltySheet from './components/LoyaltySheet';
 import { isLoyaltyType, normalizeLoyaltyCard, visibleLoyaltyCards } from './lib/loyaltyCards';
 import { saveLocalAccountQr, getLocalAccountQr, removeLocalAccountQr, clearOwnedAccountQr } from './lib/accountQrLocalStore';
 import { canAnimate, revealChange, showInstantly } from './lib/motion';
+import { clickEndsSlide, glideDockPill, holdDockPill, releaseDockPill, trackDockPill } from './lib/dockGlide';
 import { convert, loadRates, refreshRates, CURRENCIES, currencyName } from './lib/fx';
 import { LANGUAGES, detectLanguage, setLanguage, loadLanguage, t as tr } from './lib/i18n';
 import LanguageSheet from './components/LanguageSheet';
@@ -329,9 +330,13 @@ function App() {
     const root = ROOT_FOR[viewRef.current];
     document.querySelectorAll('.bottom-nav .nav-item').forEach(item => item.classList.toggle('nav-active', item.dataset.navTarget === root));
     const pill = document.querySelector('.bottom-nav .nav-pill');
-    if (pill) { pill.style.setProperty('--idx', String(lastTab.current)); pill.classList.toggle('hidden', root === 'NasrinAI'); }
+    if (pill) { glideDockPill(pill, lastTab.current); pill.classList.toggle('hidden', root === 'NasrinAI'); }
   }, []);
   useLayoutEffect(() => { syncNavToView(); }, [view, syncNavToView]);
+  // Hold and slide on the bottom bar (owner, 2026-12-15): the finger held on the bar, and when a slide was released
+  // (its click is then not a second tap).
+  const navHoldRef = useRef(null);
+  const navSlidAtRef = useRef(null);
   const viewRef = useRef('Home');
   const [motion, setMotion] = useState('fade');
   const [scrolled, setScrolled] = useState(false);
@@ -3274,7 +3279,7 @@ function App() {
     }
   })();
 
-  return <ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
+  return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
@@ -3294,16 +3299,59 @@ function App() {
       {navTier && <NavTierDefs />}
       {layout.mode === 'phone' && !companion && !layout.rightRail ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         {webGlass && prefs.glass && <DockRefraction />}
+        {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
+        {webGlass && <span className="nav-pill-core" data-glide-core="" aria-hidden="true" />}
         {NAV.map(([label, icon, target]) => {
-          const active = activeTab === target; const center = target === 'NasrinAI';
+          const center = target === 'NasrinAI';
+          // The centre Plus is grey like the other icons and takes the accent only while it is selected: Quick add is
+          // open, or the chat it leads to is showing (owner, 2026-12-15).
+          const active = activeTab === target || (center && sheet?.name === 'quickAdd');
           // Instant feedback on touch-down (owner, 2026-11-12): the highlight starts sliding before the screen renders.
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.
-          const pressNav = (e) => { if (center || e.button > 0) return; const bar = e.currentTarget.parentElement; const pill = bar?.querySelector('.nav-pill'); const idx = NAV.findIndex(n => n[2] === target); if (pill && idx >= 0) { pill.style.setProperty('--idx', String(idx)); pill.classList.remove('hidden'); } bar?.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('nav-active', item === e.currentTarget)); };
+          const pressNav = (e) => {
+            if (center || e.button > 0) return;
+            const button = e.currentTarget; const bar = button.parentElement; const pill = bar?.querySelector('.nav-pill');
+            const items = Array.from(bar?.querySelectorAll('.nav-item') || []); const idx = items.indexOf(button);
+            // Hold and slide (owner, 2026-12-15): the drop lifts under the finger and follows it while it stays down.
+            if (pill && holdDockPill(pill, items, e.clientX)) {
+              try { button.setPointerCapture?.(e.pointerId); } catch { /* the drop still follows within the tab */ }
+              navHoldRef.current = { id: e.pointerId, x: e.clientX, over: idx, moved: false, pill, items };
+            } else if (pill && idx >= 0) { glideDockPill(pill, idx); pill.classList.remove('hidden'); }
+            items.forEach(item => item.classList.toggle('nav-active', item === button));
+          };
+          const slideNav = (e) => {
+            const hold = navHoldRef.current;
+            if (!hold || hold.id !== e.pointerId) return;
+            if (Math.abs(e.clientX - hold.x) > 6) hold.moved = true;
+            const over = trackDockPill(hold.pill, e.clientX);
+            if (over >= 0 && over !== hold.over) { hold.over = over; hold.items.forEach((item, i) => item.classList.toggle('nav-active', i === over)); }
+          };
+          const releaseNav = (e) => {
+            const hold = navHoldRef.current;
+            if (!hold || hold.id !== e.pointerId) return;
+            navHoldRef.current = null;
+            const dest = hold.items[hold.over]?.dataset.navTarget;
+            const plus = dest === 'NasrinAI';
+            // Released over the Plus: Quick add opens and the drop goes back to the tab it came from.
+            releaseDockPill(hold.pill, plus ? undefined : hold.over);
+            if (!hold.moved) return; // a tap: its click opens the tab as before
+            navSlidAtRef.current = performance.now();
+            if (plus) { syncNavToView(); setSheet({ name: 'quickAdd' }); } else if (dest) goTab(dest);
+          };
+          const cancelNav = (e) => {
+            const hold = navHoldRef.current;
+            if (hold && hold.id === e.pointerId) { navHoldRef.current = null; releaseDockPill(hold.pill); }
+            syncNavToView();
+          };
+          const clickNav = () => {
+            if (clickEndsSlide(performance.now(), navSlidAtRef.current)) return; // the slide already chose
+            if (center) setSheet({ name: 'quickAdd' }); else goTab(target);
+          };
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
           const name = center ? tr('Quick add') : tr(label);
-          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => (center ? setSheet({ name: 'quickAdd' }) : goTab(target))} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
+          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
             <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
@@ -3606,7 +3654,7 @@ function App() {
       <p className="preference-recovery-note">{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')}</p>
       <a href="mailto:support@nasrinai.com">support@nasrinai.com</a>
     </Sheet>}
-  </div></ConfirmProvider></PlanProvider></ChristmasBonnetContext.Provider>;
+  </div></ConfirmProvider></PlanProvider></ChristmasBonnetContext.Provider></LensContext.Provider>;
 }
 export default App;
 

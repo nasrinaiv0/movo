@@ -396,12 +396,13 @@ final class MOVOAcceptance: XCTestCase {
         // mean the bundled WebView has rendered interactive MOVO content.
         // Bound cold-start readiness separately; retain the entitlement test.
         let relaunchStart = Date()
-        let interactive = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "Menu", "Close MOVO plans")).firstMatch
-        let contentReady = interactive.waitForExistence(timeout: 90)
-        print("MOVO deep-link interactive readiness: \(Date().timeIntervalSince(relaunchStart))s")
+        // Resolve the new WebView before traversing its accessibility tree.
+        // A process-wide button predicate can stall while WebKit reconnects.
+        let contentReady = web.waitForExistence(timeout: 90)
+        print("MOVO deep-link WebView readiness: \(Date().timeIntervalSince(relaunchStart))s")
         if !contentReady { attach("MOVO-deeplink-relaunch-not-ready") }
-        XCTAssertTrue(contentReady, "MOVO did not restore interactive content after native URL launch")
-        XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 30), "Synthetic free guest deep link did not reach the automation entitlement gate")
+        XCTAssertTrue(contentReady, "MOVO did not restore its WebView after native URL launch")
+        XCTAssertTrue(web.staticTexts["Unlock with Platinum"].waitForExistence(timeout: 90), "Synthetic free guest deep link did not reach the automation entitlement gate")
         XCTAssertTrue(web.buttons["Close MOVO plans"].exists, "Expected actual MOVO plans sheet")
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")
