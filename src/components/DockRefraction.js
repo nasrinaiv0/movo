@@ -12,8 +12,6 @@ export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
 // A moving drop of glass also magnifies a little across its whole face, like a real convex lens, not only at its
 // rounded edge (owner, 2026-12-15: "better refraction"). 0.08 reads as about 1.09×: icons swell slightly under it.
 export const DROP_ZOOM = 0.08;
-// The bottom bar's drop swells out of the bar like the iPhone tab bar and magnifies more: about 1.14×.
-export const DOCK_DROP_ZOOM = 0.12;
 
 // Largest displacement map rasterized for one surface (device pixels). Larger surfaces use a coarser map: the
 // displacement is smooth, so this only bounds the one-off canvas work, never the sharpness of the page behind.
@@ -142,21 +140,27 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom
 
 /**
  * The lens filter. Outside the map the backdrop is passed through unbent (a flat mid-grey map), so a highlight that
- * is still growing toward its new size never shows a gap at its edge.
+ * is still growing toward its new size never shows a gap at its edge. `clear`: the bottom bar's drop bends the bar
+ * without splitting it into colour, so no blue or warm fringe (owner, 2026-12-15: "remove that bluish effect").
  */
-export function LensFilter({ svgRef, id, map }) {
+export function LensFilter({ svgRef, id, map, clear = false }) {
   return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
     {map && <defs>
       <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width * 3} height={map.height * 2} colorInterpolationFilters="sRGB">
         <feFlood floodColor="rgb(128,128,128)" result="flat" />
         <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
         <feComposite in="shape" in2="flat" operator="over" result="rim" />
-        {channels.map(([name, scale, values]) => <React.Fragment key={name}>
-          <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
-          <feColorMatrix type="matrix" values={values} result={name} />
-        </React.Fragment>)}
-        <feBlend in="red" in2="green" mode="screen" result="rg" />
-        <feBlend in="rg" in2="blue" mode="screen" />
+        {/* Without dispersion the backdrop is bent once, whole. Splitting it into channels and screening them back
+            together is exact only on an opaque backdrop: the bar's translucent layer came out grey (owner,
+            2026-12-15: the grey drop). */}
+        {clear ? <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale} xChannelSelector="R" yChannelSelector="G" /> : <>
+          {channels.map(([name, scale, values]) => <React.Fragment key={name}>
+            <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
+            <feColorMatrix type="matrix" values={values} result={name} />
+          </React.Fragment>)}
+          <feBlend in="red" in2="green" mode="screen" result="rg" />
+          <feBlend in="rg" in2="blue" mode="screen" />
+        </>}
       </filter>
     </defs>}
   </svg>;
@@ -179,8 +183,8 @@ export default function DockRefraction() {
  */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DOCK_DROP_ZOOM);
-  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
+  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DROP_ZOOM);
+  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} clear />;
 }
 
 /**

@@ -10115,8 +10115,8 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.2 * var(--glide))), transparent 46%),
     radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%);
 }
-/* The lift (lib/dockGlide.js `liftFrames`) moves the drop with its own `translate` animation, so the CSS slide is off
-   for its length: the swell then grows around the drop's centre instead of scaling the slide distance. */
+/* While a finger holds the drop (lib/dockGlide.js `holdDockPill`) it moves with `translate`, so the CSS slide is off:
+   the drop then lifts around its own centre instead of scaling the slide distance. */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting {
   transition: opacity .2s ease-out;
 }
@@ -10127,8 +10127,12 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
     radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.3 * var(--glide))), transparent 46%);
 }
 @supports (backdrop-filter: url("#movo-pill-lens")) {
-  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) .nav-pill.is-gliding {
+  /* Only while held or settling, when the drop is never scaled: a scaled drop cannot carry the SVG lens (the part past
+     its unscaled box turned grey), so during a slide the lens rides the core beside it (`.nav-pill-core`). */
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) .nav-pill.is-gliding.is-lifting {
     backdrop-filter: url("#movo-pill-lens") saturate(1.35);
+    /* Like the chip glass: the bent backdrop is clipped to the rounded drop, never a rectangle beside it. */
+    clip-path: inset(0 round 999px);
   }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
@@ -10183,11 +10187,10 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
     border: 0 !important;
     box-shadow: none !important;
   }
-  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding[data-lens] {
+  /* The lens is on the unscaled core beside the stretching selection (`.chip-ind-core`, lib/dockGlide.js). Chromium
+     does not round an SVG backdrop filter to the border radius, so the core is clipped to the pill. */
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind-core.is-on[data-lens] {
     backdrop-filter: var(--lens-filter) saturate(1.35);
-    /* Chromium does not round an SVG backdrop filter to the border radius, so the bent backdrop showed as a
-       rectangle with a hard edge beside the highlight. Clip it to the pill: only the highlight bends. */
-    clip-path: inset(0 round 999px);
   }
 }
 .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.ready {
@@ -10224,19 +10227,16 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
 }
 
-/* ---------- The bottom bar's drop catches colour at its edge (owner, 2026-12-15) ----------
-   "Where is the refraction that the colour sometimes looks yellow": real glass splits light along its edge, warm on
-   one side and cool on the other. While the drop moves, a feathered inner glow (blurred inset shadows, never a hard
-   line) adds that edge: a clear white highlight along the top-left and blue along the bottom-right, faded in and out
-   with the lens by `--glide`. No yellow (owner, 2026-12-15: "remove the yellowing"). */
+/* ---------- The bottom bar's drop: a clear edge, no colour (owner, 2026-12-15) ----------
+   The yellow and then the blue edge are removed ("remove that bluish effect on the glass effect of nav bar"). While
+   the drop moves, only a feathered white sheen marks its top-left edge, faded in and out with the lens by `--glide`;
+   its refraction does not split colour either (components/DockRefraction.js `PillRefraction`, `clear`). */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
   box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.4 * var(--glide))),
-    inset -4px -3px 7px -3px rgba(86, 148, 255, calc(.6 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.3 * var(--glide))) !important;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
   box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.22 * var(--glide))),
-    inset -4px -3px 7px -3px rgba(96, 156, 255, calc(.55 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.18 * var(--glide))) !important;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
@@ -10257,4 +10257,66 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 .movo-app.movo-app.movo-app.movo-app:is(.nav-tier-platinum, .nav-tier-gold) nav.bottom-nav .nav-item.nav-center.nav-active {
   color: var(--nav-tier);
+}
+
+/* ---------- Bottom bar: hold and slide the glass drop (owner, 2026-12-15) ----------
+   "Add that glass effect when I hold it to hover to the next icon": pressing a tab lifts the drop as the clear lens,
+   inside the bar like the chip glass, and keeps it lifted while the finger stays down. It follows the finger
+   along the bar and drops into the tab under it on release (lib/dockGlide.js `holdDockPill` / `trackDockPill` /
+   `releaseDockPill`). Transform, opacity and `--glide` only; reduced motion and the iPhone app keep the plain tap. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held {
+  /* No swell: the held drop keeps its size, so it stays inside the bar and can carry the lens (see the core below). */
+  --glide: 1;
+  transition: translate .32s cubic-bezier(.32, .72, 0, 1), scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Following the finger: a very short ease so the drop stays under it without lagging or jittering. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held.is-tracking {
+  transition: translate 90ms ease-out, scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Released: deflates into the tab on the glide's curve (GLIDE_MS / GLIDE_EASE), no overshoot. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-settling {
+  transition: translate 440ms cubic-bezier(.32, .72, 0, 1), scale 420ms cubic-bezier(.32, .72, 0, 1), --glide 360ms ease-out, opacity .2s ease-out;
+}
+/* The bar does not scroll the page or open a long-press menu while a finger slides along it. */
+.movo-app nav.bottom-nav .nav-item { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* While the drop is held, the pressed tab keeps `:hover` (the pointer is captured to it): no hover pill or darker icon
+   there, so only the drop marks where the finger is. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item::before { opacity: 0 !important; }
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item:not(.nav-active):hover { color: var(--nav-muted); }
+
+/* ---------- The glass drop's refracting core (owner, 2026-12-15: the grey blob at the drop's edge) ----------
+   The drop that stretches while it slides (bottom bar, chip rows) carries a plain clear backdrop; Chromium fills only an
+   element's unscaled box with an SVG-filtered backdrop, so a stretched lens showed grey past that box. The lens rides
+   this core instead: the destination's size, never scaled, moved on the drop's own slide and faded in and out with the
+   glide (lib/dockGlide.js `playCore`). Hidden at rest, with reduced motion and where the lens is unavailable. */
+.movo-app [data-glide-core] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.movo-app [data-glide-core].is-on {
+  visibility: visible;
+  clip-path: inset(0 round 999px);
+}
+@supports (backdrop-filter: url("#movo-pill-lens")) {
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) > .nav-pill-core.is-on {
+    backdrop-filter: url("#movo-pill-lens") saturate(1.35);
+  }
+  /* While the core bends the backdrop, the stretched drop is only its clear tint and sheen: a second backdrop filter
+     beneath the lens turned the lens grey. */
+  .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens):has(> .nav-pill-core.is-on) > .nav-pill.is-gliding:not(.is-lifting),
+  .movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row:has(> .chip-ind-core.is-on[data-lens]) > .chip-ind.is-gliding {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app [data-glide-core] { display: none; }
 }
