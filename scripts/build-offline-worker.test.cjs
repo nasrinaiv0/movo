@@ -13,7 +13,7 @@ const publicFiles = {
   '/favicon.png': 'image/png', '/shadow/color-mark.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
-  '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
+  '/scrollbars.css': 'text/css', '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
   '/static/media/galaxy-pisces.01234567.webp': 'image/webp', '/static/media/pisces.98765432.webp': 'image/webp',
   '/wallpapers/card.webp': 'image/webp', '/ocr/lang/eng.traineddata.gz': 'application/octet-stream',
 };
@@ -109,6 +109,7 @@ test('only approved, verified public resources are stored and any packaged conte
   assert.ok(shell.has('/movo-christmas-full-tall.webp'));
   assert.ok(shell.has(fixtureName));
   assert.ok(shell.has('/fonts/nunito.css'));
+  assert.ok(shell.has('/scrollbars.css'));
   assert.ok(shell.has('/fonts/nunito-latin.woff2'));
   assert.ok(!shell.has('/static/js/movo-owner.fixture.chunk.js'));
   assert.equal(build(), worker);

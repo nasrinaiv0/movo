@@ -51,7 +51,6 @@
 .movo-app:is(.layout-tablet, .layout-desktop) .side-nav {
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  scrollbar-width: thin;
   gap: 3px;
   padding: max(12px, env(safe-area-inset-top)) 8px max(12px, env(safe-area-inset-bottom));
 }

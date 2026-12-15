@@ -1,6 +1,10 @@
+## 2026-12-15 — Hide scrollbars throughout MOVO
+
+The owner requested no visible scrolling bars, starting with the Upgrade MOVO sheet. Codex removed web and native scroll indicators while preserving scrolling. Chromium reached the final plan details with the bars hidden. The local build passed all 2,272 tests. Hosted native checks pending. [Engineering record](engineering/updates/2026-12-15-hidden-scrollbars.md).
+
 ## 2026-12-15 — iPad Appearance navigation (#445)
 
-Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. Simulator validation of the fix is pending. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
+Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. [#445](https://github.com/nasrinaiv0/movo/pull/445) merged as [a770b80](https://github.com/nasrinaiv0/movo/commit/a770b806ce44b889a91e053d3861a2a8de047e3f) after all eight workflows passed on 74d873d, including [both iOS simulators](https://github.com/nasrinaiv0/movo/actions/runs/49431725637). Vercel skipped the branch preview under its ignored build step. The automatic main build reached READY. Physical devices and the public domain remain unverified. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
