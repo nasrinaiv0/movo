@@ -60,8 +60,7 @@
     background-image: linear-gradient(130deg, rgba(255,255,255,.08), transparent 38%, rgba(var(--accent-rgb), .055));
     -webkit-backdrop-filter: blur(var(--frost-blur)) saturate(145%);
     backdrop-filter: blur(var(--frost-blur)) saturate(145%);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,var(--frost-glint)), inset 0 -1px 0 rgba(var(--glass-ink),.08),
-      inset 0 0 0 1px rgba(255,255,255,.11), 0 8px 24px rgba(var(--glass-ink),var(--frost-depth));
+    box-shadow: 0 8px 24px rgba(var(--glass-ink),var(--frost-depth));
   }
   /* The content has already passed through the frost layer. The glass itself
      has zero blur. Keep the SVG icons above the optical surface at all times. */
