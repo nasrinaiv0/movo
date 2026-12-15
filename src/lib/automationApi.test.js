@@ -8,6 +8,7 @@ describe('background automation API input helpers', () => {
     expect(_test.amountValue('-109.00')).toBe(0);
     expect(_test.amountValue('1.234,50')).toBe(1234.5);
     expect(_test.amountValue('not a number')).toBe(0);
+    for (const bad of ['12 and 99', '1e3', '12,34,56', '₱45 card 1234', '1.2.3', '999999999.999', [123]]) expect(_test.amountValue(bad)).toBe(0);
     expect(_test.amountValue(1000000000)).toBe(0);
   });
 
@@ -161,6 +162,39 @@ describe('POST /api/log handler', () => {
     expect(calls[0].name).toBe('log_automation_transaction_v2');
     expect(calls[0].params).toMatchObject({ p_source: source, p_transaction_type: 'expense', p_amount: 1234.5, p_currency: 'PHP', p_merchant: 'Jollibee', p_account_id: 'acct-bpi', p_occurred_at: '2026-11-01T04:00:00.000Z', p_external_reference: 'REF-1', p_user_id: 'user-1' });
     expect(res.body).toMatchObject({ success: true, duplicate: false, source });
+  });
+
+  test.each([null, {}, { transaction_id: 'tx-1' }, { transaction_id: ' ', duplicate: false }, { duplicate: true }])('no success without a confirmed database result %o', async data => {
+    const handler = load();
+    rpcResult = { data, error: null };
+    for (const body of [
+      { source: 'applepay', amount: 110, merchant: 'Coffee', card: 'BPI Visa' },
+      { source: 'siri_shortcut', text: 'I transferred 500 from Cash to BPI Visa' },
+    ]) {
+      const res = await call(handler, body);
+      expect(res.statusCode).toBe(502);
+      expect(res.body).toMatchObject({ success: false, error: 'unconfirmed_result' });
+      expect(res.body.notice).toMatch(/Check your records/);
+    }
+    expect(calls.map(c => c.name)).toEqual(['log_automation_transaction_v2', 'log_automation_transfer']);
+  });
+
+  test.each([
+    'You paid PHP 100 at Store. Your OTP is 123456.',
+    'Verification code 123456 for a payment of ₱100.',
+    'Your card was charged PHP 100 at Store. Pending.',
+    'Apple Pay declined. PHP 100 at Sample.',
+  ])('filtered alerts never reach a record or the review inbox even with an extracted amount (%s)', async text => {
+    const res = await call(load(), { source: 'notification', amount: 100, merchant: 'Sample', card: 'Cash', text });
+    expect(res.body).toMatchObject({ success: false, ignored: true });
+    expect(res.body.notice).toBeUndefined();
+    expect(calls).toEqual([]);
+  });
+
+  test('Siri cannot transfer a foreign amount between local accounts', async () => {
+    const res = await call(load(), { source: 'siri_shortcut', text: 'I transferred 50 euros from Cash to BPI Visa' });
+    expect(res.body).toMatchObject({ success: false, error: 'transfer_currency_mismatch' });
+    expect(calls).toEqual([]);
   });
 
   test('an off Google Pay connector silently drops alerts without writing the ledger or inbox', async () => {

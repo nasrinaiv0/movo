@@ -33,7 +33,7 @@ export const linkTemplate = (origin, mode) => {
  * Modes: notifications-automatic / notifications (bank and e-wallet app notifications, iOS 27+), automatic /
  * interactive (Apple Pay Transaction trigger), voice / voice-interactive (Siri).
  */
-export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wallet-automatic', 'wallet', 'automatic', 'interactive', 'voice', 'voice-interactive'];
+export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wallet-automatic', 'wallet', 'sms-automatic', 'sms', 'applepay-alerts-automatic', 'applepay-alerts', 'automatic', 'interactive', 'voice', 'voice-interactive'];
 
 const AUTH_PLACEHOLDER = '[MOVO AUTHORIZATION]';
 
@@ -74,8 +74,8 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
       : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Body (some iPhones call Body “Message”).`;
     const source = sms ? 'bank' : 'notification';
     const filter = wallet
-      ? `If — Stop This Shortcut locally unless Text contains an amount. Wallet notices without a payment (card added, order updates, passes, declined or pending payments) send nothing. End If.`
-      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender. End If.`;
+      ? `If — Stop This Shortcut locally unless Text contains an amount for a completed payment. Exclude sign-in alerts and verification codes. Wallet notices without a payment (card added, order updates, passes, declined or pending payments) send nothing. End If.`
+      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender${applePayAlert ? ` and explicitly mentions Apple Pay` : ""}. End If.`;
     const send = post(`text = Text, app = ${wallet ? `Wallet` : `the selected institution’s name as plain text`}, source = ${source}`);
     return {
       name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Apple Wallet` : applePayAlert ? `MOVO Apple Pay issuer alerts` : `MOVO Bank Notifications`,
@@ -144,8 +144,8 @@ export function shortcutPrompt(origin, mode = 'notifications-automatic') {
   const selected = SHORTCUT_MODES.includes(mode) ? mode : 'notifications-automatic';
   const recipe = shortcutRecipe(origin, selected);
   const voice = selected === 'voice' || selected === 'voice-interactive';
-  const bank = selected.startsWith('notifications') || selected.startsWith('wallet');
-  const ask = ['notifications', 'wallet', 'interactive', 'voice-interactive'].includes(selected);
+  const bank = /^(notifications|wallet|sms|applepay-alerts)(?:-automatic)?$/.test(selected);
+  const ask = ['notifications', 'wallet', 'sms', 'applepay-alerts', 'interactive', 'voice-interactive'].includes(selected);
   return [
     voice ? `Create an iPhone shortcut named “${recipe.name}”.` : `Build the actions for my iPhone personal automation “${recipe.name}”.`,
     `Setup on my phone: ${recipe.trigger}`,

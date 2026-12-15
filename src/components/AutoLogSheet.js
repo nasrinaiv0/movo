@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon';
+import ShortcutPreview from './ShortcutPreview';
 import AccountPicker from './AccountPicker';
 import { Sheet, Toggle } from './ui';
 import { androidAlertRecipe, copyAlertRecipe, shortcutRecipe, shortcutPrompt, linkTemplate } from '../lib/autoLog';
@@ -91,7 +92,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
   const backendOrigin = apiOrigin();
   const reviewLink = linkTemplate(origin, mode);
   const recipe = android ? androidAlertRecipe(backendOrigin, mode) : shortcutRecipe(backendOrigin, selectedRecipeMode);
-  const manual = android || mode === 'sms' || mode === 'applepay-alerts';
+  const manual = android;
   const canCopyKey = status === 'ready' && cloudMode && !!key && (mode !== 'googlepay' || current?.enabled === true);
   const copy = async (text, done) => {
     try {
@@ -122,6 +123,8 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
       </button>)}
     </div>
 
+    {!android && <ShortcutPreview key={mode} mode={mode} accounts={accounts} showBalance={showBalance} />}
+
     <section className="card al-card al-recipe" aria-label={tr('Shortcut steps')}>
       <div className="al-recipe-head"><span className="al-name"><Icon name="spark" size={14} strokeWidth={2.2} /> {recipe.name}</span></div>
       {mode === 'googlepay' && <>
@@ -144,7 +147,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
           : copy(shortcutPrompt(backendOrigin, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
-      <small className="al-hint">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : manual ? 'Set up this automation manually in Shortcuts.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
+      <small className="al-hint">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
     </section>
 
     <details className="al-more">

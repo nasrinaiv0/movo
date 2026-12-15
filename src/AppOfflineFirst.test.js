@@ -17,6 +17,21 @@ const ACCOUNT = '123e4567-e89b-42d3-a456-426614174001';
 const EXISTING = '123e4567-e89b-42d3-a456-426614174002';
 
 const mockNet = { down: false };
+const mockShortcut = { tier: 'pro', pending: null };
+jest.mock('./lib/native', () => {
+  const actual = jest.requireActual('./lib/native');
+  return {
+    ...actual,
+    MovoNative: {
+      addListener: async () => ({ remove: jest.fn() }),
+      consumeShortcutRequest: async () => {
+        const request = mockShortcut.pending;
+        mockShortcut.pending = null;
+        return { request };
+      },
+    },
+  };
+});
 const mockCalls = { create: [], insert: [], remove: [], signOut: 0 };
 // 'offline': every cloud create fails like a lost connection. 'gate': local first, the cloud answers only when the
 // test releases mockGate (resolve) or refuses it (reject).
@@ -35,7 +50,8 @@ const mockStamp = () => `${mockFixtureDate.toISOString().slice(0,19)}.${String(+
 jest.mock('./lib/usePlanEntitlement', () => {
   const entitlement = { tier: 'pro', active: true, expiresAt: '2099-01-01T00:00:00Z' };
   const refreshEntitlement = async () => (mockNet.down ? null : entitlement);
-  return { usePlanEntitlement: () => ({ entitlement, refreshEntitlement }) };
+  const platinum = { ...entitlement, tier: 'pro_plus' };
+  return { usePlanEntitlement: () => ({ entitlement: mockShortcut.tier === 'pro_plus' ? platinum : entitlement, refreshEntitlement, entitlementReady: true }) };
 });
 jest.mock('./lib/supabaseClient', () => ({
   supabaseConfigured: true,
@@ -168,6 +184,37 @@ describe('offline-first with Cloud Sync on', () => {
     await waitFor(() => container.querySelector('.bottom-nav button[aria-label="Wallet"]'), 'the hydrated application');
   });
   afterEach(() => { act(() => root.unmount()); container.remove(); window.localStorage.clear(); });
+
+  test.each(['pro', 'pro_plus'])('iOS Shortcut on %s uses plan gates and only Save creates an owner-scoped record', async tier => {
+    const platform = jest.spyOn(require('./lib/platform'), 'nativePlatform').mockReturnValue('ios');
+    try {
+      mockShortcut.tier = tier;
+      mockShortcut.pending = { kind: 'sms', text: 'You received PHP 321.00 from Sample Store. Ref No. TEST12345.', app: 'BPI', autoLog: true };
+      await nav(container, 'Wallet');
+      await waitFor(() => mockShortcut.pending === null, 'the app to read the native shortcut');
+      expect(mockCalls.create).toEqual([]);
+      if (tier === 'pro') {
+        await waitFor(() => container.querySelector('.plan-offer-sheet h2')?.textContent.includes('Unlock with Platinum'), 'the Platinum offer');
+        expect(container.querySelector('.tx-form')).toBeNull();
+        expect(container.textContent).not.toContain('Sample Store');
+        return;
+      }
+      await waitFor(() => container.querySelector('.tx-form .tx-save'), 'the editable Shortcut review');
+      expect(container.querySelector('.tx-form input[aria-label="Description"]').value).toBe('Sample Store');
+      expect(container.querySelector('.tx-form .tx-save').textContent).toMatch(/Save Income/i);
+      expect(mockCalls.create).toHaveLength(0);
+      await act(async () => container.querySelector('.tx-form .tx-save').click());
+      await waitFor(() => loadOfflineWorkspace(OWNER).working.transactions.some(t => t.external_reference === 'TEST12345'), 'the confirmed offline record');
+      const stored = loadOfflineWorkspace(OWNER).working.transactions.filter(t => t.external_reference === 'TEST12345');
+      expect(stored).toHaveLength(1);
+      expect(stored[0]).toMatchObject({ account_id: ACCOUNT, merchant: 'Sample Store', amount: 321, transaction_type: 'income', currency: 'PHP', source: 'bank', note: '' });
+      expect(mockCalls.create).toHaveLength(1);
+    } finally {
+      platform.mockRestore();
+      mockShortcut.tier = 'pro';
+      mockShortcut.pending = null;
+    }
+  });
 
   test('a save without internet lands on the device copy, a deletion is remembered, and both upload only after approval', async () => {
     // 1. The connection drops while Cloud Sync is on; logging from the chat still works.

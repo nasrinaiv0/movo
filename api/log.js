@@ -4,8 +4,9 @@ const { createClient } = require('@supabase/supabase-js');
 
 const MAX_BODY_BYTES = 8192;
 const KEY_RE = /^[a-f0-9]{32,128}$/i;
+const { cleanText, amountValue, accountFor } = require('./_lib/payment');
 const { parseVoice, guessCategory } = require('./_lib/voice');
-const { parseMessage } = require('./_lib/messageText');
+const { parseMessage, excludedAlert } = require('./_lib/messageText');
 // Every channel that may post here; stored as transactions.source (see migration 20261102010000).
 const SOURCES = new Set(['applepay', 'googlepay', 'bank', 'notification', 'siri_shortcut', 'android_assistant']);
 const SOURCE_LABELS = { applepay: 'Apple Pay', googlepay: 'Google Pay', bank: 'bank notification', notification: 'notification', siri_shortcut: 'Siri', android_assistant: 'Android assistant' };
@@ -21,7 +22,7 @@ const ERROR_MESSAGES = {
   key_already_registered: 'This device key belongs to another MOVO account. Reset the key in MOVO.',
   invalid_revocation: 'That device key could not be revoked.',
   invalid_action: 'MOVO did not recognise that request.',
-  invalid_device_key: 'This shortcut has no valid MOVO device key. Copy a fresh prompt from MOVO.',
+  invalid_device_key: 'In Automatic logging, use Copy key and replace the Authorization value in Shortcuts.',
   device_not_registered: 'This device is not registered with MOVO. Open Automatic logging in MOVO and try again.',
   invalid_transaction: 'MOVO did not get a valid amount for this payment, so nothing was logged.',
   invalid_transaction_date: 'The payment date was not valid, so nothing was logged.',
@@ -36,7 +37,9 @@ const ERROR_MESSAGES = {
   transfer_unavailable: 'Transfers from Siri are not switched on for MOVO yet. Log this transfer in the app.',
   rate_limited: 'Too many payments in a short time. MOVO will accept more in a minute.',
   automation_request_failed: 'MOVO could not log this payment. Open MOVO to add it.',
+  unconfirmed_result: 'MOVO could not confirm the result. Check your records before trying again.',
 };
+const confirmed = result => typeof result?.transaction_id === 'string' && result.transaction_id.trim() && typeof result.duplicate === 'boolean';
 function json(res, status, body) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff');
   const out = body && body.error ? { ...body, success: false, message: body.message || ERROR_MESSAGES[body.error] || ERROR_MESSAGES.automation_request_failed } : body;
@@ -47,8 +50,6 @@ function json(res, status, body) {
   return res.status(status).json(out);
 }
 function sha256(value) { return crypto.createHash('sha256').update(String(value)).digest('hex'); }
-function cleanText(value, max) { return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max) : ''; }
-function amountValue(value) { if (typeof value === 'number') return Number.isFinite(value) && value > 0 && value < 1e9 ? Math.round(value * 100) / 100 : 0; let raw = String(value ?? '').trim().replace(/[^\d.,-]/g, ''); if (!raw || raw.startsWith('-')) return 0; if (/,\d{2}$/.test(raw) && !/\.\d{2}$/.test(raw)) raw = raw.replace(/\./g, '').replace(',', '.'); const amount = Number(raw.replace(/,/g, '')); return Number.isFinite(amount) && amount > 0 && amount < 1e9 ? Math.round(amount * 100) / 100 : 0; }
 function clients() {
   const url = process.env.SUPABASE_URL || process.env.REACT_APP_SUPABASE_URL;
   const anon = process.env.SUPABASE_ANON_KEY || process.env.REACT_APP_SUPABASE_ANON_KEY;
@@ -58,34 +59,6 @@ function clients() {
   return { auth: createClient(url, anon, options), admin: createClient(url, service, options) };
 }
 function bearer(req) { const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || ''); return match ? match[1].trim() : ''; }
-// Matches a Wallet card / spoken account name to one of the person's accounts. Names usually follow the bank
-// ("BPI" for both the BPI card and the BPI savings account), so when a name fits several accounts of one bank the
-// payment goes to that bank's bank account. Still ambiguous -> null (the device's default account, if any, is used).
-function accountFor(accounts, hint) {
-  const normalized = cleanText(hint, 100).toLowerCase();
-  if (!normalized) return accounts.length === 1 ? accounts[0] : null;
-  const pick = (list) => {
-    if (list.length === 1) return list[0];
-    if (!list.length) return undefined;
-    const banks = list.filter((a) => a.account_type === 'bank');
-    return banks.length === 1 ? banks[0] : null;
-  };
-  const names = accounts.map((a) => ({ account: a, name: String(a.name || '').toLowerCase() }));
-  const exact = pick(names.filter((x) => x.name === normalized).map((x) => x.account));
-  if (exact !== undefined) return exact;
-  const partial = pick(names.filter((x) => x.name && (normalized.includes(x.name) || x.name.includes(normalized))).map((x) => x.account));
-  if (partial !== undefined) return partial;
-  const institution = pick(accounts.filter((a) => {
-    const value = String(a.institution_name || '').toLowerCase();
-    return value && (normalized === value || normalized.includes(value) || value.includes(normalized));
-  }));
-  if (institution !== undefined) return institution;
-  // "GoTyme Debit" -> "GoTyme Bank": a distinctive word (not "bank", "card", "debit", a network…) names the bank.
-  const generic = new Set(['bank', 'card', 'debit', 'credit', 'visa', 'mastercard', 'account', 'wallet', 'savings', 'checking', 'prepaid', 'amex']);
-  const words = normalized.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && !generic.has(w));
-  const byWord = pick(words.length ? accounts.filter((a) => `${a.name || ''} ${a.institution_name || ''}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => words.includes(w))) : []);
-  return byWord || null;
-}
 function idempotencyKey({ source, amount, merchant, card, occurredAt, reference, type = 'expense' }) {
   // Per device retry key. Cross-channel duplicates are matched separately in the database (log_automation_transaction_v2).
   const kind = type === 'income' ? 'income|' : '';
@@ -193,6 +166,11 @@ module.exports = async function handler(req, res) {
     }
     if (!(await hasPlan(api.admin, registered.user_id, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
     stage = 'validate_transaction';
+    // Reject unsafe alerts before building an inbox entry, including requests that
+    // contain both a shortcut-extracted amount and the original notification.
+    if (typeof body.text === 'string' && excludedAlert(body.text)) {
+      return json(res, 200, { success: false, ignored: true, reason: 'not_a_transaction', message: 'Not a payment message, so MOVO ignored it.' });
+    }
     review = { tokenHash, userId: registered.user_id, source, type: body.type === 'income' ? 'income' : 'expense', text: cleanText(body.text, 300), amount: amountValue(body.amount), merchant: cleanText(body.merchant, 160), card: cleanText(body.card || body.account, 100), reference: cleanText(body.reference, 120) };
     // Voice paths may send the spoken sentence instead of fields; it is parsed here, never trusted blindly.
     // Other channels may send a bank / e-wallet message (SMS, email, Android notification) as `text`.
@@ -240,6 +218,7 @@ module.exports = async function handler(req, res) {
       if (!from || !to) return reply(409, 'transfer_account_match_required');
       if (from.id === to.id) return reply(422, 'transfer_same_account');
       const currency = requestedCurrency || from.currency || 'PHP';
+      if (from.currency !== currency || to.currency !== currency) return reply(422, 'transfer_currency_mismatch');
       const transferId = idempotencyKey({ source, amount, merchant: `${from.id}>${to.id}`, card: '', occurredAt, reference, type });
       const transferNote = [`Logged from ${label}`, reference ? `Ref ${reference}` : ''].filter(Boolean).join(' · ');
       stage = 'persist_transfer';
@@ -255,6 +234,7 @@ module.exports = async function handler(req, res) {
         if (text.includes('invalid_transaction') || text.includes('invalid_request')) return reply(400, 'invalid_transaction');
         throw moveError;
       }
+      if (!confirmed(moved)) return reply(502, 'unconfirmed_result');
       const said = moved?.duplicate ? `Already in MOVO: transfer of ${currency} ${amount.toFixed(2)} from ${from.name} to ${to.name}. Not added twice.` : `Logged transfer of ${currency} ${amount.toFixed(2)} from ${from.name} to ${to.name}.`;
       console.info('[movo-automation] transfer persisted', { source, duplicate: Boolean(moved?.duplicate) });
       return json(res, 200, { success: true, duplicate: Boolean(moved?.duplicate), transactionId: moved?.transaction_id || null, type, amount, currency, fromAccount: from.name, toAccount: to.name, source, message: said });
@@ -281,6 +261,7 @@ module.exports = async function handler(req, res) {
       if (message.includes('invalid_transaction') || message.includes('invalid_request')) return fail(400, 'invalid_transaction');
       throw rpcError;
     }
+    if (!confirmed(result)) return json(res, 502, { error: 'unconfirmed_result' });
     const { error: usageError } = await api.admin.from('movo_automation_tokens').update({ last_used_at: new Date().toISOString() }).eq('token_hash', tokenHash);
     if (usageError) console.error('[movo-automation] usage timestamp update failed');
     console.info('[movo-automation] transaction persisted', { source, type, duplicate: Boolean(result?.duplicate), transactionIdPresent: Boolean(result?.transaction_id) });
