@@ -295,6 +295,25 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertEqual([(["xcrun", "simctl", "spawn", "ipad-test-device", "defaults", "write",
                              "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], 60)], calls)
 
+    def test_motion_timeout_reboots_and_settles_once(self):
+        calls = []
+        def run(args, timeout):
+            calls.append(args[2:4])
+            if len(calls) == 1:
+                raise smoke.SmokeFailure("spawn hung", timed_out=True)
+        smoke.enable_reduce_motion("ipad", runner=run, sleeper=lambda seconds: calls.append(seconds))
+        self.assertEqual(calls, [["spawn", "ipad"], ["shutdown", "ipad"], ["boot", "ipad"],
+                                 ["bootstatus", "ipad"], smoke.POST_BOOT_SETTLE_SECONDS, ["spawn", "ipad"]])
+
+    def test_motion_errors_and_repeat_timeout_are_fatal(self):
+        for timed_out in (False, True):
+            runner = mock.Mock(side_effect=smoke.SmokeFailure("spawn failed", timed_out=timed_out))
+            with mock.patch.object(smoke, "recover_stalled_simulator") as restart:
+                with self.assertRaises(smoke.SmokeFailure):
+                    smoke.enable_reduce_motion("ipad", runner=runner, sleeper=mock.Mock())
+                self.assertEqual(restart.call_count, int(timed_out))
+                self.assertEqual(runner.call_count, 2 if timed_out else 1)
+
     def test_reduce_motion_is_set_after_boot_and_before_install(self):
         source = SOURCE.read_text()
         body = source[source.index("def smoke(app, screenshot"):source.index("def main():")]
