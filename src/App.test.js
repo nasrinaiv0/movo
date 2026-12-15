@@ -494,7 +494,9 @@ describe('MOVO finance frontend', () => {
 
   test('wallet Add Transaction opens an expense form distinct from Record Transfer', () => {
     nav(container, 'Wallet');
-    clickButton(container, 'Add Transaction');
+    const add = clickButton(container, 'Add Transaction');
+    expect(add.querySelector('.qa-plus svg')).not.toBeNull();
+    expect(container.querySelectorAll('.qa-grid .qa-plus')).toHaveLength(1);
     const dialog = container.querySelector('[role="dialog"][aria-label="Add transaction"]');
     expect(dialog).not.toBeNull();
     const expense = Array.from(dialog.querySelectorAll('button')).find(item => item.textContent.trim() === 'Expense');

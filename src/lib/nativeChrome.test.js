@@ -75,11 +75,11 @@ test('the native dock stays hidden while setup is unfinished (locked web nav)', 
   expect(readChrome(doc).dock.hidden).toBe(true);
 });
 
-test('the Plus action is marked primary so the native top bar draws it filled; other icons are plain', () => {
+test('no header action is marked primary: the native top bar draws the Plus unfilled like the other icons', () => {
   const doc = page(`<main class="screen"><header class="screen-header root"><div class="title-block"><h1>Wallet</h1></div>
     <div class="header-actions"><div class="header-utility-group"><button class="round-button" aria-label="Edit"><svg></svg></button><button class="round-button" aria-label="Notifications"><svg></svg></button></div>
     <button class="round-button accent header-add-action" aria-label="New account"><svg></svg></button></div></header></main>`);
-  expect(readChrome(doc).top.actions.map(a => [a.label, a.primary])).toEqual([['Edit', false], ['Notifications', false], ['New account', true]]);
+  expect(readChrome(doc).top.actions.map(a => [a.label, a.primary])).toEqual([['Edit', false], ['Notifications', false], ['New account', false]]);
 });
 
 
@@ -435,6 +435,14 @@ describe('native dock icons', () => {
     expect(markup).toContain('<circle cx="20" cy="20" r="20" fill="#2e7d32"/>');
     expect(markup).toContain('x="6.5" y="6.5" width="27" height="27" viewBox="0 0 24 24" color="#ffffff" fill="#ffffff"');
     expect(markup).toContain('opacity="0.5"');
+    expect(markup).not.toContain('currentColor');
+  });
+
+  test('the centre Plus can be drawn without a fill: the glyph alone in the accent', () => {
+    const markup = iconMarkup(mark(), { original: true, orb: { fill: '', ink: '#e46aa6' } });
+    expect(markup).toContain(`width="${ORB_PX}" height="${ORB_PX}" viewBox="0 0 40 40"`);
+    expect(markup).not.toContain('<circle cx="20"');
+    expect(markup).toContain('color="#e46aa6" fill="#e46aa6"');
     expect(markup).not.toContain('currentColor');
   });
 

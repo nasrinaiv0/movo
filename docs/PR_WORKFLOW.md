@@ -4,6 +4,10 @@
 
 Every pull request must leave a durable record of intent, implementation progress, review, validation, blockers, and final disposition. The GitHub PR is the detailed timeline; `docs/PR_PROGRESS.md` is the repository-wide index.
 
+## Local changes
+
+Commit every task-related change to its corresponding PR branch and push it before handoff or merge. Keep changes for different PRs separate. Check `git status --short` for missed files and compare the local commit SHA with the PR head on GitHub. Keep unrelated local work, credentials and generated build output out of the commit. If a push fails, keep the commit and report its SHA and the blocker.
+
 ## Required lifecycle
 
 1. **Open** — use the PR template; state scope, owner, acceptance criteria, risks, and initial plan.

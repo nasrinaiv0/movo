@@ -147,6 +147,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const privacyAcceptedRef = useRef(privacyAccepted);
   privacyAcceptedRef.current = privacyAccepted;
   const [consentOpen, setConsentOpen] = useState(false);
+  const consentRevision = useRef(0);
   const [consentSaving, setConsentSaving] = useState(false);
   const [consentError, setConsentError] = useState('');
   const [listening, setListening] = useState(false);
@@ -345,16 +346,25 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   const accept = async () => {
     if (!session?.user?.id || consentSaving) return;
     const epoch = requestEpochRef.current;
+    const revision = consentRevision.current;
+    const isCurrent = () => epoch === requestEpochRef.current && revision === consentRevision.current;
     setConsentSaving(true);
     setConsentError('');
     try {
-      await accountAIConsent(session, true);
-      if (epoch !== requestEpochRef.current) return;
+      try {
+        await accountAIConsent(session, true);
+      } catch (cause) {
+        // A slow save can succeed after the request times out. Confirm once without repeating the write.
+        if (!isCurrent()) return;
+        const accepted = await accountAIConsent(session);
+        if (accepted !== true) throw cause;
+      }
+      if (!isCurrent()) return;
       setAIConsent(session.user.id, true);
       setPrivacyAccepted(true); setConsentOpen(false); setError('');
       inputRef.current?.focus();
     } catch {
-      if (epoch === requestEpochRef.current) setConsentError(tr('Could not save. Please try again.'));
+      if (isCurrent()) setConsentError(tr('Could not save. Please try again.'));
     } finally { setConsentSaving(false); }
   };
 
@@ -538,7 +548,11 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   useEffect(() => watchAIConsent(session?.user?.id, accepted => {
     privacyAcceptedRef.current = accepted;
     setPrivacyAccepted(accepted);
-    if (!accepted) stopVoice(true);
+    if (!accepted) {
+      // A later withdrawal takes precedence over any in-flight save or confirmation.
+      consentRevision.current += 1;
+      stopVoice(true);
+    }
     // Current resources are held in refs; one subscription per account session.
   }), [session?.user?.id]);
 
@@ -893,7 +907,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         {/* Enter starts a new line; only the send button sends. */}
         <textarea id="movo-ai-prompt" ref={inputRef} rows="2" maxLength={MAX} value={draft} onChange={(e) => { touch(); setDraft(e.target.value); }} placeholder={attaching ? tr('Reading your photo…') : listening ? (voiceManual ? tr('Listening — tap the mic when you’re done') : tr('Listening — pause briefly to transcribe')) : tr(MOVO_PLACEHOLDER_EXAMPLES[placeholderIndex])} className="movo-ai-prompt-input" disabled={busy} enterKeyHint="enter" />
         <div className="movo-ai-composer-bar">
-          <button type="button" className="movo-ai-circle" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
+          <button type="button" className="movo-ai-circle movo-ai-attach" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
           <span className="movo-ai-composer-gap" />
           <button type="button" className={`movo-ai-circle${listening ? ' live' : ''}`} onClick={toggleMic} disabled={busy && !listening} aria-pressed={listening} aria-label={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')} title={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')}><Icon name={listening ? 'stop' : 'mic'} size={16} strokeWidth={2} /></button>
           <button type="submit" className="movo-ai-circle movo-ai-send" disabled={busy || loading || !draft.trim()} aria-label={tr('Send message')}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrowUp" size={16} strokeWidth={2.4} />}</button>

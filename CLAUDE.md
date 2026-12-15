@@ -58,6 +58,7 @@ CI (`.github/workflows/phase1-ci.yml`, job `verify`) runs install → tests → 
 - One icon set in `Icon.js`: smooth, rounded, round caps/joins; filled variant for the active tab. Bottom dock is icon-only with a sliding capsule highlight.
 - Shape language: cards `--r-card` (22px), tiles/menu/stat icons `--r-tile` (30% squircle), chips and deltas pills, buttons ≥48px tall with 16px radius.
 - Borders are soft (`--line` is very light). Inputs/search/composer show **no border, outline or ring while focused**; a faint accent tint marks the active field.
+- Plus and borders (owner, 2026-12-14): every Plus (dock centre, header add, chat new/attach, native bars) is a bare `--accent-ink` glyph with no fill or ring; only Send stays filled. No edges where a fill already separates a surface; any other border is at most `--hair` (0.25px), transparent on Chromium (it cannot draw under 1px). See the last block of `App.css`.
 - Text size and font (Settings → Appearance → Text, prefs `fontSize`/`fontStyle`, `lib/fontPrefs.js`): pixel `font-size` rules are rewritten at runtime to `calc(Npx * var(--font-scale))`, so write font sizes in px as usual; form fields stay ≥16px. New layouts must survive 130% text: let flex/grid text shrink (`min-width: 0`) and wrap or ellipsize instead of widening the page.
 - Motion is calm: smooth ease-out only. **No** `navigator.vibrate`, no overshooting bounce springs, no breathing/pulsing orb. Respect `prefers-reduced-motion`; animations are skipped in tests via `canAnimate()`.
 - Subscription logos: official site icons fetched by `npm run brands` into `public/brands/` (never hot-linked at runtime), else Simple Icons marks via the generated `src/lib/brandMarks.js` (owner-approved for identification only) and must always appear with the trademark notice (`BrandNotice`). This does not extend to card stickers.
@@ -80,7 +81,7 @@ CI (`.github/workflows/phase1-ci.yml`, job `verify`) runs install → tests → 
 - Legal pages are final (owner, 2026-11-03): the operator is "the MOVO service team" reachable at support@nasrinai.com. Do not invent a legal name, address, retention periods or providers; when behaviour changes, update the matching legal text and bump its effective date.
 
 ## Git and PR workflow
-- One branch per change (`feat/…`, `fix/…`, `ui/…`, `docs/…`); never force-push; never commit to `main` directly.
+- One branch per change (`feat/…`, `fix/…`, `ui/…`, `docs/…`); never force-push; never commit to `main` directly. Commit and push all task changes to the corresponding PR branches and verify their remote heads before handoff or merge ([PR workflow](docs/PR_WORKFLOW.md)).
 - Use `.github/PULL_REQUEST_TEMPLATE.md`. Report validation for the **current head SHA** (tests, typecheck, strict build, Vercel preview). Skipped or cancelled checks are not passes.
 - Merge only when the owner asks, checks are green and the PR is conflict-free; squash-merge, then confirm `main` CI and the production deploy.
 - Keep `docs/PR_PROGRESS.md` and `README.md` current when behaviour or status changes.

@@ -167,7 +167,7 @@ export default function Wallet({ c }) {
     </section> },
     { id: 'actions', sizes: ['M'], label: tr('Quick actions'), node: <section aria-label={tr('Quick actions')}>
       <SectionTitle action={tr('More')} onAction={() => setSheet({ name: 'actions' })}>{tr('Quick Actions')}</SectionTitle>
-      <div className="qa-grid">{actions.map(([icon, label, fn]) => <button type="button" key={label} className="qa-button" onClick={fn}><span className="qa-icon"><Icon name={icon} size={20} strokeWidth={2} /></span>{tr(label)}</button>)}</div>
+      <div className="qa-grid">{actions.map(([icon, label, fn]) => <button type="button" key={label} className="qa-button" onClick={fn}><span className={icon === 'plus' ? 'qa-icon qa-plus' : 'qa-icon'}><Icon name={icon} size={20} strokeWidth={2} /></span>{tr(label)}</button>)}</div>
     </section> },
     { id: 'types', sizes: ['M'], label: tr('Balance by type'), node: <section className="mini-grid" aria-label={tr('Balance by account type')}>
       {groups.map(([label, items, icon]) => {

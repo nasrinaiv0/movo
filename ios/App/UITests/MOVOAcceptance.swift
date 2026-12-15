@@ -289,11 +289,32 @@ final class MOVOAcceptance: XCTestCase {
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
         XCTAssertTrue(settingsOpened, "Settings action missing")
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
-        let appearanceOpened = tapIfVisible(settingsTheme, timeout: 20)
-        if !appearanceOpened { attach("MOVO-appearance-action-not-ready") }
-        XCTAssertTrue(appearanceOpened, "Appearance action missing")
+        let allThemes = web.buttons["All themes"].firstMatch
         let iconHeading = web.staticTexts["App icon"].firstMatch
-        XCTAssertTrue(iconHeading.waitForExistence(timeout: 15), "App icon picker missing")
+        let themeTapped = tapIfVisible(settingsTheme, timeout: 20)
+        if !themeTapped { attach("MOVO-appearance-action-not-ready") }
+        XCTAssertTrue(themeTapped, "Appearance action missing")
+        // A dispatched tap does not prove the WebView navigated. Only press Theme again
+        // while Settings is still present, rechecking immediately before the tap.
+        let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
+        var appearanceOpened = allThemes.waitForExistence(timeout: 15) || iconHeading.exists
+        if !appearanceOpened {
+            if stillInSettings() {
+                waitForSteadyFrame(settingsTheme)
+                if tapIfVisible(settingsTheme, timeout: 5, whileCurrent: stillInSettings) {
+                    print("MOVO Settings still showing after Theme tap, pressed Theme once more")
+                }
+            }
+            appearanceOpened = allThemes.waitForExistence(timeout: 10) || iconHeading.exists
+        }
+        if !appearanceOpened {
+            attach("MOVO-appearance-did-not-open")
+            print(chromeSummary(app, title: "Appearance"))
+        }
+        XCTAssertTrue(appearanceOpened, "Theme must open Appearance")
+        let pickerReady = iconHeading.waitForExistence(timeout: 15)
+        if !pickerReady { attach("MOVO-app-icon-picker-missing") }
+        XCTAssertTrue(pickerReady, "App icon picker missing")
         for _ in 0..<4 {
             if iconHeading.isHittable { break }
             web.swipeUp()
@@ -305,7 +326,6 @@ final class MOVOAcceptance: XCTestCase {
         // UIKit mirrors the web header when native chrome is active. Query the
         // application accessibility tree, which also includes the web fallback.
         let back = app.buttons["Back"].firstMatch
-        let allThemes = web.buttons["All themes"].firstMatch
         let sceneryVisibility = web.sliders["Scenery visibility"].firstMatch
         let stillOnAppearance = { !settingsTheme.exists && (allThemes.exists || sceneryVisibility.exists) }
         var swiped = false

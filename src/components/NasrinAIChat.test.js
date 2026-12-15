@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import NasrinAIChat from './NasrinAIChat';
 import { supabase } from '../lib/supabaseClient';
 import { CHAT_IDLE_MS } from '../lib/chatHistory';
-import { accountAIConsent, setAIConsent } from '../lib/aiConsent';
+import { accountAIConsent, readAIConsent, setAIConsent } from '../lib/aiConsent';
 jest.mock('../lib/aiConsent', () => ({
   ...jest.requireActual('../lib/aiConsent'),
   accountAIConsent: jest.fn(async (_session, accepted) => accepted),
@@ -130,6 +130,58 @@ describe('NasrinAI consent and legal links', () => {
     await act(async () => button('I understand').click());
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(container.querySelector('button[aria-label="Send message"]').disabled).toBe(true);
+  });
+
+  test('a consent saved after the request timed out is confirmed with the account instead of showing an error', async () => {
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted')).mockResolvedValueOnce(true);
+    await act(async () => { button('I understand').click(); await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(accountAIConsent).toHaveBeenNthCalledWith(1, expect.objectContaining({ user: { id: 'user-1' } }), true);
+    expect(accountAIConsent).toHaveBeenNthCalledWith(2, expect.objectContaining({ user: { id: 'user-1' } }));
+    expect(container.textContent).not.toContain('Could not save. Please try again.');
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('a consent that the account did not save still shows the error', async () => {
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted')).mockResolvedValueOnce(false);
+    await act(async () => { button('I understand').click(); await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(container.textContent).toContain('Could not save. Please try again.');
+  });
+
+  test('a failed consent read keeps chat locked and lets the user retry', async () => {
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted')).mockRejectedValueOnce(new Error('offline'));
+    await act(async () => button('I understand').click());
+    expect(accountAIConsent).toHaveBeenCalledTimes(2);
+    expect(readAIConsent('user-1')).toBe(false);
+    expect(container.textContent).toContain('Could not save. Please try again.');
+    expect(button('I understand').disabled).toBe(false);
+  });
+
+  test('a late confirmation cannot restore consent after withdrawal', async () => {
+    let confirm;
+    accountAIConsent.mockRejectedValueOnce(new Error('aborted'))
+      .mockImplementationOnce(() => new Promise(resolve => { confirm = resolve; }));
+    await act(async () => button('I understand').click());
+    expect(button('I understand').disabled).toBe(true);
+    await act(async () => {
+      setAIConsent('user-1', false);
+      confirm(true);
+    });
+    expect(readAIConsent('user-1')).toBe(false);
+    expect(button('I understand').disabled).toBe(false);
+  });
+
+  test('a late save failure never requests confirmation after switching accounts', async () => {
+    let fail;
+    accountAIConsent.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    await act(async () => button('I understand').click());
+    await act(async () => {
+      root.render(<NasrinAIChat session={{ user: { id: 'user-2' }, access_token: 'user-2-token' }} cloudMode />);
+    });
+    await act(async () => fail(new Error('aborted')));
+    expect(accountAIConsent).toHaveBeenCalledTimes(1);
+    expect(readAIConsent('user-1')).toBe(false);
+    expect(readAIConsent('user-2')).toBe(false);
+    expect(button('I understand').disabled).toBe(false);
   });
 
   test('sends the chat only after explicit consent and includes the consent flag and language', async () => {

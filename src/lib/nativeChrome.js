@@ -46,8 +46,9 @@ export function readChrome(doc = document) {
       backLabel: back?.getAttribute('aria-label') || 'Back',
       backDisabled: !!back && (back.disabled || back.getAttribute('aria-disabled') === 'true'),
       backSvg: back?.querySelector('svg') || null,
-      // primary: the Plus ("add") action, drawn as a filled circle; the other icons have no background.
-      actions: actions.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.textContent.trim(), dot: !!b.querySelector('.red-dot'), pulse: b.dataset.bellPulse, primary: b.classList.contains('header-add-action') || b.classList.contains('accent'), svg: b.querySelector('svg') })),
+      // primary: drawn by the native bar as a filled circle. No header action is filled since 2026-12-14 (owner): the
+      // Plus ("add") is a bare glyph like the other icons.
+      actions: actions.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.textContent.trim(), dot: !!b.querySelector('.red-dot'), pulse: b.dataset.bellPulse, primary: false, svg: b.querySelector('svg') })),
     },
     dock: {
       // Hidden during setup too: the web nav is locked (App.js setupDone) until the Terms are accepted.
