@@ -26,7 +26,7 @@ try {
       assert.match(await (await fetch(base+'/third-party-notices.txt')).text(),/Third-party software notices/);
       assert.deepEqual(await (await fetch(base+'/api/purchases/config?platform=apple')).json(),{enabled:false});
       assert.equal((await fetch(base+'/api/friends')).status,401);
-      // The log handler must load its three shared parsers without the web source tree.
+      // The log handler must load its shared parsers without the web source tree.
       const log=await fetch(base+'/api/log');
       assert.equal(log.status,405);
       assert.equal((await log.json()).error,'method_not_allowed');

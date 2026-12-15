@@ -1,4 +1,5 @@
 import { dayKey } from './format';
+import { KNOWN_CURRENCIES } from './fx';
 import { guessCategory, NEEDS_REVIEW } from './categories';
 import { parseMessage } from './automationInputs/messageText';
 import { parseVoice } from './automationInputs/voice';
@@ -34,12 +35,18 @@ export function readShortcutDraft(request, now = new Date()) {
     const to = field(request.to, 100);
     const transfer = kind === 'transfer';
     if (transfer && (!from || !to || normalize(from) === normalize(to))) return invalid;
+    const currency = typeof request.currency === 'string' ? request.currency.trim().toUpperCase() : '';
+    if (request.currency != null && !KNOWN_CURRENCIES.includes(currency)) return invalid;
+    const occurredAt = request.occurredAt ?? now.toISOString();
+    // Native Shortcuts supplies UTC. Reject invalid dates that Date.parse would silently roll into next month.
+    if (typeof occurredAt !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(occurredAt)
+      || !Number.isFinite(Date.parse(occurredAt)) || new Date(occurredAt).toISOString().slice(0, 19) !== occurredAt.slice(0, 19)) return invalid;
     if (kind === 'applepay') source = 'applepay';
     parsed = {
       ok: true, type: kind === 'applepay' ? 'expense' : kind, amount: Number(raw),
       merchant: transfer ? tr('Transfer') : field(request.merchant, 160),
       accountHint: transfer ? from : field(request.account, 100), toHint: transfer ? to : '',
-      occurredAt: now.toISOString(),
+      currency, occurredAt,
     };
   } else return invalid;
 

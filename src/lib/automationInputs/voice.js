@@ -6,6 +6,7 @@
  * the person to repeat or to log in the app. Accounts are only a hint; the server resolves them against the
  * signed-in person's own accounts.
  */
+const { normalizeVoiceAmounts } = require('./numberWords');
 const INCOME = /\b(received|receive|got paid|earned|income|salary|refund(?:ed)?|deposit(?:ed)?|bonus|allowance|commission|natanggap|nakatanggap|sweldo|kinita)\b|\bgot\b.*\bfrom\b/i;
 // "I transferred 500 from BPI to GCash", "moved 200 from cash to Maya", "inilipat ko ang 500 mula sa BPI papunta sa GCash".
 const TRANSFER = /\b(transfer(?:red|ring)?|moved?|cash(?:ed)?[- ]?in|nag-?transfer|inilipat|lumipat|nilipat)\b/i;
@@ -21,8 +22,10 @@ const STOP_TAIL = /\s+(?:using|with|via|gamit|thru|through|from my|to my|yesterd
 
 function parseVoice(input, now = new Date()) {
   if (typeof input !== 'string' || input.trim().length > 300) return { ok: false, reason: 'invalid_input' };
-  const text = String(input || '').replace(/[\p{Cc}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
-  if (!text) return { ok: false, reason: 'empty' };
+  const phrase = String(input || '').replace(/[\p{Cc}<>]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!phrase) return { ok: false, reason: 'empty' };
+  const text = normalizeVoiceAmounts(phrase);
+  if (!text) return { ok: false, reason: 'amount_invalid' };
   if (/\b(?:tomorrow|pending|declined|failed|minus|negative|will|would|never|not|didn['’]t|OTP|passcode|verification code|bukas|hindi)\b|[?¥]|[-−]\s*(?:[₱$€£₹]|[a-z]{1,3})?\s*\d/i.test(text)) return { ok: false, reason: 'invalid_input' };
   if (/(?:^|\s|[₱$€£₹])\.\d|\d\.\d{3,}|\(\s*(?:[₱$€£₹]\s*)?\d/.test(text)) return { ok: false, reason: 'amount_invalid' };
   const amounts = [...text.matchAll(AMOUNT)].filter(m => Number(m[1].replace(/,/g, '')) > 0);

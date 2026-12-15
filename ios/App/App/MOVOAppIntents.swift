@@ -61,6 +61,19 @@ private func optionalField(_ value: String?, limit: Int = 100) throws -> String 
     return try field(value, limit: limit)
 }
 
+// Currency and time are optional so existing actions still work. A supplied
+// currency constrains account selection instead of converting the payment.
+private func transactionFields(_ fields: [String: String], currency: String?, date: Date?) throws -> [String: String] {
+    var result = fields
+    let code = try optionalField(currency, limit: 3).uppercased()
+    if !code.isEmpty {
+        guard code.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil else { throw MOVOIntentError.invalidText }
+        result["currency"] = code
+    }
+    if let date { result["occurredAt"] = ISO8601DateFormatter().string(from: date) }
+    return result
+}
+
 // Keep the existing intent and parameter names so installed Shortcuts keep working.
 @available(iOS 16.0, *)
 struct ReviewMOVOExpenseIntent: AppIntent {
@@ -77,9 +90,17 @@ struct ReviewMOVOExpenseIntent: AppIntent {
     @Parameter(title: "Account", description: "Optional name of the MOVO account that paid.")
     var account: String?
 
+    @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
+    var currency: String?
+    @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
+    var transactionDate: Date?
+
     func perform() async throws -> some IntentResult {
-        try await MOVOShortcutInbox.enqueue(["kind": "expense", "amount": amountString(amount),
-                                             "merchant": field(merchant), "account": optionalField(account)])
+        let fields = try transactionFields(
+            ["kind": "expense", "amount": amountString(amount), "merchant": field(merchant), "account": optionalField(account)],
+            currency: currency, date: transactionDate
+        )
+        try await MOVOShortcutInbox.enqueue(fields)
         return .result()
     }
 }
@@ -99,9 +120,17 @@ struct ReviewMOVOIncomeIntent: AppIntent {
     @Parameter(title: "Account", description: "Optional name of the MOVO account that received the income.")
     var account: String?
 
+    @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
+    var currency: String?
+    @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
+    var transactionDate: Date?
+
     func perform() async throws -> some IntentResult {
-        try await MOVOShortcutInbox.enqueue(["kind": "income", "amount": amountString(amount),
-                                             "merchant": field(payer), "account": optionalField(account)])
+        let fields = try transactionFields(
+            ["kind": "income", "amount": amountString(amount), "merchant": field(payer), "account": optionalField(account)],
+            currency: currency, date: transactionDate
+        )
+        try await MOVOShortcutInbox.enqueue(fields)
         return .result()
     }
 }
@@ -121,11 +150,20 @@ struct ReviewMOVOTransferIntent: AppIntent {
     @Parameter(title: "To account", description: "Name of the MOVO account the money entered, in the same currency.")
     var toAccount: String
 
+    @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
+    var currency: String?
+    @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
+    var transactionDate: Date?
+
     func perform() async throws -> some IntentResult {
         let from = try field(fromAccount, limit: 100)
         let to = try field(toAccount, limit: 100)
         guard from.caseInsensitiveCompare(to) != .orderedSame else { throw MOVOIntentError.sameAccount }
-        try await MOVOShortcutInbox.enqueue(["kind": "transfer", "amount": amountString(amount), "from": from, "to": to])
+        let fields = try transactionFields(
+            ["kind": "transfer", "amount": amountString(amount), "from": from, "to": to],
+            currency: currency, date: transactionDate
+        )
+        try await MOVOShortcutInbox.enqueue(fields)
         return .result()
     }
 }
@@ -142,9 +180,17 @@ struct ReviewMOVOApplePayIntent: AppIntent {
     @Parameter(title: "Merchant") var merchant: String
     @Parameter(title: "Card or Pass") var card: String?
 
+    @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
+    var currency: String?
+    @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
+    var transactionDate: Date?
+
     func perform() async throws -> some IntentResult {
-        try await MOVOShortcutInbox.enqueue(["kind": "applepay", "amount": amountString(amount),
-                                             "merchant": field(merchant), "account": optionalField(card)])
+        let fields = try transactionFields(
+            ["kind": "applepay", "amount": amountString(amount), "merchant": field(merchant), "account": optionalField(card)],
+            currency: currency, date: transactionDate
+        )
+        try await MOVOShortcutInbox.enqueue(fields)
         return .result()
     }
 }

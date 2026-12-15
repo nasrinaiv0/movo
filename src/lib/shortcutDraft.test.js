@@ -17,6 +17,9 @@ test.each([
   [{ kind: 'income', amount: '500', merchant: 'Work', account: 'Savings' }, 'income', 'siri_shortcut', '500', 'bank'],
   [{ kind: 'applepay', amount: 45, merchant: 'Cafe', account: 'Visa ••9087' }, 'expense', 'applepay', '45', 'bank'],
   [{ kind: 'voice', text: 'I received 2,000 pesos from work to my Savings account' }, 'income', 'siri_shortcut', '2000', 'bank'],
+  [{ kind: 'voice', text: 'I spent one hundred and fifty pesos on lunch using my Cash account' }, 'expense', 'siri_shortcut', '150', 'cash'],
+  [{ kind: 'voice', text: 'Gumastos ako ng dalawang daan sa tricycle gamit ang Cash' }, 'expense', 'siri_shortcut', '200', 'cash'],
+  [{ kind: 'voice', text: 'I received two thousand thirty-five pesos from work to my Savings account' }, 'income', 'siri_shortcut', '2035', 'bank'],
   [{ kind: 'notifications', text: 'BPI\nYou paid PHP 250.00 at Sample Cafe.' }, 'expense', 'notification', '250', 'bank'],
   [{ kind: 'sms', text: 'You received PHP 1,500.00 from Sample Store.', app: 'BPI' }, 'income', 'bank', '1500', 'bank'],
   [{ kind: 'wallet', text: 'BPI Card\n₱150.00 at Sample Cafe' }, 'expense', 'notification', '150', 'bank'],
@@ -27,6 +30,16 @@ test.each([
     transaction_type: type, source, amount, account_id: account, occurred_at: dayKey(now),
     time: now.toTimeString().slice(0, 8), transfer_to_account_id: '',
   });
+});
+
+test('Shortcuts can specify the actual transaction date and restrict choices to its currency', () => {
+  const occurredAt = '2026-12-10T12:30:56Z';
+  const request = { kind: 'applepay', merchant: 'Cafe', amount: 4, currency: ' eur ', occurredAt };
+  expect(read(request)).toMatchObject({ currency: 'EUR', occurredAt });
+  expect(formFor(request)).toMatchObject({ account_id: 'eu', occurred_at: dayKey(new Date(occurredAt)), time: new Date(occurredAt).toTimeString().slice(0, 8) });
+  expect(formFor({ ...request, account: 'Cash' }).account_id).toBe('');
+  expect(read({ kind: 'voice', text: 'I spent ninety-nine pesos at 7-Eleven using Cash' })).toMatchObject({ merchant: '7-Eleven', amount: 99 });
+  expect(read({ kind: 'voice', text: 'I spent fifty pesos at Coffee Point' })).toMatchObject({ merchant: 'Coffee Point', amount: 50 });
 });
 
 test('the bridge cannot supply identity, device keys, hidden attachments or write instructions', () => {
@@ -44,6 +57,7 @@ test('the bridge cannot supply identity, device keys, hidden attachments or writ
 test.each([
   { kind: 'transfer', amount: '500.00', from: ' Cash ', to: 'Savings' },
   { kind: 'voice', text: 'I transferred 500 from Cash to Savings' },
+  { kind: 'voice', text: 'I transferred five hundred from Cash to Savings' },
   { kind: 'voice', text: 'Inilipat ko ang 500 mula sa Cash papunta sa Savings' },
 ])('one same-currency transfer between two owned accounts for %o', request => {
   const form = formFor(request);
@@ -71,6 +85,9 @@ test.each([
   ...['0', '-1', '1.123', '1e5', '5 and 8', '100000000', '0.00', '1.00\u00009', Infinity, NaN, true, {}]
     .map(amount => ({ kind: 'expense', amount, merchant: 'Lunch' })),
   { kind: 'expense', amount: 1, merchant: '  ' },
+  ...['FAKE', '', 123].map(currency => ({ kind: 'income', amount: 10, merchant: 'Work', currency })),
+  ...['2026-02-31T10:00:00Z', '2026-10-10', '2027-05-06T10:00:00Z', '2024-01-05T10:00:00Z', 0]
+    .map(occurredAt => ({ kind: 'applepay', amount: 10, merchant: 'Cafe', occurredAt })),
   { kind: 'expense', amount: 1, merchant: 'a'.repeat(161) },
   { kind: 'transfer', amount: 5, from: 'Cash', to: ' cash' },
   { kind: 'transfer', amount: 5, from: 'Cash' },
@@ -82,6 +99,8 @@ test.each([
   { kind: 'sms', text: 'You paid PHP 20 or PHP 30.' },
   { kind: 'sms', text: 'You paid PHP 20 at Store.' + 'x'.repeat(601) },
   { kind: 'voice', text: 'I spent -20 on lunch' },
+  ...['one fifty', 'one and two', 'four point five', 'two hundred and', '2 thousand', 'one and a half']
+    .map(amount => ({ kind: 'voice', text: 'I spent ' + amount + ' pesos on lunch' })),
   { kind: 'voice', text: 'I spent 20 pesos USD on lunch' },
   { kind: 'voice', text: 'I spent 150 on lunch and 30 on coffee' },
   { kind: 'voice', text: 'I will spend 100 on lunch tomorrow' },
