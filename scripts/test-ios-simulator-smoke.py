@@ -162,6 +162,20 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)
 
+    def test_theme_navigation_checks_the_destination_before_the_icon_picker(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        entry = source.split("let settingsTheme =", 1)[1].split('attach("MOVO-app-icon-picker-guest")', 1)[0]
+        self.assertIn('web.buttons["All themes"]', entry)
+        self.assertIn('web.staticTexts["App icon"]', entry)
+        self.assertIn("settingsTheme.exists && !allThemes.exists && !iconHeading.exists", entry)
+        self.assertEqual(entry.count("tapIfVisible(settingsTheme,"), 2)
+        retry = entry.split("if !appearanceOpened {", 1)[1].split("XCTAssertTrue(appearanceOpened", 1)[0]
+        self.assertIn("whileCurrent: stillInSettings", retry)
+        self.assertLess(retry.index("whileCurrent: stillInSettings"), retry.index("allThemes.waitForExistence"))
+        self.assertLess(entry.index("XCTAssertTrue(appearanceOpened"), entry.index("iconHeading.waitForExistence"))
+        self.assertIn("XCTAssertTrue(pickerReady", entry)
+        self.assertIn("XCTAssertTrue(iconHeading.isHittable", entry)
+
     def test_expanded_layout_compares_the_real_frames_without_requerying_each_pair(self):
         # A live XCUIElement.frame lookup can trigger an expensive new WebView snapshot.
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()

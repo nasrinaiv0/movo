@@ -80,3 +80,11 @@ Merged main 696613f into #445. The phone uses #442's transparent artwork and the
 ## 2026-12-14 integration with #446 by Codex
 
 All eight workflows and two Vercel checks passed for da3e5ce after the iPad launch retry. GitHub required three checks against current main. Merged dd8fc7f into #445, including the borderless sheet and the tested stale-prompt repair. The combined app source matches the 2,272-test local build byte for byte. No independent data or permission change. Fresh hosted CI pending. Revert the integration on this branch only if the base changes again.
+
+## 2026-12-15 iPad Appearance navigation by Codex
+
+In [job 152127053218](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218), XCTest dispatched the Theme tap at 725 seconds. The App icon heading never appeared during the subsequent wait. The log could not distinguish a missed navigation from a missing picker.
+
+MOVOAcceptance now checks for All themes or App icon before testing the picker. It permits one additional tap only if the Settings Theme button is still present and both destination controls are absent, with another check immediately before the tap. Separate failure screenshots identify navigation and picker failures. The test still requires a hittable App icon heading, the real Back controls and guest entitlement checks.
+
+The source regression fails on the previous navigation logic and passes on the edited source. Hosted Python and iOS tests are pending. This change affects tests and documentation only. Revert this commit to restore the single tap and original failure reporting. No user data, permissions or release settings change.

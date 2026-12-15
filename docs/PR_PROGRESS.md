@@ -1,3 +1,7 @@
+## 2026-12-15 — iPad Appearance navigation (#445)
+
+Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. Simulator validation of the fix is pending. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
+
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
 Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
