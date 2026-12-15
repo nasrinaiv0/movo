@@ -44,6 +44,7 @@ struct MOVOWatchApp: App {
                 .padding(.horizontal, 8)
                 .padding(.vertical, 12)
             }
+            .scrollIndicators(.hidden)
         }
     }
 }

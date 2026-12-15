@@ -135,7 +135,7 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
       // The offline shell verifies and stores these public fonts during installation.
       const bundledFont = /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(pathname);
       if (pathname === '/index.html' || bundledFont || [
-        '/splash.js', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
+        '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
         '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
       ].includes(pathname) || /^\/(?:brands\/offline|shadow|wallpapers|mascot|ocr)\//.test(pathname)) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');

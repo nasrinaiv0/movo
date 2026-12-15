@@ -56,6 +56,7 @@ function iosPage(storeUrl, ref) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Get MOVO</title>
+<link rel="stylesheet" href="/scrollbars.css">
 <style>*{box-sizing:border-box}:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f3;color:#121512}
 main{width:min(360px,calc(100% - 32px));text-align:center;padding:28px 20px;border-radius:22px;background:#fff}

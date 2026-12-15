@@ -61,7 +61,8 @@ public final class WearActivity extends Activity {
         });
         scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setHorizontalScrollBarEnabled(false);
         scroll.setBackgroundColor(background);
         body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
