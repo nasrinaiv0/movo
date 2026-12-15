@@ -54,6 +54,92 @@ test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles 
   cleanup();
 });
 
+const goldTrial = { tier: 'pro', active: true, source: 'trial', trialEligible: false, expiresAt: future };
+
+test('Continue with Gold on the web opens the official app choices for an active trial without attempting a charge', async () => {
+  purchaseStoreProduct.mockClear();
+  const { el, handlers, cleanup } = await render({ session, entitlement: goldTrial, feature: 'receiptScan' });
+  try {
+    await act(async () => button(el, 'Annual').click());
+    const cta = button(el, 'Continue with Gold');
+    expect(cta.disabled).toBe(false);
+    expect(cta.getAttribute('aria-expanded')).toBe('false');
+    await act(async () => cta.click());
+    expect(cta.getAttribute('aria-expanded')).toBe('true');
+    const links = [...el.querySelectorAll('.plan-panel-foot .plan-store-options a')];
+    expect(links.map(link => [link.textContent, link.pathname + link.search])).toEqual([
+      ['App Store', '/api/download?platform=ios'], ['Google Play', '/api/download?platform=android'],
+    ]);
+    expect(links.every(link => link.rel.includes('noopener') && link.rel.includes('noreferrer'))).toBe(true);
+    await act(async () => button(el, 'Monthly').click());
+    expect(el.querySelector('.plan-store-options')).toBeNull();
+    await act(async () => el.querySelectorAll('.plan-tile')[2].click());
+    await act(async () => button(el, 'Continue with Platinum').click());
+    expect(el.querySelector('.plan-store-options')).not.toBeNull();
+    await act(async () => button(el, 'Continue with Platinum').click());
+    expect(el.querySelector('.plan-store-options')).toBeNull();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    expect(purchaseStoreProduct).not.toHaveBeenCalled();
+  } finally { cleanup(); }
+});
+
+test.each(['monthly', 'annual'])('Gold trial checkout waits for the live %s offer and locks the selection until verified', async period => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const quote = { productIdentifier: 'com.nasrinai.movo.pro.' + period, priceString: period === 'annual' ? '₱950.40' : '₱99.00' };
+  let loaded, verified;
+  getStoreProducts.mockReturnValueOnce(new Promise(resolve => { loaded = resolve; }));
+  purchaseStoreProduct.mockClear().mockReturnValueOnce(new Promise(resolve => { verified = resolve; }));
+  const { el, handlers, cleanup } = await render({ session, entitlement: goldTrial, feature: 'receiptScan' });
+  try {
+    if (period === 'annual') await act(async () => button(el, 'Annual').click());
+    const cta = el.querySelector('.plan-cta');
+    expect(cta.textContent).toBe('Checking…');
+    expect(cta.disabled).toBe(true);
+    await act(async () => loaded([quote]));
+    expect(cta.textContent).toBe('Continue with Gold');
+    expect(cta.disabled).toBe(false);
+    await act(async () => cta.click());
+    expect(cta.disabled).toBe(true);
+    await act(async () => { cta.click(); el.querySelectorAll('.plan-tile')[2].click(); });
+    expect(el.querySelector('.plan-tile.selected strong').textContent).toBe('Gold');
+    expect(purchaseStoreProduct).toHaveBeenCalledTimes(1);
+    expect(purchaseStoreProduct).toHaveBeenCalledWith(quote, session);
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    await act(async () => verified({ verified: true }));
+    expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
+    expect(handlers.onClose).toHaveBeenCalledTimes(1);
+  } finally { cleanup(); }
+});
+
+test('a missing price retries without buying, then a failed checkout keeps Gold available', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const productIdentifier = 'com.nasrinai.movo.pro.monthly';
+  getStoreProducts.mockResolvedValueOnce([{ productIdentifier }]).mockResolvedValueOnce([{ productIdentifier, priceString: '₱99.00' }]);
+  purchaseStoreProduct.mockClear().mockRejectedValueOnce(new Error('Purchase could not be verified.'));
+  const { el, handlers, cleanup } = await render({ session, entitlement: goldTrial });
+  try {
+    expect(el.querySelector('.plan-panel-foot [role="status"]').textContent).toContain('Store products are not available right now.');
+    await act(async () => button(el, 'Try again').click());
+    expect(purchaseStoreProduct).not.toHaveBeenCalled();
+    await act(async () => button(el, 'Continue with Gold').click());
+    expect(el.querySelector('.plan-panel-foot [role="alert"]').textContent).toBe('Purchase could not be verified.');
+    expect(button(el, 'Continue with Gold').disabled).toBe(false);
+    expect(handlers.onRefresh).not.toHaveBeenCalled();
+    expect(handlers.onClose).not.toHaveBeenCalled();
+    await act(async () => button(el, 'Annual').click());
+    expect(el.querySelector('[role="alert"]')).toBeNull();
+  } finally { cleanup(); }
+});
+
+test('a signed-out paid-plan action goes to sign in without opening store links', async () => {
+  const { el, handlers, cleanup } = await render({ session: null, entitlement: { tier: 'free', trialEligible: false } });
+  try {
+    await act(async () => button(el, 'Sign in to continue').click());
+    expect(handlers.onSignIn).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('.plan-store-options')).toBeNull();
+  } finally { cleanup(); }
+});
+
 test('a first-time person gets the free month with the white MOVO mark and no automatic charge', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: true } });
   expect(el.textContent).toContain('1 month free');

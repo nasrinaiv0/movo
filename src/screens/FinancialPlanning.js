@@ -179,8 +179,10 @@ export default function FinancialPlanning({ c }) {
     {header}
     {hero}
     {plansAndLimits}
-    <Chips items={TABS.map(([k, l]) => ({ key: k, label: tr(l), dot: k === 'bills' && bills.overdueCount > 0 }))} value={tab} onChange={pick} label={tr('Financial planning sections')} />
-    {p.offline && <p className="form-hint fp-offline" role="status">{tr('Changes are kept on this device until safely reconciled.')}</p>}
+    <div className="fp-sections">
+      <Chips grid items={TABS.map(([k, l]) => ({ key: k, label: tr(l), dot: k === 'bills' && bills.overdueCount > 0 }))} value={tab} onChange={pick} label={tr('Financial planning sections')} />
+      {p.offline && <p className="fp-offline" role="status"><Icon name="phone" size={17} /><span>{tr('Changes are kept on this device until safely reconciled.')}</span></p>}
+    </div>
     {(error || p.error) && <div className="app-alert" role="alert"><span>{error || tr(p.error)}</span>{p.error && <button type="button" className="link-button" aria-label="↻" onClick={() => p.reload()}>↻</button>}</div>}
     {notice && <p className="form-note fp-notice" role="status">{notice}</p>}
     {pendingReadError === loanOwner && pendingReadError && <div className="app-alert" role="alert"><span>{tr('Could not save. Please try again.')}</span><button type="button" className="link-button" onClick={refreshPendingLoan}>{tr('Retry')}</button></div>}

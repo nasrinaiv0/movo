@@ -78,6 +78,13 @@ Codex extended the four structured transaction actions with optional currency an
 
 Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
 
+## 2026-12-15 — Gold checkout, automatic focus, Quick add and Financial planning
+
+Codex reconciled #450 with main 95b72d0. All 112 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-450.md).
+
+
+Codex fixed the disabled web action for Gold and Platinum, moved store retry information beside the action and kept checkout tied to the selected live native quote. Automatic focus on headings and dialogs no longer draws a selection outline. Quick add uses two aligned action rows and Financial planning shows all six sections with the device status grouped underneath. The local production build passed 2,277 tests and 15 prebuild checks. The follow-up focused pass covered 170 tests. Physical store confirmation, hosted checks and independent approval remain separate. [Implementation and evidence](engineering/updates/2026-12-15-gold-focus-layouts.md).
+
 ## 2026-12-14 — Fix: Shortcut-logged transactions could not be edited or deleted
 
 Rows that reached the account through a sync kept a stale revision in the device's record projection, so every edit or delete was refused as a concurrent edit. Examples: a Shortcut log saved offline then uploaded, a server-written row, or a row changed on another device. Each complete cloud read now rebases that projection. Records with unsynced changes stay fenced, and foreign rows are never stored. [Engineering record](engineering/updates/2026-12-14-automation-edit-delete.md).
@@ -3362,3 +3369,5 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-07 — Instant app shell (skeleton loading screen)
 - Branch claude/startup-skeleton-20261207 from main 08ae98c7.
 - The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
+
+2026-12-15 — Codex, #450. Hosted job 152911501428 timed out writing Reduce Motion after boot settling. Restart only the selected disposable simulator once on a timeout, then require the setting to succeed. All 60 host orchestration tests passed. Hosted device verification pending.

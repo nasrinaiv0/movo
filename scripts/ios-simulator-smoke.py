@@ -36,9 +36,20 @@ POST_BOOT_SETTLE_SECONDS = 60
 REDUCE_MOTION_DEFAULTS = ["defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"]
 
 
-def enable_reduce_motion(device_id, *, runner=None):
+def enable_reduce_motion(device_id, *, runner=None, sleeper=time.sleep):
     """Turn on Reduce Motion for the booted simulator, before MOVO is installed or launched."""
-    (runner or run_command)(["xcrun", "simctl", "spawn", device_id, *REDUCE_MOTION_DEFAULTS], 60)
+    runner = runner or run_command
+    command = ["xcrun", "simctl", "spawn", device_id, *REDUCE_MOTION_DEFAULTS]
+    try:
+        runner(command, 60)
+    except SmokeFailure as error:
+        if not error.timed_out:
+            raise
+        # Repeating this defaults write is safe even if the first process completed.
+        print("::warning::Reduce Motion setup timed out. Restarting the simulator once.", flush=True)
+        recover_stalled_simulator(device_id, runner=runner)
+        sleeper(POST_BOOT_SETTLE_SECONDS)
+        runner(command, 60)
 
 
 class SmokeFailure(Exception):

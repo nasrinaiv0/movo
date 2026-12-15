@@ -124,12 +124,14 @@ export function Tile({ name, size = 44, icon, tone, radius }) {
   return <span className="tile mono" style={{ width: size, height: size, background, borderRadius: radius, fontSize: Math.round(size * 0.34) }}>{initials}</span>;
 }
 
-export function Chips({ items, value, onChange, trailing, label }) {
+export function Chips({ items, value, onChange, trailing, label, grid = false }) {
   const row = useRef(null);
   const [ind, setInd] = useState(null);
   const [ready, setReady] = useState(false);
   // The highlight copies the selected chip's box exactly (position and size), and follows it when the row resizes.
   useLayoutEffect(() => {
+    // A grid can reflow between rows as translated text wraps. Paint its selection on the button itself.
+    if (grid) return undefined;
     const rowEl = row.current;
     const measure = () => {
       const el = rowEl?.querySelector('button[data-chip][aria-pressed="true"]');
@@ -143,28 +145,32 @@ export function Chips({ items, value, onChange, trailing, label }) {
     if (!rowEl || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure); ro.observe(rowEl);
     return () => ro.disconnect();
-  }, [value, items.length]);
-  useEffect(() => { const t = setTimeout(() => setReady(true), 60); return () => clearTimeout(t); }, []);
+  }, [value, items.length, grid]);
+  useEffect(() => {
+    if (grid) return undefined;
+    const t = setTimeout(() => setReady(true), 60);
+    return () => clearTimeout(t);
+  }, [grid]);
   // With Liquid Glass on (web and Android), the selection glides like the bottom bar's highlight: it stretches,
   // lifts over the labels as a clear lens while it moves, then settles behind the new chip.
   const indEl = useRef(null);
   // The lens rides an unscaled core beside the highlight (lib/dockGlide.js `playCore`): the highlight itself stretches.
   const coreEl = useRef(null);
-  const lens = useLiquidLens(coreEl, { enabled: Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
+  const lens = useLiquidLens(coreEl, { enabled: !grid && Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
   const keys = items.map(item => (typeof item === 'string' ? item : item.key));
   const lastValue = useRef(value);
   useLayoutEffect(() => {
     // Only a change of the chosen chip starts a glide.
     const from = keys.indexOf(lastValue.current), to = keys.indexOf(value);
     lastValue.current = value;
-    if (!ready || !lens || from < 0 || to < 0) return;
+    if (grid || !ready || !lens || from < 0 || to < 0) return;
     // The highlight's new box is not rendered yet; the chosen chip already holds the place it lands on.
     const chip = row.current?.querySelector('button[data-chip][aria-pressed="true"]');
     glideHighlight(indEl.current, from, to, chip && { x: chip.offsetLeft, width: chip.offsetWidth });
   }, [value]);
-  return <div className="chip-row" role="group" aria-label={label} ref={row}>
-    {ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
-    {ind && <span ref={coreEl} className="chip-ind-core" data-glide-core="" aria-hidden="true" />}
+  return <div className={grid ? 'chip-row chip-grid' : 'chip-row'} role="group" aria-label={label} ref={row}>
+    {!grid && ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
+    {!grid && ind && <span ref={coreEl} className="chip-ind-core" data-glide-core="" aria-hidden="true" />}
     {lens}
     {items.map(item => {
       const key = typeof item === 'string' ? item : item.key; const text = typeof item === 'string' ? item : item.label;
