@@ -9691,15 +9691,15 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
  * glass shadows gain these layers (same selectors as the rules they extend), so cards, sheets and buttons with
  * their own look keep it. Reduced transparency drops the sheen. */
 .movo-app.glass-on.glass-fx {
-  --glass-rim: none;
+  --glass-rim: inset 0 0 0 transparent;
   --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .8);
-  --glass-floor: none;
+  --glass-floor: inset 0 0 0 transparent;
   --btn-shadow: inset 0 12px 14px -14px rgba(255, 255, 255, .5), 0 1px 2px rgba(16, 24, 40, .06), 0 3px 8px -2px rgba(16, 24, 40, .08);
 }
 .movo-app.theme-dark.glass-on.glass-fx {
-  --glass-rim: none;
+  --glass-rim: inset 0 0 0 transparent;
   --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .18);
-  --glass-floor: none;
+  --glass-floor: inset 0 0 0 transparent;
   --btn-shadow: inset 0 12px 14px -14px rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px -2px rgba(0, 0, 0, .35);
 }
 @media (prefers-reduced-transparency: reduce) {
@@ -10144,3 +10144,9 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 .movo-app.movo-app.movo-app .search-bar:focus-within { box-shadow: none; }
 .movo-app.movo-app .al-steps li.al-trigger { background: var(--field); box-shadow: none; }
+/* Shapes drawn with borders, and states that were shown only by a border colour, keep a visible cue. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .tx-sheet .tx-sub::after { border-color: var(--muted) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .tx-sheet .tx-sub.has-value::after { border-color: var(--accent-ink, var(--accent)) !important; }
+.movo-app.movo-app .theme-option.selected { background: rgba(var(--accent-rgb), .1); }
+.movo-app.movo-app .referral-v2-upload.is-ready { background: rgba(var(--accent-rgb), .08); }
+.movo-app.movo-app .referral-v2-upload.is-invalid { background: color-mix(in srgb, var(--danger, #b84949) 10%, transparent); }
