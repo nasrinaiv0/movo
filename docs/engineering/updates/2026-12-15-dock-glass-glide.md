@@ -19,7 +19,8 @@ glass, as in the recording. It should build on MOVO's existing dock, on the web 
   `--idx` directly. Nothing else in the dock changed.
 - Lens (owner follow-up, same day: "100% refraction effect and no borders", given the Clarity liquid-glass settings:
   refraction 100, dispersion 63, highlight 100, blur 0). This reuses MOVO's existing port of that lens instead of
-  loading the third-party script, which the app's CSP would block anyway.
+  loading the third-party script, which the app's CSP would block anyway. Refraction and dispersion drive the lens
+  map; the reference's highlight is a soft CSS sheen on the highlight, not a separate setting the code reads.
   - `src/components/DockRefraction.js`: the map builder is shared through `useLensMap` and `LensFilter`.
     - `DockRefraction` (the whole bar, with Glass on, 120%) is unchanged.
     - The new `PillRefraction` (`#movo-pill-lens`) builds the same lens for the tab highlight at
@@ -31,7 +32,7 @@ glass, as in the recording. It should build on MOVO's existing dock, on the web 
   - in Chromium (`@supports backdrop-filter: url()`), refracts the icons through `#movo-pill-lens`. They bend at its
     rounded edge and split into colour, while the centre stays optically flat;
   - in Safari on the web, keeps the clear sheen without refraction;
-  - with reduced transparency or more contrast, gets a solid fill.
+  - with reduced transparency or more contrast, gets a solid fill and stays behind the icons.
   When it settles, it drops back behind the new tab.
 - iOS app: `glideAllowed()` is false when `nativePlatform() === 'ios'`, and the app's native dock is untouched. Reduce
   Motion (`prefers-reduced-motion`, `html.ios-reduce-motion`) and tests (`canAnimate()`) also skip the glide. The

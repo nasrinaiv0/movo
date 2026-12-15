@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { glideAllowed } from '../lib/dockGlide';
 
 // The reference component samples a static picture. MOVO uses the live
 // compositor backdrop, keeping the app and its controls out of the texture.
 export const CLARITY = { refraction: 120, dispersion: 63, highlight: 100, blur: 0 };
 
-// The gliding tab highlight is the same lens at the reference's 100% refraction (owner, 2026-12-15).
+// The gliding tab highlight is the same lens at the reference's 100% refraction (owner, 2026-12-15). `highlight` is
+// recorded for parity with the reference; the light itself is the CSS sheen on the surface, never a rim line.
 export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
 
 export function lensGeometry(w, h, density, refraction = CLARITY.refraction) {
@@ -57,10 +59,10 @@ const channels = [
  * Builds the displacement map for one element's live backdrop. Only Chromium (web and the Android WebView) can apply
  * an SVG filter to a backdrop; Safari reports `-webkit-backdrop-filter` and keeps the plain glass instead.
  */
-function useLensMap(ref, findTarget, id, refraction) {
+function useLensMap(ref, findTarget, id, refraction, enabled = true) {
   const [map, setMap] = useState(null);
   useEffect(() => {
-    const target = findTarget(ref.current);
+    const target = enabled ? findTarget(ref.current) : null;
     if (!target || !window.CSS?.supports?.('backdrop-filter', `url(#${id})`) ||
         window.CSS.supports('-webkit-backdrop-filter', 'none')) return undefined;
     const reduce = window.matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)');
@@ -85,7 +87,7 @@ function useLensMap(ref, findTarget, id, refraction) {
       window.removeEventListener('resize', update);
       reduce.removeEventListener?.('change', update);
     };
-  }, [ref, findTarget, id, refraction]);
+  }, [ref, findTarget, id, refraction, enabled]);
   return map;
 }
 
@@ -115,9 +117,13 @@ export default function DockRefraction() {
   return <LensFilter svgRef={ref} id="movo-lens" map={map} />;
 }
 
-/** The tab highlight while it glides between tabs (Clarity at 100% refraction), web and Android. */
+/**
+ * The tab highlight while it glides between tabs (Clarity at 100% refraction), web and Android. Mounted with or
+ * without the Glass setting (the owner asked for this glide everywhere on the web dock); no map is built when the
+ * glide itself is off (reduced motion, the iPhone app).
+ */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(ref, pillOf, 'movo-pill-lens', PILL_CLARITY.refraction);
+  const map = useLensMap(ref, pillOf, 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed());
   return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
 }
