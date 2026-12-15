@@ -111,12 +111,14 @@ export function Tile({ name, size = 44, icon, tone, radius }) {
   return <span className="tile mono" style={{ width: size, height: size, background, borderRadius: radius, fontSize: Math.round(size * 0.34) }}>{initials}</span>;
 }
 
-export function Chips({ items, value, onChange, trailing, label }) {
+export function Chips({ items, value, onChange, trailing, label, grid = false }) {
   const row = useRef(null);
   const [ind, setInd] = useState(null);
   const [ready, setReady] = useState(false);
   // The highlight copies the selected chip's box exactly (position and size), and follows it when the row resizes.
   useLayoutEffect(() => {
+    // A grid can reflow between rows as translated text wraps. Paint its selection on the button itself.
+    if (grid) return undefined;
     const rowEl = row.current;
     const measure = () => {
       const el = rowEl?.querySelector('button[data-chip][aria-pressed="true"]');
@@ -130,10 +132,14 @@ export function Chips({ items, value, onChange, trailing, label }) {
     if (!rowEl || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure); ro.observe(rowEl);
     return () => ro.disconnect();
-  }, [value, items.length]);
-  useEffect(() => { const t = setTimeout(() => setReady(true), 60); return () => clearTimeout(t); }, []);
-  return <div className="chip-row" role="group" aria-label={label} ref={row}>
-    {ind && <span className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
+  }, [value, items.length, grid]);
+  useEffect(() => {
+    if (grid) return undefined;
+    const t = setTimeout(() => setReady(true), 60);
+    return () => clearTimeout(t);
+  }, [grid]);
+  return <div className={grid ? 'chip-row chip-grid' : 'chip-row'} role="group" aria-label={label} ref={row}>
+    {!grid && ind && <span className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
     {items.map(item => {
       const key = typeof item === 'string' ? item : item.key; const text = typeof item === 'string' ? item : item.label;
       return <button key={key} data-chip type="button" className={value === key ? 'selected' : ''} aria-pressed={value === key} onClick={() => onChange(key)}>{text}{item.dot && <i className="red-dot inline" />}</button>;

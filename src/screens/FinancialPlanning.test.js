@@ -53,6 +53,14 @@ test('an online device using saved records does not claim the internet is offlin
   const root = createRoot(el);
   Object.defineProperty(window.navigator, 'onLine', { value: true, configurable: true });
   await act(async () => root.render(<FinancialPlanning c={{ cloudMode: false, deviceCopyAccess: true, base: 'PHP', show: true, accountsView: accounts, toBase: (v) => v, go: jest.fn() }} />));
+  const sections = el.querySelector('.fp-sections');
+  const choices = [...sections.querySelectorAll('.chip-grid [data-chip]')];
+  expect(choices.map(button => button.textContent)).toEqual(['Overview', 'Credit cards', 'Bills', 'Loans & debts', 'Owed to you', 'Goals & Plans']);
+  expect(sections.querySelector('.chip-ind')).toBeNull();
+  expect(sections.querySelector('[role="status"]')).toBe(el.querySelector('.fp-offline'));
+  await act(async () => choices[5].click());
+  expect(sections.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+  expect(choices[5].getAttribute('aria-pressed')).toBe('true');
   expect(el.querySelector('.fp-offline').textContent).toBe('Changes are kept on this device until safely reconciled.');
   expect(el.textContent).not.toContain('You’re offline');
   expect(el.querySelector('button[aria-label="Add"]')).toBeNull();

@@ -148,6 +148,17 @@
   max-height: 36dvh; overflow-y: auto; overscroll-behavior: contain;
 }
 .movo-app .plan-panel-foot .form-error { margin: 0 0 8px; text-align: center; }
+.movo-app .plan-panel .plan-store-note { margin-bottom: 8px; }
+.movo-app .plan-store-options {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding-top: 9px;
+}
+.movo-app .plan-store-options p { grid-column: 1 / -1; }
+.movo-app .plan-store-options a {
+  display: flex; justify-content: center; align-items: center; gap: 6px; padding: 6px; min-height: 44px;
+  border-radius: 14px; background: var(--plan-surface); color: var(--text);
+  text-decoration: none; font-size: 14px; font-weight: 700; text-align: center;
+}
+.movo-app .plan-store-options a:active { background: color-mix(in srgb, var(--tier-fill) 20%, var(--plan-surface)); }
 .movo-app .plan-cta {
   width: 100%; min-height: 48px; padding: 10px 14px; font-size: 15px; font-weight: 750;
   text-align: center; border-radius: 16px; color: #181608;
