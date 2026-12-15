@@ -189,7 +189,10 @@ export function startNativeChrome() {
     const styles = getComputedStyle(document.querySelector('.movo-app') || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
-    const quickAddPaint = { ink: toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill };
+    // The Plus mirrors the web dock's colour for it: grey like the other icons, the accent while it is selected.
+    const quickAddButton = state.buttons.tabs.find(b => b.classList.contains('nav-center'));
+    const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
+    const quickAddPaint = { ink: quickAddInk || toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill };
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),

@@ -3259,7 +3259,10 @@ function App() {
         {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
         {NAV.map(([label, icon, target]) => {
-          const active = activeTab === target; const center = target === 'NasrinAI';
+          const center = target === 'NasrinAI';
+          // The centre Plus is grey like the other icons and takes the accent only while it is selected: Quick add is
+          // open, or the chat it leads to is showing (owner, 2026-12-15).
+          const active = activeTab === target || (center && sheet?.name === 'quickAdd');
           // Instant feedback on touch-down (owner, 2026-11-12): the highlight starts sliding before the screen renders.
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.

@@ -1,4 +1,4 @@
-import { glideFrames, glideOrigin, glidePivot, glideDockPill } from './dockGlide';
+import { glideFrames, liftFrames, glideOrigin, glidePivot, glideDockPill } from './dockGlide';
 
 describe('dock glide', () => {
   test('no movement has no frames', () => {
@@ -10,11 +10,32 @@ describe('dock glide', () => {
     const one = glideFrames(1); const three = glideFrames(-3); const far = glideFrames(9);
     const peak = frames => Number(frames[1].scale.split(' ')[0]);
     expect(one[0].scale).toBe('1 1');
-    expect(one[2].scale).toBe('1 1');
+    expect(one[one.length - 1].scale).toBe('1 1');
+    // The lens fades in and back out, so the highlight never snaps between its resting tint and the lens.
+    expect(one[0]['--glide']).toBe(0);
+    expect(one[1]['--glide']).toBe(1);
+    expect(one[one.length - 1]['--glide']).toBe(0);
+    one.forEach((f, i) => i && expect(f.offset).toBeGreaterThan(one[i - 1].offset));
     expect(peak(one)).toBeGreaterThan(1);
     expect(peak(three)).toBeGreaterThan(peak(one));
-    expect(peak(far)).toBeLessThanOrEqual(1.42);
-    for (const frames of [one, three, far]) frames.forEach(f => expect(Number(f.scale.split(' ')[0])).toBeGreaterThanOrEqual(1));
+    expect(peak(far)).toBeLessThanOrEqual(1.3);
+    for (const frames of [one, three, far]) frames.filter(f => f.scale).forEach(f => expect(Number(f.scale.split(' ')[0])).toBeGreaterThanOrEqual(1));
+  });
+
+  test('the bottom bar drop swells out of the bar, holds while travelling and deflates into the tab', () => {
+    expect(liftFrames(0)).toEqual([]);
+    const near = liftFrames(1), far = liftFrames(4);
+    const size = (frames, i) => frames[i].scale.split(' ').map(Number);
+    expect(near[0].scale).toBe('1 1');
+    expect(near[near.length - 1].scale).toBe('1 1');
+    const [x, y] = size(near, 1);
+    expect(y).toBeGreaterThan(1.3);
+    expect(x).toBeGreaterThan(1.2);
+    expect(near[2].scale).toBe(near[1].scale);
+    expect(size(far, 1)[0]).toBeGreaterThan(x);
+    expect(size(liftFrames(40), 1)[0]).toBeLessThanOrEqual(1.42 + 1e-9);
+    expect(near.map(f => f['--glide'])).toEqual([0, 1, 1, 0]);
+    near.forEach((f, i) => i && expect(f.offset).toBeGreaterThan(near[i - 1].offset));
   });
 
   test('stretches from the leading edge, mirrored for right-to-left', () => {

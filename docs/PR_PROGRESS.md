@@ -1,3 +1,27 @@
+## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
+
+Owner: "remove the yellowing". The moving drop's warm edge glow is now a clear white highlight, and the drop no longer adds its own stronger colour split (`DROP_SPLIT` and the warm channel option are removed), because any stronger split leaves a warm fringe opposite the blue one. Moving drops use the same gentle Clarity split as the rest of the glass. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-15 — Bottom bar: much less yellow in the drop's refraction
+
+Owner: "the yellow in refraction is too much … lessen the yellowing". The moving drop's warm edge glow is cut to about a third (light .75→.28, dark .6→.22), the inner wash is now neutral white instead of pale yellow, and the bent backdrop's warm split is reduced (green follows red at 0.25 instead of 0.6), so the warm fringe reads as a faint gold. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-15 — Bottom bar: the Plus is grey like the other icons until selected
+
+Owner: "make the plus icon color same with others that only change accent if selected". The centre Plus was always drawn in the accent. It now uses the same grey as the other tab icons and takes the same colour as a selected tab (the accent, or the Gold/Platinum plan colour) only while it is selected: Quick add is open, or the chat it leads to is showing. The iPhone app's native bar reads the Plus's colour from the web dock, so it follows too. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-15 — Bottom bar: labels removed; the drop's edge splits colour
+
+Owner: "where is the refraction that the color sometimes looks yellow" and "remove the texts". The labels added earlier in this PR are removed (the bar returns to icons only, with its earlier size). While the drop moves, its edge now catches colour like real glass: a feathered inner glow, warm yellow along the top-left and cool blue along the bottom-right (blurred inset shadows, never a hard line), faded in and out with the lens by `--glide`. The bent backdrop also splits colour more for moving drops (`DROP_SPLIT` 0.12, green moving with red so fringes read yellow and blue rather than red and cyan); the header capsule and the bar's own lens keep the original dispersion. Also fixed: the lift rule had picked up the glide's dark-theme fill and a `box-shadow: none !important`, so in light theme the drop used the dark fill while lifting. Reduced transparency drops the colour edge. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-15 — Bottom bar: the drop lifts out of the bar like the iPhone tab bar
+
+Owner reference: a screen recording of the iPhone tab bar. Its lens swells out of the bar as it leaves a tab, travels swollen, magnifies what is under it and deflates into the new tab once it lands. The bottom bar (web and Android) now does the same: `liftFrames` swells the drop to about 1.33×1.45 (it overflows the 56px bar to about 66px), holds while it travels and deflates over the last 40% of 560 ms. The drop's movement is its own `translate` animation (the CSS slide is off while `is-lifting`), applied outside the swell, so the swell grows around the drop's centre: a per-frame log shows the centre moving forward on every frame, landing exactly on the tab with no jump at the start. The drop magnifies more (`DOCK_DROP_ZOOM`, about 1.14×). Chip rows keep the flatter slide, because their rows clip vertically. Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-15 — Bottom bar glide: smoother, with better refraction
+
+Owner request: make the bottom bar's moving highlight smoother and its refraction better. A frame-by-frame recording showed the highlight snapping from its resting tint to clear glass at the start and back at the end, a stretch peaking early at 1.4× and a slide on a different 260 ms curve. Now the slide and the stretch share one 440 ms curve (`GLIDE_EASE`), the stretch is a smaller, even swell (at most 1.3×, lift 1.06), and a registered `--glide` value blends the resting colour (read at the start, so every theme, Glass setting and plan tint is kept) into the lens and back, so nothing snaps. The lens itself now magnifies gently across its whole face (`DROP_ZOOM`, about 1.09×) on top of the edge bend, with its map scaled to the largest shift for full 8-bit precision. The same applies to the chip-row glide; chip labels fade their colour. Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. Rollback: revert this commit.
+
 ## 2026-12-15 — Fix: the gliding lens no longer ends in a straight line
 
 Owner report: a vertical line cut the chip lens beside Transfers. The CSS `scale` stretch is applied on top of the highlight's `translateX`, so it multiplied the slide distance and threw the lens past the chosen chip, where the row clipped it into a straight edge (the bottom bar's glide from #449 had the same overshoot). The stretch now pivots on the destination's leading edge (`glidePivot` in `lib/dockGlide.js`), so the lens stays between where it starts and where it lands, and the lens is clipped to its pill shape. No data, storage or security change. Rollback: revert this commit.
