@@ -245,7 +245,7 @@ h1, h2, h3, p { margin: 0; }
 .theme-option { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 14px 10px 10px; border: 1px solid transparent; border-radius: 18px; background: var(--field); text-align: left; }
 .theme-option.selected { border-color: rgba(var(--accent-rgb),.4); }
 .theme-art { width: 50px; height: 50px; border-radius: 14px; flex: none; background: #dfe3ec; }
-.art-light { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.art-light { background: #fff; box-shadow: none; }
 .art-dark { background: #161a24; }
 .art-blue { background: #2f6bff; }
 .art-purple { background: #7c4dff; }
@@ -424,7 +424,7 @@ button:disabled { cursor: not-allowed; }
 .sheet-actions > button { min-height: 50px; }
 button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-offset: 2px; }
 .chip-row button { transition-duration: .22s; }
-.toggle { width: 51px; height: 31px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
+.toggle { width: 51px; height: 31px; box-shadow: none; }
 .toggle span { width: 27px; height: 27px; transition: transform .25s cubic-bezier(.3,.9,.4,1.2), width .15s; }
 .toggle:active span { width: 31px; }
 .toggle.on:active span { transform: translateX(16px); }
@@ -454,7 +454,7 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .glass-preview i { position: absolute; width: 70px; height: 70px; border-radius: 50%; background: rgba(255,255,255,.55); }
 .glass-preview i:first-child { left: 14%; top: 10%; }
 .glass-preview i:nth-child(2) { right: 12%; bottom: 8%; background: rgba(255,220,120,.8); }
-.glass-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; font-weight: 600; color: #14161f; background: rgba(255,255,255,var(--glass-fill, .45)); backdrop-filter: blur(var(--glass-blur, 14px)) saturate(180%); -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(180%); border: 1px solid rgba(255,255,255,var(--glass-edge, .6)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 8px 24px rgba(40,40,90,.2); }
+.glass-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; font-weight: 600; color: #14161f; background: rgba(255,255,255,var(--glass-fill, .45)); backdrop-filter: blur(var(--glass-blur, 14px)) saturate(180%); -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(180%); border: 1px solid rgba(255,255,255,var(--glass-edge, .6)); box-shadow: 0 8px 24px rgba(40,40,90,.2); }
 .glass-preview.off .glass-chip { background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
 
 /* =====================================================================
@@ -471,12 +471,12 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
   backdrop-filter: blur(var(--glass-blur)) saturate(185%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%);
   border: 1px solid rgba(255,255,255,var(--glass-edge));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(255,255,255,.06), inset 1px 0 0 rgba(255,255,255,.12), 0 10px 32px rgba(var(--glass-ink),.1);
+  box-shadow: 0 10px 32px rgba(var(--glass-ink),.1);
 }
 .theme-dark.glass-on :is(.card, .round-button, .chip-row button, .month-pill, .account-row, .sheet-card, .search-field, .theme-segments button, .quick-actions span, .nav-preview) {
   background-image: none;
   border-color: rgba(255,255,255,calc(var(--glass-edge) * .35));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 32px rgba(0,0,0,.35);
+  box-shadow: 0 10px 32px rgba(0,0,0,.35);
 }
 .glass-on .card.pad .card, .glass-on .list-card .card { background: none; box-shadow: none; border: 0; backdrop-filter: none; }
 .glass-on .list-card, .glass-on .menu-card { padding-top: 2px; padding-bottom: 2px; }
@@ -495,12 +495,12 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
   backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 6px)) saturate(200%);
   border: 1px solid rgba(255,255,255,var(--glass-edge));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.18), 0 16px 40px rgba(var(--glass-ink),.18), 0 2px 6px rgba(var(--glass-ink),.08);
+  box-shadow: 0 16px 40px rgba(var(--glass-ink),.18), 0 2px 6px rgba(var(--glass-ink),.08);
 }
-.theme-dark.glass-on .bottom-nav { border-color: rgba(255,255,255,calc(var(--glass-edge) * .4)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 16px 40px rgba(0,0,0,.5); }
+.theme-dark.glass-on .bottom-nav { border-color: rgba(255,255,255,calc(var(--glass-edge) * .4)); box-shadow: 0 16px 40px rgba(0,0,0,.5); }
 .glass-on .nav-item.nav-active .nav-icon { position: relative; }
-.glass-on .nav-item.nav-active:not(.nav-center)::before { content: ''; position: absolute; top: -2px; width: 54px; height: 40px; border-radius: 20px; background: rgba(255,255,255,.38); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); z-index: -1; }
-.theme-dark.glass-on .nav-item.nav-active:not(.nav-center)::before { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.glass-on .nav-item.nav-active:not(.nav-center)::before { content: ''; position: absolute; top: -2px; width: 54px; height: 40px; border-radius: 20px; background: rgba(255,255,255,.38); box-shadow: none; z-index: -1; }
+.theme-dark.glass-on .nav-item.nav-active:not(.nav-center)::before { background: rgba(255,255,255,.14); box-shadow: none; }
 
 /* sheets */
 .glass-on .sheet-backdrop { background: rgba(var(--glass-ink), .22); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -510,14 +510,14 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
   backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(190%);
   -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 10px)) saturate(190%);
   border: 1px solid rgba(255,255,255,var(--glass-edge)); border-bottom: 0;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 -14px 50px rgba(var(--glass-ink),.22);
+  box-shadow: 0 -14px 50px rgba(var(--glass-ink),.22);
 }
 .glass-on .sheet-close, .glass-on .sheet-menu button, .glass-on .manage-button, .glass-on .secondary-button, .glass-on .theme-option, .glass-on .custom-color, .glass-on .sheet-form input, .glass-on .sheet-form select, .glass-on .sheet-form textarea { background-color: rgba(var(--glass-ink), .06); }
 .glass-on .sheet-card { background-color: rgba(var(--glass-ink), .06); box-shadow: none; backdrop-filter: none; }
 .glass-on .wide-button { background-color: rgba(var(--glass-tint), calc(var(--glass-fill) + .1)); }
 .glass-on .toast { background: rgba(20,22,31,.78); color: #fff; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.2); }
 .glass-on .primary-button { box-shadow: 0 1px 2px rgba(var(--accent-rgb),.24); }
-.glass-on .credit-card { box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 16px 34px rgba(20,60,160,.3); }
+.glass-on .credit-card { box-shadow: 0 16px 34px rgba(20,60,160,.3); }
 
 /* accessibility: honour reduced transparency, and browsers without backdrop-filter */
 @media (prefers-reduced-transparency: reduce) {
@@ -606,9 +606,9 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 
 /* navigation: sliding glass pill, bouncing glyph, breathing orb */
 .bottom-nav { grid-template-columns: repeat(5, 1fr); }
-.nav-pill { position: absolute; left: 6px; top: 7px; height: 54px; width: calc((100% - 12px) / 5 - 8px); margin-left: 4px; border-radius: 22px; background: rgba(120,128,145,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.6); transform: translateX(calc(var(--idx, 0) * 100% + var(--idx, 0) * 8px)); transition: transform .55s var(--spring), opacity .3s ease, scale .3s ease; pointer-events: none; }
-.glass-on .nav-pill { background: rgba(255,255,255,.42); box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 4px 12px rgba(var(--glass-ink), .08); }
-.theme-dark .nav-pill, .theme-dark.glass-on .nav-pill { background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+.nav-pill { position: absolute; left: 6px; top: 7px; height: 54px; width: calc((100% - 12px) / 5 - 8px); margin-left: 4px; border-radius: 22px; background: rgba(120,128,145,.14); box-shadow: none; transform: translateX(calc(var(--idx, 0) * 100% + var(--idx, 0) * 8px)); transition: transform .55s var(--spring), opacity .3s ease, scale .3s ease; pointer-events: none; }
+.glass-on .nav-pill { background: rgba(255,255,255,.42); box-shadow: 0 4px 12px rgba(var(--glass-ink), .08); }
+.theme-dark .nav-pill, .theme-dark.glass-on .nav-pill { background: rgba(255,255,255,.12); box-shadow: none; }
 .nav-pill.hidden { opacity: 0; scale: .7; }
 .glass-on .nav-item.nav-active:not(.nav-center)::before, .theme-dark.glass-on .nav-item.nav-active:not(.nav-center)::before { display: none; }
 .nav-item.nav-active:not(.nav-center) .nav-icon { animation: tab-pop .55s var(--spring-bounce); }
@@ -699,7 +699,7 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .movo-ai-consent input { flex:none; margin:2px 0 0; accent-color:var(--accent); }
 
 /* NasrinAI chat: glass surfaces + motion consistent with the rest of the app */
-.glass-on :is(.movo-ai-welcome, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-privacy, .movo-ai-suggestions button, .movo-ai-reset) { background-color: rgba(var(--glass-tint), var(--glass-fill)); backdrop-filter: blur(var(--glass-blur)) saturate(185%); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%); border: 1px solid rgba(255,255,255,var(--glass-edge)); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 8px 26px rgba(var(--glass-ink), .08); }
+.glass-on :is(.movo-ai-welcome, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-privacy, .movo-ai-suggestions button, .movo-ai-reset) { background-color: rgba(var(--glass-tint), var(--glass-fill)); backdrop-filter: blur(var(--glass-blur)) saturate(185%); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(185%); border: 1px solid rgba(255,255,255,var(--glass-edge)); box-shadow: 0 8px 26px rgba(var(--glass-ink), .08); }
 .movo-ai-message { animation: item-in .45s var(--spring) both; --dx: 0px; --dy: 12px; }
 .movo-ai-message.user { --dx: 14px; } .movo-ai-message.assistant { --dx: -14px; }
 .movo-ai-send:active, .movo-ai-reset:active { transform: scale(.92); }
@@ -714,8 +714,8 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .bottom-nav .nav-icon { margin: 0; display: grid; place-items: center; transition: transform .35s var(--spring-bounce), color .25s ease; }
 .bottom-nav .nav-center .nav-icon { margin: 0; }
 .bottom-nav .nav-item .movo-icon { transition: transform .3s var(--spring-bounce); }
-.nav-pill { top: 7px; height: 52px; left: 6px; margin-left: 2px; width: calc((100% - 12px) / 5 - 4px); border-radius: 999px; transform: translateX(calc(var(--idx, 0) * 100% + var(--idx, 0) * 4px)); background: rgba(120,128,145,.17); box-shadow: inset 0 1px 0 rgba(255,255,255,.55); }
-.glass-on .nav-pill { background: rgba(var(--glass-ink), .09); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.2); }
+.nav-pill { top: 7px; height: 52px; left: 6px; margin-left: 2px; width: calc((100% - 12px) / 5 - 4px); border-radius: 999px; transform: translateX(calc(var(--idx, 0) * 100% + var(--idx, 0) * 4px)); background: rgba(120,128,145,.17); box-shadow: none; }
+.glass-on .nav-pill { background: rgba(var(--glass-ink), .09); box-shadow: none; }
 .theme-dark .nav-pill, .theme-dark.glass-on .nav-pill { background: rgba(255,255,255,.14); }
 /* hover: a lighter capsule fades and swells in behind the hovered icon */
 .bottom-nav .nav-item::before { content: ''; position: absolute; inset: 0 2px; border-radius: 999px; background: rgba(120,128,145,.11); opacity: 0; scale: .78; transition: opacity .3s ease, scale .4s var(--spring-bounce); z-index: -1; display: block !important; }
@@ -793,12 +793,12 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .credit-card::after { display: none; }
 .credit-card.has-sticker { background: #111; }
 .sticker-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; z-index: 0; user-select: none; -webkit-user-drag: none; }
-.credit-card::before { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 1px 0 rgba(255,255,255,.3); }
+.credit-card::before { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: none; }
 .cc-face { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 6.4cqw 6.8cqw; }
 .cc-top, .cc-bottom { display: flex; justify-content: space-between; align-items: center; gap: 3cqw; }
 .cc-bottom { align-items: flex-end; }
 .cc-logo { display: inline-flex; align-items: center; gap: 2.4cqw; min-width: 0; }
-.cc-logo i { flex: none; display: grid; place-items: center; width: 8.6cqw; height: 8.6cqw; border-radius: 28%; font-style: normal; font-weight: 700; font-size: 4.6cqw; background: rgba(255,255,255,.24); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); backdrop-filter: blur(6px); }
+.cc-logo i { flex: none; display: grid; place-items: center; width: 8.6cqw; height: 8.6cqw; border-radius: 28%; font-style: normal; font-weight: 700; font-size: 4.6cqw; background: rgba(255,255,255,.24); box-shadow: none; backdrop-filter: blur(6px); }
 .cc-name { font-size: 5cqw; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-net { font-size: 5cqw; font-weight: 700; font-style: italic; letter-spacing: -.04em; opacity: .95; white-space: nowrap; }
 .cc-chip { align-self: flex-start; width: 12.6cqw; height: 9.6cqw; border-radius: 16%; background: #dcc27a; box-shadow: inset 0 0 0 1px rgba(90,60,0,.35), 0 1px 3px rgba(0,0,0,.25); position: relative; }
@@ -809,7 +809,7 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .cc-bottom b { font-size: 4.2cqw; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
 .credit-card.ink-light .cc-face { color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
 .credit-card.ink-dark .cc-face { color: #101317; text-shadow: 0 1px 6px rgba(255,255,255,.55); }
-.credit-card.ink-dark .cc-logo i { background: rgba(0,0,0,.1); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+.credit-card.ink-dark .cc-logo i { background: rgba(0,0,0,.1); box-shadow: none; }
 .credit-card.has-sticker { box-shadow: 0 16px 34px rgba(10,20,50,.3); }
 .card-scroller.mini .card-slide { flex-basis: 78%; padding: 0; border: 0; background: none; text-align: left; border-radius: 22px; }
 .card-slide { container-type: normal; }
@@ -1090,7 +1090,7 @@ html.appearance-reveal *, html.appearance-reveal *::before, html.appearance-reve
 .qa-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); }
 .qa-button:active { transform: scale(.97); }
 .account-tile { --at: #5e8c61; position: relative; display: flex; flex-direction: column; justify-content: space-between; width: 100%; padding: 16px; border: 0; border-radius: 22px; background: var(--at); color: #fff; text-align: left; overflow: hidden; }
-.account-tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--hair) rgba(255,255,255,.35); pointer-events: none; }
+.account-tile::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: none; pointer-events: none; }
 .at-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .at-icon { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 13px; background: rgba(255,255,255,.2); }
 .at-name { flex: 1; min-width: 0; font-size: 15.5px; font-weight: 700; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1525,7 +1525,7 @@ button.account-tile:active { transform: scale(.98); }
    absolute, fixed or sticky positioning still wins. Doubled class beats the universal hairline rule above. */
 :where(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { position: relative; }
 .movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { border-width: 0 !important; }
-.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 var(--hair) var(--hairline, var(--line)); pointer-events: none; border: 0 !important; }
+.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: none; pointer-events: none; border: 0 !important; }
 .movo-app.movo-app :is(.theme-segments button.selected, .scenery-tile.selected)::after { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .movo-app.movo-app :is(.budget-empty, .customize-button, .edit-tray) { border-color: color-mix(in srgb, var(--line) 60%, transparent); }
 .movo-app.movo-app :is(.tx-row, .menu-row, .note-row, .detail-row, .field-row, .detail-list div) { border-bottom-width: 0 !important; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--line); }
@@ -1544,7 +1544,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app :is(h1, h2, h3) { letter-spacing: -.015em; }
 
 /* ---------- Subscriptions ---------- */
-.sub-icon { display: grid; place-items: center; flex: none; border-radius: 28%; color: #fff; font-weight: 600; letter-spacing: -.02em; box-shadow: inset 0 0 0 .25px rgba(0,0,0,.18); }
+.sub-icon { display: grid; place-items: center; flex: none; border-radius: 28%; color: #fff; font-weight: 600; letter-spacing: -.02em; box-shadow: none; }
 .sub-icon.custom { width: 40px; height: 40px; background: var(--field); color: var(--muted); }
 .sub-hero { padding: 18px; margin-bottom: 12px; }
 .sub-hero > small { color: var(--muted); font-size: 12px; }
@@ -1615,7 +1615,7 @@ button.account-tile:active { transform: scale(.98); }
 .menu-tile small { color: var(--muted); font-size: 11.5px; line-height: 1.35; }
 .menu-tile-icon { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; }
 .menu-tile-icon i { position: absolute; top: -5px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ff3b30; color: #fff; font-size: 10px; font-style: normal; font-weight: 600; line-height: 17px; text-align: center; }
-.movo-app.movo-app :is(.menu-hero, .menu-tile, .brief-note, .sub-hero, .sub-calendar)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--hair) var(--line); pointer-events: none; }
+.movo-app.movo-app :is(.menu-hero, .menu-tile, .brief-note, .sub-hero, .sub-calendar)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: none; pointer-events: none; }
 :where(.menu-hero, .menu-tile, .brief-note, .sub-hero, .sub-calendar) { position: relative; }
 
 /* ---------- RTL: sheet close sits on the leading edge; calendar arrows point the reading way ---------- */
@@ -1696,17 +1696,17 @@ button.account-tile:active { transform: scale(.98); }
 
 /* ---------- Softer top edge on glass surfaces: the inner top highlight is now a faint hint instead of a bright line ---------- */
 .movo-app.glass-on :is(.card, .round-button, .chip-row button, .month-pill, .account-row, .sheet-card, .search-field, .theme-segments button, .quick-actions span, .nav-preview, .field-row, .movo-ai-welcome, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-privacy, .movo-ai-suggestions button, .movo-ai-reset) {
-  box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), 0 10px 32px rgba(var(--glass-ink),.08);
+  box-shadow: 0 10px 32px rgba(var(--glass-ink),.08);
 }
-.movo-app.glass-on .bottom-nav { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 16px 40px rgba(var(--glass-ink),.16), 0 2px 6px rgba(var(--glass-ink),.06); }
-.movo-app.glass-on .sheet { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), 0 -14px 50px rgba(var(--glass-ink),.2); }
-.movo-app.glass-on .credit-card { box-shadow: inset 0 .5px 0 rgba(255,255,255,.15), 0 16px 34px rgba(20,60,160,.3); }
-.movo-app.glass-on .nav-pill { box-shadow: inset 0 .5px 0 rgba(255,255,255,.3); }
-.movo-app.theme-dark.glass-on :is(.card, .round-button, .chip-row button, .month-pill, .account-row, .sheet-card, .search-field, .theme-segments button, .quick-actions span, .nav-preview, .field-row, .movo-ai-welcome, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-privacy, .movo-ai-suggestions button, .movo-ai-reset) { box-shadow: inset 0 .5px 0 rgba(255,255,255,.05); }
-.movo-app.theme-dark.glass-on .bottom-nav { box-shadow: inset 0 .5px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.55); }
-.movo-app.theme-dark.glass-on .sheet { box-shadow: inset 0 .5px 0 rgba(255,255,255,.06), 0 -14px 50px rgba(0,0,0,.45); }
+.movo-app.glass-on .bottom-nav { box-shadow: 0 16px 40px rgba(var(--glass-ink),.16), 0 2px 6px rgba(var(--glass-ink),.06); }
+.movo-app.glass-on .sheet { box-shadow: 0 -14px 50px rgba(var(--glass-ink),.2); }
+.movo-app.glass-on .credit-card { box-shadow: 0 16px 34px rgba(20,60,160,.3); }
+.movo-app.glass-on .nav-pill { box-shadow: none; }
+.movo-app.theme-dark.glass-on :is(.card, .round-button, .chip-row button, .month-pill, .account-row, .sheet-card, .search-field, .theme-segments button, .quick-actions span, .nav-preview, .field-row, .movo-ai-welcome, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-privacy, .movo-ai-suggestions button, .movo-ai-reset) { box-shadow: none; }
+.movo-app.theme-dark.glass-on .bottom-nav { box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+.movo-app.theme-dark.glass-on .sheet { box-shadow: 0 -14px 50px rgba(0,0,0,.45); }
 .movo-app.theme-dark .nav-pill { box-shadow: none; }
-.credit-card::before { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1), inset 0 .5px 0 rgba(255,255,255,.12); }
+.credit-card::before { box-shadow: none; }
 
 /* ---------- Searchable sheets keep one height while results are filtered ---------- */
 .sheet.sheet-search { height: 88vh; height: 88dvh; max-height: none; display: flex; flex-direction: column; }
@@ -1928,13 +1928,13 @@ button.account-tile:active { transform: scale(.98); }
   --shadow: none; --shadow-sm: none;
 }
 .movo-app.movo-app :is(.credit-card, .credit-card.has-sticker, .acct-preview .credit-card) { box-shadow: var(--elev-card); }
-.movo-app.glass-on .credit-card { box-shadow: inset 0 .5px 0 rgba(255,255,255,.14), var(--elev-card); }
+.movo-app.glass-on .credit-card { box-shadow: var(--elev-card); }
 .movo-app .style-tile > .credit-card { box-shadow: var(--elev-1); }
 .movo-app .style-tile.selected > .credit-card { box-shadow: 0 0 0 1.5px var(--accent); }
-.movo-app.glass-on :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: inset 0 .5px 0 rgba(255,255,255,.12), var(--elev-1); }
-.movo-app.theme-dark.glass-on :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: inset 0 .5px 0 rgba(255,255,255,.05); }
+.movo-app.glass-on :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: var(--elev-1); }
+.movo-app.theme-dark.glass-on :is(.card, .account-row, .sheet-card, .movo-ai-welcome, .movo-ai-message.assistant) { box-shadow: none; }
 .movo-app.movo-app :is(.bottom-nav, .movo-ai-chat .movo-ai-composer, .logged-burst) { box-shadow: var(--elev-3); }
-.movo-app.glass-on .bottom-nav { box-shadow: inset 0 .5px 0 rgba(255,255,255,.2), var(--elev-3); }
+.movo-app.glass-on .bottom-nav { box-shadow: var(--elev-3); }
 .movo-app .sheet { box-shadow: 0 -1px 2px rgba(16,24,40,.04), 0 -16px 40px -16px rgba(16,24,40,.22); }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--elev-3); }
 .movo-app .toast { box-shadow: var(--elev-2); }
@@ -2612,10 +2612,10 @@ button.account-tile:active { transform: scale(.98); }
   border-color: var(--line);
 }
 .movo-app.glass-on :is(.balance-card, .total-card, .stat-card, .mini-card) {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 8px rgba(var(--glass-ink), .045);
+  box-shadow: 0 2px 8px rgba(var(--glass-ink), .045);
 }
 .movo-app.theme-dark.glass-on :is(.balance-card, .total-card, .stat-card, .mini-card) {
-  box-shadow: inset 0 .5px 0 rgba(255,255,255,.06);
+  box-shadow: none;
 }
 
 
@@ -3097,7 +3097,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .balance-card .balance-art { position: absolute; right: 0; bottom: 0; width: 50%; height: 64%; margin: 0; pointer-events: none; }
 .movo-app .balance-card .balance-art svg { width: 100%; height: 100%; display: block; }
 .movo-app .balance-card .balance-go { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-width: 34px; min-height: 34px; border: 0; background: color-mix(in srgb, var(--summary-card-ink) 18%, transparent) !important; box-shadow: none !important; }
-.movo-app :is(.balance-card, .total-card) :is(.chip-good, .chip-bad, .chip-flat, .chip-neutral) { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: transparent !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--summary-card-ink) 23%, transparent); font-size: 12px; font-weight: 600; }
+.movo-app :is(.balance-card, .total-card) :is(.chip-good, .chip-bad, .chip-flat, .chip-neutral) { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: color-mix(in srgb, var(--summary-card-ink) 10%, transparent) !important; box-shadow: none; font-size: 12px; font-weight: 600; }
 
 /* Sort & view: segmented pills, compact previews, aligned buttons. */
 .movo-app .wallet-sort-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
@@ -3176,8 +3176,8 @@ button.account-tile:active { transform: scale(.98); }
 .ccx-head { display: flex; align-items: center; justify-content: space-between; gap: 3cqw; min-width: 0; }
 .ccx-brand { display: inline-flex; align-items: center; gap: 2.2cqw; min-width: 0; }
 .ccx-brand img { flex: none; width: 7.6cqw; height: 7.6cqw; border-radius: 24%; object-fit: contain; }
-.ccx-brand i { flex: none; display: grid; place-items: center; width: 7.6cqw; height: 7.6cqw; border-radius: 28%; font-style: normal; font-weight: 700; font-size: 4.2cqw; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
-.credit-card.ccx.ink-dark .ccx-brand i { background: rgba(0,0,0,.06); box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+.ccx-brand i { flex: none; display: grid; place-items: center; width: 7.6cqw; height: 7.6cqw; border-radius: 28%; font-style: normal; font-weight: 700; font-size: 4.2cqw; background: rgba(255,255,255,.18); box-shadow: none; }
+.credit-card.ccx.ink-dark .ccx-brand i { background: rgba(0,0,0,.06); box-shadow: none; }
 .ccx-name { font-size: 5.4cqw; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ccx-type { flex: none; font-size: 3.5cqw; font-weight: 500; opacity: .92; white-space: nowrap; }
 .ccx-chiprow { display: flex; align-items: center; gap: 3cqw; margin-top: 4.6cqw; }
@@ -3195,11 +3195,11 @@ button.account-tile:active { transform: scale(.98); }
 .ccx-credit-values small { font-size:2.35cqw; font-weight:700; letter-spacing:.07em; text-transform:uppercase; opacity:.76; }
 .ccx-credit-values b { font-size:4.25cqw; line-height:1.08; font-weight:750; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .ccx-credit-limit b { font-size:3.55cqw; opacity:.9; }
-.ccx-credit-track { height:1.65cqw; min-height:4px; max-height:9px; width:100%; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.24); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12); }
+.ccx-credit-track { height:1.65cqw; min-height:4px; max-height:9px; width:100%; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.24); box-shadow: none; }
 .ccx-credit-fill { display:block; height:100%; border-radius:inherit; background:#42c987; transition:width .25s ease,background-color .25s ease; }
 .usage-medium .ccx-credit-fill { background:#f5b942; }
 .usage-high .ccx-credit-fill { background:#ff626b; }
-.credit-card.ccx.ink-dark .ccx-credit-track { background:rgba(0,0,0,.14); box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+.credit-card.ccx.ink-dark .ccx-credit-track { background:rgba(0,0,0,.14); box-shadow: none; }
 .credit-card.ccx.orientation-portrait .ccx-credit-usage { width:min(76cqw,100%); gap:2.3cqw; }
 .credit-card.ccx.orientation-portrait .ccx-credit-values { gap:3cqw; }
 .credit-card.ccx.orientation-portrait .ccx-credit-values small { font-size:3.1cqw; }
@@ -3236,7 +3236,7 @@ button.account-tile:active { transform: scale(.98); }
 }
 
 /* Real brand logos (Google S2 favicons, owner-approved): a white squircle tile in rows; plain on cards. */
-.movo-app img.tile.tile-logo { flex: none; width: 44px; height: 44px; padding: 7px; box-sizing: border-box; border-radius: var(--r-tile, 30%); background: #fff; object-fit: contain; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.08); }
+.movo-app img.tile.tile-logo { flex: none; width: 44px; height: 44px; padding: 7px; box-sizing: border-box; border-radius: var(--r-tile, 30%); background: #fff; object-fit: contain; box-shadow: none; }
 .ccx-brand img { background: #fff; padding: .6cqw; box-sizing: border-box; }
 
 /* One inner padding for every summary box (16px on all sides); the trend chip sits on the bottom edge. */
@@ -3262,7 +3262,7 @@ button.account-tile:active { transform: scale(.98); }
 .theme-dark .notched-box, .movo-app.theme-dark .notched-box { filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
 .movo-app .notched-box.is-cut > .balance-card { box-shadow: none !important; border-color: transparent !important; }
 .notch-slot { position: absolute; top: 0; right: 0; z-index: 3; }
-.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--text) 8%, transparent); opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
+.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
 .movo-app .home-period-filter.in-notch:active { transform: scale(.97); }
 .movo-app .home-period-filter.in-notch .home-period-icon { display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--accent-rgb), .12); color: var(--accent); }
 .movo-app .home-period-filter.in-notch .home-period-current { font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
@@ -3314,12 +3314,7 @@ button.account-tile:active { transform: scale(.98); }
 }
 .movo-app.movo-app .credit-card.ccx::before {
   content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, .34),
-    inset 0 18px 28px -22px rgba(255, 255, 255, .5),
-    inset 0 -1px 0 rgba(0, 0, 0, .18),
-    inset 0 -26px 40px -28px rgba(0, 0, 0, .45),
-    inset 0 0 0 .5px rgba(255, 255, 255, .06);
+  box-shadow: inset 0 18px 28px -22px rgba(255, 255, 255, .5), inset 0 -26px 40px -28px rgba(0, 0, 0, .45);
 }
 .movo-app .credit-card.ccx .ccx-face { z-index: 2; }
 .movo-app .credit-card.ccx .ccx-chip.emv-chip { filter: drop-shadow(0 .4cqw .7cqw rgba(0, 0, 0, .28)); }
@@ -3485,10 +3480,10 @@ button.account-tile:active { transform: scale(.98); }
    white favicon backgrounds take that tint instead of showing as a white square. */
 .movo-app .credit-card.ccx .ccx-logo { flex: none; display: grid; place-items: center; width: 14.4cqw; height: 14.4cqw; border-radius: 26%; overflow: hidden; isolation: isolate; }
 .movo-app .credit-card.ccx.orientation-portrait .ccx-logo { width: 18.6cqw; height: 18.6cqw; }
-.movo-app .credit-card.ccx .ccx-logo:has(img) { background: color-mix(in srgb, #fff 84%, var(--card-tint, #888)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 .4cqw 1.2cqw rgba(0, 0, 0, .18); }
+.movo-app .credit-card.ccx .ccx-logo:has(img) { background: color-mix(in srgb, #fff 84%, var(--card-tint, #888)); box-shadow: 0 .4cqw 1.2cqw rgba(0, 0, 0, .18); }
 .movo-app .credit-card.ccx.ink-dark .ccx-logo:has(img) { background: color-mix(in srgb, #fff 55%, var(--card-tint, #888)); }
 .movo-app.movo-app .credit-card.ccx .ccx-logo img { width: 78%; height: 78%; padding: 0; background: none; border-radius: 18%; object-fit: contain; mix-blend-mode: multiply; }
-.movo-app.movo-app .credit-card.ccx .ccx-logo > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; font-style: normal; font-weight: 700; font-size: 7.4cqw; background: color-mix(in srgb, currentColor 16%, transparent); box-shadow: inset 0 0 0 .35cqw color-mix(in srgb, currentColor 22%, transparent); color: inherit; }
+.movo-app.movo-app .credit-card.ccx .ccx-logo > i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: inherit; font-style: normal; font-weight: 700; font-size: 7.4cqw; background: color-mix(in srgb, currentColor 16%, transparent); box-shadow: none; color: inherit; }
 .movo-app.movo-app .credit-card.ccx.orientation-portrait .ccx-logo > i { font-size: 9.6cqw; }
 .movo-app .credit-card.ccx .ccx-brand { gap: 3cqw; }
 .movo-app .credit-card.ccx .ccx-chiprow { margin-top: 3.2cqw; }
@@ -4154,7 +4149,7 @@ button.account-tile:active { transform: scale(.98); }
 }
 
 /* ── MOVO mark as the logo fallback (banks, e-wallets, merchants) and in streak badges (2026-11-02) ── */
-.movo-app .brand-fallback { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; border-radius: inherit; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); overflow: hidden; }
+.movo-app .brand-fallback { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; border-radius: inherit; background: #fff; box-shadow: none; overflow: hidden; }
 .movo-app .brand-fallback .movo-mark { width: 62%; height: auto; }
 .theme-dark.movo-app .brand-fallback { background: #f4f5f7; box-shadow: none; }
 .movo-app .tx-row .brand-fallback.tile { width: 44px; height: 44px; flex: none; }
@@ -5225,7 +5220,7 @@ button.account-tile:active { transform: scale(.98); }
 }
 
 /* Search result identity: MOVO brand mark with the transaction category pinned at bottom-left. */
-.movo-app .search-result-icon { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:13px; background:var(--card); color:var(--accent-ink,var(--accent)); box-shadow:inset 0 0 0 1px var(--line); }
+.movo-app .search-result-icon { position:relative; display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:13px; background:var(--card); color:var(--accent-ink,var(--accent)); box-shadow: none; }
 .movo-app .search-result-icon > .movo-mark { display:block; width:22px; height:auto; }
 .movo-app .search-result-category { position:absolute; left:-3px; bottom:-3px; display:grid; place-items:center; width:19px; height:19px; border:2px solid var(--bg); border-radius:50%; background:var(--category-bg,var(--field)); color:var(--category-color,var(--muted)); }
 .movo-app .search-result-category.tone-green { --category-bg:var(--green-bg); --category-color:var(--green); }
@@ -5238,7 +5233,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .search-result-category.tone-gray { --category-bg:rgba(120,128,145,.14); --category-color:var(--muted); }
 /* The generic fractional hairline overlay was rendering as two harsh vertical green seams on iOS. */
 .movo-app.movo-app .search-bar::after { content:none !important; display:none !important; }
-.movo-app.movo-app .search-bar { border:0 !important; box-shadow:inset 0 0 0 1px var(--line); outline:none; }
+.movo-app.movo-app .search-bar { border:0 !important; box-shadow: none; outline:none; }
 .movo-app.movo-app .search-bar:focus-within { box-shadow:inset 0 0 0 1px var(--line); }
 .movo-app.movo-app .search-bar input:focus, .movo-app.movo-app .search-bar input:focus-visible { outline:none !important; box-shadow:none !important; }
 
@@ -5276,7 +5271,7 @@ button.account-tile:active { transform: scale(.98); }
 }
 .theme-dark.movo-app .screen-header.root .round-button,
 .theme-dark.movo-app .screen-header.sub .back-button {
-  box-shadow: 0 5px 18px rgba(0, 0, 0, .24), inset 0 0 0 1px var(--line);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
 }
 @media (max-width: 360px) {
   .movo-app .screen-header.root .round-button,
@@ -5581,7 +5576,7 @@ button.account-tile:active { transform: scale(.98); }
   stroke-width: 1.8;
 }
 .theme-dark.movo-app.movo-app .home-header .header-action-buttons > .home-header-action {
-  box-shadow: 0 5px 18px rgba(0, 0, 0, .24), inset 0 0 0 1px var(--line);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
 }
 .movo-app.movo-app .home-header .header-action-buttons > .home-header-action:focus-visible {
   outline: 2px solid var(--accent);
@@ -5896,7 +5891,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   border-radius: 999px;
   background: rgba(247, 247, 249, .82);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 22px rgba(0, 0, 0, .06);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .06);
   backdrop-filter: blur(18px) saturate(125%);
   -webkit-backdrop-filter: blur(18px) saturate(125%);
   isolation: isolate;
@@ -5904,7 +5899,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.theme-dark .home-header .home-utility-pill {
   background: rgba(42, 42, 45, .82);
   border-color: rgba(255, 255, 255, .12);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .11), 0 8px 24px rgba(0, 0, 0, .23);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .23);
 }
 .movo-app.movo-app .home-header .home-utility-pill > .round-button {
   display: grid;
@@ -7740,7 +7735,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app .plan-referral-toggle { display: block; margin: 0 auto 8px; font-size: 13px; }
 .movo-app .plan-referral-input { width: 100%; margin-bottom: 8px; }
 /* Plan cards sit on a solid surface so the page behind never shows through (2026-11-09). */
-.movo-app .plan-detail-card { background: var(--card); box-shadow: inset 0 0 0 1px rgba(128,128,128,.12); }
+.movo-app .plan-detail-card { background: var(--card); box-shadow: none; }
 .movo-app .plan-detail-card.plan-pro { background: linear-gradient(160deg, rgba(var(--accent-rgb, 47,127,240), .12), transparent 60%), var(--card); }
 .movo-app .plan-detail-card.plan-plus { background: linear-gradient(160deg, rgba(212,160,23,.16), transparent 60%), var(--card); }
 /* Dark mode: the plans sheet's secondary actions sit on a soft tint, not a white slab (2026-11-09). */
@@ -7772,7 +7767,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app .app-icon-option.selected { background: var(--field); }
 .movo-app .app-icon-option.selected small { color: var(--accent-ink, var(--accent)); font-weight: 650; }
 .movo-app .app-icon-frame { position: relative; display: grid; }
-.movo-app .app-icon-preview { display: grid; place-items: center; width: min(var(--app-icon, 60px), 15vw); aspect-ratio: 1; border-radius: 23%; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12), 0 3px 10px -4px rgba(0,0,0,.3); }
+.movo-app .app-icon-preview { display: grid; place-items: center; width: min(var(--app-icon, 60px), 15vw); aspect-ratio: 1; border-radius: 23%; box-shadow: 0 3px 10px -4px rgba(0,0,0,.3); }
 .movo-app .app-icon-option.selected .app-icon-preview { box-shadow: 0 0 0 2px var(--sheet-bg, #fff), 0 0 0 4px var(--accent); }
 .movo-app .app-icon-option.locked .app-icon-preview { filter: saturate(.35) brightness(.75); }
 .movo-app .app-icon-lock { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--card-solid, #fff); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.25); }
@@ -8091,7 +8086,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.movo-app .nav-accent-options button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--field); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
 .movo-app.movo-app .nav-accent-options button.selected { background: color-mix(in srgb, var(--accent) 14%, var(--field)); }
 .movo-app .nav-accent-swatch { flex: none; width: 16px; height: 16px; border-radius: 50%; }
-.movo-app .nav-accent-swatch.swatch-platinum { background: conic-gradient(from 200deg, #f1d3e2, #cdeef2, #f3e7c8, #ddd6f1, #e6e8ea, #f1d3e2); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.movo-app .nav-accent-swatch.swatch-platinum { background: conic-gradient(from 200deg, #f1d3e2, #cdeef2, #f3e7c8, #ddd6f1, #e6e8ea, #f1d3e2); box-shadow: none; }
 .movo-app .nav-accent-swatch.swatch-gold { background: linear-gradient(135deg, #f8dc8c, #e3b04a 55%, #a87618); }
 .movo-app .nav-accent-swatch.swatch-app { background: var(--accent); }
 /* Light themes: a deeper steel so the active platinum tab stands apart from the grey inactive ones. */
@@ -8297,7 +8292,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app .hero-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .movo-app .hero-tile { position: relative; flex: none; width: 140px; padding: 0; border: 0; background: none; color: var(--text); text-align: start; scroll-snap-align: start; cursor: pointer; }
 .movo-app .hero-grid .hero-tile { width: auto; }
-.movo-app .hero-tile-art { display: block; aspect-ratio: 16 / 7; border-radius: 4px 4px 16px 16px; background: var(--field) center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--line); }
+.movo-app .hero-tile-art { display: block; aspect-ratio: 16 / 7; border-radius: 4px 4px 16px 16px; background: var(--field) center / cover no-repeat; box-shadow: none; }
 .movo-app .hero-tile.plain .hero-tile-art { background: var(--bg); }
 .movo-app .hero-tile.more .hero-tile-art { background: var(--field); }
 .movo-app .hero-tile.selected .hero-tile-art { box-shadow: 0 0 0 2px var(--accent), 0 6px 18px -10px var(--accent); }
@@ -9044,7 +9039,7 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
 .movo-app.movo-app.movo-app.movo-app .theme-segments > button.selected { color: var(--text); font-weight: 650; }
 .movo-app.movo-app.movo-app .theme-segments .seg-art {
   position: relative; width: 100%; height: clamp(50px, 14vw, 60px); border-radius: 16px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  box-shadow: none;
   transition: box-shadow 180ms ease-out;
 }
 .movo-app.movo-app.movo-app .theme-segments .seg-light { background: #f4f4f7; color: #1c1c1e !important; }
@@ -9131,7 +9126,7 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
   background: linear-gradient(115deg, #121318 0%, #262833 26%, #6f6a8f 44%, #c9b8d8 56%, #eceef4 74%, #fbfbfd 100%) !important;
   background-size: 240% 240% !important; background-position: 0% 50%;
   color: #ffffff !important; overflow: hidden;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent), 0 0 18px -4px rgba(168, 150, 230, .55);
+  box-shadow: 0 0 18px -4px rgba(168, 150, 230, .55);
 }
 .movo-app.movo-app.movo-app .theme-segments .seg-system .movo-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .45)); }
 .movo-app.movo-app.movo-app .theme-segments .seg-system::after {
@@ -9696,16 +9691,16 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
  * glass shadows gain these layers (same selectors as the rules they extend), so cards, sheets and buttons with
  * their own look keep it. Reduced transparency drops the sheen. */
 .movo-app.glass-on.glass-fx {
-  --glass-rim: inset 0 .5px 0 rgba(255, 255, 255, .55);
+  --glass-rim: inset 0 0 0 transparent;
   --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .8);
-  --glass-floor: inset 0 -.5px 0 rgba(255, 255, 255, .18);
-  --btn-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45), inset 0 12px 14px -14px rgba(255, 255, 255, .5), 0 1px 2px rgba(16, 24, 40, .06), 0 3px 8px -2px rgba(16, 24, 40, .08);
+  --glass-floor: inset 0 0 0 transparent;
+  --btn-shadow: inset 0 12px 14px -14px rgba(255, 255, 255, .5), 0 1px 2px rgba(16, 24, 40, .06), 0 3px 8px -2px rgba(16, 24, 40, .08);
 }
 .movo-app.theme-dark.glass-on.glass-fx {
-  --glass-rim: inset 0 .5px 0 rgba(255, 255, 255, .14);
+  --glass-rim: inset 0 0 0 transparent;
   --glass-sheen: inset 0 16px 18px -18px rgba(255, 255, 255, .18);
-  --glass-floor: inset 0 -.5px 0 rgba(255, 255, 255, .05);
-  --btn-shadow: inset 0 .5px 0 rgba(255, 255, 255, .14), inset 0 12px 14px -14px rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px -2px rgba(0, 0, 0, .35);
+  --glass-floor: inset 0 0 0 transparent;
+  --btn-shadow: inset 0 12px 14px -14px rgba(255, 255, 255, .14), 0 1px 2px rgba(0, 0, 0, .3), 0 3px 8px -2px rgba(0, 0, 0, .35);
 }
 @media (prefers-reduced-transparency: reduce) {
   .movo-app.glass-on.glass-fx, .movo-app.theme-dark.glass-on.glass-fx { --glass-sheen: inset 0 0 0 transparent; }
@@ -10092,4 +10087,236 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *, .film-screen[aria-busy=true]))::after {
     border-color: transparent !important;
   }
+}
+
+/* `--glide` is animated by lib/dockGlide.js; registering it lets it interpolate instead of flipping halfway. */
+@property --glide { syntax: '<number>'; inherits: false; initial-value: 0; }
+
+/* ---------- Bottom bar: the highlight glides like a drop of glass (owner, 2026-12-15; web and Android) ----------
+   lib/dockGlide.js plays the stretch (`scale`) while `transform` slides the highlight as before. While it travels the
+   highlight lifts above the icons as a clear lens with no border and no blur (owner: "100% refraction effect and no
+   borders"). Where the browser can filter a backdrop through SVG (Chromium: web and the Android WebView) the icons
+   bend at its rounded edge and split into colour (components/DockRefraction.js `PillRefraction`: the Clarity lens at
+   100% refraction, 63 dispersion); the highlight is a soft sheen, never a line. It drops back behind the new tab when
+   it settles. The iPhone app draws a native dock and reduced motion skips the glide, so neither gets `is-gliding`. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
+  z-index: 2;
+  pointer-events: none;
+  /* One curve with the stretch (lib/dockGlide.js GLIDE_MS / GLIDE_EASE). */
+  transition: transform 440ms cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: saturate(1.35);
+  backdrop-filter: saturate(1.35);
+  /* `--glide` (0 → 1 → 0, animated with the stretch) blends the resting highlight into the clear lens and back, so
+     neither the start nor the end of the glide snaps. */
+  background-color: rgba(255, 255, 255, .05);
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .05));
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.2 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%);
+}
+/* While a finger holds the drop (lib/dockGlide.js `holdDockPill`) it moves with `translate`, so the CSS slide is off:
+   the drop then lifts around its own centre instead of scaling the slide distance. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting {
+  transition: opacity .2s ease-out;
+}
+.movo-app.movo-app.movo-app.movo-app:not(.theme-dark) nav.bottom-nav .nav-pill.is-gliding {
+  background-color: rgba(255, 255, 255, .12);
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .12));
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.55 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.3 * var(--glide))), transparent 46%);
+}
+@supports (backdrop-filter: url("#movo-pill-lens")) {
+  /* Only while held or settling, when the drop is never scaled: a scaled drop cannot carry the SVG lens (the part past
+     its unscaled box turned grey), so during a slide the lens rides the core beside it (`.nav-pill-core`). */
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) .nav-pill.is-gliding.is-lifting {
+    backdrop-filter: url("#movo-pill-lens") saturate(1.35);
+    /* Like the chip glass: the bent backdrop is clipped to the rounded drop, never a rectangle beside it. */
+    clip-path: inset(0 round 999px);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+    background-color: var(--card-solid);
+    /* A solid highlight stays behind the icons so they never disappear mid-glide. */
+    z-index: auto;
+  }
+}
+
+/* ===== No rims anywhere (owner, 2026-12-15: "remove all rim across movo") =====
+   Rims were the thin lines along a surface's edge: inset top/bottom highlight lines, 0.25-1px rings painted by
+   box-shadow or ::after, and borders. Their box-shadow layers were removed where each rule is written (only the rim
+   layer, so drop shadows, sheens and the cascade stay exactly as before). This block covers what a value edit can't:
+   borders are kept at their width for layout but drawn transparent on every engine (Chromium already did; iPhone
+   WebKit drew them as one device pixel), and the focused search bar no longer shows a ring. Kept on purpose:
+   selection rings in the accent colour, the keyboard focus ring, row dividers inside lists, card and badge artwork,
+   the Pro/Pro+ header glow, spinners and camera guides (same exclusions as the hairline rule above). */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.spinner, .confirm-spinner, .auth-verifying-spinner, .ft-ring, .movo-ai-check, .scan-shutter, .scan-guide, .scan-guide *, .friend-scanner-frame > span, .streak-badge, .radio, .search-result-category, .live, :focus-visible)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *))::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app *:not(:is(.streak-badge, .scan-guide *, .film-screen[aria-busy=true]))::after {
+  border-color: transparent !important;
+}
+.movo-app.movo-app.movo-app .search-bar:focus-within { box-shadow: none; }
+.movo-app.movo-app .al-steps li.al-trigger { background: var(--field); box-shadow: none; }
+/* Shapes drawn with borders, and states that were shown only by a border colour, keep a visible cue. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .tx-sheet .tx-sub::after { border-color: var(--muted) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .tx-sheet .tx-sub.has-value::after { border-color: var(--accent-ink, var(--accent)) !important; }
+.movo-app.movo-app .theme-option.selected { background: rgba(var(--accent-rgb), .1); }
+.movo-app.movo-app .referral-v2-upload.is-ready { background: rgba(var(--accent-rgb), .08); }
+.movo-app.movo-app .referral-v2-upload.is-invalid { background: color-mix(in srgb, var(--danger, #b84949) 10%, transparent); }
+
+/* ---------- The bottom bar's lens across MOVO, with no rim (owner, 2026-12-15) ----------
+   The same Clarity lens (components/DockRefraction.js `useLiquidLens`, 100% refraction, 63 dispersion) on the
+   floating controls that sit over moving content, and nowhere else:
+   - the header utility capsule (search, notifications, settings) on Home, Wallet, Transactions and Menu: a clear
+     capsule with no fill, no shadow and no rim; the scenery and the list scrolling beneath bend at its edge;
+   - the selection in chip rows (ranges, filters, sort): while it moves it stretches, lifts over the labels as a clear
+     lens and settles behind the new chip, like the bottom bar's highlight (lib/dockGlide.js `glideHighlight`).
+   Not on cards, sheets, dialogs, fields, the chat composer or short messages: their text needs a solid or frosted
+   surface, and a lens there would either be erased by the frost or cost legibility. Only with Liquid Glass on, only
+   where the browser can filter a backdrop through SVG (Chromium: web and the Android WebView); the iPhone app and
+   Safari keep their surfaces unchanged. Reduced motion skips the glide; reduced transparency or more contrast drops
+   the lens (the map is never built). */
+@supports (backdrop-filter: url("#movo-lens")) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header, .sub-header) .header-utility-group[data-lens] {
+    backdrop-filter: var(--lens-filter) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  /* The lens is on the unscaled core beside the stretching selection (`.chip-ind-core`, lib/dockGlide.js). Chromium
+     does not round an SVG backdrop filter to the border radius, so the core is clipped to the pill. */
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind-core.is-on[data-lens] {
+    backdrop-filter: var(--lens-filter) saturate(1.35);
+  }
+}
+.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.ready {
+  transition-property: transform, width, background-color, box-shadow;
+  transition-duration: var(--dur-page, 260ms), var(--dur-page, 260ms), 140ms, 140ms;
+}
+.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding {
+  z-index: 2;
+  pointer-events: none;
+  transition: transform 440ms cubic-bezier(.32, .72, 0, 1), width 440ms cubic-bezier(.32, .72, 0, 1);
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: rgba(255, 255, 255, .06) !important;
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .06)) !important;
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.22 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%) !important;
+  -webkit-backdrop-filter: saturate(1.35);
+  backdrop-filter: saturate(1.35);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding {
+    z-index: auto;
+    background-image: none !important;
+    background-color: var(--card-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* While the selection is a clear lens, the chosen label is read through glass, not on the solid highlight. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row:has(> .chip-ind.is-gliding) > button.selected {
+  color: var(--text) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
+}
+
+/* ---------- The bottom bar's drop: a clear edge, no colour (owner, 2026-12-15) ----------
+   The yellow and then the blue edge are removed ("remove that bluish effect on the glass effect of nav bar"). While
+   the drop moves, only a feathered white sheen marks its top-left edge, faded in and out with the lens by `--glide`;
+   its refraction does not split colour either (components/DockRefraction.js `PillRefraction`, `clear`). */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.4 * var(--glide))),
+    inset 0 0 12px -6px rgba(255, 255, 255, calc(.3 * var(--glide))) !important;
+}
+.movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.22 * var(--glide))),
+    inset 0 0 12px -6px rgba(255, 255, 255, calc(.18 * var(--glide))) !important;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding { box-shadow: none !important; }
+}
+
+/* ---------- The centre Plus is coloured like the other icons (owner, 2026-12-15) ----------
+   Grey like every other tab icon; the accent only while it is selected (Quick add open, or the chat showing). The
+   iPhone app's native dock copies this colour (lib/nativeChrome.js). */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center .quick-add-glyph {
+  color: inherit;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center:not(.nav-active) {
+  color: var(--nav-muted);
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center.nav-active {
+  color: var(--accent);
+}
+.movo-app.movo-app.movo-app.movo-app:is(.nav-tier-platinum, .nav-tier-gold) nav.bottom-nav .nav-item.nav-center.nav-active {
+  color: var(--nav-tier);
+}
+
+/* ---------- Bottom bar: hold and slide the glass drop (owner, 2026-12-15) ----------
+   "Add that glass effect when I hold it to hover to the next icon": pressing a tab lifts the drop as the clear lens,
+   inside the bar like the chip glass, and keeps it lifted while the finger stays down. It follows the finger
+   along the bar and drops into the tab under it on release (lib/dockGlide.js `holdDockPill` / `trackDockPill` /
+   `releaseDockPill`). Transform, opacity and `--glide` only; reduced motion and the iPhone app keep the plain tap. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held {
+  /* No swell: the held drop keeps its size, so it stays inside the bar and can carry the lens (see the core below). */
+  --glide: 1;
+  transition: translate .32s cubic-bezier(.32, .72, 0, 1), scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Following the finger: a very short ease so the drop stays under it without lagging or jittering. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held.is-tracking {
+  transition: translate 90ms ease-out, scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Released: deflates into the tab on the glide's curve (GLIDE_MS / GLIDE_EASE), no overshoot. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-settling {
+  transition: translate 440ms cubic-bezier(.32, .72, 0, 1), scale 420ms cubic-bezier(.32, .72, 0, 1), --glide 360ms ease-out, opacity .2s ease-out;
+}
+/* The bar does not scroll the page or open a long-press menu while a finger slides along it. */
+.movo-app nav.bottom-nav .nav-item { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* While the drop is held, the pressed tab keeps `:hover` (the pointer is captured to it): no hover pill or darker icon
+   there, so only the drop marks where the finger is. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item::before { opacity: 0 !important; }
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item:not(.nav-active):hover { color: var(--nav-muted); }
+
+/* ---------- The glass drop's refracting core (owner, 2026-12-15: the grey blob at the drop's edge) ----------
+   The drop that stretches while it slides (bottom bar, chip rows) carries a plain clear backdrop; Chromium fills only an
+   element's unscaled box with an SVG-filtered backdrop, so a stretched lens showed grey past that box. The lens rides
+   this core instead: the destination's size, never scaled, moved on the drop's own slide and faded in and out with the
+   glide (lib/dockGlide.js `playCore`). Hidden at rest, with reduced motion and where the lens is unavailable. */
+.movo-app [data-glide-core] {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.movo-app [data-glide-core].is-on {
+  visibility: visible;
+  clip-path: inset(0 round 999px);
+}
+@supports (backdrop-filter: url("#movo-pill-lens")) {
+  .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) > .nav-pill-core.is-on {
+    backdrop-filter: url("#movo-pill-lens") saturate(1.35);
+  }
+  /* While the core bends the backdrop, the stretched drop is only its clear tint and sheen: a second backdrop filter
+     beneath the lens turned the lens grey. */
+  .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens):has(> .nav-pill-core.is-on) > .nav-pill.is-gliding:not(.is-lifting),
+  .movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row:has(> .chip-ind-core.is-on[data-lens]) > .chip-ind.is-gliding {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app [data-glide-core] { display: none; }
 }
