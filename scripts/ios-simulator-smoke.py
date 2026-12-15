@@ -28,6 +28,19 @@ SMOKE_LOG_URL = "movo://log?src=siri_shortcut&amount=12.34&merchant=Simulator%20
 POST_BOOT_SETTLE_SECONDS = 60
 
 
+# iOS Reduce Motion on the disposable simulator (2026-12-15). With the owner's holiday theme and falling snow on,
+# Home runs dozens of never-ending animations; on hosted iPad simulators every XCTest accessibility snapshot then
+# took 30-60 s, so the guest admission budget ran out while MOVO was already on Home with Menu enabled. MOVO turns
+# that motion off under Reduce Motion (lib/motion.js canAnimate, iosInterface `ios-reduce-motion`), so the acceptance
+# test checks the same screens and controls on an idle WebView. Animated rendering stays covered by the web tests.
+REDUCE_MOTION_DEFAULTS = ["defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"]
+
+
+def enable_reduce_motion(device_id, *, runner=None):
+    """Turn on Reduce Motion for the booted simulator, before MOVO is installed or launched."""
+    (runner or run_command)(["xcrun", "simctl", "spawn", device_id, *REDUCE_MOTION_DEFAULTS], 60)
+
+
 class SmokeFailure(Exception):
     def __init__(self, message, *, timed_out=False, returncode=None):
         super().__init__(message)
@@ -389,6 +402,8 @@ def smoke(app, screenshot, family="iphone"):
         run_command(["xcrun", "simctl", "boot", device_id], 90)
     print("Waiting for complete CoreSimulator first boot (up to 10 minutes).", flush=True)
     run_command(["xcrun", "simctl", "bootstatus", device_id, "-b"], 600)
+    # Persisted on the device: the XCTest step that follows on the same simulator inherits it, restarts included.
+    enable_reduce_motion(device_id)
     booted_at = time.monotonic()
     run_command(["xcrun", "simctl", "install", device_id, app], 180)
     launch_with_cold_boot_retry(device_id, booted_at=booted_at, on_timeout=report_launch_timeout_context)
