@@ -10223,3 +10223,51 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 @media (prefers-reduced-motion: no-preference) {
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
 }
+
+/* ---------- Bottom bar labelled like the iPhone tab bar (owner, 2026-12-15) ----------
+   Owner: "this is how the bottom nav bar of movo [should look], but not the icons". The bar keeps MOVO's own icons
+   (filled when active) and gains a short label under each, as in the iPhone tab bar: icon and label share the tab's
+   colour (muted, the accent when active), the resting highlight is a capsule behind both, and the lens glide is
+   unchanged. Labels are hidden from assistive technology because each button already carries its name. Long
+   translations and larger text ellipsize inside the tab instead of widening the bar. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav {
+  --nav-pad: 4px;
+  height: 64px;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item {
+  height: 56px;
+  min-height: 56px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-icon {
+  width: 26px;
+  height: 26px;
+}
+/* An earlier rule fixes the tab icons at 29px with !important; the labelled bar uses 25px icons. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-icon > .movo-icon,
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-center .quick-add-glyph > svg {
+  width: 25px !important;
+  height: 25px !important;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-center .quick-add-glyph {
+  width: 26px;
+  height: 26px;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-label {
+  display: block;
+  max-width: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 13px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}

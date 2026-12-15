@@ -3268,6 +3268,8 @@ function App() {
           const name = center ? tr('Quick add') : tr(label);
           return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => (center ? setSheet({ name: 'quickAdd' }) : goTab(target))} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
             <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
+            {/* Labelled like the iPhone tab bar (owner, 2026-12-15); the button keeps its own accessible name. */}
+            <span className="nav-label" aria-hidden="true">{center ? tr('Add') : tr(label)}</span>
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;
         })}
