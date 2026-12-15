@@ -1,3 +1,7 @@
+## 2026-12-15 — Fix: a bottom-bar tap right after the page opens is never ignored
+
+Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
+
 ## 2026-12-15 — Glass drop: no grey blob; the bar follows the chip glass
 
 Owner, with a screenshot of the Transactions chip row: "it should be like this", "Fix the grey blob" and "the glass effect must follow what i sent to you the picture". Probes showed that Chromium fills only an element's unscaled box with an SVG-filtered backdrop. The part of a stretched drop past that box was drawn grey; a plain backdrop filter on the same stretched element is clean. Now:

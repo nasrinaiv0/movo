@@ -91,7 +91,7 @@ import LoyaltySheet from './components/LoyaltySheet';
 import { isLoyaltyType, normalizeLoyaltyCard, visibleLoyaltyCards } from './lib/loyaltyCards';
 import { saveLocalAccountQr, getLocalAccountQr, removeLocalAccountQr, clearOwnedAccountQr } from './lib/accountQrLocalStore';
 import { canAnimate, revealChange, showInstantly } from './lib/motion';
-import { glideDockPill, holdDockPill, releaseDockPill, trackDockPill } from './lib/dockGlide';
+import { clickEndsSlide, glideDockPill, holdDockPill, releaseDockPill, trackDockPill } from './lib/dockGlide';
 import { convert, loadRates, refreshRates, CURRENCIES, currencyName } from './lib/fx';
 import { LANGUAGES, detectLanguage, setLanguage, loadLanguage, t as tr } from './lib/i18n';
 import LanguageSheet from './components/LanguageSheet';
@@ -333,7 +333,7 @@ function App() {
   // Hold and slide on the bottom bar (owner, 2026-12-15): the finger held on the bar, and when a slide was released
   // (its click is then not a second tap).
   const navHoldRef = useRef(null);
-  const navSlidAtRef = useRef(0);
+  const navSlidAtRef = useRef(null);
   const viewRef = useRef('Home');
   const [motion, setMotion] = useState('fade');
   const [scrolled, setScrolled] = useState(false);
@@ -3307,7 +3307,7 @@ function App() {
             syncNavToView();
           };
           const clickNav = () => {
-            if (performance.now() - navSlidAtRef.current < 400) return; // the slide already chose
+            if (clickEndsSlide(performance.now(), navSlidAtRef.current)) return; // the slide already chose
             if (center) setSheet({ name: 'quickAdd' }); else goTab(target);
           };
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).

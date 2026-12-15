@@ -265,3 +265,10 @@ export function releaseDockPill(pill, to) {
     pill.style.removeProperty('--glide-rest');
   }, SETTLE_MS);
 }
+
+// A tab's click right after a slide released over it is the same gesture, not a second tap (App.js `clickNav`).
+export const SLIDE_CLICK_MS = 400;
+/** Whether a click at `now` belongs to the slide released at `slidAt` (both `performance.now()` ms). */
+export function clickEndsSlide(now, slidAt) {
+  return Number.isFinite(now) && Number.isFinite(slidAt) && now >= slidAt && now - slidAt < SLIDE_CLICK_MS;
+}

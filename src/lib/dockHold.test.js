@@ -1,4 +1,4 @@
-import { dockIndexAt, holdOffset, holdDockPill, trackDockPill, releaseDockPill, SETTLE_MS } from './dockGlide';
+import { dockIndexAt, holdOffset, holdDockPill, trackDockPill, releaseDockPill, SETTLE_MS, clickEndsSlide } from './dockGlide';
 
 jest.mock('./motion', () => ({ canAnimate: () => true }));
 jest.mock('./platform', () => ({ nativePlatform: () => 'web' }));
@@ -79,4 +79,13 @@ describe('dock hold and slide', () => {
     pill.style.setProperty('--idx', '7');
     expect(holdDockPill(pill, items, 10)).toBe(false);
   });
+});
+
+test('only a click just after a released slide is swallowed, never one right after the page opens', () => {
+  // No slide yet: a tap in the first moments after load (performance.now() near 0) still opens its tab.
+  expect(clickEndsSlide(100, null)).toBe(false);
+  expect(clickEndsSlide(0, undefined)).toBe(false);
+  expect(clickEndsSlide(5000, 4800)).toBe(true);
+  expect(clickEndsSlide(5000, 4600)).toBe(false);
+  expect(clickEndsSlide(4000, 4800)).toBe(false);
 });
