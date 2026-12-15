@@ -10230,14 +10230,14 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
    line) adds that spectral edge, yellow along the top-left and blue along the bottom-right, faded in and out with
    the lens by `--glide`. The bent backdrop also splits colour (components/DockRefraction.js DROP_SPLIT). */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
-  box-shadow: inset 4px 3px 7px -3px rgba(255, 206, 84, calc(.75 * var(--glide))),
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 214, 110, calc(.28 * var(--glide))),
     inset -4px -3px 7px -3px rgba(86, 148, 255, calc(.6 * var(--glide))),
-    inset 0 0 12px -6px rgba(255, 236, 170, calc(.45 * var(--glide))) !important;
+    inset 0 0 12px -6px rgba(255, 255, 255, calc(.3 * var(--glide))) !important;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
-  box-shadow: inset 4px 3px 7px -3px rgba(255, 200, 70, calc(.6 * var(--glide))),
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 210, 100, calc(.22 * var(--glide))),
     inset -4px -3px 7px -3px rgba(96, 156, 255, calc(.55 * var(--glide))),
-    inset 0 0 12px -6px rgba(255, 228, 150, calc(.3 * var(--glide))) !important;
+    inset 0 0 12px -6px rgba(255, 255, 255, calc(.18 * var(--glide))) !important;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
   .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding { box-shadow: none !important; }

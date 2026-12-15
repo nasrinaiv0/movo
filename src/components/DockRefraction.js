@@ -91,7 +91,8 @@ const channels = lensChannels(CLARITY_SPLIT);
 // The moving drop (bottom bar and chip rows) splits colour visibly: yellow and blue fringes along what it bends
 // (owner, 2026-12-15: "where is the refraction that the colour sometimes looks yellow").
 export const DROP_SPLIT = 0.12;
-const dropChannels = lensChannels(DROP_SPLIT, 0.6);
+// Mostly neutral: a little green follows red so the warm fringe is a faint gold, not a strong yellow (owner, 2026-12-15).
+const dropChannels = lensChannels(DROP_SPLIT, 0.25);
 
 /** Chromium (web and the Android WebView) can filter a backdrop through SVG; Safari reports `-webkit-backdrop-filter`. */
 function lensSupported(id) {

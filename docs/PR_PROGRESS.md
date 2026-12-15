@@ -1,3 +1,7 @@
+## 2026-12-15 — Bottom bar: much less yellow in the drop's refraction
+
+Owner: "the yellow in refraction is too much … lessen the yellowing". The moving drop's warm edge glow is cut to about a third (light .75→.28, dark .6→.22), the inner wash is now neutral white instead of pale yellow, and the bent backdrop's warm split is reduced (green follows red at 0.25 instead of 0.6), so the warm fringe reads as a faint gold. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
+
 ## 2026-12-15 — Bottom bar: the Plus is grey like the other icons until selected
 
 Owner: "make the plus icon color same with others that only change accent if selected". The centre Plus was always drawn in the accent. It now uses the same grey as the other tab icons and takes the same colour as a selected tab (the accent, or the Gold/Platinum plan colour) only while it is selected: Quick add is open, or the chat it leads to is showing. The iPhone app's native bar reads the Plus's colour from the web dock, so it follows too. No data, storage or security change. Rollback: revert this commit.
