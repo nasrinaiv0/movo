@@ -403,8 +403,10 @@ def smoke(app, screenshot, family="iphone"):
     print("Waiting for complete CoreSimulator first boot (up to 10 minutes).", flush=True)
     run_command(["xcrun", "simctl", "bootstatus", device_id, "-b"], 600)
     # Persisted on the device: the XCTest step that follows on the same simulator inherits it, restarts included.
-    enable_reduce_motion(device_id)
     booted_at = time.monotonic()
+    # spawn depends on launch services too. Count this wait toward the launch budget.
+    settle_after_boot(booted_at)
+    enable_reduce_motion(device_id)
     run_command(["xcrun", "simctl", "install", device_id, app], 180)
     launch_with_cold_boot_retry(device_id, booted_at=booted_at, on_timeout=report_launch_timeout_context)
     time.sleep(5)

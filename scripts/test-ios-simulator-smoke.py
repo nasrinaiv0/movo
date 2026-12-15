@@ -123,7 +123,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("web.waitForExistence(timeout: 40)", startup)
         self.assertIn('movoOpenPrompt.buttons["Open"]', delivery)
         self.assertNotIn('springboard.alerts.buttons["Open"]', delivery)
-        self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
+        self.assertLess(delivery.index("web.waitForExistence"), delivery.index('web.staticTexts["Unlock with Platinum"]'))
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
     def test_stale_url_prompt_must_clear_before_launch_and_before_snapshot(self):
@@ -301,7 +301,9 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         boot = body.index('"bootstatus", device_id, "-b"], 600)')
         motion = body.index("enable_reduce_motion(device_id)")
         install = body.index('"install", device_id, app]')
-        self.assertLess(boot, motion)
+        settle = body.index("settle_after_boot(booted_at)")
+        self.assertLess(boot, settle)
+        self.assertLess(settle, motion)
         self.assertLess(motion, install)
 
     def test_xctest_recovers_a_runner_killed_before_connecting(self):

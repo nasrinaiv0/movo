@@ -63,6 +63,17 @@ When a tab is chosen, the bar's highlight now stretches out behind itself as it 
 
 Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. Simulator validation of the fix is pending. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
+## 2026-12-15 — iOS Shortcuts and Siri review actions (#448)
+
+Codex reconciled #448 with main 95b72d0. All 181 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-448.md).
+
+
+Codex added seven authenticated foreground actions, including three structured Siri tools for eligible iOS 27.3 builds, a local tester for all six iPhone inputs, and twelve credential-free setup prompts. The logging API now checks persistence receipts and filters unconfirmed alerts before inbox creation. Local production compilation, 2,340 tests and 15 prebuild checks passed. The final focused rerun passed 224 tests, including three additional native contract checks. Inspected light and dark phone previews with fictional input. Hosted CI, independent review and physical-device Siri discovery remain separate gates. [Implementation, privacy, validation and rollback](engineering/updates/2026-12-15-ios-shortcuts.md).
+
+Codex corrected [the initial container smoke failure](https://github.com/nasrinaiv0/movo/actions/runs/49442545494/job/152195373231) by packaging the three shared parsers inside the API. The complete non-root Cloud Run image smoke, runtime source exclusion, configuration test and 144 focused tests passed locally. An isolated combined build with #447 also passed all 2,343 tests and scrolling checks. The updated PR still needs hosted checks and independent review.
+
+Codex extended the four structured transaction actions with optional currency and transaction dates. Shared English and Filipino dictation now understands clear spoken amounts and rejects ambiguous amounts before logging. All 264 focused tests and the iOS source contract passed. Current-head hosted and physical-device checks remain separate.
+
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
 Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).

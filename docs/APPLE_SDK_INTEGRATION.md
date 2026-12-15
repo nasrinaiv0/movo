@@ -8,7 +8,7 @@ Scope: iOS Capacitor 8, Swift, React, Supabase/Vercel. No production deployment 
 | Framework | Current status | Code / dependency | Remaining work |
 |---|---|---|---|
 | LocalAuthentication (Face ID / Touch ID) | Already implemented and retained | `ios/App/App/MovoNativePlugin.swift`, `src/lib/appLock.js` | Device test: opt-in, cancel, biometric reset, passcode fallback, background re-lock |
-| App Intents / Siri | NEW: native expense review intent, Xcode target registration, React deep-link source recognition and tests | `ios/App/App/MOVOAppIntents.swift`, `ios/App/App.xcodeproj/project.pbxproj`, `src/lib/autoLog.js` | Xcode build and on-device Siri discovery + confirmation; no unattended transaction creation |
+| App Intents / Siri | Seven foreground actions on iOS 16+, three structured Siri tools for the iOS 27.3 developer preview | `ios/App/App/MOVOAppIntents.swift`, `ios/App/App/MovoNativePlugin.swift`, `src/lib/useShortcutInbox.js`, `src/lib/shortcutDraft.js` | Verify Shortcuts discovery, device authentication, MOVO App Lock, cancellation and explicit Save on hardware |
 | Keychain Services | One device-only vault (from #227): allowlisted `movo-autolog-key` and Supabase `sb-*-auth-token` entries | `ios/App/App/MovoNativePlugin.swift`, `src/lib/nativeAutomationKey.js`, `src/lib/nativeSecureAuthStorage.js` | #248's separate `automationKey` bridge was folded into #227's vault at merge (2026-11-09) so the plugin defines each method once |
 | Sign in with Apple | Existing Supabase OAuth code, not verified end-to-end | `src/lib/financeRepository.js`, `src/lib/native.js` | Configure Apple provider in Supabase, Apple Developer Services ID/Key, native callback; verify session restores and cloud RLS |
 | StoreKit / StoreKit 2 via Capgo Native Purchases | Existing purchase/restore flow, server-side Apple signed-data verifier | `src/lib/nativePurchases.js`, `api/lib/purchaseVerification.js`, `api/purchases/*.js` | Apple Store product setup, root certs, signing API credentials, entitlement schema, sandbox/production purchase tests. Billing MUST remain disabled |
@@ -16,17 +16,23 @@ Scope: iOS Capacitor 8, Swift, React, Supabase/Vercel. No production deployment 
 | WidgetKit / Live Activities | Not integrated | None | Requires separately signed Widget extension, app group, privacy-safe summary model, optional ActivityKit attributes, consent, device tests |
 | BackgroundTasks | Not integrated | None | Requires BGTaskScheduler identifiers/Info.plist registration, offline queue and conflict-safe sync, OS-scheduled tests. Cannot guarantee run intervals |
 
-## Newly implemented Siri review flow
+## Siri and Shortcuts reviews
 
-1. iOS 16+ installs an `AppIntent` named **Review an expense in MOVO** with required positive amount and nonempty merchant.
-2. Swift validates finite amount and length, percent-encodes the URL query using `URLComponents`, and opens `movo://log?src=siri_shortcut&amount=...&merchant=...`.
-3. MOVO's pre-existing native URL handler converts the URL into the React `#/log` route.
-4. The URL is **untrusted**: no automation bearer key is included. Existing plan gating and transaction review apply. User explicitly confirms; no silent debit, transfer, or financial record is created. A signed-in cloud user must have cloud records loaded before review.
-5. The existing `readLogLink` parser rejects zero/invalid values. The user can dismiss; no data is sent from Swift to third-party servers.
+Install the iOS app, open Shortcuts and choose MOVO under Apps. The seven actions and their inputs are listed in [secure phone automation](secure-phone-automation.md#review-without-a-device-key-on-ios-16). Existing Shortcuts keep the expense intent name and its original parameters.
+
+App Intents require local device authentication and foreground execution. iOS 26 and later use `supportedModes`. The app keeps one request for up to two minutes. The Capacitor event carries no payload. The React listener drains the inbox on launch, resume or a new request when the workspace is ready. App Lock, authentication, plan, active account and duplicate checks still apply. Changing owners discards pending input. The review opens an isolated editable form. Only tapping Save writes a record. MOVO never initiates a payment.
+
+### Siri AI Developer Preview on iOS 27.3
+
+Both build configurations set `MOVO_SIRI_TOOLS` for the iOS 27.3 SDK on devices and simulators. Runtime availability on each `ToolIntent` extension keeps the underlying App Intents usable from iOS 16. The [AppIntent tool macro](https://developer.apple.com/documentation/appintents/appintent(_:)) adds this protocol conformance. Separate availability on the extensions preserves the existing intent types. Only explicit expense, income and transfer reviews participate. Free-form speech, raw messages, Apple Pay triggers, setup and account data stay outside the tool set.
+
+[Apple's developer preview](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview) requires an eligible device on iOS or iPadOS 27.3 or later, a supported region, Apple Intelligence, and a development build or internal TestFlight distribution. Apple excludes external TestFlight and App Store distribution from the preview. Standard Shortcuts remain available. Recheck preview SDK compatibility before extending the build condition to a later SDK.
+
+Before release, use an authorized internal build to check cold and foreground invocation, device authentication, simultaneous requests, expiry, background lock, account changes and plan expiry. Confirm one saved record after review, no record after cancellation, and unchanged availability on older supported systems. CI on earlier SDKs cannot validate 27.3 tool discovery.
 
 ### Security constraints
 
-- The Siri deep link is not a payment receipt or authorization and is never accepted as verified bank data.
+- Treat all Shortcut data as untrusted. Keep financial fields and authorization keys out of URLs. Use the one-shot bridge for foreground reviews.
 - Keychain uses `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, allowlisted key names and the device's own Keychain; secret values never appear in Vercel env templates.
 - Keychain is not a defense against malicious JavaScript running inside MOVO's WebView. Maintain Content Security Policy, dependency review, RLS and backend authorization.
 - No code in this PR migrates finance records, alters cloud/local reconciliation, enables subscriptions, or bypasses plan restrictions.
@@ -57,7 +63,7 @@ These are **store purchase verification credentials**, not Apple/Google OAuth cr
 - Native iOS compilation, Siri phrase extraction, permissions, real StoreKit and OAuth: require Xcode/macOS, Apple signing and physical-device/TestFlight tests. A Linux Vercel Sandbox cannot validate these.
 - GitHub commit status for the PR head reports **Vercel – movo: failure** with a deployment-blocked account guidance URL, not a successful hosted preview. This is distinct from the passing isolated Vercel Sandbox checks. Investigate the deployment authorization/block before a release.
 - No PR merge or production release until all required checks are green.
-- Rollback: revert the feature branch commits; no schema or data changes are needed. Disabling the App Intent's Xcode source membership removes the Siri action.
+- Rollback: revert the feature branch commits; no schema or data changes are needed. Revert the App Intents and Capacitor bridge changes together because the plugin consumes the native inbox.
 
 ## Change log
 
