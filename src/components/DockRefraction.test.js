@@ -30,3 +30,22 @@ test('the gliding highlight uses the same lens at 100% refraction', () => {
   expect(lensOffset(pill, 40, 23)).toEqual([0, 0]);
   expect(lensOffset(pill, 1, 23)[0]).toBeGreaterThan(2);
 });
+
+test('a rounded rectangle bends only along its rounded edge, and a capsule radius keeps the original lens', () => {
+  const capsule = lensGeometry(362, 56, 3), same = lensGeometry(362, 56, 3, CLARITY.refraction, 28);
+  expect(same).toEqual(capsule);
+  expect(lensOffset(same, 1, 28)).toEqual(lensOffset(capsule, 1, 28));
+  const card = lensGeometry(300, 140, 2, PILL_CLARITY.refraction, 24);
+  expect(card.r).toBe(24);
+  expect(card.bend).toBeCloseTo(24 * 155.5 / 389);
+  expect(lensOffset(card, 150, 70)).toEqual([0, 0]);
+  expect(lensOffset(card, 150, 1)[1]).toBeGreaterThan(1);
+  expect(lensOffset(card, 150, 1)[0]).toBe(0);
+  expect(lensOffset(card, 1, 70)[0]).toBeGreaterThan(1);
+});
+
+test('a large surface uses a coarser map so the one-off canvas stays bounded', () => {
+  const big = lensGeometry(1000, 800, 3);
+  expect(big.width * big.height).toBeLessThanOrEqual(600000 * 1.01);
+  expect(lensGeometry(520, 56, 4)).toMatchObject({ width: 2080, height: 224 });
+});

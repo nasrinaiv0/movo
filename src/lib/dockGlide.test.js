@@ -36,3 +36,10 @@ describe('dock glide', () => {
     expect(pill.style.getPropertyValue('--idx')).toBe('3');
   });
 });
+
+test('any highlight moves without the glide in tests', () => {
+  const { glideHighlight } = require('./dockGlide');
+  const el = document.createElement('span');
+  glideHighlight(el, 0, 3);
+  expect(el.classList.contains('is-gliding')).toBe(false);
+});

@@ -10150,3 +10150,55 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 .movo-app.movo-app .theme-option.selected { background: rgba(var(--accent-rgb), .1); }
 .movo-app.movo-app .referral-v2-upload.is-ready { background: rgba(var(--accent-rgb), .08); }
 .movo-app.movo-app .referral-v2-upload.is-invalid { background: color-mix(in srgb, var(--danger, #b84949) 10%, transparent); }
+
+/* ---------- The bottom bar's lens across MOVO, with no rim (owner, 2026-12-15) ----------
+   The same Clarity lens (components/DockRefraction.js `useLiquidLens`, 100% refraction, 63 dispersion) on the
+   floating controls that sit over moving content, and nowhere else:
+   - the header utility capsule (search, notifications, settings) on Home, Wallet, Transactions and Menu: a clear
+     capsule with no fill, no shadow and no rim; the scenery and the list scrolling beneath bend at its edge;
+   - the selection in chip rows (ranges, filters, sort): while it moves it stretches, lifts over the labels as a clear
+     lens and settles behind the new chip, like the bottom bar's highlight (lib/dockGlide.js `glideHighlight`).
+   Not on cards, sheets, dialogs, fields, the chat composer or short messages: their text needs a solid or frosted
+   surface, and a lens there would either be erased by the frost or cost legibility. Only with Liquid Glass on, only
+   where the browser can filter a backdrop through SVG (Chromium: web and the Android WebView); the iPhone app and
+   Safari keep their surfaces unchanged. Reduced motion skips the glide; reduced transparency or more contrast drops
+   the lens (the map is never built). */
+@supports (backdrop-filter: url("#movo-lens")) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header, .sub-header) .header-utility-group[data-lens] {
+    backdrop-filter: var(--lens-filter) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding[data-lens] {
+    backdrop-filter: var(--lens-filter) saturate(1.35);
+  }
+}
+.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.ready {
+  transition-property: transform, width, background-color, box-shadow;
+  transition-duration: var(--dur-page, 260ms), var(--dur-page, 260ms), 140ms, 140ms;
+}
+.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding {
+  z-index: 2;
+  pointer-events: none;
+  border: 0 !important;
+  box-shadow: none !important;
+  background-color: rgba(255, 255, 255, .06) !important;
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .22), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .1), transparent 46%) !important;
+  -webkit-backdrop-filter: saturate(1.35);
+  backdrop-filter: saturate(1.35);
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding {
+    z-index: auto;
+    background-image: none !important;
+    background-color: var(--card-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* While the selection is a clear lens, the chosen label is read through glass, not on the solid highlight. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row:has(> .chip-ind.is-gliding) > button.selected {
+  color: var(--text) !important;
+}

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useRef, useState } from 'react';
 import { glideAllowed } from '../lib/dockGlide';
 
 // The reference component samples a static picture. MOVO uses the live
@@ -9,16 +9,25 @@ export const CLARITY = { refraction: 120, dispersion: 63, highlight: 100, blur: 
 // recorded for parity with the reference; the light itself is the CSS sheen on the surface, never a rim line.
 export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
 
-export function lensGeometry(w, h, density, refraction = CLARITY.refraction) {
-  const scale = Math.max(1, Math.min(4, density || 1));
-  return { width: Math.round(w * scale), height: Math.round(h * scale), w, h, r: h / 2,
-    reach: h * 107 / 389, bend: h * 77.75 / 389 * refraction / 100 };
+// Largest displacement map rasterized for one surface (device pixels). Larger surfaces use a coarser map: the
+// displacement is smooth, so this only bounds the one-off canvas work, never the sharpness of the page behind.
+export const LENS_PIXEL_BUDGET = 600000;
+
+/**
+ * Lens optics for a rounded rectangle `w`×`h` with corner `radius` (a capsule when the radius is half the height,
+ * which is the default and reproduces the original capsule exactly). Only the band along the rounded edge bends.
+ */
+export function lensGeometry(w, h, density, refraction = CLARITY.refraction, radius = h / 2) {
+  const r = Math.max(0, Math.min(Number.isFinite(radius) ? radius : h / 2, w / 2, h / 2));
+  const scale = Math.min(Math.max(1, Math.min(4, density || 1)), Math.sqrt(LENS_PIXEL_BUDGET / Math.max(1, w * h)));
+  return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), w, h, r,
+    reach: r * 214 / 389, bend: r * 155.5 / 389 * refraction / 100 };
 }
 
-// Signed distance to the capsule's center line. Only the rounded perimeter
+// Signed distance to the shape's inner (straight-edged) core. Only the rounded perimeter
 // displaces the page, leaving a wide, optically flat center.
-export function lensOffset({ w, r, reach, bend }, x, y) {
-  const dx = Math.max(r, Math.min(x, w - r)) - x, dy = r - y;
+export function lensOffset({ w, h, r, reach, bend }, x, y) {
+  const dx = Math.max(r, Math.min(x, w - r)) - x, dy = Math.max(r, Math.min(y, (h ?? 2 * r) - r)) - y;
   const distance = Math.hypot(dx, dy);
   const depth = r - distance;
   if (depth >= reach || depth < 0 || !distance) return [0, 0];
@@ -35,12 +44,13 @@ function displacement(lens) {
   const pixels = context.createImageData(lens.width, lens.height);
   const bytes = pixels.data;
   const pixelX = lens.w / lens.width, pixelY = lens.h / lens.height;
+  const span = lens.bend || 1;
   for (let j = 0, i = 0; j < lens.height; j++) {
     const y = (j + .5) * pixelY;
     for (let k = 0; k < lens.width; k++, i += 4) {
       const [xShift, yShift] = lensOffset(lens, (k + .5) * pixelX, y);
-      bytes[i] = 127.5 + 127.5 * xShift / lens.bend;
-      bytes[i + 1] = 127.5 + 127.5 * yShift / lens.bend;
+      bytes[i] = 127.5 + 127.5 * xShift / span;
+      bytes[i + 1] = 127.5 + 127.5 * yShift / span;
       bytes[i + 3] = 255;
     }
   }
@@ -55,47 +65,69 @@ const channels = [
   ['blue', 1 - split, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'],
 ];
 
+/** Chromium (web and the Android WebView) can filter a backdrop through SVG; Safari reports `-webkit-backdrop-filter`. */
+function lensSupported(id) {
+  return Boolean(window.CSS?.supports?.('backdrop-filter', `url(#${id})`)) && !window.CSS.supports('-webkit-backdrop-filter', 'none');
+}
+
+function cornerRadius(el, w, h) {
+  const value = getComputedStyle(el).borderTopLeftRadius || '';
+  const n = parseFloat(value);
+  if (!Number.isFinite(n)) return h / 2;
+  return value.trim().endsWith('%') ? n / 100 * Math.min(w, h) : n;
+}
+
 /**
- * Builds the displacement map for one element's live backdrop. Only Chromium (web and the Android WebView) can apply
- * an SVG filter to a backdrop; Safari reports `-webkit-backdrop-filter` and keeps the plain glass instead.
+ * Builds the displacement map for one element's live backdrop: from the element's own size (watched), or from a
+ * fixed `size` the caller already knows (a highlight whose width is still animating).
  */
-function useLensMap(ref, findTarget, id, refraction, enabled = true) {
+function useLensMap(getTarget, id, refraction, enabled = true, size = null) {
   const [map, setMap] = useState(null);
+  const sizeKey = size ? `${size.width}x${size.height}` : '';
   useEffect(() => {
-    const target = enabled ? findTarget(ref.current) : null;
-    if (!target || !window.CSS?.supports?.('backdrop-filter', `url(#${id})`) ||
-        window.CSS.supports('-webkit-backdrop-filter', 'none')) return undefined;
+    const target = enabled ? getTarget() : null;
+    if (!target || !lensSupported(id)) { setMap(null); return undefined; }
     const reduce = window.matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)');
-    let last;
+    let last, frame = 0;
     const update = () => {
+      frame = 0;
       if (reduce.matches) { last = null; setMap(null); return; }
-      const width = target.offsetWidth, height = target.offsetHeight;
-      if (!height || width < height) return;
-      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction);
-      if (last?.width === lens.width && last?.height === lens.height) return;
+      const width = size ? size.width : target.offsetWidth, height = size ? size.height : target.offsetHeight;
+      if (!width || !height) return;
+      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, cornerRadius(target, width, height));
+      if (last?.width === lens.width && last?.height === lens.height && last?.r === lens.r) return;
       last = lens;
       // Only the lens geometry is rasterized, once per size change.
       try { setMap(displacement(lens)); } catch { setMap(null); }
     };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    const watch = !size && typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     watch?.observe(target);
-    window.addEventListener('resize', update);
+    if (!size) window.addEventListener('resize', schedule);
     reduce.addEventListener?.('change', update);
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       watch?.disconnect();
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', schedule);
       reduce.removeEventListener?.('change', update);
     };
-  }, [ref, findTarget, id, refraction, enabled]);
+    // The target is read when the effect runs, and sizeKey stands for `size`.
+  }, [id, refraction, enabled, sizeKey]);
   return map;
 }
 
-function LensFilter({ svgRef, id, map }) {
+/**
+ * The lens filter. Outside the map the backdrop is passed through unbent (a flat mid-grey map), so a highlight that
+ * is still growing toward its new size never shows a gap at its edge.
+ */
+export function LensFilter({ svgRef, id, map }) {
   return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
     {map && <defs>
-      <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width} height={map.height} colorInterpolationFilters="sRGB">
-        <feImage href={map.url} result="rim" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
+      <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width * 3} height={map.height * 2} colorInterpolationFilters="sRGB">
+        <feFlood floodColor="rgb(128,128,128)" result="flat" />
+        <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
+        <feComposite in="shape" in2="flat" operator="over" result="rim" />
         {channels.map(([name, scale, values]) => <React.Fragment key={name}>
           <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
           <feColorMatrix type="matrix" values={values} result={name} />
@@ -113,7 +145,7 @@ const pillOf = svg => svg?.parentElement?.querySelector('.nav-pill') || null;
 /** The whole bar, with the Glass setting on (Clarity, 120% refraction). */
 export default function DockRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(ref, barOf, 'movo-lens', CLARITY.refraction);
+  const map = useLensMap(() => barOf(ref.current), 'movo-lens', CLARITY.refraction);
   return <LensFilter svgRef={ref} id="movo-lens" map={map} />;
 }
 
@@ -124,6 +156,32 @@ export default function DockRefraction() {
  */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(ref, pillOf, 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed());
+  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed());
   return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
+}
+
+/**
+ * True where MOVO's own glass is drawn on the web (web and Android with Liquid Glass on, never the iPhone app).
+ * Provided once by App.js; every other lens in the app reads it.
+ */
+export const LensContext = createContext(false);
+
+/**
+ * The same lens on any floating surface (owner, 2026-12-15: "apply these effects across movo with no rim").
+ * Returns the filter element to render next to the surface. Once the map exists the surface gets `data-lens` and
+ * `--lens-filter: url(#…)`; CSS decides when the backdrop is actually bent (always, or only while gliding).
+ * `size` builds the map from a size the caller already knows instead of watching the element.
+ */
+export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.refraction, size = null } = {}) {
+  const on = useContext(LensContext) && enabled;
+  const id = 'movo-lens-' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const map = useLensMap(() => ref.current, id, refraction, on, size);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !map) return undefined;
+    el.style.setProperty('--lens-filter', `url(#${id})`);
+    el.setAttribute('data-lens', '');
+    return () => { el.style.removeProperty('--lens-filter'); el.removeAttribute('data-lens'); };
+  }, [ref, id, map]);
+  return on ? <LensFilter id={id} map={map} /> : null;
 }
