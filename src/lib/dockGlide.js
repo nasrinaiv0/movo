@@ -9,20 +9,28 @@ import { nativePlatform } from './platform';
  * The slide itself stays the existing CSS transition on `transform` (`--idx`); this only adds a one-shot animation
  * of the independent `scale` property, so both compose on the compositor. Ease-out only, no overshoot.
  */
-export const GLIDE_MS = 360;
-const MAX_STRETCH = 0.42;
-const STEP_STRETCH = 0.16;
-const LIFT = 1.1;
+export const GLIDE_MS = 440;
+// One curve for the slide (CSS `transform` transition, App.css) and the glide, so the drop and the stretch move as
+// one piece: a quick, soft start and a long, calm settle, with no overshoot.
+export const GLIDE_EASE = 'cubic-bezier(.32,.72,0,1)';
+const MAX_STRETCH = 0.3;
+const STEP_STRETCH = 0.1;
+const LIFT = 1.06;
 
-/** Keyframes for the `scale` property when the highlight moves `distance` tabs (0 = no movement). */
+/**
+ * Keyframes for the highlight moving `distance` tabs (0 = no movement): the stretch (`scale`) and `--glide`, which
+ * fades the clear lens in and back out (App.css mixes the resting highlight with the lens by it), so the highlight
+ * never snaps between its resting tint and the lens.
+ */
 export function glideFrames(distance) {
   const steps = Math.abs(Math.trunc(Number(distance) || 0));
   if (!steps) return [];
   const stretch = 1 + Math.min(MAX_STRETCH, STEP_STRETCH * (steps + 1));
   return [
-    { scale: '1 1', offset: 0 },
-    { scale: `${stretch.toFixed(3)} ${LIFT}`, offset: 0.38 },
-    { scale: '1 1', offset: 1 },
+    { scale: '1 1', '--glide': 0, offset: 0, easing: 'cubic-bezier(.33,0,.2,1)' },
+    { scale: `${stretch.toFixed(3)} ${LIFT}`, '--glide': 1, offset: 0.3, easing: 'cubic-bezier(.25,.1,.25,1)' },
+    { '--glide': 1, offset: 0.7, easing: 'ease-out' },
+    { scale: '1 1', '--glide': 0, offset: 1 },
   ];
 }
 
@@ -65,14 +73,20 @@ export function glideHighlight(el, from, to, target) {
   el._movoGlide?.cancel();
   const rtl = typeof getComputedStyle === 'function' && getComputedStyle(el).direction === 'rtl';
   el.style.transformOrigin = glidePivot(from, to, rtl, target);
+  // The lens blends from the highlight's own resting colour (theme, Glass setting and plan tint differ), read before
+  // the gliding style replaces it.
+  if (!el.classList.contains('is-gliding') && typeof getComputedStyle === 'function') {
+    el.style.setProperty('--glide-rest', getComputedStyle(el).backgroundColor || 'transparent');
+  }
   el.classList.add('is-gliding');
-  const glide = el.animate(glideFrames(to - from), { duration: GLIDE_MS, easing: 'cubic-bezier(.22,.61,.36,1)' });
+  const glide = el.animate(glideFrames(to - from), { duration: GLIDE_MS, easing: 'linear' });
   el._movoGlide = glide;
   const settle = () => {
     if (el._movoGlide !== glide) return;
     el._movoGlide = null;
     el.classList.remove('is-gliding');
     el.style.transformOrigin = '';
+    el.style.removeProperty('--glide-rest');
   };
   glide.onfinish = settle;
   glide.oncancel = settle;
