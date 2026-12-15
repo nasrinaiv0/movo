@@ -10104,6 +10104,11 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   pointer-events: none;
   /* One curve with the stretch (lib/dockGlide.js GLIDE_MS / GLIDE_EASE). */
   transition: transform 440ms cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
+}
+/* The lift (lib/dockGlide.js `liftFrames`) moves the drop with its own `translate` animation, so the CSS slide is off
+   for its length: the swell then grows around the drop's centre instead of scaling the slide distance. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting {
+  transition: opacity .2s ease-out;
   border: 0 !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: saturate(1.35);

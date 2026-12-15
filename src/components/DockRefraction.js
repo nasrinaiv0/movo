@@ -12,6 +12,8 @@ export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
 // A moving drop of glass also magnifies a little across its whole face, like a real convex lens, not only at its
 // rounded edge (owner, 2026-12-15: "better refraction"). 0.08 reads as about 1.09×: icons swell slightly under it.
 export const DROP_ZOOM = 0.08;
+// The bottom bar's drop swells out of the bar like the iPhone tab bar and magnifies more: about 1.14×.
+export const DOCK_DROP_ZOOM = 0.12;
 
 // Largest displacement map rasterized for one surface (device pixels). Larger surfaces use a coarser map: the
 // displacement is smooth, so this only bounds the one-off canvas work, never the sharpness of the page behind.
@@ -170,7 +172,7 @@ export default function DockRefraction() {
  */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DROP_ZOOM);
+  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DOCK_DROP_ZOOM);
   return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
 }
 
