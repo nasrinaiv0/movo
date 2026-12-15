@@ -10104,11 +10104,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   pointer-events: none;
   /* One curve with the stretch (lib/dockGlide.js GLIDE_MS / GLIDE_EASE). */
   transition: transform 440ms cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
-}
-/* The lift (lib/dockGlide.js `liftFrames`) moves the drop with its own `translate` animation, so the CSS slide is off
-   for its length: the swell then grows around the drop's centre instead of scaling the slide distance. */
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting {
-  transition: opacity .2s ease-out;
   border: 0 !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: saturate(1.35);
@@ -10119,6 +10114,11 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .05));
   background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.2 * var(--glide))), transparent 46%),
     radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%);
+}
+/* The lift (lib/dockGlide.js `liftFrames`) moves the drop with its own `translate` animation, so the CSS slide is off
+   for its length: the swell then grows around the drop's centre instead of scaling the slide distance. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting {
+  transition: opacity .2s ease-out;
 }
 .movo-app.movo-app.movo-app.movo-app:not(.theme-dark) nav.bottom-nav .nav-pill.is-gliding {
   background-color: rgba(255, 255, 255, .12);
@@ -10224,50 +10224,21 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
 }
 
-/* ---------- Bottom bar labelled like the iPhone tab bar (owner, 2026-12-15) ----------
-   Owner: "this is how the bottom nav bar of movo [should look], but not the icons". The bar keeps MOVO's own icons
-   (filled when active) and gains a short label under each, as in the iPhone tab bar: icon and label share the tab's
-   colour (muted, the accent when active), the resting highlight is a capsule behind both, and the lens glide is
-   unchanged. Labels are hidden from assistive technology because each button already carries its name. Long
-   translations and larger text ellipsize inside the tab instead of widening the bar. */
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav {
-  --nav-pad: 4px;
-  height: 64px;
+/* ---------- The bottom bar's drop catches colour at its edge (owner, 2026-12-15) ----------
+   "Where is the refraction that the colour sometimes looks yellow": real glass splits light along its edge, warm on
+   one side and cool on the other. While the drop moves, a feathered inner glow (blurred inset shadows, never a hard
+   line) adds that spectral edge, yellow along the top-left and blue along the bottom-right, faded in and out with
+   the lens by `--glide`. The bent backdrop also splits colour (components/DockRefraction.js DROP_SPLIT). */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 206, 84, calc(.75 * var(--glide))),
+    inset -4px -3px 7px -3px rgba(86, 148, 255, calc(.6 * var(--glide))),
+    inset 0 0 12px -6px rgba(255, 236, 170, calc(.45 * var(--glide))) !important;
 }
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item {
-  height: 56px;
-  min-height: 56px;
-  min-width: 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+.movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 200, 70, calc(.6 * var(--glide))),
+    inset -4px -3px 7px -3px rgba(96, 156, 255, calc(.55 * var(--glide))),
+    inset 0 0 12px -6px rgba(255, 228, 150, calc(.3 * var(--glide))) !important;
 }
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-icon {
-  width: 26px;
-  height: 26px;
-}
-/* An earlier rule fixes the tab icons at 29px with !important; the labelled bar uses 25px icons. */
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-icon > .movo-icon,
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-center .quick-add-glyph > svg {
-  width: 25px !important;
-  height: 25px !important;
-}
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-center .quick-add-glyph {
-  width: 26px;
-  height: 26px;
-}
-.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-label {
-  display: block;
-  max-width: 100%;
-  padding: 0 4px;
-  overflow: hidden;
-  color: inherit;
-  font-size: 10.5px;
-  font-weight: 600;
-  line-height: 13px;
-  letter-spacing: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
+@media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
+  .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding { box-shadow: none !important; }
 }
