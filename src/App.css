@@ -10089,6 +10089,9 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   }
 }
 
+/* `--glide` is animated by lib/dockGlide.js; registering it lets it interpolate instead of flipping halfway. */
+@property --glide { syntax: '<number>'; inherits: false; initial-value: 0; }
+
 /* ---------- Bottom bar: the highlight glides like a drop of glass (owner, 2026-12-15; web and Android) ----------
    lib/dockGlide.js plays the stretch (`scale`) while `transform` slides the highlight as before. While it travels the
    highlight lifts above the icons as a clear lens with no border and no blur (owner: "100% refraction effect and no
@@ -10099,19 +10102,24 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
   z-index: 2;
   pointer-events: none;
-  transition-duration: 360ms, 200ms;
+  /* One curve with the stretch (lib/dockGlide.js GLIDE_MS / GLIDE_EASE). */
+  transition: transform 440ms cubic-bezier(.32, .72, 0, 1), opacity .2s ease-out;
   border: 0 !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: saturate(1.35);
   backdrop-filter: saturate(1.35);
+  /* `--glide` (0 → 1 → 0, animated with the stretch) blends the resting highlight into the clear lens and back, so
+     neither the start nor the end of the glide snaps. */
   background-color: rgba(255, 255, 255, .05);
-  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .2), transparent 46%),
-    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .1), transparent 46%);
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .05));
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.2 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%);
 }
 .movo-app.movo-app.movo-app.movo-app:not(.theme-dark) nav.bottom-nav .nav-pill.is-gliding {
   background-color: rgba(255, 255, 255, .12);
-  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .55), transparent 46%),
-    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .3), transparent 46%);
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .12));
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.55 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.3 * var(--glide))), transparent 46%);
 }
 @supports (backdrop-filter: url("#movo-pill-lens")) {
   .movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(#movo-pill-lens) .nav-pill.is-gliding {
@@ -10184,11 +10192,13 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding {
   z-index: 2;
   pointer-events: none;
+  transition: transform 440ms cubic-bezier(.32, .72, 0, 1), width 440ms cubic-bezier(.32, .72, 0, 1);
   border: 0 !important;
   box-shadow: none !important;
   background-color: rgba(255, 255, 255, .06) !important;
-  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, .22), transparent 46%),
-    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, .1), transparent 46%) !important;
+  background-color: color-mix(in srgb, var(--glide-rest, transparent) calc((1 - var(--glide)) * 100%), rgba(255, 255, 255, .06)) !important;
+  background-image: radial-gradient(120% 95% at 18% 0%, rgba(255, 255, 255, calc(.22 * var(--glide))), transparent 46%),
+    radial-gradient(120% 95% at 82% 100%, rgba(255, 255, 255, calc(.1 * var(--glide))), transparent 46%) !important;
   -webkit-backdrop-filter: saturate(1.35);
   backdrop-filter: saturate(1.35);
 }
@@ -10204,4 +10214,7 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 /* While the selection is a clear lens, the chosen label is read through glass, not on the solid highlight. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on .chip-row:has(> .chip-ind.is-gliding) > button.selected {
   color: var(--text) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
 }

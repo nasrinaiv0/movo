@@ -9,6 +9,10 @@ export const CLARITY = { refraction: 120, dispersion: 63, highlight: 100, blur: 
 // recorded for parity with the reference; the light itself is the CSS sheen on the surface, never a rim line.
 export const PILL_CLARITY = { ...CLARITY, refraction: 100 };
 
+// A moving drop of glass also magnifies a little across its whole face, like a real convex lens, not only at its
+// rounded edge (owner, 2026-12-15: "better refraction"). 0.08 reads as about 1.09×: icons swell slightly under it.
+export const DROP_ZOOM = 0.08;
+
 // Largest displacement map rasterized for one surface (device pixels). Larger surfaces use a coarser map: the
 // displacement is smooth, so this only bounds the one-off canvas work, never the sharpness of the page behind.
 export const LENS_PIXEL_BUDGET = 600000;
@@ -17,22 +21,25 @@ export const LENS_PIXEL_BUDGET = 600000;
  * Lens optics for a rounded rectangle `w`×`h` with corner `radius` (a capsule when the radius is half the height,
  * which is the default and reproduces the original capsule exactly). Only the band along the rounded edge bends.
  */
-export function lensGeometry(w, h, density, refraction = CLARITY.refraction, radius = h / 2) {
+export function lensGeometry(w, h, density, refraction = CLARITY.refraction, radius = h / 2, zoom = 0) {
   const r = Math.max(0, Math.min(Number.isFinite(radius) ? radius : h / 2, w / 2, h / 2));
   const scale = Math.min(Math.max(1, Math.min(4, density || 1)), Math.sqrt(LENS_PIXEL_BUDGET / Math.max(1, w * h)));
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)), w, h, r,
-    reach: r * 214 / 389, bend: r * 155.5 / 389 * refraction / 100 };
+    reach: r * 214 / 389, bend: r * 155.5 / 389 * refraction / 100, zoom: Math.max(0, Math.min(0.25, Number(zoom) || 0)) };
 }
 
-// Signed distance to the shape's inner (straight-edged) core. Only the rounded perimeter
-// displaces the page, leaving a wide, optically flat center.
-export function lensOffset({ w, h, r, reach, bend }, x, y) {
-  const dx = Math.max(r, Math.min(x, w - r)) - x, dy = Math.max(r, Math.min(y, (h ?? 2 * r) - r)) - y;
+// Signed distance to the shape's inner (straight-edged) core. The rounded perimeter bends the page; with `zoom` the
+// whole face also samples toward its centre (a gentle magnification), still fading to nothing at the very edge.
+export function lensOffset({ w, h, r, reach, bend, zoom = 0 }, x, y) {
+  const height = h ?? 2 * r;
+  const dx = Math.max(r, Math.min(x, w - r)) - x, dy = Math.max(r, Math.min(y, height - r)) - y;
   const distance = Math.hypot(dx, dy);
   const depth = r - distance;
-  if (depth >= reach || depth < 0 || !distance) return [0, 0];
+  if (depth < 0) return [0, 0];
+  const mx = zoom ? (w / 2 - x) * zoom : 0, my = zoom ? (height / 2 - y) * zoom : 0;
+  if (depth >= reach || !distance) return [mx, my];
   const amount = bend * Math.pow(1 - depth / reach, 4.44) / distance;
-  return [dx * amount, dy * amount];
+  return [dx * amount + mx, dy * amount + my];
 }
 
 function displacement(lens) {
@@ -41,21 +48,28 @@ function displacement(lens) {
   canvas.height = lens.height;
   const context = canvas.getContext('2d');
   if (!context) return null;
-  const pixels = context.createImageData(lens.width, lens.height);
-  const bytes = pixels.data;
   const pixelX = lens.w / lens.width, pixelY = lens.h / lens.height;
-  const span = lens.bend || 1;
+  const shifts = new Float32Array(lens.width * lens.height * 2);
+  let span = 0;
   for (let j = 0, i = 0; j < lens.height; j++) {
     const y = (j + .5) * pixelY;
-    for (let k = 0; k < lens.width; k++, i += 4) {
+    for (let k = 0; k < lens.width; k++, i += 2) {
       const [xShift, yShift] = lensOffset(lens, (k + .5) * pixelX, y);
-      bytes[i] = 127.5 + 127.5 * xShift / span;
-      bytes[i + 1] = 127.5 + 127.5 * yShift / span;
-      bytes[i + 3] = 255;
+      shifts[i] = xShift; shifts[i + 1] = yShift;
+      span = Math.max(span, Math.abs(xShift), Math.abs(yShift));
     }
   }
+  // The map is scaled to its largest shift so the 8-bit channels keep their full precision (no banding, no clipping).
+  span = span || 1;
+  const pixels = context.createImageData(lens.width, lens.height);
+  const bytes = pixels.data;
+  for (let i = 0, b = 0; i < shifts.length; i += 2, b += 4) {
+    bytes[b] = 127.5 + 127.5 * shifts[i] / span;
+    bytes[b + 1] = 127.5 + 127.5 * shifts[i + 1] / span;
+    bytes[b + 3] = 255;
+  }
   context.putImageData(pixels, 0, 0);
-  return { url: canvas.toDataURL(), width: lens.w, height: lens.h, scale: 2 * lens.bend };
+  return { url: canvas.toDataURL(), width: lens.w, height: lens.h, scale: 2 * span };
 }
 
 const split = CLARITY.dispersion / 100 * .032;
@@ -81,7 +95,7 @@ function cornerRadius(el, w, h) {
  * Builds the displacement map for one element's live backdrop: from the element's own size (watched), or from a
  * fixed `size` the caller already knows (a highlight whose width is still animating).
  */
-function useLensMap(getTarget, id, refraction, enabled = true, size = null) {
+function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom = 0) {
   const [map, setMap] = useState(null);
   const sizeKey = size ? `${size.width}x${size.height}` : '';
   useEffect(() => {
@@ -94,7 +108,7 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null) {
       if (reduce.matches) { last = null; setMap(null); return; }
       const width = size ? size.width : target.offsetWidth, height = size ? size.height : target.offsetHeight;
       if (!width || !height) return;
-      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, cornerRadius(target, width, height));
+      const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, cornerRadius(target, width, height), zoom);
       if (last?.width === lens.width && last?.height === lens.height && last?.r === lens.r) return;
       last = lens;
       // Only the lens geometry is rasterized, once per size change.
@@ -113,7 +127,7 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null) {
       reduce.removeEventListener?.('change', update);
     };
     // The target is read when the effect runs, and sizeKey stands for `size`.
-  }, [id, refraction, enabled, sizeKey]);
+  }, [id, refraction, enabled, sizeKey, zoom]);
   return map;
 }
 
@@ -156,7 +170,7 @@ export default function DockRefraction() {
  */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed());
+  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DROP_ZOOM);
   return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
 }
 
@@ -170,12 +184,13 @@ export const LensContext = createContext(false);
  * The same lens on any floating surface (owner, 2026-12-15: "apply these effects across movo with no rim").
  * Returns the filter element to render next to the surface. Once the map exists the surface gets `data-lens` and
  * `--lens-filter: url(#…)`; CSS decides when the backdrop is actually bent (always, or only while gliding).
- * `size` builds the map from a size the caller already knows instead of watching the element.
+ * `size` builds the map from a size the caller already knows instead of watching the element; `zoom` magnifies the
+ * whole face slightly (moving drops of glass only).
  */
-export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.refraction, size = null } = {}) {
+export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.refraction, size = null, zoom = 0 } = {}) {
   const on = useContext(LensContext) && enabled;
   const id = 'movo-lens-' + useId().replace(/[^a-zA-Z0-9]/g, '');
-  const map = useLensMap(() => ref.current, id, refraction, on, size);
+  const map = useLensMap(() => ref.current, id, refraction, on, size, zoom);
   useEffect(() => {
     const el = ref.current;
     if (!el || !map) return undefined;

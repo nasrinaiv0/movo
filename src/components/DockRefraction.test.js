@@ -1,4 +1,4 @@
-import { lensGeometry, lensOffset, CLARITY, PILL_CLARITY } from './DockRefraction';
+import { lensGeometry, lensOffset, CLARITY, PILL_CLARITY, DROP_ZOOM } from './DockRefraction';
 
 test('Clarity keeps the reference optics and renders at the display density', () => {
   expect(CLARITY).toMatchObject({ refraction: 120, dispersion: 63, highlight: 100, blur: 0 });
@@ -48,4 +48,19 @@ test('a large surface uses a coarser map so the one-off canvas stays bounded', (
   const big = lensGeometry(1000, 800, 3);
   expect(big.width * big.height).toBeLessThanOrEqual(600000 * 1.01);
   expect(lensGeometry(520, 56, 4)).toMatchObject({ width: 2080, height: 224 });
+});
+
+test('a moving drop magnifies gently across its face; still surfaces stay flat in the middle', () => {
+  const flat = lensGeometry(80, 52, 2, PILL_CLARITY.refraction);
+  const drop = lensGeometry(80, 52, 2, PILL_CLARITY.refraction, 26, DROP_ZOOM);
+  expect(flat.zoom).toBe(0);
+  expect(lensOffset(flat, 30, 26)).toEqual([0, 0]);
+  // Left of centre samples toward the centre (a magnified view); the exact centre does not move.
+  const [x, y] = lensOffset(drop, 30, 26);
+  expect(x).toBeCloseTo(10 * DROP_ZOOM);
+  expect(y).toBeCloseTo(0);
+  expect(lensOffset(drop, 40, 26)).toEqual([0, 0]);
+  // Outside the rounded corner nothing is sampled.
+  expect(lensOffset(drop, 0.5, 0.5)).toEqual([0, 0]);
+  expect(lensGeometry(80, 52, 2, 100, 26, 5).zoom).toBe(0.25);
 });

@@ -11,7 +11,7 @@ import { pushBackLayer } from '../lib/backNavigation';
 import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
-import { useLiquidLens } from './DockRefraction';
+import { useLiquidLens, DROP_ZOOM } from './DockRefraction';
 import { glideHighlight } from '../lib/dockGlide';
 
 /**
@@ -148,7 +148,7 @@ export function Chips({ items, value, onChange, trailing, label }) {
   // With Liquid Glass on (web and Android), the selection glides like the bottom bar's highlight: it stretches,
   // lifts over the labels as a clear lens while it moves, then settles behind the new chip.
   const indEl = useRef(null);
-  const lens = useLiquidLens(indEl, { enabled: Boolean(ind), size: ind && { width: ind.width, height: ind.height } });
+  const lens = useLiquidLens(indEl, { enabled: Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
   const keys = items.map(item => (typeof item === 'string' ? item : item.key));
   const lastValue = useRef(value);
   useLayoutEffect(() => {

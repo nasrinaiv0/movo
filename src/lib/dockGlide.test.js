@@ -10,11 +10,16 @@ describe('dock glide', () => {
     const one = glideFrames(1); const three = glideFrames(-3); const far = glideFrames(9);
     const peak = frames => Number(frames[1].scale.split(' ')[0]);
     expect(one[0].scale).toBe('1 1');
-    expect(one[2].scale).toBe('1 1');
+    expect(one[one.length - 1].scale).toBe('1 1');
+    // The lens fades in and back out, so the highlight never snaps between its resting tint and the lens.
+    expect(one[0]['--glide']).toBe(0);
+    expect(one[1]['--glide']).toBe(1);
+    expect(one[one.length - 1]['--glide']).toBe(0);
+    one.forEach((f, i) => i && expect(f.offset).toBeGreaterThan(one[i - 1].offset));
     expect(peak(one)).toBeGreaterThan(1);
     expect(peak(three)).toBeGreaterThan(peak(one));
-    expect(peak(far)).toBeLessThanOrEqual(1.42);
-    for (const frames of [one, three, far]) frames.forEach(f => expect(Number(f.scale.split(' ')[0])).toBeGreaterThanOrEqual(1));
+    expect(peak(far)).toBeLessThanOrEqual(1.3);
+    for (const frames of [one, three, far]) frames.filter(f => f.scale).forEach(f => expect(Number(f.scale.split(' ')[0])).toBeGreaterThanOrEqual(1));
   });
 
   test('stretches from the leading edge, mirrored for right-to-left', () => {
