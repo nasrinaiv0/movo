@@ -66,7 +66,7 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
 
 /* ---------- Records logged from chat ---------- */
 .movo-ai-message.log { max-width: min(100%, 360px); }
-.chat-log-card { display: grid; gap: 2px; padding: 6px 14px; border-radius: 20px; background: var(--card-solid, #fff); box-shadow: inset 0 0 0 .5px var(--line); }
+.chat-log-card { display: grid; gap: 2px; padding: 6px 14px; border-radius: 20px; background: var(--card-solid, #fff); box-shadow: none; }
 .chat-log-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; column-gap: 12px; row-gap: 6px; padding: 10px 0; }
 .chat-log-row + .chat-log-row { box-shadow: inset 0 .5px 0 var(--line); }
 .chat-log-main { display: flex; flex-direction: column; min-width: 0; }

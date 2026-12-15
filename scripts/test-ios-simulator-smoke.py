@@ -123,7 +123,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("web.waitForExistence(timeout: 40)", startup)
         self.assertIn('movoOpenPrompt.buttons["Open"]', delivery)
         self.assertNotIn('springboard.alerts.buttons["Open"]', delivery)
-        self.assertIn('web.staticTexts["Unlock with Platinum"]', delivery)
+        self.assertLess(delivery.index("web.waitForExistence"), delivery.index('web.staticTexts["Unlock with Platinum"]'))
         self.assertIn('XCTAssertFalse(web.buttons["Log"].exists', delivery)
 
     def test_stale_url_prompt_must_clear_before_launch_and_before_snapshot(self):
@@ -288,6 +288,23 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO", commands[0])
         _, regular, _ = self.run_xctest_attempts((0, "ok"))
         self.assertFalse(any("MOVO_REQUIRE_DUO" in value for value in regular[0]))
+
+    def test_reduce_motion_is_set_on_the_selected_simulator_only(self):
+        calls = []
+        smoke.enable_reduce_motion("ipad-test-device", runner=lambda args, timeout: calls.append((args, timeout)))
+        self.assertEqual([(["xcrun", "simctl", "spawn", "ipad-test-device", "defaults", "write",
+                             "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true"], 60)], calls)
+
+    def test_reduce_motion_is_set_after_boot_and_before_install(self):
+        source = SOURCE.read_text()
+        body = source[source.index("def smoke(app, screenshot"):source.index("def main():")]
+        boot = body.index('"bootstatus", device_id, "-b"], 600)')
+        motion = body.index("enable_reduce_motion(device_id)")
+        install = body.index('"install", device_id, app]')
+        settle = body.index("settle_after_boot(booted_at)")
+        self.assertLess(boot, settle)
+        self.assertLess(settle, motion)
+        self.assertLess(motion, install)
 
     def test_xctest_recovers_a_runner_killed_before_connecting(self):
         status, commands, paths = self.run_xctest_attempts(

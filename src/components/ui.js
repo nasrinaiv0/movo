@@ -11,6 +11,8 @@ import { pushBackLayer } from '../lib/backNavigation';
 import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
+import { useLiquidLens, DROP_ZOOM } from './DockRefraction';
+import { glideHighlight } from '../lib/dockGlide';
 
 /**
  * Placeholder shaped like the content it stands for, shown only while cloud data is genuinely loading, so a screen
@@ -60,6 +62,19 @@ export function IconButton({ icon, label, onClick, dot, size = 20, className = '
   return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
 }
 
+/**
+ * The header's utility capsule (search, notifications, settings). With Liquid Glass on the web and Android it is a
+ * clear lens with no fill and no rim: the scenery and the list scrolling beneath bend at its rounded edge.
+ */
+export function UtilityGroup({ className = '', children }) {
+  const group = useRef(null);
+  const lens = useLiquidLens(group);
+  return <>
+    <div className={`header-utility-group ${className}`.trim()} role="group" aria-label={tr('Utilities')} ref={group}>{children}</div>
+    {lens}
+  </>;
+}
+
 /** Shared utility capsule; creation actions stay outside the group. */
 export function HeaderActions({ items }) {
   const utilities = items.filter(item => item && item.icon !== 'plus');
@@ -67,9 +82,7 @@ export function HeaderActions({ items }) {
   const button = item => <IconButton key={item.label} {...item} size={23}
     className={`${item.className || ''}${item.icon === 'plus' ? ' header-add-action' : ''}`.trim()} />;
   return <>
-    {utilities.length > 0 && <div className="header-utility-group" role="group" aria-label={tr('Utilities')}>
-      {utilities.map(button)}
-    </div>}
+    {utilities.length > 0 && <UtilityGroup>{utilities.map(button)}</UtilityGroup>}
     {additions.map(button)}
   </>;
 }
@@ -138,8 +151,27 @@ export function Chips({ items, value, onChange, trailing, label, grid = false })
     const t = setTimeout(() => setReady(true), 60);
     return () => clearTimeout(t);
   }, [grid]);
+  // With Liquid Glass on (web and Android), the selection glides like the bottom bar's highlight: it stretches,
+  // lifts over the labels as a clear lens while it moves, then settles behind the new chip.
+  const indEl = useRef(null);
+  // The lens rides an unscaled core beside the highlight (lib/dockGlide.js `playCore`): the highlight itself stretches.
+  const coreEl = useRef(null);
+  const lens = useLiquidLens(coreEl, { enabled: !grid && Boolean(ind), size: ind && { width: ind.width, height: ind.height }, zoom: DROP_ZOOM });
+  const keys = items.map(item => (typeof item === 'string' ? item : item.key));
+  const lastValue = useRef(value);
+  useLayoutEffect(() => {
+    // Only a change of the chosen chip starts a glide.
+    const from = keys.indexOf(lastValue.current), to = keys.indexOf(value);
+    lastValue.current = value;
+    if (grid || !ready || !lens || from < 0 || to < 0) return;
+    // The highlight's new box is not rendered yet; the chosen chip already holds the place it lands on.
+    const chip = row.current?.querySelector('button[data-chip][aria-pressed="true"]');
+    glideHighlight(indEl.current, from, to, chip && { x: chip.offsetLeft, width: chip.offsetWidth });
+  }, [value]);
   return <div className={grid ? 'chip-row chip-grid' : 'chip-row'} role="group" aria-label={label} ref={row}>
-    {!grid && ind && <span className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
+    {!grid && ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
+    {!grid && ind && <span ref={coreEl} className="chip-ind-core" data-glide-core="" aria-hidden="true" />}
+    {lens}
     {items.map(item => {
       const key = typeof item === 'string' ? item : item.key; const text = typeof item === 'string' ? item : item.label;
       return <button key={key} data-chip type="button" className={value === key ? 'selected' : ''} aria-pressed={value === key} onClick={() => onChange(key)}>{text}{item.dot && <i className="red-dot inline" />}</button>;
