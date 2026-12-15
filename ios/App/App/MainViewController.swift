@@ -24,6 +24,8 @@ class MainViewController: CAPBridgeViewController {
 
     override func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
         let web = MovoWebView(frame: frame, configuration: configuration)
+        web.scrollView.showsHorizontalScrollIndicator = false
+        web.scrollView.showsVerticalScrollIndicator = false
         web.onDivisionChange = { [weak self] size, divisions in
             self?.movoNative.updateDivisions(size: size, frames: divisions)
         }

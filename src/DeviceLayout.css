@@ -43,7 +43,7 @@
 }
 .movo-app.layout-pane > .app-shell {
   height: 100%; min-height: 0; max-width: none; margin: 0;
-  overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  overflow: auto; overscroll-behavior: contain;
 }
 .movo-app.layout-pane:is(.layout-tablet, .layout-desktop) > .app-shell {
   margin-inline-start: var(--side-w); width: calc(100% - var(--side-w));

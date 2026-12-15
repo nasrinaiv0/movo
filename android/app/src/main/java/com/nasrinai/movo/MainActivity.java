@@ -12,6 +12,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MovoWindowPlugin.class);
         registerPlugin(MovoSpeechPlugin.class);
         super.onCreate(savedInstanceState);
+        if (bridge != null && bridge.getWebView() != null) {
+            bridge.getWebView().setVerticalScrollBarEnabled(false);
+            bridge.getWebView().setHorizontalScrollBarEnabled(false);
+        }
         // Owner decision 2026-11-12: people may take screenshots of MOVO (FLAG_SECURE is no longer set while the
         // app is in use). The recent-apps preview still must not show balances, card details or QR codes:
         // Android 13+ keeps it blank; older versions cover it in onPause below.

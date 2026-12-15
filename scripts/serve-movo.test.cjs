@@ -12,6 +12,7 @@ async function fixture(run, options = {}) {
   fs.mkdirSync(build);
   fs.writeFileSync(path.join(build, 'index.html'), '<html>MOVO public shell</html>');
   fs.writeFileSync(path.join(build, 'sw.js'), 'public-worker');
+  fs.copyFileSync(path.join(__dirname, '../public/scrollbars.css'), path.join(build, 'scrollbars.css'));
   fs.mkdirSync(path.join(build, 'fonts'));
   for (const name of ['nunito.css', 'nunito-latin.woff2', 'nunito-cyrillic-ext.woff2', 'unlisted.woff2']) {
     fs.writeFileSync(path.join(build, 'fonts', name), name);
@@ -46,6 +47,13 @@ test('portable server serves the public shell with security/worker headers, rang
     assert.match(await page.text(), /MOVO public shell/);
     assert.equal(page.headers.get('cache-control'), 'no-store');
     assert.equal((await fetch(base + '/index.html')).headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    const scrollbars = await fetch(base + '/scrollbars.css');
+    assert.match(scrollbars.headers.get('content-type'), /text\/css/);
+    assert.equal(scrollbars.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+    const styles = await scrollbars.text();
+    assert.match(styles, /\*\s*\{\s*scrollbar-width:\s*none/);
+    assert.match(styles, /::-webkit-scrollbar\s*\{\s*display:\s*none/);
+    assert.doesNotMatch(styles, /overflow|touch-action|pointer-events/);
     assert.equal((await fetch(base + '/owner')).headers.get('cache-control'), 'no-store');
     assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
     assert.match(page.headers.get('content-security-policy'), /object-src 'none'/);
