@@ -1,3 +1,7 @@
+## 2026-12-15 — Bottom bar: the highlight glides like glass (web and Android)
+
+When a tab is chosen, the bar's highlight now stretches out behind itself as it slides, lifts slightly over the icons as a small glass lens, and settles behind the new tab. It is built on the existing sliding highlight (no new layout, transform/scale only, ease-out, no overshoot). Skipped with Reduce Motion and in the iPhone app, which draws its own native dock. [Engineering record](engineering/updates/2026-12-15-dock-glass-glide.md).
+
 ## 2026-12-15 — iPad Appearance navigation (#445)
 
 Codex traced the [failed iPad acceptance test](https://github.com/nasrinaiv0/movo/actions/runs/49412630731/job/152127053218) to a missing App icon heading after a Theme tap. The test now confirms Appearance opened and allows one further tap only while Settings is still active. Picker visibility and guest entitlement assertions remain required. Seven workflows and both Vercel checks passed on a46d08e. Simulator validation of the fix is pending. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).

@@ -91,6 +91,7 @@ import LoyaltySheet from './components/LoyaltySheet';
 import { isLoyaltyType, normalizeLoyaltyCard, visibleLoyaltyCards } from './lib/loyaltyCards';
 import { saveLocalAccountQr, getLocalAccountQr, removeLocalAccountQr, clearOwnedAccountQr } from './lib/accountQrLocalStore';
 import { canAnimate, revealChange, showInstantly } from './lib/motion';
+import { glideDockPill } from './lib/dockGlide';
 import { convert, loadRates, refreshRates, CURRENCIES, currencyName } from './lib/fx';
 import { LANGUAGES, detectLanguage, setLanguage, loadLanguage, t as tr } from './lib/i18n';
 import LanguageSheet from './components/LanguageSheet';
@@ -326,7 +327,7 @@ function App() {
     const root = ROOT_FOR[viewRef.current];
     document.querySelectorAll('.bottom-nav .nav-item').forEach(item => item.classList.toggle('nav-active', item.dataset.navTarget === root));
     const pill = document.querySelector('.bottom-nav .nav-pill');
-    if (pill) { pill.style.setProperty('--idx', String(lastTab.current)); pill.classList.toggle('hidden', root === 'NasrinAI'); }
+    if (pill) { glideDockPill(pill, lastTab.current); pill.classList.toggle('hidden', root === 'NasrinAI'); }
   }, []);
   useLayoutEffect(() => { syncNavToView(); }, [view, syncNavToView]);
   const viewRef = useRef('Home');
@@ -3261,7 +3262,7 @@ function App() {
           // Instant feedback on touch-down (owner, 2026-11-12): the highlight starts sliding before the screen renders.
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.
-          const pressNav = (e) => { if (center || e.button > 0) return; const bar = e.currentTarget.parentElement; const pill = bar?.querySelector('.nav-pill'); const idx = NAV.findIndex(n => n[2] === target); if (pill && idx >= 0) { pill.style.setProperty('--idx', String(idx)); pill.classList.remove('hidden'); } bar?.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('nav-active', item === e.currentTarget)); };
+          const pressNav = (e) => { if (center || e.button > 0) return; const bar = e.currentTarget.parentElement; const pill = bar?.querySelector('.nav-pill'); const idx = NAV.findIndex(n => n[2] === target); if (pill && idx >= 0) { glideDockPill(pill, idx); pill.classList.remove('hidden'); } bar?.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('nav-active', item === e.currentTarget)); };
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
           const name = center ? tr('Quick add') : tr(label);
           return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerCancel={syncNavToView} onClick={() => (center ? setSheet({ name: 'quickAdd' }) : goTab(target))} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-label={name} title={name}>
