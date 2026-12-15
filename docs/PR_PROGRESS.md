@@ -1,3 +1,7 @@
+## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
+
+Owner: "remove that bluish effect on the glass effect of nav bar, then add that glass effect when I hold it to hover to the next icon". The moving drop's blue inner edge is removed and its refraction no longer splits colour (`PillRefraction` uses `clear` channels), so only a faint white sheen marks its edge. Pressing a tab now lifts the drop as the clear lens under the finger; while the finger stays down the drop follows it along the bar, the icon under it takes the selected colour, and releasing drops it into that tab and opens it (released over the Plus, Quick add opens and the drop returns). A plain tap works as before; the pressed tab's hover pill is hidden while the drop is held. Web and Android with motion allowed; reduced motion and the iPhone app keep the plain tap. No data, storage or security change. Rollback: revert this commit.
+
 ## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
 
 Owner: "remove the yellowing". The moving drop's warm edge glow is now a clear white highlight, and the drop no longer adds its own stronger colour split (`DROP_SPLIT` and the warm channel option are removed), because any stronger split leaves a warm fringe opposite the blue one. Moving drops use the same gentle Clarity split as the rest of the glass. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.

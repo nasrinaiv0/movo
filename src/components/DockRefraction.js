@@ -87,6 +87,9 @@ export function lensChannels(split) {
 }
 const CLARITY_SPLIT = CLARITY.dispersion / 100 * .032;
 const channels = lensChannels(CLARITY_SPLIT);
+// The bottom bar's drop bends the bar without splitting it into colour: no blue or warm fringe (owner, 2026-12-15:
+// "remove that bluish effect on the glass effect of nav bar").
+const clearChannels = lensChannels(0);
 
 /** Chromium (web and the Android WebView) can filter a backdrop through SVG; Safari reports `-webkit-backdrop-filter`. */
 function lensSupported(id) {
@@ -144,14 +147,14 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom
  * The lens filter. Outside the map the backdrop is passed through unbent (a flat mid-grey map), so a highlight that
  * is still growing toward its new size never shows a gap at its edge.
  */
-export function LensFilter({ svgRef, id, map }) {
+export function LensFilter({ svgRef, id, map, clear = false }) {
   return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
     {map && <defs>
       <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width * 3} height={map.height * 2} colorInterpolationFilters="sRGB">
         <feFlood floodColor="rgb(128,128,128)" result="flat" />
         <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
         <feComposite in="shape" in2="flat" operator="over" result="rim" />
-        {channels.map(([name, scale, values]) => <React.Fragment key={name}>
+        {(clear ? clearChannels : channels).map(([name, scale, values]) => <React.Fragment key={name}>
           <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
           <feColorMatrix type="matrix" values={values} result={name} />
         </React.Fragment>)}
@@ -180,7 +183,7 @@ export default function DockRefraction() {
 export function PillRefraction() {
   const ref = useRef(null);
   const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DOCK_DROP_ZOOM);
-  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
+  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} clear />;
 }
 
 /**

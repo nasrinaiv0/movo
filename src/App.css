@@ -10224,19 +10224,16 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > button[data-chip] { transition-property: color, background-color, transform, opacity; transition-duration: 180ms; }
 }
 
-/* ---------- The bottom bar's drop catches colour at its edge (owner, 2026-12-15) ----------
-   "Where is the refraction that the colour sometimes looks yellow": real glass splits light along its edge, warm on
-   one side and cool on the other. While the drop moves, a feathered inner glow (blurred inset shadows, never a hard
-   line) adds that edge: a clear white highlight along the top-left and blue along the bottom-right, faded in and out
-   with the lens by `--glide`. No yellow (owner, 2026-12-15: "remove the yellowing"). */
+/* ---------- The bottom bar's drop: a clear edge, no colour (owner, 2026-12-15) ----------
+   The yellow and then the blue edge are removed ("remove that bluish effect on the glass effect of nav bar"). While
+   the drop moves, only a feathered white sheen marks its top-left edge, faded in and out with the lens by `--glide`;
+   its refraction does not split colour either (components/DockRefraction.js `PillRefraction`, `clear`). */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
   box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.4 * var(--glide))),
-    inset -4px -3px 7px -3px rgba(86, 148, 255, calc(.6 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.3 * var(--glide))) !important;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
   box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.22 * var(--glide))),
-    inset -4px -3px 7px -3px rgba(96, 156, 255, calc(.55 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.18 * var(--glide))) !important;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
@@ -10258,3 +10255,28 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 .movo-app.movo-app.movo-app.movo-app:is(.nav-tier-platinum, .nav-tier-gold) nav.bottom-nav .nav-item.nav-center.nav-active {
   color: var(--nav-tier);
 }
+
+/* ---------- Bottom bar: hold and slide the glass drop (owner, 2026-12-15) ----------
+   "Add that glass effect when I hold it to hover to the next icon": pressing a tab lifts the drop as the clear lens
+   (the same swell as the glide, `liftFrames`) and keeps it lifted while the finger stays down. It follows the finger
+   along the bar and drops into the tab under it on release (lib/dockGlide.js `holdDockPill` / `trackDockPill` /
+   `releaseDockPill`). Transform, opacity and `--glide` only; reduced motion and the iPhone app keep the plain tap. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held {
+  scale: 1.3 1.45;
+  --glide: 1;
+  transition: translate .32s cubic-bezier(.32, .72, 0, 1), scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Following the finger: a very short ease so the drop stays under it without lagging or jittering. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held.is-tracking {
+  transition: translate 90ms ease-out, scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+}
+/* Released: deflates into the tab on the glide's curve (GLIDE_MS / GLIDE_EASE), no overshoot. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-settling {
+  transition: translate 440ms cubic-bezier(.32, .72, 0, 1), scale 420ms cubic-bezier(.32, .72, 0, 1), --glide 360ms ease-out, opacity .2s ease-out;
+}
+/* The bar does not scroll the page or open a long-press menu while a finger slides along it. */
+.movo-app nav.bottom-nav .nav-item { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* While the drop is held, the pressed tab keeps `:hover` (the pointer is captured to it): no hover pill or darker icon
+   there, so only the drop marks where the finger is. */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item::before { opacity: 0 !important; }
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav:has(> .nav-pill.is-held) > .nav-item:not(.nav-active):hover { color: var(--nav-muted); }
