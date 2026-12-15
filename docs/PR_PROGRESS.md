@@ -1,3 +1,7 @@
+## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
+
+Owner: "remove the yellowing". The moving drop's warm edge glow is now a clear white highlight, and the drop no longer adds its own stronger colour split (`DROP_SPLIT` and the warm channel option are removed), because any stronger split leaves a warm fringe opposite the blue one. Moving drops use the same gentle Clarity split as the rest of the glass. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
+
 ## 2026-12-15 — Bottom bar: much less yellow in the drop's refraction
 
 Owner: "the yellow in refraction is too much … lessen the yellowing". The moving drop's warm edge glow is cut to about a third (light .75→.28, dark .6→.22), the inner wash is now neutral white instead of pale yellow, and the bent backdrop's warm split is reduced (green follows red at 0.25 instead of 0.6), so the warm fringe reads as a faint gold. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.

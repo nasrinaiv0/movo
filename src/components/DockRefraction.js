@@ -76,23 +76,17 @@ function displacement(lens) {
 
 /**
  * Dispersion: each colour channel is displaced by a slightly different amount, so edges split into colour. `split`
- * is the spread between the channels; `warm` moves green with red, so the fringe reads yellow on one side and blue on
- * the other, like the iPhone tab bar's glass, instead of red and cyan.
+ * is the spread between the channels.
  */
-export function lensChannels(split, warm = 0) {
+export function lensChannels(split) {
   return [
     ['red', 1 + split, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'],
-    ['green', 1 + split * warm, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0'],
+    ['green', 1, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0'],
     ['blue', 1 - split, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'],
   ];
 }
 const CLARITY_SPLIT = CLARITY.dispersion / 100 * .032;
 const channels = lensChannels(CLARITY_SPLIT);
-// The moving drop (bottom bar and chip rows) splits colour visibly: yellow and blue fringes along what it bends
-// (owner, 2026-12-15: "where is the refraction that the colour sometimes looks yellow").
-export const DROP_SPLIT = 0.12;
-// Mostly neutral: a little green follows red so the warm fringe is a faint gold, not a strong yellow (owner, 2026-12-15).
-const dropChannels = lensChannels(DROP_SPLIT, 0.25);
 
 /** Chromium (web and the Android WebView) can filter a backdrop through SVG; Safari reports `-webkit-backdrop-filter`. */
 function lensSupported(id) {
@@ -150,14 +144,14 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom
  * The lens filter. Outside the map the backdrop is passed through unbent (a flat mid-grey map), so a highlight that
  * is still growing toward its new size never shows a gap at its edge.
  */
-export function LensFilter({ svgRef, id, map, drop = false }) {
+export function LensFilter({ svgRef, id, map }) {
   return <svg ref={svgRef} width="0" height="0" aria-hidden="true" focusable="false" style={{ position: 'absolute', pointerEvents: 'none' }}>
     {map && <defs>
       <filter id={id} filterUnits="userSpaceOnUse" x="0" y="0" width={map.width * 3} height={map.height * 2} colorInterpolationFilters="sRGB">
         <feFlood floodColor="rgb(128,128,128)" result="flat" />
         <feImage href={map.url} result="shape" preserveAspectRatio="none" x="0" y="0" width={map.width} height={map.height} />
         <feComposite in="shape" in2="flat" operator="over" result="rim" />
-        {(drop ? dropChannels : channels).map(([name, scale, values]) => <React.Fragment key={name}>
+        {channels.map(([name, scale, values]) => <React.Fragment key={name}>
           <feDisplacementMap in="SourceGraphic" in2="rim" scale={map.scale * scale} xChannelSelector="R" yChannelSelector="G" />
           <feColorMatrix type="matrix" values={values} result={name} />
         </React.Fragment>)}
@@ -186,7 +180,7 @@ export default function DockRefraction() {
 export function PillRefraction() {
   const ref = useRef(null);
   const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DOCK_DROP_ZOOM);
-  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} drop />;
+  return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} />;
 }
 
 /**
@@ -213,5 +207,5 @@ export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.r
     el.setAttribute('data-lens', '');
     return () => { el.style.removeProperty('--lens-filter'); el.removeAttribute('data-lens'); };
   }, [ref, id, map]);
-  return on ? <LensFilter id={id} map={map} drop={zoom > 0} /> : null;
+  return on ? <LensFilter id={id} map={map} /> : null;
 }

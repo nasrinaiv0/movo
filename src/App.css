@@ -10227,15 +10227,15 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 /* ---------- The bottom bar's drop catches colour at its edge (owner, 2026-12-15) ----------
    "Where is the refraction that the colour sometimes looks yellow": real glass splits light along its edge, warm on
    one side and cool on the other. While the drop moves, a feathered inner glow (blurred inset shadows, never a hard
-   line) adds that spectral edge, yellow along the top-left and blue along the bottom-right, faded in and out with
-   the lens by `--glide`. The bent backdrop also splits colour (components/DockRefraction.js DROP_SPLIT). */
+   line) adds that edge: a clear white highlight along the top-left and blue along the bottom-right, faded in and out
+   with the lens by `--glide`. No yellow (owner, 2026-12-15: "remove the yellowing"). */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding {
-  box-shadow: inset 4px 3px 7px -3px rgba(255, 214, 110, calc(.28 * var(--glide))),
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.4 * var(--glide))),
     inset -4px -3px 7px -3px rgba(86, 148, 255, calc(.6 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.3 * var(--glide))) !important;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark nav.bottom-nav .nav-pill.is-gliding {
-  box-shadow: inset 4px 3px 7px -3px rgba(255, 210, 100, calc(.22 * var(--glide))),
+  box-shadow: inset 4px 3px 7px -3px rgba(255, 255, 255, calc(.22 * var(--glide))),
     inset -4px -3px 7px -3px rgba(96, 156, 255, calc(.55 * var(--glide))),
     inset 0 0 12px -6px rgba(255, 255, 255, calc(.18 * var(--glide))) !important;
 }
