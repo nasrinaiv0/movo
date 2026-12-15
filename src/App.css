@@ -10242,3 +10242,19 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
   .movo-app.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding { box-shadow: none !important; }
 }
+
+/* ---------- The centre Plus is coloured like the other icons (owner, 2026-12-15) ----------
+   Grey like every other tab icon; the accent only while it is selected (Quick add open, or the chat showing). The
+   iPhone app's native dock copies this colour (lib/nativeChrome.js). */
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center .quick-add-glyph {
+  color: inherit;
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center:not(.nav-active) {
+  color: var(--nav-muted);
+}
+.movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-item.nav-center.nav-active {
+  color: var(--accent);
+}
+.movo-app.movo-app.movo-app.movo-app:is(.nav-tier-platinum, .nav-tier-gold) nav.bottom-nav .nav-item.nav-center.nav-active {
+  color: var(--nav-tier);
+}
