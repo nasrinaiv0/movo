@@ -10172,6 +10172,9 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   }
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.is-gliding[data-lens] {
     backdrop-filter: var(--lens-filter) saturate(1.35);
+    /* Chromium does not round an SVG backdrop filter to the border radius, so the bent backdrop showed as a
+       rectangle with a hard edge beside the highlight. Clip it to the pill: only the highlight bends. */
+    clip-path: inset(0 round 999px);
   }
 }
 .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind.ready {

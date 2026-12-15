@@ -1,4 +1,4 @@
-import { glideFrames, glideOrigin, glideDockPill } from './dockGlide';
+import { glideFrames, glideOrigin, glidePivot, glideDockPill } from './dockGlide';
 
 describe('dock glide', () => {
   test('no movement has no frames', () => {
@@ -21,6 +21,19 @@ describe('dock glide', () => {
     expect(glideOrigin(0, 3, false)).toBe('right center');
     expect(glideOrigin(3, 0, false)).toBe('left center');
     expect(glideOrigin(0, 3, true)).toBe('left center');
+  });
+
+  test('the stretch pivots on the destination edge, so the lens never passes where it lands', () => {
+    // CSS applies `scale` around the origin on top of `translateX`: screen x = o + s * (p + tx - o).
+    const land = { x: 282, width: 82 };
+    const pivot = glidePivot(2, 3, false, land);
+    expect(pivot).toBe('364px 50%');
+    const o = parseFloat(pivot); const s = Number(glideFrames(1)[1].scale.split(' ')[0]);
+    for (const tx of [190, 240, 282]) expect(o + s * (land.width + tx - o)).toBeLessThanOrEqual(land.x + land.width + 1e-9);
+    expect(glidePivot(3, 0, false, { x: 18, width: 60 })).toBe('18px 50%');
+    expect(glidePivot(0, 3, true, { x: -300, width: 100 })).toBe('-300px 50%');
+    expect(glidePivot(0, 3, false)).toBe('right center');
+    expect(glidePivot(0, 3, false, { x: 10, width: 0 })).toBe('right center');
   });
 
   test('moves the highlight but does not animate in tests', () => {

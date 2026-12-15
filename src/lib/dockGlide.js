@@ -35,21 +35,36 @@ export function glideOrigin(from, to, rtl) {
   return right ? 'right center' : 'left center';
 }
 
+/**
+ * The pivot of the stretch, in the highlight's own (untranslated) box. The `scale` property is applied on top of the
+ * highlight's `translateX`, so a pivot of `right center` would scale the slide distance too and throw the lens past
+ * the chosen tab or chip (where the row clips it into a straight edge). Pivoting on the leading edge of the
+ * destination (`target.x` is the destination's translateX in px, `target.width` its width) keeps the whole glide
+ * between where it started and where it lands.
+ */
+export function glidePivot(from, to, rtl, target) {
+  const x = Number(target?.x), width = Number(target?.width);
+  if (!Number.isFinite(x) || !Number.isFinite(width) || width <= 0) return glideOrigin(from, to, rtl);
+  const right = (to > from) !== Boolean(rtl);
+  return `${Math.round((right ? x + width : x) * 10) / 10}px 50%`;
+}
+
 export function glideAllowed() {
   return canAnimate() && nativePlatform() !== 'ios';
 }
 
 /**
  * Plays the glide on any sliding highlight (the bar's tab highlight, a chip row's selection) that is moving from
- * position `from` to position `to`. The caller moves the highlight itself; this only adds the stretch and the
+ * position `from` to position `to` (`target`: the destination's translateX and width in px). The caller moves the
+ * highlight itself; this only adds the stretch and the
  * `is-gliding` state (lifted above the labels as a lens) for the length of the glide. Replaces a glide in flight.
  */
-export function glideHighlight(el, from, to) {
+export function glideHighlight(el, from, to, target) {
   if (!el || !Number.isInteger(from) || !Number.isInteger(to) || from === to || !glideAllowed()) return;
   if (typeof el.animate !== 'function') return;
   el._movoGlide?.cancel();
   const rtl = typeof getComputedStyle === 'function' && getComputedStyle(el).direction === 'rtl';
-  el.style.transformOrigin = glideOrigin(from, to, rtl);
+  el.style.transformOrigin = glidePivot(from, to, rtl, target);
   el.classList.add('is-gliding');
   const glide = el.animate(glideFrames(to - from), { duration: GLIDE_MS, easing: 'cubic-bezier(.22,.61,.36,1)' });
   el._movoGlide = glide;
@@ -74,5 +89,8 @@ export function glideDockPill(pill, to) {
   pill.dataset.glideAt = String(to);
   pill.style.setProperty('--idx', String(to));
   if (pill.classList.contains('hidden')) return;
-  glideHighlight(pill, from, to);
+  // The bar's highlight slides by whole widths (`translateX(calc(var(--idx) * ±100%))`).
+  const rtl = typeof getComputedStyle === 'function' && getComputedStyle(pill).direction === 'rtl';
+  const width = pill.offsetWidth;
+  glideHighlight(pill, from, to, width > 0 ? { x: (rtl ? -to : to) * width, width } : undefined);
 }

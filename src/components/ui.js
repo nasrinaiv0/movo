@@ -152,10 +152,13 @@ export function Chips({ items, value, onChange, trailing, label }) {
   const keys = items.map(item => (typeof item === 'string' ? item : item.key));
   const lastValue = useRef(value);
   useLayoutEffect(() => {
+    // Only a change of the chosen chip starts a glide.
     const from = keys.indexOf(lastValue.current), to = keys.indexOf(value);
     lastValue.current = value;
-    if (ready && lens && from >= 0 && to >= 0) glideHighlight(indEl.current, from, to);
-    // Only a change of the chosen chip starts a glide.
+    if (!ready || !lens || from < 0 || to < 0) return;
+    // The highlight's new box is not rendered yet; the chosen chip already holds the place it lands on.
+    const chip = row.current?.querySelector('button[data-chip][aria-pressed="true"]');
+    glideHighlight(indEl.current, from, to, chip && { x: chip.offsetLeft, width: chip.offsetWidth });
   }, [value]);
   return <div className="chip-row" role="group" aria-label={label} ref={row}>
     {ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
