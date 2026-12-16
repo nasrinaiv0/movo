@@ -906,7 +906,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     {!session?.user || !cloudMode
       ? <div className="movo-ai-signin compact"><p>{tr('Logging works on this device. Sign in to ask NasrinAI about your money.')}</p><button type="button" className="link-button" onClick={onSignIn}>{tr('Sign in to MOVO')}</button></div>
       : !privacyAccepted && <button type="button" className="movo-ai-review" onClick={() => setConsentOpen(true)}><Icon name="lock" size={16} strokeWidth={2} />{tr('Review and accept to start chatting')}</button>}
-          <form className="movo-ai-composer" ref={composerRef} onSubmit={send}>
+    <form className="movo-ai-composer" ref={composerRef} onSubmit={send}>
         {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
           onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>
           <Icon name="arrowDown" size={19} /><span className="sr-only">{tr('Jump to latest')}</span>
