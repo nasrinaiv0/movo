@@ -3261,7 +3261,7 @@ button.account-tile:active { transform: scale(.98); }
 .theme-dark .notched-box, .movo-app.theme-dark .notched-box { filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
 .movo-app .notched-box.is-cut > .balance-card { box-shadow: none !important; border-color: transparent !important; }
 .notch-slot { position: absolute; top: 0; right: 0; z-index: 3; }
-.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
+.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
 .movo-app .home-period-filter.in-notch:active { transform: scale(.97); }
 .movo-app .home-period-filter.in-notch .home-period-icon { display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--accent-rgb), .12); color: var(--accent); }
 .movo-app .home-period-filter.in-notch .home-period-current { font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
@@ -8031,7 +8031,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.movo-app .balance-card.notched .balance-label { max-width: calc(100% - var(--notch-w, 0px) + var(--box-pad) - 4px); min-width: 0; }
 .movo-app .balance-card.notched .balance-label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .movo-app .balance-card.notched .balance-label .plain-icon { flex: none; }
-.movo-app[dir="rtl"] .balance-card.notched .balance-label { align-self: flex-end; }
+.movo-app[dir="rtl"] .balance-card.notched .balance-label { align-self: flex-end; justify-self: end; }
 
 /* ---------- Transactions: billing-cycle filter is an icon; the graph follows it (2026-11-11) ----------
    The filter shows the filter icon only (its label was cut off: "Prese…"); a small dot marks a cycle other than the

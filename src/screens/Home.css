@@ -2,3 +2,24 @@
 .movo-app.theme-light:not(.has-scenery) .home-header:not(.home-hero-ink) .home-greeting small {
   color: color-mix(in srgb, var(--muted) 68%, var(--text));
 }
+
+/* Tame bright scenery locally without introducing a pill behind every action. */
+.movo-app.has-scenery:has(.home-header:not(.home-hero-ink,.has-galaxy)) > .scenery::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 auto;
+  height: calc(160px + env(safe-area-inset-top));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 55%, transparent) 70%, transparent);
+}
+.movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-greeting small {
+  color: var(--text);
+}
+.movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-utility-pill button.home-header-action > .movo-icon {
+  color: color-mix(in srgb, var(--accent-ink) 38%, var(--text)) !important;
+}
+.movo-app .screen .balance-card.notched .balance-label .plain-icon {
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: -5px;
+}

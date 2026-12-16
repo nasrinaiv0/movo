@@ -13,6 +13,8 @@ const sizes = [[280,653], [320,568], [320,690], [350,680], [359,744], [360,740],
 const profiles = [
   ['light', {}],
   ['dark', { theme: 'dark' }],
+  ['vivid', { sceneryVisibility: 100 }],
+  ['vivid-dark', { sceneryVisibility: 100, theme: 'dark' }],
   ['holiday', { accent: 'pink' }],
   ['holiday-dark', { theme: 'dark' }],
   ['date', { layouts: { home: { hidden: ['balance'] } } }],
@@ -80,6 +82,17 @@ async function profileRun(browser, origin, label, options, failures) {
           rtl: getComputedStyle(header).direction === 'rtl',
         };
       });
+      if (!label.startsWith('date')) {
+        const accessible = await page.locator('.notched-box').first().evaluate(el => {
+          const buttons = [el.querySelector('.in-notch'), el.querySelector('.balance-label button')];
+          const boxes = buttons.map(b => b.getBoundingClientRect());
+          const title = el.querySelector('.balance-label-text').getBoundingClientRect();
+          return boxes.every((box, i) => box.width >= 44 && box.height >= 44 &&
+            buttons[i].contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) &&
+            Math.max(title.right, boxes[1].right) <= boxes[0].left + 1;
+        });
+        if (!accessible) failures.push([id, 'balance controls']);
+      }
       const withDate = label.startsWith('date');
       const regular = !withDate && label !== 'scenery';
       if (!result.inBounds || !result.reachable || result.count !== (withDate ? 4 : 3) ||
@@ -100,6 +113,16 @@ async function profileRun(browser, origin, label, options, failures) {
         assert.equal(await art.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
         assert.equal(await art.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
       }
+    }
+    if (label === 'rtl') {
+      const eye = page.locator('.balance-label button').first();
+      const original = await eye.getAttribute('aria-label');
+      await eye.click();
+      assert.notEqual(await eye.getAttribute('aria-label'), original);
+      await eye.click();
+      assert.equal(await eye.getAttribute('aria-label'), original);
+      await page.locator('.in-notch').first().click();
+      await page.locator('.home-period-options').waitFor();
     }
     if (label === 'date') {
       await page.locator('header .home-period-filter').click();
