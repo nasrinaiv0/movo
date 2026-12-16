@@ -416,7 +416,7 @@ const PICKS = 11;
 const SEASON_NAMES = { winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn' };
 
 /**
- * Background scenery: the seasons (the default: grey snow in winter, then spring, summer and autumn), plain, one of
+ * Background scenery: the seasons (the default: winter, then spring, summer and autumn), plain, one of
  * the Scenery wallpapers, or your own photo, with a visibility slider. Picking a background by hand stops the
  * seasonal rotation; the switch brings it back.
  */

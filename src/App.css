@@ -9999,8 +9999,7 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 /* ---------- Seasonal scenery (owner, 2026-12-14) ----------
-   The drawn spring, summer and autumn scenes fade into the page like the grey winter scene, so the four seasons read
-   as one set behind the app. */
+   All four landscapes fade into the page behind the app. */
 .season-scenery {
   -webkit-mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
   mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
