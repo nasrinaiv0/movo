@@ -13,15 +13,17 @@ export default function useChatReading(end, composer, message, busy, owner) {
     const view = window.visualViewport;
     const form = composer.current;
     if (!form || !view) return undefined;
+    const host = form.closest('.movo-ai-chat');
+    if (!host) return undefined;
     const update = () => {
       const covered = Math.round(window.innerHeight - view.height - view.offsetTop);
       if (covered > 90 && view.scale === 1) {
         form.dataset.keyboard = view.height < 235 ? 'short' : 'open';
-        form.style.setProperty('--chat-obstruction', covered + 'px');
+        host.style.setProperty('--chat-obstruction', covered + 'px');
         form.style.setProperty('--chat-visible', view.height + 'px');
       } else {
         delete form.dataset.keyboard;
-        form.style.removeProperty('--chat-obstruction');
+        host.style.removeProperty('--chat-obstruction');
         form.style.removeProperty('--chat-visible');
       }
     };

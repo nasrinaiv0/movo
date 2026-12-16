@@ -31,6 +31,10 @@ Codex · Frontend 2.0 · The fixed composer sat behind keyboards that changed on
 
 Codex · Frontend 2.0 · All 22 geometry and interaction checks passed on a local Chromium production build with synthetic guest data. PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/ui-qa/chat-reading.cjs exited 0 after the keyboard fixes. [Screenshots and measurements](evidence/2026-12-16-chat/) include English and Arabic with simulated visual viewport changes. Native keyboards, keyboards with predictive bars and screen readers need device QA. [Evidence](engineering/updates/2026-12-16-chat-browser.md)
 
+## 2026-12-16 — Keep replies and jump controls reachable in short viewports
+
+Codex · Frontend 2.0 · Independent review caught missing keyboard scroll space and a jump control that could overlap the split layout header. Reserve the keyboard height beneath the thread, use the composer bar for the jump action when space is short, and resume following on explicit thread changes. Existing history pagination stays separate. [Evidence](engineering/updates/2026-12-16-thread-reserve.md)
+
 ## 2026-12-15 — iOS CI: simulators run with Reduce Motion
 
 The iPad simulator test had failed on every iOS build since early 15 Dec, on unrelated branches too. On the failing main run, MOVO was on Home with Menu enabled, but each XCTest accessibility snapshot took 30–60 s while the holiday theme and falling snow (both switched on in production config since 12 Dec) animated without pause, so the 420 s admission budget ran out. `scripts/ios-simulator-smoke.py` now turns on iOS Reduce Motion on the disposable simulator after boot and before install. MOVO already switches that motion off under Reduce Motion, so the acceptance test checks the same screens and controls on an idle web view; animated rendering stays covered by the web tests. No app code, data, storage or security change. Rollback: revert this commit.

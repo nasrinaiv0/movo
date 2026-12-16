@@ -134,6 +134,15 @@ async function profile(browser, theme, language) {
     const compact = await record('keyboard');
     check(compact.scrollY === before.scrollY, 'keyboard interrupted reading');
     await page.screenshot({ path: path.join(output, theme + '-keyboard.png'), clip: { x: 0, y: 0, width: compact.width, height: 310 } });
+    await jump.click();
+    await frame(page);
+    const raised = await record('keyboard-jump');
+    check(raised.last.bottom <= raised.form.y && raised.last.bottom > 0, 'keyboard jump missed reply');
+    await ask('What is my balance?');
+    const answered = await record('keyboard-send');
+    check(answered.last.bottom <= answered.form.y && answered.last.bottom > 0, 'keyboard send missed reply');
+    await readEarlier();
+    await input.fill(draft);
     await keyboard(165);
     await record('short-keyboard');
     await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event('resize')); });

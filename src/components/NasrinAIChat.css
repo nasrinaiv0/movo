@@ -180,3 +180,8 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
   max-height: clamp(44px, calc(var(--chat-visible) - 175px), 112px);
 }
 .movo-app .movo-ai-chat .movo-ai-composer[data-keyboard="short"] .movo-ai-shortcuts { display: none; }
+.movo-app:not(.split-chat,.fold-tabletop) .movo-ai-chat:has(form[data-keyboard]) {
+  padding-bottom: calc(var(--composer-h, 108px) + var(--chat-obstruction) + 10px);
+}
+.movo-app:is(.split-chat,.fold-tabletop) .movo-ai-composer .movo-ai-latest,
+.movo-ai-composer[data-keyboard="short"] .movo-ai-latest { position:static; flex:none; }

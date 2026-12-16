@@ -873,7 +873,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       <div className="movo-ai-heading"><h1>{tr('NasrinAI')}</h1><p>{tr('Private financial copilot · MOVO')}</p></div>
       <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
       <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
-      <button type="button" className="movo-ai-reset" onClick={() => threads.startNew(true)} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
     </header>
     <div className="movo-ai-thread" role="log" aria-live="polite" aria-label={tr('Conversation')}>
       {loading && <span className="movo-ai-history-status" role="status"><span className="spinner" />{tr('Loading…')}</span>}
@@ -907,10 +907,6 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       ? <div className="movo-ai-signin compact"><p>{tr('Logging works on this device. Sign in to ask NasrinAI about your money.')}</p><button type="button" className="link-button" onClick={onSignIn}>{tr('Sign in to MOVO')}</button></div>
       : !privacyAccepted && <button type="button" className="movo-ai-review" onClick={() => setConsentOpen(true)}><Icon name="lock" size={16} strokeWidth={2} />{tr('Review and accept to start chatting')}</button>}
     <form className="movo-ai-composer" ref={composerRef} onSubmit={send}>
-        {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
-          onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>
-          <Icon name="arrowDown" size={19} /><span className="sr-only">{tr('Jump to latest')}</span>
-        </button>}
         <input ref={fileRef} type="file" accept="image/*,.txt,.csv,text/plain,text/csv" hidden onChange={attach} aria-label={tr('Attach a photo or file')} />
         {shortcuts.length > 0 && <div className="movo-ai-shortcuts" role="toolbar" aria-label={tr('Shortcuts')}>
           {shortcuts.map((item) => <button key={item.id} type="button" onClick={() => runShortcut(item)} disabled={busy || loading}><Icon name={item.icon} size={14} strokeWidth={2} />{tr(item.label)}</button>)}
@@ -921,13 +917,17 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <div className="movo-ai-composer-bar">
           <button type="button" className="movo-ai-circle movo-ai-attach" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
           <span className="movo-ai-composer-gap" />
+        {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
+          onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>
+          <Icon name="arrowDown" size={19} /><span className="sr-only">{tr('Jump to latest')}</span>
+        </button>}
           <button type="button" className={`movo-ai-circle${listening ? ' live' : ''}`} onClick={toggleMic} disabled={busy && !listening} aria-pressed={listening} aria-label={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')} title={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')}><Icon name={listening ? 'stop' : 'mic'} size={16} strokeWidth={2} /></button>
           <button type="submit" className="movo-ai-circle movo-ai-send" disabled={busy || loading || !draft.trim()} aria-label={tr('Send message')}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrowUp" size={16} strokeWidth={2.4} />}</button>
         </div>
       </form>
     {threads.historyOpen && <Sheet title={tr('Chat history')} onClose={threads.closeHistory} className="movo-ai-history-sheet">
       {threads.rows.length > 0 && <div className="sheet-list">
-        {threads.rows.map((thread) => <button key={thread.id} type="button" className="sheet-card" onClick={() => threads.openThread(thread)}>
+        {threads.rows.map((thread) => <button key={thread.id} type="button" className="sheet-card" onClick={() => { reading.follow(); threads.openThread(thread); }}>
           <Icon name="message" size={18} />
           <span className="account-main">
             <strong>{thread.title || tr('Conversation')}</strong>
