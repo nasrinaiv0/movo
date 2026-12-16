@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       expected_source_sha:
-        description: Reviewed main commit SHA (required for automated or seasonal builds)
+        description: Exact reviewed main commit SHA
         type: string
-        required: false
+        required: true
       branding_sha:
         description: "Optional approved artwork SHA-256 (blank retains repository icon)"
         type: string
@@ -19,7 +19,19 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/google-play-release.yml"
+      - "scripts/VerifyPlaySignature.java"
+      - "scripts/check_play_bundle.py"
+      - "scripts/test_play_bundle.py"
+      - "scripts/test-play-signature.sh"
+      - "android/app/capacitor.build.gradle"
+      - "android/capacitor.settings.gradle"
       - "android/app/build.gradle"
+      - "android/app/src/test/**"
+      - "android/billing/**"
+      - "scripts/patch-android-subscription-offers.cjs"
+      - "src/lib/ocr.js"
+      - "src/lib/ocrAssets.test.js"
+      - "public/ocr/lang/**"
       - "android/app/src/main/res/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
@@ -37,6 +49,10 @@ on:
 
 permissions:
   contents: read
+
+# Keep CRA debug sources out of both disposable and upload bundles.
+env:
+  GENERATE_SOURCEMAP: 'false'
 
 concurrency:
   group: movo-google-play-bundle-${{ github.ref }}
@@ -92,6 +108,13 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Run Android release unit tests
+        working-directory: android
+        run: bash gradlew :app:testReleaseUnitTest --no-daemon
+      - name: Test rejection of unsigned, modified and unexpected bundles
+        run: |
+          python3 -m unittest discover -s scripts -p test_play_bundle.py
+          bash scripts/test-play-signature.sh
       - name: Test signing with disposable CI-only key
         shell: bash
         working-directory: android
@@ -111,15 +134,21 @@ jobs:
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB"
-          VERIFY="$(jarsigner -verify -certs "$AAB" 2>&1)"
-          # grep -q on a pipe can SIGPIPE the writer under pipefail even
-          # when signing succeeded. Match the captured string directly.
-          if [[ "$VERIFY" != *"jar verified."* ]]; then
-            echo "::error::Disposable-key bundle signature verification failed"
-            exit 1
-          fi
+          PIN="$(keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          jarsigner -verify -certs "$AAB" >/dev/null
+          java ../scripts/VerifyPlaySignature.java "$AAB" "$PIN"
           # Never upload the test bundle or the disposable keystore.
           echo "Ephemeral CI signing path passed (not a distributable Play bundle)."
+      - name: Validate AAB structure, manifest and packaged web assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            -o "$RUNNER_TEMP/bundletool.jar"
+          python3 scripts/check_play_bundle.py "$RUNNER_TEMP/bundletool.jar" \
+            android/app/build/outputs/bundle/release/app-release.aab 1
 
   signed-play-bundle:
     # Manual only, and only from reviewed main. Protect the google-play-release
@@ -135,8 +164,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Verify reviewed source when specified or seasonal
-        if: inputs.expected_source_sha != '' || inputs.branding_sha != ''
+      - name: Verify exact reviewed main commit
         env:
           EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
@@ -228,9 +256,20 @@ jobs:
           javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
+      - name: Install Android API 36 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Run Android release unit tests
+        working-directory: android
+        run: bash gradlew :app:testReleaseUnitTest --no-daemon
       - name: Verify signing configuration and materialize upload keystore
         shell: bash
         env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           PLAY_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
@@ -247,19 +286,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/movo-signing"
           printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/movo-signing/upload.jks"
           test -s "$RUNNER_TEMP/movo-signing/upload.jks"
+          # Compare the alias against the Play Console upload certificate before signing.
+          actual="$(keytool -exportcert -keystore "$RUNNER_TEMP/movo-signing/upload.jks" \
+            -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          if [[ "$actual" != "${UPLOAD_CERT_SHA256,,}" ]]; then
+            echo "::error::Missing or mismatched Play upload certificate SHA-256"
+            exit 1
+          fi
           printf 'ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/movo-signing/upload.jks" >> "$GITHUB_ENV"
           # Passwords stay in step-secret environment bindings below, not GITHUB_ENV.
-      - name: Install Android API 36 SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - name: Build signed Google Play Android bundle
         working-directory: android
         shell: bash
         env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
@@ -269,7 +309,21 @@ jobs:
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB" || { echo "::error::Signed release bundle not found"; exit 1; }
           jarsigner -verify -certs "$AAB" >/dev/null || { echo "::error::AAB signature check failed"; exit 1; }
-          echo "Signed release bundle verified."
+          java ../scripts/VerifyPlaySignature.java "$AAB" "$UPLOAD_CERT_SHA256"
+          sha256sum "$AAB"
+      - name: Delete temporary signing file
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/movo-signing/upload.jks"
+      - name: Validate AAB structure, manifest and packaged web assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar \
+            -o "$RUNNER_TEMP/bundletool.jar"
+          python3 scripts/check_play_bundle.py "$RUNNER_TEMP/bundletool.jar" \
+            android/app/build/outputs/bundle/release/app-release.aab "$MOVO_ANDROID_VERSION_CODE"
       - name: Upload signed bundle for manual Play Console upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -277,7 +331,3 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
-      - name: Delete temporary signing file
-        if: always()
-        shell: bash
-        run: rm -f "$RUNNER_TEMP/movo-signing/upload.jks"
