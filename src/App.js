@@ -56,6 +56,8 @@ import Transactions from './screens/Transactions';
 import Profile, { EditProfile } from './screens/Profile';
 import Menu from './screens/Menu';
 import Subscriptions from './screens/Subscriptions';
+import { useBriefingActions } from './components/BriefingActions';
+import { canOfferBriefing } from './lib/habitInsights';
 import { BriefingSheet } from './components/Briefing';
 import MovoGuide from './components/MovoGuide';
 import Walkthrough from './components/Walkthrough';
@@ -2885,17 +2887,36 @@ function App() {
    * It also waits for the unlock screen and for the launch check for new logs, so the logs come first.
    */
   const briefingShownDay = useRef('');
-  const briefingDue = can('insights') && authReady && !locked && !logsCheck && prefs.onboarded && setupDone && prefs.briefing !== false && prefs.briefingDay !== todayKey
-    && briefingShownDay.current !== todayKey && process.env.NODE_ENV !== 'test';
+  const briefingScopeReady = authReady && !locked && preferenceOwner === (session?.user?.id || null)
+    && (!preferenceOwner || cloudMode || offlineOwnerId === preferenceOwner);
+  const briefingActions = useBriefingActions({
+    owner: preferenceOwner, generation: preferenceEpoch, today: todayKey,
+    permitted: briefingScopeReady && can('insights') && prefs.briefing !== false,
+    visible: show, open: sheet?.name === 'briefing', renewals: subSummary.dueSoon,
+    limits: spendingLimitList, plans,
+  });
+  const cadence = briefingActions.options.cadence;
+  const briefingKey = preferenceEpoch + '/' + todayKey;
+  const briefingDue = briefingScopeReady && can('insights') && !logsCheck && prefs.onboarded && setupDone
+    && prefs.briefing !== false && canOfferBriefing(new Date(), cadence, prefs.briefingDay)
+    && briefingShownDay.current !== briefingKey && process.env.NODE_ENV !== 'test';
   useEffect(() => {
     if (!briefingDue || sheet) return undefined;
     const timer = setTimeout(() => setSheet(cur => {
-      if (cur) return cur; // something else opened first; try again when it closes
-      briefingShownDay.current = todayKey;
+      if (cur || preferenceEpochRef.current !== preferenceEpoch || document.hidden ||
+          !canOfferBriefing(new Date(), cadence, prefs.briefingDay)) return cur;
+      briefingShownDay.current = briefingKey;
       return { name: 'briefing' };
     }), 700);
     return () => clearTimeout(timer);
-  }, [briefingDue, sheet, todayKey]);
+  }, [briefingDue, sheet, cadence, prefs.briefingDay, preferenceEpoch, briefingKey]);
+  const reviewInsight = action => {
+    if (!briefingScopeReady || preferenceEpochRef.current !== preferenceEpoch || !show || !can('insights')) return;
+    setPref('briefingDay', todayKey);
+    if (action === 'plans') setSheet({ name:'budgets', tab:'plans' });
+    if (action === 'spendingLimits') setSheet({ name:'spendingLimits' });
+    if (action === 'Subscriptions') { setSheet(null); go('Subscriptions'); }
+  };
   const reviewPending = () => {
     const e = pendingLog; setPendingLog(null); setError('');
     setForm(cur => ({ ...cur, transaction_type: 'expense', merchant: e.merchant, amount: String(e.amount), category: guessCategory(e.merchant, { memory: categoryMemory }), occurred_at: e.at ? new Date(e.at).toLocaleDateString('en-CA') : today(), time: e.at ? new Date(e.at).toTimeString().slice(0, 8) : '', note: `${tr('From {source}', { source: e.source })}${e.card ? ` · ${e.card}` : ''}${e.ref ? ` · Ref ${e.ref}` : ''}`, account_id: matchAccount(e.card, formAccounts)?.id || cur.account_id, source: e.src, ref: e.ref || '' }));
@@ -3475,7 +3496,8 @@ function App() {
           wipe(localStorage); wipe(sessionStorage); signOut().catch(() => {}).finally(() => window.location.reload());
         },
       })} />}
-      {sheet?.name === 'briefing' && can('insights') && <BriefingSheet briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
+      {sheet?.name === 'briefing' && can('insights') && briefingScopeReady && <BriefingSheet
+        controls={prefs.briefing !== false ? briefingActions : null} onReview={reviewInsight} briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
       {sheet?.name === 'budgets' && <BudgetsSheet categorySuggestions={categorySuggestions} initialTab={sheet.tab} progress={budgetList} plans={plans} show={show} cloudMode={cloudMode} onSaveBudget={saveBudget} onDeleteBudget={deleteBudget} onSavePlan={savePlan} onDeletePlan={deletePlan} onOpenLimits={() => setSheet({ name: 'spendingLimits' })} onClose={() => setSheet(null)} />}
       {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} categorySuggestions={categorySuggestions} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
 

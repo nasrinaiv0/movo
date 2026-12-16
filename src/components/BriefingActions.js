@@ -1,0 +1,61 @@
+import React, { useMemo, useState } from 'react';
+import { t as tr } from '../lib/i18n';
+import { dayKey } from '../lib/format';
+import { candidatesFor, rankInsights } from '../lib/habitInsights';
+import './BriefingActions.css';
+
+// These choices last for the active owner session. Nothing new is written
+// to synced preferences, the ledger or the notification queue.
+const defaults = { dismissed: [], snoozed: {}, cadence: 'daily', enabled: true };
+
+export function useBriefingActions({ owner, generation, today, permitted, visible, open, renewals, limits, plans }) {
+  const [saved, setSaved] = useState(null);
+  const options = saved?.owner === owner && saved.generation === generation ? saved.options : defaults;
+  const change = patch => setSaved({ owner, generation, options: { ...options, ...patch } });
+  const rows = useMemo(() => {
+    if (!open || !permitted || !visible || !options.enabled) return [];
+    const scope = { owner, generation, today };
+    const candidates = candidatesFor(scope, { renewals, limits, plans });
+    return rankInsights({ ...scope, ...options, permitted, visible }, candidates);
+  }, [owner, generation, today, permitted, visible, open, renewals, limits, plans, options]);
+
+  return {
+    rows, options, change,
+    dismiss: key => change({ dismissed: [...options.dismissed, key] }),
+    snooze: key => {
+      const tomorrow = new Date(today + 'T12:00:00');
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      change({ snoozed: { ...options.snoozed, [key]: dayKey(tomorrow) } });
+    },
+    reset: () => setSaved(null),
+  };
+}
+
+export default function BriefingActions({ controls, onReview }) {
+  const { rows, options, change, dismiss, snooze, reset } = controls;
+  return <div className="brief-actions">
+    {rows.map(row => <section key={row.id}>
+      <p>{tr(row.explanation)}</p>
+      <div>
+        <button type="button" onClick={() => onReview(row.action)}>
+          {row.action === 'Subscriptions' ? tr('Subscriptions') : row.action === 'plans' ? tr('Plans') : tr('Spending limits')}
+        </button>
+        <button type="button" onClick={() => snooze(row.dedupeKey)}>{tr('Snooze until tomorrow')}</button>
+        <button type="button" onClick={() => dismiss(row.dedupeKey)}>{tr('Dismiss')}</button>
+      </div>
+    </section>)}
+    <details>
+      <summary>{tr('Briefing options for this session')}</summary>
+      <label><input type="checkbox" checked={options.enabled} onChange={e => change({ enabled:e.target.checked })} />
+        {tr('Personalized suggestions')}</label>
+      <label>{tr('Open automatically')}
+        <select value={options.cadence} onChange={e => change({ cadence:e.target.value })}>
+          <option value="daily">{tr('Daily')}</option>
+          <option value="weekly">{tr('Mondays')}</option>
+          <option value="off">{tr('Off')}</option>
+        </select>
+      </label>
+      <button type="button" onClick={reset}>{tr('Reset suggestions')}</button>
+    </details>
+  </div>;
+}

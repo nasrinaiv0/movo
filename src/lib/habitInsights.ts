@@ -12,7 +12,7 @@ type Summary = {
 };
 export type Insight = Scope & Signals & {
   id: string; kind: 'renewal' | 'limit' | 'milestone'; dueAt?: string; expiresAt: string;
-  source: 'subscriptions' | 'limits' | 'plans'; action: 'Subscriptions' | 'FinancialPlanning';
+  source: 'subscriptions' | 'limits' | 'plans'; action: 'Subscriptions' | 'spendingLimits' | 'plans';
   explanation: string; dedupeKey: string;
 };
 
@@ -51,11 +51,11 @@ export function candidatesFor({ owner, generation, today }: Scope, summary: Summ
 
   if (summary.limits?.some(l => l && Number.isFinite(l.monthly_limit) && l.monthly_limit > 0 &&
       Number.isFinite(l.spent) && l.spent > 0 && ['warn','over'].includes(l.level))) {
-    rows.push({ ...base, kind:'limit', id:'limits', dedupeKey:'limits', source:'limits', action:'FinancialPlanning',
+    rows.push({ ...base, kind:'limit', id:'limits', dedupeKey:'limits', source:'limits', action:'spendingLimits',
       relevance:95, urgency:65, practicalBenefit:90, explanation:'A spending limit has reached your alert threshold.' });
   }
   if (summary.plans?.some(p => p && Number.isFinite(p.target) && p.target > 0 && Number.isFinite(p.saved) && p.saved >= p.target)) {
-    rows.push({ ...base, kind:'milestone', id:'goals', dedupeKey:'goals', source:'plans', action:'FinancialPlanning',
+    rows.push({ ...base, kind:'milestone', id:'goals', dedupeKey:'goals', source:'plans', action:'plans',
       relevance:85, urgency:10, practicalBenefit:65, explanation:'Your records show a savings goal at its target.' });
   }
   return rows;
