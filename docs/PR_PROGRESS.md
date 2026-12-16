@@ -1,3 +1,9 @@
+## 2026-12-16 — More room for the existing MOVO guide
+
+Codex, on the owner's request to make the panel smaller. Branch [fix/movo-guide-polish-20261216](https://github.com/nasrinaiv0/movo/tree/fix/movo-guide-polish-20261216) starts at `76f94a97`. The opening panel on a 390 × 844 screen went from 270 to 188 px, with 44 px touch targets and the same 16 chapters. Playback, caption, language and reader fixes are confined to the guide. No new onboarding, account access, data writes or release changes.
+
+The [engineering update and screenshots](engineering/updates/2026-12-16-compact-movo-guide.md) cover the review findings, 24 browser layouts, Chromium and WebKit language checks, 2,392 passing tests, web build and unsigned packaging. Hosted checks and an independent GitHub approval are required before merge. [PR #455](https://github.com/nasrinaiv0/movo/pull/455) was the only other open PR at this check. Its iOS release workflow is separate and untouched. Revert the guide commit to roll back.
+
 ## 2026-12-15 — Fix: a bottom-bar tap right after the page opens is never ignored
 
 Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
