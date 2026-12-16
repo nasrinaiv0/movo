@@ -107,6 +107,10 @@ Codex · Frontend 2.0 · The existing briefing has static tips and no ranking co
 
 Codex · Frontend 2.0 · The new suggestions now open the existing subscription, goal and spending-limit views for review. The briefing respects the existing entitlement, owner transition and balance masking. Session-only settings offer dismissal, snooze to the next civil day, reset, disable and automatic Monday or daily cadence. Automatic presentation checks quiet hours and the owner epoch. It does not initiate a payment, mutate a financial record or schedule a push. [Evidence](engineering/updates/2026-12-16-briefing-actions.md)
 
+## 2026-12-16 — Translate session options and local briefing explanations
+
+Codex · Frontend 2.0 · The full build caught six new options absent from the translation catalog. Added those and three dynamically selected explanations across all eleven translation columns. The initial run failed src/lib/i18n.test.js (one failure of 2,393 tests). Repeated npm run build succeeded with 333 suites and 2,393 tests, typecheck and 299 offline resources. Existing timer and act warnings remain. Human language review, independent review corrections and hardware acceptance are open. [Evidence](engineering/updates/2026-12-16-briefing-locale.md)
+
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
 Codex reconciled #447 with main 95b72d0. All 13 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-447.md).
