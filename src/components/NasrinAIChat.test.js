@@ -216,6 +216,16 @@ describe('NasrinAI consent and legal links', () => {
     expect(prompt.getAttribute('placeholder')).toContain('Ask NasrinAI');
   });
 
+  test('a suggested prompt leaves an unsent draft intact even when the request fails', async () => {
+    await act(async () => button('I understand').click());
+    const input = container.querySelector('#movo-ai-prompt');
+    setTextareaValue(input, 'Keep this\nfor later');
+    global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'nasrinai_rate_limited' }) });
+    await act(async () => button('Briefing').click());
+    expect(container.querySelector('[role="alert"]').textContent).toContain('nasrinai_rate_limited');
+    expect(input.value).toBe('Keep this\nfor later');
+  });
+
   test('clicking Briefing automatically sends a useful prompt to chat', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,
@@ -874,6 +884,68 @@ describe('chat inactivity and history', () => {
     await choose('Chat history');
     await choose('Question before suspension');
     expect(container.textContent).toContain('Reply before suspension');
+  });
+
+  // jsdom has no layout. Supply a scrolling conversation like MOVO's split-pane
+  // layout and let the real component process each send, reply and scroll.
+  async function readingSession() {
+    let resolve;
+    global.fetch.mockImplementation(() => new Promise(done => { resolve = done; }));
+    setAIConsent(paidSession.user.id, true);
+    await render({ session: paidSession, cloudMode: true, onLocalAnswer: q => q === 'Local' ? 'Local reply' : null });
+    const log = container.querySelector('[role="log"]');
+    log.style.overflowY = 'auto';
+    Object.defineProperties(log, {
+      clientHeight: { value: 300 },
+      scrollHeight: { get: () => 1200 + log.querySelectorAll('article').length * 200 },
+    });
+    const bottom = () => log.scrollHeight - log.clientHeight;
+    const scroll = distance => act(() => {
+      log.scrollTop = bottom() - distance;
+      log.dispatchEvent(new Event('scroll'));
+    });
+    const answer = async () => act(async () => resolve(reply({ conversationId: 'cloud', reply: 'Delayed reply' })));
+    await submit('Local');
+    await submit('Remote');
+    return { log, scroll, bottom, answer };
+  }
+
+  test('a delayed answer and busy updates preserve reading position and keyboard focus', async () => {
+    const { log, scroll, bottom, answer } = await readingSession();
+    scroll(300);
+    const before = log.scrollTop;
+    const site = container.querySelector('.movo-ai-open-site');
+    site.focus();
+    tick(7100);
+    expect(log.scrollTop).toBe(before);
+    await answer();
+    expect(container.textContent).toContain('Delayed reply');
+    expect(log.scrollTop).toBe(before);
+    expect(document.activeElement).toBe(site);
+    expect(button('Jump to latest')).toBeTruthy();
+    await choose('Jump to latest');
+    expect(log.scrollTop).toBe(bottom());
+    expect(button('Jump to latest')).toBeUndefined();
+  });
+
+  test('an explicit send follows from history but a subsequent scroll can stop following', async () => {
+    const { log, scroll, bottom, answer } = await readingSession();
+    scroll(81);
+    const before = log.scrollTop;
+    await answer();
+    expect(log.scrollTop).toBe(before);
+    expect(button('Jump to latest')).toBeTruthy();
+    await submit('Local');
+    expect(log.scrollTop).toBe(bottom());
+    expect(button('Jump to latest')).toBeUndefined();
+  });
+
+  test('a reply follows when the reader was already near the end before a large update', async () => {
+    const { log, scroll, bottom, answer } = await readingSession();
+    scroll(80);
+    await answer();
+    expect(log.scrollTop).toBe(bottom());
+    expect(button('Jump to latest')).toBeUndefined();
   });
 
   test('keeps an in-flight cloud reply in its original chat, starts a new server thread after idle and reopens history', async () => {
