@@ -11,10 +11,14 @@ on:
         description: "Optional approved artwork SHA-256 (blank retains repository icon)"
         type: string
         required: false
-      version_code:
-        description: "Android Play versionCode (1–2100000000, greater than latest uploaded)"
+      verified_play_floor:
+        description: "Manual: highest uploaded or reserved Play version code verified now (0 only if never uploaded/reserved). Next code is automatic."
         type: string
-        required: true
+        required: false
+      version_code:
+        description: "Optional higher version override; required for automated dispatch (leave blank for manual floor + 1)"
+        type: string
+        required: false
   pull_request:
     branches: [main]
     paths:
@@ -65,7 +69,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Verify release version and reservation contracts (fictional data)
-        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/branding-dispatch.test.cjs
+        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard
@@ -128,8 +132,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: google-play-release
     timeout-minutes: 45
-    env:
-      MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -150,8 +155,22 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Validate requested Play versionCode against protected baseline
+      - name: Read original manual dispatch time
+        if: inputs.verified_play_floor != ''
         env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CREATED_AT="$(gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          [[ "$CREATED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
+          printf 'MOVO_DISPATCH_CREATED_AT=%s\n' "$CREATED_AT" >> "$GITHUB_ENV"
+      - name: Validate requested Play versionCode against reviewed Play history
+        env:
+          MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+          MOVO_MANUAL_PLAY_FLOOR: ${{ inputs.verified_play_floor }}
+          MOVO_EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+          MOVO_BRANDING_SHA: ${{ inputs.branding_sha }}
           MOVO_PLAY_VERSION_FLOOR: ${{ vars.MOVO_PLAY_VERSION_FLOOR }}
           MOVO_PLAY_VERSION_VERIFIED_AT: ${{ vars.MOVO_PLAY_VERSION_VERIFIED_AT }}
           MOVO_PLAY_VERIFY_MODE: ${{ vars.MOVO_PLAY_VERIFY_MODE }}
