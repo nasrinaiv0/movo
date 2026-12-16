@@ -33,9 +33,8 @@ export function BriefingSheet({ briefing, show, name, onClose, onAsk, controls, 
     <div className="brief-sheet">
       <span className="brief-orb" aria-hidden="true"><NasrinMark size={30} /></span>
       {briefing.hasData ? <Lines items={briefing.items} show={show} /> : <p className="empty">{tr('Add a few transactions and NasrinAI will summarise your month here.')}</p>}
-      <h3>{tr('Tips for you')}</h3>
+      {controls && <h3>{tr('Tips for you')}</h3>}
       {controls && <BriefingActions controls={controls} onReview={onReview} />}
-      {!controls && <ul className="brief-tips">{briefing.tips.map((t, i) => <li key={t.key}><span>{i + 1}</span>{lineText(t, show)}</li>)}</ul>}
       <p className="form-note">{tr('Prepared on this device from your records. Not professional financial advice.')}</p>
       <div className="sheet-actions"><button type="button" className="secondary-button" onClick={onAsk}>{tr('Ask NasrinAI')}</button><button type="button" className="primary-button" onClick={onClose} autoFocus>{tr('Got it')}</button></div>
     </div>

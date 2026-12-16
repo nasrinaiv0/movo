@@ -111,6 +111,10 @@ Codex · Frontend 2.0 · The new suggestions now open the existing subscription,
 
 Codex · Frontend 2.0 · The full build caught six new options absent from the translation catalog. Added those and three dynamically selected explanations across all eleven translation columns. The initial run failed src/lib/i18n.test.js (one failure of 2,393 tests). Repeated npm run build succeeded with 333 suites and 2,393 tests, typecheck and 299 offline resources. Existing timer and act warnings remain. Human language review, independent review corrections and hardware acceptance are open. [Evidence](engineering/updates/2026-12-16-briefing-locale.md)
 
+## 2026-12-16 — Guard local insights across account changes and hide financial alert details
+
+Codex · Frontend 2.0 · Independent review found a stale owner risk after asynchronous storage acknowledgement and unmasked financial notification bodies. Recheck the owner and load epoch after the await. Require record and preference ownership to agree for the briefing. Redact financial alert bodies in the list, detail and browser notification while masked. Preserve security notice content. Respect custom quiet periods, active overlays, foreground visibility and disabled tips. Use exact amounts for thresholds and suppress reviewed or dismissed suggestions for the current day. [Evidence](engineering/updates/2026-12-16-briefing-review.md)
+
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
 Codex reconciled #447 with main 95b72d0. All 13 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-447.md).

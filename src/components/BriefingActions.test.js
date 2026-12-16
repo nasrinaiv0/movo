@@ -2,10 +2,18 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import BriefingActions, { useBriefingActions } from './BriefingActions';
 
+const originalActEnvironment = global.IS_REACT_ACT_ENVIRONMENT;
+beforeAll(() => { global.IS_REACT_ACT_ENVIRONMENT = true; });
+afterAll(() => { global.IS_REACT_ACT_ENVIRONMENT = originalActEnvironment; });
+
 const inputs = {owner:'A',generation:1,today:'2026-12-16',permitted:true,visible:true,open:true,
   renewals:[{next:'2026-12-17',name:'Never render me'}], limits:[{spent:82,monthly_limit:100,level:'warn'}],plans:[{target:10,saved:10}]};
 function Harness({onReview, ...props}) {
-  return <BriefingActions controls={useBriefingActions(props)} onReview={onReview} />;
+  const controls = useBriefingActions(props);
+  return <BriefingActions controls={controls} onReview={(action, key) => {
+    controls.complete(key);
+    onReview(action, key);
+  }} />;
 }
 
 test('review is explicit, snooze survives re-render and opt-out cannot leak across account epochs', () => {
@@ -25,12 +33,14 @@ test('review is explicit, snooze survives re-render and opt-out cannot leak acro
     click('Dismiss');
     expect(rows()).toBe(1);
     render({today:'2026-12-17'});
-    expect(rows()).toBe(2);
+    expect(rows()).toBe(3);
     expect(review).not.toHaveBeenCalled();
     click('Reset suggestions');
     expect(rows()).toBe(3);
     click('Subscriptions');
-    expect(review).toHaveBeenCalledWith('Subscriptions');
+    expect(review).toHaveBeenCalledWith('Subscriptions', 'renewals');
+    render({today:'2026-12-17'});
+    expect(rows()).toBe(2);
     act(() => host.querySelector('input').click());
     expect(rows()).toBe(0);
     render({owner:'B',generation:2});

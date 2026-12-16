@@ -8,7 +8,7 @@ type Signals = { relevance: number; urgency: number; practicalBenefit: number; c
 type Summary = {
   renewals?: { next: string }[];
   plans?: { target: number; saved: number }[];
-  limits?: { level: string; monthly_limit: number; spent: number }[];
+  limits?: { level: string; alert_percent?: number; monthly_limit: number; spent: number }[];
 };
 export type Insight = Scope & Signals & {
   id: string; kind: 'renewal' | 'limit' | 'milestone'; dueAt?: string; expiresAt: string;
@@ -21,6 +21,10 @@ function civilDay(key: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return NaN;
   const date = new Date(key + 'T00:00:00Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10) === key ? date.getTime() / 86400000 : NaN;
+}
+
+export function matchesWorkspace(user: string | null, preferences: string | null, records: string | null, cloud: boolean) {
+  return user === preferences && user === records && (!cloud || user !== null);
 }
 
 export function canOfferBriefing(now: Date, cadence: 'daily' | 'weekly' | 'off', last: string) {
@@ -50,7 +54,8 @@ export function candidatesFor({ owner, generation, today }: Scope, summary: Summ
     explanation:'A tracked subscription is due within seven days.' });
 
   if (summary.limits?.some(l => l && Number.isFinite(l.monthly_limit) && l.monthly_limit > 0 &&
-      Number.isFinite(l.spent) && l.spent > 0 && ['warn','over'].includes(l.level))) {
+      Number.isFinite(l.spent) && l.spent > 0 &&
+      l.spent * 100 >= l.monthly_limit * (l.level === 'over' ? 100 : Math.max(1, Number(l.alert_percent) || 80)) && ['warn','over'].includes(l.level))) {
     rows.push({ ...base, kind:'limit', id:'limits', dedupeKey:'limits', source:'limits', action:'spendingLimits',
       relevance:95, urgency:65, practicalBenefit:90, explanation:'A spending limit has reached your alert threshold.' });
   }

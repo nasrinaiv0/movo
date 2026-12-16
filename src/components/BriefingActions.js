@@ -6,12 +6,16 @@ import './BriefingActions.css';
 
 // These choices last for the active owner session. Nothing new is written
 // to synced preferences, the ledger or the notification queue.
-const defaults = { dismissed: [], snoozed: {}, cadence: 'daily', enabled: true };
+const defaults = { completed: [], dismissed: [], snoozed: {}, cadence: 'daily', enabled: true };
 
 export function useBriefingActions({ owner, generation, today, permitted, visible, open, renewals, limits, plans }) {
   const [saved, setSaved] = useState(null);
-  const options = saved?.owner === owner && saved.generation === generation ? saved.options : defaults;
-  const change = patch => setSaved({ owner, generation, options: { ...options, ...patch } });
+  const options = useMemo(() => {
+    if (saved?.owner !== owner || saved.generation !== generation) return defaults;
+    if (saved.today !== today) return { ...saved.options, completed: [], dismissed: [] };
+    return saved.options;
+  }, [saved, owner, generation, today]);
+  const change = patch => setSaved({ owner, generation, today, options: { ...options, ...patch } });
   const rows = useMemo(() => {
     if (!open || !permitted || !visible || !options.enabled) return [];
     const scope = { owner, generation, today };
@@ -21,6 +25,7 @@ export function useBriefingActions({ owner, generation, today, permitted, visibl
 
   return {
     rows, options, change,
+    complete: key => change({ completed: [...options.completed, key] }),
     dismiss: key => change({ dismissed: [...options.dismissed, key] }),
     snooze: key => {
       const tomorrow = new Date(today + 'T12:00:00');
@@ -37,7 +42,7 @@ export default function BriefingActions({ controls, onReview }) {
     {rows.map(row => <section key={row.id}>
       <p>{tr(row.explanation)}</p>
       <div>
-        <button type="button" onClick={() => onReview(row.action)}>
+        <button type="button" onClick={() => onReview(row.action, row.dedupeKey)}>
           {row.action === 'Subscriptions' ? tr('Subscriptions') : row.action === 'plans' ? tr('Plans') : tr('Spending limits')}
         </button>
         <button type="button" onClick={() => snooze(row.dedupeKey)}>{tr('Snooze until tomorrow')}</button>

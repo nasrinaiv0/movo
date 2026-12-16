@@ -60,3 +60,16 @@ test('respects local quiet hours, opt-in Monday cadence and same-day replay', ()
   for (const hour of [0,6,22,23]) expect(canOfferBriefing(new Date(2026,2,8,hour),'daily','')).toBe(false);
   expect(canOfferBriefing(new Date(NaN), 'daily', '')).toBe(false);
 });
+
+test('requires the active record owner even after cloud activation', () => {
+  const { matchesWorkspace } = require('./habitInsights');
+  expect(matchesWorkspace('B','B','A',true)).toBe(false);
+  expect(matchesWorkspace(null,null,null,true)).toBe(false);
+  expect(matchesWorkspace(null,null,null,false)).toBe(true);
+  expect(matchesWorkspace('B','B','B',false)).toBe(true);
+  expect(matchesWorkspace('A','B','A',true)).toBe(false);
+});
+
+test('rounding cannot trigger an early limit suggestion', () => {
+  expect(candidatesFor(scope,{ limits:[{ spent:79.5, monthly_limit:100, alert_percent:80, level:'warn' }] })).toEqual([]);
+});
