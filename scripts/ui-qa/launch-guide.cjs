@@ -22,7 +22,7 @@ async function run() {
     for (const [width,height] of sizes) for (const theme of ['light', 'dark']) {
       if (baseline && ![320,390,768,1280,844].includes(width)) continue;
       const page = await browser.newPage({ viewport:{width,height}, colorScheme:theme, reducedMotion:'reduce', serviceWorkers:'block' });
-      const file = label => path.join(dir, width + '-' + theme + '-' + label + '.png');
+      const file = label => path.join(dir, width + 'x' + height + '-' + theme + '-' + label + '.png');
       const shot = label => page.screenshot({path:file(label)});
       console.log('CHECK',width,height,theme);
       const fits = async selector => {
@@ -227,6 +227,8 @@ async function run() {
           }, choice.at);
           await page.locator('video').evaluate((v,t) => {v.currentTime=t-.3; return v.play();},duration);
           await page.locator('.film-finished').waitFor();
+          await checkControls();
+          await accessibility('completion');
           await shot('complete');
           await page.locator('.film-actions .primary-button').click();
           await page.waitForFunction(()=>document.querySelector('video').currentTime<3 && !document.querySelector('video').paused);
@@ -262,7 +264,7 @@ async function run() {
           await page.waitForFunction(()=>document.activeElement?.matches('.intro-play'));
         }
       }
-      if (!baseline && [320,390,768,1280].includes(width)) {
+      if (!baseline && [320,390,568,768,1280].includes(width)) {
         // Exercise actual device language, large text preferences and interactive directional navigation.
         await page.evaluate(theme=>{
           localStorage.clear();
@@ -275,6 +277,20 @@ async function run() {
         await page.locator('.film-chapters select').selectOption('14');
         await checkControls();
         await shot('arabic-guide');
+        if (height === 320) {
+          // Short landscape must still fit with the longest instruction at maximum text size.
+          const longest = chapters.flatMap(c => c.steps).reduce((a, b) => a.text.length > b.text.length ? a : b);
+          await page.locator('video').evaluate((video, at) => { video.currentTime = at; }, longest.at);
+          await page.waitForFunction(text => document.querySelector('#film-caption')?.textContent === text, longest.text);
+          await checkControls();
+          await shot('landscape-caption');
+          await page.locator('video').evaluate(video => { video.currentTime = video.duration; });
+          await page.locator('.film-finished').waitFor();
+          await checkControls();
+          assert.equal(await page.locator('.film-actions .primary-button svg').evaluate(el => getComputedStyle(el).fill), 'none');
+          await shot('landscape-end');
+          await page.locator('.film-chapters select').selectOption('14');
+        }
         await page.locator('.film-read').click();
         assert(await page.locator('.movo-film').evaluate(d => d.scrollWidth <= d.clientWidth+1));
         assert.equal(await page.locator('#film-steps').getAttribute('dir'),'ltr');

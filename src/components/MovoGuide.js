@@ -193,7 +193,7 @@ export default function MovoGuide({ onDone }) {
   </button>;
   const playLabel = playing ? tr('Pause') : ended ? tr('Replay') : tr('Play');
   const playButton = <button type="button" className="primary-button" dir="auto" aria-label={playLabel} onClick={toggle}>
-    <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} size={16} />
+    <Icon name={playing ? 'pause' : ended ? 'refresh' : 'play'} filled={!playing && !ended} size={16} />
     <ControlLabel>{playLabel}</ControlLabel>
   </button>;
   const sizeLabel = expanded ? tr('Restore video size') : tr('Enlarge video');
@@ -271,9 +271,11 @@ export default function MovoGuide({ onDone }) {
             <span>{clock(seconds)}</span>
             <input style={{ '--played': (100 * seconds / duration) + '%' }} aria-label={tr('Playback position')} type="range" min="0" max={duration} step="0.05" value={seconds}
               aria-valuetext={clock(seconds)} onChange={e => seek(Number(e.target.value))} />
-            <span>{clock(duration)}</span>
+            {ended ? <span className="film-finished" role="status" title={tr('Done')}>
+              <Icon name="check" size={18} />
+              <span className="sr-only">{tr('MOVO guide')} · {tr('Done')}</span>
+            </span> : <span>{clock(duration)}</span>}
           </div>
-          {ended && <div className="film-finished" role="status"><Icon name="check" size={16} />{tr('MOVO guide')} · {tr('Done')}</div>}
         </>}
         {!expanded && <div className="film-actions" dir="ltr">
           {!reader && <label className="film-speed" title={tr('Playback speed')}>

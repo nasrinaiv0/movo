@@ -66,7 +66,7 @@
 }
 .movo-app .intro-play span { min-width: 0; }
 .movo-app .intro-play small { padding-inline-start: 10px; border-inline-start: 1px solid var(--intro-edge); font-weight: 600; font-size: 12px; font-variant-numeric: tabular-nums; }
-.movo-app .intro-play svg, .movo-app .film-actions .primary-button svg { fill: currentColor; flex-shrink: 0; }
+.movo-app .intro-play svg { fill: currentColor; flex-shrink: 0; }
 .movo-app .intro-options {
   position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr);
   padding: 22px 18px 6px; border-radius: 28px; border: 1px solid var(--intro-edge);
@@ -184,7 +184,7 @@
   padding: 4px; border: 0; border-radius: 24px; font-size: 15px; line-height: 1.25; font-weight: 680;
   background: var(--accent); color: var(--on-accent); cursor: pointer;
 }
-.movo-app .film-controls .primary-button svg { flex: none; fill: currentColor; }
+.movo-app .film-controls .primary-button svg { flex: none; }
 .movo-app .film-controls .primary-button, .movo-app .film-header button { overflow-wrap: anywhere; }
 .movo-app .film-time .primary-button { width: 44px; }
 .movo-app .film-time .primary-button span { display: none; }
@@ -196,11 +196,13 @@
 .movo-app .film-read svg { flex: none; }
 .movo-app .movo-film[data-mode=watch] .film-read { padding-inline: 0; }
 .movo-app .film-actions button span { min-width: 0; overflow: hidden; white-space: nowrap; }
-.movo-app .film-actions .film-read, .movo-app .film-reader-label, .movo-app .film-finished {
+.movo-app .film-actions .film-read, .movo-app .film-reader-label {
   display: flex; flex: 1; justify-content: center; align-items: center; gap: 5px; font-size: 13px; text-align: center;
 }
 .movo-app .movo-film:not([data-mode=watch]) .film-read { background: rgba(var(--accent-rgb), .09); }
-.movo-app .film-finished { color: var(--accent-ink); font-weight: 700; padding-bottom: 8px; }
+/* Replace the duplicate final timestamp without moving the slider or adding a row. */
+.movo-app .film-time > span:last-child { min-width: 4ch; text-align: right; }
+.movo-app .film-finished { display: grid; place-items: center; color: var(--accent-ink); }
 @media (hover: hover) {
   .movo-app .film-controls :is(.film-speed, .film-read, .film-cue button, .film-actions button:not(.primary-button)):hover:not(:disabled) {
     background: rgba(var(--accent-rgb), .08);
@@ -263,6 +265,14 @@
     grid-column: 1; grid-row: 1 / 3; --film-height: calc(100dvh - 22px - var(--film-safe));
   }
   .movo-app .movo-film[data-expanded] .film-controls { align-self: start; }
+}
+/* In short landscape the portrait recording is limited by height. Let the
+   caption use the spare width so larger text still fits above the controls. */
+@media (min-width: 480px) and (max-height: 375px) {
+  .movo-app .movo-film[data-mode=watch]:not([data-expanded]) .film-layout {
+    grid-template-columns: minmax(112px, .4fr) minmax(270px, 1fr);
+    column-gap: clamp(10px, 2.5vw, 20px);
+  }
 }
 @media (min-width: 760px) and (min-height: 620px) {
   .movo-app .film-controls { padding: 8px 18px 14px; }

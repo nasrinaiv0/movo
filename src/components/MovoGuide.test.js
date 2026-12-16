@@ -180,8 +180,11 @@ test('slow playback, completion and replay signal real media state without finis
   expect(find('.film-screen').getAttribute('aria-busy')).toBe('true');
   event('playing');
   expect(find('.film-screen').getAttribute('aria-busy')).toBe('false');
+  const fullLength = find('.film-time > span:last-child').textContent;
   event('ended');
-  expect(find('.film-finished[role="status"]').textContent).toContain('Done');
+  expect(find('.film-time .film-finished[role="status"]').textContent).toContain('Done');
+  expect(find('.film-time > span:first-child').textContent).toBe(fullLength);
+  expect(find('.film-actions .primary-button svg').getAttribute('fill')).toBe('none');
   expect(find('.film-actions .primary-button').textContent).toBe('Replay');
   jest.spyOn(video, 'play').mockResolvedValue();
   click('.film-actions .primary-button');

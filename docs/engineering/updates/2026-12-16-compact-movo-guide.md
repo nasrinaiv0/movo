@@ -34,8 +34,20 @@ These are CSS pixels from the English opening frame at default text size in Chro
 - Additional local checks exercised the largest app text setting in 12 complete languages at five sizes in each of Chromium and WebKit. Settings and Help Center both returned focus to the invoking control after closing at 320, 390 and 1280 px. These checks included the Shortcuts and Google Pay chapters. Browser checks used loopback, sample data and blocked external writes.
 - `CI=true npm run build:app-store` and `node scripts/check-ios-release-readiness.cjs` passed. The unsigned assets also passed the WebKit Settings and Help Center checks. All 25 App Store asset, iOS readiness and release evidence tests passed. The source, web and unsigned bundles have the same `movo-guide-v3.mp4` SHA-256, `003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d`.
 
+## Short landscape
+
+16 December 2026 · Codex · [PR #456](https://github.com/nasrinaiv0/movo/pull/456) · follow-up to [91244eb9](https://github.com/nasrinaiv0/movo/commit/91244eb9b5bed7fc0422562b9bb96feb7b87287d)
+
+The opening frame fit, but on a 568 × 320 screen the longest English instruction at the largest text setting in Arabic placed the bottom of the panel at 337 px. In `src/components/Onboarding.css`, short landscape screens now give the caption some of the spare width beside the portrait recording. The panel ends at 300 px in that case. The video retains its aspect ratio. `src/components/MovoGuide.js` replaces the duplicate final time with a checkmark and a screen reader status so the controls stay put when playback ends. Only the Play triangle gets a solid fill, leaving the Replay arrows distinct.
+
+[Longest caption](evidence/2026-12-16-compact-guide/landscape-caption.png) · [Completion](evidence/2026-12-16-compact-guide/landscape-end.png)
+
+The regression in `scripts/ui-qa/launch-guide.cjs` failed before the fix and passed in both themes afterward. Capture names include width and height so that the two 320 px profiles keep separate evidence. The completion assertion in `src/components/MovoGuide.test.js` also failed before the fix and passed afterward. Additional Chromium checks covered 44 combinations of rotation, simulated safe areas, caption length and text size. Chromium and WebKit each passed 60 landscape layout checks at maximum text size across the 12 complete languages. Those checks measured all 112 caption strings with their localized headings at five widths and checked the final playback state. All 11 generated language files changed only the intended 19 strings. A separate loopback test reloaded the installed web shell offline, retried without a connection, then recovered the selected Google Pay instruction at 310.35 seconds after reconnecting. These checks did not use an account or a live service.
+
+The follow-up touches only the guide, tests and evidence. Revert this follow-up alone to restore the initial compact layout or revert both commits in reverse order to restore the old guide. Fresh checks and independent GitHub approval are still required.
+
 ## Safety, rollback and release
 
-The existing video and `src/components/guideTimeline.json` are unchanged. The guide uses component state only. There is no new tour, storage, permission, bank connection, API, authentication, database, RLS, entitlement or migration change. The included screenshots contain fictional records. Reverting this commit restores the previous player and translations without data repair.
+The existing video and `src/components/guideTimeline.json` are unchanged. The guide uses component state only. There is no new tour, storage, permission, bank connection, API, authentication, database, RLS, entitlement or migration change. The included screenshots contain fictional records. Reverting the two guide commits in reverse order restores the previous player and translations without data repair.
 
 The PR tracks hosted checks for its current commit and independent approval. Browser emulation does not establish physical device behavior. Device and assistive technology checks, signing, privacy review and release approval remain separate release gates. No production deployment, signing or submission was performed.
