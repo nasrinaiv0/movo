@@ -1,3 +1,4 @@
+import { quoteDigits } from './quotePrecision';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { SubHeader } from '../components/ui';
@@ -5,6 +6,17 @@ import { CURRENCIES, currencyName, formatCurrency, rateBetween, isRateStale, fet
 import { t as tr } from '../lib/i18n';
 import { canAnimate } from '../lib/motion';
 import './ExchangeRates.css';
+
+function positiveRate(from, to, rates) {
+  const rate = rateBetween(from, to, rates);
+  return Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
+function referenceAmount(value, code, locale) {
+  if (!Number.isFinite(value)) return '—';
+  if (Math.abs(value) >= 1 || value === 0) return formatCurrency(value, code, locale);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: code, ...quoteDigits(value) }).format(value);
+}
 
 const DEFAULT_PAIRS = ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'];
 const HISTORY_RANGES = ['1W', '1M', '3M', '1Y'];
@@ -44,7 +56,7 @@ export default function ExchangeRates({ c }) {
     return () => { active = false; document.removeEventListener('visibilitychange', onVisibility); window.clearInterval(timer); };
   }, [c.refreshFx]);
 
-  const rate = rateBetween(from, to, fx.rates);
+  const rate = positiveRate(from, to, fx.rates);
   const currencyQuery = currencySearch.trim().toLowerCase();
   const currencyOptions = CURRENCIES.filter(code => code === from || code === to || `${code} ${currencyName(code, locale)}`.toLowerCase().includes(currencyQuery));
   const parsedAmount = amount.trim() === '' ? 0 : Number(amount);
@@ -85,8 +97,9 @@ export default function ExchangeRates({ c }) {
   const periodChange = historyValues.length > 1 && historyValues[0] > 0
     ? ((historyValues[historyValues.length - 1] - historyValues[0]) / historyValues[0]) * 100 : null;
 
-  const updatedAt = fx.at ? stamp(fx.at) : tr('No provider update yet');
-  const stale = isRateStale(fx);
+  const timestamp = fx.at && Number.isFinite(new Date(fx.at).getTime()) ? new Date(fx.at).toISOString() : null;
+  const updatedAt = timestamp ? stamp(fx.at) : tr('No provider update yet');
+  const stale = !timestamp || isRateStale(fx);
   const liveLabel = fx.live ? (stale ? tr('Provider data may be stale') : tr('Latest provider reference rate')) : tr('Indicative estimates · not live');
 
   const refresh = async () => {
@@ -94,7 +107,7 @@ export default function ExchangeRates({ c }) {
     setRefreshing(true); setError(''); setNotice('');
     try {
       const result = await c.refreshFx?.(true);
-      if (result?.live) setNotice(tr('Exchange rates refreshed.'));
+      if (result?.live && !isRateStale(result)) setNotice(tr('Exchange rates refreshed.'));
       else setNotice(tr('Showing the latest available rates.'));
     } catch {
       setError(tr('Could not reach the exchange-rate provider. Your saved rates are unchanged.'));
@@ -128,9 +141,10 @@ export default function ExchangeRates({ c }) {
       </div>
       <div className="fx-amounts">
         <label className="fx-field"><span>{tr('You send')}</span><input id={inputId} aria-label={tr('Amount to convert')} inputMode="decimal" type="number" min="0" step="any" value={amount} onChange={e => setAmount(e.target.value)} /></label>
-        <div className="fx-field fx-result"><span>{tr('You receive')}</span><output className="fx-output" htmlFor={inputId} aria-label={tr('You receive')}>{converted === null ? '—' : formatCurrency(converted, to, locale)}</output></div>
+        <div className="fx-field fx-result"><span>{tr('You receive')}</span><output className="fx-output" htmlFor={inputId} aria-label={tr('You receive')}>{converted === null ? '—' : referenceAmount(converted, to, locale)}</output></div>
       </div>
-      <div className="fx-swap-row"><span dir="auto">{rate === null ? tr('Rate unavailable') : `1 ${from} = ${formatCurrency(rate, to, locale)}`}</span><button type="button" className="fx-swap" onClick={swap} aria-label={tr('Swap currencies')}><Icon name="refresh" size={17} />{tr('Swap')}</button></div>
+      {timestamp && <time dateTime={timestamp}>{updatedAt}</time>}
+      <div className="fx-swap-row"><span dir="auto">{rate === null ? tr('Rate unavailable') : `1 ${from} = ${referenceAmount(rate, to, locale)}`}</span><button type="button" className="fx-swap" onClick={swap} aria-label={tr('Swap currencies')}><Icon name="refresh" size={17} />{tr('Swap')}</button></div>
       {!validAmount && <p className="fx-error" role="alert">{tr('Enter a valid amount of zero or more.')}</p>}
       <section className="fx-history" aria-busy={historyLoading}>
         <div className="fx-section-title"><div><span className="fx-kicker">{tr('HISTORICAL REFERENCE RATES')}</span><h3>{tr('{from} to {to}', { from, to })}</h3></div>
@@ -143,7 +157,7 @@ export default function ExchangeRates({ c }) {
           : historyError ? <p className="fx-empty" role="status">{historyError}</p>
             : historyPoints.length ? <>
               <div className="fx-history-chart"><svg viewBox="0 0 320 112" role="img" aria-label={tr('{from} to {to} historical exchange rate chart', { from, to })}><path d={historyPath} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
-              <div className="fx-history-range"><span>{historyPoints[0].date}</span><strong>{new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(historyValues[historyValues.length - 1])} {to}</strong><span>{historyPoints[historyPoints.length - 1].date}</span></div>
+              <div className="fx-history-range"><span>{historyPoints[0].date}</span><strong>{new Intl.NumberFormat(locale, quoteDigits(historyValues[historyValues.length - 1])).format(historyValues[historyValues.length - 1])} {to}</strong><span>{historyPoints[historyPoints.length - 1].date}</span></div>
               <small className="fx-history-source">{tr('Historical daily reference data: Frankfurter. Non-business days may have no observation.')}</small>
             </> : <p className="fx-empty">{tr('No historical observations for this period.')}</p>}
       </section>
@@ -157,11 +171,11 @@ export default function ExchangeRates({ c }) {
       <div className="fx-pair-list">
         {pairs.map((key) => {
           const [a, b] = key.split(':');
-          const value = rateBetween(a, b, fx.rates);
+          const value = positiveRate(a, b, fx.rates);
           return <article className="card fx-pair-card" key={key}>
             <button type="button" className="fx-pair-main" onClick={() => choosePair(a, b)}>
               <span className="fx-pair-codes"><strong>{a}<i>/</i>{b}</strong><small>{currencyName(a, locale)} / {currencyName(b, locale)}</small></span>
-              <span className="fx-pair-value">{value === null ? '—' : new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(value)}<small>{tr('per 1 {code}', { code: a })}</small></span>
+              <span className="fx-pair-value">{value === null ? '—' : new Intl.NumberFormat(locale, quoteDigits(value)).format(value)}<small>{tr('per 1 {code}', { code: a })}</small></span>
             </button>
             <button type="button" className="fx-remove-pair" aria-label={tr('Remove {pair}', { pair: key })} onClick={() => removePair(key)}><Icon name="x" size={16} /></button>
           </article>;
@@ -172,7 +186,7 @@ export default function ExchangeRates({ c }) {
 
     <section className="fx-provider-note card">
       <span className="fx-provider-icon"><Icon name="clock" size={18} /></span>
-      <div><strong>{tr('Rate source & update time')}</strong><p>{tr('Source: ExchangeRate-API reference rates. Last provider update: {date}.', { date: updatedAt })}</p><small>{tr('MOVO checks for newer data when you open this screen and periodically while it is open. The free reference feed is not a tick-by-tick market quote.')}</small></div>
+      <div><strong>{tr('Rate source & update time')}</strong><p>{!fx.live ? liveLabel : tr('Source: ExchangeRate-API reference rates. Last provider update: {date}.', { date: updatedAt })}</p><small>{tr('MOVO checks for newer data when you open this screen and periodically while it is open. The free reference feed is not a tick-by-tick market quote.')}</small></div>
     </section>
     {error && <p className="fx-error" role="alert">{error}</p>}
     {notice && <p className="fx-notice" role="status">{notice}</p>}
