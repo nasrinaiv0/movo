@@ -27,8 +27,9 @@ async function readGitHub(path, token) {
   return response.json();
 }
 
-async function checkReleaseEnvironment(token) {
-  const path = '/environments/movo-release-verification';
+async function checkReleaseEnvironment(token, name) {
+  requireEvidence(['movo-release-verification', 'apple-app-store-release'].includes(name), 'Unknown release environment');
+  const path = '/environments/' + name;
   const environment = await readGitHub(path, token);
   const policy = environment.deployment_branch_policy;
   const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
@@ -40,7 +41,7 @@ async function checkReleaseEnvironment(token) {
     'The release environment must allow only the main branch');
 }
 
-async function checkReleaseCI(sha, token) {
+async function checkReleaseCI(sha, token, environment = 'movo-release-verification') {
   requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
   const [branch, rules] = await Promise.all([
     readGitHub('/branches/main', token),
@@ -53,7 +54,7 @@ async function checkReleaseCI(sha, token) {
     .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
   requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
 
-  await checkReleaseEnvironment(token);
+  await checkReleaseEnvironment(token, environment);
 
   const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' });
   return Promise.all(CHECKS.map(async ([workflow, jobs]) => {
@@ -74,7 +75,14 @@ async function checkReleaseCI(sha, token) {
   }));
 }
 
-module.exports = { checkReleaseCI };
+async function checkMergedMainPR(sha, token) {
+  const pulls = await readGitHub('/commits/' + sha + '/pulls', token);
+  requireEvidence(pulls.some(pr => pr.merged_at && pr.merge_commit_sha === sha
+    && pr.base?.ref === 'main' && pr.base.repo?.full_name === 'nasrinaiv0/movo'),
+  'Require a merged MOVO pull request for this main SHA.');
+}
+
+module.exports = { checkReleaseCI, checkMergedMainPR };
 
 if (require.main === module) {
   checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN).then(runs => {
