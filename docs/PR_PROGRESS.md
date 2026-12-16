@@ -1,3 +1,7 @@
+## 2026-12-16 — Compact the Home header while preserving touch targets
+
+Codex · Frontend 2.0 · The 359px rule forced utilities onto a separate row. Keep them beside the greeting and place the date below them. [Evidence](engineering/updates/2026-12-16-compact-home.md)
+
 ## 2026-12-16 — Manual Apple IPA and optional TestFlight delivery
 
 Codex · `feat/github-ios-signed-ipa` from `76f94a97` · [engineering update](engineering/updates/2026-12-16-github-apple-release.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). No open PRs returned in the initial repository check. Adds protected, reviewed-main signing for App and MOVOWatch, opt-in delivery and release evidence. Linux verification passed actionlint, 69 focused Node and 14 release Python tests, audits, typecheck, 2,387 Jest tests, App Store web build, sync and bundle checks. Both Apple pre-upload gates remain held on genuine pending reviews. Independent review, hosted checks, credentials and macOS/Apple acceptance remain outstanding. No signing, store delivery or merge. Revert the implementation commit as a unit.
