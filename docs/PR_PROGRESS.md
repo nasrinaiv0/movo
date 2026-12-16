@@ -1,3 +1,7 @@
+## 2026-12-17 — Manual AAB run with per-dispatch version history
+
+ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_version_floor_missing` · [engineering update](engineering/updates/2026-12-17-manual-play-version-dispatch.md). Base `4f8cf2c`. Ordinary first-attempt manual release accepts the owner-verified Play history in the form and derives next code; automated/seasonal protected checks, store reviews, signing and environment approval retained. 24 focused tests passed on Node 24.24.0, YAML and CLI validation passed. Exact-head CI, independent review, genuine Play history and compliance evidence pending. #455 now on main; open #456 preserved. No signing, merge or store publication. Revert candidate commit to roll back.
+
 ## 2026-12-16 — Compact the Home header while preserving touch targets
 
 Codex · Frontend 2.0 · The 359px rule forced utilities onto a separate row. Keep them beside the greeting and place the date below them. [Evidence](engineering/updates/2026-12-16-compact-home.md)
@@ -9,6 +13,10 @@ Codex · Frontend 2.0 · The holiday SVG occupied the action area. Home and its 
 ## 2026-12-16 — Keep the balance controls visible in RTL and improve header contrast
 
 Codex · Frontend 2.0 · Independent code review identified the privacy control behind the date notch in Arabic at largest type, and light theme icon contrast at 2.39:1. Align the grid cell to inline end in RTL. Enlarge date and eye hit areas. Put the tint on the scenery layer to preserve glass rendering and darken the actual SVG ink in light mode. Hero and galaxy artwork keep their own treatments. [Evidence](engineering/updates/2026-12-16-home-access.md)
+
+## 2026-12-16 — Reconcile the Home progress notes with the manual Play workflow
+
+Codex · Frontend 2.0 · Main advanced to 91f875ce during review. Its newly prepended #457 progress entry conflicted with the three Home entries. Reconciled main into this feature branch while preserving both exact entry blocks and the full historical register. No change to the Home source or the upstream Play workflow. git diff --cached --check passed. The preceding 180-case Chromium results cover unchanged application code. Exact merge-candidate CI remains required. [Evidence](engineering/updates/2026-12-16-home-sync-main.md)
 
 ## 2026-12-16 — Manual Apple IPA and optional TestFlight delivery
 
