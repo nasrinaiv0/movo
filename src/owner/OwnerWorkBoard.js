@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useRef, useLayoutEffect, useState} from 'react';
 
 const STATUSES=[['pending','Pending'],['in_progress','In progress'],['blocked','Blocked'],['complete','Complete']];
 const PRIORITIES=[['low','Low'],['medium','Medium'],['high','High'],['critical','Critical']];
@@ -11,6 +11,15 @@ export default function OwnerWorkBoard({area,items,action,onChanged}){
   const [notes,setNotes]=useState('');
   const [priority,setPriority]=useState('medium');
   const [editing,setEditing]=useState(null);
+  const editButton = useRef(null);
+  const editHeading = useRef(null);
+  useLayoutEffect(() => {
+    if (editing) editHeading.current?.focus();
+    else {
+      editButton.current?.focus();
+      editButton.current = null;
+    }
+  }, [editing]);
   const [editStatus,setEditStatus]=useState('pending');
   const [editPriority,setEditPriority]=useState('medium');
   const [editNotes,setEditNotes]=useState('');
@@ -58,12 +67,12 @@ export default function OwnerWorkBoard({area,items,action,onChanged}){
         <div className="occ-work-item-main"><div className="occ-work-item-title"><strong>{item.title}</strong>
           <Status value={item.status}/></div><p>{item.notes||'No notes added yet.'}</p>
           <small>Updated {format(item.updated_at)} · {item.priority} priority</small></div>
-        <button type="button" className="occ-small-button" onClick={()=>edit(item)}>Edit</button>
+        <button type="button" className="occ-small-button" onClick={event => { editButton.current = event.currentTarget; edit(item); }}>Edit</button>
       </article>)}
       {!visible.length&&<div className="occ-empty"><strong>No items in this view</strong><p>Create a work item to track real operational findings. Nothing is auto-generated.</p></div>}
     </div>
     {editing&&<form className="occ-work-form" onSubmit={submitEdit}>
-      <div className="occ-heading"><div><h3>Edit work item</h3><p>{editing.title}</p></div><button type="button" className="occ-small-button" onClick={()=>{setEditing(null);setError('');}}>Cancel</button></div>
+      <div className="occ-heading"><div><h3 ref={editHeading} tabIndex={-1}>Edit work item</h3><p>{editing.title}</p></div><button type="button" className="occ-small-button" onClick={()=>{setEditing(null);setError('');}}>Cancel</button></div>
       <div className="occ-grant-fields"><label>Status<select value={editStatus} onChange={e=>setEditStatus(e.target.value)}>{STATUSES.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
         <label>Priority<select value={editPriority} onChange={e=>setEditPriority(e.target.value)}>{PRIORITIES.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label></div>
       <label>Notes<textarea rows={3} maxLength={3000} value={editNotes} onChange={e=>setEditNotes(e.target.value)}/></label>

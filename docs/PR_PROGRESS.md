@@ -55,6 +55,10 @@ Owner report: a vertical line cut the chip lens beside Transfers. The CSS `scale
 
 Codex · Frontend 2.0 · FE-009. Added owner chart, drawer and table regression cases. Chromium with synthetic users on e6725167 found activity overflow at 320px, chart keyboard failures and drawer focus problems. Implementation and current baseline validation pending. [Evidence](engineering/updates/2026-12-16-owner-density.md)
 
+## 2026-12-16 — Make owner analytics and editing keyboard accessible
+
+Codex · Frontend 2.0 · All daily points previously consumed a tab stop and off-screen edits failed to transfer focus. The activity chart now supports arrows, Home, End and Escape. Column and row scopes identify table cells. Work and store edits focus their headings, cancellation restores the trigger, and resizing the drawer retains navigation focus. Larger controls and metadata address measured target and readability failures. [Evidence](engineering/updates/2026-12-16-owner-interactions.md)
+
 ## 2026-12-15 — The bottom bar's glass lens across MOVO, with no rim
 
 Owner request: apply the bottom bar's refraction across MOVO with no rim, placed with care. The same Clarity lens (100% refraction, 63 dispersion, no blur) now sits on the floating controls that hover over moving content. On Home, Wallet, Transactions and Menu, the header capsule for search, notifications and settings is a clear lens with no fill, shadow or rim: the scenery, the hanging ornaments and the list scrolling beneath bend at its edge. The selection in every chip row (filters, ranges, sort) glides like the bottom bar's highlight: it stretches, lifts over the labels as a clear lens, then settles behind the new chip, and the chosen label stays readable through the glass. It is left off cards, sheets, dialogs, fields, the chat composer and short messages, whose text needs a solid or frosted surface. It only applies on the web and Android with Liquid Glass on; the iPhone app and Safari are unchanged. [Engineering update](engineering/updates/2026-12-15-lens-across-movo.md)

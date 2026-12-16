@@ -171,7 +171,7 @@
 .occ-sidebar-foot{margin-top:auto;border-top:1px solid var(--occ-line);padding:8px 10px 0}
 .occ-search{display:flex;align-items:center;gap:10px;background:var(--occ-field);border:1px solid var(--occ-line);padding:0 13px;border-radius:13px;color:var(--occ-muted);min-width:0}
 .occ-search svg{flex-shrink:0}
-.occ-root .occ-search input:not([type=checkbox]){min-height:44px;min-width:0;background:none;padding:0;border:0;border-radius:0;outline:0;font-size:14px}
+.occ-root .occ-search input:not([type=checkbox]){min-height:44px;min-width:0;background:none;padding:0;border:0;border-radius:0;outline:0;font-size:16px}
 .occ-search:focus-within{outline:2px solid var(--occ-green);outline-offset:2px}
 .occ-nav-search kbd{font:inherit;font-size:12px;font-weight:700;padding:1px 7px;background:var(--occ-surface);border:1px solid var(--occ-line);border-radius:6px}
 .occ-nav-empty{font-size:14px;padding:6px}
@@ -257,7 +257,7 @@ body:has(.occ-drawer[open]){overflow:hidden}
 .occ-root .occ-studio .occ-launch-status{padding:18px;gap:12px 28px;background:var(--occ-field);border:0}
 .occ-root .occ-studio .occ-launch-status dt{font-size:13px}
 .occ-root .occ-studio .occ-launch-status dd{font-size:16px}
-.occ-root .occ-studio .occ-launch-actions a{min-height:44px}
+.occ-root .occ-studio .occ-launch-actions a{min-height:48px}
 .occ-root .occ-segmented button,.occ-root .occ-order-buttons button{min-height:44px}
 .occ-root .occ-order-buttons button{width:44px}
 .occ-root .occ-studio :is(.occ-holiday strong,.occ-palette,.occ-theme-option){font-size:14px}
@@ -274,7 +274,7 @@ body:has(.occ-drawer[open]){overflow:hidden}
   .occ-root .occ-store-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 /* Keep identifiers and controls together without sideways scrolling. */
-@container owner-workspace (max-width:860px){
+@container owner-workspace (max-width:1120px){
   .occ-root .occ-records{display:block;white-space:normal}
   .occ-records thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
   .occ-records tbody{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}
@@ -305,7 +305,6 @@ body:has(.occ-drawer[open]){overflow:hidden}
 }
 @media(max-width:960px){
   .occ-header{padding-left:calc(var(--occ-inset) + 56px);padding-top:env(safe-area-inset-top);min-height:calc(76px + env(safe-area-inset-top))}
-  .occ-root .occ-search input:not([type=checkbox]){font-size:16px}
   .occ-content{padding-top:8px}
   .occ-root .occ-stats{gap:12px}
   .occ-root .occ-stat{padding:15px}
@@ -426,3 +425,15 @@ body:has(.occ-plan-dialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:no-preference){
   .occ-plan-dialog[open]{animation:occ-arrive .18s ease-out}
 }
+
+/* Maintain usable controls and readable metadata under narrow and scaled layouts. */
+.occ-root :is(.occ-primary,.occ-danger) { min-height:48px }
+.occ-root :is(.occ-segmented,.occ-work-filters) button { min-width:44px; min-height:44px }
+.occ-root summary { min-height:44px; padding-block:12px }
+.occ-root .occ-branding a { display:inline-flex; align-items:center; min-height:44px }
+.occ-root :is(.occ-store-figures span,.occ-delta,.occ-work-status,.occ-work-item small,td small) { font-size:max(12px,.75rem) }
+.occ-root .occ-store-figures b { white-space:normal; overflow-wrap:anywhere }
+.occ-root .occ-activity table { min-width:0; width:100%; table-layout:fixed }
+.occ-root .occ-activity :is(th,td) { white-space:normal; overflow-wrap:anywhere; padding-inline:4px }
+.occ-root .occ-activity th[scope=row] { text-transform:none; font-size:inherit; text-align:start }
+.occ-root .occ-records td:first-child { white-space:normal; overflow-wrap:anywhere }
