@@ -1,0 +1,200 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { load, JSON_SCHEMA } = require('js-yaml');
+const xcode = require('xcode');
+const { configure } = require('./project.cjs');
+const { blockers, provenance } = require('./preflight.cjs');
+const { allocate, numeric, credentials, history, rows, main, deliver } = require('./connect.cjs');
+
+const workflow = load(fs.readFileSync('.github/workflows/apple-app-store-release.yml', 'utf8'), { schema: JSON_SCHEMA });
+const release = workflow.jobs.release;
+const steps = release.steps;
+const bundleId = 'com.nasrinai.movo';
+const fixture = {
+  APPLE_API_KEY_ID: 'SYNTHETIC1', APPLE_API_ISSUER_ID: '00000000-1234-1234-1234-000000000000',
+  APPLE_API_PRIVATE_KEY: crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' })
+    .privateKey.export({ type: 'pkcs8', format: 'pem' }),
+};
+
+function temp(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apple-release-test-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
+  const inputs = workflow.on.workflow_dispatch.inputs;
+  assert.deepEqual(Object.keys(inputs), ['upload_to_testflight']);
+  assert.equal(inputs.upload_to_testflight.type, 'boolean');
+  assert.equal(inputs.upload_to_testflight.default, false);
+  assert.deepEqual(workflow.permissions, { contents: 'read', actions: 'read', 'pull-requests': 'read' });
+  assert.equal(release.environment, 'apple-app-store-release');
+  assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(release.if, /github\.repository == 'nasrinaiv0\/movo'/);
+  assert.equal(release.concurrency['cancel-in-progress'], false);
+  assert.equal(steps[0].with['persist-credentials'], false);
+  assert.equal(steps[0].with.ref, '${{ github.sha }}');
+  for (const step of steps) {
+    if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
+    if (step.run) assert.equal(spawnSync('bash', ['-n'], { input: step.run }).status, 0, step.name);
+    if (step.env?.APPLE_API_PRIVATE_KEY || step.run?.endsWith('connect.cjs upload')) {
+      assert.equal(step.if, 'inputs.upload_to_testflight');
+    }
+    if (step.env?.APPLE_TEAM_ID) assert.equal(step.id, 'sign');
+    assert(!step['continue-on-error']);
+  }
+  assert.deepEqual(steps.filter(s => s.id).map(s => s.id), ['checkout', 'node', 'identity', 'gate', 'toolchain',
+    'dependencies', 'tests', 'assets', 'offline', 'online', 'review_before_signing', 'sign', 'artifact',
+    'review_before_upload', 'upload', 'cleanup']);
+  assert.equal(steps.at(-1).if, 'always()');
+  assert.match(steps.at(-2).run, /release.py cleanup/);
+  assert.match(steps.at(-2).if, /always\(\)/);
+  assert.match(steps.find(s => s.id === 'assets').run, /check-app-store-rights.cjs --upload/);
+  assert.deepEqual(steps.find(s => s.id === 'artifact').with.path.trim().split('\n').map(p => path.basename(p)),
+    ['MOVO.ipa', 'MOVO.ipa.sha256', 'manifest.json']);
+});
+
+test('refuses non-main dispatch, forks, tags, push events and stale checkout before API access', async () => {
+  const sha = 'a'.repeat(40);
+  const env = { GITHUB_REPOSITORY: 'nasrinaiv0/movo', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha,
+    GITHUB_EVENT_NAME: 'workflow_dispatch' };
+  for (const override of [{ GITHUB_REF: 'refs/heads/feat/test' }, { GITHUB_REF: 'refs/tags/main' },
+    { GITHUB_REPOSITORY: 'another/movo' }, { GITHUB_EVENT_NAME: 'push' }, { GITHUB_SHA: 'b'.repeat(40) }]) {
+    await assert.rejects(provenance({ ...env, ...override }, sha), /reviewed main/);
+  }
+});
+
+test('aggregate pre-upload blockers without circular signed-device requirements', () => {
+  const gaps = blockers({}, (_, args) => {
+    assert.deepEqual(args, ['apple', 'upload']);
+    throw Error('STORE RELEASE HELD: identityRights, applePrivacyAndExport');
+  }, { bundleId, reviews: {} }).join(' ');
+  assert.match(gaps, /MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
+  assert.match(gaps, /applePrivacyAndExport/);
+  assert.match(gaps, /singleAppStoreRecord/);
+  assert.doesNotMatch(gaps, /signedDeviceAndLiveBackend|PurchaseLifecycle/);
+});
+
+test('unique valid build slots survive reruns, numeric ordering, concurrent sources and overflow', () => {
+  const numbers = new Set();
+  for (const run of [1, 2, 99, 100, 1234, 99999]) {
+    for (const attempt of [1, 2, 99]) {
+      for (const floor of [0, numeric('2000.1.1'), numeric('8000.99.99')]) {
+        const number = allocate(run, attempt, floor);
+        assert(numeric(number) > floor);
+        assert(!numbers.has(number));
+        numbers.add(number);
+      }
+    }
+  }
+  assert.equal(numeric('20.1'), numeric('20.1.0'));
+  assert(numeric('20.10') > numeric('20.9.99'));
+  for (const args of [[1, 100], [0, 2], [1, NaN], [100000, 1], [1, 1, 99999999]]) {
+    assert.throws(() => allocate(...args));
+  }
+  assert.throws(() => numeric('abc'));
+});
+
+test('offline allocation never authenticates or uploads', async t => {
+  const dir = temp(t);
+  const env = { GITHUB_RUN_NUMBER: '3', GITHUB_RUN_ATTEMPT: '2', GITHUB_OUTPUT: path.join(dir, 'out'), UPLOAD_REQUESTED: 'false' };
+  const fetch = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected request'); });
+  await main(env, 'plan');
+  assert.equal(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), 'number=1000.3.2\n');
+  await assert.rejects(main(env, 'upload'), /disabled/);
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.throws(() => credentials({}), /APPLE_API_KEY_ID, APPLE_API_ISSUER_ID, APPLE_API_PRIVATE_KEY/);
+  assert.throws(() => credentials({ ...fixture, APPLE_API_PRIVATE_KEY: 'invalid' }), /multiline/);
+  assert.throws(() => credentials({ ...fixture, APPLE_API_KEY_ID: '../bad' }), /Key ID/);
+});
+
+test('query a single existing record, build train and pending deliveries, refusing duplicates', async t => {
+  const app = { id: '42', attributes: { bundleId } };
+  const list = async (_, endpoint, query) => {
+    if (endpoint === '/v1/apps') return [app];
+    if (endpoint === '/v1/builds') {
+      assert.equal(query['filter[app]'], '42');
+      assert.equal(query['filter[preReleaseVersion.version]'], '1.0');
+      return [{ attributes: { version: '999.9' } }];
+    }
+    assert.equal(endpoint, '/v1/apps/42/buildUploads');
+    assert.equal(query['filter[cfBundleShortVersionString]'], '1.0');
+    return [{ attributes: { cfBundleVersion: '1000.3.2' } }];
+  };
+  assert.deepEqual(await history(null, '1.0', list), { id: '42', highest: numeric('1000.3.2') });
+  await assert.rejects(history(null, '1.0', async () => [app, app]), /single/);
+  t.mock.method(globalThis, 'fetch', async url => Response.json({ data: await list(null, url.pathname, Object.fromEntries(url.searchParams)) }));
+  await assert.rejects(main({ ...fixture, GITHUB_RUN_NUMBER: '3', GITHUB_RUN_ATTEMPT: '2', APP_ID: '42',
+    BUILD_NUMBER: '1000.3.2', VERSION: '1.0', UPLOAD_REQUESTED: 'true' }, 'upload'), /duplicate/);
+});
+
+test('signed API JWT, bounded pagination and no credential forwarding', async t => {
+  const api = credentials(fixture);
+  const endpoint = '/v1/builds';
+  let next = 'https://api.appstoreconnect.apple.com/v1/builds?cursor=2';
+  const mock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.redirect, 'error');
+    const [header, payload, signature] = options.headers.Authorization.slice(7).split('.');
+    assert(crypto.verify('sha256', Buffer.from(header + '.' + payload),
+      { key: crypto.createPublicKey(api.key), dsaEncoding: 'ieee-p1363' }, Buffer.from(signature, 'base64url')));
+    return Response.json({ data: [1], links: { next: url.searchParams.has('cursor') ? null : next } });
+  });
+  assert.deepEqual(await rows(api, endpoint, {}), [1, 1]);
+  next = 'https://untrusted.invalid/v1/builds';
+  await assert.rejects(rows(api, endpoint, {}), /Unsafe/);
+  assert.equal(mock.mock.callCount(), 3);
+  mock.mock.mockImplementation(async () => new Response(null, { status: 401 }));
+  await assert.rejects(rows(api, endpoint, {}), /401/);
+});
+
+test('validation precedes delivery, ambiguity fails closed and API files are deleted', t => {
+  const api = credentials(fixture);
+  for (const scenario of ['validation', 'upload', 'duplicate', 'unknown', 'accepted']) {
+    const dir = path.join(temp(t), 'delivery');
+    const modes = [];
+    const call = () => deliver(api, 'fixture.ipa', dir, (cmd, args, opts) => {
+      assert.equal(cmd, 'xcrun');
+      assert.equal(args[0], 'altool');
+      assert.equal(opts.env.APPLE_API_PRIVATE_KEY, undefined);
+      assert.equal(fs.statSync(path.join(dir, 'private_keys/AuthKey_' + api.id + '.p8')).mode & 0o777, 0o600);
+      modes.push(args[1]);
+      if (args[1] === '--validate-app') return { status: Number(scenario === 'validation'), stdout: 'VALIDATION SUCCEEDED' };
+      return { status: Number(scenario === 'upload'), stdout: scenario === 'duplicate' ? 'Redundant Binary' :
+        scenario === 'unknown' ? '' : 'UPLOAD SUCCEEDED' };
+    });
+    if (scenario === 'accepted') call();
+    else assert.throws(call, /failed|Duplicate/);
+    assert.deepEqual(modes, scenario === 'validation' ? ['--validate-app'] : ['--validate-app', '--upload-app']);
+    assert(!fs.existsSync(path.join(dir, 'private_keys')));
+  }
+});
+
+test('actual project roundtrip configures only distribution targets and leaves simulator and Debug unchanged', t => {
+  const base = temp(t);
+  const project = xcode.project('ios/App/App.xcodeproj/project.pbxproj');
+  project.parseSync();
+  const settings = p => Object.values(p.hash.project.objects.XCBuildConfiguration)
+    .filter(c => c.buildSettings?.PRODUCT_BUNDLE_IDENTIFIER);
+  const preserved = p => JSON.stringify(settings(p).filter(c => c.name === 'Debug' || c.buildSettings.TEST_TARGET_NAME));
+  const before = preserved(project);
+  const version = settings(project)[0].buildSettings.MARKETING_VERSION;
+  configure(project, base, version);
+  const filename = path.join(base, 'project.pbxproj');
+  fs.writeFileSync(filename, project.writeSync());
+  const result = xcode.project(filename);
+  result.parseSync();
+  assert.equal(preserved(result), before);
+  const targets = settings(result).filter(c => c.buildSettings.CODE_SIGN_STYLE === 'Manual').map(c => c.buildSettings);
+  assert.deepEqual(targets.map(s => s.PROVISIONING_PROFILE_SPECIFIER), ['"$(MOVO_APP_PROFILE)"', '"$(MOVO_WATCH_PROFILE)"']);
+  assert(targets.every(s => s.MARKETING_VERSION === version && s.CURRENT_PROJECT_VERSION === '"$(MOVO_BUILD)"'));
+  assert.equal(targets[0].CODE_SIGN_ENTITLEMENTS, 'App/AppAttest.entitlements');
+  assert.equal(targets[1].SKIP_INSTALL, 'YES');
+  assert(fs.existsSync(path.join(base, 'MOVOWatch/Release.xcassets/AppIcon.appiconset/MOVO.png')));
+});

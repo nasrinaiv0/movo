@@ -1,0 +1,43 @@
+"""Summarize only public run facts, including partial and failed deliveries."""
+import json
+import os
+
+
+def summary(env):
+    run = f"https://github.com/nasrinaiv0/movo/actions/runs/{env['GITHUB_RUN_ID']}"
+    artifact = env.get('ARTIFACT')
+    requested = env.get('UPLOAD_REQUESTED') == 'true'
+    accepted = requested and env.get('ACCEPTED') == 'true' and env.get('DELIVERY') == 'success'
+    delivery = 'Disabled'
+    if requested:
+        delivery = 'Accepted by Apple. Processing and review remain separate.' if accepted else (
+            'Failed or unconfirmed. Check deliveries before retrying.' if env.get('DELIVERY') == 'failure' else 'No confirmed delivery')
+        if env.get('APP_ID'):
+            delivery += f" [TestFlight](https://appstoreconnect.apple.com/apps/{env['APP_ID']}/testflight/ios)"
+    failed = [name for name, step in json.loads(env['STEPS_JSON']).items()
+              if step.get('outcome') in ('failure', 'cancelled')]
+    success = env['STATUS'] == 'success' and artifact and (accepted or not requested)
+    if success:
+        action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
+                  else 'Download the ZIP and verify MOVO.ipa.sha256. Start a new run with upload enabled for TestFlight.')
+    else:
+        action = 'Review the failed step and blockers above, correct the issue and dispatch reviewed main again.'
+        if requested and env.get('DELIVERY') in ('failure', 'cancelled'):
+            action = 'Check App Store Connect delivery history before starting a new run.'
+    return '\n'.join([
+        f"## MOVO Apple release · {env['STATUS']}",
+        f"- [Workflow run]({run}) · [Source](https://github.com/nasrinaiv0/movo/commit/{env['GITHUB_SHA']}) `{env['GITHUB_SHA']}`",
+        f"- Version {env.get('VERSION') or 'unavailable'} · Build {env.get('NUMBER') or 'unallocated'}",
+        f"- Archive, signing and IPA verification — {env['SIGNING']}",
+        f"- Apple pre-upload evidence — {env.get('EVIDENCE') or 'unchecked'} · Assets and native configuration — {env['ASSETS']}",
+        '- IPA — ' + (f'[Download MOVO-iOS-Signed-IPA]({artifact})' if artifact else 'unavailable'),
+        '- TestFlight — ' + delivery,
+        '- Blockers — ' + ('none for this operation' if success else ', '.join(failed) or 'incomplete run'),
+        '- Next — ' + action,
+        '- Public submission remains separate. Signed device, live backend and purchase lifecycle evidence are still required.',
+        f"- [Owner guide](https://github.com/nasrinaiv0/movo/blob/{env['GITHUB_SHA']}/docs/app-store/GITHUB_IPA_RELEASE.md)",
+    ])
+
+
+if __name__ == '__main__':
+    print(summary(os.environ))

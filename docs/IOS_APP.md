@@ -4,6 +4,8 @@ The iOS app packages the **same React code** as the website with [Capacitor](htt
 its APIs (`api/`) and Supabase are unchanged by this work; the app calls the production APIs. No Mac or local Xcode
 is needed: the native project is generated and synced on Linux, and builds, signing and uploads run in the cloud.
 
+For a downloadable signed IPA or direct TestFlight delivery, follow the [GitHub release guide](app-store/GITHUB_IPA_RELEASE.md).
+
 ## Decisions
 
 - **Capacitor, not Expo.** About 95% of the code is reused as is; Expo would mean rewriting every screen and `App.css`.
@@ -12,7 +14,7 @@ is needed: the native project is generated and synced on Linux, and builds, sign
   Origin and no CORS preflight. `/api/nasrinai/chat` already accepts requests without an Origin when they carry a
   valid bearer token, and `/api/log` has no origin check, so **no server or env change is needed**.
 - **Swift Package Manager**, not CocoaPods, so there is no `pod install` step.
-- **iPhone only, portrait only**, iOS 15+. The app is built with the iOS 26 SDK for Liquid Glass (phase 2).
+- **iPhone and iPad**, portrait and landscape, iOS 15+, with the paired MOVOWatch companion on watchOS 10+.
 
 ## Platform helper (`src/lib/platform.js`)
 
@@ -89,13 +91,13 @@ npm run ios:submission-check # holds public submission until real rights/store/d
 | 1 | Capacitor setup, iOS project (SPM), platform helper, native HTTP, icons, permission text | Done (#139) |
 | 2 | Sign-in through the system browser + `movo://auth-callback`, native storage mirror, local notifications, Face ID app lock, `movo://` links, native Liquid Glass top bar and dock, macOS CI compile | Done (#139) |
 | 3 | In-app account deletion: Settings → Delete Account → type DELETE → `POST /api/account/delete` (verified token; transactions, then the Auth user via the Admin API; every other table cascades). No migration needed. Legal details still come from the owner | Account deletion done; legal details need the owner |
-| 4 | Cloud build (`codemagic.yaml`, workflow "iOS TestFlight"): tests, web build, `cap sync`, automatic signing with the App Store Connect API key, unique build number, upload to TestFlight | Config ready; needs the owner's API key and env group in Codemagic |
+| 4 | [Manual GitHub IPA](app-store/GITHUB_IPA_RELEASE.md) and optional TestFlight delivery | Requires independent evidence, protected environment, credentials and signed verification |
 | 5 | Device testing, screenshots, App Store submission | — |
 
 ## Owner prerequisites
 
-- Apple Developer Program membership and an App Store Connect API key (App Manager).
-- A Codemagic account linked to this GitHub repository.
+- Apple Developer Program membership, a distribution identity and both provisioning profiles for GitHub. Direct upload also requires a team App Store Connect API key.
+- Only the separate Codemagic workflow requires a linked Codemagic account.
 - Completed legal details and a privacy policy URL; a reviewer demo account.
 - **Before Google/Apple sign-in works in the app:** add `movo://auth-callback` to Supabase → Authentication → URL
   Configuration → Redirect URLs, and enable the Apple provider. Email codes work without this.
