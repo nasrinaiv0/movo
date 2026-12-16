@@ -51,6 +51,10 @@ Owner request: make the bottom bar's moving highlight smoother and its refractio
 
 Owner report: a vertical line cut the chip lens beside Transfers. The CSS `scale` stretch is applied on top of the highlight's `translateX`, so it multiplied the slide distance and threw the lens past the chosen chip, where the row clipped it into a straight edge (the bottom bar's glide from #449 had the same overshoot). The stretch now pivots on the destination's leading edge (`glidePivot` in `lib/dockGlide.js`), so the lens stays between where it starts and where it lands, and the lens is clipped to its pill shape. No data, storage or security change. Rollback: revert this commit.
 
+## 2026-12-16 — Improve owner console keyboard access and layout
+
+Codex · Frontend 2.0 · FE-009. Added owner chart, drawer and table regression cases. Chromium with synthetic users on e6725167 found activity overflow at 320px, chart keyboard failures and drawer focus problems. Implementation and current baseline validation pending. [Evidence](engineering/updates/2026-12-16-owner-density.md)
+
 ## 2026-12-15 — The bottom bar's glass lens across MOVO, with no rim
 
 Owner request: apply the bottom bar's refraction across MOVO with no rim, placed with care. The same Clarity lens (100% refraction, 63 dispersion, no blur) now sits on the floating controls that hover over moving content. On Home, Wallet, Transactions and Menu, the header capsule for search, notifications and settings is a clear lens with no fill, shadow or rim: the scenery, the hanging ornaments and the list scrolling beneath bend at its edge. The selection in every chip row (filters, ranges, sort) glides like the bottom bar's highlight: it stretches, lifts over the labels as a clear lens, then settles behind the new chip, and the chosen label stays readable through the glass. It is left off cards, sheets, dialogs, fields, the chat composer and short messages, whose text needs a solid or frosted surface. It only applies on the web and Android with Liquid Glass on; the iPhone app and Safari are unchanged. [Engineering update](engineering/updates/2026-12-15-lens-across-movo.md)

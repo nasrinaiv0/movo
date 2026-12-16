@@ -4,6 +4,7 @@ import { act } from 'react-dom/test-utils';
 import OwnerExperience from './OwnerExperience';
 import OwnerStores from './OwnerStores';
 import OwnerSettings from './OwnerSettings';
+import OwnerWorkBoard from './OwnerWorkBoard';
 import SeasonalDecor from '../components/SeasonalDecor';
 import { DEFAULTS } from '../lib/appConfigRules';
 
@@ -24,6 +25,34 @@ const type = (el, value) => act(() => {
 });
 const button = (node, text) => [...node.querySelectorAll('button')].find(b => b.textContent.trim() === text);
 const settings = () => Object.fromEntries(['seasonal_theme', 'announcement', 'review_prompt', 'loading_screen'].map(k => [k, { value: DEFAULTS[k], updatedAt: null }]));
+
+test('editing a queued task takes keyboard focus to the form and Cancel returns to that task', () => {
+  const items = ['First task', 'Second task'].map((title, id) => ({
+    id, title, status: 'pending', priority: 'medium', notes: '', updated_at: '2026-12-01T00:00:00Z',
+  }));
+  const node = render(<OwnerWorkBoard area="support" items={items} />);
+  const edit = node.querySelectorAll('article button')[1];
+  edit.focus();
+  click(edit);
+  const title = node.querySelector('form h3');
+  expect(document.activeElement).toBe(title);
+  expect(title.parentElement.textContent).toContain('Second task');
+  click(button(node, 'Cancel'));
+  expect(node.querySelector('form')).toBeNull();
+  expect(document.activeElement).toBe(edit);
+});
+
+test('editing store history focuses the correction form for the chosen entry', () => {
+  const rows = [{id: 'one', day: '2026-10-15', platform: 'apple', downloads: 52}];
+  const node = render(<OwnerStores payload={{status: 'ready', rows}} />);
+  const edit = button(node, 'Edit');
+  edit.focus();
+  click(edit);
+  const heading = node.querySelector('.occ-store-form').closest('section').querySelector('h3');
+  expect(document.activeElement).toBe(heading);
+  expect(heading.textContent).toBe('Correct an entry');
+  expect(node.querySelector('input[type=date]').value).toBe('2026-10-15');
+});
 
 test('holiday decorations are decorative only', () => {
   const node = render(<SeasonalDecor season={{ id: 'christmas' }} />);
