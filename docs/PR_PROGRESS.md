@@ -27,6 +27,10 @@ Codex · Frontend 2.0 · FE-004 regression tests for interrupted reading and dra
 
 The iPad simulator test had failed on every iOS build since early 15 Dec, on unrelated branches too. On the failing main run, MOVO was on Home with Menu enabled, but each XCTest accessibility snapshot took 30–60 s while the holiday theme and falling snow (both switched on in production config since 12 Dec) animated without pause, so the 420 s admission budget ran out. `scripts/ios-simulator-smoke.py` now turns on iOS Reduce Motion on the disposable simulator after boot and before install. MOVO already switches that motion off under Reduce Motion, so the acceptance test checks the same screens and controls on an idle web view; animated rendering stays covered by the web tests. No app code, data, storage or security change. Rollback: revert this commit.
 
+## 2026-12-16 — Keep history readable during delayed replies and preserve typed drafts
+
+Codex · Frontend 2.0 · Chat followed every incoming message and overwrote unsent text on suggestion failure. Track the active scroll surface, follow explicit sends and replies within 80px of the end, and provide an accessible Jump to latest action. Preserve existing focus when reading. Reuse the translated label from the Friends catalog. [Evidence](engineering/updates/2026-12-16-chat-follow.md)
+
 ## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
 
 Owner: "remove the yellowing". The moving drop's warm edge glow is now a clear white highlight, and the drop no longer adds its own stronger colour split (`DROP_SPLIT` and the warm channel option are removed), because any stronger split leaves a warm fringe opposite the blue one. Moving drops use the same gentle Clarity split as the rest of the glass. The blue edge is unchanged. No data, storage or security change. Rollback: revert this commit.
