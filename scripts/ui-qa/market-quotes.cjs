@@ -93,12 +93,14 @@ async function run(browser, theme, records, errors) {
     const captures = [];
     const inspect = async (step, capture = false) => {
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => !document.querySelector('.side-nav')?.getAnimations({ subtree: true }).some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)));
       records.push(await measure(page, theme + '-' + step));
       if (capture) captures.push(await page.screenshot({ animations: 'disabled' }));
     };
     const open = async (icon, ready) => {
       if (await page.locator('.screen-header .back-button').count()) await page.locator('.screen-header .back-button').click();
-      await page.locator('.menu-tile').filter({ has: page.locator('.mt-' + icon) }).click();
+      const marker = icon === 'teal' ? '.mt-teal svg[width="22"]' : '.mt-' + icon;
+      await page.locator('.menu-tile').filter({ has: page.locator(marker) }).click();
       await page.locator(ready).first().waitFor();
     };
     const resize = async () => {

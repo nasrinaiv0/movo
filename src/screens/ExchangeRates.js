@@ -1,3 +1,4 @@
+import './MarketLayout.css';
 import { quoteDigits } from './quotePrecision';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';

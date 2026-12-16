@@ -43,6 +43,10 @@ Codex · Frontend 2.0 · FE-005. Added market checks including long quote metada
 
 Codex · Frontend 2.0 · Small quotes incorrectly rounded to zero. The new display formatter retains fractional digits, with a scientific fallback at extreme scales. Invalid conversions show as unavailable. Source and stale status travel with quotes, private listings avoid public fetches, missing history no longer borrows a current price and personal holdings follow the balance privacy switch. Crypto tabs support keyboard switching and quote navigation restores focus. [Evidence](engineering/updates/2026-12-16-quote-integrity.md)
 
+## 2026-12-16 — Adapt quote details and market actions to narrow screens
+
+Codex · Frontend 2.0 · The browser run exposed tiny metadata, overflow and undersized actions. Market routes share wrapping controls, minimum label sizes and flexible number columns. The QA harness also distinguishes the exchange tile from the other teal tile and waits for the navigation rail to settle. [Evidence](engineering/updates/2026-12-16-adaptive-market-controls.md)
+
 ## 2026-12-15 — Bottom bar: labels removed; the drop's edge splits colour
 
 Owner: "where is the refraction that the color sometimes looks yellow" and "remove the texts". The labels added earlier in this PR are removed (the bar returns to icons only, with its earlier size). While the drop moves, its edge now catches colour like real glass: a feathered inner glow, warm yellow along the top-left and cool blue along the bottom-right (blurred inset shadows, never a hard line), faded in and out with the lens by `--glide`. The bent backdrop also splits colour more for moving drops (`DROP_SPLIT` 0.12, green moving with red so fringes read yellow and blue rather than red and cyan); the header capsule and the bar's own lens keep the original dispersion. Also fixed: the lift rule had picked up the glide's dark-theme fill and a `box-shadow: none !important`, so in light theme the drop used the dark fill while lifting. Reduced transparency drops the colour edge. No data, storage or security change. Rollback: revert this commit.

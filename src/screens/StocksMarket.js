@@ -1,3 +1,4 @@
+import './MarketLayout.css';
 import { quoteDigits } from './quotePrecision';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';

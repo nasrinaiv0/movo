@@ -1,0 +1,32 @@
+/* Quotes need enough room for small fractions, long symbols and larger type. */
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(input,select) { font-size:16px; min-height:44px; }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(button,.stock-ranking-note a) { min-width:44px; min-height:44px; }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) .stock-ranking-note a { display:inline-flex; align-items:center; }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(small,time,.crypto-rank,.stock-global-rank,.stock-ranking-note,.fx-kicker,.fx-status,.crypto-watch-change,.crypto-portfolio-label) {
+    font-size:max(12px,.75rem);
+  }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(.stock-row-main,.stock-global-price,.stock-row-price,.crypto-watch-meta,.crypto-coin-name,.crypto-price,.crypto-provider-note,.crypto-holding-name,.crypto-holding-value,.crypto-stats,.crypto-alert-row) strong {
+    font-size:max(13px,.8125rem);
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(.crypto-sort,.crypto-ranges,.stock-ranges,.fx-history-ranges) {
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+  }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(.crypto-sort,.crypto-ranges,.stock-ranges,.fx-history-ranges) button {
+    flex:1 0 44px;
+    padding-inline:4px;
+  }
+.movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(.stock-row-main,.crypto-price,.crypto-watch-meta,.crypto-coin-name,.crypto-holding-value,.crypto-stats span,.crypto-alert-row span,.fx-output) {
+    min-width:0;
+    overflow-wrap:anywhere;
+    white-space:normal;
+  }
+.movo-app main[data-view="StocksMarket"] .stock-row-main small { font-size:max(12px,.75rem); }
+.movo-app main[data-view="StocksMarket"] .stock-detail { grid-template-columns:minmax(0,1fr); }
+.movo-app main[data-view="StocksMarket"] .stock-detail-card { min-width:0; overflow-wrap:anywhere; }
+.movo-app main[data-view="StocksMarket"] .stock-detail-price { font-size:clamp(21px,6vw,30px); }
+.movo-app main[data-view="ExchangeRates"] :is(.fx-history-change,.fx-history-range strong,.fx-provider-note strong) { font-size:max(12px,.75rem); }
+.movo-app main[data-view="CryptoMarket"] .crypto-logo { min-width:34px; }
