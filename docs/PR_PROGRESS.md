@@ -99,6 +99,10 @@ Owner request: no fill behind the Plus, and no borders where possible (0.25px at
 
 Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integrated #442, retaining the wide rail and bare phone dock. All 148 focused integration tests passed. Eight workflows passed on da3e5ce, including the [iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/49401709752). GitHub required fresh checks against merged #446. The combined source passed 2,272 local tests and a strict build.
 
+## 2026-12-16 — Rank local financial reminders within the active account
+
+Codex · Frontend 2.0 · The existing briefing has static tips and no ranking contract. Introduce typed, pure local candidate generation from existing renewal, limit and savings summaries with civil day expiry, stable scoring, threshold, deduplication and a three-item cap. Filter by owner and generation, entitlement, masking, opt-out, dismissal, completion and snooze. Quiet hours use device-local wall time. No telemetry, notifications, raw record persistence or automatic financial actions. [Evidence](engineering/updates/2026-12-16-local-insights.md)
+
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
 Codex reconciled #447 with main 95b72d0. All 13 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-447.md).
