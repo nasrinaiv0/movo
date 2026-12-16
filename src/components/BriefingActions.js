@@ -38,6 +38,14 @@ export function useBriefingActions({ owner, generation, today, permitted, visibl
 
 export default function BriefingActions({ controls, onReview }) {
   const { rows, options, change, dismiss, snooze, reset } = controls;
+  function hide(event, changeRow, key) {
+    const row = event.currentTarget.closest('section');
+    const sibling = row.nextElementSibling;
+    const next = sibling?.tagName === 'SECTION'
+      ? sibling.querySelector('button') : sibling?.firstElementChild;
+    changeRow(key);
+    next?.focus({ preventScroll: true });
+  }
   return <div className="brief-actions">
     {rows.map(row => <section key={row.id}>
       <p>{tr(row.explanation)}</p>
@@ -45,8 +53,8 @@ export default function BriefingActions({ controls, onReview }) {
         <button type="button" onClick={() => onReview(row.action, row.dedupeKey)}>
           {row.action === 'Subscriptions' ? tr('Subscriptions') : row.action === 'plans' ? tr('Plans') : tr('Spending limits')}
         </button>
-        <button type="button" onClick={() => snooze(row.dedupeKey)}>{tr('Snooze until tomorrow')}</button>
-        <button type="button" onClick={() => dismiss(row.dedupeKey)}>{tr('Dismiss')}</button>
+        <button type="button" onClick={event => hide(event, snooze, row.dedupeKey)}>{tr('Snooze until tomorrow')}</button>
+        <button type="button" onClick={event => hide(event, dismiss, row.dedupeKey)}>{tr('Dismiss')}</button>
       </div>
     </section>)}
     <details>

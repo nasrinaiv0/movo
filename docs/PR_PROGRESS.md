@@ -115,6 +115,10 @@ Codex · Frontend 2.0 · The full build caught six new options absent from the t
 
 Codex · Frontend 2.0 · Independent review found a stale owner risk after asynchronous storage acknowledgement and unmasked financial notification bodies. Recheck the owner and load epoch after the await. Require record and preference ownership to agree for the briefing. Redact financial alert bodies in the list, detail and browser notification while masked. Preserve security notice content. Respect custom quiet periods, active overlays, foreground visibility and disabled tips. Use exact amounts for thresholds and suppress reviewed or dismissed suggestions for the current day. [Evidence](engineering/updates/2026-12-16-briefing-review.md)
 
+## 2026-12-16 — Verify briefing focus and publish the Frontend 2 handoff
+
+Codex · Frontend 2.0 · The isolated 320px browser capture opened at the bottom because the final action claimed autofocus. Let Sheet retain initial focus, and transfer focus when a suggestion disappears. The [handoff](../handovers/2026-12-16-frontend-2-checkpoint.md) records PRs, independent review, integration risks and performance measurements. [Evidence](engineering/updates/2026-12-16-briefing-fixture.md)
+
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
 Codex reconciled #447 with main 95b72d0. All 13 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-447.md).

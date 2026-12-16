@@ -36,7 +36,7 @@ export function BriefingSheet({ briefing, show, name, onClose, onAsk, controls, 
       {controls && <h3>{tr('Tips for you')}</h3>}
       {controls && <BriefingActions controls={controls} onReview={onReview} />}
       <p className="form-note">{tr('Prepared on this device from your records. Not professional financial advice.')}</p>
-      <div className="sheet-actions"><button type="button" className="secondary-button" onClick={onAsk}>{tr('Ask NasrinAI')}</button><button type="button" className="primary-button" onClick={onClose} autoFocus>{tr('Got it')}</button></div>
+      <div className="sheet-actions"><button type="button" className="secondary-button" onClick={onAsk}>{tr('Ask NasrinAI')}</button><button type="button" className="primary-button" onClick={onClose}>{tr('Got it')}</button></div>
     </div>
   </Sheet>;
 }
