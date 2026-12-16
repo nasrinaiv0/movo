@@ -126,6 +126,10 @@ Preserve preceding native and frontend changes, original Wallet financial implem
 
 Preserve Apple Wallet parser, tests, native glass, seasonal scenery and all 11 generated locale dictionaries. Both original locale version hashes reproduced; generated combined version `aaaa0b474cec`. Hosted exact-head CI and physical iPhone acceptance remain outstanding. No production promotion. [Engineering record](engineering/updates/2026-12-14-apple-wallet-seasonal-reconciliation.md).
 
+## 2026-12-16 — Keep setup and key controls readable in narrow panels
+
+Codex · Frontend 2.0 · FE-003. Consolidated automatic logging controls and corrected RTL review link and hint direction. No prompt, key, registration or clipboard logic changes. [Evidence](engineering/updates/2026-12-16-adaptive-automation.md)
+
 ## 2026-12-14 — Reconcile Apple Wallet alerts with merged native glass and frontend handover
 
 Preserve the original #441 code, test, locale and documentation blobs; integrate current main without overriding prior progress. [Reconciliation record](engineering/updates/2026-12-14-apple-wallet-main-reconciliation.md). Exact-head CI and iPhone acceptance remain pending; no production promotion.

@@ -114,7 +114,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
 
     {cloudMode && cloudAccounts.length > 0 && <section className="al-default">
       <AccountPicker id="al-default-account" label={tr('Default account')} accounts={cloudAccounts} value={prefs.autoLogAccount || ''} showBalance={showBalance} placeholder={tr('Match by bank account')} onChange={v => setPref('autoLogAccount', v)} />
-      <small className="al-hint">{tr('Card payments log to the bank account of the same bank. This default is used when none matches.')}</small>
+      <small className="al-hint" dir="auto">{tr('Card payments log to the bank account of the same bank. This default is used when none matches.')}</small>
     </section>}
 
     <div className="al-modes" role="radiogroup" aria-label={tr('Choose automation style')}>
@@ -140,20 +140,20 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
           return <li key={step}><strong className="al-action">{action}</strong>{rest && <span className="al-settings">{rest.replace(/\.$/, '').split(' · ').map(part => <span key={part}>{part}</span>)}</span>}</li>;
         })}
       </ol>
-      <p className="al-key-note">{tr('Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.')}</p>
+      <p className="al-key-note" dir="auto">{tr('Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.')}</p>
       <div className="al-actions">
         <button type="button" className="primary-button" onClick={() => manual
           ? copy(copyAlertRecipe(recipe), tr('Setup copied.'))
           : copy(shortcutPrompt(backendOrigin, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
-      <small className="al-hint">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
+      <small className="al-hint" dir="auto">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
     </section>
 
     <details className="al-more">
       <summary>{tr('Advanced')}</summary>
-      <small className="al-hint">{tr('Review link: opens MOVO to confirm instead of logging in the background.')}</small>
-      <code className="al-code">{reviewLink}</code>
+      <small className="al-hint" dir="auto">{tr('Review link: opens MOVO to confirm instead of logging in the background.')}</small>
+      <code className="al-code" dir="ltr">{reviewLink}</code>
       <div className="al-actions">
         <button type="button" className="secondary-button" disabled={!key} onClick={onResetKey}><Icon name="refresh" size={16} /> {tr('Reset key')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(reviewLink, tr('Review link copied.'))}><Icon name="doc" size={16} /> {tr('Copy review link')}</button>

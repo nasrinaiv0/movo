@@ -277,17 +277,6 @@
   background: rgba(var(--accent-rgb), .09);
 }
 .movo-app .autolog-sheet .al-steps { text-align: left; }
-.movo-app .autolog-sheet .al-actions {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
-}
-.movo-app .autolog-sheet .al-actions > button {
-  height: auto;
-  min-height: 48px;
-  padding: 10px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.movo-app .autolog-sheet .al-actions svg { flex: none; }
 
 /* UIKit pins its 64pt rail inside the right safe area, with 6pt gutters.
    Reserve that space before the first native measurement, including in RTL. */
