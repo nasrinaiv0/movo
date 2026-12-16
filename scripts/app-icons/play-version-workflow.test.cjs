@@ -1,35 +1,70 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs');
 const {resolveWorkflowVersion}=require('./play-version-preflight.cjs');
 const now=1800000000;
-function manual(extra={}){
- return {MOVO_MANUAL_PLAY_FLOOR:'31',MOVO_DISPATCH_CREATED_AT:new Date((now-60)*1000).toISOString(),GITHUB_RUN_ATTEMPT:'1',...extra};
+const iso=seconds=>new Date(seconds*1000).toISOString();
+const approval={state:'approved',user:{id:2},environments:[{name:'google-play-release'}]};
+const previous={id:46342869115,run_number:163,conclusion:'success',event:'workflow_dispatch',head_branch:'main'};
+const env={MOVO_ANDROID_VERSION_CODE:'35',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'999',GH_TOKEN:'fixture'};
+function check(extra={}, {approvals=[approval],runs=[previous],current={},total=runs.length}={}){
+  const fetcher=async(url,opts)=>{
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.headers.Authorization,'Bearer fixture');
+    assert.ok(url.startsWith('https://api.github.com/repos/nasrinaiv0/movo/actions/'));
+    if(url.endsWith('/runs/999/approvals'))return Response.json(approvals);
+    if(url.endsWith('/runs/999'))return Response.json({id:999,actor:{id:1},created_at:iso(now-60),...current});
+    assert.match(url,/workflows\/google-play-release.yml\/runs\?branch=main&event=workflow_dispatch&status=success/);
+    const page=Number(new URL(url).searchParams.get('page'));
+    return Response.json({total_count:total,workflow_runs:runs.slice((page-1)*100,page*100)});
+  };
+  return resolveWorkflowVersion({...env,...extra},now,fetcher);
 }
-test('manual run accepts one freshly verified history value and selects the next code',async()=>{
- assert.deepEqual(await resolveWorkflowVersion(manual(),now),{version:32,floor:31,verification:'operator-attested-dispatch'});
- assert.deepEqual(await resolveWorkflowVersion(manual({MOVO_MANUAL_PLAY_FLOOR:'0'}),now),{version:1,floor:0,verification:'operator-attested-dispatch'});
+test('dispatch requires only version_code as a string and sends that exact value to preflight',()=>{
+  const yaml=fs.readFileSync('.github/workflows/google-play-release.yml','utf8');
+  const inputs=yaml.split('  pull_request:')[0].split('    inputs:')[1];
+  assert.match(inputs,/version_code:\n +description: .*\n +type: string\n +required: true/);
+  assert.equal(inputs.match(/required: true/g).length,1);
+  assert.doesNotMatch(yaml,/verified_play_floor|MOVO_MANUAL_PLAY_FLOOR/);
+  assert.match(yaml,/MOVO_ANDROID_VERSION_CODE: \$\{\{ inputs.version_code \}\}/);
+  assert.match(yaml,/MOVO AAB v\{0\}/);
 });
-test('optional explicit requested code must be above the verified floor',async()=>{
- assert.equal((await resolveWorkflowVersion(manual({MOVO_ANDROID_VERSION_CODE:'35'}),now)).version,35);
- for(const v of ['31','30','0','032','1e2','2100000001'])assert.equal((await resolveWorkflowVersion(manual({MOVO_ANDROID_VERSION_CODE:v}),now)).error,'play_requested_version_invalid');
+test('fresh reviewed single-number dispatch uses exactly the requested version, including gaps',async()=>{
+  for(const code of ['32','35','2100000000']){
+    const result=await check({MOVO_ANDROID_VERSION_CODE:code});
+    assert.equal(result.version,Number(code));
+    assert.equal(result.verification,'reviewed-dispatch');
+  }
 });
-test('manual floor must be canonical and not exhausted; stale, future, rerun or absent run data fails',async()=>{
- for(const floor of ['-1','031','1e2','2100000000','2100000001',' 31','31\n'])assert.ok((await resolveWorkflowVersion(manual({MOVO_MANUAL_PLAY_FLOOR:floor}),now)).error);
- for(const e of [{GITHUB_RUN_ATTEMPT:'2'},{GITHUB_RUN_ATTEMPT:''},{MOVO_DISPATCH_CREATED_AT:''},{MOVO_DISPATCH_CREATED_AT:new Date((now-86401)*1000).toISOString()},{MOVO_DISPATCH_CREATED_AT:new Date((now+1)*1000).toISOString()}])assert.ok((await resolveWorkflowVersion(manual(e),now)).error);
+test('empty, malformed, duplicate and lower codes never reach Gradle',async()=>{
+  for(const code of ['', '0','031','1e2','32.0',' 32','32\n','2100000001','30','31'])
+    assert.equal((await check({MOVO_ANDROID_VERSION_CODE:code})).error,'play_requested_version_invalid');
 });
-test('automated and artwork dispatches cannot substitute manual attestation',async()=>{
- for(const e of [{MOVO_EXPECTED_SOURCE_SHA:'abc'},{MOVO_BRANDING_SHA:'abc'}])assert.equal((await resolveWorkflowVersion(manual(e),now)).error,'play_manual_floor_not_allowed');
- assert.equal((await resolveWorkflowVersion({MOVO_EXPECTED_SOURCE_SHA:'abc',MOVO_ANDROID_VERSION_CODE:'32'},now)).error,'play_version_floor_missing');
- assert.deepEqual(await resolveWorkflowVersion({MOVO_EXPECTED_SOURCE_SHA:'abc',MOVO_PLAY_VERSION_FLOOR:'31',MOVO_PLAY_VERSION_VERIFIED_AT:String(now-60),MOVO_ANDROID_VERSION_CODE:'32'},now),{version:32,floor:31,verification:'manual'});
+test('build history is an additional bound, never proof of Play history',async()=>{
+  const later={...previous,id:500,run_number:201,display_title:'MOVO AAB v35'};
+  assert.equal((await check({}, {runs:[later,previous]})).error,'play_requested_version_invalid');
+  assert.equal((await check({}, {runs:[{...later,display_title:'unknown'}]})).error,'play_build_history_unavailable');
+  assert.equal((await check({}, {total:2})).error,'play_build_history_unavailable');
+  const runs=Array.from({length:100},(_,i)=>({...later,id:501+i,run_number:202+i,display_title:'MOVO AAB v34'}));
+  assert.equal((await check({}, {runs:[...runs,later]})).error,'play_requested_version_invalid');
 });
-test('manually supplied history never overrides configured protected floor or a failed verifier',async()=>{
- const configured={MOVO_PLAY_VERSION_FLOOR:'40',MOVO_PLAY_VERSION_VERIFIED_AT:String(now-60)};
- assert.equal((await resolveWorkflowVersion(manual(configured),now)).error,'play_manual_floor_below_protected');
- assert.equal((await resolveWorkflowVersion(manual({...configured,MOVO_MANUAL_PLAY_FLOOR:'40'}),now)).version,41);
- assert.equal((await resolveWorkflowVersion(manual({MOVO_PLAY_VERIFY_MODE:'edit'}),now)).error,'play_version_floor_missing');
- assert.equal((await resolveWorkflowVersion(manual({MOVO_PLAY_EDIT_ID:'edit'}),now)).error,'play_verification_mode_invalid');
- assert.equal((await resolveWorkflowVersion(manual({...configured,MOVO_PLAY_VERSION_VERIFIED_AT:String(now-86401)}),now)).error,'play_version_baseline_stale');
+test('unreviewed, self-reviewed, stale, future and repeated manual requests fail closed',async()=>{
+  for(const approvals of [[],[{...approval,user:{id:1}}],[{...approval,state:'rejected'}],[{...approval,environments:[]}]])
+    assert.equal((await check({}, {approvals})).error,'play_independent_review_required');
+  for(const created_at of ['',iso(now+1),iso(now-86401)])
+    assert.ok((await check({}, {current:{created_at}})).error);
+  assert.ok((await check({GITHUB_RUN_ATTEMPT:'2'})).error);
+  assert.ok((await resolveWorkflowVersion(env,now,async()=>new Response('private',{status:403}))).error);
 });
-test('omitted floor neither infers history nor uses the last built code',async()=>{
- assert.equal((await resolveWorkflowVersion({MOVO_ANDROID_VERSION_CODE:'32'},now)).error,'play_version_floor_missing');
+test('source-pinned and seasonal builds still require protected verification',async()=>{
+  for(const key of ['MOVO_EXPECTED_SOURCE_SHA','MOVO_BRANDING_SHA'])
+    assert.equal((await check({[key]:'abc'})).error,'play_version_floor_missing');
+});
+test('configured protected history and edit mode cannot be overridden by manual approval',async()=>{
+  const config={MOVO_PLAY_VERSION_FLOOR:'40',MOVO_PLAY_VERSION_VERIFIED_AT:String(now-60)};
+  assert.equal((await check(config)).error,'play_requested_version_invalid');
+  assert.equal((await check({...config,MOVO_ANDROID_VERSION_CODE:'41',MOVO_EXPECTED_SOURCE_SHA:'abc'})).version,41);
+  assert.equal((await check({MOVO_PLAY_VERIFY_MODE:'edit'})).error,'play_version_floor_missing');
+  assert.equal((await check({MOVO_PLAY_EDIT_ID:'edit'})).error,'play_verification_mode_invalid');
+  assert.equal((await check({...config,MOVO_PLAY_VERSION_VERIFIED_AT:String(now-86401)})).error,'play_version_baseline_stale');
 });
