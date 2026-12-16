@@ -1,3 +1,7 @@
+## 2026-12-17 — Apple review file checks
+
+Codex · fix/apple-evidence-files from 16a957e6 · [evidence, tests and rollback](engineering/updates/2026-12-17-apple-evidence-files.md). Reject absent, empty, linked and directory references. 43 Node and 14 Python tests passed. Independent review, genuine Apple records and signed verification remain open. #456, #458–466 and #468 remain separate.
+
 ## 2026-12-17 — Single version_code for signed Android bundles
 
 Codex · fix/play-aab-single-version from 91f875ce · [incident, operating procedure, validation and rollback](engineering/updates/2026-12-17-aab-single-version.md). Required exact version, successful build history, independent manual review and strict signature checks. 53 local tests passed. Reviewer setup, candidate evidence, hosted CI, independent review and protected signing remain outstanding. Open #456 and #458–466 inspected and left untouched. No merge or store upload.
