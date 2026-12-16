@@ -162,3 +162,47 @@ test('unavailable price/percentage never default to fabricated zero percent', ()
   expect(formatStockMove(-1.256)).toBe('-1.26%');
   expect(formatStockMove(1.25)).toBe('+1.25%');
 });
+
+test('delayed detail distinguishes the quote date from retrieval and labels cached rows', async () => {
+  const data = quote('AAPL');
+  data.quote.timestamp = '2026-11-02 16:00:00';
+  loadStockQuote.mockResolvedValueOnce({ ...data, stale: true, delayed: true });
+  await renderScreen();
+  expect(container.querySelector('.stock-watch-row').textContent).toMatch(/refresh unavailable|cached/i);
+  await act(async () => container.querySelector('.stock-watch-row').click());
+  const detail = container.querySelector('.stock-detail');
+  expect(detail.textContent).toContain(data.provider);
+  expect(detail.textContent).toContain('2026-11-02');
+  expect(detail.textContent).toContain('16:00:00');
+  expect(detail.textContent).toContain('USD');
+  expect(detail.textContent).toMatch(/refresh unavailable|cached/i);
+  expect(detail.textContent).not.toMatch(/today/i);
+  expect(container.querySelector('.stock-update-copy time').hasAttribute('datetime')).toBe(false);
+});
+
+test('a private listing never displays a fabricated public quote or history', async () => {
+  await renderScreen();
+  await act(async () => container.querySelector('.stock-global-row:nth-child(8) .stock-global-detail').click());
+  expect(container.querySelector('.stock-detail').textContent).toContain('Not publicly listed');
+  expect(container.querySelector('.stock-detail').textContent).not.toContain('$123.45');
+  expect(loadStockQuote).not.toHaveBeenCalledWith('SPCX');
+  expect(loadStockHistory).not.toHaveBeenCalled();
+});
+
+test('small and nonstandard-currency prices stay precise without inventing a currency', () => {
+  const { formatLicensedQuotePrice } = require('./StocksMarket');
+  expect(formatLicensedQuotePrice(0.0000000321, 'USD')).toBe('$0.0000000321');
+  expect(formatLicensedQuotePrice(0.0000000321, null)).toBe('0.0000000321');
+  expect(formatLicensedQuotePrice(123.456789, 'USD')).toBe('$123.456789');
+  expect(formatLicensedQuotePrice(NaN, 'USD')).toBe('—');
+});
+
+test('history waits for its own range and announces a failure distinctly', async () => {
+  let reject;
+  loadStockHistory.mockReturnValueOnce(new Promise((resolve, fail) => { reject = fail; }));
+  await renderScreen();
+  await act(async () => container.querySelector('.stock-watch-row').click());
+  expect(container.querySelector('.stock-detail').textContent).not.toContain('Historical prices unavailable');
+  await act(async () => reject(new Error('offline')));
+  expect(container.querySelector('.stock-detail [role="status"]').textContent).toMatch(/unavailable/i);
+});
