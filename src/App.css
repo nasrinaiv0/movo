@@ -7317,6 +7317,10 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
     grid-template-areas: "avatar hello hello" "avatar actions actions";
     row-gap: 0;
   }
+  .movo-app .home-header.home-hero-ink.has-ram:has(> .home-period-filter:not(.is-hidden)) {
+    grid-template-areas: "avatar hello hello" "avatar actions actions" "avatar period period";
+    row-gap: 0;
+  }
   .movo-app .home-hero-ink.has-ram > .home-greeting { min-height: 44px; }
   .movo-app .home-hero-ink.has-ram .home-utility-pill { justify-self: end; }
 }
@@ -9708,12 +9712,8 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media (prefers-reduced-motion: reduce) { .movo-app .referral-value-pending { animation: none; } }
 
 /* ---------- Holiday themes and owner announcement (owner, 2026-12-04; lib/seasonalThemes.js, lib/appConfig.js) ----------
- * The decoration sits behind the Home header's content (the sticky header is its own stacking context) and fades in
- * once. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
+ * HomeGlimmer sits behind the header content. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
 .movo-app .screen-header.home-header.has-season { isolation: isolate; }
-.movo-app .home-header .season-decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; opacity: .92; }
-@keyframes movo-season-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: .92; transform: none; } }
-@media (prefers-reduced-motion: no-preference) { .movo-app .home-header .season-decor { animation: movo-season-in .9s ease-out both; } }
 .movo-app .home-announcement { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; padding: 14px 12px 14px 14px; border-radius: var(--r-card, 22px); }
 .movo-app .home-announcement-icon { flex: 0 0 auto; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--accent, #13b45f) 16%, transparent); color: var(--accent, #13b45f); }
 .movo-app .home-announcement.tone-celebrate .home-announcement-icon { background: rgba(240, 177, 44, .18); color: #c98a06; }
@@ -9731,14 +9731,11 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 }
 /* Form fields stay ≥16px so iOS never zooms on focus. */
 .movo-app.movo-app .tx-period-filter select { font-size: 16px; }
-/* ---------- Clearer first steps and holiday art at any width (owner request "improve the overall UX", 2026-12-04) ----------
- * Empty lists offer the one action that fills them (components/ui.js EmptyAction) instead of pointing to another tab.
- * The holiday art scales with the header's width only: on a narrow phone, or with large text, the header grows taller
- * (its buttons wrap under the greeting) and a height-based "slice" pushed the baubles over the greeting. */
+/* ---------- Clearer first steps (owner request "improve the overall UX", 2026-12-04) ----------
+ * Empty lists offer the one action that fills them (components/ui.js EmptyAction) instead of pointing to another tab. */
 .movo-app .empty-action { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 12px; text-align: center; }
 .movo-app .empty-action p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
 .movo-app .empty-action .link-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; font-weight: 600; }
-.movo-app .home-header .season-decor { inset: 0 0 auto 0; height: auto; max-height: 100%; aspect-ratio: 4 / 1; }
 /* An empty figure is not a warning: a zero in Income, Expenses, Savings or Transfers reads in muted ink, not red or green. */
 .movo-app.movo-app .stat-card.is-zero strong, .movo-app.movo-app .stat-card.is-zero strong * { color: var(--muted); }
 /* ---------- Glass effect, a per-person switch (owner, 2026-12-04) ----------

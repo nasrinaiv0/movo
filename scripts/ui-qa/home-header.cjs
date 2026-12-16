@@ -13,6 +13,8 @@ const sizes = [[280,653], [320,568], [320,690], [350,680], [359,744], [360,740],
 const profiles = [
   ['light', {}],
   ['dark', { theme: 'dark' }],
+  ['holiday', { accent: 'pink' }],
+  ['holiday-dark', { theme: 'dark' }],
   ['date', { layouts: { home: { hidden: ['balance'] } } }],
   ['scenery', { homeHero: 'scenery:wp-w116' }],
   ['large', { fontSize: 'largest', theme: 'dark', profileName: 'Alexandrianne-Josephina' }],
@@ -35,6 +37,11 @@ async function profileRun(browser, origin, label, options, failures) {
   }, { theme: 'light', language: 'en', onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(),
     legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, homeHero: 'plain', ...options });
   try {
+    if (label.startsWith('holiday')) await page.addInitScript(() => {
+      localStorage.setItem('movo.appConfig.v1', JSON.stringify({ rows: [
+        { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], startsOn: '', endsOn: '', christmasBonnets: true } },
+      ] }));
+    });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
     await page.locator('.home-utility-pill').waitFor();
     await page.locator('#movo-splash, .movo-session-splash').first().waitFor({ state: 'detached' });
@@ -44,6 +51,9 @@ async function profileRun(browser, origin, label, options, failures) {
       const mode = width >= 1100 ? 'desktop' : width >= 768 ? 'tablet' : 'phone';
       await page.locator('.movo-app.layout-' + mode).waitFor();
       await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      // Chromium animates the new side rail on rotation. Wait for its finite entrance, including reduced motion.
+      await page.waitForFunction(() => !document.querySelector('.side-nav')?.getAnimations({ subtree: true })
+        .some(a => (a.pending || a.playState === 'running') && Number.isFinite(a.effect?.getComputedTiming().endTime)));
       const id = label + '-' + width + 'x' + height;
       const result = await page.locator('main .home-header').evaluate(header => {
         const bounds = selector => header.querySelector(selector).getBoundingClientRect();
@@ -83,6 +93,14 @@ async function profileRun(browser, origin, label, options, failures) {
       }
     }
     await page.setViewportSize({ width: 320, height: 568 });
+    if (label.startsWith('holiday')) {
+      const art = page.locator('.home-header .home-glimmer');
+      if (await art.count() !== 1 || await page.locator('.home-header .sd-swing').count()) failures.push([label, 'old ornaments']);
+      else {
+        assert.equal(await art.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
+        assert.equal(await art.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+      }
+    }
     if (label === 'date') {
       await page.locator('header .home-period-filter').click();
       await page.locator('.home-period-options').waitFor();
