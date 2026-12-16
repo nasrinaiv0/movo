@@ -204,7 +204,10 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const refresh = useCallback(async (force = false) => {
     const id = ++requestId.current;
     setLoading(true);
-    if (!saved.length) {
+    const symbols = saved.filter(symbol => symbol !== 'SPCX').slice(0, 20);
+    if (!symbols.length) {
+      setLastUpdated(null);
+      setError('');
       setWatchQuotes([]);
       setLoading(false);
       return;
@@ -215,7 +218,6 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
         try { return { data: await getQuote(symbol, { force }) }; }
         catch (cause) { return { error: cause?.code || cause?.message }; }
       };
-      const symbols = saved.filter(symbol => symbol !== 'SPCX').slice(0, 20);
       let rows;
       if (stockFeed) {
         rows = [];

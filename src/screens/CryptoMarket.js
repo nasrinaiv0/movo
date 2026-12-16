@@ -50,14 +50,14 @@ export default function CryptoMarket({ c }) {
   const opener = useRef(null);
   const hidden = c.show === false;
   function openQuote(event, coin) {
-    opener.current = { type: event.currentTarget.className, id: coin.id };
+    opener.current = { type: event.currentTarget.className, id: event.currentTarget.dataset.coin };
     setSelected(coin);
   }
   useLayoutEffect(() => {
     if (selected?.id) back.current?.focus();
     else if (opener.current && sections.current) {
       const { type, id } = opener.current;
-      const buttons = sections.current.parentElement.querySelectorAll('[data-coin]');
+      const buttons = sections.current.parentElement.querySelectorAll('button');
       const target = Array.from(buttons).find(button => button.className === type && button.dataset.coin === id);
       (target || sections.current.querySelector('[aria-selected=true]'))?.focus();
       opener.current = null;
@@ -308,7 +308,7 @@ export default function CryptoMarket({ c }) {
           <button type="submit" className="crypto-holding-save">{holdingEditId ? 'Save changes' : 'Add to portfolio'}</button>
         </form>}
         {portfolio.rows.length ? <div className="crypto-holding-list">{portfolio.rows.map(row => <article className="crypto-holding-row card" key={row.id}>
-          <button type="button" className="crypto-holding-main" data-coin={row.coinId} onClick={event => { const coin = coins.find(item => item.id === row.coinId); if (coin) openQuote(event, coin); }}><span className="crypto-holding-mark">{row.symbol.slice(0,4)}</span><span className="crypto-holding-name"><strong>{row.name}</strong><small>{hidden ? '••••' : row.quantity.toLocaleString(undefined,{maximumFractionDigits:10})} {row.symbol} · {row.quote}</small></span><span className="crypto-holding-value"><b>{hidden ? '••••' : row.value === null ? '—' : money(row.value, quote)}</b><small className={hidden ? '' : row.profitLoss > 0 ? 'up' : row.profitLoss < 0 ? 'down' : ''}>{hidden ? '••••' : row.profitLoss === null ? 'Cost/pricing unavailable' : (row.profitLoss > 0 ? '+' : '') + money(row.profitLoss, quote)}</small></span></button>
+          <button type="button" className="crypto-holding-main" data-coin={row.id} onClick={event => { const coin = coins.find(item => item.id === row.coinId); if (coin) openQuote(event, coin); }}><span className="crypto-holding-mark">{row.symbol.slice(0,4)}</span><span className="crypto-holding-name"><strong>{row.name}</strong><small>{hidden ? '••••' : row.quantity.toLocaleString(undefined,{maximumFractionDigits:10})} {row.symbol} · {row.quote}</small></span><span className="crypto-holding-value"><b>{hidden ? '••••' : row.value === null ? '—' : money(row.value, quote)}</b><small className={hidden ? '' : row.profitLoss > 0 ? 'up' : row.profitLoss < 0 ? 'down' : ''}>{hidden ? '••••' : row.profitLoss === null ? 'Cost/pricing unavailable' : (row.profitLoss > 0 ? '+' : '') + money(row.profitLoss, quote)}</small></span></button>
           <div className="crypto-holding-actions"><button type="button" onClick={() => openHoldingForm(row)}>Edit</button><button type="button" onClick={() => deleteHolding(row.id)}>Remove</button></div>
         </article>)}</div> : <div className="crypto-portfolio-empty card"><span className="crypto-portfolio-empty-icon"><Icon name="chart" size={25} /></span><h3>Your portfolio starts here</h3><p>Add the crypto you already own. MOVO tracks market value and unrealized performance without mixing it into your cash balance.</p><button type="button" onClick={() => openHoldingForm()} disabled={!coins.length}>Add your first holding</button>{!coins.length && <small>Market prices must be available before adding a priced asset.</small>}</div>}
         <p className="crypto-portfolio-disclaimer">Manual holdings only. Stored in MOVO preferences. Portfolio value is excluded from available cash, income and expense totals.</p>

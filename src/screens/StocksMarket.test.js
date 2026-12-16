@@ -206,3 +206,9 @@ test('history waits for its own range and announces a failure distinctly', async
   await act(async () => reject(new Error('offline')));
   expect(container.querySelector('.stock-detail [role="status"]').textContent).toMatch(/unavailable/i);
 });
+
+test('a watchlist with only an unlisted company has no provider failure', async () => {
+  await renderScreen({ prefs: { stockWatchlist: ['SPCX'] }, base:'USD', go:jest.fn(), setPref:jest.fn() });
+  expect(loadStockQuote).not.toHaveBeenCalledWith('SPCX', expect.anything());
+  expect(container.textContent).not.toContain('Stock quotes are temporarily unavailable');
+});
