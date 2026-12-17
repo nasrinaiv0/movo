@@ -258,3 +258,34 @@ test('manual verification checks the preview before inspecting a separate staged
   assert.equal(steps[staged].if, "inputs.production_deployment_id != ''");
   assert.doesNotMatch(JSON.stringify(steps), /--prod\b|vercel promote|continue-on-error/);
 });
+
+test('Apple approvals and branch restrictions must belong to the Apple environment', async t => {
+  const { views } = fixture(t);
+  const apple = 'apple-app-store-release';
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set('/environments/' + apple + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
+  }
+  await checkReleaseCI(SHA, TOKEN, apple);
+  views.get('/environments/' + apple).can_admins_bypass = true;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
+  await checkReleaseCI(SHA, TOKEN);
+});
+
+test('the Apple workflow requires the exact merged MOVO main PR as well as CI', async t => {
+  const { provenance } = require('./apple-release/preflight.cjs');
+  const { views } = fixture(t);
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set('/environments/apple-app-store-release' + suffix, views.get('/environments/movo-release-verification' + suffix));
+  }
+  const env = { GITHUB_SHA: SHA, MOVO_GITHUB_RELEASE_TOKEN: TOKEN, GITHUB_REPOSITORY: 'nasrinaiv0/movo',
+    GITHUB_REF: 'refs/heads/main', GITHUB_EVENT_NAME: 'workflow_dispatch' };
+  const path = '/commits/' + SHA + '/pulls';
+  const merged = { merged_at: '2026-01-01T00:00:00Z', merge_commit_sha: SHA, base: { ref: 'main', repo: { full_name: env.GITHUB_REPOSITORY } } };
+  views.set(path, [merged]);
+  assert.equal((await provenance(env, SHA)).length, 4);
+  for (const invalid of [[], [{ ...merged, merged_at: null }], [{ ...merged, merge_commit_sha: 'b'.repeat(40) }],
+    [{ ...merged, base: { ref: 'other' } }]]) {
+    views.set(path, invalid);
+    await assert.rejects(provenance(env, SHA), /merged MOVO/);
+  }
+});
