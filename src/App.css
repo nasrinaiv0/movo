@@ -8958,9 +8958,9 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
   --card-solid: var(--pop-bg);
   --field: var(--pop-field);
   border: var(--sheet-border, 1px solid var(--pop-rim)) !important;
-  background: var(--pop-bg) !important;
+  background: var(--sheet-surface, var(--pop-bg)) !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  box-shadow: var(--pop-shadow) !important;
+  box-shadow: var(--sheet-elevation, var(--pop-shadow)) !important;
   border-radius: var(--pop-radius);
 }
 .movo-app.movo-app.movo-app.movo-app .sheet.sheet-center { border-radius: var(--pop-radius); }
@@ -9337,7 +9337,10 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
   --pop-field: var(--ios-field-bg, var(--field));
   --pop-rim: var(--ios-separator, var(--line));
   --control-target: 44px;
-  --control-height: max(48px, calc(40px * var(--font-scale, 1)));
+  --control-height: max(var(--ios-button-height, 44px), calc(40px * var(--font-scale, 1)));
+  --pop-radius: var(--r-card, 22px);
+  --pop-shadow: 0 6px 25px rgba(15, 35, 30, .06);
+  --sheet-border: 1px solid transparent;
 }
 .ios-interface.native-chrome main.screen {
   padding-top: calc(env(safe-area-inset-top) + var(--native-top-height, 62px));
@@ -9347,9 +9350,43 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
 html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > :is(.screen-header.home-header.home-hero, .home-hero-block) {
   --hero-pull: calc(env(safe-area-inset-top) + var(--native-top-height, 62px));
 }
+/* The guide's lower controls set the rhythm for the rest of the iOS app.
+   Keep one real input target and the existing VoiceOver name for each action. */
 .ios-interface .movo-app button:not(.toggle) {
   min-height: var(--control-target);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
+.ios-interface .movo-app :is(button, [role="button"]):active:not(:disabled, [aria-disabled="true"]) {
+  opacity: .68;
+}
+.ios-interface .movo-app :is(button, [role="button"]):focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+.ios-interface .movo-app :is(.film-controls, .confirm-dialog, .tour-card, .tour-welcome, .movo-ai-consent-dialog) {
+  border-radius: var(--pop-radius);
+  background-color: var(--pop-bg);
+  box-shadow: var(--pop-shadow);
+}
+.ios-interface .movo-app button:is(.primary-button, .secondary-button, .wide-button, .confirm-accept, .confirm-cancel) {
+  min-height: var(--control-height);
+  height: auto;
+  border-radius: var(--r-pill, 999px);
+  padding-block: 8px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ios-interface .movo-app button:is(.round-button, .plain-icon, .sheet-close) {
+  min-width: var(--control-target);
+  border-radius: 50%;
+}
+.ios-interface.ios-increase-contrast .movo-app {
+  --sheet-border: 1px solid var(--muted);
+}
+.ios-interface.ios-increase-contrast .movo-app button:focus-visible { outline-width: 3px; }
 .ios-interface .movo-app :is(.wide-button, .sheet-actions > button, .confirm-actions > button, .settings-row, .menu-row) {
   height: auto; min-height: var(--control-height); white-space: normal; overflow-wrap: anywhere;
 }
@@ -10011,7 +10048,11 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 html.native-sheet-glass .movo-app.movo-app .confirm-layer,
 html.native-sheet-glass .movo-app.movo-app .toast { visibility: visible; }
 html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] > .sheet.sheet {
-  background: transparent !important; box-shadow: none !important; border-color: transparent !important;
+  /* The opaque base rule consumes these only after UIKit acknowledges the panel.
+     Leave --pop-bg intact for the form fields and sticky footers above it. */
+  --sheet-surface: transparent;
+  --sheet-elevation: none;
+  --sheet-border: 1px solid transparent;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
 

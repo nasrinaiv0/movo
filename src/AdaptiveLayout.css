@@ -211,7 +211,7 @@
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-sub { margin-block: 0 var(--dialog-gap); }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet .sheet-form { gap: var(--dialog-gap); }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet-actions { flex-wrap: wrap; gap: min(12px, var(--dialog-gap)); }
-.movo-app:is(.layout-tablet, .layout-desktop) .sheet :is(.sheet-actions, .sheet-menu) > button { min-height: 44px; }
+.movo-app:is(.layout-tablet, .layout-desktop) .sheet :is(.sheet-actions, .sheet-menu) > button { min-height: var(--ios-button-height, 44px); }
 .movo-app:is(.layout-tablet, .layout-desktop) .sheet-actions > button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .movo-app:is(.layout-tablet, .layout-desktop) :is(.confirm-layer, .movo-ai-consent-backdrop) { grid-template-rows: minmax(0, 1fr); }
 .movo-app:is(.layout-tablet, .layout-desktop) :is(.confirm-dialog, .movo-ai-consent-dialog) {

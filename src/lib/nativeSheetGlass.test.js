@@ -172,3 +172,15 @@ test('while a glass sheet hides the page, confirmations and the toast stay visib
   expect(block).toMatch(/html\.native-sheet-glass \.movo-app\.movo-app \{ visibility: hidden; \}/);
   expect(block).toMatch(/html\.native-sheet-glass \.movo-app\.movo-app \.confirm-layer,\s*html\.native-sheet-glass \.movo-app\.movo-app \.toast \{ visibility: visible; \}/);
 });
+
+test('system appearance passes the resolved night theme to UIKit', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { app, sheet, backdrop } = makeSheet();
+  app.setAttribute('data-appearance', 'system');
+  app.classList.add('theme-dark');
+  const glass = openSheetGlass({ sheet, backdrop, reveal: jest.fn() });
+  await flush();
+  expect(native.showSheetGlass).toHaveBeenCalledWith(expect.objectContaining({ dark: true }));
+  glass.release();
+});

@@ -23,6 +23,10 @@ export function applyIosInterface(settings, root = document.documentElement) {
   }
   const scale = Number(settings?.textScale);
   if (Number.isFinite(scale) && scale >= 0.5 && scale <= 4) root.style.setProperty('--ios-text-scale', String(scale));
+  const buttonHeight = settings?.buttonHeight;
+  if (Number.isFinite(buttonHeight) && buttonHeight >= 44 && buttonHeight <= 72) {
+    root.style.setProperty('--ios-button-height', buttonHeight + 'px');
+  }
   const height = Number(settings?.topBarHeight);
   if (Number.isFinite(height) && height >= 44 && height <= 240) root.style.setProperty('--native-top-height', height + 'px');
   const rail = Number(settings?.railWidth);
@@ -61,6 +65,6 @@ export function startIosInterface() {
     viewport?.removeEventListener('scroll', resize);
     delete root.dataset.iosWindow;
     root.classList.remove('ios-interface', 'ios-right-rail', 'ios-vertical-bars', 'ios-system-appearance', 'ios-reduce-motion', 'ios-reduce-transparency', 'ios-bold-text', 'ios-increase-contrast');
-    for (const name of ['--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
+    for (const name of ['--ios-button-height', '--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
   };
 }

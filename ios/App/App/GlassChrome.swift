@@ -157,18 +157,22 @@ private final class ChromeButton: UIButton {
 
     /// `fill` draws the button as a filled circle (the Plus action); other buttons have no background.
     func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, fill: UIColor? = nil) {
-        setImage(image, for: .normal)
-        tintColor = fill == nil ? tint : .white
-        backgroundColor = fill
-        layer.cornerRadius = fill == nil ? 0 : bounds.width / 2
-        layer.cornerCurve = .circular
+        // The containing bar supplies the material. Let UIButton own highlight,
+        // disabled appearance and the capsule instead of painting another layer.
+        var style: UIButton.Configuration = fill == nil ? .plain() : .filled()
+        style.cornerStyle = .capsule
+        style.contentInsets = .zero
+        style.image = image
+        style.baseForegroundColor = fill == nil ? tint : .white
+        if let fill = fill { style.baseBackgroundColor = fill }
+        configuration = style
+        tintColor = style.baseForegroundColor
         accessibilityLabel = label
         dot.isHidden = !showDot
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if backgroundColor != nil { layer.cornerRadius = bounds.width / 2 }
         dot.layer.borderColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
     }
 }
