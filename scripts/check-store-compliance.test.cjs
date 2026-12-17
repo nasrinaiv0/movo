@@ -39,3 +39,60 @@ test('independent Ed25519 attestation rejects missing trust, modified manifest a
     assert.throws(()=>verifyAttestation(tmp,pem),/path/);
   }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
+
+test('only a verified candidate can export numeric Play history to Actions', t => {
+  const {execFileSync} = require('node:child_process');
+  const {run} = require('./check-store-compliance.cjs');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-history-'));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  const base = path.join(tmp, 'docs/store-compliance');
+  const dir = path.join(base, 'evidence');
+  fs.mkdirSync(dir, {recursive:true});
+  fs.writeFileSync(path.join(base, 'metadata.json'), JSON.stringify(m));
+  const git = (...args) => execFileSync('git', args, {cwd:tmp, stdio:'ignore'});
+  git('init', '-q');
+  function commit() {
+    git('add', '.');
+    git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
+  }
+  commit();
+  const manifest = {schemaVersion:1, candidate:sourceFingerprint(tmp), bundleId:m.bundleId, reviews:{}};
+  for (const name of [...COMMON, ...PLATFORM.google]) {
+    const data = 'SYNTHETIC TEST ONLY ' + name;
+    fs.writeFileSync(path.join(dir, name+'.txt'), data);
+    manifest.reviews[name] = {
+      status:'reviewed', reviewer:'fixture', reviewedOn:'2026-11-28',
+      evidence:'docs/store-compliance/evidence/'+name+'.txt',
+      sha256:crypto.createHash('sha256').update(data).digest('hex'),
+    };
+  }
+  const {privateKey, publicKey} = crypto.generateKeyPairSync('ed25519');
+  const output = path.join(tmp, '.git', 'outputs');
+  const env = {
+    GITHUB_OUTPUT:output,
+    MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:publicKey.export({type:'spki',format:'pem'}),
+  };
+  const history = {highestUploadedOrReserved:'33', verifiedAt:String(Math.floor(Date.now()/1000)-30)};
+  manifest.reviews.googleStoreSetup.playHistory = history;
+  function save(sign) {
+    const bytes = Buffer.from(JSON.stringify(manifest));
+    fs.writeFileSync(path.join(base, 'evidence.json'), bytes);
+    if (sign) fs.writeFileSync(path.join(dir, 'manifest.sig'), crypto.sign(null, bytes, privateKey).toString('base64'));
+    commit();
+  }
+  const upload = () => run(tmp, ['google', 'upload'], env);
+  save(true);
+  upload();
+  assert.equal(fs.readFileSync(output,'utf8'), 'play_floor=33\nplay_verified_at='+history.verifiedAt+'\n');
+  fs.truncateSync(output);
+  history.highestUploadedOrReserved = '1';
+  save(false);
+  assert.throws(upload, /attestation invalid/);
+  history.highestUploadedOrReserved = '33\nother=unsafe';
+  save(true);
+  assert.throws(upload, /play_version_floor_missing/);
+  delete manifest.reviews.googleStoreSetup.playHistory;
+  save(true);
+  upload();
+  assert.equal(fs.readFileSync(output,'utf8'), '');
+});

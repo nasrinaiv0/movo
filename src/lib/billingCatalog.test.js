@@ -32,3 +32,31 @@ test('Android accepts all four active Play Console base plans and uses their own
   expect(result.diagnostic).toMatchObject({ code: 'MB-READY', matched: 4, wrongBasePlan: 0 });
   expect(result.products.map(product => product.offerToken)).toEqual(basePlans.map(product => product.offerToken));
 });
+
+const gold = {
+  planIdentifier: 'com.nasrinai.movo.pro.monthly', identifier: 'monthly', price: 99,
+  priceString: '₱99', currencyCode: 'PHP', subscriptionPeriod: { numberOfUnits: 1, unit: 2 },
+  offerToken: 'paid',
+};
+const intro = { type: 0, price: 0, paymentMode: 0, numberOfPeriods: 1, subscriptionPeriod: { numberOfUnits: 1, unit: 2 } };
+const free = { ...gold, offerId: 'free-month', offerToken: 'trial', introductoryPrice: { ...intro, identifier: 'free-month' } };
+const catalog = (rows, platform = 'android') => inspectCatalog(STORE_PRODUCTS, rows, platform).products;
+test('Gold uses the eligible Play free month token in either order and retains the renewal quote', () => {
+  for (const rows of [[gold, free], [free, gold], [free]]) {
+    expect(catalog(rows)).toEqual([expect.objectContaining({ freeMonth: true, priceString: '₱99', offerToken: 'trial' })]);
+  }
+});
+test('malformed, ambiguous, paid, wrong period and Platinum promotions cannot advertise free Gold', () => {
+  for (const change of [
+    { offerToken: '' }, { price: 0 }, { introductoryPrice: { ...intro, price: 1 } },
+    { introductoryPrice: { ...intro, paymentMode: 2 } }, { introductoryPrice: { ...intro, numberOfPeriods: 2 } },
+    { introductoryPrice: { ...intro, subscriptionPeriod: { unit: 1, numberOfUnits: 1 } } },
+    { identifier: 'wrong' }, { subscriptionPeriod: { numberOfUnits: 1, unit: 3 } },
+    { planIdentifier: 'com.nasrinai.movo.proplus.monthly', identifier: 'platinum-monthly' },
+  ]) expect(catalog([gold, { ...free, ...change }]).map(p => p.offerToken)).toEqual(['paid']);
+  expect(catalog([gold, free, { ...free, offerToken: 'other' }]).map(p => p.offerToken)).toEqual(['paid']);
+});
+test.each([undefined, 0, 1, 2])('StoreKit trial requires affirmative account eligibility (%s)', introEligibility => {
+  const apple = { ...gold, identifier: gold.planIdentifier, introductoryPrice: intro, introEligibility };
+  expect(Boolean(catalog([apple], 'ios')[0].freeMonth)).toBe(introEligibility === 2);
+});

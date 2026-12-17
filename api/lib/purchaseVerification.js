@@ -2,7 +2,7 @@
 const { appleAppId } = require('./appleAppId');
 
 const crypto = require('crypto');
-const products = require('../../src/lib/store-products.json');
+const products = require('../_lib/store-products');
 
 const BUNDLE_ID = 'com.nasrinai.movo';
 const PRODUCT_TIERS = Object.freeze({ pro: 1, pro_plus: 2 });

@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
-import { PENDING_REFERRAL_EVENT, activateNativeReferral, clearPendingReferralCode, downloadUrl, pendingReferralCode, savePendingReferralCode, trialReferralCode } from '../lib/referrals';
+import { PENDING_REFERRAL_EVENT, activateNativeReferral, clearPendingReferralCode, downloadUrl, pendingReferralCode, savePendingReferralCode, normalizeReferralCode, claimReferralCode } from '../lib/referrals';
 import { canAnimate } from '../lib/motion';
 import { useDocumentVisible } from '../lib/useDocumentVisible';
 import { Sheet } from './ui';
-import { apiUrl } from '../lib/platform';
 import { MovoMark } from './MovoLogo';
 import AriesMascot from './AriesMascot';
 import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from '../lib/nativePurchases';
@@ -15,11 +14,6 @@ import SubscriptionLinks from './SubscriptionLinks';
 import { t as tr } from '../lib/i18n';
 import { money } from '../lib/format';
 
-/*
- * MOVO plans: a compact comparison (swipe or tap a tab) and the first-month-free offer. Every verified first-time
- * account gets one month of Gold (server rule: claim_movo_trial); App.js starts it automatically after this sheet
- * if the person did not claim it here, so a referral code can still be entered first.
- */
 const PLAN_CARDS = [
   { tier: 'free', style: 'plan-free', tagline: 'On this device', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
   { tier: 'pro', style: 'plan-pro', tagline: 'Sync and insights', features: ['Cloud Sync', 'Insights & briefings', 'Full NasrinAI', 'Receipt scanner', 'Portrait cards & animations', 'Custom Money Flow', 'Premium card styles & uploads', 'Gold badges'] },
@@ -104,7 +98,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     window.addEventListener(PENDING_REFERRAL_EVENT, fill);
     return () => window.removeEventListener(PENDING_REFERRAL_EVENT, fill);
   }, []);
-  const eligible = !entitlement || entitlement.trialEligible;
+  const showReferral = !entitlement || entitlement.trialEligible;
   const plan = effectivePlan(entitlement);
   const onTrial = entitlement?.source === 'trial' && plan === 'pro';
   const requiredTier = PLUS_FEATURES.includes(feature) ? 'pro_plus' : 'pro';
@@ -141,32 +135,31 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   // whenever they are loaded, else the owner's annual pricing.
   const tileSaving = (tier) => tier === 'free' || period !== 'annual' ? 0
     : annualSavingPercent([{ monthly: productFor(tier, 'monthly'), annual: productFor(tier, 'annual') }]);
-  const claim = async () => {
-    // Signed out: keep the typed code on this device, so it is filled in again after signing in.
-    if (!session?.access_token) { savePendingReferralCode(code, { submitAfterSignIn: true }); onSignIn(); return; }
+  const signIn = () => {
+    if (selected.tier === 'pro' && showReferral) savePendingReferralCode(code, { submitAfterSignIn: true });
+    onSignIn();
+  };
+  const continuePlan = async (product) => {
+    if (busy || !session?.access_token || (native ? !product : !!product)) return;
     setBusy(true); setError('');
     try {
-      // Short codes such as M78038 (any case, spaces ignored); older 24-character codes still work.
-      const entered = trialReferralCode(code);
-      if (entered === null) throw new Error(tr('Could not start the free month. Check the referral code, then try again.'));
-      const response = await fetch(apiUrl('/api/purchases/trial'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
-        body: JSON.stringify({ ...(entered ? { referralCode: entered } : {}) }),
-      });
-      if (response.status === 429) throw new Error(tr('Too many tries. Try the code again in an hour.'));
-      if (!response.ok) throw new Error(tr('Could not start the free month. Check the referral code, then try again.'));
-      if (entered) {
+      if (selected.tier === 'pro' && showReferral && code.trim()) {
+        const entered = normalizeReferralCode(code);
+        if (!entered) throw new Error(tr('That code was not found. Check it and try again.'));
+        try {
+          await claimReferralCode(session, entered);
+        } catch (cause) {
+          throw new Error(cause.code === 'too_many_attempts' ? tr('Too many tries. Try the code again in an hour.')
+            : tr('This referral code is unavailable. Check the code and try again.'));
+        }
         if (pendingReferralCode() === entered) clearPendingReferralCode();
+        setCode('');
         activateNativeReferral(session).catch(() => false);
       }
+      if (!product) { setShowStores(open => !open); return; }
+      await purchaseStoreProduct(product, session);
       await onRefresh(); onClose();
-    } catch (cause) { setError(cause.message); } finally { setBusy(false); }
-  };
-  const purchase = async (product) => {
-    if (!session?.access_token) { onSignIn(); return; }
-    if (busy || !native || !product) return;
-    setBusy(true); setError('');
-    try { await purchaseStoreProduct(product, session); await onRefresh(); onClose(); }
+    }
     catch (cause) {
       if (cause?.code === STORE_OFFER_CHANGED) {
         setProducts([]);
@@ -188,17 +181,16 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const viewFor = (item) => {
     const name = planLabel(item.tier);
     const current = item.tier === plan && !(item.tier === 'pro' && onTrial);
-    const trial = item.tier === 'pro' && eligible && !current && !onTrial;
     const itemProduct = products.find(p => p.priceString && STORE_PRODUCT_BY_ID[p.productIdentifier]?.tier === item.tier && STORE_PRODUCT_BY_ID[p.productIdentifier]?.period === period);
     const itemCatalog = catalogAction({ native, loading: storeLoading, hasProduct: !!itemProduct });
+    const trial = item.tier === 'pro' && !current && itemCatalog === 'purchase' && itemProduct?.freeMonth === true;
     let act;
     if (current) act = { label: tr('Current plan'), disabled: true };
     else if (item.tier === 'free') act = plan === 'free' ? { label: tr('Current plan'), disabled: true } : { label: tr('Plans & purchases'), run: onPlans };
-    else if (trial) act = { label: busy ? tr('Starting…') : session?.access_token ? tr('Start my free month') : tr('Sign in to claim my free month'), run: claim };
-    else if (!session?.access_token) act = { label: tr('Sign in to continue'), run: onSignIn };
-    else if (itemCatalog === 'purchase') act = { label: busy ? tr('Please wait…') : tr('Continue with {plan}', { plan: name }), run: () => purchase(itemProduct) };
+    else if (!session?.access_token) act = { label: tr('Sign in to continue'), run: signIn };
+    else if (itemCatalog === 'purchase') act = { label: busy ? tr('Please wait…') : trial ? tr('Start my free month') : tr('Continue with {plan}', { plan: name }), run: () => continuePlan(itemProduct) };
     // The web app can send someone to the official apps. Only a live native offer can start a purchase.
-    else if (itemCatalog === 'web') act = { label: tr('Continue with {plan}', { plan: name }), stores: true, run: () => setShowStores(open => !open) };
+    else if (itemCatalog === 'web') act = { label: tr('Continue with {plan}', { plan: name }), stores: true, run: () => continuePlan(null) };
     // On a phone, say why the store had nothing to sell and let the person ask again, instead of a silent grey button.
     else if (itemCatalog === 'retry') act = { label: tr('Try again'), run: retryStore,
       note: storeIssue === 'failed'
@@ -248,13 +240,13 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
             <div className="plan-price" aria-live={on ? 'polite' : undefined}>
               {v.trial ? <><MovoMark size={22} tone="white" /><strong>{tr('1 month free')}</strong></>
                 : <><strong>{free ? money(0, currency) : v.price ? v.price.priceString : tr('Price in app')}</strong>{(free || v.price) && <span>/ {tr(period === 'monthly' ? 'month' : 'year')}</span>}</>}
-              {v.trial ? <small className="plan-trial-note">{tr('No payment, no automatic charge')}</small>
+              {v.trial ? <small className="plan-trial-note">{v.price.priceString} / {tr(period === 'monthly' ? 'month' : 'year')}</small>
                 : !free && v.other ? <small>{tr('or {price} / {period}', { price: v.other.priceString, period: tr(period === 'monthly' ? 'year' : 'month') })}{v.saving > 0 && period === 'monthly' ? <em> {tr('(save {n}%)', { n: v.saving })}</em> : null}</small>
                   : null}
             </div>
-            {v.trial && <input className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
+            {v.item.tier === 'pro' && showReferral && <input disabled={busy} className="plan-referral-input" maxLength={24} value={code} onChange={e => setCode(e.target.value)} placeholder={tr('Referral code, e.g. M78038')} aria-label={tr('Referral code')} autoCapitalize="none" autoComplete="off" tabIndex={on ? undefined : -1} />}
             <p className="plan-fine" role={on ? 'status' : undefined}>
-              {free ? null : v.trial ? tr('The free month ends on its own; nothing renews.') : tr('Auto-renews unless canceled.')}
+              {free ? null : tr('Auto-renews unless canceled.')}
               {!free && v.price && v.price.priceSource !== 'store' && <> {tr('Prices may vary by store and region.')}</>}
               {!free && <> {onOpenTerms ? <button type="button" className="link-button" tabIndex={on ? undefined : -1} onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}</>}
             </p>
@@ -263,6 +255,10 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       </div>
     </div>
     <div className="plan-panel-foot">
+      {view.trial && <p role="status" className="plan-fine plan-store-note">
+        <strong>{tr('1 month free')} → <bdi>{view.price.priceString}</bdi> / {tr(period === 'monthly' ? 'month' : 'year')}</strong>
+        <br />{tr('Auto-renews unless canceled.')}
+      </p>}
       {action.note && <p role="status" className="plan-fine plan-store-note">{action.note}</p>}
       {error && <p role="alert" className="form-error">{error}</p>}
       <button type="button" className={`plan-cta tier-${selected.tier}`} disabled={busy || action.disabled} aria-busy={busy || !!action.loading} aria-expanded={action.stores ? showStores : undefined} onClick={action.run}>{action.label}</button>

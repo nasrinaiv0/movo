@@ -27,11 +27,11 @@ test('portrait saved preferences stop rendering on expiry', () => {
   expect(host.querySelector('.orientation-portrait')).toBeNull();
   expect(host.querySelector('.orientation-landscape')).not.toBeNull();
 });
-test('trial offer requires sign-in and states no automatic charge', () => {
+test('signed-out users need sign-in and never see a guaranteed trial', () => {
   const signIn=jest.fn();
   act(()=>root.render(<PlanOffer onSignIn={signIn} onClose={()=>{}} onPlans={()=>{}} />));
-  expect(host.textContent).toContain('no automatic charge');
-  act(()=>[...host.querySelectorAll('button')].find(x=>x.textContent.includes('Sign in to claim')).click());
+  expect(host.textContent).not.toContain('1 month free');
+  act(()=>[...host.querySelectorAll('button')].find(x=>x.textContent.includes('Sign in to continue')).click());
   expect(signIn).toHaveBeenCalledTimes(1);
 });
 test('Platinum includes zodiac mascots while advanced native widgets remain a future feature', () => {
