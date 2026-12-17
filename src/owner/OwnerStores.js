@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { dayKey } from '../lib/format';
 
 /*
@@ -64,6 +64,12 @@ function Trend({ rows, field, label }) {
 export default function OwnerStores({ payload, request, refresh }) {
   const rows = useMemo(() => (Array.isArray(payload?.rows) ? payload.rows : []), [payload]);
   const [form, setForm] = useState(blank);
+  const formTitle = useRef(null);
+  const correcting = useRef(false);
+  useLayoutEffect(() => {
+    if (correcting.current) formTitle.current?.focus();
+    correcting.current = false;
+  }, [form]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [metric, setMetric] = useState('downloads');
@@ -104,7 +110,7 @@ export default function OwnerStores({ payload, request, refresh }) {
       <Trend rows={rows} field={metric} label={{ downloads: 'Downloads', rating: 'Rating', ratings: 'Ratings', reviews: 'Reviews' }[metric]} />
     </section>
     <section className="occ-card occ-studio-card">
-      <div className="occ-heading"><div><h3>{existing ? 'Correct an entry' : 'Add figures'}</h3><p>Copy the totals shown in {STORES[form.platform].consoleName}. Leave a field empty if you do not have it.</p></div>
+      <div className="occ-heading"><div><h3 ref={formTitle} tabIndex={-1}>{existing ? 'Correct an entry' : 'Add figures'}</h3><p>Copy the totals shown in {STORES[form.platform].consoleName}. Leave a field empty if you do not have it.</p></div>
         <a className="occ-small-button occ-link-button" href={STORES[form.platform].console} target="_blank" rel="noreferrer noopener">Open {STORES[form.platform].consoleName} ↗</a></div>
       <form className="occ-store-form" onSubmit={submit}>
         <div className="occ-grant-fields occ-three">
@@ -128,7 +134,7 @@ export default function OwnerStores({ payload, request, refresh }) {
           <button type="button" key={id} aria-pressed={filter === id} className={filter === id ? 'selected' : ''} onClick={() => setFilter(id)}>{name}</button>)}</div></div>
       <div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">Date</th><th scope="col">Store</th><th scope="col">Downloads</th><th scope="col">Rating</th><th scope="col">Ratings</th><th scope="col">Reviews</th><th scope="col">Note</th><th scope="col">Manage</th></tr></thead><tbody>
         {visible.map(r => <tr key={r.id}><td data-label="Date"><strong>{pretty(r.day)}</strong></td><td data-label="Store">{STORES[r.platform]?.name}</td><td data-label="Downloads">{fmt(r.downloads)}</td><td data-label="Rating">{r.rating == null ? '—' : Number(r.rating).toFixed(2)}</td><td data-label="Ratings">{fmt(r.ratings)}</td><td data-label="Reviews">{fmt(r.reviews)}</td><td data-label="Note"><small>{r.note || '—'}</small></td>
-          <td data-label="Manage" className="occ-row-actions"><button type="button" className="occ-small-button" disabled={busy} onClick={() => edit(r)}>Edit</button><button type="button" className="occ-small-button occ-danger-soft" disabled={busy} onClick={() => remove(r)}>Delete</button></td></tr>)}
+          <td data-label="Manage" className="occ-row-actions"><button type="button" className="occ-small-button" disabled={busy} onClick={() => { correcting.current = true; edit(r); }}>Edit</button><button type="button" className="occ-small-button occ-danger-soft" disabled={busy} onClick={() => remove(r)}>Delete</button></td></tr>)}
         {!visible.length && <tr><td colSpan={8}><div className="occ-empty"><strong>No figures yet</strong><p>Add today's totals from each store console to start the history.</p></div></td></tr>}
       </tbody></table></div>
     </section>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OwnerBrand } from './OwnerIdentity';
 import Icon from '../components/Icon';
 
@@ -32,13 +32,22 @@ export default function OwnerNavigation({ view, open }) {
   const search = useRef(null);
   const drawer = useRef(null);
   const toggle = useRef(null);
+  const restoreNavigation = useRef(false);
+  useLayoutEffect(() => {
+    if (restoreNavigation.current) (compact ? toggle : search).current?.focus();
+    restoreNavigation.current = false;
+  }, [compact]);
   const query = filter.trim().toLowerCase();
   const matches = MODULES.filter(([id, name, icon, description, group]) =>
     !query || [name, description, group].join(' ').toLowerCase().includes(query));
 
   useEffect(() => {
     const media = window.matchMedia?.(COMPACT);
-    const resize = () => { setCompact(media.matches); setExpanded(false); };
+    const resize = () => {
+      restoreNavigation.current = search.current?.closest('.occ-sidebar')?.contains(document.activeElement);
+      setCompact(media.matches);
+      setExpanded(false);
+    };
     media?.addEventListener('change', resize);
     return () => media?.removeEventListener('change', resize);
   }, []);

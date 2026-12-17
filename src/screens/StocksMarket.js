@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import Icon from '../components/Icon';
 import { SubHeader } from '../components/ui';
 import { t as tr } from '../lib/i18n';
-import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
 import { createPrivateStockFeed, isPrivateStockKey, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 import { TOP_GLOBAL_STOCKS, TOP_GLOBAL_STOCKS_SNAPSHOT, TOP_GLOBAL_STOCKS_SOURCE } from '../data/topGlobalStocks';
 import './StocksMarket.css';
@@ -69,14 +69,17 @@ function drainGlobalQuotes() {
   }
 }
 export function queuedGlobalStockQuote(symbol) {
+  // Share queued work only. The feed owns the cache and can revoke its prices.
   const previous = globalQuotePending.get(symbol);
-  if (!previous || Date.now() - previous.at > 90_000) {
-    globalQuotePending.set(symbol, { at: Date.now(), promise: new Promise(resolve => {
-      globalQuoteQueue.push({ symbol, resolve });
-      drainGlobalQuotes();
-    }) });
-  }
-  return globalQuotePending.get(symbol).promise;
+  if (previous) return previous;
+  const pending = new Promise(resolve => {
+    globalQuoteQueue.push({ symbol, resolve });
+    drainGlobalQuotes();
+  }).finally(() => {
+    if (globalQuotePending.get(symbol) === pending) globalQuotePending.delete(symbol);
+  });
+  globalQuotePending.set(symbol, pending);
+  return pending;
 }
 export function formatStockMove(change) {
   return Number.isFinite(change) ? (change > 0 ? '+' : '') + change.toFixed(2) + '%' : '—';
@@ -92,12 +95,12 @@ export function formatLicensedQuotePrice(value, currency) {
 }
 
 
-export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
+export function GlobalStockPrice({ symbol, onQuote, unlisted = false, disabled = false }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
   const [quote, setQuote] = useState(null);
   useEffect(() => {
-    if (unlisted || typeof IntersectionObserver === 'undefined') return;
+    if (disabled || unlisted || typeof IntersectionObserver === 'undefined') return;
     const element = ref.current;
     if (!element) return;
     const observer = new IntersectionObserver(entries => {
@@ -108,9 +111,9 @@ export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
     }, { rootMargin: [64, 0].map(n => n + 'px').join(' ') });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [symbol, unlisted]);
+  }, [symbol, unlisted, disabled]);
   useEffect(() => {
-    if (!visible || unlisted) return;
+    if (!visible || unlisted || disabled) return;
     let live = true;
     queuedGlobalStockQuote(symbol).then(data => {
       if (!live) return;
@@ -120,7 +123,7 @@ export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
       }
     });
     return () => { live = false; };
-  }, [symbol, visible, onQuote, unlisted]);
+  }, [symbol, visible, onQuote, unlisted, disabled]);
   const valid = Number.isFinite(quote?.price);
   const delta = Number.isFinite(quote?.changePercent) ? quote.changePercent : null;
   const value = valid ? formatLicensedQuotePrice(quote.price, quote.currency) : '—';
@@ -200,6 +203,23 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const [range, setRange] = useState(90);
   const [lastUpdated, setLastUpdated] = useState(null);
   const requestId = useRef(0);
+  const [feedDisabled, setFeedDisabled] = useState(false);
+
+  useEffect(() => {
+    if (stockFeed) return;
+    return onStockFeedDisabled(() => {
+      requestId.current += 1;
+      globalQuotePending.clear();
+      for (const task of globalQuoteQueue.splice(0)) task.resolve(null);
+      setFeedDisabled(true);
+      setLoading(false);
+      setWatchQuotes([]);
+      setLastUpdated(null);
+      setSelected(null);
+      setHistory([]);
+      setError(stockError('stocks_provider_not_configured'));
+    });
+  }, [stockFeed]);
 
   const refresh = useCallback(async (force = false) => {
     const id = ++requestId.current;
@@ -233,6 +253,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
       setWatchQuotes(successes.map(withSource));
       const failure = rows.find(row => ['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted', 'stocks_provider_not_configured'].includes(row.error));
       setError(failure ? stockError(failure.error) : successes.length ? '' : stockError());
+      if (successes.length) setFeedDisabled(false);
       const newest = successes.filter(row => !row.stale && Number.isFinite(Date.parse(row.fetchedAt)))
         .map(row => row.fetchedAt).sort().at(-1);
       setLastUpdated(newest || null);
@@ -433,7 +454,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                     <StockLogo symbol={item.symbol}/>
                     <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
                   </button>
-                  {!stockFeed && <GlobalStockPrice symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
+                  {!stockFeed && <GlobalStockPrice key={String(feedDisabled)} disabled={feedDisabled} symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
                   <button type="button" className="stock-add stock-global-add"
                     onClick={() => toggle(item.symbol)}
                     aria-label={saved.includes(item.symbol) ? tr('Remove {name} from watchlist', {name:item.name}) : tr('Add {name} to watchlist', {name:item.name})}>

@@ -67,3 +67,27 @@ test('claiming review without evidence cannot authorize upload or rename the can
     assert.ok(submissionGaps(root, { bundleId: 'com.nasrinai.movo2', reviews }).includes('canonical bundle ID'));
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('Apple evidence must be a nonempty regular file inside the review directory', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-apple-evidence-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const directory = path.join(root, 'docs/app-store/evidence');
+  const nested = path.join(directory, 'review');
+  fs.mkdirSync(nested, { recursive: true });
+  fs.writeFileSync(path.join(nested, 'summary.md'), 'Fictional test fixture');
+  fs.writeFileSync(path.join(directory, 'empty.md'), '');
+  fs.symlinkSync('review/summary.md', path.join(directory, 'alias.md'));
+  fs.symlinkSync('review', path.join(directory, 'alias-dir'));
+  const missing = name => submissionGaps(root, {
+    bundleId: 'com.nasrinai.movo',
+    reviews: { nameAndTrademark: { status: 'reviewed', evidence: 'docs/app-store/evidence/' + name } },
+  }).includes('nameAndTrademark');
+
+  assert.equal(missing('review/summary.md'), false);
+  for (const name of ['', 'review', 'empty.md', 'alias.md', 'alias-dir/summary.md', 'review/../empty.md']) {
+    assert.equal(missing(name), true, 'reject ' + JSON.stringify(name));
+  }
+  fs.renameSync(directory, directory + '-moved');
+  fs.symlinkSync(directory + '-moved', directory);
+  assert.equal(missing('review/summary.md'), true);
+});

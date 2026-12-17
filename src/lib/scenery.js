@@ -2,7 +2,7 @@ import snowRed from '../assets/snow-red.webp';
 import snowGreen from '../assets/snow-green.webp';
 import snowGray from '../assets/snow-gray.webp';
 import { WALLPAPER_THEMES } from './stickers';
-import { SEASONS, SEASON_SCENES, WINTER_SCENE } from './seasonalScenery';
+import { SEASON_SCENES } from './seasonalScenery';
 
 /*
  * Background sceneries: any Scenery wallpaper, or the person's own photo, painted behind the whole app with a
@@ -16,10 +16,7 @@ export const WINTER = [
 export const isWinter = id => WINTER.some(scene => scene.id === id);
 export const SCENERIES = WALLPAPER_THEMES.filter(t => t.genre === 'Scenery');
 export const BACKGROUNDS = [...WINTER, ...SEASON_SCENES, ...SCENERIES];
-/** One scene per season, winter first (the grey snow), for the seasonal scenery preview in Settings. */
-export const SEASON_TILES = SEASONS.map(season => (season === 'winter'
-  ? { ...WINTER.find(scene => scene.id === WINTER_SCENE), season }
-  : SEASON_SCENES.find(scene => scene.season === season)));
+export const SEASON_TILES = SEASON_SCENES;
 export const PHOTO = 'photo';
 const KEY = 'movo.scenery.photo.v1';
 const MAX_SIDE = 1440;

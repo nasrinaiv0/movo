@@ -28,6 +28,12 @@ export const noticeVars = (notice, tr) => (Array.isArray(notice?.trVars) && noti
   ? { ...notice.vars, ...Object.fromEntries(notice.trVars.filter(k => notice.vars[k] != null).map(k => [k, tr(String(notice.vars[k]))])) }
   : notice?.vars);
 
+// Hide the whole financial body, including translated digits and user-defined names.
+// Keep security notices and the alert title available.
+export function notificationBody(notice, tr, visible) {
+  return visible || notice.cat === 'catAccount' ? tr(notice.body, noticeVars(notice, tr)) : '••••••';
+}
+
 export function buildSystemNotices({ txs = [], now = new Date(), subs = null, budgets = [], spendingLimits = [], bills = [], billOccurrences = [], tips = [], devices = [], deviceId = '', fmt = (n) => String(n) }) {
   const out = [];
   // Renewals due today or tomorrow.

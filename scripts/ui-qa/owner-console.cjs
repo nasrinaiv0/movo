@@ -4,10 +4,12 @@
 // Never use live customer tokens, owner ids, or service-role credentials.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
+const {checkOwnerLayout}=require('./owner-layout.cjs');
 const origin=process.env.OWNER_QA_URL||'http://127.0.0.1:3000';
+assert.match(origin, /^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
 
 async function checkPlanDialog(page, width, recipient, grantRequests) {
-  const manage = page.getByRole('button', {name:'Manage', exact:true});
+  const manage = page.getByRole('row').filter({hasText:'te•••@example.org'}).getByRole('button', {name:'Manage', exact:true});
   const plan = page.getByRole('dialog', {name:'Manage plan'});
   const submit = plan.getByRole('button', {name:'Confirm and grant access'});
   await manage.click();
@@ -58,9 +60,10 @@ async function run(){
   const session={access_token,refresh_token:'fixture-only',token_type:'bearer',expires_in:3600,expires_at:exp,
     user:{id:owner,email:'owner@example.test',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z'}};
   const browser=await chromium.launch({...(process.env.OWNER_QA_CHROME?{executablePath:process.env.OWNER_QA_CHROME}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const layoutIssues=[];
   try{
     for(const width of [320,390,768,1024,1440]){
-      const page=await browser.newPage({viewport:{width,height:900}});
+      const page=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block'});
       const errors=[];
       const grantRequests=[];
       page.setDefaultTimeout(10000);
@@ -91,7 +94,10 @@ async function run(){
           activity:{transactions7d:70,transactions30d:300,activeUsers7d:15,activeUsers30d:26,usersWithAccounts:33},
           sources:[{source:'manual',count:180},{source:'notification',count:80},{source:'csv_import',count:40}],daily}};
         const body=['overview','analytics','billing'].includes(view)?{metrics,storeRecords:[],signupSeries,kpis}:
-          view==='users'?{users:[{id:recipient,email:'test@example.org',verified:true,createdAt:'2026-10-09T00:00:00Z',lastSignIn:'2026-11-08T00:00:00Z',plan:'pro',planSource:'trial',planExpiresAt:'2026-12-01T00:00:00Z'}],page:1,total:1,plans:'verified'}:
+          view==='users'?{users:[
+            {id:recipient,email:'test@example.org',verified:true,createdAt:'2026-10-09T00:00:00Z',lastSignIn:'2026-11-08T00:00:00Z',plan:'pro',planSource:'trial',planExpiresAt:'2026-12-01T00:00:00Z'},
+            {id:'33333333-3333-4333-8333-333333333333',email:'fixture@'+'verylong'.repeat(7)+'.example.test',verified:false,createdAt:'2026-10-09T00:00:00Z',plan:'free',planSource:'none'}
+          ],page:1,total:2,plans:'verified'}:
           view==='grants'?{grants:[]}:view==='security'?{events:[]}:
           view==='experience'?{status:'ready',settings:{
             seasonal_theme:{value:{mode:'off',theme:'christmas',startsOn:'',endsOn:'',holidays:['christmas','new_year','lunar_new_year','valentines','eid','halloween','diwali']},updatedAt:null},
@@ -101,7 +107,7 @@ async function run(){
           view==='web_release'?{liveSha:'b'.repeat(40),liveArtwork:'missing',sha:'a'.repeat(40),preview:{status:'reported_ready',url:'https://movo-example-nasrinai-inc.vercel.app'},verification:{status:'running',runId:123}}:
           view==='stores'?{status:'ready',rows:[
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd1',platform:'apple',day:'2026-12-01',downloads:1520,rating:4.8,ratings:310,reviews:92,note:''},
-            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:4210,rating:4.6,ratings:980,reviews:240,note:''},
+            {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd2',platform:'google',day:'2026-12-01',downloads:12345678,rating:4.6,ratings:980,reviews:240,note:'Fictional '+ 'مراجعة'.repeat(20)},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd3',platform:'apple',day:'2026-11-24',downloads:1380,rating:4.7,ratings:290,reviews:85,note:''},
             {id:'dddddddd-dddd-4ddd-8ddd-ddddddddddd4',platform:'google',day:'2026-11-24',downloads:3900,rating:4.6,ratings:930,reviews:228,note:''}]}:
           view==='branding'?{approved:[],drafts:[],dispatchReady:false}:view==='settings'?{items:[],status:'ready',dashboard:{status:'ready',settings:{owner_dashboard:{value:{cards:['kpis','activity','plans','signups','channels','stores'],landing:'overview',refreshMinutes:0},updatedAt:null}}}}:
@@ -232,10 +238,12 @@ async function run(){
           }
         }
       }
+      layoutIssues.push(...await checkOwnerLayout(page, width));
       assert.deepEqual(errors,[],'module errors at '+width);
       console.log('PASS '+width+'px: 16 modules, light and dark');
       await page.close();
     }
+    assert.deepEqual(layoutIssues, [], 'Owner keyboard, targets, clipping or overflow');
   } finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});
