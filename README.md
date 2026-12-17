@@ -1,5 +1,7 @@
 # MOVO
 
+[Android test bundle](docs/engineering/updates/2026-12-17-manual-test-aab.md) · Run the manual Google Play workflow on main with only `version_code` for a downloadable test AAB. Play signing requires separate review.
+
 [Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
 
 [Adaptive device compatibility](docs/engineering/updates/2026-11-22-adaptive-device-compatibility.md) adds fold-aware window handling, adaptive UIKit navigation, iPad/landscape packaging and accessible Apple Watch/Wear OS companions. Source and browser checks do not certify physical devices or store releases; native CI and device acceptance are tracked in that handover.
