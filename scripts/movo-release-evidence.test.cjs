@@ -167,13 +167,23 @@ test('the exact hosted preview uses separate credentials for deployment metadata
   }
 });
 
+test('protected deployments identify the correct missing secret without following or printing redirects', async t => {
+  const env = { ...stageEnv, MOVO_VERCEL_PREVIEW_BYPASS: '', MOVO_VERCEL_STAGED_BYPASS: '' };
+  const { staged } = stagedFixture(t, () => {
+    return Response.redirect('https://example.invalid/sensitive-location', 302);
+  }, undefined, true);
+  await assert.rejects(verifyStagedProduction(staged.id, COMMIT, env), { message: 'Deployment manifest returned HTTP 302. MOVO_VERCEL_STAGED_BYPASS is missing' });
+  staged.target = null;
+  await assert.rejects(verifyVercel(staged.id, COMMIT, env), { message: 'Deployment manifest returned HTTP 302. MOVO_VERCEL_PREVIEW_BYPASS is missing' });
+});
+
 const stageEnv = {
   MOVO_VERCEL_READ_TOKEN: 'metadata-only', MOVO_VERCEL_TEAM_ID: 'team_valid',
   MOVO_VERCEL_PROJECT_ID: 'prj_valid', MOVO_VERCEL_STAGED_BYPASS: 'stage-only',
   MOVO_VERCEL_PREVIEW_BYPASS: 'preview-only',
 };
 
-function stagedFixture(t, serve, publicCommit = 'b'.repeat(40)) {
+function stagedFixture(t, serve, publicCommit = 'b'.repeat(40), missingAccess = false) {
   const staged = {
     projectId: 'prj_valid', id: 'dpl_staged', target: 'production', readyState: 'READY',
     url: 'movo-staged-nasrinai-inc.vercel.app', source: 'git', alias: ['movo-git-main-nasrinai-inc.vercel.app'],
@@ -185,7 +195,8 @@ function stagedFixture(t, serve, publicCommit = 'b'.repeat(40)) {
   };
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (target, options) => {
-    assert.equal(options.redirect, 'error');
+    const unauthenticatedArtifact = missingAccess && target.hostname === staged.url;
+    assert.equal(options.redirect, unauthenticatedArtifact ? 'manual' : 'error');
     if (target.hostname === 'api.vercel.com') {
       assert.deepEqual(options.headers, { Authorization: 'Bearer metadata-only' });
       assert.equal(target.searchParams.get('teamId'), 'team_valid');
@@ -202,7 +213,7 @@ function stagedFixture(t, serve, publicCommit = 'b'.repeat(40)) {
       return Response.json({ schema: 1, commit: publicCommit });
     }
     assert.equal(target.origin, 'https://movo-staged-nasrinai-inc.vercel.app');
-    assert.deepEqual(options.headers, { 'x-vercel-protection-bypass': 'stage-only' });
+    assert.deepEqual(options.headers, missingAccess ? undefined : { 'x-vercel-protection-bypass': 'stage-only' });
     calls.push(target.pathname);
     return serve(target, live);
   });

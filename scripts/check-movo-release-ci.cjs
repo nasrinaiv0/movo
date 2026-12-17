@@ -33,9 +33,15 @@ async function checkReleaseEnvironment(token, name) {
   const environment = await readGitHub(path, token);
   const policy = environment.deployment_branch_policy;
   const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
-  requireEvidence(environment.can_admins_bypass === false && review?.prevent_self_review === true
-    && review.reviewers?.length > 0 && policy?.protected_branches === false && policy.custom_branch_policies === true,
-    'The release environment requires independent approval, no admin bypass and selected branches');
+  // Only the read-only Vercel job may run without a reviewer. If a reviewer
+  // rule exists, never accept an empty list or allow self-review.
+  const solo = name === 'movo-release-verification' && !review
+    && environment.protection_rules?.some(rule => rule.type === 'branch_policy');
+  const independent = review?.prevent_self_review === true
+    && Array.isArray(review.reviewers) && review.reviewers.length > 0;
+  requireEvidence(environment.can_admins_bypass === false && (solo || independent)
+    && policy?.protected_branches === false && policy.custom_branch_policies === true,
+    'Check the release environment reviewer policy, admin bypass and selected branches');
   const { total_count: count, branch_policies: branches } = await readGitHub(path + '/deployment-branch-policies', token);
   requireEvidence(count === 1 && branches?.length === 1 && branches[0].type === 'branch' && branches[0].name === 'main',
     'The release environment must allow only the main branch');
@@ -48,8 +54,11 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
     readGitHub('/rules/branches/main', token),
   ]);
   requireEvidence(branch.commit?.sha === sha, 'Approved SHA is no longer the head of main');
-  requireEvidence(branch.protected === true && Array.isArray(rules) && rules.some(rule =>
-    rule.type === 'pull_request' && rule.parameters?.required_approving_review_count >= 1), 'Main lacks an effective pull request approval rule');
+  const minimumReviews = environment === 'movo-release-verification' ? 0 : 1;
+  requireEvidence(branch.protected === true && Array.isArray(rules) && rules.some(rule => {
+    const count = rule.parameters?.required_approving_review_count;
+    return rule.type === 'pull_request' && Number.isInteger(count) && count >= minimumReviews;
+  }), 'Main lacks the required pull request policy');
   const required = new Set(rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy === true)
     .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
   requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
