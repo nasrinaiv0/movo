@@ -518,11 +518,6 @@ function App() {
     return true;
   }, []);
   /*
-   * Every verified first-time account gets one month of Gold (owner, 2026-11-09). After the plans sheet has been seen
-   * (where a referral code can be entered), an eligible signed-in person who did not start it there gets it started
-   * automatically. The server alone decides eligibility (claim_movo_trial); a refusal is retried on a later launch.
-   */
-  /*
    * Badge app icon: native launcher follows the active owner and verified subscription, independently of Cloud Sync.
    * Reconcile default too so a previous owner's badge cannot remain selected after account change.
    */
@@ -535,41 +530,20 @@ function App() {
     setNativeAppIcon(null);
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
   }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
-  const trialAutoRef = useRef('');
+  // Sign-in may complete a submitted referral, never subscription checkout.
+  const referralSubmissionRef = useRef('');
   useEffect(() => {
     const id = session?.user?.id;
-    if (!id || !session?.access_token || !prefs.planWelcomeSeen || !entitlement || trialAutoRef.current === id) return;
+    if (!id || !session?.access_token || !prefs.planWelcomeSeen || !entitlement || referralSubmissionRef.current === id) return;
     const code = pendingReferralSubmission();
-    if (!entitlement.trialEligible && !code) return;
-    trialAutoRef.current = id;
-    const token = session.access_token;
-    const account = { access_token: token };
-    if (!entitlement.trialEligible) {
-      claimReferralCode(account, code).then(() => {
-        if (pendingReferralSubmission() === code) clearPendingReferralCode();
-        activateNativeReferral(account).catch(() => false);
-      }).catch(() => { trialAutoRef.current = ''; });
-      return;
-    }
-    const startTrial = referralCode => fetch(apiUrl('/api/purchases/trial'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify(referralCode ? { referralCode } : {}),
-    });
-    startTrial(code).then(async response => {
-      if (code && response.ok) {
-        if (pendingReferralSubmission() === code) clearPendingReferralCode();
-        activateNativeReferral(account).catch(() => false);
-      } else if (code && (response.status === 400 || response.status === 429)) {
-        // An invalid or limited code must not block the new user's free month.
-        response = await startTrial('');
-      }
-      if (response.ok) {
-        refreshEntitlement();
-        notify(tr('Your free month of Gold has started.'));
-      }
-    }).catch(() => { trialAutoRef.current = ''; });
-  }, [session?.user?.id, session?.access_token, prefs.planWelcomeSeen, entitlement, refreshEntitlement, notify]);
+    if (!code) return;
+    referralSubmissionRef.current = id;
+    const account = { access_token: session.access_token };
+    claimReferralCode(account, code).then(() => {
+      if (pendingReferralSubmission() === code) clearPendingReferralCode();
+      activateNativeReferral(account).catch(() => false);
+    }).catch(() => { referralSubmissionRef.current = ''; });
+  }, [session?.user?.id, session?.access_token, prefs.planWelcomeSeen, entitlement]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -2917,7 +2891,7 @@ function App() {
       pendingLocalDataRef.current = null;
     }
     const result = await signOut();
-    nativeReferralAttempt.current = ''; trialAutoRef.current = ''; clearFriendInvite();
+    nativeReferralAttempt.current = ''; referralSubmissionRef.current = ''; clearFriendInvite();
     setOfflineOwnerId(null);
     activatePreferenceOwner(null);
     setSession(null);
