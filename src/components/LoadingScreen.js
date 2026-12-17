@@ -25,15 +25,15 @@ export function AppShellSkeleton() {
   </>;
 }
 
-export default function LoadingScreen({ screen, theme, status }) {
+export default function LoadingScreen({ screen, theme, status, scene }) {
   const christmas = screen?.season?.id === 'christmas';
-  return <div className="movo-brand-splash movo-session-splash" data-mode={screen ? 'brand' : undefined} data-theme={theme} data-season={screen?.season?.id} data-palette={screen?.colors ? 'owner' : undefined} style={splashStyle(screen?.colors)} role="status" aria-label={christmas ? `${DEFAULT_TITLE}. ${t('Loading…')} ${t('Merry Christmas')}` : undefined}>
-    {screen?.season && !christmas && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" flat />}
+  return <div className="movo-brand-splash movo-session-splash" data-mode={screen || scene ? 'brand' : undefined} data-landscape={scene?.landscape} data-festival={scene?.festival} data-theme={theme} data-season={screen?.season?.id} data-palette={screen?.colors ? 'owner' : undefined} style={splashStyle(screen?.colors)} role="status" aria-label={christmas ? `${DEFAULT_TITLE}. ${t('Loading…')} ${t('Merry Christmas')}` : undefined}>
+    {scene?.animate && <div className="mv-weather" aria-hidden="true" data-weather={scene.landscape} />}
+    {screen?.season && !christmas && !scene && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" flat />}
     <MovoMark animatePalette size={92} />
     <span className="w">{christmas ? DEFAULT_TITLE : (screen?.title || DEFAULT_TITLE)}</span>
     <span className="s">{christmas ? 'Merry Christmas' : (screen?.tagline || DEFAULT_TAGLINE)}</span>
-    {screen && !christmas && <span className="mv-load-dots" aria-hidden="true"><i /><i /><i /></span>}
-    {!screen && <AppShellSkeleton />}
+    {!scene && !screen && <AppShellSkeleton />}
     <span className="movo-splash-status">{status}</span>
   </div>;
 }

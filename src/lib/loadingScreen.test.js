@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
-import { DEFAULT_TAGLINE, SPLASH_SNAPSHOT, loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './loadingScreen';
+import { DEFAULT_TAGLINE, SPLASH_SNAPSHOT, launchCalendar, loadingScreenFor, saveSplashSnapshot, splashSnapshot } from './loadingScreen';
 
 const screen = (patch = {}) => ({ enabled: true, title: 'MOVO Holidays', tagline: '', palette: 'midnight', holiday: true, startsOn: '', endsOn: '', ...patch });
 const christmas = { mode: 'auto', theme: 'christmas', startsOn: '', endsOn: '', holidays: ['christmas', 'new_year'] };
@@ -251,4 +251,25 @@ describe('scheduled launch artwork', () => {
     expect(loadingScreenFor({ ...config, seasonal_theme: null }, today).season).toBeNull();
     expect(loadingScreenFor({ ...config, seasonal_theme: { ...christmas, mode: 'theme', startsOn: '2026-12-20' } }, today).season).toBeNull();
   });
+});
+
+
+test('seasonal launch calendar crosses year and hemisphere boundaries without persisting account details', () => {
+  const prefs = { country: 'AU', profileName: 'Personal name', fallingSnow: false };
+  const snap = launchCalendar({ seasonal_theme: christmas }, '2026-12-22', true, prefs);
+  expect(snap.scenes['2026-12-25']).toMatchObject({ landscape:'summer', festival:'christmas' });
+  expect(snap.scenes['2027-01-01'].festival).toBe('new_year');
+  expect(JSON.stringify(snap)).not.toMatch(/Personal name|country|AU|https?:/);
+  expect(launchCalendar({}, '2026-12-22', true, { scenery:'photo' })).toBeNull();
+  const winter = launchCalendar({ seasonal_theme: christmas }, '2026-12-22', false, { fallingSnow:false });
+  expect(winter.scenes['2026-12-25']).toEqual({ landscape:'winter', festival:undefined, animate:false });
+  expect(launchCalendar({}, '2027-02-27', true, {}).scenes['2027-03-01'].landscape).toBe('spring');
+});
+
+test('a dated loading campaign cannot bleed branding into the ordinary scenery outside its window', () => {
+  const config = { loading_screen: screen({ startsOn:'2026-12-21', endsOn:'2026-12-26', holiday:false }), seasonal_theme:christmas };
+  const snap = launchCalendar(config, '2026-12-20', true, {});
+  expect(snap.scenes['2026-12-20'].festival).toBe('christmas');
+  expect(snap.scenes['2026-12-21'].festival).toBeUndefined();
+  expect(snap.scenes['2026-12-27'].festival).toBe('new_year');
 });

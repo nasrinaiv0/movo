@@ -17,6 +17,33 @@ const PINNED_MEDIA = Object.freeze({
   'movo-guide-v3.mp4': '003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d',
   // Default tiles and marks never change during a seasonal launcher override.
   ...Object.fromEntries(Object.entries(require('./app-icons/shadow-web.json')).filter(([name]) => name.startsWith('shadow/'))),
+  // Original generated landscapes and hand-coded weather and festival details.
+  // Require a new review for any substitution, including the offline fallback.
+  'seasons/autumn-wide.webp': '5f72fdfd58e3b4836bba5bf217c7f7a91f9df852ef04ee43071c31cf253fb429',
+  'seasons/christmas-wide.webp': '8c03de5cf1f31d4bc48b9b351bdb644082f2c1b2ad76eaf3e9a3b678343c0482',
+  'seasons/spring-wide.webp': 'abb08d311a31266fe69ce0011c5b999c22015c72d677ba29f0c16eb70d537845',
+  'seasons/summer-wide.webp': '6c5adc2567fa6e9bfc72f2dab046d36e2c8f46808ded65ca7d24027cdad8edc2',
+  'seasons/winter-wide.webp': '38012565d2ed6ef747021121fe57389b304b5e1f30e1e1366924f6617c041200',
+  'seasons/autumn-small.webp': 'ca15c65abd1cf1a2aa89c5d0bf4dfadc4b502ed674b9f0833688d2f0bceb6d97',
+  'seasons/autumn.webp': 'a725cda61174b5bb3530f1bfdccdadbec89ab8af14e4b6046430094f39417708',
+  'seasons/blossoms.svg': '5b9d8e4b554ed37cb68c53d34d968d1f379db085152d7c12c418b3b85dddda12',
+  'seasons/crescent.svg': 'b180b158697cfcaaad691dd6bd83f9cebc174851aa9f3b8ca14b0254a2143130',
+  'seasons/fireworks.svg': '27017e04f6cf1cfa194b3e977a64ec1297a9d7b0f6cfa047876f3dcb49e187b3',
+  'seasons/flurries.svg': 'a5d4fe9a27cbbfd9b0066319622bb4fbb48829e1a172b7373dcf5437dc610f42',
+  'seasons/hearts.svg': '25d7755574e14e222224786d8494cb2ddc2edace39638b5e1e5f72298f1b57e7',
+  'seasons/lanterns.svg': '64e16a0625b3bf7e23d29b2bb2f41f564cfb9c22637fb01eb25a3e71e76ebc6c',
+  'seasons/leaves.svg': 'f49f10f2878467d9ec7298be2d964684a93fd61722e80ba91d9699d7af31bba9',
+  'seasons/lights.svg': '85ef35a00201b70a2d3890ab7d2ce32fefe676784670fae72cfd1f8db1c3173f',
+  'seasons/moon.svg': '7ad6aea749debd8ecbf1b17ecc95fe37f8f91daa8b668e03fcc931e8361bf703',
+  'seasons/north-star.svg': 'ed7cc81f76f224e7a33b978231cd37bed7b1bb7f7f220636ec45fa71fb1cb510',
+  'seasons/sand.svg': 'c46063c1babfd5a9aca878ca4a4a08aa8a8ede310791bffbf3d5053b0b32888f',
+  'seasons/spring-small.webp': 'fc3783cb881e80dba494df7e7cb2a6354d1a88a39812830450d0830491438e4b',
+  'seasons/spring.webp': '64efb5bbe866014404633613ba8a30ddf98111fcb83e0259bac7839b3c3d5f91',
+  'seasons/summer-small.webp': 'd3e40a1eca02e61a0a793828f777c65cbcb7b35e1a66cfcb2b5fcdf0f1603d00',
+  'seasons/summer.webp': '18ac123625347d2334b7cbb31d310077e3be7be4265e371634eef49cb45d0580',
+  'seasons/tumbleweed.svg': '4b5c77513b46a717dafc030f2977eff473381b53f26a66139f0fd76b961c53cb',
+  'seasons/winter-small.webp': '9c8f043e6dfabad5eb57b796f39bd11b9266e85df03a701646c57885ed363a6c',
+  'seasons/winter.webp': '5fc5d6d5350ad43ed673045d7ac7935cee1a13c7efb595ba5fa46832712e1c04',
 });
 const REQUIRED = ['nameAndTrademark', 'originalAssetsAndLicenses', 'singleAppStoreRecord', 'storeMetadataAndScreenshots', 'signedDeviceAndLiveBackend'];
 function checkBundle(root) {

@@ -179,7 +179,7 @@ async function run(){
       const surface=dialog.locator('.movo-session-splash');
       await surface.waitFor();
       assert.deepEqual(await surface.boundingBox(),{x:0,y:0,width,height:900});
-      const image=width<=450?'movo-christmas-full-tall.webp':'movo-christmas-full.webp';
+      const image=width>900?'seasons/christmas-wide.webp':width<=450?'movo-christmas-full-tall.webp':'movo-christmas-full.webp';
       assert.ok((await surface.evaluate(el=>getComputedStyle(el,'::after').backgroundImage)).includes(image));
       const art=await page.request.get(new URL('/'+image,page.url()).href);
       assert.equal(art.status(),200);

@@ -9,7 +9,7 @@ const { createMovoServer } = require('./serve-movo.cjs');
 const { releaseCommit, verifyEvidence, verifyVercel, verifyStagedProduction, writeEvidence } = require('./movo-release-evidence.cjs');
 
 const COMMIT = 'a'.repeat(40);
-const ART = ['movo-christmas-full.webp', 'movo-christmas-full-tall.webp'];
+const ART = ['movo-christmas-full.webp', 'movo-christmas-full-tall.webp', 'seasons/christmas-wide.webp'];
 
 async function fixture(t, overrides = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'movo-release-test-'));
@@ -18,7 +18,7 @@ async function fixture(t, overrides = {}) {
   const files = {
     [entries[0]]: 'body{}', [entries[1]]: 'window.testOnly = true;',
     'asset-manifest.json': JSON.stringify({ entrypoints: entries }),
-    'index.html': `<script src="/splash.js"></script><script src="/${entries[1]}"></script><link rel="stylesheet" href="/${entries[0]}"><style>body{background:url('/${ART[0]}'),url('/${ART[1]}')}</style>`,
+    'index.html': `<script src="/splash.js"></script><script src="/${entries[1]}"></script><link rel="stylesheet" href="/${entries[0]}"><style>body{background:url('/${ART[0]}'),url('/${ART[1]}'),url('/${ART[2]}')}</style>`,
     'splash.js': 'window.splashFixture = true;', 'sw.js': '/* worker fixture */',
   };
   for (const [file, contents] of Object.entries(files)) {
@@ -26,6 +26,7 @@ async function fixture(t, overrides = {}) {
     await fs.mkdir(path.dirname(target), { recursive: true });
     await fs.writeFile(target, contents);
   }
+  await fs.mkdir(path.join(dir, 'seasons'));
   await Promise.all(ART.map(asset => fs.copyFile(path.resolve(__dirname, '../public', asset), path.join(dir, asset))));
   const server = createMovoServer({ buildDir: dir });
   const handler = server.listeners('request')[0];
@@ -40,7 +41,7 @@ test('built and hosted manifests match the approved SHA, assets and missing-file
   const { dir, url } = await fixture(t);
   const result = await writeEvidence(dir, COMMIT);
   const verified = await verifyEvidence(url, COMMIT);
-  assert.equal(verified.length, 8);
+  assert.equal(verified.length, 9);
   assert.deepEqual(verified, result.files.map(file => file.path));
   await assert.rejects(verifyEvidence(url, 'b'.repeat(40)), /approved commit/);
   await fs.writeFile(path.join(dir, 'splash.js'), 'changed');
@@ -162,7 +163,7 @@ test('the exact hosted preview uses separate credentials for deployment metadata
     const verified = await verifyVercel(reference, COMMIT, env);
     assert.equal(verified.origin, origin);
     assert.equal(verified.deploymentId, 'dpl_candidate');
-    assert.equal(verified.paths.length, 8);
+    assert.equal(verified.paths.length, 9);
   }
 });
 
@@ -217,7 +218,7 @@ test('binds staged production to its own immutable files and a stable live rollb
   assert.equal(checked.deploymentId, 'dpl_staged');
   assert.equal(checked.rollbackId, 'dpl_previous');
   assert.equal(checked.rollbackSha, 'b'.repeat(40));
-  assert.equal(checked.paths.length, 8);
+  assert.equal(checked.paths.length, 9);
   assert.deepEqual(calls.filter(item => item === 'movo.nasrinai.com'), ['movo.nasrinai.com', 'movo.nasrinai.com']);
   for (const file of checked.paths) assert.ok(calls.includes(file));
   assert.ok(calls.includes('read public manifest'));

@@ -81,7 +81,19 @@ async function verifyChristmasStartup(browser, snapshot) {
         await image.decode();
         if (!getComputedStyle(element, '::after').backgroundImage.includes(src)) throw Error('Incorrect splash artwork');
       }, filename);
-      await page.screenshot({ path: path.join(artifacts, `christmas-loading-${variant}.png`) });
+      const shot = await page.screenshot({ path: path.join(artifacts, `christmas-loading-${variant}.png`) });
+      // The old dots were pixels inside both approved WebPs, separate from the DOM indicator.
+      const peak = await page.evaluate(async ({ png, y }) => {
+        const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = 40;
+        canvas.height = 10;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 175, y - 5, 40, 10, 0, 0, 40, 10);
+        return Math.max(...ctx.getImageData(0, 0, 40, 10).data.filter((_, i) => i % 4 === 1));
+      }, { png: shot.toString('base64'), y: Math.round(height * (variant === 'tall' ? .610 : .525)) });
+      assert.ok(peak < 60, 'Old loading dots are visible in ' + variant + ' Christmas artwork');
     } finally {
       await context.close();
     }
@@ -147,6 +159,9 @@ async function run() {
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
     const cached = await page.evaluate(async name => (await (await caches.open(name)).keys()).map(request => request.url), 'movo-web-shell-' + oldRevision);
     assert.ok(cached.some(url => url.endsWith('/splash.js')));
+    for (const name of ['air.css', 'winter-small.webp', 'spring-small.webp', 'summer-small.webp', 'autumn-small.webp', 'leaves.svg']) {
+      assert.ok(cached.some(url => url.endsWith('/seasons/' + name)), name);
+    }
     assert.ok(!cached.some(url => /movo-owner|\/api\/|\?/.test(url)));
     assert.equal(await page.evaluate(async () => (await fetch('/api/purchases/entitlements')).status), 403);
     await page.evaluate(async () => {
@@ -255,11 +270,20 @@ async function run() {
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
     const after = await page.evaluate(key => localStorage.getItem(key), prefix + workspaceKey);
     assert.equal(after, before.data);
+    // Warm the full artwork deterministically even if a browser reused the decoded background.
+    const artwork = 'movo-web-art-' + nextRevision;
+    const paths = await page.evaluate(async name => {
+      await fetch('/seasons/winter.webp');
+      return (await (await caches.open(name)).keys()).map(request => request.url);
+    }, artwork);
+    assert.ok(paths.includes(base + '/seasons/winter.webp'));
+    assert.ok(!paths.some(url => /movo-owner|\/api\/|\?/.test(url)));
     assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), [
-      'movo-shell-device-backup', 'movo-web-shell-' + nextRevision, 'other-app',
+      'movo-shell-device-backup', artwork, 'movo-web-shell-' + nextRevision, 'other-app',
     ].sort());
     assert.equal(privateWrites, 0);
     await context.setOffline(true);
+    assert.equal(await page.evaluate(async () => (await fetch('/seasons/winter.webp')).headers.get('content-type')), 'image/webp');
     await page.reload();
     await page.getByRole('button', { name: 'Wallet', exact: true }).click();
     await page.getByText('PWA Test Cash', { exact: true }).first().waitFor();

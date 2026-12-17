@@ -3530,6 +3530,14 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 2026-12-15 — Codex, #450. Hosted job 152911501428 timed out writing Reduce Motion after boot settling. Restart only the selected disposable simulator once on a timeout, then require the setting to succeed. All 60 host orchestration tests passed. Hosted device verification pending.
 
+## 2026-12-17 — Real seasonal scenery and wallet launch indicator
+
+Codex · ui/silver-winter-scenery from b93b14c1 · [Implementation, screenshots, test results and release constraints](engineering/updates/2026-12-17-seasonal-weather.md). Four local WebP scenes, weather loops and seven holiday accents. The MOVO wallet changes colour in place of the three dots. All 2,456 Jest tests passed locally. Production is unverified.
+
+2026-12-17 · Codex · [#477](https://github.com/nasrinaiv0/movo/pull/477) · [Packaging and service worker follow-up](engineering/updates/2026-12-17-seasonal-packaging.md). Fixed the media inventory and offline installation failures locally. Launch/guide matrix 24/24, rights and server tests 11/11, original-only build and PWA lifecycle passed. Hosted recheck pending.
+
+2026-12-17 · Codex · #477 · [Landscape composition and larger wallet](engineering/updates/2026-12-17-landscape-wallet.md). Synced with #476. Four widescreen seasonal scenes, wide Christmas, adaptive logo and no loading dots. Local Chromium and packaging evidence recorded.
+
 ## 2026-12-17 — Verify signed Play history for single-number dispatch
 
 Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.

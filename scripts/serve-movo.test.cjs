@@ -13,6 +13,8 @@ async function fixture(run, options = {}) {
   fs.writeFileSync(path.join(build, 'index.html'), '<html>MOVO public shell</html>');
   fs.writeFileSync(path.join(build, 'sw.js'), 'public-worker');
   fs.copyFileSync(path.join(__dirname, '../public/scrollbars.css'), path.join(build, 'scrollbars.css'));
+  fs.cpSync(path.join(__dirname, '../public/seasons'), path.join(build, 'seasons'), { recursive: true });
+  fs.writeFileSync(path.join(build, 'seasons/unlisted.svg'), 'unlisted');
   fs.mkdirSync(path.join(build, 'fonts'));
   for (const name of ['nunito.css', 'nunito-latin.woff2', 'nunito-cyrillic-ext.woff2', 'unlisted.woff2']) {
     fs.writeFileSync(path.join(build, 'fonts', name), name);
@@ -84,6 +86,18 @@ test('the offline installer can cache the bundled Nunito stylesheet and subsets'
       assert.match(response.headers.get('content-type'), name.endsWith('.css') ? /^text\/css/ : /^font\/woff2/);
     }
     assert.equal((await fetch(base + '/fonts/unlisted.woff2')).headers.get('cache-control'), 'no-store');
+  });
+});
+
+test('only the bundled scenery assets are eligible for offline storage', async () => {
+  await fixture(async base => {
+    for (const file of fs.readdirSync(path.join(__dirname, '../public/seasons'))) {
+      const response = await fetch(base + '/seasons/' + file);
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get('cache-control'), 'public, max-age=0, must-revalidate', file);
+      assert.match(response.headers.get('content-type'), /^(image\/(svg\+xml|webp)|text\/css)/);
+    }
+    assert.equal((await fetch(base + '/seasons/unlisted.svg')).headers.get('cache-control'), 'no-store');
   });
 });
 

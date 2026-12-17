@@ -1,17 +1,18 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { saveSplashSnapshot, splashSnapshot } from './loadingScreen';
+import { saveSplashSnapshot, launchCalendar } from './loadingScreen';
 
-// Match the two local CSS backgrounds. Never load a URL supplied by settings.
+// Match the three local CSS backgrounds. Never load a URL supplied by settings.
 // Allow up to 600 ms for decoding, even if the artwork request stalls.
 function artworkReady(start) {
   const image = new Image();
   const tall = window.matchMedia?.('(max-aspect-ratio: 1/2)').matches;
-  image.src = tall ? '/movo-christmas-full-tall.webp' : '/movo-christmas-full.webp';
+  const wide = window.matchMedia?.('(min-width: 768px) and (orientation: landscape)').matches;
+  image.src = wide ? '/seasons/christmas-wide.webp' : tall ? '/movo-christmas-full-tall.webp' : '/movo-christmas-full.webp';
   return image.decode?.().then(() => Math.min(performance.now(), start + 600), () => start);
 }
 
-export function useLaunchSplash(config, today, decor, ready) {
-  const snapshot = useMemo(() => splashSnapshot(config, today, { decor }), [config, today, decor]);
+export function useLaunchSplash(config, today, decor, ready, preferences) {
+  const snapshot = useMemo(() => launchCalendar(config, today, decor, preferences), [config, today, decor, preferences]);
   const frame = useRef(null);
   useEffect(() => { saveSplashSnapshot(snapshot); }, [snapshot]);
   useLayoutEffect(() => {
@@ -19,7 +20,7 @@ export function useLaunchSplash(config, today, decor, ready) {
     if (!el || el.classList.contains('leaving')) return;
     el.dispatchEvent(new CustomEvent('movo:launch', { detail: snapshot }));
     const season = el.dataset.season;
-    if (el.dataset.mode !== 'brand') frame.current = null;
+    if (el.dataset.mode !== 'brand' || (el.dataset.landscape && !snapshot?.title)) frame.current = null;
     else if (frame.current?.season !== season || !frame.current) {
       // Measure from selection, so slow bundle downloads can't consume the hold.
       const start = performance.now();

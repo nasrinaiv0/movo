@@ -51,10 +51,11 @@ test('the first frame and the session agree on decorative loading marks and priv
     act(() => root.render(<LoadingScreen screen={{ title: 'MOVO', tagline: 'Welcome' }} theme="light" status="Loading…" />));
     for (const surface of [cold, node.firstElementChild]) {
       expect(surface.querySelector('svg image').getAttribute('href')).toMatch(/\/shadow\/color-mark\.png$/);
-      const signal = surface.querySelector('.mv-load-dots');
+      expect(surface.querySelector('.mv-load-dots')).toBeNull();
+      const signal = surface.querySelector('svg');
       expect(surface.getAttribute('role')).toBe('status');
       expect(signal.getAttribute('aria-hidden')).toBe('true');
-      expect(signal.children).toHaveLength(3);
+      expect(signal.querySelector('.mv-wallet-palette path')).toBeTruthy();
       expect(signal.textContent).toBe('');
     }
     act(() => root.render(<LoadingScreen theme="light" status="Loading…" />));

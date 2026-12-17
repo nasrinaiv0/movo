@@ -9,8 +9,10 @@ const { SEASONS, SEASON_SCENES } = require('../../src/lib/seasonalScenery.js');
   try {
     const page = await browser.newPage({ viewport: { width: 1120, height: 520 }, deviceScaleFactor: 1 });
     await page.route('**/*', route => route.abort());
-    const urls = SEASONS.map(season => SEASON_SCENES.find(s => s.season === season)?.src
-      || 'data:image/webp;base64,' + readFileSync('src/assets/snow-gray.webp').toString('base64'));
+    const urls = SEASONS.map(season => {
+      const src = SEASON_SCENES.find(s => s.season === season).src;
+      return 'data:image/webp;base64,' + readFileSync('public' + src).toString('base64');
+    });
     await page.evaluate(async sources => {
       document.body.style = 'margin:0;display:flex';
       await Promise.all(sources.map(async src => {
