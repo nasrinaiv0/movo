@@ -242,10 +242,10 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
       } else rows = await Promise.all(symbols.map(load));
       if (id !== requestId.current) return;
       const successes = rows.flatMap(row => row.data ? [row.data] : []);
-      if (successes.length) setFeedDisabled(false);
       setWatchQuotes(successes.map(row => row.quote));
       const failure = rows.find(row => ['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted', 'stocks_provider_not_configured'].includes(row.error));
       setError(failure ? stockError(failure.error) : successes.length ? '' : stockError());
+      if (successes.length) setFeedDisabled(false);
       const newest = successes.filter(row => !row.stale && Number.isFinite(Date.parse(row.fetchedAt)))
         .map(row => row.fetchedAt).sort().at(-1);
       if (newest) setLastUpdated(newest);
