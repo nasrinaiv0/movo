@@ -28,6 +28,40 @@ const output = process.env.QA_OUTPUT || '/tmp/movo-briefing-ui';
       const dialog = page.getByRole('dialog');
       await dialog.waitFor();
       await page.evaluate(() => document.fonts.ready);
+      // Exercise the web layer only. No UIKit simulator or bridge is emulated.
+      if (process.argv.includes('--ios')) {
+        await page.evaluate(() => {
+          document.documentElement.classList.add('ios-interface');
+          document.documentElement.style.setProperty('--ios-button-height', '52px');
+        });
+        const surface = await dialog.evaluate(async el => {
+          const backdrop = el.closest('.sheet-backdrop');
+          const root = document.documentElement;
+          const fallback = getComputedStyle(el).backgroundColor;
+          root.classList.add('native-sheet-glass');
+          backdrop.setAttribute('data-glass-active', '');
+          await Promise.all(el.getAnimations().map(animation => animation.finished));
+          const active = getComputedStyle(el).backgroundColor;
+          backdrop.removeAttribute('data-glass-active');
+          root.classList.remove('native-sheet-glass');
+          await Promise.all(el.getAnimations().map(animation => animation.finished));
+          const restored = getComputedStyle(el).backgroundColor;
+          return { fallback, active, restored };
+        });
+        console.log(width, theme, surface);
+        const footer = dialog.locator('.sheet-actions');
+        await footer.scrollIntoViewIfNeeded();
+        await page.screenshot({path:path.join(output,theme + '-' + width + '-footer.png')});
+        await dialog.evaluate(el => { el.scrollTop = 0; });
+        if (!process.env.QA_BASELINE) {
+          assert.equal(surface.active, 'rgba(0, 0, 0, 0)');
+          assert.notEqual(surface.fallback, surface.active);
+          assert.equal(surface.restored, surface.fallback);
+          for (const button of await footer.getByRole('button').all()) {
+            assert.ok(await button.evaluate(el => el.clientHeight >= 52 && el.scrollWidth <= el.clientWidth + 1));
+          }
+        }
+      }
       assert.ok(await dialog.evaluate(d => d.scrollWidth <= d.clientWidth + 1));
       await page.screenshot({path:path.join(output,theme + '-' + width + '.png')});
       if (!process.env.QA_BASELINE) {

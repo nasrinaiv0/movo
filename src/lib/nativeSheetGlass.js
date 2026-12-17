@@ -61,13 +61,14 @@ function payload(entry) {
   const backdrop = view.getComputedStyle(entry.backdrop);
   const tint = parseColor(sheet.backgroundColor) || { hex: '#ffffff', alpha: 1 };
   const dim = parseColor(backdrop.backgroundColor) || { hex: '#000000', alpha: 0 };
-  const appearance = entry.doc.querySelector('.movo-app')?.getAttribute('data-appearance');
+  const app = entry.doc.querySelector('.movo-app');
+  const appearance = app?.getAttribute('data-appearance');
   return {
     id: entry.id, ...rectOf(entry.sheet),
     radius: parseFloat(sheet.borderTopLeftRadius) || 0,
     bottomRadius: parseFloat(sheet.borderBottomLeftRadius) || 0,
     tint: tint.hex, tintAlpha: TINT_ALPHA, dim: dim.hex, dimAlpha: dim.alpha,
-    dark: appearance === 'dark',
+    dark: appearance === 'dark' || (appearance === 'system' && app.classList.contains('theme-dark')),
   };
 }
 

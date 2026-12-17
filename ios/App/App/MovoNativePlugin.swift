@@ -111,6 +111,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "windowLayout": windowLayout,
             "colors": colors,
             "textScale": Double(UIFont.preferredFont(forTextStyle: .body).pointSize / 17),
+            // Shared guide and form actions resize with the system. Larger
+            // accessibility labels can still wrap beyond this minimum.
+            "buttonHeight": Double(min(72, max(44, ceil(headline.lineHeight + 22)))),
             "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),
             "railWidth": Double(chrome?.railWidth ?? 0),
             "reduceMotion": UIAccessibility.isReduceMotionEnabled,

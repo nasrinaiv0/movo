@@ -3477,3 +3477,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-17 — Verify signed Play history for single-number dispatch
 
 Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.
+
+## 2026-12-17 — Align sheet actions with the iOS guide
+
+Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollback](engineering/updates/2026-12-17-ios-native-controls.md). Resolved an opaque background hiding active native sheets, system-dark appearance and button sizing. Browser layer and branch production build passed. Awaiting independent review and iOS verification.
