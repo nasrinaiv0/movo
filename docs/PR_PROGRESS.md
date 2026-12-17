@@ -3558,6 +3558,14 @@ Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollb
 
 Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and settings](engineering/updates/2026-12-17-solo-verification.md). No other open PRs at kickoff. 29 focused tests passed locally. [Run 50046933428](https://github.com/nasrinaiv0/movo/actions/runs/50046933428) failed after approval. Repository admin settings, protected artifact access and a new exact-main run remain outstanding. No production changes.
 
+## 2026-12-17 — Downloadable manual test AAB
+
+Codex · fix/manual-aab-build from 4d3fc65f · [Runs 163, 200 and 202, usage, checks and rollback](engineering/updates/2026-12-17-manual-test-aab.md). Version-only main builds use a disposable key. Play signing still requires review. No open PRs at kickoff. Local web build, 2,458 application and 64 focused tests passed. Hosted Android and independent review pending.
+
 ## 2026-12-17 · Store compliance debugging · Codex
 
 Branch `fix/store-compliance-preflight` from 4d3fc65. [Findings, evidence and handoff](engineering/updates/2026-12-17-store-checks.md). Corrected annual reference pricing, added paywall disclosures and public support, removed the duplicate iOS privacy resource and strengthened release evidence, exact-main and AAB checks. Local builds, 2,460 Jest tests, 127 release tests, 42 Python tests and eight browser layouts passed. Hosted metadata checks found seven missing AI reporting objects. Both store releases remain on hold for reviewed evidence, reporting, protected environments, device testing and console acceptance. No deployment, migration, billing change or submission.
+
+## 2026-12-17 · Reconcile manual test builds with store checks · Codex
+
+[Integration record](engineering/updates/2026-12-17-store-checks-integration.md). PR #481 includes main through #480. Both test-key and protected Play paths inspect their bundle. 129 release tests passed. Store release holds remain.

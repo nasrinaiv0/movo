@@ -23,9 +23,12 @@ async function buildFloor(get){
         if(run.id!==legacy.id)throw Error('legacy');
         continue;
       }
-      const match=/^MOVO AAB v([1-9][0-9]*)$/.exec(run.display_title);
-      const version=validateRequestedVersion(match?.[1],0);
+      // Disposable-key downloads never consume a Play version. Still validate
+      // the full title so unknown or malformed history fails closed.
+      const match=/^MOVO (test )?AAB v([1-9][0-9]*)$/.exec(run.display_title);
+      const version=validateRequestedVersion(match?.[2],0);
       if(version===null)throw Error('version');
+      if(match[1])continue;
       highest=Math.max(highest,version);
     }
     if(seen.size===count)return highest;

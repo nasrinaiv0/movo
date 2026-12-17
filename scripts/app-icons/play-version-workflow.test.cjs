@@ -106,3 +106,31 @@ test('the signed job sources history exclusively from the preceding upload gate'
   assert.ok(job.includes('MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}'));
   assert.ok(job.includes('MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}'));
 });
+
+test('a successful test AAB never reserves a Play code or hides a real release', async () => {
+  const trial = {...previous, id:501, run_number:204, display_title:'MOVO test AAB v35'};
+  const release = {...previous, id:500, run_number:203, display_title:'MOVO AAB v35'};
+  assert.equal((await check({}, {runs:[trial, previous]})).version, 35);
+  assert.equal((await check({}, {runs:[trial, release, previous]})).error, 'play_requested_version_invalid');
+  for (const display_title of ['MOVO test AAB v0', 'MOVO test AAB v35 extra', 'MOVO test AAB v2100000001']) {
+    assert.equal((await check({}, {runs:[{...trial, display_title}]})).error, 'play_build_history_unavailable');
+  }
+});
+
+test('manual test downloads are isolated from PRs, Play secrets and protected dispatches', () => {
+  const yaml = fs.readFileSync('.github/workflows/google-play-release.yml','utf8');
+  const [beforePlay, play] = yaml.split('  signed-play-bundle:');
+  const trial = beforePlay.split('  ci-test-signing:')[1];
+  assert.match(yaml, /play_signing:\n +description: .*\n +type: boolean\n +default: false/);
+  assert.match(yaml, /MOVO test AAB v\{0\}/);
+  assert.match(trial, /github\.ref == 'refs\/heads\/main'/);
+  assert.doesNotMatch(trial, /secrets\.|environment:|check-store-compliance\.cjs google upload/);
+  const upload = trial.slice(trial.indexOf('jarsigner -verify -strict'));
+  assert.match(upload, /if: github\.event_name == 'workflow_dispatch'\n +uses: actions\/upload-artifact@/);
+  assert.match(upload, /path: .*\/movo-test-only\.aab/);
+  assert.match(play, /environment: google-play-release/);
+  for (const job of [trial,play]) {
+    const condition = job.split('runs-on:')[0];
+    for (const key of ['play_signing','expected_source_sha','branding_sha']) assert.ok(condition.includes('inputs.'+key));
+  }
+});
