@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import HomeGlimmer from '../components/HomeGlimmer';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesMascot from '../components/AriesMascot';
 import { ChristmasBonnetContext, CostumeSample } from '../components/ChristmasBonnet';
@@ -81,7 +82,7 @@ export function SeasonPreview({ id, name = 'Alex', compact = false }) {
   // Thumbnails show the decoration alone; the full preview is a phone-width Home header.
   if (compact) return <div className="occ-season-preview compact" data-season={id || 'none'}>{season && <SeasonalDecor season={season} aspect="xMidYMid meet" flat />}</div>;
   return <div className="occ-season-preview" data-season={id || 'none'}>
-    {season && <SeasonalDecor season={season} />}
+    {season && <HomeGlimmer season={season} />}
     <span className="occ-season-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
     <div className="occ-season-hello"><small>{season ? season.greeting : 'Good evening'},</small><strong>{name}</strong></div>
   </div>;

@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { act } from 'react-dom/test-utils';
-import OwnerExperience from './OwnerExperience';
+import OwnerExperience, { SeasonPreview } from './OwnerExperience';
 import OwnerStores from './OwnerStores';
 import OwnerSettings from './OwnerSettings';
 import SeasonalDecor from '../components/SeasonalDecor';
@@ -190,4 +190,13 @@ test('costumes can be previewed, discarded and independently saved without chang
   await act(async () => button(card, 'Save and publish').click());
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: version,
     value: { ...initial, mascotCostumes: ['eid', 'halloween'] } });
+});
+
+test('Home preview uses small, noninteractive glints for every holiday and respects off', () => {
+  for (const id of DEFAULTS.seasonal_theme.holidays) {
+    const preview = render(<SeasonPreview id={id} />);
+    expect(preview.querySelector('.home-glimmer')?.getAttribute('aria-hidden')).toBe('true');
+    expect(preview.querySelector('.sd-swing, .sd-near')).toBeNull();
+  }
+  expect(render(<SeasonPreview />).querySelector('.home-glimmer')).toBeNull();
 });

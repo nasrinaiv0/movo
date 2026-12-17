@@ -1,4 +1,5 @@
 import React from 'react';
+import BriefingActions from './BriefingActions';
 import Icon, { NasrinMark } from './Icon';
 import { Sheet } from './ui';
 import { money, shown } from '../lib/format';
@@ -27,15 +28,15 @@ export function BriefingNote({ briefing, show, onOpen }) {
 }
 
 /** Shown once a day when the app opens. */
-export function BriefingSheet({ briefing, show, name, onClose, onAsk }) {
+export function BriefingSheet({ briefing, show, name, onClose, onAsk, controls, onReview }) {
   return <Sheet title={tr('Your daily briefing')} subtitle={tr('Hi {name}, here is where your money stands today.', { name })} onClose={onClose} label={tr('Your daily briefing')} center>
     <div className="brief-sheet">
       <span className="brief-orb" aria-hidden="true"><NasrinMark size={30} /></span>
       {briefing.hasData ? <Lines items={briefing.items} show={show} /> : <p className="empty">{tr('Add a few transactions and NasrinAI will summarise your month here.')}</p>}
-      <h3>{tr('Tips for you')}</h3>
-      <ul className="brief-tips">{briefing.tips.map((t, i) => <li key={t.key}><span>{i + 1}</span>{lineText(t, show)}</li>)}</ul>
+      {controls && <h3>{tr('Tips for you')}</h3>}
+      {controls && <BriefingActions controls={controls} onReview={onReview} />}
       <p className="form-note">{tr('Prepared on this device from your records. Not professional financial advice.')}</p>
-      <div className="sheet-actions"><button type="button" className="secondary-button" onClick={onAsk}>{tr('Ask NasrinAI')}</button><button type="button" className="primary-button" onClick={onClose} autoFocus>{tr('Got it')}</button></div>
+      <div className="sheet-actions"><button type="button" className="secondary-button" onClick={onAsk}>{tr('Ask NasrinAI')}</button><button type="button" className="primary-button" onClick={onClose}>{tr('Got it')}</button></div>
     </div>
   </Sheet>;
 }

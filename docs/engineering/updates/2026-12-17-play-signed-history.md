@@ -1,0 +1,11 @@
+# Play history in the signed store review
+
+Codex · 2026-12-17 · base 16a957e6
+
+[Run 200](https://github.com/nasrinaiv0/movo/actions/runs/49932379435) received version 34 with no protected baseline and no approval. The release environment had no reviewers. An unrelated verification environment had only the dispatcher as reviewer. A successful GitHub bundle alone cannot establish Play history.
+
+The manual workflow now runs the existing Google upload compliance check before version preflight. Independent reviewers may include the complete Play history in the existing signed candidate manifest at reviews.googleStoreSetup.playHistory. Use canonical decimal strings for highestUploadedOrReserved (maximum across all uploaded APKs, bundles, drafts, retired tracks and outstanding reservations) and verifiedAt (Unix seconds when checked). Check the complete history and coordinate with the owner before signing. No user or service credentials belong in evidence. Sign the exact evidence.json bytes through the existing independent Ed25519 process. Keep evidence-only updates under docs/store-compliance/evidence/ and evidence.json so the candidate fingerprint stays valid.
+
+The gate exports only validated integers to Actions after verifying the candidate, review files, hashes and signature. A signed snapshot expires after 24 hours. Refresh it independently if it is present and stale. Start a fresh main dispatch with only the exact version_code. A configured protected verifier remains mandatory, as does protected history for automated or seasonal builds. With no signed snapshot or configured verifier the manual path still requires a different environment reviewer. Reconcile external activity again before upload. Nothing publishes to Play.
+
+Changed google-play-release.yml, check-store-compliance.cjs and play-version-preflight.cjs with matching tests. Three new regressions failed before implementation. 79 focused tests and 2,387 application tests passed locally. The real candidate still needs all outstanding reviews, trust configuration, independent review and an actual protected signing run. No live evidence was supplied or edited. Revert this commit as a unit to restore the previous dispatch and gate order.
