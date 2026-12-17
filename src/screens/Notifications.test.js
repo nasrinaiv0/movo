@@ -28,3 +28,11 @@ describe('buildNotifications', () => {
     expect(result[1].body).toContain('expense recorded');
   });
 });
+
+test('masked system notices hide translated amounts and names while security notices remain available', () => {
+  const { notificationBody } = require('../lib/alerts');
+  const note = {cat:'catTransactions', body:'{name} {amount}',vars:{name:'Example',amount:'١٢٣'}};
+  expect(notificationBody(note,t,false)).toBe('••••••');
+  expect(notificationBody(note,t,true)).toContain('١٢٣');
+  expect(notificationBody({cat:'catAccount',body:'New sign-in'},t,false)).toBe('New sign-in');
+});

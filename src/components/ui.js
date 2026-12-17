@@ -7,7 +7,7 @@ import { t as tr } from '../lib/i18n';
 import { percentLabel } from '../lib/trend';
 import { isFresh } from '../lib/freshRecords';
 import BrandLogo from './BrandLogo';
-import { pushBackLayer } from '../lib/backNavigation';
+import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
@@ -189,6 +189,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const [dy, setDy] = useState(0);
   const drag = useRef(null);
   const dialogRef = useRef(null);
+  const closeTimer = useRef(null);
   const previousFocusRef = useRef(typeof document === 'undefined' ? null : document.activeElement);
   const closeRef = useRef(null);
   const backdropRef = useRef(null);
@@ -200,14 +201,11 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
 
   const close = () => {
-    if (closing) return;
+    if (closing || closeTimer.current !== null) return;
     if (!canAnimate()) { onClose(); return; }
-    setClosing(true); setTimeout(onClose, 230);
+    setClosing(true);
+    closeTimer.current = setTimeout(onClose, 230);
   };
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
-    document.addEventListener('keydown', onKey); return () => document.removeEventListener('keydown', onKey);
-  }); // eslint-disable-line
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
@@ -217,7 +215,13 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     // Focus the dialog itself, not its first control: screen readers announce the sheet by name, and the Close
     // button no longer opens with a focus ring around it (owner, 2026-12-14). Tab then moves to the first control.
     if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
-    const handleTab = event => {
+    const handleKey = event => {
+      if (!isTopBackLayer(leaveBackLayer) || event.defaultPrevented || event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (!event.repeat) closeRef.current?.();
+        return;
+      }
       if (event.key !== 'Tab') return;
       const focusable = getFocusable();
       if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
@@ -229,12 +233,16 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
         event.preventDefault(); first.focus();
       }
     };
-    document.addEventListener('keydown', handleTab);
     // The device's Back button closes this sheet before it changes screen (lib/backNavigation.js).
     const leaveBackLayer = pushBackLayer(() => closeRef.current?.());
+    document.addEventListener('keydown', handleKey);
     return () => {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+      const restoreFocus = isTopBackLayer(leaveBackLayer);
       leaveBackLayer();
-      document.removeEventListener('keydown', handleTab);
+      document.removeEventListener('keydown', handleKey);
+      if (!restoreFocus) return;
       const previous = previousFocusRef.current;
       if (previous && previous !== document.body && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };

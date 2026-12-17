@@ -55,3 +55,27 @@ test('changing currency clears the previous pair chart until the new result arri
   expect(host.querySelector('.fx-history-chart')).toBeNull();
   expect(host.textContent).toContain('Loading historical rates');
 });
+
+test('a small reference rate and conversion do not display a false zero', async () => {
+  await act(async () => root.render(<ExchangeRates c={{ base: 'PHP', fx: { rates: { USD: 1, PHP: 0.00001234 }, live: false } }} />));
+  expect(host.querySelector('.fx-swap-row').textContent).toContain('0.00001234');
+  expect(host.querySelector('.fx-output').textContent).toContain('0.00001234');
+  expect(host.querySelector('.fx-pair-value').textContent).toContain('0.00001234');
+  expect(host.querySelector('.fx-provider-note').textContent).not.toContain('Source: ExchangeRate-API');
+});
+
+test('invalid or missing rates never imply a free conversion', async () => {
+  await act(async () => root.render(<ExchangeRates c={{ base: 'PHP', fx: { rates: { USD: 1, PHP: 0 }, at: 'not-a-date', live: true } }} />));
+  expect(host.querySelector('.fx-swap-row').textContent).toContain('Rate unavailable');
+  expect(host.querySelector('.fx-output').textContent).toBe('—');
+  expect(host.textContent).not.toContain('Invalid Date');
+});
+
+test('a stale update remains visibly stale and never reports a successful manual refresh', async () => {
+  const fx = { rates: { USD: 1, PHP: 55 }, live: true, at: Date.UTC(2020, 0, 1) };
+  await act(async () => root.render(<ExchangeRates c={{ base: 'PHP', fx, refreshFx: async () => fx }} />));
+  await act(async () => host.querySelector('button[aria-label="Refresh exchange rates"]').click());
+  expect(host.querySelector('.fx-converter time')?.dateTime).toBe('2020-01-01T00:00:00.000Z');
+  expect(host.querySelector('.fx-converter').textContent).toContain('stale');
+  expect(host.textContent).not.toContain('Exchange rates refreshed.');
+});

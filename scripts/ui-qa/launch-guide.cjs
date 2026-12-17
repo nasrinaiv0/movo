@@ -11,7 +11,7 @@ const dir = process.env.QA_OUTPUT || '/tmp/movo-guide-check';
 const baseline = process.argv.includes('--baseline');
 const buildDir = path.resolve(process.env.GUIDE_BUILD || 'build');
 const server = createMovoServer({buildDir});
-const sizes = [[320,568],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[844,390],[360,960]];
+const sizes = [[320,568],[568,320],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[844,390],[360,960],[320,960]];
 fs.mkdirSync(dir, {recursive:true});
 
 async function run() {
@@ -22,13 +22,35 @@ async function run() {
     for (const [width,height] of sizes) for (const theme of ['light', 'dark']) {
       if (baseline && ![320,390,768,1280,844].includes(width)) continue;
       const page = await browser.newPage({ viewport:{width,height}, colorScheme:theme, reducedMotion:'reduce', serviceWorkers:'block' });
-      const file = label => path.join(dir, width + '-' + theme + '-' + label + '.png');
+      const file = label => path.join(dir, width + 'x' + height + '-' + theme + '-' + label + '.png');
       const shot = label => page.screenshot({path:file(label)});
       console.log('CHECK',width,height,theme);
       const fits = async selector => {
         const bounds = await page.locator(selector).boundingBox();
         assert(bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1 &&
           bounds.y >= -1 && bounds.y + bounds.height <= height + 1, selector + ' ' + JSON.stringify(bounds));
+      };
+      const checkControls = async () => {
+        await page.evaluate(() => document.fonts.ready);
+        await fits('.film-controls');
+        const failures = await page.locator('.movo-film').evaluate(root => {
+          const issues = [];
+          for (const el of root.querySelectorAll('button, select, input')) {
+            const rect = el.getBoundingClientRect();
+            const label = el.getAttribute('aria-label') || el.textContent.trim();
+            if (rect.height < 44 || rect.width < 44) issues.push([label, 'small', rect.width, rect.height]);
+            if (!el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))) {
+              issues.push([label, 'covered']);
+            }
+          }
+          for (const label of root.querySelectorAll('.film-actions button span:not([hidden])')) {
+            if (label.scrollWidth > label.clientWidth || label.offsetHeight > 1.7 * parseFloat(getComputedStyle(label).fontSize)) {
+              issues.push([label.textContent, 'clipped or wrapped']);
+            }
+          }
+          return issues;
+        });
+        assert.deepEqual(failures, []);
       };
       const accessibility = async mode => {
         if (width !== 390 && width !== 1280) return;
@@ -136,6 +158,9 @@ async function run() {
         await fits('.film-read');
         await fits('video');
         await fits('#film-caption');
+        await checkControls();
+        const panel = await page.locator('.film-controls').boundingBox();
+        assert(panel.height <= 210, 'compact guide controls: ' + panel.height);
         assert(await page.locator('.film-time span').evaluateAll(times => times.length === 2 && times.every(t =>
           t.offsetHeight < 2 * parseFloat(getComputedStyle(t).fontSize))), 'timestamps must stay on one line');
         await accessibility('guide');
@@ -147,6 +172,28 @@ async function run() {
         assert(await page.locator('.film-read').evaluate(b=>b===document.activeElement));
       }
       await shot('guide');
+      if (!baseline) {
+        const normal = await page.locator('video').boundingBox();
+        if (width === 390) {
+          const options = page.locator('.film-chapters select');
+          await options.press('b');
+          const budgets = chapters.findIndex(chapter => chapter.title === 'Budgets and limits');
+          assert.equal(await options.inputValue(), String(budgets), 'chapter typeahead by title');
+          await options.selectOption('0');
+        }
+        await page.locator('.film-speed select').selectOption('0.75');
+        assert.equal(await page.locator('video').evaluate(v => v.playbackRate), 0.75);
+        await page.locator('.film-size').click();
+        await fits('video');
+        await checkControls();
+        const larger = await page.locator('video').boundingBox();
+        assert(larger.width > normal.width, 'enlarging should increase the actual video width');
+        await accessibility('expanded');
+        await shot('expanded');
+        await page.keyboard.press('Escape');
+        await page.locator('.film-chapters select').waitFor();
+        assert(await page.locator('.film-size').evaluate(el => el === document.activeElement));
+      }
       await page.locator('.film-read').click();
       await shot('reader');
       if(!baseline) {
@@ -167,11 +214,21 @@ async function run() {
         assert.equal(await list.locator('[aria-current=step] span').textContent(),choice.text);
         await page.locator('.film-read').click();
         assert.equal(await page.locator('#film-caption').innerText(),choice.text);
+        assert.equal(await page.locator('.film-speed select').inputValue(), '0.75');
+        await checkControls();
         await page.waitForFunction(t => Math.abs(document.querySelector('video').currentTime - t)<.1,choice.at);
         if(width===390 || width===1280) {
           await page.locator('.film-sound').click();
+          await page.locator('video').evaluate(v => { v.currentTime += 2; });
+          await page.locator('.film-cue button').click();
+          await page.waitForFunction(t => {
+            const v = document.querySelector('video');
+            return !v.paused && v.muted && v.playbackRate === 0.75 && v.currentTime >= t && v.currentTime < t + 1.5;
+          }, choice.at);
           await page.locator('video').evaluate((v,t) => {v.currentTime=t-.3; return v.play();},duration);
           await page.locator('.film-finished').waitFor();
+          await checkControls();
+          await accessibility('completion');
           await shot('complete');
           await page.locator('.film-actions .primary-button').click();
           await page.waitForFunction(()=>document.querySelector('video').currentTime<3 && !document.querySelector('video').paused);
@@ -207,7 +264,7 @@ async function run() {
           await page.waitForFunction(()=>document.activeElement?.matches('.intro-play'));
         }
       }
-      if (!baseline && [320,390,768,1280].includes(width)) {
+      if (!baseline && [320,390,568,768,1280].includes(width)) {
         // Exercise actual device language, large text preferences and interactive directional navigation.
         await page.evaluate(theme=>{
           localStorage.clear();
@@ -218,6 +275,22 @@ async function run() {
         await page.locator('video').waitFor();
         await page.waitForFunction(()=>document.querySelector('video').readyState>=2);
         await page.locator('.film-chapters select').selectOption('14');
+        await checkControls();
+        await shot('arabic-guide');
+        if (height === 320) {
+          // Short landscape must still fit with the longest instruction at maximum text size.
+          const longest = chapters.flatMap(c => c.steps).reduce((a, b) => a.text.length > b.text.length ? a : b);
+          await page.locator('video').evaluate((video, at) => { video.currentTime = at; }, longest.at);
+          await page.waitForFunction(text => document.querySelector('#film-caption')?.textContent === text, longest.text);
+          await checkControls();
+          await shot('landscape-caption');
+          await page.locator('video').evaluate(video => { video.currentTime = video.duration; });
+          await page.locator('.film-finished').waitFor();
+          await checkControls();
+          assert.equal(await page.locator('.film-actions .primary-button svg').evaluate(el => getComputedStyle(el).fill), 'none');
+          await shot('landscape-end');
+          await page.locator('.film-chapters select').selectOption('14');
+        }
         await page.locator('.film-read').click();
         assert(await page.locator('.movo-film').evaluate(d => d.scrollWidth <= d.clientWidth+1));
         assert.equal(await page.locator('#film-steps').getAttribute('dir'),'ltr');

@@ -5,6 +5,7 @@ on:
       - 'api/purchases/**'
       - 'api/lib/*iap*'
       - 'api/lib/*Iap*'
+      - 'api/lib/appleAppId.js'
       - 'api/lib/billingReadiness.js'
       - 'api/lib/purchaseVerification.js'
       - 'api/lib/certs/**'

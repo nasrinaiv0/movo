@@ -73,3 +73,42 @@ test('plan mix and capture channels label every value with its share', () => {
   expect(channels.node.textContent).toContain('5.0'); // 435 records / 87 active accounts
   channels.cleanup();
 });
+
+test('daily activity has one tab stop, arrow and boundary keys, and a dismissible tooltip', () => {
+  const ui = render(<ActivityChart daily={daily} />);
+  const points = ui.node.querySelectorAll('rect.occ-hit');
+  const tabbable = () => [...points].filter(point => point.tabIndex === 0);
+  const key = value => act(() => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true }));
+  });
+  try {
+    expect(tabbable()).toHaveLength(1);
+    act(() => points[0].focus());
+    key('ArrowRight');
+    expect(document.activeElement).toBe(points[1]);
+    expect(ui.node.querySelector('[role=status]').textContent).toContain('Oct 2');
+    key('End');
+    key('ArrowRight');
+    expect(document.activeElement).toBe(points[29]);
+    expect(tabbable()).toEqual([points[29]]);
+    key('Escape');
+    expect(ui.node.querySelector('[role=status]')).toBeNull();
+    expect(document.activeElement).toBe(points[29]);
+    key('ArrowLeft');
+    expect(document.activeElement).toBe(points[28]);
+    key('Home');
+    expect(document.activeElement).toBe(points[0]);
+  } finally { ui.cleanup(); }
+});
+
+test('the activity table associates each daily value with its date and metric', () => {
+  const ui = render(<ActivityChart daily={daily} />);
+  try {
+    act(() => ui.node.querySelector('button').click());
+    const table = ui.node.querySelector('table');
+    expect(table.querySelectorAll('thead th[scope=col]')).toHaveLength(4);
+    expect(table.querySelector('tbody th[scope=row]').textContent).toBe('Oct 30');
+    expect([...table.querySelector('tbody tr').querySelectorAll('td')].map(td => td.textContent))
+      .toEqual(['29', '4', '2']);
+  } finally { ui.cleanup(); }
+});

@@ -1,10 +1,70 @@
+## 2026-12-17 — Apple review file checks
+
+Codex · fix/apple-evidence-files from 16a957e6 · [evidence, tests and rollback](engineering/updates/2026-12-17-apple-evidence-files.md). Reject absent, empty, linked and directory references. 43 Node and 14 Python tests passed. Independent review, genuine Apple records and signed verification remain open. #456, #458–466 and #468 remain separate.
+
+## 2026-12-17 — Single version_code for signed Android bundles
+
+Codex · fix/play-aab-single-version from 91f875ce · [incident, operating procedure, validation and rollback](engineering/updates/2026-12-17-aab-single-version.md). Required exact version, successful build history, independent manual review and strict signature checks. 53 local tests passed. Reviewer setup, candidate evidence, hosted CI, independent review and protected signing remain outstanding. Open #456 and #458–466 inspected and left untouched. No merge or store upload.
+
+## 2026-12-17 — Clear disabled market quotes
+
+Codex · fix/market-feed-invalidation from 16a957e6 · [regressions, browser checks and rollback](engineering/updates/2026-12-17-market-feed-invalidation.md). Five reproduced failures, 25 focused tests and 2,393 application tests passed after the fix. Provider approvals and live verification pending. Open #456, #458–466, #468 and #469 tracked separately. #460 overlaps market screens.
+
+Codex · PR #470 follow-up. Moved the successful refresh state update away from the quote mapping changed in #460. All 12 focused tests passed. See the linked engineering update for integration checks.
+
+## 2026-12-17 — Manual AAB run with per-dispatch version history
+
+ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_version_floor_missing` · [engineering update](engineering/updates/2026-12-17-manual-play-version-dispatch.md). Base `4f8cf2c`. Ordinary first-attempt manual release accepts the owner-verified Play history in the form and derives next code; automated/seasonal protected checks, store reviews, signing and environment approval retained. 24 focused tests passed on Node 24.24.0, YAML and CLI validation passed. Exact-head CI, independent review, genuine Play history and compliance evidence pending. #455 now on main; open #456 preserved. No signing, merge or store publication. Revert candidate commit to roll back.
+
+## 2026-12-17 — Match Apple ID parsing across downloads and purchases
+
+Codex · fix/apple-id-validation from 16a957e6 · [diagnosis, tests and rollback](engineering/updates/2026-12-17-apple-app-id.md). Four failures reproduced, 70 focused checks and Apple cryptographic smoke passed. Production settings, independent review and a real store transaction remain unverified. Existing #456, #458–466 and #468–470 remain separate.
+
+## 2026-12-17 — Integrate #458 after the release and billing changes
+
+Codex · [#458](https://github.com/nasrinaiv0/movo/pull/458) · [validation and rollback](engineering/updates/2026-12-17-home-release-sync.md). Preserved both progress histories. The combined rehearsal passed 2,453 tests. Hosted checks for the synchronized branch still required.
+
+## 2026-12-16 — Compact the Home header while preserving touch targets
+
+Codex · Frontend 2.0 · The 359px rule forced utilities onto a separate row. Keep them beside the greeting and place the date below them. [Evidence](engineering/updates/2026-12-16-compact-home.md)
+
+## 2026-12-16 — Replace hanging Home ornaments with a subtle glimmer
+
+Codex · Frontend 2.0 · The holiday SVG occupied the action area. Home and its owner preview now share five small, noninteractive points of light and a fading wash at the edges. Greetings, costumes, opt-out, launch artwork and the calendar stay independent. [Evidence](engineering/updates/2026-12-16-home-glimmer.md)
+
+## 2026-12-16 — Keep the balance controls visible in RTL and improve header contrast
+
+Codex · Frontend 2.0 · Independent code review identified the privacy control behind the date notch in Arabic at largest type, and light theme icon contrast at 2.39:1. Align the grid cell to inline end in RTL. Enlarge date and eye hit areas. Put the tint on the scenery layer to preserve glass rendering and darken the actual SVG ink in light mode. Hero and galaxy artwork keep their own treatments. [Evidence](engineering/updates/2026-12-16-home-access.md)
+
+## 2026-12-16 — Reconcile the Home progress notes with the manual Play workflow
+
+Codex · Frontend 2.0 · Main advanced to 91f875ce during review. Its newly prepended #457 progress entry conflicted with the three Home entries. Reconciled main into this feature branch while preserving both exact entry blocks and the full historical register. No change to the Home source or the upstream Play workflow. git diff --cached --check passed. The preceding 180-case Chromium results cover unchanged application code. Exact merge-candidate CI remains required. [Evidence](engineering/updates/2026-12-16-home-sync-main.md)
+
 ## 2026-12-16 — Manual Apple IPA and optional TestFlight delivery
 
 Codex · `feat/github-ios-signed-ipa` from `76f94a97` · [engineering update](engineering/updates/2026-12-16-github-apple-release.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). No open PRs returned in the initial repository check. Adds protected, reviewed-main signing for App and MOVOWatch, opt-in delivery and release evidence. Linux verification passed actionlint, 69 focused Node and 14 release Python tests, audits, typecheck, 2,387 Jest tests, App Store web build, sync and bundle checks. Both Apple pre-upload gates remain held on genuine pending reviews. Independent review, hosted checks, credentials and macOS/Apple acceptance remain outstanding. No signing, store delivery or merge. Revert the implementation commit as a unit.
 
+## 2026-12-17 — Package the shared store catalog and owner configuration rules
+
+Codex · fix/cloud-run-handler-dependencies from 16a957e6 · [investigation and rollback](engineering/updates/2026-12-17-cloud-run-handler-imports.md). Reproduced four missing imports and verified 26 runtime handlers, eight portable checks and 18 owner tests after repair. Hosted container acceptance and independent review pending. #456, #458–466 and #468–471 remain separate.
+
 ## 2026-12-15 — Fix: a bottom-bar tap right after the page opens is never ignored
 
 Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
+
+## 2026-12-17 — Reconcile the guide with current main
+
+Codex · [PR #456](https://github.com/nasrinaiv0/movo/pull/456) · [merge validation](engineering/updates/2026-12-17-guide-main-sync.md). Preserved both histories, verified translations and passed all 15 guide tests. Hosted checks and review remain required.
+
+## 2026-12-16 — More room for the existing MOVO guide
+
+Codex, on the owner's request to make the panel smaller. Branch [fix/movo-guide-polish-20261216](https://github.com/nasrinaiv0/movo/tree/fix/movo-guide-polish-20261216) starts at `76f94a97`. The opening panel on a 390 × 844 screen went from 270 to 188 px, with 44 px touch targets and the same 16 chapters. Playback, caption, language and reader fixes are confined to the guide. No new onboarding, account access, data writes or release changes.
+
+The [engineering update and screenshots](engineering/updates/2026-12-16-compact-movo-guide.md) cover the review findings, 24 browser layouts, Chromium and WebKit language checks, 2,392 passing tests, web build and unsigned packaging. Hosted checks and an independent GitHub approval are required before merge. [PR #455](https://github.com/nasrinaiv0/movo/pull/455) was the only other open PR at this check. Its iOS release workflow is separate and untouched. Revert the guide commit to roll back.
+
+### 2026-12-16 — PR #456 follow-up for short landscape screens
+
+Codex reproduced a bottom row cut off by the longest caption with the largest text setting on 568 × 320. [PR #456](https://github.com/nasrinaiv0/movo/pull/456) now gives the caption more of the available width. Completion uses a checkmark in the timeline and the existing accessible announcement. The focused browser regression changed from failing to passing in both themes. All 44 focused tests and the 44 emulated screen-rotation and safe-area cases passed locally. See the [follow-up and evidence](engineering/updates/2026-12-16-compact-movo-guide.md#short-landscape). The original recording, account data and release controls remain unchanged. The new commit requires fresh CI and approval.
 
 ## 2026-12-15 — Glass drop: no grey blob; the bar follows the chip glass
 
@@ -15,6 +75,12 @@ Owner, with a screenshot of the Transactions chip row: "it should be like this",
 - The bar's lens, which has no colour split, bends the backdrop once instead of as three screened channels; the screen blend turned the bar's translucent layer grey.
 
 Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-glass-core-no-blob.md). Rollback: revert this commit.
+
+## 2026-12-17 — Store-managed Gold free month
+
+Codex · fix/native-gold-trial from 16a957e6 · [implementation, store prerequisites, verification and rollback](engineering/updates/2026-12-17-gold-native-trials.md). Replaced automatic grants with explicit StoreKit and Play Billing checkout. All 147 focused tests passed, including store eligibility and stale offer checks. Verified the forward migration on isolated PostgreSQL and inspected phone layouts. Open #456, #458–466 and #468–472 remain separate. Review, store setup, hosted checks, database rollout and device evidence pending.
+
+Codex · [PR #473](https://github.com/nasrinaiv0/movo/pull/473) follow-up. The optimized build passed 2,401 tests. All six updated browser cases passed without a purchase POST. IAP and both PostgreSQL versions passed on 9a6bc8c4. The linked update records the remaining device, store and rollout checks.
 
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
@@ -55,6 +121,22 @@ Owner: "the yellow in refraction is too much … lessen the yellowing". The movi
 
 Owner: "make the plus icon color same with others that only change accent if selected". The centre Plus was always drawn in the accent. It now uses the same grey as the other tab icons and takes the same colour as a selected tab (the accent, or the Gold/Platinum plan colour) only while it is selected: Quick add is open, or the chat it leads to is showing. The iPhone app's native bar reads the Plus's colour from the web dock, so it follows too. No data, storage or security change. Rollback: revert this commit.
 
+## 2026-12-16 — Improve market readability and privacy
+
+Codex · Frontend 2.0 · FE-005. Added market checks including long quote metadata, control sizes and portfolio masking. The earlier focused Jest run on e6725167 failed 12 cases. Implementation and new baseline validation pending. [Evidence](engineering/updates/2026-12-16-market-readability.md)
+
+## 2026-12-16 — Preserve quote precision and mask private holdings
+
+Codex · Frontend 2.0 · Small quotes incorrectly rounded to zero. The new display formatter retains fractional digits, with a scientific fallback at extreme scales. Invalid conversions show as unavailable. Source and stale status travel with quotes, private listings avoid public fetches, missing history no longer borrows a current price and personal holdings follow the balance privacy switch. Crypto tabs support keyboard switching and quote navigation restores focus. [Evidence](engineering/updates/2026-12-16-quote-integrity.md)
+
+## 2026-12-16 — Adapt quote details and market actions to narrow screens
+
+Codex · Frontend 2.0 · The browser run exposed tiny metadata, overflow and undersized actions. Market routes share wrapping controls, minimum label sizes and flexible number columns. The QA harness also distinguishes the exchange tile from the other teal tile and waits for the navigation rail to settle. [Evidence](engineering/updates/2026-12-16-adaptive-market-controls.md)
+
+## 2026-12-16 — Handle private watchlists and restore the selected position
+
+Codex · Frontend 2.0 · Independent review identified a false outage for all-private watchlists and ambiguous focus restoration when multiple lots use one symbol. Filter before loading and clear stale errors for an empty eligible list. Restore focus by the stable holding ID. Added localized cached and history statuses. A data-coin selector was extracted as UI text, so the focus lookup now narrows the buttons by dataset instead. [Evidence](engineering/updates/2026-12-16-market-review.md)
+
 ## 2026-12-15 — Bottom bar: labels removed; the drop's edge splits colour
 
 Owner: "where is the refraction that the color sometimes looks yellow" and "remove the texts". The labels added earlier in this PR are removed (the bar returns to icons only, with its earlier size). While the drop moves, its edge now catches colour like real glass: a feathered inner glow, warm yellow along the top-left and cool blue along the bottom-right (blurred inset shadows, never a hard line), faded in and out with the lens by `--glide`. The bent backdrop also splits colour more for moving drops (`DROP_SPLIT` 0.12, green moving with red so fringes read yellow and blue rather than red and cyan); the header capsule and the bar's own lens keep the original dispersion. Also fixed: the lift rule had picked up the glide's dark-theme fill and a `box-shadow: none !important`, so in light theme the drop used the dark fill while lifting. Reduced transparency drops the colour edge. No data, storage or security change. Rollback: revert this commit.
@@ -70,6 +152,18 @@ Owner request: make the bottom bar's moving highlight smoother and its refractio
 ## 2026-12-15 — Fix: the gliding lens no longer ends in a straight line
 
 Owner report: a vertical line cut the chip lens beside Transfers. The CSS `scale` stretch is applied on top of the highlight's `translateX`, so it multiplied the slide distance and threw the lens past the chosen chip, where the row clipped it into a straight edge (the bottom bar's glide from #449 had the same overshoot). The stretch now pivots on the destination's leading edge (`glidePivot` in `lib/dockGlide.js`), so the lens stays between where it starts and where it lands, and the lens is clipped to its pill shape. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-16 — Improve owner console keyboard access and layout
+
+Codex · Frontend 2.0 · FE-009. Added owner chart, drawer and table regression cases. Chromium with synthetic users on e6725167 found activity overflow at 320px, chart keyboard failures and drawer focus problems. Implementation and current baseline validation pending. [Evidence](engineering/updates/2026-12-16-owner-density.md)
+
+## 2026-12-16 — Make owner analytics and editing keyboard accessible
+
+Codex · Frontend 2.0 · All daily points previously consumed a tab stop and off-screen edits failed to transfer focus. The activity chart now supports arrows, Home, End and Escape. Column and row scopes identify table cells. Work and store edits focus their headings, cancellation restores the trigger, and resizing the drawer retains navigation focus. Larger controls and metadata address measured target and readability failures. [Evidence](engineering/updates/2026-12-16-owner-interactions.md)
+
+## 2026-12-16 — Record owner browser acceptance on synthetic data
+
+Codex · Frontend 2.0 · The 1440px overflow no longer reproduces. OWNER_QA_URL=http://127.0.0.1:4195 node scripts/ui-qa/owner-console.cjs exited 0 on a combined owner and chat test build using synthetic intercepted requests. All 16 modules passed at 320, 390, 768, 1024 and 1440 in light and dark, including RTL checks at 130%, keyboard navigation, plan dialog and simulated grants. [Table screenshots](evidence/2026-12-16-owner/). Native and real authentication acceptance remain separate. [Evidence](engineering/updates/2026-12-16-owner-browser.md)
 
 ## 2026-12-15 — The bottom bar's glass lens across MOVO, with no rim
 
@@ -98,6 +192,10 @@ Codex corrected [the initial container smoke failure](https://github.com/nasrina
 
 Codex extended the four structured transaction actions with optional currency and transaction dates. Shared English and Filipino dictation now understands clear spoken amounts and rejects ambiguous amounts before logging. All 264 focused tests and the iOS source contract passed. Current-head hosted and physical-device checks remain separate.
 
+## 2026-12-16 — Give the four seasons a shared lakeside horizon
+
+Codex · Frontend 2.0 · Winter used the manual grey photo, while the other three scenes repeated dense trees. The automatic rotation now paints four original still SVGs with a shared lake, reflected light, mountains and seasonal skies. Manual photos and all snow choices remain available. Settings uses the same art. No new network, frame loop or filters. [Evidence](engineering/updates/2026-12-16-season-panorama.md)
+
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
 Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
@@ -118,6 +216,26 @@ Rows that reached the account through a sync kept a stale revision in the device
 Owner request: no fill behind the Plus, and no borders where possible (0.25px at most). Every Plus is now a bare glyph in the theme's readable accent: the dock centre, the header add actions, the chat's new-chat and attach buttons, and the iPhone app's native dock and top bar. The chat welcome card, sign-in note, composer, dock and header icons have no edge. Every other border is capped at 0.25px; on Chromium (Android, desktop), which cannot draw lines under 1px, those borders are transparent. The AI consent dialog no longer shows "Could not save" when the consent was stored after a slow first request: it confirms with the account first. [Engineering record](engineering/updates/2026-12-14-unfilled-plus-hairlines.md).
 
 Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integrated #442, retaining the wide rail and bare phone dock. All 148 focused integration tests passed. Eight workflows passed on da3e5ce, including the [iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/49401709752). GitHub required fresh checks against merged #446. The combined source passed 2,272 local tests and a strict build.
+
+## 2026-12-16 — Rank local financial reminders within the active account
+
+Codex · Frontend 2.0 · The existing briefing has static tips and no ranking contract. Introduce typed, pure local candidate generation from existing renewal, limit and savings summaries with civil day expiry, stable scoring, threshold, deduplication and a three-item cap. Filter by owner and generation, entitlement, masking, opt-out, dismissal, completion and snooze. Quiet hours use device-local wall time. No telemetry, notifications, raw record persistence or automatic financial actions. [Evidence](engineering/updates/2026-12-16-local-insights.md)
+
+## 2026-12-16 — Connect local suggestions to the existing briefing
+
+Codex · Frontend 2.0 · The new suggestions now open the existing subscription, goal and spending-limit views for review. The briefing respects the existing entitlement, owner transition and balance masking. Session-only settings offer dismissal, snooze to the next civil day, reset, disable and automatic Monday or daily cadence. Automatic presentation checks quiet hours and the owner epoch. It does not initiate a payment, mutate a financial record or schedule a push. [Evidence](engineering/updates/2026-12-16-briefing-actions.md)
+
+## 2026-12-16 — Translate session options and local briefing explanations
+
+Codex · Frontend 2.0 · The full build caught six new options absent from the translation catalog. Added those and three dynamically selected explanations across all eleven translation columns. The initial run failed src/lib/i18n.test.js (one failure of 2,393 tests). Repeated npm run build succeeded with 333 suites and 2,393 tests, typecheck and 299 offline resources. Existing timer and act warnings remain. Human language review, independent review corrections and hardware acceptance are open. [Evidence](engineering/updates/2026-12-16-briefing-locale.md)
+
+## 2026-12-16 — Guard local insights across account changes and hide financial alert details
+
+Codex · Frontend 2.0 · Independent review found a stale owner risk after asynchronous storage acknowledgement and unmasked financial notification bodies. Recheck the owner and load epoch after the await. Require record and preference ownership to agree for the briefing. Redact financial alert bodies in the list, detail and browser notification while masked. Preserve security notice content. Respect custom quiet periods, active overlays, foreground visibility and disabled tips. Use exact amounts for thresholds and suppress reviewed or dismissed suggestions for the current day. [Evidence](engineering/updates/2026-12-16-briefing-review.md)
+
+## 2026-12-16 — Verify briefing focus and publish the Frontend 2 handoff
+
+Codex · Frontend 2.0 · The isolated 320px browser capture opened at the bottom because the final action claimed autofocus. Let Sheet retain initial focus, and transfer focus when a suggestion disappears. The [handoff](../handovers/2026-12-16-frontend-2-checkpoint.md) records PRs, independent review, integration risks and performance measurements. [Evidence](engineering/updates/2026-12-16-briefing-fixture.md)
 
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
@@ -177,6 +295,14 @@ at the bottom instead of ending on a line. See the [update](engineering/updates/
 ## 2026-12-14 — Ordered reconciliation of #435 after #434
 
 Preserve native glass, plans table, sheet accessibility and all translations. Verified exact source locale hashes and regenerated the eleven full dictionaries, version `a25a0e0a3fbe`. Preserve both CSS blocks and both progress histories. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-435-ordered-merge-reconciliation.md).
+
+## 2026-12-17 — Integrate keyboard controls with the expanded guide
+
+Codex · [#466](https://github.com/nasrinaiv0/movo/pull/466) · [integration checks and rollback](engineering/updates/2026-12-17-guide-keyboard-integration.md). The top overlay owns Escape. Once the guide is on top, Escape restores its controls before closing. Reproduced the regression before the change. All 36 focused tests passed.
+
+## 2026-12-16 — Keep Back and keyboard dismissal on the top overlay
+
+Codex · Frontend 2.0 · FE-002 partial. Share Back-layer ownership across sheets, search, guide, walkthrough and confirmation. Clean up stale sheet timers. No visual changes. [Evidence](engineering/updates/2026-12-16-sheet-keyboard-stack.md)
 
 ## 2026-12-14 — Reconcile #435 with merged seasonal scenery and native glass
 
@@ -3395,3 +3521,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
 
 2026-12-15 — Codex, #450. Hosted job 152911501428 timed out writing Reduce Motion after boot settling. Restart only the selected disposable simulator once on a timeout, then require the setting to succeed. All 60 host orchestration tests passed. Hosted device verification pending.
+
+## 2026-12-17 — Verify signed Play history for single-number dispatch
+
+Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.
