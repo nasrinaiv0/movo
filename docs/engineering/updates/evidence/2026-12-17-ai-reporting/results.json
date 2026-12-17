@@ -1,0 +1,401 @@
+{
+  "head": "a8b1918928d23ffaf99c696f534d4ad3a8f3668e",
+  "fixture": "actual exported app components; local synthetic auth and loopback APIs; not native or Vercel",
+  "sourceHashes": {
+    "src/components/NasrinAIChat.js": "be56fc4b5a741eda00706a394cd0f3dabe5aeaef4332710adb7ffb006b8503b9",
+    "src/components/NasrinAIChat.css": "481aa18c157a87e39e3ec7d1196bf0c68e0bcb45936209fd8bda08387f80b050",
+    "src/owner/OwnerConsole.js": "b8baf3732670ea5d4cd5c3f7446ea371751978913a581111138ae5fecdbe5ed2",
+    "src/owner/OwnerConsole.css": "841b9d1cc0d100f1bb83b636be5462910bf3f09122277a20c50fe00598aab9c5",
+    "src/i18n/catalog/ai-report-safety.js": "85af3688ad58d3af4e1eef356c00b0ef4ccfdd3bae925cc55bbc17e06a92b537",
+    "src/i18n/extra/ceb.json": "0fe2dd08a72ecad8d672d3a48b82ec83ae298a902a23c4ecfd192f6ca454873a",
+    "src/lib/i18n.js": "e9b1b8c733e33c430ccf234060c28906efc36153eb741a2aff1a691ef1475a83",
+    "src/App.css": "0b4e410777308ffa5dbedc27dc200c9949aa88062c8d093f9edb16a2068c8fc1",
+    "scripts/ui-qa/safety-entry.jsx": "03c61eee7339b5e7d7089e3dccb2b46484fe8c0c5bcdb9d8d6bcd53d09518c49",
+    "scripts/ui-qa/safety.cjs": "6a1d73e2a073a1dc44b0f7f873749296a79c4aa71a59edfb6fa526e3392a257f",
+    "scripts/ui-qa/build.cjs": "457a610b254d469a0de26914bcf2ef8890185721c2208a0c9270681d3d4b34c8",
+    "scripts/ui-qa/safety-auth-fixture.js": "3b8ed994ef08a95dca89f1fb200c242a8c8af487d4a5f8ceb9b31fc74c78bb0f"
+  },
+  "results": [
+    {
+      "locale": "en",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "fil",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "fil",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ceb",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ceb",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ar",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ar",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "zh",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "zh",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "es",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "es",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "it",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "it",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "de",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "de",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "fr",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "fr",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "pt",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "pt",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ko",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ko",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "hi",
+      "width": 320,
+      "mode": "light",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "hi",
+      "width": 320,
+      "mode": "dark",
+      "status": "passed",
+      "case": "report"
+    },
+    {
+      "locale": "ar",
+      "width": 320,
+      "mode": "dark",
+      "scale": 200,
+      "status": "passed"
+    },
+    {
+      "locale": "fil",
+      "width": 320,
+      "mode": "dark",
+      "scale": 200,
+      "status": "passed"
+    },
+    {
+      "locale": "ceb",
+      "width": 320,
+      "mode": "dark",
+      "scale": 200,
+      "status": "passed"
+    },
+    {
+      "locale": "de",
+      "width": 320,
+      "mode": "dark",
+      "scale": 200,
+      "status": "passed"
+    },
+    {
+      "width": 320,
+      "mode": "light",
+      "case": "moderation",
+      "status": "passed"
+    },
+    {
+      "width": 390,
+      "mode": "light",
+      "case": "moderation",
+      "status": "passed"
+    },
+    {
+      "width": 768,
+      "mode": "light",
+      "case": "moderation",
+      "status": "passed"
+    },
+    {
+      "width": 1280,
+      "mode": "light",
+      "case": "moderation",
+      "status": "passed"
+    }
+  ],
+  "requests": [
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "report",
+      "reason": "privacy"
+    },
+    {
+      "type": "moderation",
+      "decision": "inspect"
+    },
+    {
+      "type": "moderation",
+      "decision": "inspect"
+    },
+    {
+      "type": "moderation",
+      "decision": "reviewed"
+    },
+    {
+      "type": "moderation",
+      "decision": "inspect"
+    },
+    {
+      "type": "moderation",
+      "decision": "reviewed"
+    },
+    {
+      "type": "moderation",
+      "decision": "inspect"
+    },
+    {
+      "type": "moderation",
+      "decision": "reviewed"
+    },
+    {
+      "type": "moderation",
+      "decision": "inspect"
+    },
+    {
+      "type": "moderation",
+      "decision": "reviewed"
+    }
+  ],
+  "failures": []
+}
