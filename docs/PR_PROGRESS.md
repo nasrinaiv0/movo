@@ -3557,3 +3557,7 @@ Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollb
 ## 2026-12-17 — Solo web release verification
 
 Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and settings](engineering/updates/2026-12-17-solo-verification.md). No other open PRs at kickoff. 29 focused tests passed locally. [Run 50046933428](https://github.com/nasrinaiv0/movo/actions/runs/50046933428) failed after approval. Repository admin settings, protected artifact access and a new exact-main run remain outstanding. No production changes.
+
+## 2026-12-17 — Downloadable manual test AAB
+
+Codex · fix/manual-aab-build from 4d3fc65f · [Runs 163, 200 and 202, usage, checks and rollback](engineering/updates/2026-12-17-manual-test-aab.md). Version-only main builds use a disposable key. Play signing still requires review. No open PRs at kickoff. Local web build, 2,458 application and 64 focused tests passed. Hosted Android and independent review pending.

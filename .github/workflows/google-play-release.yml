@@ -1,21 +1,28 @@
 name: MOVO Google Play signed AAB (manual)
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('MOVO AAB v{0}', inputs.version_code) || 'MOVO AAB signing test' }}
+run-name: >-
+  ${{ github.event_name == 'pull_request' && 'MOVO AAB signing test' ||
+      (inputs.play_signing || inputs.expected_source_sha != '' || inputs.branding_sha != '') &&
+      format('MOVO AAB v{0}', inputs.version_code) || format('MOVO test AAB v{0}', inputs.version_code) }}
 
 on:
   workflow_dispatch:
     inputs:
+      version_code:
+        description: "Android version code (1–2100000000). Enter only this number for a test AAB."
+        type: string
+        required: true
+      play_signing:
+        description: "Use Play upload key (requires reviewed evidence and an unused code above all uploads and reservations)"
+        type: boolean
+        default: false
       expected_source_sha:
-        description: Reviewed main commit SHA (required for automated or seasonal builds)
+        description: "Reviewed main SHA (selects Play signing, required for automated or seasonal builds)"
         type: string
         required: false
       branding_sha:
-        description: "Optional approved artwork SHA-256 (blank retains repository icon)"
+        description: "Approved artwork SHA-256 (seasonal Play builds only)"
         type: string
         required: false
-      version_code:
-        description: "Exact code above all uploads and reservations. Requires verified Play history or independent environment approval."
-        type: string
-        required: true
   pull_request:
     branches: [main]
     paths:
@@ -46,10 +53,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # A disposable, untrusted signing key exercises the *actual* release signing
-  # configuration on PRs. This bundle is NOT the Play upload key or a release artifact.
+  # This job has no release environment or Play secrets. Only manual builds
+  # on main retain the bundle. PRs exercise signing without publishing files.
   ci-test-signing:
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+       !inputs.play_signing && inputs.expected_source_sha == '' && inputs.branding_sha == '')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -67,6 +77,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Validate test version code
+        env:
+          REQUESTED_CODE: ${{ github.event_name == 'pull_request' && '35' || inputs.version_code }}
+        shell: node {0}
+        run: |
+          const {validateRequestedVersion} = require(process.cwd() + '/api/lib/play-version');
+          const code = validateRequestedVersion(process.env.REQUESTED_CODE, 0);
+          if (code === null) throw Error('Enter a whole version code between 1 and 2100000000.');
+          require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'MOVO_ANDROID_VERSION_CODE=' + code + '\n');
       - name: Verify release version and reservation contracts (fictional data)
         run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
       - name: Install locked dependencies
@@ -95,9 +114,7 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
-      - name: Test signing with disposable CI-only key
-        env:
-          MOVO_ANDROID_VERSION_CODE: '35' # Fictional PR-only version
+      - name: Test signing with disposable key
         shell: bash
         working-directory: android
         run: |
@@ -119,13 +136,22 @@ jobs:
           test -s "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
-          # Never upload the test bundle or the disposable keystore.
-          echo "Ephemeral CI signing path passed (not a distributable Play bundle)."
+          mv "$AAB" "$RUNNER_TEMP/movo-test-only.aab"
+      - name: Save verified test AAB for download
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: movo-test-only-v${{ env.MOVO_ANDROID_VERSION_CODE }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/movo-test-only.aab
+          if-no-files-found: error
+          retention-days: 7
 
   signed-play-bundle:
     # Manual only, and only from reviewed main. Protect the google-play-release
     # GitHub environment with reviewers before adding signing credentials.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      (inputs.play_signing || inputs.expected_source_sha != '' || inputs.branding_sha != '')
     runs-on: ubuntu-latest
     environment: google-play-release
     timeout-minutes: 45
