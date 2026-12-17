@@ -58,10 +58,21 @@ async function check(browser, origin, width, height, theme) {
     const dock = await page.locator('.bottom-nav').boundingBox();
     assert(left.x >= 0 && left.x + left.width < right.x && right.x + right.width <= width);
     assert.equal(left.y, right.y);
+    assert.equal(await actions.first().innerText(), 'Log');
+    assert.equal(await actions.first().locator('.movo-mark image').getAttribute('href'), '/shadow/white-mark.png');
+    assert(await actions.first().locator('.quick-add-plus').isVisible());
     assert.equal(await actions.last().innerText(), 'NasrinAI');
     for (const action of await actions.all()) {
       const box = await action.boundingBox();
-      assert(box.width <= 140 && box.height >= 44 && box.height <= 48);
+      assert(box.width <= 100 && box.height >= 44 && box.height <= 48);
+      const glass = action.locator('.quick-add-glass');
+      assert((await glass.boundingBox()).height <= 36);
+      const effect = await glass.evaluate(e => {
+        const style = getComputedStyle(e, '::before');
+        return [style.animationName, style.animationIterationCount];
+      });
+      if (width === 320) assert.equal(effect[0], 'none');
+      else assert.deepEqual(effect, ['quick-shimmer', 'infinite']);
       const icon = await action.locator('.quick-add-icon').boundingBox();
       const label = await action.locator('.quick-add-label').boundingBox();
       assert(label.height < 18 && label.x > icon.x + icon.width);

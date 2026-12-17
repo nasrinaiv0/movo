@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import Icon, { NasrinMark } from './Icon';
+import { MovoMark } from './MovoLogo';
 import { Sheet } from './ui';
 import { t as tr } from '../lib/i18n';
 
@@ -35,10 +36,12 @@ export default function QuickAddSheet({ onLog, onChat, onClose }) {
     {close => <>
       <div ref={actions} className="quick-add-options">
         <button type="button" className="quick-add-option" aria-description={tr('Income, expenses and transfers')} onClick={onLog}>
-          <span className="quick-add-icon" aria-hidden="true"><Icon name="receiptAdd" size={18} filled /></span>
-          <span className="quick-add-label">{tr('Log transaction')}</span>
+          <span className="quick-add-glass" aria-hidden="true" />
+          <span className="quick-add-icon" aria-hidden="true"><MovoMark tone="white" size={18} /><span className="quick-add-plus"><Icon name="plus" size={10} strokeWidth={3} /></span></span>
+          <span className="quick-add-label">{tr('Log')}</span>
         </button>
         <button type="button" className="quick-add-option" aria-description={tr('Chat')} onClick={onChat}>
+          <span className="quick-add-glass" aria-hidden="true" />
           <span className="quick-add-icon" aria-hidden="true"><NasrinMark size={20} /></span>
           <span className="quick-add-label">NasrinAI</span>
         </button>
