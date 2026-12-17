@@ -11,7 +11,7 @@ import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
 import RamMascot from '../components/RamMascot';
-import SeasonalDecor from '../components/SeasonalDecor';
+import HomeGlimmer from '../components/HomeGlimmer';
 import AriesExpressions from '../components/AriesExpressions';
 import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
 import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
@@ -193,7 +193,7 @@ export default function Home({ c }) {
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
     const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${season ? ' has-season' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
-      {season && <SeasonalDecor season={season} />}
+      {season && <HomeGlimmer season={season} />}
       {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
         onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
         paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
