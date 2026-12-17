@@ -37,6 +37,8 @@ test('only Copy key includes the authorization value in all six generated recipe
   expect(copied.at(-1)).toBe(`Bearer ${KEY}`);
   await act(async () => button('Copy review link').click());
   const review = copied.at(-1);
+  expect(el.querySelector('.al-code').dir).toBe('ltr');
+  expect(el.querySelector('.al-code').textContent).toBe(review);
   expect(review).not.toContain(KEY);
   expect(review).not.toContain('&k=');
   const entry = readLogLink(new URL(review.replace('AMOUNT', '12.34')).hash);
