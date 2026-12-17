@@ -56,6 +56,9 @@ import Transactions from './screens/Transactions';
 import Profile, { EditProfile } from './screens/Profile';
 import Menu from './screens/Menu';
 import Subscriptions from './screens/Subscriptions';
+import { useBriefingActions } from './components/BriefingActions';
+import { useDocumentVisible } from './lib/useDocumentVisible';
+import { canOfferBriefing, matchesWorkspace } from './lib/habitInsights';
 import { BriefingSheet } from './components/Briefing';
 import MovoGuide from './components/MovoGuide';
 import Walkthrough from './components/Walkthrough';
@@ -77,7 +80,7 @@ import { MovoMark } from './components/MovoLogo';
 import { findDuplicate, refOf } from './lib/duplicates';
 import { mergePreferences, mergePreferencesThreeWay, sameValue, stableJson, unionById, cloudSafePreferences } from './lib/prefsMerge';
 import { sameTransferCurrency } from './lib/transferCurrency';
-import { buildSystemNotices, noticeVars, isQuiet, deviceLabel, showSystemNotification, pushGranted } from './lib/alerts';
+import { buildSystemNotices, notificationBody, isQuiet, deviceLabel, showSystemNotification, pushGranted } from './lib/alerts';
 import { lockState } from './lib/appLock';
 import { buildBriefing } from './lib/insights';
 import { summarize as summarizeSubscriptions, billingDate, subscriptionPaymentAccountId, revertSubscriptionPayment, restoreSubscriptionPayment } from './lib/subscriptions';
@@ -711,6 +714,8 @@ function App() {
         throw Error('Device storage could not hold the reconciled copy. Cloud was not enabled; export records and free space.');
       syncedCopyRef.current={ownerId,at:synced.lastConfirmedAt,transactions:shared.transactions};
       await acknowledgeReconciledWorkspace(ownerId,confirmed,capturedOperations);
+      // A sign-out, owner switch or new load may have won while storage acknowledged the write.
+      if (cloudAuthUserRef.current !== ownerId || !cloudSyncRequestedRef.current || loadEpoch !== cloudLoadEpochRef.current) return false;
       setOfflineOwnerId(ownerId);setLocalAccounts(shared.financial_accounts);setRawTxs(shared.transactions);
       setCloudAccounts(confirmed.financial_accounts);setCloudPostings(postings||[]);
       setCloudActivities(activities||[]);setCloudBills(bills||[]);
@@ -1338,12 +1343,21 @@ function App() {
   const subSummary = useMemo(() => summarizeSubscriptions(subscriptions, new Date(`${todayKey}T12:00:00`), toBase), [subscriptions, toBase, todayKey]);
   const plans = useMemo(() => (prefs.plans || []).map(p => { const currency = p.currency || 'PHP'; const target = p.target ?? p.target_amount ?? p.amount; const saved = p.saved ?? p.saved_amount ?? 0; return { ...p, target: toBase(Number(target) || 0, currency), saved: toBase(Number(saved) || 0, currency), fundingAllocations: (Array.isArray(p.fundingAllocations) ? p.fundingAllocations : []).map(a => ({ ...a, amount: toBase(Number(a.amount) || 0, a.currency || currency), currency: base })), due: p.due || p.due_date || p.target_date || p.date || '', currency: base }; }), [prefs.plans, toBase, base]);
   const briefing = useMemo(() => buildBriefing({ txs, refDate, deltas, budgets: budgetList, plans, subs: subSummary }), [txs, refDate, deltas, budgetList, plans, subSummary]);
+  const [locked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
+  const briefingScopeReady = authReady && !locked && matchesWorkspace(session?.user?.id || null, preferenceOwner, offlineOwnerId, cloudMode);
+  const briefingActions = useBriefingActions({
+    owner: preferenceOwner, generation: preferenceEpoch, today: todayKey,
+    permitted: briefingScopeReady && can('insights') && prefs.briefing !== false,
+    visible: show, open: sheet?.name === 'briefing', renewals: subSummary.dueSoon,
+    limits: spendingLimitList, plans,
+  });
+  const allowTips = briefingScopeReady && show && prefs.briefing !== false && briefingActions.options.enabled && can('insights');
   // Keep card selection shared by Wallet card carousel and e-wallet display cards.
   const walletCards = [...accountsByType.card, ...accountsByType.e_wallet].filter(a => !a.is_archived);
   const selectedCard = walletCards.find(a => a.id === selectedCardId) || walletCards[0];
 
   const deviceId = useMemo(() => { try { let id = localStorage.getItem('movo.device.v1'); if (!id) { id = window.crypto?.randomUUID?.() || String(Date.now()); localStorage.setItem('movo.device.v1', id); } return id; } catch { return 'this-device'; } }, []);
-  const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: can('insights') ? briefing.tips : [], devices: prefs.devices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, prefs.devices, deviceId, plan]);
+  const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: allowTips ? briefing.tips : [], devices: prefs.devices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, prefs.devices, deviceId, plan, allowTips]);
   const allNotifications = useMemo(() => buildNotifications(txs, systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat))), [txs, systemNotices]);
   const notifications = useMemo(() => {
     if (!prefs.notifications || !prefs.inapp) return [];
@@ -2528,9 +2542,9 @@ function App() {
     if (prefs.quietOn && isQuiet(new Date(), prefs.quietStart, prefs.quietEnd)) return;
     const fresh = notifications.filter(n => n.kind !== 'Transactions' && !prefs.pushed.includes(n.id) && Date.now() - (Date.parse(n.at) || 0) < 2 * 86400000 && Date.parse(n.at) <= Date.now());
     if (!fresh.length) return;
-    fresh.slice(0, 3).forEach(n => showSystemNotification(tr(n.title), tr(n.body, noticeVars(n, tr)), n.id));
+    fresh.slice(0, 3).forEach(n => showSystemNotification(tr(n.title), notificationBody(n, tr, show && !locked), n.id));
     setPref('pushed', [...fresh.map(n => n.id), ...prefs.pushed].slice(0, 200));
-  }, [notifications, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
+  }, [notifications, show, locked, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
 
   /* ---------- sign-ins: each device adds itself once; other devices see it through preference sync ---------- */
   useEffect(() => {
@@ -2540,7 +2554,6 @@ function App() {
   }, [cloudMode, session, prefs.devices, deviceId, setPref, stickerTick]);
 
   /* ---------- app lock: on open, and again after MOVO has been in the background for a minute ---------- */
-  const [locked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
   reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet };
   const friendIdentity = session?.user?.id || 'guest';
   useEffect(() => { setSelectedFriend(null); }, [friendIdentity, locked]);
@@ -2859,17 +2872,32 @@ function App() {
    * It also waits for the unlock screen and for the launch check for new logs, so the logs come first.
    */
   const briefingShownDay = useRef('');
-  const briefingDue = can('insights') && authReady && !locked && !logsCheck && prefs.onboarded && setupDone && prefs.briefing !== false && prefs.briefingDay !== todayKey
-    && briefingShownDay.current !== todayKey && process.env.NODE_ENV !== 'test';
+  const cadence = briefingActions.options.cadence;
+  const briefingKey = preferenceEpoch + '/' + todayKey;
+  const foreground = useDocumentVisible();
+  const briefingDue = foreground && !pendingLog && !confirmDialog && !guideOpen && view !== 'Sign in'
+    && briefing.hasData && briefingScopeReady && can('insights') && !logsCheck && prefs.onboarded && setupDone
+    && prefs.briefing !== false && canOfferBriefing(new Date(), cadence, prefs.briefingDay)
+    && briefingShownDay.current !== briefingKey && process.env.NODE_ENV !== 'test';
   useEffect(() => {
     if (!briefingDue || sheet) return undefined;
     const timer = setTimeout(() => setSheet(cur => {
-      if (cur) return cur; // something else opened first; try again when it closes
-      briefingShownDay.current = todayKey;
+      if (cur || preferenceEpochRef.current !== preferenceEpoch || document.hidden ||
+          dayKey(new Date()) !== todayKey || (prefs.quietOn && isQuiet(new Date(), prefs.quietStart, prefs.quietEnd)) ||
+          !canOfferBriefing(new Date(), cadence, prefs.briefingDay)) return cur;
+      briefingShownDay.current = briefingKey;
       return { name: 'briefing' };
     }), 700);
     return () => clearTimeout(timer);
-  }, [briefingDue, sheet, todayKey]);
+  }, [briefingDue, sheet, cadence, prefs.briefingDay, preferenceEpoch, briefingKey, todayKey, prefs.quietOn, prefs.quietStart, prefs.quietEnd]);
+  const reviewInsight = (action, key) => {
+    if (!briefingScopeReady || preferenceEpochRef.current !== preferenceEpoch || !show || !can('insights')) return;
+    setPref('briefingDay', todayKey);
+    briefingActions.complete(key);
+    if (action === 'plans') setSheet({ name:'budgets', tab:'plans' });
+    if (action === 'spendingLimits') setSheet({ name:'spendingLimits' });
+    if (action === 'Subscriptions') { setSheet(null); go('Subscriptions'); }
+  };
   const reviewPending = () => {
     const e = pendingLog; setPendingLog(null); setError('');
     setForm(cur => ({ ...cur, transaction_type: 'expense', merchant: e.merchant, amount: String(e.amount), category: guessCategory(e.merchant, { memory: categoryMemory }), occurred_at: e.at ? new Date(e.at).toLocaleDateString('en-CA') : today(), time: e.at ? new Date(e.at).toTimeString().slice(0, 8) : '', note: `${tr('From {source}', { source: e.source })}${e.card ? ` · ${e.card}` : ''}${e.ref ? ` · Ref ${e.ref}` : ''}`, account_id: matchAccount(e.card, formAccounts)?.id || cur.account_id, source: e.src, ref: e.ref || '' }));
@@ -3089,7 +3117,7 @@ function App() {
     sceneryPhoto, setSceneryPhoto, snowOn,
     toBase, base, lang, country: prefs.country, openCountry: () => setSheet({ name: 'country' }), openLanguage: () => setSheet({ name: 'language' }), openCurrency: () => setSheet({ name: 'currency' }),
     planTab, budgetList, spendingLimitList, plans, openBudgets: (tab = 'budgets') => setSheet({ name: 'budgets', tab }),
-    subscriptions, subSummary, subsBadge, saveSubscription, deleteSubscription, logSubscription, archive: prefs.archive || [], archivedAutomations, loadArchivedAutomations, restoreArchived, deleteArchived, emptyArchive, briefing: can('insights') ? briefing : null, openBriefing: () => setSheet({ name: can('insights') ? 'briefing' : 'planOffer', feature: 'insights' }), openScanner: () => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' }), openAutoLog: () => {
+    subscriptions, subSummary, subsBadge, saveSubscription, deleteSubscription, logSubscription, archive: prefs.archive || [], archivedAutomations, loadArchivedAutomations, restoreArchived, deleteArchived, emptyArchive, briefing: briefingScopeReady && can('insights') ? { ...briefing, tips: allowTips ? briefing.tips : [] } : null, openBriefing: () => setSheet({ name: can('insights') ? 'briefing' : 'planOffer', feature: 'insights' }), openScanner: () => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' }), openAutoLog: () => {
       if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
       if (!prefs.autoLogKey && !(isNativeApp() && nativeAutomationKey())) setPref('autoLogKey', newKey());
       setSheet({ name: 'autolog' });
@@ -3449,7 +3477,8 @@ function App() {
           wipe(localStorage); wipe(sessionStorage); signOut().catch(() => {}).finally(() => window.location.reload());
         },
       })} />}
-      {sheet?.name === 'briefing' && can('insights') && <BriefingSheet briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
+      {sheet?.name === 'briefing' && can('insights') && briefingScopeReady && <BriefingSheet
+        controls={prefs.briefing !== false ? briefingActions : null} onReview={reviewInsight} briefing={briefing} show={show} name={user.firstName} onClose={() => { setPref('briefingDay', todayKey); setSheet(null); }} onAsk={() => { setPref('briefingDay', todayKey); setSheet(null); go('NasrinAI'); }} />}
       {sheet?.name === 'budgets' && <BudgetsSheet categorySuggestions={categorySuggestions} initialTab={sheet.tab} progress={budgetList} plans={plans} show={show} cloudMode={cloudMode} onSaveBudget={saveBudget} onDeleteBudget={deleteBudget} onSavePlan={savePlan} onDeletePlan={deletePlan} onOpenLimits={() => setSheet({ name: 'spendingLimits' })} onClose={() => setSheet(null)} />}
       {sheet?.name === 'spendingLimits' && <SpendingLimitsSheet limits={spendingLimitList} accounts={accountsView} categorySuggestions={categorySuggestions} show={show} onSave={saveSpendingLimit} onDelete={deleteSpendingLimit} onClose={() => setSheet({ name: 'budgets', tab: 'budgets' })} />}
 

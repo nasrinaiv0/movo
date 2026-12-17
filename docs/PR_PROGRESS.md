@@ -165,6 +165,26 @@ Owner request: no fill behind the Plus, and no borders where possible (0.25px at
 
 Codex fixed stale consent confirmations, preserved guide and checklist indicators, and recorded the owner's instruction to commit and push all changes to their respective PRs. Focused tests and a combined Chromium check of Wallet, receipts and chat passed in light and dark themes. Integrated #442, retaining the wide rail and bare phone dock. All 148 focused integration tests passed. Eight workflows passed on da3e5ce, including the [iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/49401709752). GitHub required fresh checks against merged #446. The combined source passed 2,272 local tests and a strict build.
 
+## 2026-12-16 — Rank local financial reminders within the active account
+
+Codex · Frontend 2.0 · The existing briefing has static tips and no ranking contract. Introduce typed, pure local candidate generation from existing renewal, limit and savings summaries with civil day expiry, stable scoring, threshold, deduplication and a three-item cap. Filter by owner and generation, entitlement, masking, opt-out, dismissal, completion and snooze. Quiet hours use device-local wall time. No telemetry, notifications, raw record persistence or automatic financial actions. [Evidence](engineering/updates/2026-12-16-local-insights.md)
+
+## 2026-12-16 — Connect local suggestions to the existing briefing
+
+Codex · Frontend 2.0 · The new suggestions now open the existing subscription, goal and spending-limit views for review. The briefing respects the existing entitlement, owner transition and balance masking. Session-only settings offer dismissal, snooze to the next civil day, reset, disable and automatic Monday or daily cadence. Automatic presentation checks quiet hours and the owner epoch. It does not initiate a payment, mutate a financial record or schedule a push. [Evidence](engineering/updates/2026-12-16-briefing-actions.md)
+
+## 2026-12-16 — Translate session options and local briefing explanations
+
+Codex · Frontend 2.0 · The full build caught six new options absent from the translation catalog. Added those and three dynamically selected explanations across all eleven translation columns. The initial run failed src/lib/i18n.test.js (one failure of 2,393 tests). Repeated npm run build succeeded with 333 suites and 2,393 tests, typecheck and 299 offline resources. Existing timer and act warnings remain. Human language review, independent review corrections and hardware acceptance are open. [Evidence](engineering/updates/2026-12-16-briefing-locale.md)
+
+## 2026-12-16 — Guard local insights across account changes and hide financial alert details
+
+Codex · Frontend 2.0 · Independent review found a stale owner risk after asynchronous storage acknowledgement and unmasked financial notification bodies. Recheck the owner and load epoch after the await. Require record and preference ownership to agree for the briefing. Redact financial alert bodies in the list, detail and browser notification while masked. Preserve security notice content. Respect custom quiet periods, active overlays, foreground visibility and disabled tips. Use exact amounts for thresholds and suppress reviewed or dismissed suggestions for the current day. [Evidence](engineering/updates/2026-12-16-briefing-review.md)
+
+## 2026-12-16 — Verify briefing focus and publish the Frontend 2 handoff
+
+Codex · Frontend 2.0 · The isolated 320px browser capture opened at the bottom because the final action claimed autofocus. Let Sheet retain initial focus, and transfer focus when a suggestion disappears. The [handoff](../handovers/2026-12-16-frontend-2-checkpoint.md) records PRs, independent review, integration risks and performance measurements. [Evidence](engineering/updates/2026-12-16-briefing-fixture.md)
+
 ## 2026-12-15 — Hide scrollbars throughout MOVO (#447)
 
 Codex reconciled #447 with main 95b72d0. All 13 targeted Jest tests and 58 simulator orchestration tests passed locally. Hosted checks and review pending. See [CI notes](engineering/updates/2026-12-15-ci-447.md).
