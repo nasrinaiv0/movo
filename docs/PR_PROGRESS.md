@@ -3389,3 +3389,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
 
 2026-12-15 — Codex, #450. Hosted job 152911501428 timed out writing Reduce Motion after boot settling. Restart only the selected disposable simulator once on a timeout, then require the setting to succeed. All 60 host orchestration tests passed. Hosted device verification pending.
+
+## 2026-12-17 — Verify signed Play history for single-number dispatch
+
+Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.

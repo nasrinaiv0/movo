@@ -68,3 +68,41 @@ test('configured protected history and edit mode cannot be overridden by manual 
   assert.equal((await check({MOVO_PLAY_EDIT_ID:'edit'})).error,'play_verification_mode_invalid');
   assert.equal((await check({...config,MOVO_PLAY_VERSION_VERIFIED_AT:String(now-86401)})).error,'play_version_baseline_stale');
 });
+
+test('run 200 can use a fresh independently signed store review without a second approval', async () => {
+  const signed = {
+    MOVO_ANDROID_VERSION_CODE: '34',
+    MOVO_REVIEWED_PLAY_FLOOR: '33',
+    MOVO_REVIEWED_PLAY_AT: String(now - 120),
+  };
+  const dispatch = { approvals: [] };
+  assert.deepEqual(await check(signed, dispatch), {
+    version: 34, floor: 33, verification: 'signed-store-review',
+  });
+  for (const change of [
+    { MOVO_REVIEWED_PLAY_AT: String(now - 86401) },
+    { MOVO_REVIEWED_PLAY_AT: String(now + 1) },
+    { MOVO_REVIEWED_PLAY_AT: '' },
+    { MOVO_REVIEWED_PLAY_FLOOR: '' },
+    { MOVO_REVIEWED_PLAY_FLOOR: '34' },
+    { MOVO_REVIEWED_PLAY_FLOOR: '033' },
+    { GITHUB_RUN_ATTEMPT: '2' },
+    { MOVO_EXPECTED_SOURCE_SHA: 'abc' },
+    { MOVO_BRANDING_SHA: 'abc' },
+    { MOVO_PLAY_VERIFY_MODE: 'edit' },
+    { MOVO_PLAY_VERSION_FLOOR: '34', MOVO_PLAY_VERSION_VERIFIED_AT: String(now - 60) },
+  ]) assert.ok((await check({ ...signed, ...change }, dispatch)).error, JSON.stringify(change));
+  const older = { MOVO_PLAY_VERSION_FLOOR: '31', MOVO_PLAY_VERSION_VERIFIED_AT: String(now - 60) };
+  assert.equal((await check({ ...signed, ...older, MOVO_ANDROID_VERSION_CODE: '33' })).error, 'play_requested_version_invalid');
+  assert.ok((await check(signed, { current: { created_at: iso(now - 86401) } })).error);
+});
+
+test('the signed job sources history exclusively from the preceding upload gate', () => {
+  const job = fs.readFileSync('.github/workflows/google-play-release.yml', 'utf8').split('  signed-play-bundle:')[1];
+  const gate = job.indexOf('node scripts/check-store-compliance.cjs google upload');
+  const preflight = job.indexOf('node scripts/app-icons/play-version-preflight.cjs');
+  assert.ok(gate > 0 && gate < preflight && preflight < job.indexOf('PLAY_UPLOAD_KEYSTORE_BASE64'));
+  assert.match(job.slice(0, gate), /id: compliance/);
+  assert.ok(job.includes('MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}'));
+  assert.ok(job.includes('MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}'));
+});
