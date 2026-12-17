@@ -19,6 +19,11 @@ const PINNED_MEDIA = Object.freeze({
   ...Object.fromEntries(Object.entries(require('./app-icons/shadow-web.json')).filter(([name]) => name.startsWith('shadow/'))),
   // Original generated landscapes and hand-coded weather and festival details.
   // Require a new review for any substitution, including the offline fallback.
+  'seasons/autumn-wide.webp': '5f72fdfd58e3b4836bba5bf217c7f7a91f9df852ef04ee43071c31cf253fb429',
+  'seasons/christmas-wide.webp': '8c03de5cf1f31d4bc48b9b351bdb644082f2c1b2ad76eaf3e9a3b678343c0482',
+  'seasons/spring-wide.webp': 'abb08d311a31266fe69ce0011c5b999c22015c72d677ba29f0c16eb70d537845',
+  'seasons/summer-wide.webp': '6c5adc2567fa6e9bfc72f2dab046d36e2c8f46808ded65ca7d24027cdad8edc2',
+  'seasons/winter-wide.webp': '38012565d2ed6ef747021121fe57389b304b5e1f30e1e1366924f6617c041200',
   'seasons/autumn-small.webp': 'ca15c65abd1cf1a2aa89c5d0bf4dfadc4b502ed674b9f0833688d2f0bceb6d97',
   'seasons/autumn.webp': 'a725cda61174b5bb3530f1bfdccdadbec89ab8af14e4b6046430094f39417708',
   'seasons/blossoms.svg': '5b9d8e4b554ed37cb68c53d34d968d1f379db085152d7c12c418b3b85dddda12',

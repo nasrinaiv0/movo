@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { saveSplashSnapshot, launchCalendar } from './loadingScreen';
 
-// Match the two local CSS backgrounds. Never load a URL supplied by settings.
+// Match the three local CSS backgrounds. Never load a URL supplied by settings.
 // Allow up to 600 ms for decoding, even if the artwork request stalls.
 function artworkReady(start) {
   const image = new Image();
   const tall = window.matchMedia?.('(max-aspect-ratio: 1/2)').matches;
-  image.src = tall ? '/movo-christmas-full-tall.webp' : '/movo-christmas-full.webp';
+  const wide = window.matchMedia?.('(min-width: 768px) and (orientation: landscape)').matches;
+  image.src = wide ? '/seasons/christmas-wide.webp' : tall ? '/movo-christmas-full-tall.webp' : '/movo-christmas-full.webp';
   return image.decode?.().then(() => Math.min(performance.now(), start + 600), () => start);
 }
 

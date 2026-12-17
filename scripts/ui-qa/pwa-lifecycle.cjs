@@ -81,7 +81,19 @@ async function verifyChristmasStartup(browser, snapshot) {
         await image.decode();
         if (!getComputedStyle(element, '::after').backgroundImage.includes(src)) throw Error('Incorrect splash artwork');
       }, filename);
-      await page.screenshot({ path: path.join(artifacts, `christmas-loading-${variant}.png`) });
+      const shot = await page.screenshot({ path: path.join(artifacts, `christmas-loading-${variant}.png`) });
+      // The old dots were pixels inside both approved WebPs, separate from the DOM indicator.
+      const peak = await page.evaluate(async ({ png, y }) => {
+        const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
+        const image = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = 40;
+        canvas.height = 10;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(image, 175, y - 5, 40, 10, 0, 0, 40, 10);
+        return Math.max(...ctx.getImageData(0, 0, 40, 10).data.filter((_, i) => i % 4 === 1));
+      }, { png: shot.toString('base64'), y: Math.round(height * (variant === 'tall' ? .610 : .525)) });
+      assert.ok(peak < 60, 'Old loading dots are visible in ' + variant + ' Christmas artwork');
     } finally {
       await context.close();
     }

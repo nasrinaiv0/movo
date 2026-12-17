@@ -66,6 +66,22 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       assert.match(await splash.evaluate(el => getComputedStyle(el, '::after').backgroundImage), /\.svg/);
       await page.screenshot({ path: output + '/' + holiday + '.png' });
     }
+    const mark = splash.locator(':scope > svg:not(.movo-splash-decor)');
+    for (const [width, height, min] of [[390,844,92],[768,1024,128],[1024,768,136],[1280,800,144],[1440,900,162]]) {
+      await page.setViewportSize({ width, height });
+      const box = await mark.boundingBox();
+      assert.ok(box.width >= min && box.width <= 192, 'Logo width ' + box.width + ' at ' + width);
+      if (width === 390) assert.equal(box.width, 92);
+      assert.ok(box.y + box.height < (await splash.locator('.w').boundingBox()).y);
+    }
+    for (const scene of ['winter','spring','summer','autumn']) {
+      await page.goto('http://localhost/?scene=' + scene);
+      assert.ok(seen.has('/seasons/' + scene + '-wide.webp'));
+      assert.ok(!seen.has('/seasons/' + scene + '.webp'));
+      await page.screenshot({ path: output + '/desktop-' + scene + '.png' });
+    }
+    await page.setViewportSize({ width: 768, height: 1024 });
+    assert.match(await splash.evaluate(el => getComputedStyle(el, '::before').backgroundImage), /autumn\.webp/);
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
     await page.goto('http://localhost/?scene=winter&festival=invalid');
     assert.equal(await splash.getAttribute('data-festival'),null);

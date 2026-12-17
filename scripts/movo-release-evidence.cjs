@@ -13,6 +13,7 @@ const MAX_FILE_BYTES = 16 * 1024 * 1024;
 const MOVO_GITHUB_REPO_ID = '1416421136';
 const ENTRY = /^\/?static\/(?:css\/main\.[a-f0-9]+\.css|js\/main\.[a-f0-9]+\.js)$/;
 const ARTWORK = {
+  '/seasons/christmas-wide.webp': [1672, 941, '8c03de5cf1f31d4bc48b9b351bdb644082f2c1b2ad76eaf3e9a3b678343c0482'],
   '/movo-christmas-full.webp': [941, 1672, 'b65b3bb7dfe26509b8d978d690db27dcf15b0d530c0d72038adfeadb7d25c81a'],
   '/movo-christmas-full-tall.webp': [941, 2039, '5a081c3826444c66db6c9ad1abbf11d0e6ba7f483719d3f28e4fba902b419c04'],
 };

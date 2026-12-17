@@ -121,6 +121,10 @@ async function run() {
         assert.equal(await page.locator('.mv-load-dots').count(),0);
         assert.equal(await page.locator('.mv-wallet-palette path').first().evaluate(e=>getComputedStyle(e).animationName),'none');
         await fits('#movo-splash > svg:not(.movo-splash-decor)');
+        if (width >= 768 && height >= 540) {
+          const mark = await page.locator('#movo-splash > svg:not(.movo-splash-decor)').boundingBox();
+          assert.ok(mark.width >= 128 && mark.width <= 224, 'Adaptive mark width ' + mark.width);
+        }
         await page.emulateMedia({colorScheme:theme});
       }
       await seed('christmas');
@@ -128,9 +132,14 @@ async function run() {
       if (!baseline) {
         const suffix = width / height <= 0.5 ? '-tall.webp' : '.webp';
         const css = await page.locator('#movo-splash').evaluate(e=>getComputedStyle(e,'::after').backgroundImage);
-        assert(css.endsWith('movo-christmas-full' + suffix + '")'));
+        const campaign = width >= 768 && width > height ? 'seasons/christmas-wide.webp' : 'movo-christmas-full' + suffix;
+        assert(css.endsWith(campaign + '")'));
         assert.equal(await page.locator('.mv-load-dots').isVisible(), false);
         await fits('#movo-splash > svg:not(.movo-splash-decor)');
+        if (width >= 768 && height >= 540) {
+          const mark = await page.locator('#movo-splash > svg:not(.movo-splash-decor)').boundingBox();
+          assert.ok(mark.width >= 128 && mark.width <= 224, 'Adaptive mark width ' + mark.width);
+        }
       }
       await shot('christmas');
       if (width===390) {

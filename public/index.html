@@ -26,6 +26,9 @@
       svg.movo-mark, #movo-splash > svg:not(.movo-splash-decor) { overflow: visible; }
       .mv-wallet-palette { opacity: 0; }
       :is(.movo-brand-splash, .occ-splash-preview)[data-palette="owner"]:not([data-season="christmas"]) .mv-wallet-palette { opacity: .62; }
+      .movo-brand-splash .mv-wallet-palette :is(.d, .mm-dark) { fill: var(--mv-splash-d, #0b7a54); }
+      .movo-brand-splash .mv-wallet-palette :is(.l, .mm-light) { fill: var(--mv-splash-l, #3dba78); }
+      .movo-brand-splash .mv-wallet-palette :is(.m, .mm-mid) { fill: var(--mv-splash-m, #10a866); }
       /* The wallet is the loading signal. Keep the original image and shadow underneath. */
       @media (prefers-reduced-motion: no-preference) {
         .movo-brand-splash[data-mode="brand"] .mv-wallet-palette { opacity: .84; }
@@ -65,7 +68,7 @@
       /* Fixed Christmas composition. Only the canonical wallet remains live. */
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] {
         --mv-art-width: min(100%, 56.28vh);
-        --mv-logo-y: 35.5%;
+        --mv-logo-y: 35.5%; --mv-strip-y: 52.5%;
         --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full.webp");
         --mv-splash-d: #128b56 !important;
         --mv-splash-l: #68dc9c !important;
@@ -80,7 +83,7 @@
       }
       .occ-splash-preview[data-season="christmas"] { --mv-art-width: 100%; }
       @media (max-aspect-ratio: 1/2) {
-        .movo-brand-splash[data-season="christmas"] { --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full-tall.webp"); --mv-logo-y: 47.15%; }
+        .movo-brand-splash[data-season="christmas"] { --mv-art-image: url("%PUBLIC_URL%/movo-christmas-full-tall.webp"); --mv-logo-y: 47.15%; --mv-strip-y: 61%; }
       }
       /* Use the same local artwork to carry the colors into wide side margins.
          The central image and wallet keep their original dimensions and stacking. */
@@ -94,7 +97,11 @@
       /* Keep readable fallback text underneath the opaque image if the bundled asset cannot load. */
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"]::after {
         content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-        background: var(--mv-art-image) center / var(--mv-art-width) 100% no-repeat;
+        /* Both original WebPs have a row of dots below the tagline. Feather it
+           into the surrounding dark green at the artwork's exact scale. */
+        background: radial-gradient(ellipse 8.5% 1.75% at 50% var(--mv-strip-y), #021818 60%, transparent)
+                    center / var(--mv-art-width) 100% no-repeat,
+                    var(--mv-art-image) center / var(--mv-art-width) 100% no-repeat;
       }
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > svg:not(.movo-splash-decor):not(.occ-splash-decor) {
         position: absolute; top: var(--mv-logo-y); left: 50%; transform: translate(-50%, -50%);
@@ -115,6 +122,41 @@
       }
       :is(.movo-brand-splash, .occ-splash-preview)[data-season="christmas"] > :is(.s, small) {
         top: calc(var(--mv-logo-y) + 12% + var(--mv-fallback-title) * 1.4); line-height: 1.4;
+      }
+
+      /* The wide campaign has an open centre and no printed wordmark. Keep
+         the title, tagline and live palette together in the grid. */
+      @media (min-width: 768px) and (orientation: landscape) {
+        .movo-brand-splash[data-season="christmas"] {
+          --mv-art-image: url("%PUBLIC_URL%/seasons/christmas-wide.webp");
+          grid-template-columns: minmax(0, 40vw); gap: 8px;
+        }
+        .movo-brand-splash[data-season="christmas"]::before { content: none; }
+        .movo-brand-splash[data-season="christmas"]::after {
+          background: var(--mv-art-image) center / cover no-repeat;
+          z-index: -2;
+        }
+        .movo-brand-splash[data-season="christmas"] > svg:not(.movo-splash-decor):not(.occ-splash-decor) {
+          position: static; transform: none; width: clamp(78px, 13vmin, 134px); margin: 0 0 8px;
+        }
+        .movo-brand-splash[data-season="christmas"] > :is(.w,.s) {
+          position: static; transform: none; width: auto; padding: 0; color: white;
+        }
+        .movo-brand-splash[data-season="christmas"] > .w { font-size: clamp(28px, 4.4vmin, 46px); }
+        .movo-brand-splash[data-season="christmas"] > .s { font-size: clamp(15px, 2.1vmin, 22px); }
+      }
+
+      /* Keep the live wallet clear of the text printed in portrait artwork. */
+      @media (min-width: 768px) and (min-height: 540px) {
+        .movo-brand-splash { --mv-large-mark: clamp(128px, min(17vw, 18vmin), 192px); }
+        .movo-brand-splash[data-mode="brand"] > svg:not(.movo-splash-decor):not(.occ-splash-decor) {
+          width: var(--mv-large-mark); height: auto; aspect-ratio: 120 / 104;
+        }
+      }
+      @media (min-width: 768px) and (orientation: portrait) {
+        .movo-brand-splash[data-mode="brand"][data-season="christmas"] > svg:not(.movo-splash-decor) {
+          width: min(calc(var(--mv-art-width) * .255), 224px);
+        }
       }
 
       /* Instant app shell (owner, 2026-12-07): unless the owner's loading screen is on (public/splash.js sets

@@ -4,6 +4,13 @@
 [data-landscape="summer"] { --vista: url(summer.webp); --preview: url(summer-small.webp); }
 [data-landscape="autumn"] { --vista: url(autumn.webp); --preview: url(autumn-small.webp); }
 
+@media (min-width: 768px) and (orientation: landscape) {
+  [data-landscape="spring"] { --vista: url(spring-wide.webp); }
+  [data-landscape="summer"] { --vista: url(summer-wide.webp); }
+  [data-landscape="winter"] { --vista: url(winter-wide.webp); }
+  [data-landscape="autumn"] { --vista: url(autumn-wide.webp); }
+}
+
 .movo-brand-splash[data-mode="brand"][data-landscape]:not([data-season="christmas"]) {
   --mv-splash-title: white;
   --mv-splash-sub: #f9faff;
