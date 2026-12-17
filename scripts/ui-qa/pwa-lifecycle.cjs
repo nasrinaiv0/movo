@@ -147,6 +147,9 @@ async function run() {
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
     const cached = await page.evaluate(async name => (await (await caches.open(name)).keys()).map(request => request.url), 'movo-web-shell-' + oldRevision);
     assert.ok(cached.some(url => url.endsWith('/splash.js')));
+    for (const name of ['air.css', 'winter-small.webp', 'spring-small.webp', 'summer-small.webp', 'autumn-small.webp', 'leaves.svg']) {
+      assert.ok(cached.some(url => url.endsWith('/seasons/' + name)), name);
+    }
     assert.ok(!cached.some(url => /movo-owner|\/api\/|\?/.test(url)));
     assert.equal(await page.evaluate(async () => (await fetch('/api/purchases/entitlements')).status), 403);
     await page.evaluate(async () => {
@@ -255,11 +258,20 @@ async function run() {
     assert.equal(await page.getByText('A MOVO update is ready.').count(), 0);
     const after = await page.evaluate(key => localStorage.getItem(key), prefix + workspaceKey);
     assert.equal(after, before.data);
+    // Warm the full artwork deterministically even if a browser reused the decoded background.
+    const artwork = 'movo-web-art-' + nextRevision;
+    const paths = await page.evaluate(async name => {
+      await fetch('/seasons/winter.webp');
+      return (await (await caches.open(name)).keys()).map(request => request.url);
+    }, artwork);
+    assert.ok(paths.includes(base + '/seasons/winter.webp'));
+    assert.ok(!paths.some(url => /movo-owner|\/api\/|\?/.test(url)));
     assert.deepEqual((await page.evaluate(() => caches.keys())).sort(), [
-      'movo-shell-device-backup', 'movo-web-shell-' + nextRevision, 'other-app',
+      'movo-shell-device-backup', artwork, 'movo-web-shell-' + nextRevision, 'other-app',
     ].sort());
     assert.equal(privateWrites, 0);
     await context.setOffline(true);
+    assert.equal(await page.evaluate(async () => (await fetch('/seasons/winter.webp')).headers.get('content-type')), 'image/webp');
     await page.reload();
     await page.getByRole('button', { name: 'Wallet', exact: true }).click();
     await page.getByText('PWA Test Cash', { exact: true }).first().waitFor();

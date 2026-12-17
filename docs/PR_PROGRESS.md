@@ -3537,3 +3537,5 @@ Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests 
 ## 2026-12-17 — Real seasonal scenery and wallet launch indicator
 
 Codex · ui/silver-winter-scenery from b93b14c1 · [Implementation, screenshots, test results and release constraints](engineering/updates/2026-12-17-seasonal-weather.md). Four local WebP scenes, weather loops and seven holiday accents. The MOVO wallet changes colour in place of the three dots. All 2,456 Jest tests passed locally. Production is unverified.
+
+2026-12-17 · Codex · [#477](https://github.com/nasrinaiv0/movo/pull/477) · [Packaging and service worker follow-up](engineering/updates/2026-12-17-seasonal-packaging.md). Fixed the media inventory and offline installation failures locally. Launch/guide matrix 24/24, rights and server tests 11/11, original-only build and PWA lifecycle passed. Hosted recheck pending.
