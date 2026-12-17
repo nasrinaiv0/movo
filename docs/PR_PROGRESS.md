@@ -3564,6 +3564,8 @@ Codex · fix/store-ai-reporting from b0ea3044 · [Implementation and release hol
 
 [PR #482 browser and database evidence](engineering/updates/2026-12-17-ai-reporting-evidence.md). Both finance jobs passed on a8b19189. Both artifacts match the migration. Chromium passed 34 synthetic scenarios. Store submissions remain blocked.
 
+[Store CI simulator fixture](engineering/updates/2026-12-17-store-ci-simulator-clock.md) · Verified the full settling interval with a fake clock. All 39 Python discovery tests and 60 simulator orchestration tests passed. Native acceptance remains separate.
+
 ## 2026-12-17 — Downloadable manual test AAB
 
 Codex · fix/manual-aab-build from 4d3fc65f · [Runs 163, 200 and 202, usage, checks and rollback](engineering/updates/2026-12-17-manual-test-aab.md). Version-only main builds use a disposable key. Play signing still requires review. No open PRs at kickoff. Local web build, 2,458 application and 64 focused tests passed. Hosted Android and independent review pending.
