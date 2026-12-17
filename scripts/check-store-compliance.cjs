@@ -51,7 +51,7 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   }
   return gaps;
 }
-function run(root, args) {
+function run(root, args, env = process.env) {
   const m = read(root,BASE+'/metadata.json');
   const errors = metadataGaps(m);
   if (errors.length) throw Error('metadata invalid: '+errors.join(', '));
@@ -60,9 +60,27 @@ function run(root, args) {
   if (args.length !== 2) throw Error('usage: --lint OR apple|google upload|submission OR --fingerprint');
   const [platform,stage] = args;
   const candidate = sourceFingerprint(root);
-  const gaps = evidenceGaps(root,read(root,BASE+'/evidence.json'),platform,stage,candidate);
+  const manifest = read(root, BASE+'/evidence.json');
+  const gaps = evidenceGaps(root, manifest, platform, stage, candidate);
   if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
-  verifyAttestation(root);
+  verifyAttestation(root, env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY);
+  // Optional Play history is covered by the same independent manifest signature.
+  // Emit only validated integers after candidate, evidence and signature checks.
+  if (platform === 'google' && stage === 'upload') {
+    const review = manifest.reviews.googleStoreSetup;
+    if (Object.hasOwn(review, 'playHistory')) {
+      const { manualBaseline } = require('../api/lib/play-version');
+      const baseline = manualBaseline({
+        MOVO_PLAY_VERSION_FLOOR: review.playHistory?.highestUploadedOrReserved,
+        MOVO_PLAY_VERSION_VERIFIED_AT: review.playHistory?.verifiedAt,
+      }, Math.floor(Date.now() / 1000));
+      if (baseline.error) throw Error('STORE RELEASE HELD: ' + baseline.error);
+      if (env.GITHUB_OUTPUT) {
+        fs.appendFileSync(env.GITHUB_OUTPUT,
+          'play_floor=' + baseline.floor + '\nplay_verified_at=' + baseline.verifiedAt + '\n');
+      }
+    }
+  }
   return 'Evidence integrity and independent attestation verified; human authorization and store review still required.';
 }
 if (require.main === module) { try { console.log(run(path.resolve(__dirname,'..'),process.argv.slice(2))); } catch(e) { console.error(e.message); process.exitCode=1; } }

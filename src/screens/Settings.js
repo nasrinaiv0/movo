@@ -246,11 +246,12 @@ export function UsageSheet({ c, onClose }) {
       {priceRows.map(product => {
         const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);
         const action = catalogAction({ native: nativePurchases, loading: storeLoading, hasProduct: !!liveProduct && product.priceSource === 'store' });
+        const trial = action === 'purchase' && liveProduct?.freeMonth === true && tier !== product.tier;
         return <div className="settings-row" key={product.productIdentifier}>
           <span className="plan-tier-logo" aria-hidden="true"><PlanBadge plan={product.tier} size={32} /></span>
-          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}</small></div>
+          <div className="settings-row-main"><strong>{PLAN_LABELS[product.tier]}</strong><small>{trial && <>{tr('1 month free')} · </>}{product.priceString} · {tr(product.period === 'monthly' ? 'Monthly' : 'Annual')}{trial && <> · {tr('Auto-renews unless canceled.')}</>}</small></div>
           <button type="button" className="primary-button" aria-busy={purchaseBusy || action === 'loading'} disabled={purchaseBusy || (signedIn ? action === 'loading' || (tier === product.tier && shownEntitlement?.source === 'store') : !signIn)}
-            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
+            onClick={() => !signedIn ? signIn?.() : action === 'purchase' ? runPurchase(liveProduct) : retryStore()}>{tr(!signedIn ? 'Sign in to continue' : tier === product.tier && shownEntitlement?.source === 'store' ? 'Current plan' : purchaseBusy ? 'Please wait…' : action === 'loading' ? 'Checking…' : trial ? 'Start my free month' : action === 'purchase' ? 'Subscribe' : 'Try again')}</button>
         </div>;
       })}
     </div> : <ul className="card plan-tier-prices">
