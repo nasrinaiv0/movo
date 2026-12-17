@@ -1,6 +1,28 @@
+## 2026-12-17 — Apple review file checks
+
+Codex · fix/apple-evidence-files from 16a957e6 · [evidence, tests and rollback](engineering/updates/2026-12-17-apple-evidence-files.md). Reject absent, empty, linked and directory references. 43 Node and 14 Python tests passed. Independent review, genuine Apple records and signed verification remain open. #456, #458–466 and #468 remain separate.
+
+## 2026-12-17 — Single version_code for signed Android bundles
+
+Codex · fix/play-aab-single-version from 91f875ce · [incident, operating procedure, validation and rollback](engineering/updates/2026-12-17-aab-single-version.md). Required exact version, successful build history, independent manual review and strict signature checks. 53 local tests passed. Reviewer setup, candidate evidence, hosted CI, independent review and protected signing remain outstanding. Open #456 and #458–466 inspected and left untouched. No merge or store upload.
+
+## 2026-12-17 — Clear disabled market quotes
+
+Codex · fix/market-feed-invalidation from 16a957e6 · [regressions, browser checks and rollback](engineering/updates/2026-12-17-market-feed-invalidation.md). Five reproduced failures, 25 focused tests and 2,393 application tests passed after the fix. Provider approvals and live verification pending. Open #456, #458–466, #468 and #469 tracked separately. #460 overlaps market screens.
+
+Codex · PR #470 follow-up. Moved the successful refresh state update away from the quote mapping changed in #460. All 12 focused tests passed. See the linked engineering update for integration checks.
+
 ## 2026-12-17 — Manual AAB run with per-dispatch version history
 
 ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_version_floor_missing` · [engineering update](engineering/updates/2026-12-17-manual-play-version-dispatch.md). Base `4f8cf2c`. Ordinary first-attempt manual release accepts the owner-verified Play history in the form and derives next code; automated/seasonal protected checks, store reviews, signing and environment approval retained. 24 focused tests passed on Node 24.24.0, YAML and CLI validation passed. Exact-head CI, independent review, genuine Play history and compliance evidence pending. #455 now on main; open #456 preserved. No signing, merge or store publication. Revert candidate commit to roll back.
+
+## 2026-12-17 — Match Apple ID parsing across downloads and purchases
+
+Codex · fix/apple-id-validation from 16a957e6 · [diagnosis, tests and rollback](engineering/updates/2026-12-17-apple-app-id.md). Four failures reproduced, 70 focused checks and Apple cryptographic smoke passed. Production settings, independent review and a real store transaction remain unverified. Existing #456, #458–466 and #468–470 remain separate.
+
+## 2026-12-17 — Integrate #458 after the release and billing changes
+
+Codex · [#458](https://github.com/nasrinaiv0/movo/pull/458) · [validation and rollback](engineering/updates/2026-12-17-home-release-sync.md). Preserved both progress histories. The combined rehearsal passed 2,453 tests. Hosted checks for the synchronized branch still required.
 
 ## 2026-12-16 — Compact the Home header while preserving touch targets
 
@@ -22,9 +44,27 @@ Codex · Frontend 2.0 · Main advanced to 91f875ce during review. Its newly prep
 
 Codex · `feat/github-ios-signed-ipa` from `76f94a97` · [engineering update](engineering/updates/2026-12-16-github-apple-release.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). No open PRs returned in the initial repository check. Adds protected, reviewed-main signing for App and MOVOWatch, opt-in delivery and release evidence. Linux verification passed actionlint, 69 focused Node and 14 release Python tests, audits, typecheck, 2,387 Jest tests, App Store web build, sync and bundle checks. Both Apple pre-upload gates remain held on genuine pending reviews. Independent review, hosted checks, credentials and macOS/Apple acceptance remain outstanding. No signing, store delivery or merge. Revert the implementation commit as a unit.
 
+## 2026-12-17 — Package the shared store catalog and owner configuration rules
+
+Codex · fix/cloud-run-handler-dependencies from 16a957e6 · [investigation and rollback](engineering/updates/2026-12-17-cloud-run-handler-imports.md). Reproduced four missing imports and verified 26 runtime handlers, eight portable checks and 18 owner tests after repair. Hosted container acceptance and independent review pending. #456, #458–466 and #468–471 remain separate.
+
 ## 2026-12-15 — Fix: a bottom-bar tap right after the page opens is never ignored
 
 Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
+
+## 2026-12-17 — Reconcile the guide with current main
+
+Codex · [PR #456](https://github.com/nasrinaiv0/movo/pull/456) · [merge validation](engineering/updates/2026-12-17-guide-main-sync.md). Preserved both histories, verified translations and passed all 15 guide tests. Hosted checks and review remain required.
+
+## 2026-12-16 — More room for the existing MOVO guide
+
+Codex, on the owner's request to make the panel smaller. Branch [fix/movo-guide-polish-20261216](https://github.com/nasrinaiv0/movo/tree/fix/movo-guide-polish-20261216) starts at `76f94a97`. The opening panel on a 390 × 844 screen went from 270 to 188 px, with 44 px touch targets and the same 16 chapters. Playback, caption, language and reader fixes are confined to the guide. No new onboarding, account access, data writes or release changes.
+
+The [engineering update and screenshots](engineering/updates/2026-12-16-compact-movo-guide.md) cover the review findings, 24 browser layouts, Chromium and WebKit language checks, 2,392 passing tests, web build and unsigned packaging. Hosted checks and an independent GitHub approval are required before merge. [PR #455](https://github.com/nasrinaiv0/movo/pull/455) was the only other open PR at this check. Its iOS release workflow is separate and untouched. Revert the guide commit to roll back.
+
+### 2026-12-16 — PR #456 follow-up for short landscape screens
+
+Codex reproduced a bottom row cut off by the longest caption with the largest text setting on 568 × 320. [PR #456](https://github.com/nasrinaiv0/movo/pull/456) now gives the caption more of the available width. Completion uses a checkmark in the timeline and the existing accessible announcement. The focused browser regression changed from failing to passing in both themes. All 44 focused tests and the 44 emulated screen-rotation and safe-area cases passed locally. See the [follow-up and evidence](engineering/updates/2026-12-16-compact-movo-guide.md#short-landscape). The original recording, account data and release controls remain unchanged. The new commit requires fresh CI and approval.
 
 ## 2026-12-15 — Glass drop: no grey blob; the bar follows the chip glass
 
@@ -35,6 +75,12 @@ Owner, with a screenshot of the Transactions chip row: "it should be like this",
 - The bar's lens, which has no colour split, bends the backdrop once instead of as three screened channels; the screen blend turned the bar's translucent layer grey.
 
 Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-glass-core-no-blob.md). Rollback: revert this commit.
+
+## 2026-12-17 — Store-managed Gold free month
+
+Codex · fix/native-gold-trial from 16a957e6 · [implementation, store prerequisites, verification and rollback](engineering/updates/2026-12-17-gold-native-trials.md). Replaced automatic grants with explicit StoreKit and Play Billing checkout. All 147 focused tests passed, including store eligibility and stale offer checks. Verified the forward migration on isolated PostgreSQL and inspected phone layouts. Open #456, #458–466 and #468–472 remain separate. Review, store setup, hosted checks, database rollout and device evidence pending.
+
+Codex · [PR #473](https://github.com/nasrinaiv0/movo/pull/473) follow-up. The optimized build passed 2,401 tests. All six updated browser cases passed without a purchase POST. IAP and both PostgreSQL versions passed on 9a6bc8c4. The linked update records the remaining device, store and rollout checks.
 
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
@@ -3395,3 +3441,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 - The standard first frame and session loading screen are now a static skeleton of Home in the saved theme and accent. The owner's loading screen still wins while it applies. The launch sync gate is unchanged. See [engineering update](engineering/updates/2026-12-07-instant-app-shell.md).
 
 2026-12-15 — Codex, #450. Hosted job 152911501428 timed out writing Reduce Motion after boot settling. Restart only the selected disposable simulator once on a timeout, then require the setting to succeed. All 60 host orchestration tests passed. Hosted device verification pending.
+
+## 2026-12-17 — Verify signed Play history for single-number dispatch
+
+Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.

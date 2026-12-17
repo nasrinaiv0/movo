@@ -97,26 +97,12 @@ test('status reports whether points are switched on; native proof routes stay cl
   expect(r.body.pointsEnabled).toBe(false);
 });
 
-test('free month: short and older codes are sent, wrong ones refused, returned errors are reported', async () => {
-  rpc.mockResolvedValue({ data: { tier: 'pro', source: 'trial' }, error: null });
-  let r = res(); await trial(post({ referralCode: ' m78038 ' }), r);
-  expect(rpc).toHaveBeenLastCalledWith('claim_movo_trial', { p_referral_code: 'M78038' });
-  expect(r.statusCode).toBe(200);
-  r = res(); await trial(post({}), r);
-  expect(rpc).toHaveBeenLastCalledWith('claim_movo_trial', { p_referral_code: null });
-  r = res(); await trial(post({ referralCode: 'ABCDEFABCDEFABCDEFABCDEF' }), r);
-  expect(rpc).toHaveBeenLastCalledWith('claim_movo_trial', { p_referral_code: 'abcdefabcdefabcdefabcdef' });
-  rpc.mockClear();
-  r = res(); await trial(post({ referralCode: 'a'.repeat(64) }), r);
-  expect(r.statusCode).toBe(400);
+test.each([{}, { referralCode: 'M78038' }])('legacy trial POST cannot grant Gold or claim a referral %j', async body => {
+  const r = res();
+  await trial(post(body), r);
+  expect(r.statusCode).toBe(410);
+  expect(r.body.error).toBe('native_subscription_required');
   expect(rpc).not.toHaveBeenCalled();
-  rpc.mockResolvedValueOnce({ data: { error: 'invalid_referral_code' }, error: null });
-  r = res(); await trial(post({ referralCode: 'M00001' }), r);
-  expect(r.statusCode).toBe(400);
-  expect(r.body).toEqual({ error: 'invalid_referral_code' });
-  rpc.mockResolvedValueOnce({ data: { error: 'too_many_attempts' }, error: null });
-  r = res(); await trial(post({ referralCode: 'M00001' }), r);
-  expect(r.statusCode).toBe(429);
 });
 
 const PLAY = 'https://play.google.com/store/apps/details?id=com.nasrinai.movo';

@@ -3,7 +3,7 @@
 // role, email, plan, query string, or public REACT_APP configuration.
 const ownerWithdrawals = require('../lib/ownerWithdrawals');
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
-const configuredStoreProducts = require('../../src/lib/store-products.json');
+const configuredStoreProducts = require('../_lib/store-products');
 const { createClient } = require('@supabase/supabase-js');
 const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
 const {studioView,studioAction,searchAuthUsers,readConfig,readStoreMetrics}=require('../lib/ownerStudio');
