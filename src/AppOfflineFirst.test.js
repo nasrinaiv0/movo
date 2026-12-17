@@ -149,7 +149,7 @@ const click = async (container, name) => {
 const nav = async (container, name) => {
   if (name !== 'NasrinAI') return click(container, name);
   await click(container, 'Quick add');
-  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'Chat');
+  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'NasrinAI');
   if (!chat) throw new Error('Quick add Chat not found');
   await act(async () => { chat.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };

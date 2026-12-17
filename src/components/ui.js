@@ -184,7 +184,7 @@ export function SectionTitle({ children, action, onAction, icon }) {
   return <div className="section-title"><h2>{icon && <span className="section-title-icon" aria-hidden="true"><Icon name={icon} size={18} strokeWidth={2.1} /></span>}{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
 }
 
-export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false }) {
+export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false }) {
   const [closing, setClosing] = useState(false);
   const [dy, setDy] = useState(0);
   const drag = useRef(null);
@@ -195,7 +195,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const backdropRef = useRef(null);
   const glassRef = useRef(null);
   // iOS app: the sheet stays invisible for a frame or two while the page behind it is captured for the native glass.
-  const [capturing, setCapturing] = useState(() => !inline && sheetGlassSupported());
+  const [capturing, setCapturing] = useState(() => !inline && !floating && sheetGlassSupported());
   // Screen entrances create stacking contexts. Mount over the app shell so every
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
@@ -248,7 +248,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     };
   }, []);
   useEffect(() => {
-    if (inline) return undefined;
+    if (inline || floating) return undefined;
     const glass = openSheetGlass({ sheet: dialogRef.current, backdrop: backdropRef.current, reveal: () => setCapturing(false) });
     glassRef.current = glass;
     return () => { glassRef.current = null; glass.release(); };
@@ -259,9 +259,9 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const down = (e) => { drag.current = { y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
   const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
   const up = () => { if (!drag.current) return; const far = dy > 110; drag.current = null; if (far) close(); else setDy(0); };
-  const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
-    <section ref={dialogRef} className={`sheet${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span className="sheet-grabber" /></div>}
+  const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
+    <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
+      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span className="sheet-grabber" /></div>}
       {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}

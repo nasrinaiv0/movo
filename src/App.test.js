@@ -76,7 +76,7 @@ const nav = (container, name) => {
   const button = Array.from(container.querySelectorAll('.bottom-nav .nav-item')).find(item => item.getAttribute('aria-label') === label);
   act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   if (name !== 'NasrinAI') return;
-  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'Chat');
+  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'NasrinAI');
   act(() => chat.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
 // Profile now lives under the Menu tab.
@@ -852,16 +852,23 @@ describe('MOVO finance frontend', () => {
     expect(plus.querySelector('.orb')).toBeNull();
     expect(plus.querySelector('.quick-add-glyph svg path').getAttribute('d')).toBe('M12 5v14M5 12h14');
     act(() => plus.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(plus.getAttribute('aria-expanded')).toBe('true');
+    const toggle = document.querySelector('.quick-add-sheet .quick-add-toggle');
+    expect(toggle.querySelector('.nasrin-mark circle')).toBeTruthy();
+    expect(toggle.getAttribute('aria-label')).toBe('Close Quick add');
+    act(() => toggle.click());
+    expect(plus.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('.quick-add-sheet')).toBeNull();
+    act(() => plus.click());
     const options = Array.from(document.querySelectorAll('.quick-add-option'));
-    expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
-    expect(options.map(option => option.querySelector('.quick-add-copy .quick-add-sub').textContent))
-      .toEqual(['Income, expenses and transfers', 'Ask NasrinAI']);
-    // Both glyphs are solid (owner, 2026-12-14): filled with the ink colour, no outline strokes.
-    options.forEach(option => {
-      const svg = option.querySelector('.quick-add-icon svg');
-      expect(svg.getAttribute('fill')).toBe('currentColor');
-      expect(svg.getAttribute('stroke')).toBe('none');
-    });
+    expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log', 'NasrinAI']);
+    expect(options[1].textContent).toBe('NasrinAI');
+    expect(options[0].textContent).toBe('Log');
+    expect(options[0].querySelector('.movo-mark image').getAttribute('href')).toMatch(/white-mark\.png$/);
+    expect(options[0].querySelector('.quick-add-plus svg path').getAttribute('d')).toBe('M12 5v14M5 12h14');
+    const mark = options[1].querySelector('.quick-add-icon .nasrin-mark');
+    expect(mark.getAttribute('fill')).toBe('currentColor');
+    expect(mark.getAttribute('stroke')).toBe('none');
     act(() => options[0].dispatchEvent(new MouseEvent('click', { bubbles: true })));
     expect(document.querySelector('.quick-add-sheet')).toBeNull();
     expect(document.querySelector('[role="dialog"]')).not.toBeNull();
