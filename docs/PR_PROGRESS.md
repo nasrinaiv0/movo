@@ -3534,6 +3534,14 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 
 Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.
 
+## 2026-12-17 — Quick add from the dock
+
+Codex · ui/liquid-quick-add · [Implementation, risks and before/after evidence](engineering/updates/2026-12-17-quick-add.md). Log transaction and Ask NasrinAI split horizontally from the Plus. The rolling mark closes both actions. 2,454 Jest tests passed and 6 Chromium layouts passed on this branch. Native acceptance pending.
+
+2026-12-17 · [#478 integration and checks](engineering/updates/2026-12-17-quick-add-integration.md) on b7499aae.
+
 ## 2026-12-17 — Align sheet actions with the iOS guide
 
 Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollback](engineering/updates/2026-12-17-ios-native-controls.md). Resolved an opaque background hiding active native sheets, system-dark appearance and button sizing. Browser layer and branch production build passed. Awaiting independent review and iOS verification.
+
+2026-12-17 · Codex · #478 · [Small glass actions and white MOVO mark](engineering/updates/2026-12-17-quick-add-glass.md). Log and NasrinAI use 100×34px surfaces, a 44px touch area and muted moving light. 2,456 Jest tests and 6 Chromium cases passed.

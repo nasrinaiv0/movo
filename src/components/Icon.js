@@ -213,7 +213,7 @@ export function NasrinMark({ size = 26, className = '', state }) {
     return () => cancelAnimationFrame(raf);
   }, [target]);
   return (
-    <svg ref={ref} className={`nasrin-mark ${className}`.trim()} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <svg ref={ref} className={`nasrin-mark ${className}`.trim()} width={size} height={size} viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false">
       {STILL.map((d, i) => <circle key={i} cx={d.cx.toFixed(2)} cy={d.cy.toFixed(2)} r={d.r.toFixed(2)} opacity={d.o.toFixed(2)} />)}
     </svg>
   );
