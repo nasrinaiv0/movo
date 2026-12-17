@@ -32,6 +32,20 @@ Codex · fix/cloud-run-handler-dependencies from 16a957e6 · [investigation and 
 
 Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
 
+## 2026-12-17 — Reconcile the guide with current main
+
+Codex · [PR #456](https://github.com/nasrinaiv0/movo/pull/456) · [merge validation](engineering/updates/2026-12-17-guide-main-sync.md). Preserved both histories, verified translations and passed all 15 guide tests. Hosted checks and review remain required.
+
+## 2026-12-16 — More room for the existing MOVO guide
+
+Codex, on the owner's request to make the panel smaller. Branch [fix/movo-guide-polish-20261216](https://github.com/nasrinaiv0/movo/tree/fix/movo-guide-polish-20261216) starts at `76f94a97`. The opening panel on a 390 × 844 screen went from 270 to 188 px, with 44 px touch targets and the same 16 chapters. Playback, caption, language and reader fixes are confined to the guide. No new onboarding, account access, data writes or release changes.
+
+The [engineering update and screenshots](engineering/updates/2026-12-16-compact-movo-guide.md) cover the review findings, 24 browser layouts, Chromium and WebKit language checks, 2,392 passing tests, web build and unsigned packaging. Hosted checks and an independent GitHub approval are required before merge. [PR #455](https://github.com/nasrinaiv0/movo/pull/455) was the only other open PR at this check. Its iOS release workflow is separate and untouched. Revert the guide commit to roll back.
+
+### 2026-12-16 — PR #456 follow-up for short landscape screens
+
+Codex reproduced a bottom row cut off by the longest caption with the largest text setting on 568 × 320. [PR #456](https://github.com/nasrinaiv0/movo/pull/456) now gives the caption more of the available width. Completion uses a checkmark in the timeline and the existing accessible announcement. The focused browser regression changed from failing to passing in both themes. All 44 focused tests and the 44 emulated screen-rotation and safe-area cases passed locally. See the [follow-up and evidence](engineering/updates/2026-12-16-compact-movo-guide.md#short-landscape). The original recording, account data and release controls remain unchanged. The new commit requires fresh CI and approval.
+
 ## 2026-12-15 — Glass drop: no grey blob; the bar follows the chip glass
 
 Owner, with a screenshot of the Transactions chip row: "it should be like this", "Fix the grey blob" and "the glass effect must follow what i sent to you the picture". Probes showed that Chromium fills only an element's unscaled box with an SVG-filtered backdrop. The part of a stretched drop past that box was drawn grey; a plain backdrop filter on the same stretched element is clean. Now:

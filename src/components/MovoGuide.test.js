@@ -180,11 +180,90 @@ test('slow playback, completion and replay signal real media state without finis
   expect(find('.film-screen').getAttribute('aria-busy')).toBe('true');
   event('playing');
   expect(find('.film-screen').getAttribute('aria-busy')).toBe('false');
+  const fullLength = find('.film-time > span:last-child').textContent;
   event('ended');
-  expect(find('.film-finished[role="status"]').textContent).toContain('Done');
+  expect(find('.film-time .film-finished[role="status"]').textContent).toContain('Done');
+  expect(find('.film-time > span:first-child').textContent).toBe(fullLength);
+  expect(find('.film-actions .primary-button svg').getAttribute('fill')).toBe('none');
   expect(find('.film-actions .primary-button').textContent).toBe('Replay');
   jest.spyOn(video, 'play').mockResolvedValue();
   click('.film-actions .primary-button');
   expect(find('.film-finished')).toBeNull();
   expect(onDone).not.toHaveBeenCalled();
+});
+
+test('compact player keeps the chapter, primary action and reader together', () => {
+  expect(find('.film-header').textContent).toContain('Sample data');
+  // Native select type-ahead matches the start of the option label.
+  expect([...find('.film-chapters select').options].every((option, i) => option.text.startsWith(chapters[i].title))).toBe(true);
+  expect(find('.film-chapters .film-number').textContent).toBe('1 / 16');
+  expect(find('.film-actions .film-read').getAttribute('aria-label')).toBe('Read the steps');
+  expect(find('.film-controls').textContent).not.toContain('Sample data');
+});
+
+test('video size changes in place and Back or Escape restores the controls before exiting', () => {
+  click('[aria-label="Next"]');
+  const enlarge = find('[aria-label="Enlarge video"]');
+  act(() => enlarge.click());
+  expect(find('.movo-film').dataset.expanded).toBe('true');
+  expect(find('video')).toBe(video);
+  expect(find('#film-caption').textContent).toBe(chapters[1].steps[0].text);
+  expect(find('[aria-label="Playback position"]')).not.toBeNull();
+  expect(find('.film-chapters')).toBeNull();
+  act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+  expect(find('.film-chapters select').value).toBe('1');
+  act(() => enlarge.click());
+  act(() => { expect(closeTopBackLayer()).toBe(true); });
+  expect(find('.film-chapters select').value).toBe('1');
+  expect(find('[aria-label="Enlarge video"]')).toBe(document.activeElement);
+  expect(video.currentTime).toBe(chapters[1].start);
+  expect(onDone).not.toHaveBeenCalled();
+});
+
+test('playback speed follows the video through reading and retry, with a fresh default next visit', () => {
+  const select = find('.film-speed select');
+  expect(select.value).toBe('1');
+  act(() => { select.value = '0.75'; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  expect(video.playbackRate).toBe(0.75);
+  jest.spyOn(video, 'pause').mockImplementation(() => {});
+  click('.film-read');
+  expect(find('.film-speed')).toBeNull();
+  click('li:nth-child(2) button');
+  click('.film-read');
+  expect(find('.film-speed select').value).toBe('0.75');
+  click('[aria-label="Enlarge video"]');
+  event('error');
+  expect(find('.movo-film').dataset.mode).toBe('offline');
+  expect(find('.movo-film').dataset.expanded).not.toBe('true');
+  click('.secondary-button');
+  video = find('video');
+  event('loadedmetadata');
+  expect(video.playbackRate).toBe(0.75);
+  expect(video.currentTime).toBe(chapters[0].steps[1].at);
+  act(() => root.render(<MovoGuide key="new" onDone={onDone} />));
+  expect(find('.film-speed select').value).toBe('1');
+});
+
+test('replay step seeks the current instruction, preserving the chapter and mute setting', () => {
+  jest.spyOn(video, 'play').mockResolvedValue();
+  click('[aria-label="Mute"]');
+  const step = chapters[11].steps[8];
+  video.currentTime = step.at + 1.5;
+  event('timeupdate');
+  click('[aria-label="Replay step"]');
+  expect(video.currentTime).toBe(step.at);
+  expect(video.play).toHaveBeenCalledTimes(1);
+  expect(video.muted).toBe(true);
+  expect(find('.film-chapters select').value).toBe('11');
+  expect(find('#film-caption').textContent).toBe(step.text);
+  expect(onDone).not.toHaveBeenCalled();
+});
+
+test('an early chapter choice survives an empty media timeline and metadata load', () => {
+  click('[aria-label="Next"]');
+  video.currentTime = 0;
+  event('timeupdate');
+  event('loadedmetadata');
+  expect(video.currentTime).toBe(chapters[1].start);
+  expect(find('.film-chapters select').value).toBe('1');
 });
