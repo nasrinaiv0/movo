@@ -58,6 +58,15 @@ async function check(browser, origin, width, height, theme) {
     const dock = await page.locator('.bottom-nav').boundingBox();
     assert(left.x >= 0 && left.x + left.width < right.x && right.x + right.width <= width);
     assert.equal(left.y, right.y);
+    assert.equal(await actions.last().innerText(), 'NasrinAI');
+    for (const action of await actions.all()) {
+      const box = await action.boundingBox();
+      assert(box.width <= 140 && box.height >= 44 && box.height <= 48);
+      const icon = await action.locator('.quick-add-icon').boundingBox();
+      const label = await action.locator('.quick-add-label').boundingBox();
+      assert(label.height < 18 && label.x > icon.x + icon.width);
+      assert(Math.abs((label.x + label.width + icon.x) / 2 - box.x - box.width / 2) < 1);
+    }
     assert(left.height >= 44 && left.y + left.height < dock.y);
     assert.equal(await plus.getAttribute('aria-expanded'), 'true');
     const close = page.locator('.quick-add-toggle');

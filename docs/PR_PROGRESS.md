@@ -3537,3 +3537,9 @@ Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests 
 ## 2026-12-17 — Quick add from the dock
 
 Codex · ui/liquid-quick-add · [Implementation, risks and before/after evidence](engineering/updates/2026-12-17-quick-add.md). Log transaction and Ask NasrinAI split horizontally from the Plus. The rolling mark closes both actions. 2,454 Jest tests passed and 6 Chromium layouts passed on this branch. Native acceptance pending.
+
+2026-12-17 · [#478 integration and checks](engineering/updates/2026-12-17-quick-add-integration.md) on b7499aae.
+
+## 2026-12-17 — Align sheet actions with the iOS guide
+
+Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollback](engineering/updates/2026-12-17-ios-native-controls.md). Resolved an opaque background hiding active native sheets, system-dark appearance and button sizing. Browser layer and branch production build passed. Awaiting independent review and iOS verification.

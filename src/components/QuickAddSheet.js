@@ -34,19 +34,13 @@ export default function QuickAddSheet({ onLog, onChat, onClose }) {
   return <Sheet floating hideClose label={label} onClose={onClose} className="quick-add-sheet">
     {close => <>
       <div ref={actions} className="quick-add-options">
-        <button type="button" className="quick-add-option" onClick={onLog}>
-          <span className="quick-add-icon" aria-hidden="true"><Icon name="receiptAdd" size={24} filled /></span>
-          <span className="quick-add-copy">
-            <span className="quick-add-label">{tr('Log transaction')}</span>
-            <span className="quick-add-sub">{tr('Income, expenses and transfers')}</span>
-          </span>
+        <button type="button" className="quick-add-option" aria-description={tr('Income, expenses and transfers')} onClick={onLog}>
+          <span className="quick-add-icon" aria-hidden="true"><Icon name="receiptAdd" size={18} filled /></span>
+          <span className="quick-add-label">{tr('Log transaction')}</span>
         </button>
-        <button type="button" className="quick-add-option" onClick={onChat}>
-          <span className="quick-add-icon" aria-hidden="true"><NasrinMark size={27} /></span>
-          <span className="quick-add-copy">
-            <span className="quick-add-label">{tr('Chat')}</span>
-            <span className="quick-add-sub">{tr('Ask NasrinAI')}</span>
-          </span>
+        <button type="button" className="quick-add-option" aria-description={tr('Chat')} onClick={onChat}>
+          <span className="quick-add-icon" aria-hidden="true"><NasrinMark size={20} /></span>
+          <span className="quick-add-label">NasrinAI</span>
         </button>
       </div>
       <button type="button" className="quick-add-toggle" aria-label={tr('Close {name}', { name: label })} onClick={close}>

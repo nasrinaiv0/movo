@@ -1,0 +1,7 @@
+# Compact dock actions · 2026-12-17 · PR #478
+
+NAV-18 · P1 · TESTED locally. Merged main b7499aae including #476 and kept both progress entries. The preceding 60px actions used long visible and hidden labels. They wrapped on smaller screens. src/components/QuickAddSheet.js now uses only the visible action and brand labels. Chat and transaction context remain accessible descriptions. src/App.css centres both contents in two equal pills, up to 138px wide and 46px high at default scale. The label is 11.5px with wrapping available for longer translations. Tinted glass supports reduced transparency. A short closing transform returns both controls to the original Plus. Reduced motion removes the animation.
+
+src/App.test.js and src/AppOfflineFirst.test.js exercise the new names. scripts/ui-qa/quick-add.cjs failed on the previous Chat and Ask label, then passed all 6 Chromium mobile cases including sizing, single-line content and centre alignment. npm run build exited 0 under Node 26 with typecheck, 336 suites and 2,456 passing tests. No changes to finance, auth, database or release settings. The earlier combined test of the three branches also passed 2,458 tests before these label changes. Physical devices and hosted checks remain open. Revert this PR to return to the original menu.
+
+[Before](evidence/2026-12-17-quick-add/after.webp) · [320px light](evidence/2026-12-17-quick-add/compact-320-light.webp) · [390px dark](evidence/2026-12-17-quick-add/compact-390-dark.webp) · [430px dark](evidence/2026-12-17-quick-add/compact-430-dark.webp)

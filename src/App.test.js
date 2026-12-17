@@ -76,7 +76,7 @@ const nav = (container, name) => {
   const button = Array.from(container.querySelectorAll('.bottom-nav .nav-item')).find(item => item.getAttribute('aria-label') === label);
   act(() => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   if (name !== 'NasrinAI') return;
-  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'Chat');
+  const chat = Array.from(document.querySelectorAll('.quick-add-option')).find(item => item.querySelector('.quick-add-label')?.textContent === 'NasrinAI');
   act(() => chat.dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
 // Profile now lives under the Menu tab.
@@ -861,9 +861,9 @@ describe('MOVO finance frontend', () => {
     expect(document.querySelector('.quick-add-sheet')).toBeNull();
     act(() => plus.click());
     const options = Array.from(document.querySelectorAll('.quick-add-option'));
-    expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
-    expect(options.map(option => option.querySelector('.quick-add-copy .quick-add-sub').textContent))
-      .toEqual(['Income, expenses and transfers', 'Ask NasrinAI']);
+    expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'NasrinAI']);
+    expect(options[1].textContent).toBe('NasrinAI');
+    expect(options[0].textContent).toBe('Log transaction');
     // Both glyphs are solid (owner, 2026-12-14): filled with the ink colour, no outline strokes.
     options.forEach(option => {
       const svg = option.querySelector('.quick-add-icon svg');

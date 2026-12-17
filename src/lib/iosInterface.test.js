@@ -104,3 +104,21 @@ test('native fold geometry exists only while a division is active', () => {
   applyIosInterface({ windowLayout: { ...windowLayout, folds: [] } }, root);
   expect(root.dataset.iosWindow).toBeUndefined();
 });
+
+test('native button height tracks Dynamic Type without persisting or accepting unbounded metrics', async () => {
+  stop = startIosInterface();
+  await flush();
+  const root = document.documentElement;
+  const height = () => root.style.getPropertyValue('--ios-button-height');
+  const receive = MovoNative.addListener.mock.calls[0][1];
+  expect(height()).toBe('');
+  receive({ buttonHeight: 52 });
+  expect(height()).toBe('52px');
+  for (const buttonHeight of [43, 5000, Infinity, NaN, '52px', null]) {
+    receive({ buttonHeight });
+    expect(height()).toBe('52px');
+  }
+  stop();
+  stop = null;
+  expect(height()).toBe('');
+});
