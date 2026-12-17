@@ -1,6 +1,7 @@
 describe('MOVO store purchase verification', () => {
   const userId = '123e4567-e89b-42d3-a456-426614174000';
   let verifyApple;
+  let verifierIds;
   let verifyGoogle;
   let appAccountTokenForUser;
   let applePayload;
@@ -12,6 +13,7 @@ describe('MOVO store purchase verification', () => {
 
   beforeEach(() => {
     jest.resetModules();
+    verifierIds = [];
     googleOverrides={}; verifiedEnvironments=[]; orderLookupFailure=false;
     appleEnvironment='Production'; appleServerEnvironment=null; appleSignatureValid=true; serverEnvironments=[];
     process.env.APPLE_ROOT_CERTS_BASE64 = 'Y2VydA==';
@@ -35,7 +37,11 @@ describe('MOVO store purchase verification', () => {
       Environment: { PRODUCTION: 'Production', SANDBOX: 'Sandbox' },
       AppStoreServerAPIClient: class { constructor(_key,_id,_issuer,_bundle,environment){serverEnvironments.push(environment);} async getTransactionInfo() { return { signedTransactionInfo: 'current-server-jws' }; } },
       SignedDataVerifier: class {
-        constructor(roots,online,environment){this.environment=environment;verifiedEnvironments.push(environment);}
+        constructor(roots, online, environment, bundle, appId) {
+          this.environment = environment;
+          verifiedEnvironments.push(environment);
+          verifierIds.push(appId);
+        }
         async verifyAndDecodeTransaction(jws) {
           const expected=jws==='current-server-jws' ? appleServerEnvironment || appleEnvironment : appleEnvironment;
           if(!appleSignatureValid || this.environment!==expected)throw Error('invalid signed environment');
@@ -78,6 +84,18 @@ describe('MOVO store purchase verification', () => {
     delete process.env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON;
     jest.dontMock('@apple/app-store-server-library');
     jest.dontMock('googleapis');
+  });
+
+  test('the production verifier receives the exact numeric App Store ID from a formatted setting', async () => {
+    process.env.APPLE_APP_ID = ' "id6754321098" ';
+    await verifyApple('signed-jws', userId);
+    expect(verifierIds).toEqual([6754321098, 6754321098]);
+  });
+
+  test('a numeric expression cannot select an Apple app for verification', async () => {
+    process.env.APPLE_APP_ID = '1e9';
+    await expect(verifyApple('signed-jws', userId)).rejects.toThrow('apple_verification_not_configured');
+    expect(verifierIds).toEqual([]);
   });
 
   test('creates a stable non-PII UUID account token', () => {

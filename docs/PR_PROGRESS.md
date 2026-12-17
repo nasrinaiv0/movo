@@ -12,6 +12,10 @@ Codex · PR #470 follow-up. Moved the successful refresh state update away from 
 
 ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_version_floor_missing` · [engineering update](engineering/updates/2026-12-17-manual-play-version-dispatch.md). Base `4f8cf2c`. Ordinary first-attempt manual release accepts the owner-verified Play history in the form and derives next code; automated/seasonal protected checks, store reviews, signing and environment approval retained. 24 focused tests passed on Node 24.24.0, YAML and CLI validation passed. Exact-head CI, independent review, genuine Play history and compliance evidence pending. #455 now on main; open #456 preserved. No signing, merge or store publication. Revert candidate commit to roll back.
 
+## 2026-12-17 — Match Apple ID parsing across downloads and purchases
+
+Codex · fix/apple-id-validation from 16a957e6 · [diagnosis, tests and rollback](engineering/updates/2026-12-17-apple-app-id.md). Four failures reproduced, 70 focused checks and Apple cryptographic smoke passed. Production settings, independent review and a real store transaction remain unverified. Existing #456, #458–466 and #468–470 remain separate.
+
 ## 2026-12-16 — Manual Apple IPA and optional TestFlight delivery
 
 Codex · `feat/github-ios-signed-ipa` from `76f94a97` · [engineering update](engineering/updates/2026-12-16-github-apple-release.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). No open PRs returned in the initial repository check. Adds protected, reviewed-main signing for App and MOVOWatch, opt-in delivery and release evidence. Linux verification passed actionlint, 69 focused Node and 14 release Python tests, audits, typecheck, 2,387 Jest tests, App Store web build, sync and bundle checks. Both Apple pre-upload gates remain held on genuine pending reviews. Independent review, hosted checks, credentials and macOS/Apple acceptance remain outstanding. No signing, store delivery or merge. Revert the implementation commit as a unit.
