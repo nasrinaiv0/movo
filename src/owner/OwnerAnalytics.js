@@ -59,6 +59,7 @@ function barPath(x, y, w, h, base) {
 
 export function ActivityChart({ daily }) {
   const [series, setSeries] = useState('transactions');
+  const [cursor, setCursor] = useState(0);
   const [hover, setHover] = useState(-1);
   const [table, setTable] = useState(false);
   const points = useMemo(() => (Array.isArray(daily) ? daily.filter(p => typeof p?.day === 'string') : []), [daily]);
@@ -81,19 +82,26 @@ export function ActivityChart({ daily }) {
     <div className="occ-trend-summary"><strong>{total === null ? num(Math.max(...values)) : num(total)}</strong>
       <span>{total === null ? 'most in one day' : `${title.toLowerCase()} in 30 days`}</span></div>
     {table
-      ? <div className="occ-table-scroll"><table><thead><tr><th>Day</th>{SERIES.map(([id, label]) => <th key={id}>{label}</th>)}</tr></thead>
-        <tbody>{[...points].reverse().map(p => <tr key={p.day}><td>{shortDay(p.day)}</td>{SERIES.map(([id]) => <td key={id}>{num(p[id])}</td>)}</tr>)}</tbody></table></div>
+      ? <div className="occ-table-scroll"><table><thead><tr><th scope="col">Day</th>{SERIES.map(([id, label]) => <th scope="col" key={id}>{label}</th>)}</tr></thead>
+        <tbody>{[...points].reverse().map(p => <tr key={p.day}><th scope="row">{shortDay(p.day)}</th>{SERIES.map(([id]) => <td key={id}>{num(p[id])}</td>)}</tr>)}</tbody></table></div>
       : <div className="occ-chart-wrap" onMouseLeave={() => setHover(-1)}>
-        <svg className="occ-trend-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title} per day from ${shortDay(points[0].day)} to ${shortDay(points[points.length - 1].day)}`}>
+        <svg className="occ-trend-svg" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`${title} per day from ${shortDay(points[0].day)} to ${shortDay(points[points.length - 1].day)}`}>
           {[0, 0.5, 1].map(f => <g key={f}><line className="occ-trend-grid" x1={x0} x2={x1} y1={y(max * f)} y2={y(max * f)} />
             <text className="occ-trend-tick" x={x0 - 8} y={y(max * f) + 4} textAnchor="end">{num(Math.round(max * f))}</text></g>)}
           {values.map((v, i) => {
             const x = x0 + i * slot + (slot - bw) / 2;
             return <g key={points[i].day}>
               {v > 0 && <path className={`occ-bar${hover === i ? ' active' : ''}`} d={barPath(x, y(v), bw, base - y(v), base)} />}
-              <rect className="occ-hit" x={x0 + i * slot} y={top} width={slot} height={base - top + 4} tabIndex={0}
+              <rect className="occ-hit" x={x0 + i * slot} y={top} width={slot} height={base - top + 4} tabIndex={i === Math.min(cursor, points.length - 1) ? 0 : -1}
                 aria-label={`${shortDay(points[i].day)}: ${num(v)} ${unit}`}
-                onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(-1)} />
+                onMouseEnter={() => setHover(i)} onFocus={() => { setCursor(i); setHover(i); }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') { setHover(-1); return; }
+                  const position = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: points.length - 1 }[event.key];
+                  if (typeof position !== 'number') return;
+                  event.preventDefault();
+                  event.currentTarget.ownerSVGElement.querySelectorAll('.occ-hit')[position]?.focus();
+                }} onBlur={() => setHover(-1)} />
             </g>;
           })}
           {[0, Math.floor(points.length / 2), points.length - 1].map(i => <text key={i} className="occ-trend-tick" x={x0 + i * slot + slot / 2} y={H - 16}

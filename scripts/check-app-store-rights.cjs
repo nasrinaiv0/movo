@@ -52,12 +52,25 @@ function checkBundle(root) {
   }
   return true;
 }
+function hasEvidenceFile(root, relative) {
+  if (typeof relative !== 'string' || !relative.startsWith('docs/app-store/evidence/') || relative.includes('..')) return false;
+  try {
+    // Resolve the checkout first because macOS temporary roots can be aliases.
+    const file = path.join(fs.realpathSync(root), relative);
+    if (fs.realpathSync(file) !== file) return false;
+    const stat = fs.lstatSync(file);
+    return stat.isFile() && stat.size > 0;
+  } catch {
+    return false;
+  }
+}
+
 function submissionGaps(root, evidence) {
   const gaps = [];
   if (evidence.bundleId !== 'com.nasrinai.movo') gaps.push('canonical bundle ID');
   for (const key of REQUIRED) {
     const item = evidence.reviews?.[key];
-    if (item?.status !== 'reviewed' || typeof item.evidence !== 'string' || !item.evidence.startsWith('docs/app-store/evidence/') || item.evidence.includes('..') || !fs.existsSync(path.join(root, item.evidence))) gaps.push(key);
+    if (item?.status !== 'reviewed' || !hasEvidenceFile(root, item.evidence)) gaps.push(key);
   }
   return gaps;
 }

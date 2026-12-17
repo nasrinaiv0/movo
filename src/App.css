@@ -3144,7 +3144,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .wallet-sort-option { font-size: 13.5px; padding: 0 12px; }
 
 /* Home header: avatar, greeting and actions on one evenly aligned row; the month filter sits on its own row. */
-.movo-app .screen-header.home-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "avatar hello actions" "period period period"; align-items: center; column-gap: 10px; row-gap: 10px; }
+.movo-app .screen-header.home-header { display: grid; }
 .movo-app .home-header > .mascot { grid-area: avatar; width: 52px; height: 52px; min-width: 52px; margin: 0; }
 .movo-app .home-header > .hello.bubble { grid-area: hello; display: grid; align-content: center; gap: 1px; min-width: 0; height: 52px; margin: 0; padding: 0 14px; border-radius: 16px; }
 .movo-app .home-header > .hello.bubble small { font-size: 11.5px; line-height: 1.2; }
@@ -3257,12 +3257,11 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .card-cylinder::before, .movo-app .card-cylinder::after { flex-basis: 32%; }
 
 /* Home balance box with a smooth notch at the top-right holding the month pill. */
-.movo-app .home-header:not(:has(.home-period-filter)) { grid-template-areas: "avatar hello actions"; }
 .notched-box { position: relative; filter: drop-shadow(0 1px 2px rgba(16,24,40,.06)) drop-shadow(0 8px 18px rgba(16,24,40,.09)); }
 .theme-dark .notched-box, .movo-app.theme-dark .notched-box { filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
 .movo-app .notched-box.is-cut > .balance-card { box-shadow: none !important; border-color: transparent !important; }
 .notch-slot { position: absolute; top: 0; right: 0; z-index: 3; }
-.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
+.movo-app .home-period-filter.in-notch { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; max-height: none; margin: 0; padding: 0 14px 0 7px; border: 0; border-radius: 999px; background: var(--card-solid); color: var(--text); box-shadow: none; opacity: 1; transform: none; transition: transform .2s ease-out, background-color .2s ease-out; }
 .movo-app .home-period-filter.in-notch:active { transform: scale(.97); }
 .movo-app .home-period-filter.in-notch .home-period-icon { display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--accent-rgb), .12); color: var(--accent); }
 .movo-app .home-period-filter.in-notch .home-period-current { font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
@@ -3620,8 +3619,8 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .al-default { display: grid; gap: 6px; margin: 0 0 12px; }
 .movo-app .al-default .acct-pick { background: var(--al-field); }
 .movo-app .al-hint { display: block; padding: 0 4px; }
-.movo-app .al-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
-.movo-app .al-mode { display: grid; justify-items: start; align-content: start; gap: 4px; min-height: 92px; padding: 12px; border: 0; border-radius: 18px; background: var(--al-field); color: var(--text); text-align: left; box-shadow: none !important; transition: background-color .2s ease-out, box-shadow .2s ease-out; }
+.movo-app .al-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+.movo-app .al-mode { display: grid; justify-items: start; align-content: start; gap: 3px; position: relative; min-height: 78px; min-width: 0; overflow-wrap: anywhere; padding: 10px; border: 0; border-radius: 18px; background: var(--al-field); color: var(--text); text-align: start; box-shadow: none !important; transition: background-color .2s ease-out, box-shadow .2s ease-out; }
 .movo-app .al-mode strong { font-size: 13.5px; font-weight: 650; }
 .movo-app .al-mode small { font-size: 11.5px; line-height: 1.3; color: var(--muted); }
 .movo-app .al-mode-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--r-tile, 30%); background: rgba(var(--accent-rgb), .14); color: var(--accent-ink, var(--accent)); }
@@ -3634,8 +3633,28 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .al-steps li::before { content: counter(al); position: absolute; left: 10px; top: 10px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(var(--accent-rgb), .16); color: var(--accent-ink, var(--accent)); font-size: 11px; font-weight: 700; }
 .movo-app .al-steps li.al-trigger { counter-increment: none; padding-left: 12px; background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
 .movo-app .al-steps li.al-trigger::before { content: none; }
-.movo-app .autolog-sheet .al-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; }
-.movo-app .autolog-sheet .al-actions > button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; height: 48px; min-height: 48px; padding: 0 12px; border-radius: 16px; font-size: 14px; white-space: nowrap; }
+/* The recipe and Advanced have different available widths in the same sheet. */
+.movo-app .autolog-sheet .al-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.movo-app .autolog-sheet .al-actions > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 10px;
+  border-radius: 16px;
+  font-size: 14px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movo-app .autolog-sheet .al-actions svg { flex: none; }
 .movo-app .autolog-sheet .al-actions .secondary-button { background: var(--al-field); border: 0; color: var(--text); }
 .movo-app .al-more { margin: 4px 0 8px; }
 .movo-app .al-more summary { padding: 10px 4px; font-weight: 600; color: var(--accent-ink, var(--accent)); cursor: pointer; }
@@ -3652,9 +3671,8 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .al-code { display: block; margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--al-field); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; white-space: normal; color: var(--muted); }
 @media (max-width: 370px) {
   .movo-app .al-modes { grid-template-columns: 1fr; }
-  .movo-app .al-mode { grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; min-height: 0; }
+  .movo-app .al-mode { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; }
   .movo-app .al-mode-icon { grid-row: 1 / span 2; }
-  .movo-app .autolog-sheet .al-actions { grid-template-columns: 1fr; }
 }
 @media (min-width: 700px) { .movo-app .autolog-sheet .al-steps li { font-size: 13.5px; } }
 .movo-app .al-steps .al-action { display: block; font-size: 13.5px; font-weight: 650; color: var(--text); }
@@ -3725,12 +3743,7 @@ button.account-tile:active { transform: scale(.98); }
 .theme-dark.movo-app .secondary-button:disabled { background: rgba(255, 255, 255, .55); color: #3a3f4b; }
 /* Automatic logging sheet, compact: tighter rhythm, no element overlapping another. */
 .movo-app .autolog-sheet .al-card, .movo-app .autolog-sheet .al-default, .movo-app .autolog-sheet .al-modes { margin-block: 0 10px; }
-.movo-app .autolog-sheet .al-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.movo-app .autolog-sheet .al-mode { min-height: 0; padding: 10px; gap: 3px; position: relative; }
 .movo-app .autolog-sheet .al-steps { margin: 8px 0; }
-.movo-app .autolog-sheet .al-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-.movo-app .autolog-sheet .al-actions > button { min-height: 48px; min-width: 0; }
-@media (max-width: 370px) { .movo-app .autolog-sheet .al-modes { grid-template-columns: 1fr; } }
 
 /* ── While you were away (recent logs) ── */
 .movo-app .recent-logs-sheet .rl-filters { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 12px; padding: 2px; }
@@ -4323,11 +4336,6 @@ button.account-tile:active { transform: scale(.98); }
 .native-chrome main.screen .home-header .header-action-buttons { display: none !important; }
 .native-chrome main.screen { padding-top: calc(env(safe-area-inset-top) + 62px); padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .native-chrome main.screen .home-header { padding-right: 0; }
-
-/* Automatic logging: four automation styles (Apple Pay ×2, Siri voice, bank texts) sit in a 2 × 2 grid. */
-.movo-app .autolog-sheet .al-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.movo-app .autolog-sheet .al-mode { min-height: 78px; }
-@media (max-width: 370px) { .movo-app .autolog-sheet .al-modes { grid-template-columns: 1fr; } }
 
 /* ===== Home ram mascot (3D, mood follows the spending limits) ===== */
 /* Compact: the ram takes the avatar slot, the greeting sits right after it, and its feet rest on the first card. */
@@ -5828,10 +5836,10 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   color: inherit;
 }
 
-/* Home masthead: no greeting card; one neutral glass utility pill. */
+/* Reserve only occupied grid rows. All three fixed-size utilities fit beside the greeting. */
 .movo-app.movo-app .screen-header.home-header {
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "avatar hello actions" "period period period";
+  grid-template-areas: "avatar hello actions";
   align-items: center;
   column-gap: clamp(6px, 1.8vw, 12px);
   row-gap: 8px;
@@ -7293,20 +7301,37 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   gap: 8px;
   min-width: 0;
 }
-/* The 45px touch targets must never shrink to make the header fit.
-   Below 360px, move the Home utility pill to its own right-aligned row. */
+/* With the balance card hidden, the date uses the space below the utilities.
+   Galaxy owns its wider play area in GalaxyMascots.css. */
+.movo-app .screen-header.home-header:not(.has-galaxy):has(> .home-period-filter:not(.is-hidden)) {
+  grid-template-areas: "avatar hello actions" "avatar hello period";
+  row-gap: 0;
+}
 @media (max-width: 359px) {
-  .movo-app.movo-app.movo-app .screen-header.home-header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "avatar hello hello" "actions actions actions";
-    row-gap: 4px;
+  .movo-app .screen-header.home-header:not(.has-galaxy) {
+    --home-action-align: center;
     column-gap: 8px;
   }
-  .movo-app.movo-app.movo-app .screen-header.home-header .home-utility-pill {
-    grid-area: actions;
-    justify-self: end;
-    margin: 0;
+  .movo-app .home-header:not(.has-galaxy) .home-greeting small {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
+  .movo-app .home-header:not(.has-galaxy) > .home-period-filter {
+    max-width: 132px;
+  }
+  .movo-app .home-header:not(.has-galaxy) > .home-period-filter .period-long { display: none; }
+  .movo-app .home-header:not(.has-galaxy) > .home-period-filter .period-short { display: inline; }
+  /* A pinned scenery ram needs room to stand on the card, even at 280px. */
+  .movo-app .screen-header.home-header.home-hero-ink.has-ram {
+    grid-template-areas: "avatar hello hello" "avatar actions actions";
+    row-gap: 0;
+  }
+  .movo-app .home-header.home-hero-ink.has-ram:has(> .home-period-filter:not(.is-hidden)) {
+    grid-template-areas: "avatar hello hello" "avatar actions actions" "avatar period period";
+    row-gap: 0;
+  }
+  .movo-app .home-hero-ink.has-ram > .home-greeting { min-height: 44px; }
+  .movo-app .home-hero-ink.has-ram .home-utility-pill { justify-self: end; }
 }
 
 
@@ -8015,7 +8040,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.movo-app .balance-card.notched .balance-label { max-width: calc(100% - var(--notch-w, 0px) + var(--box-pad) - 4px); min-width: 0; }
 .movo-app .balance-card.notched .balance-label-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .movo-app .balance-card.notched .balance-label .plain-icon { flex: none; }
-.movo-app[dir="rtl"] .balance-card.notched .balance-label { align-self: flex-end; }
+.movo-app[dir="rtl"] .balance-card.notched .balance-label { align-self: flex-end; justify-self: end; }
 
 /* ---------- Transactions: billing-cycle filter is an icon; the graph follows it (2026-11-11) ----------
    The filter shows the filter icon only (its label was cut off: "Prese…"); a small dot marks a cycle other than the
@@ -8311,9 +8336,8 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app.movo-app .hero-tabs button[aria-selected="true"] { background: var(--card-solid); color: var(--text); box-shadow: 0 1px 6px rgba(0, 0, 0, .08); }
 .movo-app.movo-app .hero-tabs button[aria-selected="false"] { background: transparent; box-shadow: none; }
 
-/* Header buttons start the same distance from the top on Home, Wallet, Transactions and Menu (owner, 2026-11-12):
-   on Home they align to the top of the header instead of centring against the mascot. */
-.movo-app.movo-app.movo-app.movo-app.movo-app .screen .screen-header.home-header .home-utility-pill { align-self: start !important; margin-top: 0 !important; }
+/* Align with other page headers except when the compact greeting centers the controls. */
+.movo-app.movo-app.movo-app.movo-app.movo-app .screen .screen-header.home-header .home-utility-pill { align-self: var(--home-action-align, start) !important; margin-top: 0 !important; }
 /* With a hero, its top padding puts the icons where the other pages' header buttons are (screen padding + 10.5px). */
 .movo-app.movo-app.movo-app.movo-app.movo-app .screen > :is(.screen-header.home-header.home-hero, .home-hero-block) { padding-top: calc(var(--hero-pull) + 10px) !important; }
 /* Header buttons align to the top of their row, so a taller Plus button never shifts the icons. */
@@ -9697,12 +9721,8 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 @media (prefers-reduced-motion: reduce) { .movo-app .referral-value-pending { animation: none; } }
 
 /* ---------- Holiday themes and owner announcement (owner, 2026-12-04; lib/seasonalThemes.js, lib/appConfig.js) ----------
- * The decoration sits behind the Home header's content (the sticky header is its own stacking context) and fades in
- * once. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
+ * HomeGlimmer sits behind the header content. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
 .movo-app .screen-header.home-header.has-season { isolation: isolate; }
-.movo-app .home-header .season-decor { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; border-radius: inherit; opacity: .92; }
-@keyframes movo-season-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: .92; transform: none; } }
-@media (prefers-reduced-motion: no-preference) { .movo-app .home-header .season-decor { animation: movo-season-in .9s ease-out both; } }
 .movo-app .home-announcement { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; padding: 14px 12px 14px 14px; border-radius: var(--r-card, 22px); }
 .movo-app .home-announcement-icon { flex: 0 0 auto; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--accent, #13b45f) 16%, transparent); color: var(--accent, #13b45f); }
 .movo-app .home-announcement.tone-celebrate .home-announcement-icon { background: rgba(240, 177, 44, .18); color: #c98a06; }
@@ -9720,14 +9740,11 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 }
 /* Form fields stay ≥16px so iOS never zooms on focus. */
 .movo-app.movo-app .tx-period-filter select { font-size: 16px; }
-/* ---------- Clearer first steps and holiday art at any width (owner request "improve the overall UX", 2026-12-04) ----------
- * Empty lists offer the one action that fills them (components/ui.js EmptyAction) instead of pointing to another tab.
- * The holiday art scales with the header's width only: on a narrow phone, or with large text, the header grows taller
- * (its buttons wrap under the greeting) and a height-based "slice" pushed the baubles over the greeting. */
+/* ---------- Clearer first steps (owner request "improve the overall UX", 2026-12-04) ----------
+ * Empty lists offer the one action that fills them (components/ui.js EmptyAction) instead of pointing to another tab. */
 .movo-app .empty-action { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 16px 12px; text-align: center; }
 .movo-app .empty-action p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
 .movo-app .empty-action .link-button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; font-weight: 600; }
-.movo-app .home-header .season-decor { inset: 0 0 auto 0; height: auto; max-height: 100%; aspect-ratio: 4 / 1; }
 /* An empty figure is not a warning: a zero in Income, Expenses, Savings or Transfers reads in muted ink, not red or green. */
 .movo-app.movo-app .stat-card.is-zero strong, .movo-app.movo-app .stat-card.is-zero strong * { color: var(--muted); }
 /* ---------- Glass effect, a per-person switch (owner, 2026-12-04) ----------
@@ -9999,8 +10016,7 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 /* ---------- Seasonal scenery (owner, 2026-12-14) ----------
-   The drawn spring, summer and autumn scenes fade into the page like the grey winter scene, so the four seasons read
-   as one set behind the app. */
+   All four landscapes fade into the page behind the app. */
 .season-scenery {
   -webkit-mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);
   mask-image: linear-gradient(black 12%, rgba(0,0,0,.86) 38%, transparent 91%);

@@ -32,10 +32,22 @@ export function createScreenTrail(limit = 40) {
 // Sheets and dialogs that are open, innermost last. Each entry closes its own layer.
 const layers = [];
 /** A sheet or dialog announces itself while it is open; Back closes the top one first. Returns the undo. */
-export function pushBackLayer(close) {
-  const layer = { close };
-  layers.push(layer);
-  return () => { const at = layers.indexOf(layer); if (at >= 0) layers.splice(at, 1); };
+export function pushBackLayer(close, { confirmation = false } = {}) {
+  const release = () => {
+    const at = layers.indexOf(layer);
+    if (at >= 0) layers.splice(at, 1);
+  };
+  const layer = { close, release, confirmation };
+  // A confirmation captures keyboard input above the app. A re-render of an
+  // underlying guide during that request must not move it above the dialog.
+  const barrier = confirmation ? -1 : layers.findIndex(item => item.confirmation);
+  if (barrier < 0) layers.push(layer);
+  else layers.splice(barrier, 0, layer);
+  return release;
+}
+/** Keyboard and focus handlers use the same registration order as device Back. */
+export function isTopBackLayer(release) {
+  return layers.length > 0 && layers[layers.length - 1].release === release;
 }
 /** True while a sheet or dialog is registered as open. */
 export function hasBackLayer() { return layers.length > 0; }

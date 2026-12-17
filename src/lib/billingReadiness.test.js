@@ -37,3 +37,15 @@ test('Google readiness is independent of App Store credentials and stays strict'
  expect(response.status).toHaveBeenCalledWith(400);
  expect(response.json).toHaveBeenCalledWith({enabled:false});
 });
+
+test('Apple checkout accepts the same decimal, quoted and id-prefixed forms as the store link', () => {
+  for (const value of ['6754321098', ' "6754321098" ', "'id6754321098'", 'id6754321098']) {
+    expect(billingConfigurationIssues({ APPLE_APP_ID: value }, 'apple')).not.toContain('APPLE_APP_ID');
+  }
+});
+
+test('Apple checkout rejects numeric expressions and unbalanced quotes', () => {
+  for (const value of ['1e9', '0xFFFFFF', '6754321098.0', '+6754321098', '"6754321098', "6754321098'", '9007199254740993']) {
+    expect(billingConfigurationIssues({ APPLE_APP_ID: value }, 'apple')).toContain('APPLE_APP_ID');
+  }
+});

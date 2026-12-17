@@ -1,4 +1,5 @@
 name: MOVO Google Play signed AAB (manual)
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('MOVO AAB v{0}', inputs.version_code) || 'MOVO AAB signing test' }}
 
 on:
   workflow_dispatch:
@@ -11,14 +12,10 @@ on:
         description: "Optional approved artwork SHA-256 (blank retains repository icon)"
         type: string
         required: false
-      verified_play_floor:
-        description: "Manual: highest uploaded or reserved Play version code verified now (0 only if never uploaded/reserved). Next code is automatic."
-        type: string
-        required: false
       version_code:
-        description: "Optional higher version override; required for automated dispatch (leave blank for manual floor + 1)"
+        description: "Exact code above all uploads and reservations. Requires verified Play history or independent environment approval."
         type: string
-        required: false
+        required: true
   pull_request:
     branches: [main]
     paths:
@@ -27,6 +24,8 @@ on:
       - "android/app/src/main/res/**"
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
+      - "scripts/check-store-compliance*.cjs"
+      - "scripts/store-compliance-attestation.cjs"
       - "scripts/app-icons/play-version*.cjs"
       - "api/lib/branding-dispatch.js"
       - "api/lib/branding.js"
@@ -69,7 +68,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Verify release version and reservation contracts (fictional data)
-        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs
+        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard
@@ -97,6 +96,8 @@ jobs:
           test -n "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - name: Test signing with disposable CI-only key
+        env:
+          MOVO_ANDROID_VERSION_CODE: '35' # Fictional PR-only version
         shell: bash
         working-directory: android
         run: |
@@ -112,16 +113,12 @@ jobs:
             -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" \
             -keyalg RSA -keysize 3072 -validity 1 \
             -dname "CN=CI Only, OU=Nonproduction Test, O=MOVO, C=PH"
+          : "${MOVO_ANDROID_VERSION_CODE:?Missing validated version code}"
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB"
-          VERIFY="$(jarsigner -verify -certs "$AAB" 2>&1)"
-          # grep -q on a pipe can SIGPIPE the writer under pipefail even
-          # when signing succeeded. Match the captured string directly.
-          if [[ "$VERIFY" != *"jar verified."* ]]; then
-            echo "::error::Disposable-key bundle signature verification failed"
-            exit 1
-          fi
+          jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           # Never upload the test bundle or the disposable keystore.
           echo "Ephemeral CI signing path passed (not a distributable Play bundle)."
 
@@ -155,20 +152,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Read original manual dispatch time
-        if: inputs.verified_play_floor != ''
+      - name: Require reviewed Google Play pre-upload evidence
+        id: compliance
         env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          CREATED_AT="$(gh api --hostname github.com "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
-          [[ "$CREATED_AT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]
-          printf 'MOVO_DISPATCH_CREATED_AT=%s\n' "$CREATED_AT" >> "$GITHUB_ENV"
+          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+        run: node scripts/check-store-compliance.cjs google upload
       - name: Validate requested Play versionCode against reviewed Play history
         env:
           MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
-          MOVO_MANUAL_PLAY_FLOOR: ${{ inputs.verified_play_floor }}
+          MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}
+          MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}
+          GH_TOKEN: ${{ github.token }}
           MOVO_EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
           MOVO_BRANDING_SHA: ${{ inputs.branding_sha }}
           MOVO_PLAY_VERSION_FLOOR: ${{ vars.MOVO_PLAY_VERSION_FLOOR }}
@@ -177,10 +171,6 @@ jobs:
           MOVO_PLAY_EDIT_ID: ${{ vars.MOVO_PLAY_EDIT_ID }}
           MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON }}
         run: node scripts/app-icons/play-version-preflight.cjs
-      - name: Require reviewed Google Play pre-upload evidence
-        env:
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-        run: node scripts/check-store-compliance.cjs google upload
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Verify baseline icon resources before seasonal overlay
@@ -284,10 +274,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          : "${MOVO_ANDROID_VERSION_CODE:?Missing validated version code}"
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB" || { echo "::error::Signed release bundle not found"; exit 1; }
-          jarsigner -verify -certs "$AAB" >/dev/null || { echo "::error::AAB signature check failed"; exit 1; }
+          jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Signed release bundle verified."
       - name: Upload signed bundle for manual Play Console upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

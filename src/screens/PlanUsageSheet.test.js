@@ -116,3 +116,20 @@ test('in the apps the short billing note replaces the long one', async () => {
   expect(text()).not.toContain('Subscribe in the MOVO iOS or Android app.');
   expect(document.querySelectorAll('.plan-store-prices button')).toHaveLength(4);
 });
+
+test('the store trial in Settings discloses renewal and sends the selected live offer', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const quote = { productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00', freeMonth: true, offerToken: 'trial' };
+  const session = { access_token: 't', user: { id: 'fictional' } };
+  getStoreProducts.mockResolvedValueOnce([quote]);
+  purchaseStoreProduct.mockRejectedValueOnce(new Error('Canceled'));
+  await act(async () => root.render(<UsageSheet c={{ ...base, session }} onClose={() => {}} />));
+  const row = document.querySelector('.plan-store-prices .settings-row');
+  expect(row.textContent).toContain('1 month free');
+  expect(row.textContent).toContain('₱99.00 · Monthly');
+  expect(row.textContent).toContain('Auto-renews unless canceled.');
+  expect(row.querySelector('button').textContent).toBe('Start my free month');
+  await act(async () => row.querySelector('button').click());
+  expect(purchaseStoreProduct).toHaveBeenCalledWith(quote, session);
+  expect(text()).toContain('Canceled');
+});
