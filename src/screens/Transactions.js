@@ -92,11 +92,15 @@ export default function Transactions({ c }) {
   const sort = sorts.includes(sortKey) ? sortKey : 'Date';
   const sorted = useMemo(() => sortList(monthTxs, sort), [monthTxs, sort]);
   const groups = useMemo(() => {
-    if (sort !== 'Date') return [{ key: 'all', label: '', total: null, items: sorted }];
+    if (sort !== 'Date') return null;
     const map = new Map();
-    sorted.forEach(t => { const k = dayKey(t.date); if (!map.has(k)) map.set(k, []); map.get(k).push(t); });
-    return Array.from(map, ([k, items]) => ({ key: k, label: relativeDay(items[0].date, calendarDate), date: longDate(items[0].date), total: net(items), items }));
-  }, [sorted, sort, calendarDate]);
+    for (const transaction of sorted) {
+      const key = dayKey(transaction.date);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(transaction);
+    }
+    return map;
+  }, [sorted, sort]);
   /* Long histories render progressively: the first rows at once, the next page as the end of the list comes into
      view (or on Show more). Without IntersectionObserver (old browsers, tests) every row renders, as before. */
   const page = typeof IntersectionObserver === 'undefined' ? Infinity : ROW_PAGE;
@@ -112,8 +116,23 @@ export default function Transactions({ c }) {
     io.observe(el);
     return () => io.disconnect();
   }, [moreRows, txFilter, expanded]);
-  let remaining = limit;
-  const visibleGroups = groups.map(g => { const items = g.items.slice(0, Math.max(remaining, 0)); remaining -= items.length; return { ...g, items }; }).filter(g => g.items.length);
+  const visibleGroups = useMemo(() => {
+    if (!groups) return sorted.length ? [{ key: 'all', items: sorted.slice(0, limit) }] : [];
+    // A page can end mid-day. Keep the full day's net, but only format headings
+    // for days on screen and only slice the group that crosses the page boundary.
+    const visible = [];
+    let remaining = limit;
+    for (const [key, items] of groups) {
+      if (remaining <= 0) break;
+      const date = items[0].date;
+      visible.push({
+        key, label: relativeDay(date, calendarDate), date: longDate(date), total: net(items),
+        items: items.length > remaining ? items.slice(0, remaining) : items,
+      });
+      remaining -= items.length;
+    }
+    return visible;
+  }, [groups, sorted, limit, calendarDate]);
   const cycleFilter = (
     <label className={'tx-period-filter icon-only' + (isCurrent ? '' : ' is-set')} aria-label={`${tr('Filter by billing cycle')}: ${cycleLabel}`} title={cycleLabel}>
       <Icon name="filterBars" size={18} />

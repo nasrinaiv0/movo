@@ -280,6 +280,10 @@ Preserve Quick Add and plans CSS, native glass, the existing locale version and 
 
 Retain both progress histories, seasonal performance rules and frost styles. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-seasonal-reconciliation.md). Fresh checks pending; no production promotion.
 
+## 2026-12-16 — Format only visible transaction groups without reducing totals
+
+Codex · Frontend 2.0 · FE-008. Retain complete daily and period totals while limiting heading calculations to visible transaction groups. No viewport, row, sorting or money-format redesign. [Evidence](engineering/updates/2026-12-16-visible-ledger-groups.md)
+
 ## 2026-12-14 — Reconcile #440 with main
 
 Preserve both progress histories, native glass and browser QA. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-main-reconciliation.md). Fresh checks pending; no production promotion.
