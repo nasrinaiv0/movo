@@ -16,6 +16,10 @@ ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_
 
 Codex · `feat/github-ios-signed-ipa` from `76f94a97` · [engineering update](engineering/updates/2026-12-16-github-apple-release.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). No open PRs returned in the initial repository check. Adds protected, reviewed-main signing for App and MOVOWatch, opt-in delivery and release evidence. Linux verification passed actionlint, 69 focused Node and 14 release Python tests, audits, typecheck, 2,387 Jest tests, App Store web build, sync and bundle checks. Both Apple pre-upload gates remain held on genuine pending reviews. Independent review, hosted checks, credentials and macOS/Apple acceptance remain outstanding. No signing, store delivery or merge. Revert the implementation commit as a unit.
 
+## 2026-12-17 — Package the shared store catalog and owner configuration rules
+
+Codex · fix/cloud-run-handler-dependencies from 16a957e6 · [investigation and rollback](engineering/updates/2026-12-17-cloud-run-handler-imports.md). Reproduced four missing imports and verified 26 runtime handlers, eight portable checks and 18 owner tests after repair. Hosted container acceptance and independent review pending. #456, #458–466 and #468–471 remain separate.
+
 ## 2026-12-15 — Fix: a bottom-bar tap right after the page opens is never ignored
 
 Hosted CI on #454 (`Automated verification`, run 49554618661) failed `src/AppOfflineFirst.test.js` with "Quick add Chat not found". The hold-and-slide wiring ignores a tab's click within 400 ms of a released slide, but the last slide time started at 0, so any click in the first 400 ms after the page opened (`performance.now()` < 400, which a fast runner reaches) was swallowed. Reproduced locally by pinning `performance.now()` to 100 (10 of 10 tests failed), fixed, then the same run passes. No slide is now recorded as `null`, and the check is the pure `clickEndsSlide` in `lib/dockGlide.js` with a regression test. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-slide-click-guard.md). Rollback: revert this commit.
