@@ -253,6 +253,8 @@ async function run() {
         await page.waitForFunction(()=>document.activeElement?.matches('.intro-play'));
         if (width === 390 || width === 568) {
           await open.click();
+          const recording = await page.locator('.movo-film video').elementHandle();
+          await page.waitForFunction(video => video.readyState >= 2, recording);
           await page.locator('.film-size').click();
           await page.locator('.movo-film[data-expanded]').waitFor();
           await page.evaluate(() => history.back());
@@ -263,6 +265,8 @@ async function run() {
           await page.waitForFunction(() => document.activeElement?.matches('.intro-play'));
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           assert(await open.evaluate(button => button === document.activeElement), 'Back must leave focus on the guide button');
+          await page.waitForFunction(video => !video.isConnected && !video.hasAttribute('src') && video.paused, recording);
+          await recording.dispose();
         }
         if ([320,390,768,844,1280].includes(width)) {
           missingFilm=true;

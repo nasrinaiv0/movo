@@ -21,6 +21,18 @@ Before this change, the guide focused the correct button, then Welcome sometimes
 - A separate code review found no blocker and recommended covering the short landscape case in the permanent browser script. That case is included. Syntax and whitespace checks passed. ESLint reported the same existing redundant region role on the import preview as the base revision, with no errors.
 - The PR records the complete production rerun and hosted checks for the submitted commit. Browser tests do not establish physical-device or screen reader behavior.
 
+## Release closed guide streams
+
+17 December 2026 · Codex · [PR #483](https://github.com/nasrinaiv0/movo/pull/483) · follow-up to [b41f02e5](https://github.com/nasrinaiv0/movo/commit/b41f02e5bbe3a5d53710954c6dd8e28579c02978)
+
+Repeated visits exposed a second problem. Removing a video element did not reliably stop the browser downloading the recording. In Chromium with the HTTP cache disabled, the local HTTP/1.1 server still had three active streams after fourteen visits. Retaining handles to the removed elements to delay garbage collection made this deterministic. Six connections stayed open and the seventh video never received metadata.
+
+- `src/components/MovoGuide.js` removes the source from each detached player and resets any active media request on dismissal or video failure. The replacement created by Retry gets the same cleanup. Live players, including React Strict Mode effect replays, are left alone.
+- `src/components/MovoGuide.test.js` covers release after failure, closure of a retry, reading and enlargement without a reset, and a Strict Mode mount. The detached source assertion failed before the change. All 66 focused tests in seven suites passed afterward.
+- `scripts/ui-qa/launch-guide.cjs` retains a reference to the actual player through Back and verifies the detached video is paused and no longer has a source.
+
+The repeat-open experiment used the real recording on a loopback server, with no request interception. A server listener counted incoming MP4 requests until each response closed. Chromium with disabled caching and retained handles completed 18 visits with one simultaneous request at most and none remaining. Standard Chromium and WebKit each completed 14 more visits with none remaining. The release check leaves chapter content, speed, reader position and the compact layout intact. No dependency, new network destination, database, financial state or account access is involved. Revert the follow-up alone to restore the prior media lifecycle. The PR tracks fresh hosted checks.
+
 ## Scope and rollback
 
-Only focus behavior on Welcome changes. The existing video, transcript, [compact layout](2026-12-16-compact-movo-guide.md#before-and-after), navigation handlers, data import and setup choices are unchanged. No storage, permissions, analytics, API, database, financial, privacy or release settings changed. Revert this commit to restore the previous focus behavior without data repair. Signing, store submission and production rollout are outside this change.
+Only Welcome focus handling and disposal of the guide video change. The existing video, transcript, [compact layout](2026-12-16-compact-movo-guide.md#before-and-after), navigation handlers, data import and setup choices are unchanged. No storage, permissions, analytics, API, database, financial, privacy or release settings changed. Revert the two commits in reverse order to restore both previous behaviors without data repair. Signing, store submission and production rollout are outside this change.
