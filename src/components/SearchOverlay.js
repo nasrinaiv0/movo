@@ -4,7 +4,7 @@ import { MovoMark } from './MovoLogo';
 import { categoryOf } from '../lib/categories';
 import { relativeDay, shown, signed } from '../lib/format';
 import { t as tr } from '../lib/i18n';
-import { pushBackLayer } from '../lib/backNavigation';
+import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
 
 const LIMIT = 40;
@@ -69,6 +69,7 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
     const input = inputRef.current;
     input.focus({ preventScroll: true });
     const onKey = (event) => {
+      if (!isTopBackLayer(leaveBackLayer) || event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         closeRef.current();

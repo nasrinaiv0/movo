@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ConfirmHost, deleteRecord, useConfirm } from './ConfirmDialog';
 import { canAnimate } from '../lib/motion';
+import { closeTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 
 jest.mock('../lib/motion', () => ({ canAnimate: jest.fn(() => false) }));
 
@@ -85,6 +86,7 @@ test('a double tap runs the action once, and a tap after Cancel does nothing', a
   expect(dialog().querySelector('.confirm-accept').getAttribute('aria-busy')).toBe('true');
   expect(dialog().querySelector('.confirm-accept').textContent).toBe('Please wait…');
   expect(dialog().querySelector('.confirm-cancel').disabled).toBe(true);
+  expect(closeTopBackLayer()).toBe(true);
   await key('Escape');
   await click('.confirm-backdrop');
   expect(dialog()).not.toBeNull();
@@ -202,4 +204,34 @@ test('without the app shell it falls back to the browser dialog, still asking fi
   expect(action).toHaveBeenCalledTimes(1);
   spy.mockRestore(); prompt.mockRestore();
   act(() => bare.unmount());
+});
+
+test('device Back cancels confirmation before dismissing any underlying edit', async () => {
+  const leave = jest.fn(), action = jest.fn();
+  const unregister = pushBackLayer(leave);
+  try {
+    await ask({ ...deleteRecord('Example'), action });
+    await act(async () => { expect(closeTopBackLayer()).toBe(true); });
+    expect(leave).not.toHaveBeenCalled();
+    expect(action).not.toHaveBeenCalled();
+    expect(api.results).toEqual([false]);
+    expect(dialog()).toBeNull();
+  } finally {
+    unregister();
+  }
+});
+
+test('an underlying layer registering again cannot capture Back above confirmation', async () => {
+  const leave = jest.fn();
+  await ask(deleteRecord('Example'));
+  const unregister = pushBackLayer(leave);
+  try {
+    await act(async () => { closeTopBackLayer(); });
+    expect(leave).not.toHaveBeenCalled();
+    expect(api.results).toEqual([false]);
+    expect(closeTopBackLayer()).toBe(true);
+    expect(leave).toHaveBeenCalledTimes(1);
+  } finally {
+    unregister();
+  }
 });

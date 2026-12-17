@@ -224,6 +224,14 @@ at the bottom instead of ending on a line. See the [update](engineering/updates/
 
 Preserve native glass, plans table, sheet accessibility and all translations. Verified exact source locale hashes and regenerated the eleven full dictionaries, version `a25a0e0a3fbe`. Preserve both CSS blocks and both progress histories. Hosted CI and device QA pending. No production promotion. [Engineering record](engineering/updates/2026-12-14-pr-435-ordered-merge-reconciliation.md).
 
+## 2026-12-17 — Integrate keyboard controls with the expanded guide
+
+Codex · [#466](https://github.com/nasrinaiv0/movo/pull/466) · [integration checks and rollback](engineering/updates/2026-12-17-guide-keyboard-integration.md). The top overlay owns Escape. Once the guide is on top, Escape restores its controls before closing. Reproduced the regression before the change. All 36 focused tests passed.
+
+## 2026-12-16 — Keep Back and keyboard dismissal on the top overlay
+
+Codex · Frontend 2.0 · FE-002 partial. Share Back-layer ownership across sheets, search, guide, walkthrough and confirmation. Clean up stale sheet timers. No visual changes. [Evidence](engineering/updates/2026-12-16-sheet-keyboard-stack.md)
+
 ## 2026-12-14 — Reconcile #435 with merged seasonal scenery and native glass
 
 Preserve Plans comparison, focus navigation, touch targets, native iOS glass and all generated translations. Both input locale cache hashes reproduced; combined version `4c4eae4e7c1a`. Source patches applied exactly; fresh hosted checks and device QA required. No production promotion. [Engineering record](engineering/updates/2026-12-14-plans-table-seasonal-reconciliation.md).

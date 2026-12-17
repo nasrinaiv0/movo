@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import MovoGuide from './MovoGuide';
 import { chapters, duration } from './guideTimeline.json';
-import { closeTopBackLayer } from '../lib/backNavigation';
+import { closeTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let host, root, video, onDone;
@@ -199,6 +199,22 @@ test('compact player keeps the chapter, primary action and reader together', () 
   expect(find('.film-chapters .film-number').textContent).toBe('1 / 16');
   expect(find('.film-actions .film-read').getAttribute('aria-label')).toBe('Read the steps');
   expect(find('.film-controls').textContent).not.toContain('Sample data');
+});
+
+test('Escape respects an overlay above the enlarged guide before restoring its controls', () => {
+  click('[aria-label="Enlarge video"]');
+  const release = pushBackLayer(jest.fn());
+  const escape = () => act(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); });
+  try {
+    escape();
+    expect(find('.movo-film').dataset.expanded).toBe('true');
+    expect(onDone).not.toHaveBeenCalled();
+  } finally { release(); }
+  escape();
+  expect(find('.movo-film').dataset.expanded).not.toBe('true');
+  expect(onDone).not.toHaveBeenCalled();
+  escape();
+  expect(onDone).toHaveBeenCalledTimes(1);
 });
 
 test('video size changes in place and Back or Escape restores the controls before exiting', () => {

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import timeline from './guideTimeline.json';
 import JadeCards from './JadeCards';
-import { pushBackLayer } from '../lib/backNavigation';
+import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import AriesMascot from './AriesMascot';
 import { t as tr } from '../lib/i18n';
 import { parseImportFile, IMPORT_MAX_BYTES } from '../lib/dataImport';
@@ -33,7 +33,12 @@ export default function Walkthrough({ onGuide, onDone, onAccount, onImport }) {
       else onDone();
     };
     const off = pushBackLayer(back);
-    const esc = e => { if (e.key === 'Escape') back(); };
+    const esc = e => {
+      if (isTopBackLayer(off) && !e.defaultPrevented && !e.isComposing && e.key === 'Escape') {
+        e.preventDefault();
+        back();
+      }
+    };
     window.addEventListener('keydown', esc);
     return () => { off(); window.removeEventListener('keydown', esc); };
   }, [onDone, local, importing]);

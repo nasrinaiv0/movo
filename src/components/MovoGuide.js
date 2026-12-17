@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
-import { pushBackLayer } from '../lib/backNavigation';
+import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
@@ -159,7 +159,7 @@ export default function MovoGuide({ onDone }) {
     const close = pushBackLayer(back);
     const hide = () => { if (document.hidden) media.current?.pause(); };
     const key = e => {
-      if (e.defaultPrevented || e.isComposing) return;
+      if (!isTopBackLayer(close) || e.defaultPrevented || e.isComposing) return;
       if (e.key === 'Escape') { e.preventDefault(); back(); return; }
       if (e.key === 'Tab') {
         const controls = dialog.current.querySelectorAll('button:enabled, select:enabled, input:enabled');
