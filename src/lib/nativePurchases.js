@@ -135,7 +135,10 @@ export async function getStoreEntitlements(session) {
 }
 
 function offerChanged() {
-  return Object.assign(new Error('The selected Google Play offer changed. Refresh prices and try again.'), { code: STORE_OFFER_CHANGED });
+  const message = Capacitor.getPlatform() === 'android'
+    ? 'The selected Google Play offer changed. Refresh prices and try again.'
+    : 'The selected App Store offer changed. Refresh prices and try again.';
+  return Object.assign(new Error(message), { code: STORE_OFFER_CHANGED });
 }
 
 export function purchaseStoreProduct(selection, session) {
@@ -163,6 +166,14 @@ async function purchaseStoreProductOnce(selection, session) {
     && selected.offerToken.trim() ? selected.offerToken : null;
   if (platform === 'android' && (!offerToken || selected?.basePlanId !== product.basePlanId)) {
     throw offerChanged();
+  }
+  // Account eligibility and offer tokens can change while the paywall is open.
+  // Never retry a trial as a full-price purchase. Store confirmation remains mandatory.
+  if (selected?.freeMonth) {
+    const fresh = (await getStoreProducts()).find(row => row.productIdentifier === productIdentifier);
+    if (!fresh?.freeMonth || fresh.price !== selected.price || fresh.currencyCode !== selected.currencyCode ||
+        fresh.priceString !== selected.priceString || (platform === 'android' &&
+          (fresh.offerToken !== offerToken || fresh.offerId !== selected.offerId))) throw offerChanged();
   }
   const appAccountToken = await accountToken(active.user.id);
   const transaction = await nativeOperation(async () => {
