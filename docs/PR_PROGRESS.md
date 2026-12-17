@@ -85,9 +85,29 @@ Codex · [PR #473](https://github.com/nasrinaiv0/movo/pull/473) follow-up. The o
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
 Owner: "remove that bluish effect on the glass effect of nav bar, then add that glass effect when I hold it to hover to the next icon". The moving drop's blue inner edge is removed and its refraction no longer splits colour (`PillRefraction` uses `clear` channels), so only a faint white sheen marks its edge. Pressing a tab now lifts the drop as the clear lens under the finger; while the finger stays down the drop follows it along the bar, the icon under it takes the selected colour, and releasing drops it into that tab and opens it (released over the Plus, Quick add opens and the drop returns). A plain tap works as before; the pressed tab's hover pill is hidden while the drop is held. Web and Android with motion allowed; reduced motion and the iPhone app keep the plain tap. No data, storage or security change. Rollback: revert this commit.
+## 2026-12-16 — Preserve NasrinAI reading position and unsent drafts
+
+Codex · Frontend 2.0 · FE-004 regression tests for interrupted reading and draft loss. Four focused NasrinAIChat cases failed on e6725167, including busy updates, near-bottom follow, explicit send, and failed prompt while composing. Implementation and current main verification pending. [Evidence](engineering/updates/2026-12-16-reading-position.md)
+
+## 2026-12-16 — Keep the NasrinAI composer above overlay keyboards
+
+Codex · Frontend 2.0 · The fixed composer sat behind keyboards that changed only the visual viewport. Apply the observed bottom inset at normal zoom, cap the draft field and recover space on very short viewports. Keep bubble entrances vertical to prevent transient sideways overflow. No change to chat prompts, consent, sending or ledger operations. [Evidence](engineering/updates/2026-12-16-chat-keyboard.md)
+
+## 2026-12-16 — Record passing NasrinAI reading and keyboard checks
+
+Codex · Frontend 2.0 · All 22 geometry and interaction checks passed on a local Chromium production build with synthetic guest data. PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/ui-qa/chat-reading.cjs exited 0 after the keyboard fixes. [Screenshots and measurements](evidence/2026-12-16-chat/) include English and Arabic with simulated visual viewport changes. Native keyboards, keyboards with predictive bars and screen readers need device QA. [Evidence](engineering/updates/2026-12-16-chat-browser.md)
+
+## 2026-12-16 — Keep replies and jump controls reachable in short viewports
+
+Codex · Frontend 2.0 · Independent review caught missing keyboard scroll space and a jump control that could overlap the split layout header. Reserve the keyboard height beneath the thread, use the composer bar for the jump action when space is short, and resume following on explicit thread changes. Existing history pagination stays separate. [Evidence](engineering/updates/2026-12-16-thread-reserve.md)
+
 ## 2026-12-15 — iOS CI: simulators run with Reduce Motion
 
 The iPad simulator test had failed on every iOS build since early 15 Dec, on unrelated branches too. On the failing main run, MOVO was on Home with Menu enabled, but each XCTest accessibility snapshot took 30–60 s while the holiday theme and falling snow (both switched on in production config since 12 Dec) animated without pause, so the 420 s admission budget ran out. `scripts/ios-simulator-smoke.py` now turns on iOS Reduce Motion on the disposable simulator after boot and before install. MOVO already switches that motion off under Reduce Motion, so the acceptance test checks the same screens and controls on an idle web view; animated rendering stays covered by the web tests. No app code, data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-16 — Keep history readable during delayed replies and preserve typed drafts
+
+Codex · Frontend 2.0 · Chat followed every incoming message and overwrote unsent text on suggestion failure. Track the active scroll surface, follow explicit sends and replies within 80px of the end, and provide an accessible Jump to latest action. Preserve existing focus when reading. Reuse the translated label from the Friends catalog. [Evidence](engineering/updates/2026-12-16-chat-follow.md)
 
 ## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
 
@@ -100,6 +120,22 @@ Owner: "the yellow in refraction is too much … lessen the yellowing". The movi
 ## 2026-12-15 — Bottom bar: the Plus is grey like the other icons until selected
 
 Owner: "make the plus icon color same with others that only change accent if selected". The centre Plus was always drawn in the accent. It now uses the same grey as the other tab icons and takes the same colour as a selected tab (the accent, or the Gold/Platinum plan colour) only while it is selected: Quick add is open, or the chat it leads to is showing. The iPhone app's native bar reads the Plus's colour from the web dock, so it follows too. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-16 — Improve market readability and privacy
+
+Codex · Frontend 2.0 · FE-005. Added market checks including long quote metadata, control sizes and portfolio masking. The earlier focused Jest run on e6725167 failed 12 cases. Implementation and new baseline validation pending. [Evidence](engineering/updates/2026-12-16-market-readability.md)
+
+## 2026-12-16 — Preserve quote precision and mask private holdings
+
+Codex · Frontend 2.0 · Small quotes incorrectly rounded to zero. The new display formatter retains fractional digits, with a scientific fallback at extreme scales. Invalid conversions show as unavailable. Source and stale status travel with quotes, private listings avoid public fetches, missing history no longer borrows a current price and personal holdings follow the balance privacy switch. Crypto tabs support keyboard switching and quote navigation restores focus. [Evidence](engineering/updates/2026-12-16-quote-integrity.md)
+
+## 2026-12-16 — Adapt quote details and market actions to narrow screens
+
+Codex · Frontend 2.0 · The browser run exposed tiny metadata, overflow and undersized actions. Market routes share wrapping controls, minimum label sizes and flexible number columns. The QA harness also distinguishes the exchange tile from the other teal tile and waits for the navigation rail to settle. [Evidence](engineering/updates/2026-12-16-adaptive-market-controls.md)
+
+## 2026-12-16 — Handle private watchlists and restore the selected position
+
+Codex · Frontend 2.0 · Independent review identified a false outage for all-private watchlists and ambiguous focus restoration when multiple lots use one symbol. Filter before loading and clear stale errors for an empty eligible list. Restore focus by the stable holding ID. Added localized cached and history statuses. A data-coin selector was extracted as UI text, so the focus lookup now narrows the buttons by dataset instead. [Evidence](engineering/updates/2026-12-16-market-review.md)
 
 ## 2026-12-15 — Bottom bar: labels removed; the drop's edge splits colour
 
@@ -116,6 +152,18 @@ Owner request: make the bottom bar's moving highlight smoother and its refractio
 ## 2026-12-15 — Fix: the gliding lens no longer ends in a straight line
 
 Owner report: a vertical line cut the chip lens beside Transfers. The CSS `scale` stretch is applied on top of the highlight's `translateX`, so it multiplied the slide distance and threw the lens past the chosen chip, where the row clipped it into a straight edge (the bottom bar's glide from #449 had the same overshoot). The stretch now pivots on the destination's leading edge (`glidePivot` in `lib/dockGlide.js`), so the lens stays between where it starts and where it lands, and the lens is clipped to its pill shape. No data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-16 — Improve owner console keyboard access and layout
+
+Codex · Frontend 2.0 · FE-009. Added owner chart, drawer and table regression cases. Chromium with synthetic users on e6725167 found activity overflow at 320px, chart keyboard failures and drawer focus problems. Implementation and current baseline validation pending. [Evidence](engineering/updates/2026-12-16-owner-density.md)
+
+## 2026-12-16 — Make owner analytics and editing keyboard accessible
+
+Codex · Frontend 2.0 · All daily points previously consumed a tab stop and off-screen edits failed to transfer focus. The activity chart now supports arrows, Home, End and Escape. Column and row scopes identify table cells. Work and store edits focus their headings, cancellation restores the trigger, and resizing the drawer retains navigation focus. Larger controls and metadata address measured target and readability failures. [Evidence](engineering/updates/2026-12-16-owner-interactions.md)
+
+## 2026-12-16 — Record owner browser acceptance on synthetic data
+
+Codex · Frontend 2.0 · The 1440px overflow no longer reproduces. OWNER_QA_URL=http://127.0.0.1:4195 node scripts/ui-qa/owner-console.cjs exited 0 on a combined owner and chat test build using synthetic intercepted requests. All 16 modules passed at 320, 390, 768, 1024 and 1440 in light and dark, including RTL checks at 130%, keyboard navigation, plan dialog and simulated grants. [Table screenshots](evidence/2026-12-16-owner/). Native and real authentication acceptance remain separate. [Evidence](engineering/updates/2026-12-16-owner-browser.md)
 
 ## 2026-12-15 — The bottom bar's glass lens across MOVO, with no rim
 
@@ -212,6 +260,10 @@ Preserve preceding native and frontend changes, original Wallet financial implem
 
 Preserve Apple Wallet parser, tests, native glass, seasonal scenery and all 11 generated locale dictionaries. Both original locale version hashes reproduced; generated combined version `aaaa0b474cec`. Hosted exact-head CI and physical iPhone acceptance remain outstanding. No production promotion. [Engineering record](engineering/updates/2026-12-14-apple-wallet-seasonal-reconciliation.md).
 
+## 2026-12-16 — Keep setup and key controls readable in narrow panels
+
+Codex · Frontend 2.0 · FE-003. Consolidated automatic logging controls and corrected RTL review link and hint direction. No prompt, key, registration or clipboard logic changes. [Evidence](engineering/updates/2026-12-16-adaptive-automation.md)
+
 ## 2026-12-14 — Reconcile Apple Wallet alerts with merged native glass and frontend handover
 
 Preserve the original #441 code, test, locale and documentation blobs; integrate current main without overriding prior progress. [Reconciliation record](engineering/updates/2026-12-14-apple-wallet-main-reconciliation.md). Exact-head CI and iPhone acceptance remain pending; no production promotion.
@@ -227,6 +279,10 @@ Preserve Quick Add and plans CSS, native glass, the existing locale version and 
 ## 2026-12-14 — Reconcile #440 after seasonal scenery merge
 
 Retain both progress histories, seasonal performance rules and frost styles. [Reconciliation record](engineering/updates/2026-12-14-frosted-header-seasonal-reconciliation.md). Fresh checks pending; no production promotion.
+
+## 2026-12-16 — Format only visible transaction groups without reducing totals
+
+Codex · Frontend 2.0 · FE-008. Retain complete daily and period totals while limiting heading calculations to visible transaction groups. No viewport, row, sorting or money-format redesign. [Evidence](engineering/updates/2026-12-16-visible-ledger-groups.md)
 
 ## 2026-12-14 — Reconcile #440 with main
 

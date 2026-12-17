@@ -1,3 +1,4 @@
+import useChatReading from './useChatReading';
 import { hasDeviceSpeech, startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
 import { usePlan } from '../lib/PlanContext';
 import Icon, { NasrinMark } from './Icon';
@@ -191,7 +192,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
   }, [busy]);
 
   const newestMessage = messages.at(-1);
-  useEffect(() => { if ((newestMessage || busy) && typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [newestMessage, busy]);
+  const reading = useChatReading(endRef, composerRef, newestMessage, busy, session?.user?.id);
 
   // Transcribed voice is dictation first: keep it visible and editable in the composer.
   // If a segment finishes while chat is busy, append it after the request settles instead of auto-sending it.
@@ -211,6 +212,13 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     event?.preventDefault?.();
     const message = String(spoken ?? draft).trim();
     if (!message || busyRef.current || loading) return;
+    const keepDraft = spoken != null && draft.length > 0;
+    const restoreFocus = () => {
+      if (document.activeElement === document.body || composerRef.current?.contains(document.activeElement)) {
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    };
+    reading.follow();
     const thread = touch();
     const conversationId = thread?.cloudId || null;
     const requestEpoch = requestEpochRef.current;
@@ -219,7 +227,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     // Logging is handled on this device and never sent to NasrinAI, so it needs no sign-in or AI consent.
     const entries = onLog && can('fullAI') ? parseLogMessage(message) : [];
     if (entries.length) {
-      setError(''); setDraft('');
+      setError(''); if (!keepDraft) setDraft('');
       busyRef.current = true;
       setBusy(true);
       try {
@@ -234,7 +242,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         const content = cause.message === 'account_required' ? tr('Add an account or card in Wallet first, then I can log this for you.') : tr('That could not be saved. Please try again.');
         appendDevice([localUser, { role: 'assistant', content }]); say(content);
       } finally {
-        if (isCurrentRequest()) { busyRef.current = false; setBusy(false); if (!voiceRef.current) inputRef.current?.focus(); }
+        if (isCurrentRequest()) { busyRef.current = false; setBusy(false); if (!voiceRef.current) restoreFocus(); }
       }
       return;
     }
@@ -242,7 +250,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     // offline and on any plan (lib/chatCharts); nothing is sent to NasrinAI.
     const drawn = onLocalChart ? onLocalChart(message) : null;
     if (drawn?.chart) {
-      setError(''); setDraft('');
+      setError(''); if (!keepDraft) setDraft('');
       appendDevice([localUser, { role: 'assistant', content: drawn.text, chart: drawn.chart }]);
       say(drawn.text);
       return;
@@ -250,18 +258,18 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     // Common questions are answered at once from the records on this device; nothing is sent to NasrinAI.
     const local = onLocalAnswer ? onLocalAnswer(message) : null;
     if (local) {
-      setError(''); setDraft('');
+      setError(''); if (!keepDraft) setDraft('');
       appendDevice([localUser, { role: 'assistant', content: local }]);
       say(local);
       return;
     }
     if (!can('fullAI')) {
-      setDraft('');
+      if (!keepDraft) setDraft('');
       appendDevice([localUser, { role: 'assistant', content: 'Free can read your stored balances and transactions. Gold unlocks full NasrinAI. Use Add transaction to record expenses.' }]);
       return;
     }
     if (!session?.user || !cloudMode || !supabase) {
-      setDraft('');
+      if (!keepDraft) setDraft('');
       appendDevice([localUser, { role: 'assistant', content: tr('I can log records here on this device. Try “Spent 250 on Grab”, “Salary 50000”, or several lines at once. Sign in to ask me questions about your money.') }]);
       return;
     }
@@ -270,7 +278,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       return;
     }
     setError('');
-    setDraft('');
+    if (!keepDraft) setDraft('');
     const [optimistic] = identifyChatMessages([{ role: 'user', content: message }]);
     setMessages((current) => [...current, optimistic]);
     busyRef.current = true;
@@ -305,7 +313,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     } catch (cause) {
       if (!isCurrentRequest()) return;
       setMessages((current) => current.filter((item) => item.id !== optimistic.id));
-      setDraft(message);
+      if (!keepDraft) setDraft(message);
       // The short code lets support find the exact cause in the server log; it carries no personal data.
       const code = /^[a-z_]{3,60}$/.test(cause.message || '') ? cause.message : 'chat_request_failed';
       if (code === 'financial_context_consent_required') {
@@ -317,7 +325,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       if (isCurrentRequest()) {
         busyRef.current = false;
         setBusy(false);
-        inputRef.current?.focus();
+        restoreFocus();
       }
     }
   };
@@ -865,7 +873,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       <div className="movo-ai-heading"><h1>{tr('NasrinAI')}</h1><p>{tr('Private financial copilot · MOVO')}</p></div>
       <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
       <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
-      <button type="button" className="movo-ai-reset" onClick={() => threads.startNew(true)} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
     </header>
     <div className="movo-ai-thread" role="log" aria-live="polite" aria-label={tr('Conversation')}>
       {loading && <span className="movo-ai-history-status" role="status"><span className="spinner" />{tr('Loading…')}</span>}
@@ -898,7 +906,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     {!session?.user || !cloudMode
       ? <div className="movo-ai-signin compact"><p>{tr('Logging works on this device. Sign in to ask NasrinAI about your money.')}</p><button type="button" className="link-button" onClick={onSignIn}>{tr('Sign in to MOVO')}</button></div>
       : !privacyAccepted && <button type="button" className="movo-ai-review" onClick={() => setConsentOpen(true)}><Icon name="lock" size={16} strokeWidth={2} />{tr('Review and accept to start chatting')}</button>}
-          <form className="movo-ai-composer" ref={composerRef} onSubmit={send}>
+    <form className="movo-ai-composer" ref={composerRef} onSubmit={send}>
         <input ref={fileRef} type="file" accept="image/*,.txt,.csv,text/plain,text/csv" hidden onChange={attach} aria-label={tr('Attach a photo or file')} />
         {shortcuts.length > 0 && <div className="movo-ai-shortcuts" role="toolbar" aria-label={tr('Shortcuts')}>
           {shortcuts.map((item) => <button key={item.id} type="button" onClick={() => runShortcut(item)} disabled={busy || loading}><Icon name={item.icon} size={14} strokeWidth={2} />{tr(item.label)}</button>)}
@@ -909,13 +917,17 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <div className="movo-ai-composer-bar">
           <button type="button" className="movo-ai-circle movo-ai-attach" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
           <span className="movo-ai-composer-gap" />
+        {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
+          onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>
+          <Icon name="arrowDown" size={19} /><span className="sr-only">{tr('Jump to latest')}</span>
+        </button>}
           <button type="button" className={`movo-ai-circle${listening ? ' live' : ''}`} onClick={toggleMic} disabled={busy && !listening} aria-pressed={listening} aria-label={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')} title={listening ? tr('End voice conversation') : tr('Talk with NasrinAI')}><Icon name={listening ? 'stop' : 'mic'} size={16} strokeWidth={2} /></button>
           <button type="submit" className="movo-ai-circle movo-ai-send" disabled={busy || loading || !draft.trim()} aria-label={tr('Send message')}>{busy ? <span className="spinner" aria-hidden="true" /> : <Icon name="arrowUp" size={16} strokeWidth={2.4} />}</button>
         </div>
       </form>
     {threads.historyOpen && <Sheet title={tr('Chat history')} onClose={threads.closeHistory} className="movo-ai-history-sheet">
       {threads.rows.length > 0 && <div className="sheet-list">
-        {threads.rows.map((thread) => <button key={thread.id} type="button" className="sheet-card" onClick={() => threads.openThread(thread)}>
+        {threads.rows.map((thread) => <button key={thread.id} type="button" className="sheet-card" onClick={() => { reading.follow(); threads.openThread(thread); }}>
           <Icon name="message" size={18} />
           <span className="account-main">
             <strong>{thread.title || tr('Conversation')}</strong>

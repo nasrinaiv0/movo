@@ -1,0 +1,2411 @@
+{
+  "records": [
+    {
+      "step": "light-stocks",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "StocksMarket",
+      "width": 390,
+      "height": 844,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          301,
+          44
+        ],
+        "stock-row": [
+          354,
+          98
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          169,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "StocksMarket",
+      "width": 820,
+      "height": 1180,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          636,
+          44
+        ],
+        "stock-row": [
+          689,
+          62
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          477,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "StocksMarket",
+      "width": 1280,
+      "height": 460,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          981,
+          44
+        ],
+        "stock-row": [
+          509,
+          62
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          297,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-stock-search",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row-main": [
+          162,
+          56
+        ],
+        "stock-add": [
+          44,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 16,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "light-stock-detail",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-back": [
+          98,
+          44
+        ],
+        "stock-ranges button": [
+          46,
+          44
+        ],
+        "active": [
+          46,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "undefined strong": 13.2,
+        "undefined small": 12,
+        "stock-detail-price": 21
+      }
+    },
+    {
+      "step": "light-crypto",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "crypto-watch-item": [
+          254,
+          58
+        ],
+        "crypto-search input": [
+          232,
+          44
+        ],
+        "crypto-sort button": [
+          92,
+          44
+        ],
+        "crypto-row-main": [
+          216,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 15.84,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 16,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "CryptoMarket",
+      "width": 390,
+      "height": 844,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          170,
+          44
+        ],
+        "crypto-view-switch button": [
+          170,
+          44
+        ],
+        "crypto-watch-item": [
+          324,
+          58
+        ],
+        "crypto-search input": [
+          302,
+          44
+        ],
+        "crypto-sort button": [
+          115,
+          44
+        ],
+        "crypto-row-main": [
+          286,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 18,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 16,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "CryptoMarket",
+      "width": 820,
+      "height": 1180,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          338,
+          44
+        ],
+        "crypto-view-switch button": [
+          338,
+          44
+        ],
+        "crypto-watch-item": [
+          659,
+          58
+        ],
+        "crypto-search input": [
+          637,
+          44
+        ],
+        "crypto-sort button": [
+          227,
+          44
+        ],
+        "crypto-row-main": [
+          621,
+          62
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 18,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 16,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "CryptoMarket",
+      "width": 1280,
+      "height": 460,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          510,
+          44
+        ],
+        "crypto-view-switch button": [
+          510,
+          44
+        ],
+        "crypto-watch-item": [
+          443,
+          58
+        ],
+        "crypto-search input": [
+          492,
+          44
+        ],
+        "crypto-sort button": [
+          179,
+          44
+        ],
+        "crypto-row-main": [
+          476,
+          62
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 18,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 16,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "crypto-watch-item": [
+          254,
+          58
+        ],
+        "crypto-search input": [
+          232,
+          44
+        ],
+        "crypto-sort button": [
+          92,
+          44
+        ],
+        "crypto-row-main": [
+          216,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 15.84,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 16,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "light-crypto-detail",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "crypto-back": [
+          102,
+          44
+        ],
+        "crypto-watch-button": [
+          254,
+          44
+        ],
+        "crypto-alert-form select": [
+          98,
+          44
+        ],
+        "crypto-alert-form input": [
+          147,
+          44
+        ],
+        "crypto-alert-form button": [
+          254,
+          44
+        ],
+        "crypto-enable-notifications": [
+          254,
+          44
+        ],
+        "crypto-alert-row button": [
+          47,
+          44
+        ],
+        "crypto-ranges button": [
+          47,
+          44
+        ],
+        "active": [
+          47,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined strong": 13,
+        "undefined small": 12,
+        "card small": 12,
+        "undefined time": 12,
+        "crypto-detail-price": 25,
+        "crypto-change small": 12,
+        "crypto-alert-form input": 16,
+        "crypto-section-heading strong": 12.32,
+        "crypto-source": 12
+      }
+    },
+    {
+      "step": "light-holding",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-portfolio-add": [
+          109,
+          44
+        ],
+        "crypto-holding-form-head button": [
+          45,
+          45
+        ],
+        "undefined select": [
+          254,
+          44
+        ],
+        "undefined input": [
+          254,
+          44
+        ],
+        "crypto-holding-save": [
+          254,
+          44
+        ],
+        "crypto-holding-main": [
+          256,
+          78
+        ],
+        "crypto-holding-actions button": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "crypto-portfolio-label": 12,
+        "crypto-portfolio-total": 26,
+        "undefined small": 12,
+        "undefined input": 16,
+        "crypto-holding-name strong": 13,
+        "crypto-holding-name small": 12,
+        "down": 12
+      }
+    },
+    {
+      "step": "light-exchange",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          44
+        ],
+        "fx-field input": [
+          122,
+          44
+        ],
+        "fx-swap": [
+          74,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          81,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          81
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 13.2,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "ExchangeRates",
+      "width": 390,
+      "height": 844,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          271,
+          44
+        ],
+        "fx-field select": [
+          155,
+          44
+        ],
+        "fx-field input": [
+          155,
+          45
+        ],
+        "fx-swap": [
+          78,
+          44
+        ],
+        "fx-history-ranges button": [
+          75,
+          44
+        ],
+        "fx-add-pair": [
+          93,
+          44
+        ],
+        "fx-search input": [
+          302,
+          44
+        ],
+        "fx-pair-main": [
+          274,
+          67
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 15,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "ExchangeRates",
+      "width": 820,
+      "height": 1180,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          590,
+          44
+        ],
+        "fx-field select": [
+          314,
+          44
+        ],
+        "fx-field input": [
+          314,
+          48
+        ],
+        "fx-swap": [
+          78,
+          44
+        ],
+        "fx-history-ranges button": [
+          154,
+          44
+        ],
+        "fx-add-pair": [
+          93,
+          44
+        ],
+        "fx-search input": [
+          637,
+          44
+        ],
+        "fx-pair-main": [
+          609,
+          67
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 15,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "ExchangeRates",
+      "width": 1280,
+      "height": 460,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          410,
+          44
+        ],
+        "fx-field select": [
+          224,
+          44
+        ],
+        "fx-field input": [
+          224,
+          48
+        ],
+        "fx-swap": [
+          78,
+          44
+        ],
+        "fx-history-ranges button": [
+          109,
+          44
+        ],
+        "fx-add-pair": [
+          93,
+          44
+        ],
+        "fx-search input": [
+          457,
+          44
+        ],
+        "fx-pair-main": [
+          429,
+          67
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 15,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "light-resize",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          44
+        ],
+        "fx-field input": [
+          122,
+          44
+        ],
+        "fx-swap": [
+          74,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          81,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          81
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 13.2,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "light-exchange-swap",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "ltr",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          44
+        ],
+        "fx-field input": [
+          122,
+          56
+        ],
+        "fx-swap": [
+          74,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          81,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          65
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 16,
+        "fx-field input": 16,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 16,
+        "fx-pair-codes strong": 13.2,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-stocks",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "StocksMarket",
+      "width": 390,
+      "height": 844,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          301,
+          44
+        ],
+        "stock-row": [
+          354,
+          98
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          169,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "StocksMarket",
+      "width": 820,
+      "height": 1180,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          616,
+          44
+        ],
+        "stock-row": [
+          669,
+          62
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          457,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "StocksMarket",
+      "width": 1280,
+      "height": 460,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          981,
+          44
+        ],
+        "stock-row": [
+          509,
+          62
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          297,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ],
+        "stock-add": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-stock-search",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-search input": [
+          231,
+          44
+        ],
+        "stock-row-main": [
+          162,
+          56
+        ],
+        "stock-add": [
+          44,
+          44
+        ],
+        "stock-row": [
+          284,
+          148
+        ],
+        "stock-ranking-note a": [
+          44,
+          44
+        ],
+        "stock-global-detail": [
+          129,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "stock-search input": 20.8,
+        "stock-row-main strong": 13,
+        "stock-row-main small": 12,
+        "stock-row-price strong": 13,
+        "up": 12,
+        "stock-ranking-note": 12,
+        "stock-global-rank": 12,
+        "stock-global-price strong": 13,
+        "flat": 12
+      }
+    },
+    {
+      "step": "dark-stock-detail",
+      "view": "StocksMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "stock-back": [
+          139,
+          44
+        ],
+        "stock-ranges button": [
+          46,
+          44
+        ],
+        "active": [
+          46,
+          44
+        ]
+      },
+      "fonts": {
+        "stock-update-copy time": 12,
+        "undefined strong": 19.5,
+        "undefined small": 12,
+        "stock-detail-price": 21
+      }
+    },
+    {
+      "step": "dark-crypto",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "crypto-watch-item": [
+          254,
+          58
+        ],
+        "crypto-search input": [
+          232,
+          44
+        ],
+        "crypto-sort button": [
+          92,
+          44
+        ],
+        "crypto-row-main": [
+          216,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 23.4,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 20.8,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "CryptoMarket",
+      "width": 390,
+      "height": 844,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          170,
+          44
+        ],
+        "crypto-view-switch button": [
+          170,
+          44
+        ],
+        "crypto-watch-item": [
+          324,
+          58
+        ],
+        "crypto-search input": [
+          302,
+          44
+        ],
+        "crypto-sort button": [
+          115,
+          44
+        ],
+        "crypto-row-main": [
+          286,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 23.4,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 20.8,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "CryptoMarket",
+      "width": 820,
+      "height": 1180,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          328,
+          44
+        ],
+        "crypto-view-switch button": [
+          328,
+          44
+        ],
+        "crypto-watch-item": [
+          639,
+          58
+        ],
+        "crypto-search input": [
+          617,
+          44
+        ],
+        "crypto-sort button": [
+          220,
+          44
+        ],
+        "crypto-row-main": [
+          601,
+          62
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 23.4,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 20.8,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "CryptoMarket",
+      "width": 1280,
+      "height": 460,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          510,
+          44
+        ],
+        "crypto-view-switch button": [
+          510,
+          44
+        ],
+        "crypto-watch-item": [
+          443,
+          58
+        ],
+        "crypto-search input": [
+          492,
+          44
+        ],
+        "crypto-sort button": [
+          179,
+          44
+        ],
+        "crypto-row-main": [
+          476,
+          62
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 23.4,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 20.8,
+        "crypto-rank": 12,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "crypto-watch-item": [
+          254,
+          58
+        ],
+        "crypto-search input": [
+          232,
+          44
+        ],
+        "crypto-sort button": [
+          92,
+          44
+        ],
+        "crypto-row-main": [
+          216,
+          80
+        ],
+        "crypto-star": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined small": 12,
+        "undefined strong": 23.4,
+        "crypto-watch-meta strong": 13,
+        "crypto-watch-meta small": 12,
+        "crypto-watch-change": 12,
+        "crypto-search input": 20.8,
+        "crypto-coin-name strong": 13,
+        "crypto-coin-name small": 12,
+        "crypto-price strong": 13,
+        "down": 12,
+        "crypto-price small": 12,
+        "crypto-provider-note strong": 13,
+        "crypto-provider-note small": 12
+      }
+    },
+    {
+      "step": "dark-crypto-detail",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "crypto-back": [
+          136,
+          44
+        ],
+        "crypto-watch-button": [
+          254,
+          44
+        ],
+        "crypto-alert-form select": [
+          98,
+          44
+        ],
+        "crypto-alert-form input": [
+          147,
+          44
+        ],
+        "crypto-alert-form button": [
+          254,
+          44
+        ],
+        "crypto-enable-notifications": [
+          254,
+          44
+        ],
+        "crypto-alert-row button": [
+          61,
+          44
+        ],
+        "crypto-ranges button": [
+          47,
+          44
+        ],
+        "active": [
+          47,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "undefined strong": 13,
+        "undefined small": 12,
+        "card small": 12,
+        "undefined time": 12,
+        "crypto-detail-price": 25,
+        "crypto-change small": 12,
+        "crypto-alert-form input": 20.8,
+        "crypto-section-heading strong": 18.2,
+        "crypto-source": 12
+      }
+    },
+    {
+      "step": "dark-holding",
+      "view": "CryptoMarket",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "crypto-view-switch button": [
+          135,
+          44
+        ],
+        "active": [
+          135,
+          44
+        ],
+        "crypto-portfolio-add": [
+          138,
+          44
+        ],
+        "crypto-holding-form-head button": [
+          45,
+          45
+        ],
+        "undefined select": [
+          254,
+          44
+        ],
+        "undefined input": [
+          254,
+          44
+        ],
+        "crypto-holding-save": [
+          254,
+          44
+        ],
+        "crypto-holding-main": [
+          256,
+          78
+        ],
+        "crypto-holding-actions button": [
+          48,
+          44
+        ]
+      },
+      "fonts": {
+        "market-update-copy time": 12,
+        "crypto-portfolio-label": 12,
+        "crypto-portfolio-total": 26,
+        "undefined small": 12,
+        "undefined input": 20.8,
+        "crypto-holding-name strong": 13,
+        "crypto-holding-name small": 12,
+        "down": 12
+      }
+    },
+    {
+      "step": "dark-exchange",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          50
+        ],
+        "fx-field input": [
+          122,
+          48
+        ],
+        "fx-swap": [
+          88,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          94,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          108
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "ExchangeRates",
+      "width": 390,
+      "height": 844,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          271,
+          44
+        ],
+        "fx-field select": [
+          155,
+          50
+        ],
+        "fx-field input": [
+          155,
+          48
+        ],
+        "fx-swap": [
+          88,
+          44
+        ],
+        "fx-history-ranges button": [
+          75,
+          44
+        ],
+        "fx-add-pair": [
+          108,
+          44
+        ],
+        "fx-search input": [
+          302,
+          44
+        ],
+        "fx-pair-main": [
+          274,
+          83
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "ExchangeRates",
+      "width": 820,
+      "height": 1180,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          570,
+          44
+        ],
+        "fx-field select": [
+          304,
+          50
+        ],
+        "fx-field input": [
+          304,
+          50
+        ],
+        "fx-swap": [
+          88,
+          44
+        ],
+        "fx-history-ranges button": [
+          149,
+          44
+        ],
+        "fx-add-pair": [
+          108,
+          44
+        ],
+        "fx-search input": [
+          617,
+          44
+        ],
+        "fx-pair-main": [
+          589,
+          83
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "ExchangeRates",
+      "width": 1280,
+      "height": 460,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          410,
+          44
+        ],
+        "fx-field select": [
+          224,
+          50
+        ],
+        "fx-field input": [
+          224,
+          50
+        ],
+        "fx-swap": [
+          88,
+          44
+        ],
+        "fx-history-ranges button": [
+          109,
+          44
+        ],
+        "fx-add-pair": [
+          108,
+          44
+        ],
+        "fx-search input": [
+          457,
+          44
+        ],
+        "fx-pair-main": [
+          429,
+          83
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-resize",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          50
+        ],
+        "fx-field input": [
+          122,
+          48
+        ],
+        "fx-swap": [
+          88,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          94,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          108
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    },
+    {
+      "step": "dark-exchange-swap",
+      "view": "ExchangeRates",
+      "width": 320,
+      "height": 690,
+      "direction": "rtl",
+      "issues": [],
+      "controls": {
+        "back-button": [
+          45,
+          45
+        ],
+        "round-button": [
+          45,
+          45
+        ],
+        "fx-currency-search input": [
+          205,
+          44
+        ],
+        "fx-field select": [
+          122,
+          50
+        ],
+        "fx-field input": [
+          122,
+          58
+        ],
+        "fx-swap": [
+          86,
+          44
+        ],
+        "fx-history-ranges button": [
+          58,
+          44
+        ],
+        "fx-add-pair": [
+          94,
+          44
+        ],
+        "fx-search input": [
+          232,
+          44
+        ],
+        "fx-pair-main": [
+          204,
+          83
+        ],
+        "fx-remove-pair": [
+          44,
+          44
+        ]
+      },
+      "fonts": {
+        "fx-status": 12,
+        "fx-currency-search input": 20.8,
+        "fx-field input": 20.8,
+        "card time": 12,
+        "fx-kicker": 12,
+        "fx-history-change": 12,
+        "fx-history-range strong": 12,
+        "fx-history-source": 12,
+        "fx-search input": 20.8,
+        "fx-pair-codes strong": 19.5,
+        "fx-pair-codes small": 12,
+        "fx-pair-value small": 12,
+        "undefined strong": 12,
+        "undefined small": 12
+      }
+    }
+  ],
+  "errors": []
+}
