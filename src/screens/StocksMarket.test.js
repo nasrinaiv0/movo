@@ -6,6 +6,7 @@ import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
 import { createPrivateStockFeed, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 
 jest.mock('../lib/stocks', () => ({
+  onStockFeedDisabled: jest.fn(),
   loadStockQuote: jest.fn(),
   loadStockHistory: jest.fn(),
   searchStocks: jest.fn()

@@ -5,11 +5,11 @@ import { money, shown, timeLabel, longDate, chipLabel, chipTone, dayKey, relativ
 import { t as tr } from '../lib/i18n';
 import { BriefingNote } from '../components/Briefing';
 import BrandLogo from '../components/BrandLogo';
-import { noticeVars } from '../lib/alerts';
+import { notificationBody } from '../lib/alerts';
 
 const FILTERS = [{ key: 'All', label: 'All' }, { key: 'Unread', label: 'Unread', dot: true }, { key: 'Transactions', label: 'Transactions' }, { key: 'Account', label: 'Account' }, { key: 'System', label: 'System' }];
 
-const noteBody = (n) => tr(n.body, noticeVars(n, tr));
+
 
 /** Build the notification feed from real transactions plus any sample system notices. */
 export function buildNotifications(txs, extras, show = true) {
@@ -38,7 +38,7 @@ export default function Notifications({ c }) {
       <div className="section-title"><h2>{g.label}</h2>{i === 0 && <button type="button" className="link-button" onClick={markAllRead}>{tr('Mark all as read')}</button>}</div>
       <div className="card list-card">{g.items.map(n => <button type="button" key={n.id} className="note-row" onClick={() => openNotification(n)}>
         <span className="note-icon">{n.txId ? <BrandLogo name={c.txs.find(t => t.id === n.txId)?.merchant || ''} size={46} className="tile tile-logo" fallback={<Tile name={c.txs.find(t => t.id === n.txId)?.merchant || ''} size={46} icon={n.icon} tone={n.tone} radius={14} />} /> : <Tile size={46} icon={n.icon} tone={n.tone} radius={14} />}{!readIds.includes(n.id) && <i className="red-dot" aria-label={tr('Unread')} />}</span>
-        <span className="note-main"><span className="note-top"><strong>{tr(n.title)}</strong><small>{dayKey(n.at) === dayKey(refDate) ? timeLabel(n.at) : longDate(n.at).replace(/, \d{4}/, '')}</small></span><small>{show ? noteBody(n) : noteBody(n).replace(/[^\s\d]{0,4}\d[\d,.]*/g, '••••••')}</small></span>
+        <span className="note-main"><span className="note-top"><strong>{tr(n.title)}</strong><small>{dayKey(n.at) === dayKey(refDate) ? timeLabel(n.at) : longDate(n.at).replace(/, \d{4}/, '')}</small></span><small>{notificationBody(n, tr, show)}</small></span>
         <Icon name="chevron" size={16} />
       </button>)}</div>
     </section>)}
@@ -55,7 +55,7 @@ export function NotificationDetail({ c }) {
     <SubHeader title="" onBack={() => go('Notifications')} right={<button type="button" className="round-button flat" aria-label={tr('More')} onClick={() => c.setSheet({ name: 'actions' })}><Icon name="more" size={20} /></button>} />
     <section className="card detail-hero"><span className={`hero-badge tone-${t ? 'green' : n.tone}`}><Icon name={t ? 'check' : n.icon} size={34} strokeWidth={2.6} /></span>
       <h2>{t ? (t.type === 'income' ? tr('Income Recorded') : t.type === 'transfer' ? tr('Transfer Recorded') : tr('Expense Recorded')) : tr(n.title)}</h2>
-      <p>{t ? (show ? noteBody(n) : noteBody(n).replace(/[^\s\d]{0,4}\d[\d,.]*/g, '••••••')) : noteBody(n)}</p><small>{longDate(n.at)} · {timeLabel(n.at)}</small></section>
+      <p>{notificationBody(n, tr, show)}</p><small>{longDate(n.at)} · {timeLabel(n.at)}</small></section>
     {t && <section className="card detail-card">
       <div className="detail-row"><BrandLogo name={t.merchant} size={42} className="tile tile-logo" fallback={<Tile name={t.merchant} size={42} radius={13} />} /><span><small>{tr('Merchant')}</small><strong>{t.merchant}</strong></span></div>
       <div className="detail-row"><span className="menu-icon bare"><Icon name="coin" size={22} /></span><span><small>{tr('Amount')}</small><strong>{shown(show, money(t.amount, t.currency))}</strong></span></div>

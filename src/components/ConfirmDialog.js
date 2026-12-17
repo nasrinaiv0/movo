@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useId, useRef
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
+import { pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
 
 /*
@@ -151,6 +152,10 @@ export function ConfirmDialog({ options, onFinish }) {
       setError(cause?.userMessage || options.failure || tr('That did not work. Nothing was changed. Check your connection and try again.'));
     }
   };
+
+  // While an operation is running, cancel consumes Back without changing
+  // either the confirmation or the underlying edit.
+  useEffect(() => pushBackLayer(cancel, { confirmation: true }), [cancel]);
 
   // Focus starts on Cancel, the safe choice.
   useEffect(() => { (cancelRef.current || dialogRef.current)?.focus(); }, []);

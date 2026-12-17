@@ -82,12 +82,17 @@ test('Cashback/Scheduled Back buttons wrap their utilities only below 360px', ()
   expect(prop(button, 'height')).toBe('45px');
 });
 
-test('narrow Home phones move only grouped utilities to a second grid row without shrinking targets', () => {
-  const rule = rules.find(rule => rule.parent?.type === 'atrule' && rule.parent.params === '(max-width: 359px)' &&
-    rule.selector === '.movo-app.movo-app.movo-app .screen-header.home-header');
-  expect(rule).toBeDefined();
-  expect(prop(rule, 'grid-template-areas')).toBe('"avatar hello hello" "actions actions actions"');
-  expect(style).toContain('width: 45px !important');
+test('Home shares one row with utilities and allocates a date cell only when needed', () => {
+  const layout = rules.find(rule => rule.selector === '.movo-app.movo-app .screen-header.home-header' && prop(rule, 'grid-template-areas'));
+  expect(prop(layout, 'grid-template-areas')).toBe('"avatar hello actions"');
+  const date = rules.find(rule => rule.selector.includes('.home-header:not(.has-galaxy):has(> .home-period-filter:not(.is-hidden))'));
+  expect(prop(date, 'grid-template-areas')).toBe('"avatar hello actions" "avatar hello period"');
+  expect(style).not.toContain('"actions actions actions"');
+  const targets = rules.find(rule => rule.selector.includes('.home-utility-pill) > :is(.round-button, .home-header-action)') &&
+    prop(rule, '--header-target'));
+  expect(prop(targets, '--header-target')).toBe('clamp(44px, 11vw, 48px)');
+  expect(prop(targets, 'min-width')).toBe('var(--header-target)');
+  expect(prop(targets, 'min-height')).toBe('var(--header-target)');
 });
 
 test('regular headers still keep creation buttons outside their utility group', () => {
