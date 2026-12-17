@@ -1,0 +1,94 @@
+/* Shared cold launch, session and Home. Only the selected local images are requested. */
+[data-landscape="winter"] { --vista: url(winter.webp); --preview: url(winter-small.webp); }
+[data-landscape="spring"] { --vista: url(spring.webp); --preview: url(spring-small.webp); }
+[data-landscape="summer"] { --vista: url(summer.webp); --preview: url(summer-small.webp); }
+[data-landscape="autumn"] { --vista: url(autumn.webp); --preview: url(autumn-small.webp); }
+
+.movo-brand-splash[data-mode="brand"][data-landscape]:not([data-season="christmas"]) {
+  --mv-splash-title: white;
+  --mv-splash-sub: #f9faff;
+  background: #172033 !important;
+  overflow: hidden;
+  color: white;
+}
+.movo-brand-splash[data-landscape]:not([data-season="christmas"])::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -3;
+  background: radial-gradient(ellipse at center, rgba(6,13,24,.82), rgba(6,13,24,.58) 24%, transparent 65%),
+              var(--vista) center / cover no-repeat, var(--preview) center / cover no-repeat;
+}
+.movo-brand-splash[data-landscape]:not([data-season="christmas"]) :is(.w,.s) {
+  color: white; text-shadow: 0 1px 6px #142034;
+}
+
+/* Celestial holiday accents stay in the sky, away from header controls.
+   The original Christmas owner campaign keeps its dedicated full artwork. */
+[data-festival="christmas"] { --festival: url(north-star.svg); --sky: #072e36; }
+[data-festival="new_year"] { --festival: url(fireworks.svg); --sky: #19204a; }
+[data-festival="lunar_new_year"] { --festival: url(lanterns.svg); --sky: #6c0816; }
+[data-festival="valentines"] { --festival: url(hearts.svg); --sky: #822246; }
+[data-festival="eid"] { --festival: url(crescent.svg); --sky: #003e40; }
+[data-festival="halloween"] { --festival: url(moon.svg); --sky: #371940; }
+[data-festival="diwali"] { --festival: url(lights.svg); --sky: #7a2606; }
+.movo-brand-splash[data-landscape][data-festival]:not([data-season="christmas"])::after,
+.movo-app .season-scenery[data-festival]::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: var(--festival) center 8% / min(100%, 68vh) auto no-repeat,
+              linear-gradient(var(--sky), transparent 43%);
+}
+.movo-brand-splash[data-festival]::after { z-index: -2; }
+.movo-app .season-scenery[data-festival]::before { opacity: .64; }
+.mv-weather {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  overflow: hidden; contain: strict; user-select: none;
+}
+.movo-app .app-shell > .mv-weather { position: fixed; opacity: .65; }
+.mv-weather[data-weather="winter"] { --drift: url(flurries.svg); }
+.mv-weather[data-weather="spring"] { --drift: url(blossoms.svg); }
+.mv-weather[data-weather="autumn"] { --drift: url(leaves.svg); }
+.mv-weather[data-weather="summer"] { --drift: url(sand.svg); }
+@media (prefers-reduced-motion: no-preference) {
+  .mv-weather::before, .mv-weather::after {
+    content: ""; position: absolute; inset: -320px -80px 0;
+    background: var(--drift) repeat; background-size: 320px 320px;
+    opacity: .64; animation: mv-breeze 14s linear -6s infinite;
+  }
+  .mv-weather::after {
+    background-size: 440px 440px; inset: -440px -80px 0;
+    --drop: 440px; opacity: .86; animation-duration: 9s; animation-delay: -3s;
+  }
+  .mv-weather[data-weather="autumn"]::before,
+  .mv-weather[data-weather="autumn"]::after {
+    left: calc(-1 * var(--drop, 320px)); animation-name: mv-gust;
+  }
+  .mv-weather[data-weather="summer"]::before {
+    inset: 20% 0 0 -320px; animation: mv-dust 5s linear infinite;
+    mask-image: linear-gradient(transparent, black 55%);
+  }
+  .mv-weather[data-weather="summer"]::after {
+    inset: auto auto 13% -54px; width: 48px; height: 48px;
+    background: url(tumbleweed.svg) center / contain no-repeat;
+    animation: mv-roll 9s linear -2s infinite;
+  }
+}
+@keyframes mv-breeze {
+  0% { transform: translate(0,0); }
+  25% { transform: translate(35px,calc(var(--drop,320px) * .25)); }
+  70% { transform: translate(-21px,calc(var(--drop,320px) * .7)); }
+  100% { transform: translate(0,var(--drop,320px)); }
+}
+@keyframes mv-gust {
+  0% { transform: translate(0,0); }
+  36% { transform: translate(58px,calc(var(--drop,320px) * .42)); }
+  53% { transform: translate(165px,calc(var(--drop,320px) * .38)); }
+  100% { transform: translate(var(--drop,320px),var(--drop,320px)); }
+}
+@keyframes mv-dust { to { transform: translateX(320px); } }
+@keyframes mv-roll {
+  from { transform: translate(0,0) rotate(0); }
+  25% { transform: translate(28vw,-17px) rotate(380deg); }
+  40% { transform: translate(44vw,0) rotate(600deg); }
+  56% { transform: translate(65vw,-24px) rotate(890deg); }
+  72% { transform: translate(84vw,0) rotate(1150deg); }
+  to { transform: translate(calc(100vw + 110px),-5px) rotate(1600deg); }
+}
+.ios-reduce-motion .mv-weather, .mv-weather.paused { display: none; }

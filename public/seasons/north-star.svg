@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 130">
+<circle cx="12" cy="20" r="1" fill="#fff4b1" opacity="0.30"/>
+<circle cx="151" cy="87" r="1.63" fill="#fff4b1" opacity="0.43"/>
+<circle cx="290" cy="154" r="2.26" fill="#fff4b1" opacity="0.56"/>
+<circle cx="133" cy="221" r="1" fill="#fff4b1" opacity="0.69"/>
+<circle cx="272" cy="288" r="1.63" fill="#fff4b1" opacity="0.82"/>
+<circle cx="115" cy="76" r="2.26" fill="#fff4b1" opacity="0.30"/>
+<circle cx="254" cy="143" r="1" fill="#fff4b1" opacity="0.43"/>
+<circle cx="97" cy="210" r="1.63" fill="#fff4b1" opacity="0.56"/>
+<circle cx="236" cy="277" r="2.26" fill="#fff4b1" opacity="0.69"/>
+<circle cx="79" cy="65" r="1" fill="#fff4b1" opacity="0.82"/>
+<circle cx="218" cy="132" r="1.63" fill="#fff4b1" opacity="0.30"/>
+<circle cx="61" cy="199" r="2.26" fill="#fff4b1" opacity="0.43"/><g transform="translate(273 66)"><path fill="#fff1b5" d="M0-30L4-4L22 0L4 4L0 30L-4 4L-22 0L-4-4Z"/></g><g transform="translate(99 89) scale(.48)"><path fill="#fff1b5" d="M0-30L4-4L22 0L4 4L0 30L-4 4L-22 0L-4-4Z"/></g>
+</svg>

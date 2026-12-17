@@ -132,7 +132,7 @@ import { mascotTheme, mascotClasses, appearancePatch } from './lib/mascotTheme';
 import { MascotAtmosphere } from './components/GalaxyMascots';
 import { readableAccent, contrastTextForAccent } from './lib/accentContrast';
 import { isWinter, scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
-import { effectiveScenery, seasonalOn } from './lib/seasonalScenery';
+import { effectiveScenery, seasonalOn, sceneryForDay } from './lib/seasonalScenery';
 import { loadLocalTransactions, saveLocalTransactions, loadLocalAccounts, saveLocalAccounts, clearLocalFinanceData } from './lib/localFinanceStore';
 import { loadOfflineWorkspace, saveOfflineWorkspace, updateOfflineWorking, clearOfflineWorkspace, recordOfflineDeletions, restoreOfflineRows, holdOfflineWorkspaceForApproval } from './lib/offlineWorkspaceStore';
 import { reconcileAndCommitOfflineWorkspace } from './lib/offlineSyncTransport';
@@ -1324,18 +1324,21 @@ function App() {
   // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
   // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
-  /* The background follows the seasons unless the person picked one (owner, 2026-12-14). Only a hand-picked winter
-     scene turns falling snow on by default; the seasonal winter scene leaves snow to its own switch. */
-  const sceneryId = effectiveScenery(prefs);
+  /* The background follows the seasons unless the person picked one (owner, 2026-12-14). Winter defaults to snow. The personal switch always wins. */
   const seasonalScene = seasonalOn(prefs);
-  const winter = !seasonalScene && isWinter(prefs.scenery);
+  const calendarPreferences = useMemo(() => ({
+    seasonalScenery: seasonalScene, country: prefs.country, fallingSnow: prefs.fallingSnow,
+  }), [seasonalScene, prefs.country, prefs.fallingSnow]);
+  const dayScene = sceneryForDay(calendarPreferences, todayKey, season);
+  const sceneryId = effectiveScenery(prefs);
+  const winter = dayScene ? dayScene.landscape === 'winter' : isWinter(prefs.scenery);
   const snowOn = snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor, prefs.fallingSnow, winter);
   const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
   const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
-  useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending);
+  useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending, calendarPreferences);
   const dismissAnnouncement = useCallback(version => {
     setAnnouncementDismissed(version);
     try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
@@ -3136,6 +3139,11 @@ function App() {
   // The automatic seasonal scene waits until first-run setup is done: the dashboard is covered until then, so painting
   // it would only add work to the welcome, plans and agreement sheets.
   const scenery = scene || (seasonalScene && !setupDone) ? '' : scenerySrc(sceneryId === 'photo' && !can('styleUploads') ? '' : sceneryId, sceneryPhoto);
+  const showSnow = snowOn && (!dayScene || (scenery && winter));
+  const showWind = scenery && dayScene && !winter;
+  const sceneryLayers = seasonalScene && scenery
+    ? `url("${scenery}"), url("${scenery.replace('.webp', '-small.webp')}")`
+    : `url("${scenery}")`;
   const accentHex = scene?.color || (accentName === 'custom' ? prefs.customColor : (ACCENTS.find(([n]) => n === accentName)?.[1] || '#086b3a'));
   /* Text: size scales every font-size through --font-scale (see lib/fontPrefs.js); the style swaps the font stack. */
   const fontScale = fontScaleOf(prefs.fontSize);
@@ -3226,7 +3234,7 @@ function App() {
   });
 
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
-    <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
+    <LoadingScreen scene={dayScene && { ...dayScene, festival: loadingScreen ? loadingScreen.season?.id : dayScene.festival }} screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
@@ -3282,10 +3290,12 @@ function App() {
   })();
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: `url("${scenery}")` }} />}
-    <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
+    {scenery && <div data-festival={dayScene?.festival} className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: sceneryLayers }} />}
+    <div className={`app-shell${showSnow || showWind ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
-      {snowOn && <SnowLayer />}
+      {showSnow && <SnowLayer />}
+      {showWind &&
+        <div aria-hidden="true" className="mv-weather" data-weather={dayScene.landscape} />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
         inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">

@@ -118,9 +118,9 @@ async function run() {
       if (!baseline) {
         assert.equal(await page.locator('#movo-splash').evaluate(e=>getComputedStyle(e).backgroundColor),
           theme==='dark'?'rgb(15, 15, 15)':'rgb(245, 245, 248)');
-        assert.equal(await page.locator('.mv-load-dots i').count(),3);
-        assert.equal(await page.locator('.mv-load-dots i').first().evaluate(e=>getComputedStyle(e).animationName),'none');
-        await fits('.mv-load-dots');
+        assert.equal(await page.locator('.mv-load-dots').count(),0);
+        assert.equal(await page.locator('.mv-wallet-palette path').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+        await fits('#movo-splash > svg:not(.movo-splash-decor)');
         await page.emulateMedia({colorScheme:theme});
       }
       await seed('christmas');
@@ -184,6 +184,8 @@ async function run() {
         await page.locator('.film-speed select').selectOption('0.75');
         assert.equal(await page.locator('video').evaluate(v => v.playbackRate), 0.75);
         await page.locator('.film-size').click();
+        await page.locator('.movo-film[data-expanded]').waitFor();
+        await page.waitForFunction(w => document.querySelector('video').getBoundingClientRect().width > w, normal.width, { timeout: 2500 });
         await fits('video');
         await checkControls();
         const larger = await page.locator('video').boundingBox();

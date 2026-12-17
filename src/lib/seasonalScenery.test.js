@@ -54,18 +54,18 @@ describe('seasonal scenery preference', () => {
 });
 
 describe('seasonal scenes', () => {
-  test('are self-contained SVG data URLs that the scenery layer resolves', () => {
+  test('are bounded local WebPs with smaller previews that the scenery layer resolves', () => {
     for (const scene of SEASON_SCENES) {
       const url = scenerySrc(scene.id);
       expect(url).toBe(seasonSceneUrl(scene.season));
-      expect(url.startsWith('data:image/svg+xml;charset=utf-8,')).toBe(true);
-      const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
-      // Original art drawn in code: nothing is fetched from elsewhere and nothing runs.
-      expect(svg.replace('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|href|<script|<image|on\w+=/i);
-      expect(url.length).toBeLessThan(18000);
-      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-      expect(doc.querySelector('parsererror, animate, filter, foreignObject')).toBeNull();
-      expect(doc.querySelector('radialGradient')).not.toBeNull();
+      expect(url).toBe('/seasons/' + scene.season + '.webp');
+      expect(scene.thumb).toBe('/seasons/' + scene.season + '-small.webp');
+      for (const file of [url, scene.thumb]) {
+        const bytes = require('fs').readFileSync(require('path').join(__dirname, '../../public', file));
+        expect(bytes.toString('ascii', 0, 4)).toBe('RIFF');
+        expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
+        expect(bytes.length).toBeLessThan(file === url ? 270000 : 24000);
+      }
     }
     expect(BACKGROUNDS.map(s => s.id)).toEqual(expect.arrayContaining(['season-spring', 'season-summer', 'season-autumn']));
   });

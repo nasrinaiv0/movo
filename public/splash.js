@@ -42,15 +42,36 @@
         if (next === previous) return;
         var clean = original.cloneNode(true);
         el.replaceChildren.apply(el, Array.from(clean.childNodes));
-        ['data-mode', 'data-season', 'data-palette', 'style', 'aria-label'].forEach(function (name) {
+        ['data-mode', 'data-landscape', 'data-festival', 'data-season', 'data-palette', 'style', 'aria-label'].forEach(function (name) {
           if (clean.hasAttribute(name)) el.setAttribute(name, clean.getAttribute(name));
           else el.removeAttribute(name);
         });
         paint(next);
       } catch (e) { /* retain the shell */ }
     });
-    paint(window.localStorage.getItem('movo.splash.v1'));
+    var stored = window.localStorage.getItem('movo.splash.v1');
+    if (!stored && !saved && el.hasAttribute('data-auto-scenes')) {
+      // No location lookup on first use. Match the app's default hemisphere.
+      var initial = ['winter', 'spring', 'summer', 'autumn'][Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
+      landscape({ landscape: initial, animate: true });
+    } else paint(stored);
   } catch (e) { /* the standard screen stays */ }
+
+  function landscape(scene) {
+    if (!scene || ['winter', 'spring', 'summer', 'autumn'].indexOf(scene.landscape) < 0) return;
+    el.setAttribute('data-mode', 'brand');
+    el.setAttribute('data-landscape', scene.landscape);
+    if (['christmas', 'new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali'].indexOf(scene.festival) >= 0) {
+      el.setAttribute('data-festival', scene.festival);
+    }
+    if (scene.animate === true) {
+      var air = document.createElement('div');
+      air.className = 'mv-weather';
+      air.setAttribute('aria-hidden', 'true');
+      air.setAttribute('data-weather', scene.landscape);
+      el.appendChild(air);
+    }
+  }
 
   function paint(raw) {
     previous = raw;
@@ -60,6 +81,7 @@
     var now = new Date();
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    if (s.scenes) landscape(s.scenes[today]);
     var DAY = /^\d{4}-\d{2}-\d{2}$/;
     if (s.from && (!DAY.test(s.from) || today < s.from)) return;
     if (s.to && (!DAY.test(s.to) || today > s.to)) return;
@@ -106,7 +128,7 @@
       if (sub) sub.textContent = 'Merry Christmas';
       el.setAttribute('aria-label', 'Loading MOVO. Merry Christmas');
     } else {
-      el.insertBefore(svg, el.firstChild);
+      if (!el.hasAttribute('data-landscape')) el.insertBefore(svg, el.firstChild);
     }
     // A validated season selects only bundled decorative artwork; never use a URL from the device copy.
     el.setAttribute('data-season', id);

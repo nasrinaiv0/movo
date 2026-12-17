@@ -3533,3 +3533,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-17 — Verify signed Play history for single-number dispatch
 
 Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.
+
+## 2026-12-17 — Real seasonal scenery and wallet launch indicator
+
+Codex · ui/silver-winter-scenery from b93b14c1 · [Implementation, screenshots, test results and release constraints](engineering/updates/2026-12-17-seasonal-weather.md). Four local WebP scenes, weather loops and seven holiday accents. The MOVO wallet changes colour in place of the three dots. All 2,456 Jest tests passed locally. Production is unverified.
