@@ -71,12 +71,6 @@ jobs:
         run: |
           python3 scripts/test-pr274-migration-plan.py
           python3 scripts/security/test_historical_migration_equivalence.py
-      - name: Generate hash-pinned local-only AI reporting migration candidate
-        if: github.event.pull_request.number == 348
-        env:
-          MOVO_TEST_PGHOST: 127.0.0.1
-          MOVO_TEST_PG_CONTAINER: ${{ job.services.postgres.id }}
-        run: bash scripts/prepare-ai-report-migration-candidate.sh
       - name: Run migrations, old-app compatibility, retention and snapshot restore against disposable database
         env:
           MOVO_TEST_PGHOST: 127.0.0.1
@@ -103,8 +97,22 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload tested migration candidate (not a release approval)
-        if: success() && github.event.pull_request.number == 348
+      - name: Record the tested AI reporting migration for independent review
+        if: success() && github.event_name == 'pull_request'
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          file=supabase/migrations/20261217164638_movo_ai_reporting_moderation.sql
+          git diff --exit-code HEAD -- "$file"
+          mkdir -p "$RUNNER_TEMP/movo-ai-migration/evidence"
+          cp "$file" "$RUNNER_TEMP/movo-ai-migration/evidence/"
+          cd "$RUNNER_TEMP/movo-ai-migration/evidence"
+          sha256sum -- *.sql > SHA256SUMS
+          printf 'head=%s\ntested_merge=%s\nstatus=isolated_candidate_only\n' "$PR_HEAD_SHA" "$GITHUB_SHA" > provenance.txt
+      - name: Retain tested migration without authorizing rollout
+        if: success() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: movo-ai-report-migration-pg-${{ matrix.postgres }}

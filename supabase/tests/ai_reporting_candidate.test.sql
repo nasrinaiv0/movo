@@ -1,4 +1,4 @@
--- Isolated candidate only. Called after draft installation on the disposable CI database.
+-- Disposable PostgreSQL only, after applying the committed reporting migration.
 begin;
 set local request.jwt.claims = '{"role":"service_role"}';
 insert into auth.users(id,email_confirmed_at) values
@@ -46,6 +46,8 @@ do $$ declare r jsonb; r2 jsonb; begin
  if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','inspect',(r->>'reportId')::uuid,null)->>'response' is distinct from 'Fictional' then raise exception 'moderation inspect failed'; end if;
  if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','reviewed',(r->>'reportId')::uuid,'pending')->>'ok' is distinct from 'true' then raise exception 'moderation review failed'; end if;
  if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','dismissed',(r->>'reportId')::uuid,'pending')->>'error' is distinct from 'report_changed' then raise exception 'stale review accepted'; end if;
+ if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','inspect',(r->>'reportId')::uuid,null)->>'error' is distinct from 'report_unavailable' then raise exception 'resolved report content exposed'; end if;
+ if public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002',null,(r->>'reportId')::uuid,null)->>'error' is distinct from 'invalid_action' then raise exception 'missing action accepted'; end if;
 end $$;
 reset role;
 -- Pagination rehearsal: 51 distinct server-provenance messages with same timestamp.
@@ -89,6 +91,11 @@ savepoint freeze_fixture;
 set local role service_role;
 set local request.jwt.claims = '{"role":"authenticated"}';
 do $freeze$ begin
+ begin
+   insert into public.movo_ai_messages(conversation_id,user_id,role,content,server_generated)
+     values('b3480000-0000-4000-8000-000000000001','a3480000-0000-4000-8000-000000000001','assistant','Mismatched role',true);
+   raise exception 'mismatched message writer accepted';
+ exception when insufficient_privilege then null; end;
  begin
    perform public.movo_ai_moderation_action('a3480000-0000-4000-8000-000000000002','list',null,null);
    raise exception 'mismatched role accepted';

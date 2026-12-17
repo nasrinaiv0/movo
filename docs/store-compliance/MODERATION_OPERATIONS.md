@@ -28,3 +28,13 @@ The isolated retention candidate escalates pending cases older than 72 hours in 
 
 ## Further isolated hardening (December 1, proposed)
 The new candidate enforces service-role JWT and database-role agreement, locks both moderator and reported-account freeze keys in deterministic order, skips escalation of frozen reporter cases and keeps active-case access events until resolution or erasure. This last rule is a provisional safeguard, not a legally approved retention schedule: maximum age, lawful exceptions and deletion rights still require qualified approval. Add actual two-session freeze/decision/clear-data races before activation. Legacy reporting remains a separate design decision; do not invent verified provenance or copy raw legacy content into a new store. Keep all flags inactive. No paid processor or new migration applied.
+
+## December 17 candidate and rollout order
+
+The [canonical migration](../../supabase/migrations/20261217164638_movo_ai_reporting_moderation.sql) replaces the temporary SQL generation described above. The production metadata check still found seven missing reporting objects. Keep the feature inactive.
+
+1. Compare the PR and tested merge SHAs, migration digest, hosted ledger, grants, constraint names and available lock window. Stop on drift or a previously applied equivalent. Review service access to conversations and messages and verify snapshot recovery before any approved migration.
+2. Run isolated PostgreSQL 17 and 18 checks including competing decisions, report retries, account freeze and erasure. Rehearse the exact migration against approved staging. Confirm that clients cannot call the RPCs or write verified replies, and that an expired moderator session cannot inspect a case. Test legacy history separately.
+3. Require MFA and a separately authorized moderator list, case coverage, escalation, data protection and lawful retention decisions. Resolved reports must never return response text. Reports use stored message references. Do not paste chat text in review artifacts.
+4. Verify signed iOS and Android report submission, blocked-provider behavior, consent withdrawal, deletion and moderator review with two synthetic accounts before separately approving activation. Revocation cannot undo a provider request already sent. The final consent read and database write occur in separate requests.
+5. On failure keep reporting disabled, pause rollout and preserve cases. Revert the application change if needed. Review any database correction separately without dropping audit or financial data.

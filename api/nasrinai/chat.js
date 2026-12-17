@@ -23,6 +23,21 @@ function pageOffset(value) {
   return Number(value);
 }
 
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+const isUuid = value => typeof value === 'string' && UUID.test(value);
+
+// An assistant response must have a durable, reportable server message. Never
+// fall back to the client-writable history path when this contract fails.
+function verifiedTurn(data, requestedId, prompt, reply) {
+  if (data?.error || !isUuid(data?.conversationId) || (requestedId && data.conversationId !== requestedId)
+      || !Array.isArray(data.messages) || data.messages.length !== 2) return false;
+  const [user, assistant] = data.messages;
+  return isUuid(user?.id) && isUuid(assistant?.id) && user.id !== assistant.id
+    && user.role === 'user' && user.content === prompt && user.server_generated === false
+    && assistant.role === 'assistant' && assistant.content === reply && assistant.server_generated === true;
+}
+
 const historyMessage = ({ id, role, content, created_at, server_generated }) => ({ id, role, content, createdAt: created_at, ...(role === 'assistant' && server_generated === true && process.env.MOVO_AI_REPORTS_ENABLED === 'true' ? { reportable: true } : {}) });
 
 function json(res, status, body) {
@@ -207,7 +222,7 @@ const SAFE_CHAT_FAILURES = new Set([
 async function hasFinancialConsent(db, userId) {
   const result = await db.from('movo_ai_financial_consent').select('user_id').eq('user_id', userId).maybeSingle();
   if (result.error) throw new Error('consent_lookup_failed');
-  return Boolean(result.data);
+  return result.data?.user_id === userId;
 }
 
 function classifyUpstreamErrorCode(payload) {
@@ -330,6 +345,7 @@ module.exports = async function handler(req, res) {
       const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent });
       if (result.error === 'financial_context_consent_required') return json(res, 403, { error: result.error });
       if (result.error) return json(res, result.error === 'transcription_busy' ? 429 : 502, { error: result.error });
+      if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
       return json(res, 200, { text: safeText(result.text, MAX_MESSAGE_CHARS) });
     }
 
@@ -373,6 +389,13 @@ module.exports = async function handler(req, res) {
         messages: rows.slice(0, MESSAGE_PAGE_SIZE).reverse().map(historyMessage),
         nextMessageOffset: rows.length > MESSAGE_PAGE_SIZE ? offset + MESSAGE_PAGE_SIZE : null,
       });
+    }
+
+    // Check reporting eligibility before collecting financial context or contacting either provider.
+    const reporting = process.env.MOVO_AI_REPORTS_ENABLED === 'true';
+    const verified = reporting ? await clients(req) : null;
+    if (reporting && (verified.error || !verified.verified || verified.userId !== userId)) {
+      return json(res, 403, { error: 'verified_account_required' });
     }
 
     const requestedConversationId = safeText(req.body?.conversationId, 64);
@@ -520,13 +543,13 @@ module.exports = async function handler(req, res) {
     }
     const reply = answer.reply;
     if (highRiskText(reply)) return json(res, 422, { error: 'content_not_supported' });
-    if (process.env.MOVO_AI_REPORTS_ENABLED === 'true') {
-      const verified = await clients(req);
-      if (verified.error || !verified.verified || verified.userId !== userId) return json(res, 403, { error: 'verified_account_required' });
+    // A user may have revoked access on a different device during inference.
+    if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
+    if (reporting) {
       const { data, error } = await verified.admin.rpc('movo_save_reportable_ai_turn', {
         p_actor: userId, p_conversation: conversation?.id || null, p_prompt: message, p_reply: reply,
       });
-      if (error || data?.error || !data?.conversationId || !Array.isArray(data?.messages) || data.messages.length !== 2) {
+      if (error || !verifiedTurn(data, conversation?.id, message, reply)) {
         return json(res, 409, { error: 'reportable_turn_unavailable' });
       }
       return json(res, 200, { conversationId: data.conversationId, title: data.title, reply, messages: data.messages.map(historyMessage),

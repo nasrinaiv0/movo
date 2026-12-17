@@ -3561,3 +3561,7 @@ Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and se
 ## 2026-12-17 — Downloadable manual test AAB
 
 Codex · fix/manual-aab-build from 4d3fc65f · [Runs 163, 200 and 202, usage, checks and rollback](engineering/updates/2026-12-17-manual-test-aab.md). Version-only main builds use a disposable key. Play signing still requires review. No open PRs at kickoff. Local web build, 2,458 application and 64 focused tests passed. Hosted Android and independent review pending.
+
+## 2026-12-17 — NasrinAI consent and in-app reporting
+
+Codex · fix/store-ai-reporting from b0ea3044 · [Implementation and release holds](engineering/updates/2026-12-17-ai-reporting-migration.md). Reproduced consent, reporting and resolved-case defects. Web build, 2,467 app tests, 43 separate API tests and isolated PostgreSQL 17/18 migration checks passed. Hosted migration and rollout are pending. No production changes or store approval.

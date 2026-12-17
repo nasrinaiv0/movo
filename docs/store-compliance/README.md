@@ -36,17 +36,11 @@ Policy references checked 2026-11-28:
 - https://support.google.com/googleplay/android-developer/answer/17492799
 Recheck live policy and actual console questions before submission.
 
-## Continuation — moderation candidate
-See [provider/privacy review](PROVIDER_AND_PRIVACY_REVIEW.md) and [inactive database design](AI_REPORT_DATABASE_DRAFT.sql). AI report API/UI is gated by MOVO_AI_REPORTS_ENABLED; missing RPC fails closed. No migration or moderation operations activation. Narrow text screening is not complete moderation; require multilingual and adversarial validation, human review queue, actual signed UI and privacy/retention acceptance. Do not claim approval.
+## AI reporting and consent, December 17
 
-## Localization and database rehearsal
-The existing disposable PostgreSQL 17/18 matrix now exercises the non-migration SQL draft after the canonical financial regressions. This does not authorize migration or activation. See [moderation operations](MODERATION_OPERATIONS.md). Core safety translations and Cebuano are staged; human language review and new exact-head screenshot inspection remain pending.
+See the [provider and privacy review](PROVIDER_AND_PRIVACY_REVIEW.md), [moderation operations](MODERATION_OPERATIONS.md) and [canonical migration](../../supabase/migrations/20261217164638_movo_ai_reporting_moderation.sql). The migration supersedes the temporary draft used for earlier rehearsals. It is pending approval. Never apply both versions. The finance workflow tests the repository migrations with PostgreSQL 17 and 18, retaining the SQL, checksum and tested revision for PR review.
 
-## Provenance and moderation candidate
-See MODERATION_OPERATIONS.md. The atomic service-only turn writer, moderation API, queue and retention DDL remain separately gated; the SQL is installed only at the end of existing disposable CI. No production migration, activation or legal approval.
-
-## Isolated migration and dedicated safety visual acceptance
-Existing finance CI generates a CLI-named candidate in runner temporary storage, verifies exact source bytes and tests the generated SQL against disposable PostgreSQL 17/18 only. Successful candidate artifacts are not deployed migrations or approvals. Existing visual workflow renders actual exported AI and owner controls with synthetic loopback data. See engineering update and MODERATION_OPERATIONS.md. Pending all evidence gates.
+Keep MOVO_AI_REPORTS_ENABLED inactive until the database, MFA moderator access, retention policy, abuse handling and native user experience have been independently verified. A missing reporting RPC blocks delivery of a reportable turn. Existing history stays unverified. Human language review, adversarial testing and signed-device acceptance remain outstanding. The visual workflow uses synthetic loopback data.
 
 ## Remediation candidate (December 1)
 All regular and seasonal signed build paths must require the existing upload gate. The gate now additionally verifies a detached Ed25519 signature over the exact evidence.json bytes using a trusted public key from a separately protected release environment (MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY). The independent reviewer controls the private key outside GitHub and signs only after genuine review; store the base64 signature in docs/store-compliance/evidence/manifest.sig. Do not generate or install a production key in this PR. The attestation authenticates the manifest signer, not the truth of each human review; retain separate qualified evidence. The evidence registry remains pending. The proposed referral disclosures are conditional, not activation or approved legal text. Reconcile legacy rewards language and final revision date with the separate referral implementation before publication. Require independent Claude source and actual native/browser artifact review. No merge, production activation, paid provisioning, signed build or publication.
