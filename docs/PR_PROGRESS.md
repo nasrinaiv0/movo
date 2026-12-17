@@ -3553,3 +3553,7 @@ Codex · ui/liquid-quick-add · [Implementation, risks and before/after evidence
 Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollback](engineering/updates/2026-12-17-ios-native-controls.md). Resolved an opaque background hiding active native sheets, system-dark appearance and button sizing. Browser layer and branch production build passed. Awaiting independent review and iOS verification.
 
 2026-12-17 · Codex · #478 · [Small glass actions and white MOVO mark](engineering/updates/2026-12-17-quick-add-glass.md). Log and NasrinAI use 100×34px surfaces, a 44px touch area and muted moving light. 2,456 Jest tests and 6 Chromium cases passed.
+
+## 2026-12-17 — Solo web release verification
+
+Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and settings](engineering/updates/2026-12-17-solo-verification.md). No other open PRs at kickoff. 29 focused tests passed locally. [Run 50046933428](https://github.com/nasrinaiv0/movo/actions/runs/50046933428) failed after approval. Repository admin settings, protected artifact access and a new exact-main run remain outstanding. No production changes.

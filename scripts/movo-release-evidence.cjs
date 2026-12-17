@@ -85,8 +85,15 @@ async function writeEvidence(directory, commit) {
   return evidence;
 }
 
-async function loadResponse(origin, asset, maxBytes, headers) {
-  const response = await fetch(new URL(asset, origin), { redirect: 'error', headers, signal: AbortSignal.timeout(20000) });
+async function loadResponse(origin, asset, maxBytes, headers, missingSecret) {
+  // Inspect only the unauthenticated manifest status. Never follow a redirect
+  // or include its Location (which can contain credentials) in CI output.
+  const redirect = missingSecret ? 'manual' : 'error';
+  const response = await fetch(new URL(asset, origin), { redirect, headers, signal: AbortSignal.timeout(20000) });
+  if (missingSecret && ([401, 403].includes(response.status) || (response.status >= 300 && response.status < 400))) {
+    await response.body?.cancel();
+    throw Error(`Deployment manifest returned HTTP ${response.status}. ${missingSecret} is missing`);
+  }
   expect(response.status === 200, `${asset} returned HTTP ${response.status}`);
   const chunks = [];
   let count = 0;
@@ -111,10 +118,10 @@ function assertMime(asset, mime) {
   expect(types[extension]?.includes(mime), `${asset} returned ${mime ?? 'an unspecified type'}`);
 }
 
-async function verifyEvidence(rawOrigin, commit, headers) {
+async function verifyEvidence(rawOrigin, commit, headers, missingSecret) {
   expect(COMMIT.test(commit), 'Supply an approved full commit SHA');
   const origin = checkedOrigin(rawOrigin);
-  const summary = await loadResponse(origin, RELEASE_PATH, 32768, headers);
+  const summary = await loadResponse(origin, RELEASE_PATH, 32768, headers, missingSecret);
   assertMime(RELEASE_PATH, summary.mime);
   const evidence = JSON.parse(summary.bytes);
   expect(evidence.schema === 1 && evidence.commit === commit && Array.isArray(evidence.files), 'Release manifest does not match the approved commit');
@@ -164,7 +171,9 @@ async function verifyFiles(deployment, commit, bypass) {
   // A project-scoped credential must never be sent to a custom alias or another team.
   expect(MOVO_PREVIEW_URL.exec(origin)?.[1] === deployment.url && typeof deployment.url === 'string',
     'Expected an immutable MOVO deployment hostname');
-  const paths = await verifyEvidence(origin, commit, bypass ? { 'x-vercel-protection-bypass': bypass } : undefined);
+  const secret = deployment.target === 'production' ? 'MOVO_VERCEL_STAGED_BYPASS' : 'MOVO_VERCEL_PREVIEW_BYPASS';
+  const paths = await verifyEvidence(origin, commit, bypass ? { 'x-vercel-protection-bypass': bypass } : undefined,
+    bypass ? undefined : secret);
   return { deploymentId: deployment.id, origin, paths };
 }
 

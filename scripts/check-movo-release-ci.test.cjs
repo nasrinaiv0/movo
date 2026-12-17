@@ -101,7 +101,22 @@ test('refuses stale approvals without looking for release runs', async t => {
   assert.equal(requests.mock.callCount(), 2);
 });
 
-test('refuses missing review rules or inactive status requirements', async t => {
+test('solo verification still requires an effective PR rule and main-only credential access', async t => {
+  const { views } = fixture(t);
+  const env = views.get('/environments/movo-release-verification');
+  const rules = views.get('/rules/branches/main');
+  rules[0].parameters.required_approving_review_count = 0;
+  await checkReleaseCI(SHA, TOKEN);
+  env.protection_rules = [{ type: 'branch_policy' }];
+  assert.equal((await checkReleaseCI(SHA, TOKEN)).length, 4);
+  env.can_admins_bypass = true;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN), /release environment/);
+  env.can_admins_bypass = false;
+  views.get('/environments/movo-release-verification/deployment-branch-policies').branch_policies[0].type = 'tag';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN), /only the main branch/);
+});
+
+test('refuses missing PR rules or inactive status requirements', async t => {
   const { views } = fixture(t);
   const rules = views.get('/rules/branches/main');
   rules[1].parameters.strict_required_status_checks_policy = false;
@@ -109,8 +124,13 @@ test('refuses missing review rules or inactive status requirements', async t => 
   rules[1].parameters.strict_required_status_checks_policy = true;
   rules[1].parameters.required_status_checks[0].integration_id = 12;
   await assert.rejects(checkReleaseCI(SHA, TOKEN), /required up-to-date/);
-  rules[0].parameters.required_approving_review_count = 0;
-  await assert.rejects(checkReleaseCI(SHA, TOKEN), /approval rule/);
+  rules[1].parameters.required_status_checks[0].integration_id = 15368;
+  for (const count of [undefined, -1, null, '0']) {
+    rules[0].parameters.required_approving_review_count = count;
+    await assert.rejects(checkReleaseCI(SHA, TOKEN), /pull request/);
+  }
+  rules.shift();
+  await assert.rejects(checkReleaseCI(SHA, TOKEN), /pull request/);
 });
 
 test('an older success cannot override a failed latest exact-main run', async t => {
@@ -211,7 +231,7 @@ test('release requires separate exact-source iPhone and iPad acceptance even wit
   await assert.rejects(checkReleaseCI(SHA, TOKEN), /missing successful job build-ios/);
 });
 
-test('release verification requires an independent reviewer and only the main branch', async t => {
+test('release verification rejects malformed or permissive reviewer and branch policies', async t => {
   const { views } = fixture(t);
   const path = '/environments/movo-release-verification';
   const env = views.get(path);
@@ -266,7 +286,15 @@ test('Apple approvals and branch restrictions must belong to the Apple environme
     views.set('/environments/' + apple + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
   }
   await checkReleaseCI(SHA, TOKEN, apple);
-  views.get('/environments/' + apple).can_admins_bypass = true;
+  const pr = views.get('/rules/branches/main')[0].parameters;
+  pr.required_approving_review_count = 0;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /pull request/);
+  pr.required_approving_review_count = 1;
+  const appleEnv = views.get('/environments/' + apple);
+  appleEnv.protection_rules = [{ type: 'branch_policy' }];
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
+  appleEnv.protection_rules = views.get('/environments/movo-release-verification').protection_rules;
+  appleEnv.can_admins_bypass = true;
   await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
   await checkReleaseCI(SHA, TOKEN);
 });
