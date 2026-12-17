@@ -36,8 +36,10 @@ describe('seasonal scenery preference', () => {
     expect(seasonalOn({ scenery: '', seasonalScenery: false })).toBe(false);
   });
 
-  test('paints the grey snow in winter and the drawn scenes in the other seasons', () => {
-    expect(effectiveScenery({ scenery: '' }, day(1))).toBe('snow-gray');
+  test('rotates all four landscapes without replacing manual grey snow', () => {
+    expect(effectiveScenery({ scenery: '' }, day(1))).toBe('season-winter');
+    expect(effectiveScenery({ scenery: 'snow-gray' }, day(1))).toBe('snow-gray');
+    expect(scenerySrc('snow-gray')).not.toBe(scenerySrc('season-winter'));
     expect(effectiveScenery({ scenery: '' }, day(4))).toBe('season-spring');
     expect(effectiveScenery({ scenery: '', country: 'AU' }, day(1))).toBe('season-summer');
     expect(effectiveScenery({ scenery: '' }, day(9))).toBe('season-autumn');
@@ -60,19 +62,24 @@ describe('seasonal scenes', () => {
       const svg = decodeURIComponent(url.slice(url.indexOf(',') + 1));
       // Original art drawn in code: nothing is fetched from elsewhere and nothing runs.
       expect(svg.replace('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|href|<script|<image|on\w+=/i);
-      expect(svg.length).toBeLessThan(120000);
+      expect(url.length).toBeLessThan(18000);
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      expect(doc.querySelector('parsererror, animate, filter, foreignObject')).toBeNull();
+      expect(doc.querySelector('radialGradient')).not.toBeNull();
     }
     expect(BACKGROUNDS.map(s => s.id)).toEqual(expect.arrayContaining(['season-spring', 'season-summer', 'season-autumn']));
   });
 
   test('are drawn the same way every time', () => {
+    expect(seasonSceneUrl('constructor')).toBe('');
+    expect(new Set(SEASON_SCENES.map(s => s.src)).size).toBe(4);
     expect(seasonSceneUrl('autumn')).toBe(seasonSceneUrl('autumn'));
     expect(seasonSceneUrl('spring')).not.toBe(seasonSceneUrl('summer'));
   });
 
-  test('come in season order with the grey snow for winter', () => {
+  test('come in season order with a distinct winter scene', () => {
     expect(SEASON_TILES.map(s => [s.season, s.id])).toEqual([
-      ['winter', 'snow-gray'], ['spring', 'season-spring'], ['summer', 'season-summer'], ['autumn', 'season-autumn'],
+      ['winter', 'season-winter'], ['spring', 'season-spring'], ['summer', 'season-summer'], ['autumn', 'season-autumn'],
     ]);
   });
 });

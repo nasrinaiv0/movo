@@ -144,6 +144,10 @@ Codex corrected [the initial container smoke failure](https://github.com/nasrina
 
 Codex extended the four structured transaction actions with optional currency and transaction dates. Shared English and Filipino dictation now understands clear spoken amounts and rejects ambiguous amounts before logging. All 264 focused tests and the iOS source contract passed. Current-head hosted and physical-device checks remain separate.
 
+## 2026-12-16 — Give the four seasons a shared lakeside horizon
+
+Codex · Frontend 2.0 · Winter used the manual grey photo, while the other three scenes repeated dense trees. The automatic rotation now paints four original still SVGs with a shared lake, reflected light, mountains and seasonal skies. Manual photos and all snow choices remain available. Settings uses the same art. No new network, frame loop or filters. [Evidence](engineering/updates/2026-12-16-season-panorama.md)
+
 ## 2026-12-14 — Remove the Quick Add Plus circle
 
 Owner requested the centre phone-dock Plus without the circle. Web and Android now use a transparent 40px glyph wrapper; native iOS renders the matching 27pt contrast-adjusted accent glyph without a circle. Quick Add actions, accessibility, native selection behavior, full touch targets and existing wide layouts stay unchanged. Codex reconciled #442 with 858fbdb, retaining #443 and #444. All 101 focused tests, typecheck, strict build and the Chromium phone check passed. [#442](https://github.com/nasrinaiv0/movo/pull/442) merged on 2026-12-14 as [696613f](https://github.com/nasrinaiv0/movo/commit/696613f9a13db5c6112ffed5f3bdc3703ef5b5bf) after eight workflows and two Vercel checks passed, including the [iPhone retry and iPad acceptance](https://github.com/nasrinaiv0/movo/actions/runs/49391636984). Physical device QA remains separate. No production promotion. [Engineering record](engineering/updates/2026-12-14-quick-add-bare-plus.md).
