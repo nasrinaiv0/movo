@@ -74,6 +74,13 @@ export default function CryptoMarket({ c }) {
   const savedAsset = editedHolding && !coins.some(coin => coin.id === editedHolding.coinId) ? editedHolding : null;
   const portfolio = useMemo(() => summarizeCryptoHoldings(holdings, coins, quote), [holdings, coins, quote]);
 
+  const clearPrices = useCallback(() => {
+    setCoins([]);
+    setSelected(null);
+    setMarketProvider('');
+    setUpdatedAt('');
+  }, []);
+
   const requestVersion = useRef(0);
   const requestBusy = useRef(false);
   const refresh = useCallback(async (force = false) => {
@@ -93,10 +100,7 @@ export default function CryptoMarket({ c }) {
     } catch (e) {
       if (version !== requestVersion.current) return;
       if (e.code === 'crypto_provider_not_configured') {
-        setCoins([]);
-        setSelected(null);
-        setMarketProvider('');
-        setUpdatedAt('');
+        clearPrices();
       }
       setError(e.code === 'crypto_provider_payment_required' ? e.message
           : e.message === 'crypto_provider_rate_limited' ? 'Market data is temporarily rate-limited. Try again later.'
@@ -108,14 +112,11 @@ export default function CryptoMarket({ c }) {
         setRefreshing(false);
       }
     }
-  }, [quote]);
+  }, [quote, clearPrices]);
 
   useEffect(() => {
     setLoading(true);
-    setCoins([]);
-    setSelected(null);
-    setMarketProvider('');
-    setUpdatedAt('');
+    clearPrices();
     setError('');
     refresh();
     const update = () => {
@@ -129,7 +130,7 @@ export default function CryptoMarket({ c }) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [refresh]);
+  }, [refresh, clearPrices]);
 
   useEffect(() => {
     setHistoryProvider('');
@@ -143,10 +144,17 @@ export default function CryptoMarket({ c }) {
         setHistory(result.points);
         setHistoryProvider(result.points.length ? result.provider || '' : '');
       })
-      .catch(() => { if (active) setHistory([]); })
+      .catch(error => {
+        if (!active) return;
+        setHistory([]);
+        if (error.code === 'crypto_provider_not_configured') {
+          clearPrices();
+          setError('Crypto market data is temporarily unavailable. Your watchlist is unchanged.');
+        }
+      })
       .finally(() => { if (active) setHistoryLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [selected?.id, quote, range]);
+  }, [selected?.id, quote, range, clearPrices]);
 
   useEffect(() => {
     if (!coins.length || !alerts.length || !c.setPref) return;
