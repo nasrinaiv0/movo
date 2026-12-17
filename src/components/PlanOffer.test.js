@@ -39,12 +39,13 @@ test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles 
   expect(el.querySelector('.plan-view.is-active').textContent).toContain('Prices may vary by store and region.');
   expect(el.textContent).toContain('₱99.00');
   expect(el.querySelector('.plan-view.is-active .plan-price')).not.toBeNull();
-  // "Save 20%" sits on the Pro and Pro+ plans once Annual is chosen (owner, 2026-11-12): the owner's annual pricing,
-  // since the website has no store prices. Free keeps its "Current" badge; Monthly shows no saving.
+  // Compare published base plans without assuming Platinum promotion eligibility.
   const saves = () => Array.from(el.querySelectorAll('.plan-tile')).map(t => t.querySelector('.plan-tile-badge.is-save')?.textContent || '');
   expect(saves()).toEqual(['', '', '']);
   await act(async () => button(el, 'Annual').click());
-  expect(saves()).toEqual(['', 'Save 20%', 'Save 20%']);
+  expect(saves()).toEqual(['', 'Save 20%', '']);
+  expect(tiles[1].textContent).toContain('₱950.00');
+  expect(tiles[2].textContent).toContain('₱1,788.00');
   expect(el.querySelectorAll('.plan-tile')[0].querySelector('.plan-tile-badge').textContent).toBe('Current');
   await act(async () => button(el, 'Monthly').click());
   expect(saves()).toEqual(['', '', '']);
@@ -354,4 +355,24 @@ test('the plan glow pauses when hidden and resumes on return', async () => {
     cleanup();
     visibility.mockRestore();
   }
+});
+
+test('paid plans expose privacy, terms and support before checkout without starting a purchase', async () => {
+  const onOpenPrivacy = jest.fn();
+  const { el, handlers, cleanup } = await render({ session, onOpenPrivacy });
+  try {
+    for (const tier of [1, 2]) {
+      await act(async () => el.querySelectorAll('.plan-tile')[tier].click());
+      const active = el.querySelector('.plan-view.is-active');
+      expect(active.querySelector('a[href="mailto:support@nasrinai.com"]')).toBeTruthy();
+      await act(async () => button(active, 'Privacy Policy').click());
+      await act(async () => button(active, 'Terms apply.').click());
+      expect(onOpenPrivacy).toHaveBeenCalledTimes(tier);
+      expect(handlers.onOpenTerms).toHaveBeenCalledTimes(tier);
+      for (const link of el.querySelectorAll('.plan-view:not(.is-active) .plan-fine a, .plan-view:not(.is-active) .plan-fine button')) {
+        expect(link.tabIndex).toBe(-1);
+      }
+    }
+    expect(purchaseStoreProduct).not.toHaveBeenCalled();
+  } finally { cleanup(); }
 });

@@ -133,3 +133,17 @@ test('the store trial in Settings discloses renewal and sends the selected live 
   expect(purchaseStoreProduct).toHaveBeenCalledWith(quote, session);
   expect(text()).toContain('Canceled');
 });
+
+test('the native purchase list discloses renewal, terms, privacy and support for regular prices', async () => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const openLegal = jest.fn();
+  getStoreProducts.mockResolvedValue([{ productIdentifier: 'com.nasrinai.movo.pro.monthly', priceString: '₱99.00' }]);
+  await open({ session: { access_token: 't' }, openLegal });
+  expect(text()).toContain('Auto-renews unless canceled.');
+  expect(document.querySelector('.plan-usage-sheet a[href="mailto:support@nasrinai.com"]')).toBeTruthy();
+  for (const [label, view] of [['Terms of Service','TermsOfService'], ['Privacy Policy','PrivacyPolicy']]) {
+    const control = [...document.querySelectorAll('.plan-usage-sheet button')].find(b => b.textContent === label);
+    await act(async () => control.click());
+    expect(openLegal).toHaveBeenCalledWith(view);
+  }
+});

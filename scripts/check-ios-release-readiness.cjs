@@ -24,6 +24,11 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     'StoreKit transactions must be finished only after server verification');
 
   assert(typeof project === 'string' && typeof info === 'string', 'native project missing');
+  const resources = project.match(/\/\* Begin PBXResourcesBuildPhase section \*\/([\s\S]*?)\/\* End PBXResourcesBuildPhase section \*\//)?.[1];
+  const appResources = resources?.match(/\/\* Resources \*\/ = \{[\s\S]*?files = \(([^)]*)\)/)?.[1];
+  const manifest = project.match(/(\w+) \/\* PrivacyInfo\.xcprivacy in Resources \*\/ = \{isa = PBXBuildFile;/)?.[1];
+  assert(manifest && appResources?.split(',').filter(entry => entry.trim().split(/\s/)[0] === manifest).length === 1,
+    'Expected exactly one PrivacyInfo.xcprivacy in app resources');
   const buildSettings = [...project.matchAll(/buildSettings = \{([\s\S]*?)^\s*\};/gm)]
     .map(match => match[1]);
   const phoneSettings = buildSettings.filter(settings => /(?:^|\n)\s*INFOPLIST_FILE = App\/Info\.plist;/.test(settings));
@@ -90,10 +95,12 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     const signing = namedBlock(environment, 6, 'ios_signing');
     const integrations = namedBlock(lines, 4, 'integrations');
     const scripts = commands(namedBlock(lines, 4, 'scripts'));
+    const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple upload');
+    const install = scripts.findIndex(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line));
     return exact(signing, 'distribution_type: app_store')
       && exact(signing, 'bundle_identifier: ' + BUNDLE_ID)
       && exact(integrations, 'app_store_connect: MOVO_ASC')
-      && scripts.some(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line))
+      && compliance >= 0 && install > compliance
       && scripts.includes('node scripts/check-ios-release-readiness.cjs')
       && scripts.includes('script: node scripts/check-app-store-rights.cjs --upload')
       && scripts.includes('script: xcode-project use-profiles')
@@ -142,6 +149,9 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
     icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
     codemagic: read('codemagic.yaml'),
   });
+  const privacy = read('ios/App/App/PrivacyInfo.xcprivacy');
+  assert(privacy.includes('<string>NSPrivacyAccessedAPICategoryUserDefaults</string>')
+    && privacy.includes('<string>CA92.1</string>'), 'PrivacyInfo.xcprivacy must declare the app’s UserDefaults use');
   const iconFiles = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')).images;
   for (const { filename } of iconFiles) {
     const iconPath = path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset', filename || '');

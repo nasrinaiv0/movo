@@ -25,6 +25,9 @@ on:
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
+      - "scripts/check-movo-release-ci*.cjs"
+      - "scripts/check_android_bundle.py"
+      - "scripts/test_android_bundle.py"
       - "scripts/store-compliance-attestation.cjs"
       - "scripts/app-icons/play-version*.cjs"
       - "api/lib/branding-dispatch.js"
@@ -69,6 +72,8 @@ jobs:
           cache: npm
       - name: Verify release version and reservation contracts (fictional data)
         run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
+      - name: Test native bundle compatibility checks
+        run: python3 scripts/test_android_bundle.py
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard
@@ -117,21 +122,23 @@ jobs:
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB"
+          python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           # Never upload the test bundle or the disposable keystore.
           echo "Ephemeral CI signing path passed (not a distributable Play bundle)."
 
   signed-play-bundle:
-    # Manual only, and only from reviewed main. Protect the google-play-release
-    # GitHub environment with reviewers before adding signing credentials.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Require main-only environment access. Version history and independent
+    # store attestation remain mandatory even when no reviewer is configured.
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: google-play-release
     timeout-minutes: 45
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -152,6 +159,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Verify merged main, protected Play environment and exact CI
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
       - name: Require reviewed Google Play pre-upload evidence
         id: compliance
         env:
@@ -237,6 +248,17 @@ jobs:
           javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
+      - name: Install Android API 36 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Recheck merged main, Play environment and CI before signing
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
       - name: Verify signing configuration and materialize upload keystore
         shell: bash
         env:
@@ -258,13 +280,6 @@ jobs:
           test -s "$RUNNER_TEMP/movo-signing/upload.jks"
           printf 'ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/movo-signing/upload.jks" >> "$GITHUB_ENV"
           # Passwords stay in step-secret environment bindings below, not GITHUB_ENV.
-      - name: Install Android API 36 SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - name: Build signed Google Play Android bundle
         working-directory: android
         shell: bash
@@ -278,6 +293,7 @@ jobs:
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB" || { echo "::error::Signed release bundle not found"; exit 1; }
+          python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Signed release bundle verified."

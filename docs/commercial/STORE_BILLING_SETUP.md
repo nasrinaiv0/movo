@@ -15,9 +15,9 @@ The four checked-in Google Play product and base-plan IDs in `src/lib/store-prod
 | com.nasrinai.movo.proplus.monthly | Pro+ | platinum-monthly |
 | com.nasrinai.movo.proplus.annual | Pro+ | platinum-annual |
 
-Prices are loaded from the stores and must not be hardcoded in the app. Configure product descriptions, localized prices, subscription group, billing periods, grace period, tax settings, and availability in each store console.
+Checkout requires a live store quote. Configure localized prices, renewals, grace periods, tax and availability in each store console.
 
-**Annual saving (owner, 2026-11-12):** the plans panel says **"Save 20%"** on Annual. Price each annual base plan at 80% of twelve monthly payments in every country, in both stores (annual = monthly × 12 × 0.8). For example, ₱199/month gives ₱1,910.40/year; round down, never up, so the saving is at least 20%. In the apps, the badge is worked out from the store's own prices (`annualSavingPercent` in `src/lib/storeProducts.js`). If the prices are set differently, the app shows the real figure rather than 20%. The website has no store prices, so it shows the policy figure (`ANNUAL_SAVING_PERCENT`). Keep the two consoles and that constant in step.
+**Reference pricing updated 2026-12-17.** The supplied Philippine catalog has Gold at ₱99 monthly or ₱950 annually and Platinum at ₱149 monthly or ₱1,788 annually. The website and offline display use these base amounts only when a store quote is unavailable. The annual badge compares like-for-like prices. Platinum has no guaranteed base-plan saving. Never present the acquisition offer as a permanent price. Confirm each platform and eligibility using tester accounts before release.
 
 ## Required server environment variables
 
@@ -56,7 +56,7 @@ Apply supabase/migrations/*_movo_store_entitlements.sql to the intended Supabase
 - [ ] Apply the Supabase migration to the correct project.
 - [ ] Test sandbox purchases, renewals, grace period, billing retry, cancellation, expiration, refunds/revocations, account switching, restore, and cross-device sign-in on real devices.
 - [ ] Confirm store product metadata and localized price strings appear in the purchase UI.
-- [ ] Add support and subscription management links to the store listing and in-app paywall.
+- [ ] Verify the in-app support and subscription management links on signed devices and confirm the live links in each store listing.
 
 ## Important
 

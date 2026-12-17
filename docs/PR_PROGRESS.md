@@ -3557,3 +3557,7 @@ Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollb
 ## 2026-12-17 — Solo web release verification
 
 Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and settings](engineering/updates/2026-12-17-solo-verification.md). No other open PRs at kickoff. 29 focused tests passed locally. [Run 50046933428](https://github.com/nasrinaiv0/movo/actions/runs/50046933428) failed after approval. Repository admin settings, protected artifact access and a new exact-main run remain outstanding. No production changes.
+
+## 2026-12-17 · Store compliance debugging · Codex
+
+Branch `fix/store-compliance-preflight` from 4d3fc65. [Findings, evidence and handoff](engineering/updates/2026-12-17-store-checks.md). Corrected annual reference pricing, added paywall disclosures and public support, removed the duplicate iOS privacy resource and strengthened release evidence, exact-main and AAB checks. Local builds, 2,460 Jest tests, 127 release tests, 42 Python tests and eight browser layouts passed. Hosted metadata checks found seven missing AI reporting objects. Both store releases remain on hold for reviewed evidence, reporting, protected environments, device testing and console acceptance. No deployment, migration, billing change or submission.

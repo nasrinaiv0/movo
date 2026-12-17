@@ -17,6 +17,15 @@ export const STORE_MANAGE_URLS = {
   google: 'https://play.google.com/store/account/subscriptions?package=com.nasrinai.movo',
 };
 
+export function SubscriptionPolicies({ onOpenTerms, onOpenPrivacy, active = true, termsLabel = tr('Terms of Service') }) {
+  const tabIndex = active ? undefined : -1;
+  return <span className="plan-policy-links">
+    {onOpenTerms ? <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenTerms}>{termsLabel}</button> : termsLabel}
+    {onOpenPrivacy && <button type="button" className="link-button" tabIndex={tabIndex} onClick={onOpenPrivacy}>{tr('Privacy Policy')}</button>}
+    <a tabIndex={tabIndex} href="mailto:support@nasrinai.com">support@nasrinai.com</a>
+  </span>;
+}
+
 const activeCount = (result) => (result?.entitlements || []).filter((item) =>
   ['active', 'grace_period', 'canceled'].includes(item.status) && Date.parse(item.expiresAt) > Date.now()).length;
 

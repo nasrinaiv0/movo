@@ -317,3 +317,52 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
     await assert.rejects(provenance(env, SHA), /merged MOVO/);
   }
 });
+
+test('Play signing requires main-only access and exact merged CI before evidence and signing', async t => {
+  const { views } = fixture(t);
+  const env = 'google-play-release';
+  const google = '/environments/' + env;
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set(google + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
+  }
+  views.get(google).protection_rules = [{ type: 'branch_policy' }];
+  views.get('/rules/branches/main')[0].parameters.required_approving_review_count = 0;
+  const associated = '/commits/' + SHA + '/pulls';
+  views.set(associated, [{ merged_at: '2026-12-17T00:00:00Z', merge_commit_sha: SHA,
+    base:{ref:'main',repo:{full_name:'nasrinaiv0/movo'}} }]);
+  assert.equal((await checkReleaseCI(SHA, TOKEN, env)).length, 4);
+  views.set(associated, []);
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /merged MOVO/);
+  views.get(google).can_admins_bypass = true;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /release environment/);
+  views.get(google).can_admins_bypass = false;
+  views.get(google + '/deployment-branch-policies').branch_policies[0].name = '*';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /only the main branch/);
+});
+
+test('Play release credentials remain scoped to the protected job after provenance checks', () => {
+  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  assert.equal(job.environment, 'google-play-release');
+  assert.match(job.if, /github.repository == 'nasrinaiv0\/movo'/);
+  assert.deepEqual(job.permissions, {contents:'read', actions:'read', 'pull-requests':'read'});
+  const checks = job.steps.filter(step => step.run?.includes('check-movo-release-ci.cjs'));
+  assert.equal(checks.length, 2);
+  const firstReview = job.steps.findIndex(s => s.id === 'compliance');
+  const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
+  assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);
+  assert.equal(job.steps.indexOf(checks[1]), keystore - 1);
+  for (const step of checks) {
+    assert.ok(step.run.includes('check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release'));
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
+  }
+});
+
+test('both Play jobs inspect the actual AAB before accepting its signature', () => {
+  const jobs = workflowFor('google-play-release.yml').jobs;
+  for (const name of ['ci-test-signing', 'signed-play-bundle']) {
+    const build = jobs[name].steps.find(s => s.run?.includes(':app:bundleRelease'));
+    assert.equal(build['working-directory'], 'android');
+    assert.match(build.run, /set -euo pipefail[\s\S]+:app:bundleRelease[\s\S]+python3 \.\.\/scripts\/check_android_bundle\.py "\$AAB"\s+jarsigner -verify -strict/);
+  }
+});
