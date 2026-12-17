@@ -1,17 +1,21 @@
+import './MarketLayout.css';
+import { quoteDigits } from './quotePrecision';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import { SubHeader } from '../components/ui';
 import { t as tr } from '../lib/i18n';
-import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
 import { createPrivateStockFeed, isPrivateStockKey, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 import { TOP_GLOBAL_STOCKS, TOP_GLOBAL_STOCKS_SNAPSHOT, TOP_GLOBAL_STOCKS_SOURCE } from '../data/topGlobalStocks';
 import './StocksMarket.css';
 
 const money = (v, c = 'USD') =>
   Number.isFinite(v)
-    ? new Intl.NumberFormat(undefined, { style: 'currency', currency: c, maximumFractionDigits: v < 1 ? 4 : 2 }).format(v)
+    ? new Intl.NumberFormat(undefined, { style: 'currency', currency: c, ...quoteDigits(v) }).format(v)
     : '—';
+
+const withSource = data => ({ ...data.quote, provider: data.provider, stale: data.stale });
 
 const logoDomain = symbol => {
   const match = TOP_GLOBAL_STOCKS.find(item => item.symbol === symbol);
@@ -65,14 +69,17 @@ function drainGlobalQuotes() {
   }
 }
 export function queuedGlobalStockQuote(symbol) {
+  // Share queued work only. The feed owns the cache and can revoke its prices.
   const previous = globalQuotePending.get(symbol);
-  if (!previous || Date.now() - previous.at > 90_000) {
-    globalQuotePending.set(symbol, { at: Date.now(), promise: new Promise(resolve => {
-      globalQuoteQueue.push({ symbol, resolve });
-      drainGlobalQuotes();
-    }) });
-  }
-  return globalQuotePending.get(symbol).promise;
+  if (previous) return previous;
+  const pending = new Promise(resolve => {
+    globalQuoteQueue.push({ symbol, resolve });
+    drainGlobalQuotes();
+  }).finally(() => {
+    if (globalQuotePending.get(symbol) === pending) globalQuotePending.delete(symbol);
+  });
+  globalQuotePending.set(symbol, pending);
+  return pending;
 }
 export function formatStockMove(change) {
   return Number.isFinite(change) ? (change > 0 ? '+' : '') + change.toFixed(2) + '%' : '—';
@@ -84,16 +91,16 @@ export function formatLicensedQuotePrice(value, currency) {
     try { return money(value, code); } catch { /* Provider supplied an invalid currency. */ }
   }
   // Unknown quote currency: never invent a dollar or peso symbol.
-  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, ...quoteDigits(value) }).format(value);
 }
 
 
-export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
+export function GlobalStockPrice({ symbol, onQuote, unlisted = false, disabled = false }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
   const [quote, setQuote] = useState(null);
   useEffect(() => {
-    if (unlisted || typeof IntersectionObserver === 'undefined') return;
+    if (disabled || unlisted || typeof IntersectionObserver === 'undefined') return;
     const element = ref.current;
     if (!element) return;
     const observer = new IntersectionObserver(entries => {
@@ -104,9 +111,9 @@ export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
     }, { rootMargin: [64, 0].map(n => n + 'px').join(' ') });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [symbol, unlisted]);
+  }, [symbol, unlisted, disabled]);
   useEffect(() => {
-    if (!visible || unlisted) return;
+    if (!visible || unlisted || disabled) return;
     let live = true;
     queuedGlobalStockQuote(symbol).then(data => {
       if (!live) return;
@@ -116,7 +123,7 @@ export function GlobalStockPrice({ symbol, onQuote, unlisted = false }) {
       }
     });
     return () => { live = false; };
-  }, [symbol, visible, onQuote, unlisted]);
+  }, [symbol, visible, onQuote, unlisted, disabled]);
   const valid = Number.isFinite(quote?.price);
   const delta = Number.isFinite(quote?.changePercent) ? quote.changePercent : null;
   const value = valid ? formatLicensedQuotePrice(quote.price, quote.currency) : '—';
@@ -185,6 +192,8 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const [selected, setSelected] = useState(null);
   const [selectedQuote, setSelectedQuote] = useState(null);
   const [selectedLoading, setSelectedLoading] = useState(false);
+  const unlisted = selected?.symbol === 'SPCX';
+  const [historyBusy, setHistoryBusy] = useState(false);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -194,11 +203,31 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const [range, setRange] = useState(90);
   const [lastUpdated, setLastUpdated] = useState(null);
   const requestId = useRef(0);
+  const [feedDisabled, setFeedDisabled] = useState(false);
+
+  useEffect(() => {
+    if (stockFeed) return;
+    return onStockFeedDisabled(() => {
+      requestId.current += 1;
+      globalQuotePending.clear();
+      for (const task of globalQuoteQueue.splice(0)) task.resolve(null);
+      setFeedDisabled(true);
+      setLoading(false);
+      setWatchQuotes([]);
+      setLastUpdated(null);
+      setSelected(null);
+      setHistory([]);
+      setError(stockError('stocks_provider_not_configured'));
+    });
+  }, [stockFeed]);
 
   const refresh = useCallback(async (force = false) => {
     const id = ++requestId.current;
     setLoading(true);
-    if (!saved.length) {
+    const symbols = saved.filter(symbol => symbol !== 'SPCX').slice(0, 20);
+    if (!symbols.length) {
+      setLastUpdated(null);
+      setError('');
       setWatchQuotes([]);
       setLoading(false);
       return;
@@ -209,7 +238,6 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
         try { return { data: await getQuote(symbol, { force }) }; }
         catch (cause) { return { error: cause?.code || cause?.message }; }
       };
-      const symbols = saved.slice(0, 20);
       let rows;
       if (stockFeed) {
         rows = [];
@@ -222,12 +250,13 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
       } else rows = await Promise.all(symbols.map(load));
       if (id !== requestId.current) return;
       const successes = rows.flatMap(row => row.data ? [row.data] : []);
-      setWatchQuotes(successes.map(row => row.quote));
+      setWatchQuotes(successes.map(withSource));
       const failure = rows.find(row => ['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted', 'stocks_provider_not_configured'].includes(row.error));
       setError(failure ? stockError(failure.error) : successes.length ? '' : stockError());
+      if (successes.length) setFeedDisabled(false);
       const newest = successes.filter(row => !row.stale && Number.isFinite(Date.parse(row.fetchedAt)))
         .map(row => row.fetchedAt).sort().at(-1);
-      if (newest) setLastUpdated(newest);
+      setLastUpdated(newest || null);
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -262,17 +291,19 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   }, [search]);
 
   useEffect(() => {
-    if (!selected) { setHistory([]); setSelectedQuote(null); return; }
+    if (!selected || unlisted) { setHistoryBusy(false); setHistory([]); setSelectedQuote(null); return; }
     let active = true;
     setHistory([]);
+    setHistoryBusy(true);
     getHistory(selected.symbol, range).then(data => {
       if (active) setHistory(data.points);
-    }).catch(() => { if (active) setHistory([]); });
+    }).catch(() => { if (active) setHistory([]); })
+      .finally(() => { if (active) setHistoryBusy(false); });
     return () => { active = false; };
-  }, [selected?.symbol, range, getHistory]);
+  }, [selected?.symbol, unlisted, range, getHistory]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected || unlisted) { setSelectedLoading(false); return; }
     let active = true;
     setDetailError('');
     const inWatchlist = watchQuotes.find(row => row.symbol === selected.symbol);
@@ -280,12 +311,12 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
     setSelectedQuote(null);
     setSelectedLoading(true);
     getQuote(selected.symbol).then(data => {
-      if (active) setSelectedQuote(data.quote);
+      if (active) setSelectedQuote(withSource(data));
     }).catch(cause => {
       if (active) { setSelectedQuote(null); setDetailError(cause?.code || cause?.message || ''); }
     }).finally(() => { if (active) setSelectedLoading(false); });
     return () => { active = false; };
-  }, [selected?.symbol, watchQuotes, getQuote]);
+  }, [selected?.symbol, unlisted, watchQuotes, getQuote]);
 
   const toggle = symbol => c.setPref?.('stockWatchlist', saved.includes(symbol)
     ? saved.filter(x => x !== symbol)
@@ -298,7 +329,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const path = points.map((v, i) =>
     (i ? 'L' : 'M') + (8 + i / Math.max(1, points.length - 1) * 304).toFixed(1) + ' ' + (92 - (v - min) / span * 78).toFixed(1)
   ).join(' ');
-  const displayQuote = selected ? (watchQuotes.find(item => item.symbol === selected.symbol) || (selectedQuote?.symbol === selected.symbol ? selectedQuote : null)) : null;
+  const displayQuote = selected && !unlisted ? (watchQuotes.find(item => item.symbol === selected.symbol) || (selectedQuote?.symbol === selected.symbol ? selectedQuote : null)) : null;
   const noteDirectoryQuote = useCallback(data => {
     if (data?.stale || !data?.fetchedAt || !Number.isFinite(Date.parse(data.fetchedAt))) return;
     setLastUpdated(old => !old || data.fetchedAt > old ? data.fetchedAt : old);
@@ -338,27 +369,29 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
               <small>{selected.displaySymbol || selected.symbol}{selected.exchange ? ' · ' + selected.exchange : ''}</small>
             </span></div>
             <strong className="stock-detail-price">
-              {selectedLoading ? 'Loading quote…' : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
+              {unlisted ? tr('Not publicly listed') : selectedLoading ? 'Loading quote…' : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
             </strong>
             {displayQuote && Number.isFinite(displayQuote.changePercent) && (
               <p className={'stock-change ' + (displayQuote.changePercent >= 0 ? 'up' : 'down')}>
-                {formatStockMove(displayQuote.changePercent)} {stockFeed ? tr('since the previous close') : 'today'}
+                {formatStockMove(displayQuote.changePercent)} {tr('since the previous close')}
               </p>
             )}
+            {displayQuote && <p className="stock-muted">{[displayQuote.provider, displayQuote.currency,
+              !stockFeed && displayQuote.timestamp, displayQuote.stale && tr('Cached')].filter(Boolean).join(' · ')}</p>}
             {!!stockFeed && displayQuote?.timestamp && <p className="stock-muted">{tr('Market Data close')}{' · '}<time dateTime={displayQuote.timestamp}>{displayQuote.timestamp}</time></p>}
-            {!selectedLoading && !displayQuote && <p className="stock-muted" role="status">{detailError ? stockError(detailError) : tr('A current quote is not available for this listing.')}</p>}
-            <div className="stock-ranges">
+            {!unlisted && !selectedLoading && !displayQuote && <p className="stock-muted" role="status">{detailError ? stockError(detailError) : tr('A current quote is not available for this listing.')}</p>}
+            {!unlisted && <><div className="stock-ranges">
               {(stockFeed ? [[30,'1M'],[90,'3M'],[180,'6M'],[365,'1Y']] : [[30,'1M'],[90,'3M'],[180,'6M'],[365,'1Y'],[500,'ALL']]).map(([n, label]) => (
                   <button type="button" key={n} className={range === n ? 'active' : ''} aria-pressed={range === n} onClick={() => setRange(n)}>
                   {label}
                 </button>
               ))}
             </div>
-            {history.length > 1 ? (
+            {historyBusy ? <p role="status" className="stock-muted">{tr('Loading historical prices…')}</p> : history.length > 1 ? (
               <svg className="stock-chart" viewBox="0 0 320 100" role="img" aria-label="Historical stock price chart">
                 <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-            ) : <p className="stock-muted">Historical prices unavailable.</p>}
+            ) : <p role="status" className="stock-muted">Historical prices unavailable.</p>}</>}
           </div>
         </section>
       ) : (
@@ -393,7 +426,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
               <button type="button" className="stock-row stock-watch-row" key={item.symbol} onClick={() => setSelected(item)}>
                 <StockLogo symbol={item.symbol}/>
                 <span className="stock-row-main"><strong>{item.name || item.symbol}</strong>
-                  <small>{[item.symbol, item.exchange].filter(Boolean).join(' · ')}</small></span>
+                  <small>{[item.symbol, item.exchange, item.stale && tr('Cached')].filter(Boolean).join(' · ')}</small></span>
                 <span className="stock-row-price"><strong>{formatLicensedQuotePrice(item.price, item.currency)}</strong>
                   <small className={item.changePercent >= 0 ? 'up' : 'down'}>
                     {Number.isFinite(item.changePercent) ? (item.changePercent > 0 ? '+' : '') + item.changePercent.toFixed(2) + '%' : '—'}
@@ -421,7 +454,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                     <StockLogo symbol={item.symbol}/>
                     <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
                   </button>
-                  {!stockFeed && <GlobalStockPrice symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
+                  {!stockFeed && <GlobalStockPrice key={String(feedDisabled)} disabled={feedDisabled} symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
                   <button type="button" className="stock-add stock-global-add"
                     onClick={() => toggle(item.symbol)}
                     aria-label={saved.includes(item.symbol) ? tr('Remove {name} from watchlist', {name:item.name}) : tr('Add {name} to watchlist', {name:item.name})}>

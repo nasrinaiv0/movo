@@ -26,6 +26,20 @@ try {
       assert.match(await (await fetch(base+'/third-party-notices.txt')).text(),/Third-party software notices/);
       assert.deepEqual(await (await fetch(base+'/api/purchases/config?platform=apple')).json(),{enabled:false});
       assert.equal((await fetch(base+'/api/friends')).status,401);
+      // Owner settings and purchase handlers use the same data as the web build.
+      // A healthy static shell cannot detect missing dependencies of lazy routes.
+      const { ROUTES } = require('./scripts/serve-movo.cjs');
+      for (const [route, file] of Object.entries(ROUTES)) {
+        assert.equal(typeof require('./api/' + file), 'function', route);
+      }
+      const owner = await fetch(base + '/api/owner');
+      assert.equal(owner.status, 503);
+      assert.equal((await owner.json()).error, 'owner_console_unconfigured');
+      for (const route of ['verify', 'google-notifications', 'apple-notifications']) {
+        const response = await fetch(base + '/api/purchases/' + route);
+        assert.equal(response.status, 405, route);
+        assert.equal((await response.json()).error, 'method_not_allowed');
+      }
       // The log handler must load its shared parsers without the web source tree.
       const log=await fetch(base+'/api/log');
       assert.equal(log.status,405);

@@ -81,3 +81,78 @@ test('provider approval withdrawal clears visible prices and leaves saved holdin
     el.remove();
   }
 });
+
+describe('market quote detail', () => {
+  const coin = {
+    id: 'test-coin', name: 'Synthetic test coin', symbol: 'TEST', rank: 3,
+    price: 0.000000012345, change24h: null, updatedAt: '2026-11-01T13:44:51Z',
+  };
+  let host, root;
+  beforeEach(async () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    loadCryptoHistory.mockResolvedValue({ points: [] });
+    loadCryptoMarkets.mockResolvedValue({ provider: 'Synthetic', stale: true, coins: [
+      coin, { ...coin, id: 'other-coin', symbol: 'OTHER', updatedAt: '2026-11-02T01:00:00Z' },
+    ] });
+    await act(async () => root.render(<CryptoMarket c={{ base: 'USD', prefs: {}, go: jest.fn() }} />));
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  test('does not round a tiny quote to zero or color a missing move as a gain', async () => {
+    expect(host.querySelector('.crypto-price strong').textContent).toContain('0.000000012345');
+    await act(async () => host.querySelector('.crypto-row-main').click());
+    expect(host.querySelector('.crypto-detail-price').textContent).toContain('0.000000012345');
+    expect(host.querySelector('.crypto-change.up, .crypto-change.down')).toBeNull();
+    expect(host.querySelector('.crypto-chart-card').textContent).not.toContain('0.000000012345');
+  });
+
+  test('cached detail identifies this asset’s source, timestamp and currency, even with a newer peer', async () => {
+    await act(async () => host.querySelector('.crypto-row-main').click());
+    const detail = host.querySelector('.crypto-detail-hero');
+    expect(detail.textContent).toContain('Synthetic');
+    expect(detail.textContent).toContain('USD');
+    expect(detail.textContent).toMatch(/cached|refresh unavailable/i);
+    expect(Date.parse(detail.querySelector('time')?.dateTime)).toBe(Date.parse(coin.updatedAt));
+  });
+
+  test('a dropped asset cannot carry a previous price into a refreshed market', async () => {
+    await act(async () => host.querySelector('.crypto-row-main').click());
+    loadCryptoMarkets.mockResolvedValueOnce({ provider: 'Other source', coins: [{ ...coin, id: 'other-coin', symbol: 'OTHER' }] });
+    await act(async () => host.querySelector('.market-refresh-button').click());
+    expect(host.querySelector('.crypto-detail-price')?.textContent || '—').toBe('—');
+    expect(host.querySelector('.crypto-row-main').textContent).toContain('OTHER');
+  });
+
+  test('switches sections with the keyboard and restores focus when leaving a quote', async () => {
+    const tabs = host.querySelectorAll('[role="tab"]');
+    tabs[0].focus();
+    await act(async () => tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })));
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(host.querySelector('.crypto-portfolio')).not.toBeNull();
+    await act(async () => tabs[0].click());
+    const row = host.querySelector('.crypto-row-main');
+    row.focus();
+    await act(async () => row.click());
+    expect(document.activeElement).toBe(host.querySelector('.crypto-back'));
+    await act(async () => host.querySelector('.crypto-back').click());
+    expect(document.activeElement).toBe(host.querySelector('.crypto-row-main'));
+  });
+});
+
+test('hidden balances mask personal holdings and gains while keeping position controls available', async () => {
+  const coin = { id: 'qa-asset', symbol: 'SYN', name: 'Synthetic', price: 2.50 };
+  const holding = { id: 'saved', coinId: coin.id, name: coin.name, symbol: coin.symbol, quantity: 987, averageCost: 2, quote: 'USD' };
+  const el = document.createElement('div');
+  const root = createRoot(el);
+  loadCryptoMarkets.mockResolvedValueOnce({ coins: [coin] });
+  try {
+    await act(async () => root.render(<CryptoMarket c={{ show: false, base: 'USD', prefs: { cryptoHoldings: [holding] } }} />));
+    await act(async () => el.querySelectorAll('[role="tab"]')[1].click());
+    const portfolio = el.querySelector('.crypto-portfolio');
+    expect(portfolio.textContent).not.toMatch(/987|2,467|1,974|493\.50/);
+    expect(portfolio.querySelector('.crypto-portfolio-total').textContent).toContain('•••');
+    expect(portfolio.querySelector('.crypto-holding-actions button').disabled).toBe(false);
+  } finally { act(() => root.unmount()); }
+});

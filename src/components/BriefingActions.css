@@ -1,0 +1,9 @@
+.brief-actions { text-align:start; overflow-wrap:anywhere; }
+.brief-actions section { padding-block:10px; border-block-end:1px solid var(--line); }
+.brief-actions section:first-child p { font-weight:650; }
+.brief-actions section p { margin:0; line-height:1.45; }
+.brief-actions section div,.brief-actions label { display:flex; align-items:center; flex-wrap:wrap; gap:0 12px; }
+.brief-actions :is(button,summary,label,select) { min-height:44px; }
+.brief-actions button,.brief-actions summary { color:var(--accent-ink); background:none; border:0; padding:0; font:inherit; cursor:pointer; }
+.brief-actions summary { padding-block:12px; }
+.brief-actions select { font-size:16px; color:var(--text); background:var(--card-solid); max-width:100%; }
