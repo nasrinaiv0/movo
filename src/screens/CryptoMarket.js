@@ -1,5 +1,7 @@
+import './MarketLayout.css';
+import { quoteDigits } from './quotePrecision';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import './CryptoMarket.css';
 import Icon from '../components/Icon';
 import MarketUpdate from '../components/MarketUpdate';
@@ -23,7 +25,7 @@ function CryptoLogo({ coin, size = 38 }) {
 
 function money(value, quote) {
   if (!Number.isFinite(value)) return '—';
-  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: quote, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); }
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: quote, minimumFractionDigits: 2, ...quoteDigits(value) }).format(value); }
   catch { return `${quote} ${value.toLocaleString()}`; }
 }
 function compact(value) {
@@ -43,8 +45,35 @@ export default function CryptoMarket({ c }) {
   const [coins, setCoins] = useState([]);
   const [selected, setSelected] = useState(null);
   const confirm = useConfirm();
+  const back = useRef(null);
+  const sections = useRef(null);
+  const opener = useRef(null);
+  const hidden = c.show === false;
+  function openQuote(event, coin) {
+    opener.current = { type: event.currentTarget.className, id: event.currentTarget.dataset.coin };
+    setSelected(coin);
+  }
+  useLayoutEffect(() => {
+    if (selected?.id) back.current?.focus();
+    else if (opener.current && sections.current) {
+      const { type, id } = opener.current;
+      const buttons = sections.current.parentElement.querySelectorAll('button');
+      const target = Array.from(buttons).find(button => button.className === type && button.dataset.coin === id);
+      (target || sections.current.querySelector('[aria-selected=true]'))?.focus();
+      opener.current = null;
+    }
+  }, [selected?.id]);
+  function switchSection(event) {
+    const tabs = event.currentTarget.children;
+    const next = { Home: 0, End: 1, ArrowLeft: 1 - Number(event.target === tabs[1]),
+      ArrowRight: 1 - Number(event.target === tabs[1]) }[event.key];
+    if (typeof next !== 'number') return;
+    event.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  }
   useEffect(() => {
-    setSelected(current => current ? coins.find(coin => coin.id === current.id) || current : null);
+    setSelected(current => current ? coins.find(coin => coin.id === current.id) || null : null);
   }, [coins]);
   const [history, setHistory] = useState([]);
   const [historyProvider, setHistoryProvider] = useState('');
@@ -229,11 +258,13 @@ export default function CryptoMarket({ c }) {
     <SubHeader title={trTitle()} className="crypto-market-header" onBack={() => c.go('Menu')}
       right={<MarketUpdate updatedAt={updatedAt} busy={loading || refreshing} stale={Boolean(error)} onRefresh={() => refresh(true)} />} />
     {selected ? <section className="crypto-detail">
-      <button type="button" className="crypto-back" onClick={() => setSelected(null)}><Icon name="chevron" size={15} /> Back to market</button>
+      <button type="button" className="crypto-back" ref={back} onClick={() => setSelected(null)}><Icon name="chevron" size={15} /> Back to market</button>
       <div className="card crypto-detail-hero">
         <div className="crypto-coin-identity"><CryptoLogo coin={selected} size={46} /><span><strong>{selected.name}</strong><small>{selected.symbol} · Rank #{selected.rank || '—'}</small></span></div>
+        <small>{[marketProvider, quote, error && tr('Cached')].filter(Boolean).join(' · ')}
+          {Number.isFinite(Date.parse(selected.updatedAt)) && <> · <time dateTime={selected.updatedAt}>{stamp(selected.updatedAt)}</time></>}</small>
         <strong className="crypto-detail-price">{money(selected.price, quote)}</strong>
-        <span className={`crypto-change ${selected.change24h >= 0 ? 'up' : 'down'}`}>{changeText(selected.change24h)} <small>24h</small></span>
+        <span className={`crypto-change ${selected.change24h > 0 ? 'up' : selected.change24h < 0 ? 'down' : ''}`}>{changeText(selected.change24h)} <small>24h</small></span>
         <div className="crypto-stats">
           <span><small>Market cap</small><strong>{money(selected.marketCap, quote)}</strong></span>
           <span><small>24h volume</small><strong>{money(selected.volume24h, quote)}</strong></span>
@@ -259,7 +290,7 @@ export default function CryptoMarket({ c }) {
         {!alerts.some(a => a.coinId === selected.id) && <p className="crypto-empty">No price alerts for {selected.symbol} yet.</p>}
       </section>
       <section className="card crypto-chart-card">
-        <div className="crypto-section-heading"><div><small>PRICE HISTORY</small><h2>{selected.symbol} / {quote}</h2></div><strong>{money(values[values.length - 1] ?? selected.price, quote)}</strong></div>
+        <div className="crypto-section-heading"><div><small>PRICE HISTORY</small><h2>{selected.symbol} / {quote}</h2></div><strong>{money(values[values.length - 1], quote)}</strong></div>
         <div className="crypto-ranges">{[1, 7, 30, 90, 365].map((days) => <button type="button" key={days} aria-pressed={range === days} className={range === days ? 'active' : ''} onClick={() => setRange(days)}>{days === 1 ? '24H' : days === 365 ? '1Y' : `${days}D`}</button>)}</div>
         {historyLoading ? <p className="crypto-empty">Loading historical prices…</p> : history.length > 1
           ? <svg className="crypto-chart" viewBox="0 0 320 104" role="img" aria-label={`${selected.name} historical price chart`}><path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -267,13 +298,13 @@ export default function CryptoMarket({ c }) {
         <small className="crypto-source">Historical daily price observations{historyProvider && ` · ${historyProvider}`}</small>
       </section>
     </section> : <>
-      <div className="crypto-view-switch" role="tablist" aria-label="Crypto sections"><button type="button" role="tab" aria-selected={marketView === 'market'} className={marketView === 'market' ? 'active' : ''} onClick={() => setMarketView('market')}>Market</button><button type="button" role="tab" aria-selected={marketView === 'portfolio'} className={marketView === 'portfolio' ? 'active' : ''} onClick={() => setMarketView('portfolio')}>Portfolio <span>{holdings.length}</span></button></div>
+      <div className="crypto-view-switch" role="tablist" ref={sections} onKeyDown={switchSection} aria-label="Crypto sections"><button type="button" role="tab" tabIndex={marketView === 'market' ? 0 : -1} aria-selected={marketView === 'market'} className={marketView === 'market' ? 'active' : ''} onClick={() => setMarketView('market')}>Market</button><button type="button" role="tab" tabIndex={marketView === 'portfolio' ? 0 : -1} aria-selected={marketView === 'portfolio'} className={marketView === 'portfolio' ? 'active' : ''} onClick={() => setMarketView('portfolio')}>Portfolio <span>{holdings.length}</span></button></div>
       {marketView === 'portfolio' ? <section className="crypto-portfolio">
         <section className="crypto-portfolio-overview card">
           <div className="crypto-portfolio-kicker"><span>YOUR INVESTMENTS</span><span className="crypto-portfolio-live"><i /> Market-linked</span></div>
           <small className="crypto-portfolio-label">Portfolio value · {quote}</small>
-          <strong className="crypto-portfolio-total">{portfolio.totalValue === null ? '—' : money(portfolio.totalValue, quote)}</strong>
-          <div className="crypto-portfolio-metrics"><span><small>Cost basis</small><b>{portfolio.totalCost === null ? '—' : money(portfolio.totalCost, quote)}</b></span><span><small>Unrealized P/L</small><b className={portfolio.profitLoss > 0 ? 'up' : portfolio.profitLoss < 0 ? 'down' : ''}>{portfolio.profitLoss === null ? '—' : (portfolio.profitLoss > 0 ? '+' : '') + money(portfolio.profitLoss, quote)}</b></span></div>
+          <strong className="crypto-portfolio-total">{hidden ? '••••' : portfolio.totalValue === null ? '—' : money(portfolio.totalValue, quote)}</strong>
+          <div className="crypto-portfolio-metrics"><span><small>Cost basis</small><b>{hidden ? '••••' : portfolio.totalCost === null ? '—' : money(portfolio.totalCost, quote)}</b></span><span><small>Unrealized P/L</small><b className={hidden ? '' : portfolio.profitLoss > 0 ? 'up' : portfolio.profitLoss < 0 ? 'down' : ''}>{hidden ? '••••' : portfolio.profitLoss === null ? '—' : (portfolio.profitLoss > 0 ? '+' : '') + money(portfolio.profitLoss, quote)}</b></span></div>
           <p>Latest available market reference prices. These are not exchange execution quotes.</p>
         </section>
         <div className="crypto-portfolio-heading"><div><small>YOUR POSITIONS</small><h2>Holdings <span>{portfolio.totalCount}</span></h2></div><button type="button" className="crypto-portfolio-add" onClick={() => openHoldingForm()} disabled={!coins.length}><Icon name="plus" size={16} /> Add holding</button></div>
@@ -285,7 +316,7 @@ export default function CryptoMarket({ c }) {
           <button type="submit" className="crypto-holding-save">{holdingEditId ? 'Save changes' : 'Add to portfolio'}</button>
         </form>}
         {portfolio.rows.length ? <div className="crypto-holding-list">{portfolio.rows.map(row => <article className="crypto-holding-row card" key={row.id}>
-          <button type="button" className="crypto-holding-main" onClick={() => { const coin = coins.find(item => item.id === row.coinId); if (coin) setSelected(coin); }}><span className="crypto-holding-mark">{row.symbol.slice(0,4)}</span><span className="crypto-holding-name"><strong>{row.name}</strong><small>{row.quantity.toLocaleString(undefined,{maximumFractionDigits:10})} {row.symbol} · {row.quote}</small></span><span className="crypto-holding-value"><b>{row.value === null ? '—' : money(row.value, quote)}</b><small className={row.profitLoss > 0 ? 'up' : row.profitLoss < 0 ? 'down' : ''}>{row.profitLoss === null ? 'Cost/pricing unavailable' : (row.profitLoss > 0 ? '+' : '') + money(row.profitLoss, quote)}</small></span></button>
+          <button type="button" className="crypto-holding-main" data-coin={row.id} onClick={event => { const coin = coins.find(item => item.id === row.coinId); if (coin) openQuote(event, coin); }}><span className="crypto-holding-mark">{row.symbol.slice(0,4)}</span><span className="crypto-holding-name"><strong>{row.name}</strong><small>{hidden ? '••••' : row.quantity.toLocaleString(undefined,{maximumFractionDigits:10})} {row.symbol} · {row.quote}</small></span><span className="crypto-holding-value"><b>{hidden ? '••••' : row.value === null ? '—' : money(row.value, quote)}</b><small className={hidden ? '' : row.profitLoss > 0 ? 'up' : row.profitLoss < 0 ? 'down' : ''}>{hidden ? '••••' : row.profitLoss === null ? 'Cost/pricing unavailable' : (row.profitLoss > 0 ? '+' : '') + money(row.profitLoss, quote)}</small></span></button>
           <div className="crypto-holding-actions"><button type="button" onClick={() => openHoldingForm(row)}>Edit</button><button type="button" onClick={() => deleteHolding(row.id)}>Remove</button></div>
         </article>)}</div> : <div className="crypto-portfolio-empty card"><span className="crypto-portfolio-empty-icon"><Icon name="chart" size={25} /></span><h3>Your portfolio starts here</h3><p>Add the crypto you already own. MOVO tracks market value and unrealized performance without mixing it into your cash balance.</p><button type="button" onClick={() => openHoldingForm()} disabled={!coins.length}>Add your first holding</button>{!coins.length && <small>Market prices must be available before adding a priced asset.</small>}</div>}
         <p className="crypto-portfolio-disclaimer">Manual holdings only. Stored in MOVO preferences. Portfolio value is excluded from available cash, income and expense totals.</p>
@@ -299,7 +330,7 @@ export default function CryptoMarket({ c }) {
         <section className="crypto-market-section">
           {favoriteCoins.length ? <section className="crypto-watchlist card">
             <div className="crypto-section-heading"><div><small>YOUR TRACKED ASSETS</small><h2>Watchlist</h2></div><span className="crypto-live-label"><i /> Auto-refresh · 3 min</span></div>
-            <div className="crypto-watchlist-items">{favoriteCoins.map((coin) => <button type="button" className="crypto-watch-item" key={coin.id} onClick={() => setSelected(coin)}>
+            <div className="crypto-watchlist-items">{favoriteCoins.map((coin) => <button type="button" className="crypto-watch-item" key={coin.id} data-coin={coin.id} onClick={event => openQuote(event, coin)}>
               <CryptoLogo coin={coin} size={34} />
               <span className="crypto-watch-meta"><strong>{coin.symbol}</strong><small>{money(coin.price, quote)}</small></span>
               <span className={"crypto-watch-change " + (coin.change24h > 0 ? 'up' : coin.change24h < 0 ? 'down' : 'flat')}>{changeText(coin.change24h)}</span>
@@ -312,9 +343,9 @@ export default function CryptoMarket({ c }) {
           <div className="crypto-sort" aria-label="Sort cryptocurrency market">{[['rank','Market cap'],['change','24h change'],['price','Price']].map(([key,label]) => <button type="button" key={key} aria-pressed={sort === key} className={sort === key ? 'active' : ''} onClick={() => setSort(key)}>{label}</button>)}</div>
           {loading ? <div className="card pad"><Skeleton lines={5} label="Loading crypto market…" /></div> : error && !coins.length ? <div className="card crypto-error" role="status"><Icon name="info" size={20} /><p>{error}</p></div> : <div className="crypto-list">
             {visible.map((coin) => <article className="card crypto-row" key={coin.id}>
-              <button type="button" className="crypto-row-main" onClick={() => setSelected(coin)}>
+              <button type="button" className="crypto-row-main" data-coin={coin.id} onClick={event => openQuote(event, coin)}>
                 <span className="crypto-rank">{coin.rank || '—'}</span><CryptoLogo coin={coin} /><span className="crypto-coin-name"><strong>{coin.name}</strong><small>{coin.symbol}</small></span>
-                <span className="crypto-price"><strong>{money(coin.price, quote)}</strong><small className={coin.change24h >= 0 ? 'up' : 'down'}>{changeText(coin.change24h)}</small></span>
+                <span className="crypto-price"><strong>{money(coin.price, quote)}</strong><small className={coin.change24h > 0 ? 'up' : coin.change24h < 0 ? 'down' : ''}>{changeText(coin.change24h)}</small></span>
               </button>
               <button type="button" className="crypto-star" onClick={() => toggleWatch(coin.id)} aria-label={watchlist.includes(coin.id) ? `Remove ${coin.name} from watchlist` : `Add ${coin.name} to watchlist`}><Icon name={watchlist.includes(coin.id) ? 'star-filled' : 'star'} size={17} /></button>
             </article>)}

@@ -101,6 +101,22 @@ Owner: "the yellow in refraction is too much … lessen the yellowing". The movi
 
 Owner: "make the plus icon color same with others that only change accent if selected". The centre Plus was always drawn in the accent. It now uses the same grey as the other tab icons and takes the same colour as a selected tab (the accent, or the Gold/Platinum plan colour) only while it is selected: Quick add is open, or the chat it leads to is showing. The iPhone app's native bar reads the Plus's colour from the web dock, so it follows too. No data, storage or security change. Rollback: revert this commit.
 
+## 2026-12-16 — Improve market readability and privacy
+
+Codex · Frontend 2.0 · FE-005. Added market checks including long quote metadata, control sizes and portfolio masking. The earlier focused Jest run on e6725167 failed 12 cases. Implementation and new baseline validation pending. [Evidence](engineering/updates/2026-12-16-market-readability.md)
+
+## 2026-12-16 — Preserve quote precision and mask private holdings
+
+Codex · Frontend 2.0 · Small quotes incorrectly rounded to zero. The new display formatter retains fractional digits, with a scientific fallback at extreme scales. Invalid conversions show as unavailable. Source and stale status travel with quotes, private listings avoid public fetches, missing history no longer borrows a current price and personal holdings follow the balance privacy switch. Crypto tabs support keyboard switching and quote navigation restores focus. [Evidence](engineering/updates/2026-12-16-quote-integrity.md)
+
+## 2026-12-16 — Adapt quote details and market actions to narrow screens
+
+Codex · Frontend 2.0 · The browser run exposed tiny metadata, overflow and undersized actions. Market routes share wrapping controls, minimum label sizes and flexible number columns. The QA harness also distinguishes the exchange tile from the other teal tile and waits for the navigation rail to settle. [Evidence](engineering/updates/2026-12-16-adaptive-market-controls.md)
+
+## 2026-12-16 — Handle private watchlists and restore the selected position
+
+Codex · Frontend 2.0 · Independent review identified a false outage for all-private watchlists and ambiguous focus restoration when multiple lots use one symbol. Filter before loading and clear stale errors for an empty eligible list. Restore focus by the stable holding ID. Added localized cached and history statuses. A data-coin selector was extracted as UI text, so the focus lookup now narrows the buttons by dataset instead. [Evidence](engineering/updates/2026-12-16-market-review.md)
+
 ## 2026-12-15 — Bottom bar: labels removed; the drop's edge splits colour
 
 Owner: "where is the refraction that the color sometimes looks yellow" and "remove the texts". The labels added earlier in this PR are removed (the bar returns to icons only, with its earlier size). While the drop moves, its edge now catches colour like real glass: a feathered inner glow, warm yellow along the top-left and cool blue along the bottom-right (blurred inset shadows, never a hard line), faded in and out with the lens by `--glide`. The bent backdrop also splits colour more for moving drops (`DROP_SPLIT` 0.12, green moving with red so fringes read yellow and blue rather than red and cyan); the header capsule and the bar's own lens keep the original dispersion. Also fixed: the lift rule had picked up the glide's dark-theme fill and a `box-shadow: none !important`, so in light theme the drop used the dark fill while lifting. Reduced transparency drops the colour edge. No data, storage or security change. Rollback: revert this commit.
