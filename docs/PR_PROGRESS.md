@@ -3569,3 +3569,7 @@ Branch `fix/store-compliance-preflight` from 4d3fc65. [Findings, evidence and ha
 ## 2026-12-17 · Reconcile manual test builds with store checks · Codex
 
 [Integration record](engineering/updates/2026-12-17-store-checks-integration.md). PR #481 includes main through #480. Both test-key and protected Play paths inspect their bundle. 129 release tests passed. Store release holds remain.
+
+## 2026-12-17 · Solo Apple and Google Play releases · Codex
+
+[PR #481](https://github.com/nasrinaiv0/movo/pull/481) · [Implementation, tests and remaining setup](engineering/updates/2026-12-17-solo-store-release.md). Support zero GitHub approvals for both store workflows. Retain main-only access, signed evidence and exact CI. All 129 release tests and 14 Apple packaging tests passed locally. #482 iPhone retry queued. No store uploads or hosted changes.

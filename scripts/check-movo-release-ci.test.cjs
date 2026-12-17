@@ -279,24 +279,39 @@ test('manual verification checks the preview before inspecting a separate staged
   assert.doesNotMatch(JSON.stringify(steps), /--prod\b|vercel promote|continue-on-error/);
 });
 
-test('Apple approvals and branch restrictions must belong to the Apple environment', async t => {
+test('solo Apple signing requires a merged main PR, strict CI and a main-only environment', async t => {
   const { views } = fixture(t);
   const apple = 'apple-app-store-release';
+  const path = '/environments/' + apple;
   for (const suffix of ['', '/deployment-branch-policies']) {
-    views.set('/environments/' + apple + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
+    views.set(path + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
   }
+  const pulls = '/commits/' + SHA + '/pulls';
+  views.set(pulls, [{ merged_at: '2026-01-01T00:00:00Z', merge_commit_sha: SHA,
+    base: { ref: 'main', repo: { full_name: 'nasrinaiv0/movo' } } }]);
+  const rules = views.get('/rules/branches/main');
+  const env = views.get(path);
   await checkReleaseCI(SHA, TOKEN, apple);
-  const pr = views.get('/rules/branches/main')[0].parameters;
-  pr.required_approving_review_count = 0;
+  rules[0].parameters.required_approving_review_count = 0;
+  env.protection_rules = [{ type: 'branch_policy' }];
+  assert.equal((await checkReleaseCI(SHA, TOKEN, apple)).length, 4);
+
+  for (const patch of [
+    { can_admins_bypass: true }, { deployment_branch_policy: null }, { protection_rules: [] },
+    { protection_rules: [...env.protection_rules, { type: 'required_reviewers', prevent_self_review: false, reviewers: [{}] }] },
+  ]) {
+    views.set(path, { ...env, ...patch });
+    await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
+  }
+  views.set(path, env);
+  const branches = views.get(path + '/deployment-branch-policies');
+  branches.branch_policies[0].type = 'tag';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /only the main branch/);
+  branches.branch_policies[0].type = 'branch';
+  views.set(pulls, []);
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /merged MOVO/);
+  rules.shift();
   await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /pull request/);
-  pr.required_approving_review_count = 1;
-  const appleEnv = views.get('/environments/' + apple);
-  appleEnv.protection_rules = [{ type: 'branch_policy' }];
-  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
-  appleEnv.protection_rules = views.get('/environments/movo-release-verification').protection_rules;
-  appleEnv.can_admins_bypass = true;
-  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
-  await checkReleaseCI(SHA, TOKEN);
 });
 
 test('the Apple workflow requires the exact merged MOVO main PR as well as CI', async t => {

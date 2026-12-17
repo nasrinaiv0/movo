@@ -33,9 +33,9 @@ async function checkReleaseEnvironment(token, name) {
   const environment = await readGitHub(path, token);
   const policy = environment.deployment_branch_policy;
   const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
-  // Play separately requires independently signed store evidence and verified
-  // version history. A configured reviewer must always be independent.
-  const solo = name !== 'apple-app-store-release' && !review
+  // Store workflows separately verify the signed evidence. GitHub reviewers
+  // are optional, but an existing reviewer policy must prevent self-review.
+  const solo = !review
     && environment.protection_rules?.some(rule => rule.type === 'branch_policy');
   const independent = review?.prevent_self_review === true
     && Array.isArray(review.reviewers) && review.reviewers.length > 0;
@@ -54,17 +54,18 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
     readGitHub('/rules/branches/main', token),
   ]);
   requireEvidence(branch.commit?.sha === sha, 'Approved SHA is no longer the head of main');
-  const minimumReviews = environment === 'apple-app-store-release' ? 1 : 0;
   requireEvidence(branch.protected === true && Array.isArray(rules) && rules.some(rule => {
     const count = rule.parameters?.required_approving_review_count;
-    return rule.type === 'pull_request' && Number.isInteger(count) && count >= minimumReviews;
+    return rule.type === 'pull_request' && Number.isInteger(count) && count >= 0;
   }), 'Main lacks the required pull request policy');
   const required = new Set(rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy === true)
     .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
   requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
 
   await checkReleaseEnvironment(token, environment);
-  if (environment === 'google-play-release') await checkMergedMainPR(sha, token);
+  if (environment === 'google-play-release' || environment === 'apple-app-store-release') {
+    await checkMergedMainPR(sha, token);
+  }
 
   const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' });
   return Promise.all(CHECKS.map(async ([workflow, jobs]) => {

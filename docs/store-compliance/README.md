@@ -2,6 +2,12 @@
 
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or independent approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
+## Solo GitHub releases
+
+For both `apple-app-store-release` and `google-play-release`, select **Selected branches and tags** and add only **Branch → main**. Leave **Required reviewers** unchecked and turn off administrator bypass. Keep the pull request rule with zero approvals and strict CI. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android. If administrators choose to configure reviewers, self-review must be disabled.
+
+Use the existing signed review package for the exact candidate. The upload checks verify that evidence automatically. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
+
 ## P0 — safety and legal
 Correct canonical Terms sticker sync and Friends chat/card/avatar disclosures. Require counsel/owner review, actual locale reconciliation and renewed legal acceptance. Verify existing message report capability (currently flag-gated), block/report scope, harmful-content prevention including nonconsensual intimate imagery, moderation queue and response operations. Implement in-app AI response reporting and restricted-content prevention where absent; verify explicit third-party consent, provider retention, voice/receipt processing and revocation. No flag activation. Prove complete disposable-account deletion, including Friends, receipts, cloud/local, billing exceptions, retention, retries and backup lifecycle. No customer data.
 
