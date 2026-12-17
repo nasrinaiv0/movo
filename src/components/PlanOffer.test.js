@@ -18,7 +18,7 @@ async function render(props) {
 const artwork = node => node.querySelector('svg.movo-mark image').getAttribute('href');
 const button = (el, text) => Array.from(el.querySelectorAll('button')).find(b => b.textContent.trim() === text);
 
-beforeEach(() => { isNativePurchasePlatform.mockReturnValue(false); getStoreProducts.mockResolvedValue([]); localStorage.removeItem('movo.store-prices.v1'); });
+beforeEach(() => { purchaseStoreProduct.mockClear(); isNativePurchasePlatform.mockReturnValue(false); getStoreProducts.mockResolvedValue([]); localStorage.removeItem('movo.store-prices.v1'); });
 
 test('one panel: MOVO header, Monthly/Annual, and Free, Gold and Platinum tiles with their MOVO marks', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', active: false, trialEligible: false } });
@@ -140,16 +140,31 @@ test('a signed-out paid-plan action goes to sign in without opening store links'
   } finally { cleanup(); }
 });
 
-test('a first-time person gets the free month with the white MOVO mark and no automatic charge', async () => {
+test('web eligibility alone never advertises or grants a free month', async () => {
   const { el, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: true } });
-  expect(el.textContent).toContain('1 month free');
-  expect(el.textContent).toContain('no automatic charge');
-  expect(artwork(el.querySelector('.plan-view.is-active .plan-price'))).toBe('/shadow/white-mark.png'); // white mark
+  expect(el.textContent).not.toContain('1 month free');
+  await act(async () => el.querySelector('.plan-cta').click());
+  expect(el.querySelector('.plan-store-options').textContent).toContain('Google Play');
+  expect(purchaseStoreProduct).not.toHaveBeenCalled();
+  cleanup();
+});
+
+test.each(['monthly', 'annual'])('only the live %s Gold free month starts store checkout with disclosed renewal', async period => {
+  isNativePurchasePlatform.mockReturnValue(true);
+  const product = { productIdentifier: 'com.nasrinai.movo.pro.' + period, priceString: '₱123', freeMonth: true, offerToken: 'live' };
+  getStoreProducts.mockResolvedValue([product]);
+  purchaseStoreProduct.mockResolvedValue({ verified: true });
+  const { el, handlers, cleanup } = await render({ session, entitlement: { tier: 'free', trialEligible: true } });
+  if (period === 'annual') await act(async () => button(el, 'Annual').click());
+  const shown = el.querySelector('.plan-panel-foot .plan-store-note');
+  expect(shown.textContent).toContain('1 month free');
+  expect(shown.textContent).toContain('₱123 / ' + (period === 'monthly' ? 'month' : 'year'));
+  expect(shown.textContent).toContain('Auto-renews unless canceled.');
+  expect(shown.textContent).not.toContain('no automatic charge');
   expect(el.querySelector('.plan-cta').textContent).toBe('Start my free month');
-  // The free month never renews, so the fine print must not say it does.
-  const shown = el.querySelector('.plan-view.is-active');
-  expect(shown.textContent).toContain('The free month ends on its own; nothing renews.');
-  expect(shown.textContent).not.toContain('Auto-renews');
+  await act(async () => el.querySelector('.plan-cta').click());
+  expect(purchaseStoreProduct).toHaveBeenCalledWith(product, session);
+  expect(handlers.onRefresh).toHaveBeenCalledTimes(1);
   cleanup();
 });
 
