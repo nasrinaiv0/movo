@@ -27,6 +27,12 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/google-play-release.yml"
+      - ".github/workflows/movo-android-aab.yml"
+      - "api/owner/index.js"
+      - "api/lib/android-toggle.js"
+      - "api/lib/play-build-history.js"
+      - "api/lib/branding.js"
+      - "scripts/app-icons/android-toggle*.cjs"
       - "android/app/build.gradle"
       - "android/app/src/main/res/**"
       - "android/app/src/main/AndroidManifest.xml"
@@ -87,7 +93,7 @@ jobs:
           if (code === null) throw Error('Enter a whole version code between 1 and 2100000000.');
           require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'MOVO_ANDROID_VERSION_CODE=' + code + '\n');
       - name: Verify release version and reservation contracts (fictional data)
-        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
+        run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/android-toggle*.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard

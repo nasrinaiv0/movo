@@ -5,7 +5,8 @@ const ownerWithdrawals = require('../lib/ownerWithdrawals');
 const { billingConfigurationIssues } = require('../lib/billingReadiness');
 const configuredStoreProducts = require('../_lib/store-products');
 const { createClient } = require('@supabase/supabase-js');
-const {ownerBranding,buildAuthorized,buildRead}=require('../lib/branding');
+const {ownerBranding,buildAuthorized,buildRead,privateBucket}=require('../lib/branding');
+const {dispatchToggle}=require('../lib/android-toggle');
 const {studioView,studioAction,searchAuthUsers,readConfig,readStoreMetrics}=require('../lib/ownerStudio');
 const {readOwnerWebRelease}=require('../lib/ownerWebRelease');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -78,12 +79,23 @@ async function handler(req,res) {
   if(!bearer) return reply(res,401,{error:'sign_in_required'});
   const opts={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
   try {
+    const token=bearer[1];
+    // Narrow machine identity: this is not owner authentication and never
+    // accepts an owner action, artwork hash, version number or caller identity.
+    // The dispatcher verifies signed GitHub OIDC, current main, independent
+    // review, and a one-time run marker before opening the private bucket.
+    if(req.query?.view==='branding_ci_dispatch'){
+      if(req.method!=='POST')return reply(res,405,{error:'method_not_allowed'});
+      if(req.body==null||typeof req.body!=='object'||Array.isArray(req.body)||Object.keys(req.body).length)
+        return reply(res,400,{error:'invalid_build_request'});
+      const {code,...result}=await dispatchToggle({token,openBucket:()=>privateBucket(createClient(url,service,opts))});
+      return reply(res,code,result);
+    }
     const auth=createClient(url,anon,opts),admin=createClient(url,service,opts);
     if(req.method==='GET'&&req.query?.view==='branding_build'){
       if(!buildAuthorized(req))return reply(res,403,{error:'branding_build_denied'});
       return await buildRead(req,res,admin,reply);
     }
-    const token=bearer[1];
     const {data:authData,error:authError}=await auth.auth.getUser(token);
     const actor=authData?.user?.id;
     if(authError||!UUID.test(actor||''))return reply(res,401,{error:'invalid_session'});

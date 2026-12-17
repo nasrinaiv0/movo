@@ -1,0 +1,78 @@
+name: MOVO Android AAB (one toggle)
+run-name: ${{ inputs.play_signing && 'Request Play-signed MOVO AAB' || 'Request MOVO test AAB' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      play_signing:
+        description: "Use Google Play signing (OFF = test AAB; ON = Play-signed AAB)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: movo-android-aab-launcher-main
+  cancel-in-progress: false
+
+jobs:
+  validate-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Only fresh manual requests from main
+        env:
+          SOURCE_REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          test "$SOURCE_REF" = refs/heads/main
+          test "$EVENT_NAME" = workflow_dispatch
+          test "$ATTEMPT" = 1
+
+  test-aab:
+    needs: validate-request
+    if: ${{ !inputs.play_signing }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Dispatch test AAB (no signing environment)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/app-icons/android-toggle-launch.cjs test
+
+  play-aab:
+    needs: validate-request
+    if: ${{ inputs.play_signing }}
+    # Configure independent required reviewers, prevent self-review, main-only,
+    # no administrator bypass. This environment has no Play upload credential.
+    environment: google-play-dispatch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Verify exact candidate and independent store evidence before asking to reserve
+        env:
+          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+        run: node scripts/check-store-compliance.cjs google upload
+      - name: Request one version reservation and dispatch pinned canonical Play build
+        run: node scripts/app-icons/android-toggle-launch.cjs play

@@ -98,4 +98,4 @@ async function ownerBranding(req,res,admin,reply,body,actor,claims){
   if(error){const existing=await read(bucket,stage,sha);if(!existing.equals(b))throw Error('branding_integrity');}
   return reply(res,200,{ok:true,sha,stage});
 }
-module.exports={validatePng,validSha,buildAuthorized,buildRead,ownerBranding,hash,MAX};
+module.exports={validatePng,validSha,buildAuthorized,buildRead,ownerBranding,privateBucket,hash,MAX};

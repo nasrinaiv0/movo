@@ -12,7 +12,8 @@ function verifiedFloor(env,now){
   const result=manualBaseline(env,now);
   return result.error?null:result;
 }
-async function nextVersion(bucket,env,now,playFetcher,clock){
+async function nextVersion(bucket,env,now,playFetcher,clock,buildFloor=0){
+  if(!Number.isSafeInteger(buildFloor)||buildFloor<0||buildFloor>MAX_VERSION)return {code:503,error:'play_build_history_unavailable'};
   const baseline=await resolvePlayFloor(env,now,playFetcher,clock);
   if(baseline.error)return {code:503,error:baseline.error};
   // Fixed-width filenames make descending name order a high-water mark, with no paging.
@@ -20,7 +21,7 @@ async function nextVersion(bucket,env,now,playFetcher,clock){
   if(error||!Array.isArray(data)||data.length>1)return {code:503,error:'version_reservations_unavailable'};
   const name=data[0]?.name;
   if(data.length&&(!/^\d{10}\.png$/.test(name||'')||!Number.isSafeInteger(Number(name.slice(0,10)))||Number(name.slice(0,10))<1||Number(name.slice(0,10))>MAX_VERSION))return {code:503,error:'version_reservations_unavailable'};
-  const high=Math.max(baseline.floor,data.length?Number(name.slice(0,10)):0);
+  const high=Math.max(baseline.floor,buildFloor,data.length?Number(name.slice(0,10)):0);
   if(high>=MAX_VERSION)return {code:409,error:'play_version_code_exhausted'};
   return {versionCode:high+1,playFloor:baseline.floor,verifiedAt:baseline.verifiedAt,...(baseline.verification==='edit'?{verification:'edit',historicalFloor:baseline.historicalFloor,observedFloor:baseline.observedFloor}:{})};
 }
@@ -57,15 +58,22 @@ async function dispatch(args){
      (body.target==='android'&&(!Number.isSafeInteger(body.versionCode)||body.versionCode<1||body.versionCode>MAX_VERSION)))return {code:400,error:'invalid_build_request'};
   const resolved=await resolvePlan(args);
   if(resolved.code!==200)return resolved;
-  const {plan,approved}=resolved,{sha,target,source,versionCode}=plan;
+  const {plan,approved}=resolved,{target,source,versionCode}=plan;
   if(body.source!==source||(target==='android'&&body.versionCode!==versionCode))return {code:409,error:'release_parameters_changed_prepare_again'};
+  return reserveAndDispatch({plan,approved,actor,bucket,env,fetcher});
+}
+function reservationMarker(){return Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC','base64');}
+// Shared by the MFA owner action and the independently authorized CI launcher.
+// Callers must verify authorization and exact reviewed main before invoking this.
+async function reserveAndDispatch({plan,approved,actor,bucket,env,fetcher=fetch}){
+  const {sha,target,source,versionCode}=plan;
   const inputs={branding_sha:sha,expected_source_sha:source,...(target==='android'?{version_code:String(versionCode)}:{})};
   const key=createHash('sha256').update(JSON.stringify([target,source,sha,inputs.version_code||''])).digest('hex');
   // Android reservation is unique across artwork and source revisions. A failed or ambiguous
   // request consumes its number: never release or automatically retry the reservation.
   const path=target==='android'?'android-versions/'+String(versionCode).padStart(10,'0')+'.png':'dispatches/'+key+'.png';
   // Private 1x1 PNG marker for a repository-icon reservation, never a build artwork.
-  const marker=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYGAAAAAEAAH2FzhVAAAAAElFTkSuQmCC','base64');
+  const marker=reservationMarker();
   const {error}=await bucket.upload(path,approved||marker,{contentType:'image/png',upsert:false,metadata:{actor,target,sha,source,versionCode:inputs.version_code||'',requestId:key}});
   if(error)return {code:409,error:'dispatch_reserved_or_storage_unavailable'};
   try{
@@ -75,4 +83,4 @@ async function dispatch(args){
   }catch{/* Provider may have accepted the request. Do not retry. */}
   return {code:409,error:'dispatch_outcome_unknown_check_actions',requestId:key};
 }
-module.exports={dispatch,prepare,preflight,dispatchReady,recentMfa,verifiedFloor,nextVersion};
+module.exports={dispatch,prepare,preflight,dispatchReady,recentMfa,verifiedFloor,nextVersion,reserveAndDispatch,reservationMarker};

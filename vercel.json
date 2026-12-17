@@ -3,7 +3,8 @@
   "outputDirectory": "build",
   "git": {
     "deploymentEnabled": {
-      "docs/workflow-memory": false
+      "docs/workflow-memory": false,
+      "codex/android-aab-toggle": false
     }
   },
   "headers": [
