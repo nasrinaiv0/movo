@@ -11,14 +11,14 @@ const assert=require('node:assert/strict'),fs=require('fs');
   await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4174')?r.continue():r.abort());
   await page.goto('http://127.0.0.1:4174');
   const sheet=page.locator('.plan-offer-sheet');await sheet.waitFor();
-  assert.match(await sheet.innerText(),/One month free/);
-  assert.match(await sheet.innerText(),/no automatic charge/);
-  await sheet.locator('.plan-tabs button').filter({hasText:/^Gold$/}).click();
+  assert.doesNotMatch(await sheet.innerText(),/1 month free|no automatic charge/i);
+  assert.match(await sheet.locator('.plan-cta').innerText(),/Sign in to continue/i);
+  await sheet.locator('.plan-tile.tier-pro').click();
   await page.waitForTimeout(600);
-  assert.equal(await sheet.locator('.plan-tabs button[aria-pressed=true]').innerText(),'Gold');
-  const m=await sheet.evaluate(el=>{const b=el.querySelector('.primary-button').getBoundingClientRect();return {pageOverflow:document.documentElement.scrollWidth>innerWidth,sheetOverflow:el.scrollWidth>el.clientWidth+1,claimVisible:b.top>=0&&b.bottom<=innerHeight};});
+  assert.equal(await sheet.locator('.plan-tile[aria-checked=true] strong').innerText(),'Gold');
+  const m=await sheet.evaluate(el=>{const b=el.querySelector('.plan-cta').getBoundingClientRect();return {pageOverflow:document.documentElement.scrollWidth>innerWidth,sheetOverflow:el.scrollWidth>el.clientWidth+1,claimVisible:b.top>=0&&b.bottom<=innerHeight};});
   assert.deepEqual(m,{pageOverflow:false,sheetOverflow:false,claimVisible:true});
-  await sheet.locator('button').filter({hasText:/^Continue$/}).click();
+  await sheet.getByRole('button',{name:'Close MOVO plans'}).click();
   await sheet.waitFor({state:'detached'});
   for(const name of ['Wallet','Transactions','Menu','Home']){
    await page.locator('.bottom-nav button[aria-label="'+name+'"]').click();
@@ -30,6 +30,6 @@ const assert=require('node:assert/strict'),fs=require('fs');
   results.push({width,theme,...m});await page.close();
  }
  assert.deepEqual(errors,[]);fs.writeFileSync('/tmp/movo-source-transfer/plan-app-results.json',JSON.stringify({results,errors},null,2));
- console.log('PASS: 6 production-app width/theme cases; Gold carousel, trial terms, visible claim, Continue, and four navigation buttons');
+ console.log('PASS: 6 production-app width/theme cases; Gold tile, store-only trial policy, visible sign-in, dismissal, and four navigation buttons');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

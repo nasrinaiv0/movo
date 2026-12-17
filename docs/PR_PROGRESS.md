@@ -24,6 +24,10 @@ Owner, with a screenshot of the Transactions chip row: "it should be like this",
 
 Reduced motion, reduced transparency and the iPhone app are unchanged. No data, storage or security change. See [engineering update](engineering/updates/2026-12-15-glass-core-no-blob.md). Rollback: revert this commit.
 
+## 2026-12-17 — Store-managed Gold free month
+
+Codex · fix/native-gold-trial from 16a957e6 · [implementation, store prerequisites, verification and rollback](engineering/updates/2026-12-17-gold-native-trials.md). Replaced automatic grants with explicit StoreKit and Play Billing checkout. All 147 focused tests passed, including store eligibility and stale offer checks. Verified the forward migration on isolated PostgreSQL and inspected phone layouts. Open #456, #458–466 and #468–472 remain separate. Review, store setup, hosted checks, database rollout and device evidence pending.
+
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
 Owner: "remove that bluish effect on the glass effect of nav bar, then add that glass effect when I hold it to hover to the next icon". The moving drop's blue inner edge is removed and its refraction no longer splits colour (`PillRefraction` uses `clear` channels), so only a faint white sheen marks its edge. Pressing a tab now lifts the drop as the clear lens under the finger; while the finger stays down the drop follows it along the bar, the icon under it takes the selected colour, and releasing drops it into that tab and opens it (released over the Plus, Quick add opens and the drop returns). A plain tap works as before; the pressed tab's hover pill is hidden while the drop is held. Web and Android with motion allowed; reduced motion and the iPhone app keep the plain tap. No data, storage or security change. Rollback: revert this commit.
