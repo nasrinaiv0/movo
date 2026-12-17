@@ -2,6 +2,10 @@
 
 Codex · fix/play-aab-single-version from 91f875ce · [incident, operating procedure, validation and rollback](engineering/updates/2026-12-17-aab-single-version.md). Required exact version, successful build history, independent manual review and strict signature checks. 53 local tests passed. Reviewer setup, candidate evidence, hosted CI, independent review and protected signing remain outstanding. Open #456 and #458–466 inspected and left untouched. No merge or store upload.
 
+## 2026-12-17 — Clear disabled market quotes
+
+Codex · fix/market-feed-invalidation from 16a957e6 · [regressions, browser checks and rollback](engineering/updates/2026-12-17-market-feed-invalidation.md). Five reproduced failures, 25 focused tests and 2,393 application tests passed after the fix. Provider approvals and live verification pending. Open #456, #458–466, #468 and #469 tracked separately. #460 overlaps market screens.
+
 ## 2026-12-17 — Manual AAB run with per-dispatch version history
 
 ChatGPT · owner requested simple Run workflow after #194 and #195 failed `play_version_floor_missing` · [engineering update](engineering/updates/2026-12-17-manual-play-version-dispatch.md). Base `4f8cf2c`. Ordinary first-attempt manual release accepts the owner-verified Play history in the form and derives next code; automated/seasonal protected checks, store reviews, signing and environment approval retained. 24 focused tests passed on Node 24.24.0, YAML and CLI validation passed. Exact-head CI, independent review, genuine Play history and compliance evidence pending. #455 now on main; open #456 preserved. No signing, merge or store publication. Revert candidate commit to roll back.

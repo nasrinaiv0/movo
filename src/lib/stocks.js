@@ -1,7 +1,39 @@
 import { apiUrl } from './platform';
-const API=apiUrl('/api/stocks');const TTL=60*1000;const cache=new Map();const inflight=new Map();
-async function request(params,options={}){const query=new URLSearchParams(params);const key=query.toString();const cached=cache.get(key);if(!options.force&&cached&&Date.now()-cached.at<TTL)return cached.value;if(inflight.has(key))return inflight.get(key);const task=fetch(`${API}?${key}`,{signal:options.signal}).then(async r=>{let data={};try{data=await r.json();}catch{}if(!r.ok){const e=new Error(data.message||data.error||'stocks_request_failed');e.code=data.error;throw e;}cache.set(key,{value:data,at:Date.now()});return data;}).catch(e=>{if(cached)return {...cached.value,stale:true};throw e;}).finally(()=>inflight.delete(key));inflight.set(key,task);return task;}
-export async function searchStocks(query,options={}){const q=String(query||'').trim();if(q.length<1)return [];const data=await request({action:'search',query:q},options);return Array.isArray(data.results)?data.results:[];}
-export async function loadStockQuote(symbol,options={}){const data=await request({action:'quote',symbol:String(symbol).toUpperCase(),quote:'USD'},options);if(!data.quote||!Number.isFinite(data.quote.price))throw new Error('invalid_stock_quote');return data;}
-export async function loadStockHistory(symbol,outputsize=90,options={}){const data=await request({action:'history',symbol:String(symbol).toUpperCase(),outputsize:String(Math.max(2,Math.min(500,outputsize)))},options);return {...data,points:Array.isArray(data.points)?data.points.filter(p=>p&&typeof p.date==='string'&&Number.isFinite(p.price)):[]};}
-export function clearStocksCache(){cache.clear();inflight.clear();}
+import { createMarketFeed } from './marketFeed';
+
+const api = apiUrl('/api/stocks');
+const prices = createMarketFeed(api, 'stocks', 60_000);
+// The company directory has an independent source when quotes are unavailable.
+const directory = createMarketFeed(api, 'stocks', 60_000);
+export const onStockFeedDisabled = prices.onDisabled;
+
+export async function searchStocks(query, options = {}) {
+  const term = String(query || '').trim();
+  if (!term) return [];
+  const data = await directory.request({ action: 'search', query: term }, options);
+  return Array.isArray(data.results) ? data.results : [];
+}
+
+export async function loadStockQuote(symbol, options = {}) {
+  const data = await prices.request({
+    action: 'quote', symbol: String(symbol).toUpperCase(), quote: 'USD',
+  }, options);
+  if (!Number.isFinite(data.quote?.price)) throw new Error('invalid_stock_quote');
+  return data;
+}
+
+export async function loadStockHistory(symbol, outputsize = 90, options = {}) {
+  const data = await prices.request({
+    action: 'history', symbol: String(symbol).toUpperCase(),
+    outputsize: String(Math.max(2, Math.min(500, outputsize))),
+  }, options);
+  const points = Array.isArray(data.points)
+    ? data.points.filter(point => point && typeof point.date === 'string' && Number.isFinite(point.price))
+    : [];
+  return { ...data, points };
+}
+
+export function clearStocksCache() {
+  prices.clear();
+  directory.clear();
+}
