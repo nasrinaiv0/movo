@@ -852,6 +852,14 @@ describe('MOVO finance frontend', () => {
     expect(plus.querySelector('.orb')).toBeNull();
     expect(plus.querySelector('.quick-add-glyph svg path').getAttribute('d')).toBe('M12 5v14M5 12h14');
     act(() => plus.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(plus.getAttribute('aria-expanded')).toBe('true');
+    const toggle = document.querySelector('.quick-add-sheet .quick-add-toggle');
+    expect(toggle.querySelector('.nasrin-mark circle')).toBeTruthy();
+    expect(toggle.getAttribute('aria-label')).toBe('Close Quick add');
+    act(() => toggle.click());
+    expect(plus.getAttribute('aria-expanded')).toBe('false');
+    expect(document.querySelector('.quick-add-sheet')).toBeNull();
+    act(() => plus.click());
     const options = Array.from(document.querySelectorAll('.quick-add-option'));
     expect(options.map(option => option.querySelector('.quick-add-label').textContent)).toEqual(['Log transaction', 'Chat']);
     expect(options.map(option => option.querySelector('.quick-add-copy .quick-add-sub').textContent))

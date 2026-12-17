@@ -3533,3 +3533,7 @@ Implemented production-only Apple/Google verification, pinned Apple trust root, 
 ## 2026-12-17 — Verify signed Play history for single-number dispatch
 
 Codex · fix/play-signed-history from 16a957e6 · [run 200 investigation, tests and rollback](engineering/updates/2026-12-17-play-signed-history.md). 79 focused and 2,387 application tests passed locally. Genuine reviews, protected signing and independent acceptance pending. Open #456 and #458–466 inspected and preserved.
+
+## 2026-12-17 — Quick add from the dock
+
+Codex · ui/liquid-quick-add · [Implementation, risks and before/after evidence](engineering/updates/2026-12-17-quick-add.md). Log transaction and Ask NasrinAI split horizontally from the Plus. The rolling mark closes both actions. 2,454 Jest tests passed and 6 Chromium layouts passed on this branch. Native acceptance pending.

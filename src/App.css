@@ -10038,33 +10038,69 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 
-/* The dock's Plus opens two full-width actions. The copy grows independently of the icon and chevron. */
-.movo-app .sheet.quick-add-sheet {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "handle handle" "title close" "options options"; align-items: center; gap: 0 12px;
+/* Quick add shares the sheet focus and Back handling. Its two surfaces float
+   above the dock. On iOS the native chrome yields to the modal web mirror. */
+.native-chrome .movo-app:has(.quick-add-sheet) nav.bottom-nav { display: grid !important; animation: none !important; }
+.bottom-nav .nav-center[aria-expanded="true"] .quick-add-glyph { visibility: hidden; }
+.movo-app.movo-app .sheet-backdrop.floating {
+  background: linear-gradient(transparent 10%, rgb(8 18 29 / .22));
+  backdrop-filter: none; -webkit-backdrop-filter: none; animation: none;
 }
-.movo-app .quick-add-sheet .sheet-handle { grid-area: handle; }
-.movo-app .quick-add-sheet .sheet-title { grid-area: title; margin: 0; padding: 0; font-size: 21px; }
-.movo-app .sheet-backdrop > .sheet.quick-add-sheet > .sheet-close { grid-area: close; position: relative; inset: auto; }
-.movo-app .quick-add-options { grid-area: options; display: grid; grid-auto-rows: 1fr; gap: 8px; padding: 10px 0 4px; }
+.movo-app .quick-add-sheet {
+  position: absolute; inset: 0; pointer-events: none; outline: none;
+  --anchor-x: 50%; --anchor-y: calc(env(safe-area-inset-bottom) + 40px);
+  --dock-top: calc(env(safe-area-inset-bottom) + 70px);
+}
+.movo-app .quick-add-options {
+  position: absolute; bottom: calc(var(--dock-top) + 12px); left: 50%; transform: translateX(-50%);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  width: min(calc(100% - 32px), 354px); max-height: calc(100% - var(--dock-top) - 32px);
+}
 .movo-app .quick-add-option {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) 16px; align-items: center; gap: 12px;
-  padding: 12px; padding-inline-end: 14px; min-height: 72px; min-width: 0; border: 0; border-radius: 19px;
-  background: var(--pop-field); color: var(--text); font: inherit; text-align: start; cursor: pointer;
-  transition: transform .18s ease-out, background-color .18s ease-out;
+  --split: calc(50% + 5px);
+  pointer-events: auto; display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-width: 0; min-height: 60px; border: 0; border-radius: 28px; padding: 10px 14px;
+  background: var(--pop-bg); color: var(--text); font: inherit; text-align: start;
+  box-shadow: 0 6px 24px rgb(0 0 0 / .14), inset 0 1px 1px rgb(255 255 255 / .16);
+  cursor: pointer; transition: background-color .15s;
 }
-.movo-app .quick-add-option:active { transform: scale(.985); background: rgba(var(--accent-rgb), .12); }
-.movo-app .quick-add-option:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .45); outline-offset: 2px; }
-.movo-app .quick-add-icon {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
-  color: var(--accent-ink, var(--accent)); background: rgba(var(--accent-rgb), .11);
+.movo-app .quick-add-option:last-child { --split: calc(-50% - 5px); }
+.movo-app .quick-add-options:dir(rtl) { direction: ltr; }
+.movo-app .quick-add-option:dir(rtl) { direction: rtl; }
+.movo-app .quick-add-option:active { background: color-mix(in srgb, var(--accent) 14%, var(--pop-bg)); }
+.movo-app .quick-add-sheet button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.movo-app .quick-add-icon { display: grid; flex: none; color: var(--accent-ink, var(--accent)); }
+.movo-app .quick-add-copy { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 720; line-height: 1.22; }
+.movo-app .quick-add-option:first-child .quick-add-sub,
+.movo-app .quick-add-option:last-child .quick-add-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
 }
-.movo-app .quick-add-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
-.movo-app .quick-add-label { font-size: 16px; font-weight: 720; line-height: 1.25; }
-.movo-app .quick-add-sub { font-size: 13px; line-height: 1.35; color: color-mix(in srgb, var(--text) 68%, var(--pop-bg)); }
-.movo-app .quick-add-option > svg { color: var(--muted); }
-[dir="rtl"] .movo-app .quick-add-option > svg { transform: scaleX(-1); }
-@media (prefers-reduced-motion: reduce) { .movo-app .quick-add-option { transition: none; } .movo-app .quick-add-option:active { transform: none; } }
+.movo-app .quick-add-toggle {
+  position: absolute; left: var(--anchor-x); bottom: var(--anchor-y); transform: translate(-50%,50%);
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--accent-ink, var(--accent)); background: transparent; pointer-events: auto; cursor: pointer;
+}
+.quick-add-toggle > svg { grid-area: 1/1; }
+.quick-add-toggle > svg:first-child { opacity: 0; }
+.movo-app .quick-add-sheet.closing button { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app .quick-add-option { animation: quick-split .48s cubic-bezier(.2,.8,.24,1) backwards; }
+  .quick-add-toggle > svg:first-child { animation: quick-twist .32s ease-in both; }
+  .quick-add-toggle .nasrin-mark { animation: quick-form .31s .17s ease-out backwards, quick-roll 9s .48s linear infinite; }
+  .movo-app .quick-add-sheet.closing .quick-add-option { animation: quick-join .21s ease-in both; }
+}
+.ios-reduce-motion .quick-add-sheet :is(button, svg) { animation: none !important; }
+@keyframes quick-split {
+  from { opacity: 0; transform: translate(var(--split), 45px) scale(.22,.55); }
+  48% { opacity: 1; transform: translate(calc(var(--split) * .3), -3px) scale(.9,1.08); }
+  78% { transform: translate(calc(var(--split) * -.035), 1px) scale(1.035,.98); }
+  to { transform: none; }
+}
+@keyframes quick-join { to { opacity: 0; transform: translate(var(--split), 24px) scale(.38); } }
+@keyframes quick-twist { from { opacity: 1; } to { opacity: 0; transform: rotate(225deg) scale(.4); } }
+@keyframes quick-form { from { opacity: 0; transform: rotate(-75deg) scale(.3); } }
+@keyframes quick-roll { to { transform: rotate(1turn); } }
+
 
 
 /* ── Close buttons and circular controls (owner, 2026-12-14) ──────────────
