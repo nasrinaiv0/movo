@@ -1,4 +1,5 @@
 'use strict';
+const { appleAppId } = require('./appleAppId');
 
 const crypto = require('crypto');
 const products = require('../../src/lib/store-products.json');
@@ -27,8 +28,8 @@ function appleVerifierConfig() {
   const root = Buffer.from(require('./certs/apple-root-g3.json').der, 'base64');
   if (crypto.createHash('sha256').update(root).digest('hex') !== '63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179') throw new Error('apple_root_invalid');
   const rootCerts = [root];
-  const appAppleId = Number(process.env.APPLE_APP_ID);
-  if (!Number.isSafeInteger(appAppleId) || appAppleId <= 0) throw new Error('apple_verification_not_configured');
+  const appAppleId = appleAppId(process.env.APPLE_APP_ID);
+  if (!appAppleId) throw new Error('apple_verification_not_configured');
   const { Environment, SignedDataVerifier } = require('@apple/app-store-server-library');
   return { rootCerts, appAppleId, Environment, SignedDataVerifier };
 }
