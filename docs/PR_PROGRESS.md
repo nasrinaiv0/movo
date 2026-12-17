@@ -85,9 +85,29 @@ Codex · [PR #473](https://github.com/nasrinaiv0/movo/pull/473) follow-up. The o
 ## 2026-12-15 — Bottom bar: hold and slide the glass drop; no blue edge
 
 Owner: "remove that bluish effect on the glass effect of nav bar, then add that glass effect when I hold it to hover to the next icon". The moving drop's blue inner edge is removed and its refraction no longer splits colour (`PillRefraction` uses `clear` channels), so only a faint white sheen marks its edge. Pressing a tab now lifts the drop as the clear lens under the finger; while the finger stays down the drop follows it along the bar, the icon under it takes the selected colour, and releasing drops it into that tab and opens it (released over the Plus, Quick add opens and the drop returns). A plain tap works as before; the pressed tab's hover pill is hidden while the drop is held. Web and Android with motion allowed; reduced motion and the iPhone app keep the plain tap. No data, storage or security change. Rollback: revert this commit.
+## 2026-12-16 — Preserve NasrinAI reading position and unsent drafts
+
+Codex · Frontend 2.0 · FE-004 regression tests for interrupted reading and draft loss. Four focused NasrinAIChat cases failed on e6725167, including busy updates, near-bottom follow, explicit send, and failed prompt while composing. Implementation and current main verification pending. [Evidence](engineering/updates/2026-12-16-reading-position.md)
+
+## 2026-12-16 — Keep the NasrinAI composer above overlay keyboards
+
+Codex · Frontend 2.0 · The fixed composer sat behind keyboards that changed only the visual viewport. Apply the observed bottom inset at normal zoom, cap the draft field and recover space on very short viewports. Keep bubble entrances vertical to prevent transient sideways overflow. No change to chat prompts, consent, sending or ledger operations. [Evidence](engineering/updates/2026-12-16-chat-keyboard.md)
+
+## 2026-12-16 — Record passing NasrinAI reading and keyboard checks
+
+Codex · Frontend 2.0 · All 22 geometry and interaction checks passed on a local Chromium production build with synthetic guest data. PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/ui-qa/chat-reading.cjs exited 0 after the keyboard fixes. [Screenshots and measurements](evidence/2026-12-16-chat/) include English and Arabic with simulated visual viewport changes. Native keyboards, keyboards with predictive bars and screen readers need device QA. [Evidence](engineering/updates/2026-12-16-chat-browser.md)
+
+## 2026-12-16 — Keep replies and jump controls reachable in short viewports
+
+Codex · Frontend 2.0 · Independent review caught missing keyboard scroll space and a jump control that could overlap the split layout header. Reserve the keyboard height beneath the thread, use the composer bar for the jump action when space is short, and resume following on explicit thread changes. Existing history pagination stays separate. [Evidence](engineering/updates/2026-12-16-thread-reserve.md)
+
 ## 2026-12-15 — iOS CI: simulators run with Reduce Motion
 
 The iPad simulator test had failed on every iOS build since early 15 Dec, on unrelated branches too. On the failing main run, MOVO was on Home with Menu enabled, but each XCTest accessibility snapshot took 30–60 s while the holiday theme and falling snow (both switched on in production config since 12 Dec) animated without pause, so the 420 s admission budget ran out. `scripts/ios-simulator-smoke.py` now turns on iOS Reduce Motion on the disposable simulator after boot and before install. MOVO already switches that motion off under Reduce Motion, so the acceptance test checks the same screens and controls on an idle web view; animated rendering stays covered by the web tests. No app code, data, storage or security change. Rollback: revert this commit.
+
+## 2026-12-16 — Keep history readable during delayed replies and preserve typed drafts
+
+Codex · Frontend 2.0 · Chat followed every incoming message and overwrote unsent text on suggestion failure. Track the active scroll surface, follow explicit sends and replies within 80px of the end, and provide an accessible Jump to latest action. Preserve existing focus when reading. Reuse the translated label from the Friends catalog. [Evidence](engineering/updates/2026-12-16-chat-follow.md)
 
 ## 2026-12-15 — Bottom bar: no yellow in the drop's refraction
 

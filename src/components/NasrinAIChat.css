@@ -149,3 +149,39 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
 @media (prefers-reduced-motion: reduce) { .movo-ai-report, .movo-ai-report * { animation: none !important; transition: none !important; } }
 
 .movo-ai-report-selected{display:block;white-space:normal;overflow-wrap:anywhere;font-size:.8em;line-height:1.4}.movo-ai-report select{min-width:0}
+
+.movo-ai-composer .movo-ai-latest {
+  position: absolute;
+  inset-inline-end: 4px;
+  bottom: calc(100% + 8px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--card-solid);
+  box-shadow: var(--shadow-sm);
+  color: var(--accent-ink, var(--accent));
+}
+.movo-ai-latest:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* An incoming bubble should never push the scroll surface sideways. */
+.movo-ai-chat .movo-ai-message:is(.user,.assistant) { --dx: 0px; }
+@media (prefers-reduced-motion: reduce) {
+  .movo-ai-chat .movo-ai-message { animation: none; }
+}
+/* Some phones overlay the keyboard instead of resizing the layout viewport. */
+.movo-app:not(.split-chat) .movo-ai-chat form.movo-ai-composer[data-keyboard] {
+  bottom: calc(var(--chat-obstruction) + 6px);
+  padding-block: 6px;
+}
+.movo-app:not(.split-chat) .movo-ai-chat form.movo-ai-composer[data-keyboard] textarea {
+  max-height: clamp(44px, calc(var(--chat-visible) - 175px), 112px);
+}
+.movo-app .movo-ai-chat .movo-ai-composer[data-keyboard="short"] .movo-ai-shortcuts { display: none; }
+.movo-app:not(.split-chat,.fold-tabletop) .movo-ai-chat:has(form[data-keyboard]) {
+  padding-bottom: calc(var(--composer-h, 108px) + var(--chat-obstruction) + 10px);
+}
+.movo-app:is(.split-chat,.fold-tabletop) .movo-ai-composer .movo-ai-latest,
+.movo-ai-composer[data-keyboard="short"] .movo-ai-latest { position:static; flex:none; }
