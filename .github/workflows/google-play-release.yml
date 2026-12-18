@@ -30,7 +30,7 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: google-play-release
-    timeout-minutes: 45
+    timeout-minutes: 70
     permissions:
       contents: read
       actions: read
@@ -71,7 +71,8 @@ jobs:
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
-        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
+        timeout-minutes: 28
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
       - name: Require reviewed Google Play pre-upload evidence
         id: compliance
         env:
