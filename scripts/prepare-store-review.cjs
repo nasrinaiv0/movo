@@ -34,16 +34,28 @@ function report(root, candidate, manifest, rights) {
   const google = gaps('google');
   const history = playHistory(manifest.reviews?.googleStoreSetup);
   if (history?.error) google.push(history.error);
+  const appleRights = submissionGaps(root,rights).filter(k => k !== 'signedDeviceAndLiveBackend');
   const list = names => names.join(', ') || 'No missing entries detected';
   const sig = path.join(root,folder,'manifest.sig');
   const present = fs.existsSync(sig) && fs.realpathSync(sig) === sig && fs.lstatSync(sig).isFile() && fs.statSync(sig).size > 0;
+  const status = missing => missing || !present
+    ? 'Incomplete. Resolve the items below before signing.'
+    : 'Records present. Signature, credentials and authorization still need verification.';
   return [
     '### MOVO store upload checklist',
+    '',
+    '| Store | Committed records |',
+    '| --- | --- |',
+    '| Apple | ' + status(appleRights.length || apple.length) + ' |',
+    '| Google Play | ' + status(google.length) + ' |',
+    '',
+    'For testing, use [iPhone and iPad simulators](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) or [Build Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) on main with the defaults.',
+    'Check the [build guide](https://github.com/nasrinaiv0/movo#build-for-apple-or-android) before starting a production build.',
     '',
     'Source fingerprint  `'+candidate+'`',
     '',
     'Outstanding items in the committed records',
-    '- Apple rights first — '+list(submissionGaps(root,rights).filter(k=>k!=='signedDeviceAndLiveBackend')),
+    '- Apple rights first — '+list(appleRights),
     '- Both stores — '+list(apple.filter(k=>google.includes(k))),
     '- Apple only — '+list(apple.filter(k=>!google.includes(k))),
     '- Google only — '+list(google.filter(k=>!apple.includes(k))),

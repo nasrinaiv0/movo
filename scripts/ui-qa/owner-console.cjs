@@ -157,7 +157,9 @@ async function run(){
       await page.getByRole('radio',{name:'Choose a theme'}).click();
       await page.locator('.occ-theme-option',{hasText:'Christmas'}).click();
       assert.equal(await page.locator('.occ-preview-wrap .occ-season-preview').first().getAttribute('data-season'),'christmas');
-      assert.ok(await page.locator('.occ-preview-wrap .season-decor').count()>0,'holiday preview decorations');
+      const homePreview=page.locator('#owner-holiday-theme .occ-preview-wrap .occ-season-preview');
+      assert.equal(await homePreview.locator('.season-decor, .home-glimmer').count(),0);
+      assert.equal(await homePreview.locator('small').innerText(),'Good evening,');
       // Loading screen: switch it on, name it, pick colours and preview a holiday decoration.
       const splashCard=page.locator('.occ-studio-card',{has:page.getByRole('heading',{name:'Loading screen',exact:true})});
       await splashCard.getByLabel('Use a custom loading screen').check();

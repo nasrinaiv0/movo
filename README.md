@@ -1,6 +1,26 @@
 # MOVO
 
-In GitHub Actions, use **Build Test AAB** for a disposable diagnostic build. Use **Build Google Play AAB** only after the owner authorizes signing the reviewed main revision, Play history is current, and independent store evidence passes. Both standard actions select the source and proposed version automatically. The protected build also checks the registered upload certificate against `PLAY_UPLOAD_CERT_SHA256` before making a bundle available for manual submission. See [Android build instructions](docs/engineering/updates/2026-12-18-android-build-buttons.md) and [release checks and certificate setup](docs/engineering/updates/2026-12-18-mobile-release-verification.md).
+## Build for Apple or Android
+
+For a test build, choose a workflow below, select **Run workflow** on `main`, and keep the defaults. A push to `main` already starts the iPhone and iPad checks. Check the latest run before starting another.
+
+| Goal | GitHub Actions workflow | Result |
+| --- | --- | --- |
+| Test on iPhone and iPad | [MOVO iOS build](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) | Simulator tests, logs and screenshots |
+| Check Android packaging | [Build Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) | Download the disposable test bundle from **Artifacts** within seven days. Keep it out of Play Console. |
+
+### Production builds
+
+1. Open [MOVO Phase 1 CI](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for the approved `main` commit. Check the store checklist in **Summary**. Complete independent review and verify the signature for that candidate.
+2. Wait for both iOS simulators, native Android, Phase 1 and both finance checks on the same commit. If GitHub never assigns a Mac, retry the failed simulator jobs. If a test ran and failed, inspect its log and screenshots first.
+3. Only after owner authorization, use the appropriate protected workflow.
+
+- **Apple** — [MOVO iOS Production Build](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) needs a fresh build number above existing and pending builds. See [signing and TestFlight instructions](docs/app-store/GITHUB_IPA_RELEASE.md).
+- **Google** — [Build Google Play AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) proposes the version automatically. Check [Play history and upload certificate setup](docs/engineering/updates/2026-12-18-mobile-release-verification.md#owner-actions-before-signing) first. If the version is rejected, verify the history before trying again.
+
+Store submission requires separate authorization. See the [Android build guide](docs/engineering/updates/2026-12-18-android-build-buttons.md).
+
+## Project notes
 
 [Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
 

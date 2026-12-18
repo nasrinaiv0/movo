@@ -1,3 +1,17 @@
+## 2026-12-18 — Integrate the Home header and mobile build guide
+
+Codex · [#490](https://github.com/nasrinaiv0/movo/pull/490) merged at [c465581](https://github.com/nasrinaiv0/movo/commit/c465581036ae9b5fc647b6ed966937613f2e41e9) with all applicable checks passing. [#492](https://github.com/nasrinaiv0/movo/pull/492) integrates that revision and adds direct test build links and per-store evidence status. All 123 local release tests passed. Hosted checks pending. See [verification and rollback](engineering/updates/2026-12-18-build-guide.md). Store authorization remains separate.
+
+## 2026-12-18 — Remove holiday effects from the Home header
+
+Codex · [fix/home-header-web-refresh](https://github.com/nasrinaiv0/movo/tree/fix/home-header-web-refresh) · [changes, tests, production domain evidence and rollback](engineering/updates/2026-12-18-home-header-and-production-domain.md). Regular greeting and mascot with no header stars or glow. Typecheck, all 2,508 app tests, optimized compilation, 180 header layouts, WebKit and isolated offline update checks passed. Vercel served #454 on the public domain while main was at #488. Promotion remains subject to explicit owner authorization. Apple PR #489 remains separate.
+
+### Release history and final header review · 18 December 2026
+
+Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) merged as [6849598c](https://github.com/nasrinaiv0/movo/commit/6849598c) after [simulator verification](https://github.com/nasrinaiv0/movo/actions/runs/50236710129/attempts/2). [#491](https://github.com/nasrinaiv0/movo/pull/491) merged as [40e47655](https://github.com/nasrinaiv0/movo/commit/40e47655) after [verification](https://github.com/nasrinaiv0/movo/actions/runs/50243260535) and [both finance checks](https://github.com/nasrinaiv0/movo/actions/runs/50243260758). Signing remains on hold for genuine compliance evidence and credentials.
+
+[Home header #490](https://github.com/nasrinaiv0/movo/pull/490) is the only open PR at synchronization. All eleven [workflows](https://github.com/nasrinaiv0/movo/commit/e3e6f79358868e8bf5e274b1344eb0e261c03b1a/checks) passed before synchronization. Preserved all entries in this register, the only conflict. The updated head must pass the required checks. [Deployment findings](engineering/updates/2026-12-18-home-header-and-production-domain.md#integrating-the-release-changes) remain separate from merge authorization.
+
 ## 2026-12-18 — Recover iPad XCTest startup on PR #489
 
 Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) · [diagnosis, validation and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md#ipad-simulator-follow-up--2026-12-18). The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/50233167427/job/154927797477) was killed before any test cases started. The combined simulator check failed as required. Extended the single startup retry to this precise diagnostic. All 101 targeted Python tests and 48 Node checks passed locally. Hosted checks still required. No production release or credential changes. [Home header #490](https://github.com/nasrinaiv0/movo/pull/490) remains separate and also edits this register.
