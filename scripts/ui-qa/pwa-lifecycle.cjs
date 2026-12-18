@@ -152,7 +152,8 @@ async function run() {
     const page = await context.newPage();
     await page.goto(base + '/');
     await page.locator('main[data-view="Home"]').waitFor();
-    await page.locator('.home-header .aries-mascot [data-christmas-bonnet]').waitFor();
+    await page.locator('.home-header .aries-mascot').waitFor();
+    assert.equal(await page.locator('.home-header [data-mascot-costume], .home-header .home-glimmer').count(), 0);
     await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('movo.splash.v1') || '{}').days || {}).includes('christmas'));
     await verifyChristmasStartup(browser, await page.evaluate(() => localStorage.getItem('movo.splash.v1')));
     await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
@@ -288,7 +289,7 @@ async function run() {
     await page.getByRole('button', { name: 'Wallet', exact: true }).click();
     await page.getByText('PWA Test Cash', { exact: true }).first().waitFor();
     await context.close();
-    console.log('PASS customer: both Christmas loading layouts, Home and update bonnets, centered blurred dialog, offline wallet, guarded refresh, focus restoration, cross-tab draft and sealed pending sync preservation');
+    console.log('PASS customer: both Christmas loading layouts, plain Home header and festive update mascot, centered blurred dialog, offline wallet, guarded refresh, focus restoration, cross-tab draft and sealed pending sync preservation');
   } finally {
     await browser?.close();
     fs.writeFileSync(path.join(build, 'index.html'), shell);
