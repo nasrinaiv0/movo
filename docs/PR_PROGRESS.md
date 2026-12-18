@@ -3626,3 +3626,8 @@ Split the two standard Android dispatches. Preserve guarded seasonal reservation
 
 Codex · fix/play-pending-ci · [Run 217, tests and rollback](engineering/updates/2026-12-18-play-pending-ci.md).
 Bounded initial wait for active checks only. Node 33/33, Python 3/3 and actionlint passed. Main iPhone launch failed and unsigned review evidence remains incomplete. No signing or deployment.
+
+## 2026-12-18 — Independent reviewer setup on iPhone
+
+Codex · feat/iphone-review-key · [Implementation, verification and rollback](engineering/updates/2026-12-18-iphone-reviewer.md) · [iPhone instructions](store-compliance/IPHONE_REVIEW.md).
+Standalone encrypted key custody and detached signing. 53 Node tests passed. Chromium passed and WebKit passed with simulated offline signal and requests blocked separately. Physical Safari, trusted distribution and owner key inventory remain outstanding. No release key or evidence issued.

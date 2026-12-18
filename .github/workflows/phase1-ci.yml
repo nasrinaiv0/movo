@@ -30,6 +30,18 @@ jobs:
           node-version-file: .nvmrc
       - name: Confirm Node.js 26 runtime
         run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
+      - name: Show public review digests without signing
+        run: |
+          set -euo pipefail
+          candidate=$(node scripts/check-store-compliance.cjs --fingerprint)
+          {
+            echo '### MOVO review inputs (no approval)'
+            echo "Commit $GITHUB_SHA"
+            echo "Candidate $candidate"
+            echo '```'
+            sha256sum tools/reviewer/index.html docs/store-compliance/evidence.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Verify Shadow HD artwork and native launchers
         run: node --test scripts/app-icons/shadow-web.test.cjs scripts/app-icons/ios-shadow.test.cjs scripts/app-icons/verify-shadow-import.test.cjs scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
       - name: Verify documentation accompanies each implementation commit
@@ -60,7 +72,7 @@ jobs:
           "$RUNNER_TEMP/branding-test-venv/bin/python" scripts/app-icons/test_branding_generator.py
       - name: Validate dual-store metadata and evidence contracts
         run: |
-          node --test scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs
+          node --test scripts/iphone-reviewer.test.cjs scripts/check-store-compliance.test.cjs scripts/moderation.test.cjs
           node scripts/check-store-compliance.cjs --lint
           node scripts/update-legal-pages.cjs --check
       - name: Install locked dependencies (pinned npm 11)
