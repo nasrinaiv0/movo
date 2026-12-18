@@ -20,14 +20,35 @@ function check(extra={}, {approvals=[approval],runs=[previous],current={},total=
   };
   return resolveWorkflowVersion({...env,...extra},now,fetcher);
 }
-test('dispatch requires only version_code as a string and sends that exact value to preflight',()=>{
+test('the form accepts no inputs and uses the same version for the title, test bundle and Play checks',()=>{
   const yaml=fs.readFileSync('.github/workflows/google-play-release.yml','utf8');
   const inputs=yaml.split('  pull_request:')[0].split('    inputs:')[1];
-  assert.match(inputs,/version_code:\n +description: .*\n +type: string\n +required: true/);
-  assert.equal(inputs.match(/required: true/g).length,1);
+  assert.match(inputs,/version_code:\n +description: .*\n +type: string\n +required: false/);
+  assert.doesNotMatch(inputs,/required: true/);
+  assert.doesNotMatch(inputs.split('      play_signing:')[0],/default:/);
+  const version='inputs.version_code || github.run_number';
+  const title=yaml.split('\non:')[0];
+  assert.ok(title.includes(version));
+  assert.match(title,/MOVO AAB v\{0\}/);
+  assert.match(title,/MOVO test AAB v\{0\}/);
+  const [testJob,play]=yaml.split('  signed-play-bundle:');
+  assert.ok(testJob.includes('REQUESTED_CODE: ${{ ' + version + ' }}'));
+  assert.ok(testJob.includes('validateRequestedVersion(process.env.REQUESTED_CODE, 0)'));
+  assert.ok(play.includes('MOVO_ANDROID_VERSION_CODE: ${{ ' + version + ' }}'));
+  assert.ok(play.includes('RESERVED_CODE: ${{ inputs.version_code }}'));
+  assert.match(play,/\$\{RESERVED_CODE:\?/);
   assert.doesNotMatch(yaml,/verified_play_floor|MOVO_MANUAL_PLAY_FLOOR/);
-  assert.match(yaml,/MOVO_ANDROID_VERSION_CODE: \$\{\{ inputs.version_code \}\}/);
-  assert.match(yaml,/MOVO AAB v\{0\}/);
+});
+test('an automatic code still needs review and must exceed successful Play builds and reservations', async () => {
+  const selected = {MOVO_ANDROID_VERSION_CODE:'211'};
+  const automatic = {...previous,id:501,run_number:211,display_title:'MOVO AAB v211'};
+  const testOnly = {...automatic,display_title:'MOVO test AAB v211'};
+  assert.equal((await check(selected,{approvals:[]})).error,'play_independent_review_required');
+  assert.equal((await check(selected,{runs:[testOnly,previous]})).version,211);
+  assert.equal((await check(selected,{runs:[automatic,previous]})).error,'play_requested_version_invalid');
+  const reviewed = {...selected,MOVO_REVIEWED_PLAY_FLOOR:'211',MOVO_REVIEWED_PLAY_AT:String(now-60)};
+  assert.equal((await check(reviewed)).error,'play_requested_version_invalid');
+  assert.equal((await check({...reviewed,MOVO_ANDROID_VERSION_CODE:'212'})).version,212);
 });
 test('fresh reviewed single-number dispatch uses exactly the requested version, including gaps',async()=>{
   for(const code of ['32','35','2100000000']){
@@ -36,7 +57,7 @@ test('fresh reviewed single-number dispatch uses exactly the requested version, 
     assert.equal(result.verification,'reviewed-dispatch');
   }
 });
-test('empty, malformed, duplicate and lower codes never reach Gradle',async()=>{
+test('preflight rejects unresolved, malformed, duplicate and lower codes before Gradle',async()=>{
   for(const code of ['', '0','031','1e2','32.0',' 32','32\n','2100000001','30','31'])
     assert.equal((await check({MOVO_ANDROID_VERSION_CODE:code})).error,'play_requested_version_invalid');
 });

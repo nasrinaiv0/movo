@@ -1,3 +1,9 @@
+## 2026-12-18 — Start an Android build without entering a version
+
+Codex · [fix/android-auto-version-code-20261217](https://github.com/nasrinaiv0/movo/tree/fix/android-auto-version-code-20261217) · [instructions, evidence and rollback](engineering/updates/2026-12-18-automatic-android-version.md). A blank standard Android build uses the GitHub run number. Explicit overrides, reserved codes for pinned builds and the protected Play checks remain in place. The optional-field regression failed on [#480](https://github.com/nasrinaiv0/movo/pull/480) and passes now. GitHub's parser and expression evaluator, 56 Node checks, seven toolchain tests and both Java suites passed. Independent review caught ambiguous form copy, now corrected. Hosted checks remain required. No manual signing or store upload.
+
+[Subscription and release checks #481](https://github.com/nasrinaiv0/movo/pull/481) and [AI consent #482](https://github.com/nasrinaiv0/movo/pull/482) remain open and separate. [Guide return and playback #483](https://github.com/nasrinaiv0/movo/pull/483) was awaiting the latest iOS simulator run when this work started.
+
 ## 2026-12-17 — Apple review file checks
 
 Codex · fix/apple-evidence-files from 16a957e6 · [evidence, tests and rollback](engineering/updates/2026-12-17-apple-evidence-files.md). Reject absent, empty, linked and directory references. 43 Node and 14 Python tests passed. Independent review, genuine Apple records and signed verification remain open. #456, #458–466 and #468 remain separate.
