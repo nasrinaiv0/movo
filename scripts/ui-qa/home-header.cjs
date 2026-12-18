@@ -107,12 +107,9 @@ async function profileRun(browser, origin, label, options, failures) {
     }
     await page.setViewportSize({ width: 320, height: 568 });
     if (label.startsWith('holiday')) {
-      const art = page.locator('.home-header .home-glimmer');
-      if (await art.count() !== 1 || await page.locator('.home-header .sd-swing').count()) failures.push([label, 'old ornaments']);
-      else {
-        assert.equal(await art.evaluate(el => getComputedStyle(el).pointerEvents), 'none');
-        assert.equal(await art.evaluate(el => el.getAnimations({ subtree: true }).length), 0);
-      }
+      const header = page.locator('main .home-header');
+      assert.equal(await header.locator('.home-glimmer, .season-decor, [data-christmas-bonnet], [data-mascot-costume]').count(), 0);
+      assert.match(await header.locator('.home-greeting small').textContent(), /^(Good morning|Good afternoon|Good evening|Hello),$/);
     }
     if (label === 'rtl') {
       const eye = page.locator('.balance-label button').first();

@@ -11,7 +11,7 @@ import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
 import RamMascot from '../components/RamMascot';
-import HomeGlimmer from '../components/HomeGlimmer';
+import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
 import AriesExpressions from '../components/AriesExpressions';
 import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
 import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
@@ -61,7 +61,7 @@ function toMascot(file) {
 }
 
 export default function Home({ c }) {
-  const { season = null, announcement = null, dismissAnnouncement } = c;
+  const { announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
@@ -191,20 +191,21 @@ export default function Home({ c }) {
     const firstBox = arrange(boxes.filter(b => b.node), homeLayout).find(b => !hiddenBoxes.includes(b.id));
     const hoist = !!hero && !editing && firstBox?.id === 'balance';
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
-    const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${season ? ' has-season' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
+    const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
-      {season && <HomeGlimmer season={season} />}
-      {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
-        onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
-        paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
-        : ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
-        : plush ? <button type="button" className="mascot plush-home-mascot" ref={mascotTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
-          <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
-        </button>
-        : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
-          {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}
-        </button>}
-      <div className="hello home-greeting" aria-live="polite"><small>{season ? tr(season.greeting) : tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush || galaxy ? ramMessage : subline}</p></div>
+      <ChristmasBonnetContext.Provider value={false}>
+        {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
+          onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
+          paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
+          : ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
+          : plush ? <button type="button" className="mascot plush-home-mascot" ref={mascotTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
+            <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
+          </button>
+          : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
+            {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}
+          </button>}
+      </ChristmasBonnetContext.Provider>
+      <div className="hello home-greeting" aria-live="polite"><small>{tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush || galaxy ? ramMessage : subline}</p></div>
       <div className="header-actions">
         <UtilityGroup className="header-action-buttons home-utility-pill">
           <IconButton icon="search" label={tr('Search')} onClick={c.openSearch} size={24} className="home-header-action" />

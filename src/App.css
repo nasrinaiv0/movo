@@ -9757,9 +9757,7 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .referral-stats strong { display: block; min-height: 1.3em; }
 @media (prefers-reduced-motion: reduce) { .movo-app .referral-value-pending { animation: none; } }
 
-/* ---------- Holiday themes and owner announcement (owner, 2026-12-04; lib/seasonalThemes.js, lib/appConfig.js) ----------
- * HomeGlimmer sits behind the header content. The announcement card is set by the owner in the owner console and can be dismissed on this device. */
-.movo-app .screen-header.home-header.has-season { isolation: isolate; }
+/* Owner announcement, dismissible on this device. */
 .movo-app .home-announcement { display: flex; align-items: flex-start; gap: 12px; margin: 4px 0 14px; padding: 14px 12px 14px 14px; border-radius: var(--r-card, 22px); }
 .movo-app .home-announcement-icon { flex: 0 0 auto; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 30%; background: color-mix(in srgb, var(--accent, #13b45f) 16%, transparent); color: var(--accent, #13b45f); }
 .movo-app .home-announcement.tone-celebrate .home-announcement-icon { background: rgba(240, 177, 44, .18); color: #c98a06; }

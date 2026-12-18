@@ -221,10 +221,11 @@ test('costumes can be previewed, discarded and independently saved without chang
     value: { ...initial, mascotCostumes: ['eid', 'halloween'] } });
 });
 
-test('Home preview uses small, noninteractive glints for every holiday and respects off', () => {
+test('Home preview keeps the regular greeting and no holiday art for every theme', () => {
   for (const id of DEFAULTS.seasonal_theme.holidays) {
     const preview = render(<SeasonPreview id={id} />);
-    expect(preview.querySelector('.home-glimmer')?.getAttribute('aria-hidden')).toBe('true');
+    expect(preview.querySelector('.home-glimmer, .season-decor')).toBeNull();
+    expect(preview.querySelector('.occ-season-hello small').textContent).toBe('Good evening,');
     expect(preview.querySelector('.sd-swing, .sd-near')).toBeNull();
   }
   expect(render(<SeasonPreview />).querySelector('.home-glimmer')).toBeNull();

@@ -5,8 +5,8 @@ import { DEFAULTS, SEASON_IDS, configValue } from './appConfigRules';
  *   off    no decorations,
  *   auto   the holiday calendar below decides (only the holidays the owner ticked),
  *   theme  one chosen theme, optionally between two dates (empty dates: until the owner changes it).
- * A theme adds original decorations generated in code (no image files, no third-party art) and a greeting on the
- * Home header. People can turn holiday themes off in Settings → Appearance (pref `seasonalDecor`).
+ * A theme adds original decorations generated in code (no image files, no third-party art) for the
+ * launch screen. People can turn holiday themes off in Settings → Appearance (pref `seasonalDecor`).
  *
  * Lunar New Year, Eid al-Fitr and Diwali move every year; their dates below are the commonly published ones and
  * can differ by a day locally (Eid follows the moon sighting). The owner can always set exact dates by hand.

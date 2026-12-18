@@ -6,7 +6,7 @@
  * owner API (before a value is saved) and in the app (after a value is loaded), so a missing or malformed row can
  * never break MOVO: anything unreadable falls back to DEFAULTS.
  *
- *   seasonal_theme  public  Holiday decorations and greeting on Home (lib/seasonalThemes.js).
+ *   seasonal_theme  public  Holiday artwork and mascot accessories (lib/seasonalThemes.js).
  *   announcement    public  One dismissible message card on Home, shown exactly as the owner wrote it.
  *   review_prompt   public  When the phone apps may ask for a store rating (lib/reviewPrompt.js), inside the stores'
  *                           own limits (Apple allows at most 3 requests a year).

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import HomeGlimmer from '../components/HomeGlimmer';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesMascot from '../components/AriesMascot';
 import { ChristmasBonnetContext, CostumeSample } from '../components/ChristmasBonnet';
@@ -82,9 +81,8 @@ export function SeasonPreview({ id, name = 'Alex', compact = false }) {
   // Thumbnails show the decoration alone; the full preview is a phone-width Home header.
   if (compact) return <div className="occ-season-preview compact" data-season={id || 'none'}>{season && <SeasonalDecor season={season} aspect="xMidYMid meet" flat />}</div>;
   return <div className="occ-season-preview" data-season={id || 'none'}>
-    {season && <HomeGlimmer season={season} />}
     <span className="occ-season-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
-    <div className="occ-season-hello"><small>{season ? season.greeting : 'Good evening'},</small><strong>{name}</strong></div>
+    <div className="occ-season-hello"><small>Good evening,</small><strong>{name}</strong></div>
   </div>;
 }
 
@@ -141,7 +139,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
   const calendar = useMemo(() => upcomingHolidays(today, value.holidays), [today, value.holidays]);
   const shown = value.mode === 'theme' ? value.theme : draftLive?.id || '';
   return <section className="occ-card occ-studio-card" id="owner-holiday-theme">
-    <div className="occ-heading"><div><h3>Holiday theme</h3><p>Decorations and a holiday greeting on everyone's Home screen. People can turn them off in Settings → Appearance.</p></div>
+    <div className="occ-heading"><div><h3>Holiday theme</h3><p>Choose holiday artwork for the loading screen and accessories for mascots. The Home header keeps its regular greeting and mascot.</p></div>
       <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? `Live: ${live.name}` : 'Not showing today'}</span></div>
     <div className="occ-segmented occ-mode" role="radiogroup" aria-label="Holiday theme mode">
       {[['off', 'Off'], ['auto', 'Holiday calendar'], ['theme', 'Choose a theme']].map(([id, label]) =>
@@ -225,7 +223,7 @@ function LoadingScreenSettings({ setting, holidaySetting, request, refresh, toda
         </fieldset>
         <label className="occ-check"><input type="checkbox" checked={value.holiday} disabled={!value.enabled} onChange={e => set({ holiday: e.target.checked })} /> Show holiday decorations on the loading screen</label>
         {value.enabled && value.holiday && holidaySetting?.value?.mode === 'off' &&
-          <small>Home decorations are off. Set both dates to use the selected holiday calendar on the loading screen only.</small>}
+          <small>The holiday theme is off. Set both dates to use the selected holiday calendar on the loading screen only.</small>}
         <div className="occ-grant-fields">
           <label>Show from (optional)<input type="date" value={value.startsOn} disabled={!value.enabled} onChange={e => set({ startsOn: e.target.value })} /></label>
           <label>Show until (optional)<input type="date" value={value.endsOn} disabled={!value.enabled} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
