@@ -66,6 +66,17 @@ function playHistory(review) {
     MOVO_PLAY_VERSION_VERIFIED_AT: review.playHistory?.verifiedAt,
   }, Math.floor(Date.now() / 1000));
 }
+// A presence flag can identify missing inputs before CI. Only run() verifies
+// the signature and can emit signed Play history for the version check.
+function reviewInputs(root, platform, stage, hasKey) {
+  const candidate = sourceFingerprint(root);
+  const manifest = read(root, BASE+'/evidence.json');
+  const gaps = evidenceGaps(root, manifest, platform, stage, candidate);
+  // Report independent prerequisites together, even before the first review.
+  if (!hasKey) gaps.push('missing MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY');
+  if (!fs.existsSync(path.join(root,BASE,'evidence','manifest.sig'))) gaps.push('missing evidence/manifest.sig');
+  return { manifest, gaps };
+}
 function run(root, args, env = process.env) {
   const m = read(root,BASE+'/metadata.json');
   const errors = metadataGaps(m);
@@ -74,13 +85,8 @@ function run(root, args, env = process.env) {
   if (args.length === 1 && args[0] === '--lint') return 'Metadata structure PASS; no release approval.';
   if (args.length !== 2) throw Error('usage: --lint OR apple|google upload|submission OR --fingerprint');
   const [platform,stage] = args;
-  const candidate = sourceFingerprint(root);
-  const manifest = read(root, BASE+'/evidence.json');
-  const gaps = evidenceGaps(root, manifest, platform, stage, candidate);
-  // Report independent prerequisites together, even before the first review.
   const key = env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY;
-  if (!key?.trim()) gaps.push('missing MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY');
-  if (!fs.existsSync(path.join(root,BASE,'evidence','manifest.sig'))) gaps.push('missing evidence/manifest.sig');
+  const { manifest, gaps } = reviewInputs(root, platform, stage, Boolean(key?.trim()));
   if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
   try {
     verifyAttestation(root, key);
@@ -119,4 +125,4 @@ if (require.main === module) {
     process.exitCode=1;
   }
 }
-module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, run };
+module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, reviewInputs, run };

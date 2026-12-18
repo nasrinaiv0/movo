@@ -6,7 +6,7 @@ function missingSettings(platform, env) {
   const absent = name => env['HAS_'+name] !== 'true';
   if (platform === 'google') {
     return ['PLAY_UPLOAD_KEYSTORE_BASE64','PLAY_UPLOAD_KEY_ALIAS','PLAY_UPLOAD_STORE_PASSWORD',
-      'PLAY_UPLOAD_KEY_PASSWORD','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
+      'PLAY_UPLOAD_KEY_PASSWORD','PLAY_UPLOAD_CERT_SHA256','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
   }
   if (platform !== 'apple') throw Error('Unknown store');
   // The automatic workflow has a required BUILD_NUMBER. The earlier workflow
@@ -25,12 +25,27 @@ function missingSettings(platform, env) {
   return missing;
 }
 
-if (require.main === module) {
-  const missing = missingSettings(process.argv[2],process.env);
+if (require.main === module && process.argv[2] === 'google-review') {
+  const { reviewInputs } = require('./check-store-compliance.cjs');
+  const { gaps } = reviewInputs(process.cwd(), 'google', 'upload',
+    process.env.HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY === 'true');
+  if (gaps.length) {
+    const message = 'Google Play review inputs required — ' + gaps.join(', ');
+    console.error(message);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+      '### Google Play blocked before waiting for CI', '', message, '',
+      'Use the [Phase 1 worksheet](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this revision.',
+      'Follow the [independent review instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md).',
+      'Check the reviewer public key in **google-play-release**. Signing has not started.', ''
+    ].join('\n'));
+    process.exitCode = 1;
+  }
+} else if (require.main === module) {
+  const missing = missingSettings(process.argv[2], process.env);
   if (missing.length) {
     const message = 'Missing Google Play settings — '+missing.join(', ');
     console.error(message);
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+message+'\n\nCheck [google-play-release](https://github.com/nasrinaiv0/movo/settings/environments). REACT_APP_SUPABASE_URL is a variable. Other entries are secrets. Reuse the registered upload key.\n');
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+message+'\n\nCheck [google-play-release](https://github.com/nasrinaiv0/movo/settings/environments). REACT_APP_SUPABASE_URL and PLAY_UPLOAD_CERT_SHA256 are variables. The other entries are secrets. Reuse the registered upload key. Verify its SHA-256 against Play Console and enter the 64 hex digits without colons.\n');
     process.exitCode = 1;
   }
 }

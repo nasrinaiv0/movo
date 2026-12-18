@@ -62,6 +62,28 @@ test('report distinguishes missing Apple rights, both store checks, signature an
   assert.doesNotMatch(summary,/signedDeviceAndLiveBackend|PurchaseLifecycle|androidBinaryAndWear/);
 });
 
+test('store summary separates platform gaps and never treats a signature file as approval', t => {
+  const {root,dir} = fixture(t);
+  const manifest = draft(root,candidate);
+  for (const name of [...COMMON, ...PLATFORM.google]) {
+    const bytes = Buffer.from('synthetic ' + name);
+    fs.writeFileSync(path.join(dir,name+'.txt'),bytes);
+    manifest.reviews[name] = {status:'reviewed', reviewer:'fixture', reviewedOn:'2026-01-01',
+      sha256:createHash('sha256').update(bytes).digest('hex'), evidence:'docs/store-compliance/evidence/'+name+'.txt'};
+  }
+  const summary = () => report(root,candidate,manifest,{bundleId:'com.nasrinai.movo',reviews:{}});
+  assert.match(summary(),/Google Play \| Incomplete/);
+  fs.writeFileSync(path.join(dir,'manifest.sig'),'unverified');
+  const result = summary();
+  assert.match(result,/Apple \| Incomplete/);
+  assert.match(result,/Google Play \| Records present.*still need verification/);
+  for (const workflow of ['ios-build.yml','android-test-aab.yml']) {
+    assert.ok(result.includes('/actions/workflows/'+workflow));
+    assert.ok(fs.existsSync(path.resolve(__dirname,'../.github/workflows',workflow)));
+  }
+  assert.doesNotMatch(result,/google-play-release.yml|apple-app-store-release.yml/);
+});
+
 test('setting checks identify missing values without copying secrets to the report',()=>{
   const { missingSettings } = require('./store-settings.cjs');
   const apple = {HAS_APPLE_TEAM_ID:'true', BUILD_NUMBER:'42', HAS_MOVO_DISTRIBUTION_KEY:'true'};
@@ -79,6 +101,7 @@ test('setting checks identify missing values without copying secrets to the repo
   const play = {HAS_PLAY_UPLOAD_KEY_ALIAS:'unexpected-sensitive-content'};
   const errors = missingSettings('google',play);
   assert.ok(errors.includes('PLAY_UPLOAD_KEY_ALIAS'));
+  assert.ok(errors.includes('PLAY_UPLOAD_CERT_SHA256'));
   assert.ok(errors.includes('REACT_APP_SUPABASE_URL'));
   assert.ok(!errors.join('').includes('unexpected-sensitive-content'));
   for(const name of errors) play['HAS_'+name]='true';
@@ -90,10 +113,10 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
   for(const file of ['apple-app-store-release','google-play-release']){
     const text=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/'+file+'.yml'),'utf8');
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
-    assert.equal(flags.length,file.startsWith('apple')?9:6);
+    assert.equal(flags.length,file.startsWith('apple')?9:8);
     for(const line of flags){
       const name = line.split(':')[0].slice(4);
-      const source = name === 'REACT_APP_SUPABASE_URL' ? 'vars' : 'secrets';
+      const source = ['REACT_APP_SUPABASE_URL','PLAY_UPLOAD_CERT_SHA256'].includes(name) ? 'vars' : 'secrets';
       assert.equal(line, "HAS_"+name+": ${{ "+source+"."+name+" != '' }}");
     }
   }

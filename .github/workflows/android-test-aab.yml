@@ -14,8 +14,22 @@ on:
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
+      - "scripts/store-settings.cjs"
       - "scripts/check-movo-release-ci*.cjs"
       - "scripts/check_android_bundle.py"
+      - "scripts/check_play_bundle.py"
+      - "scripts/test_play_bundle.py"
+      - "scripts/VerifyPlaySignature.java"
+      - "scripts/test-play-signature.sh"
+      - "scripts/validate-play-bundle.sh"
+      - "scripts/android-unsigned-gradle.sh"
+      - "scripts/test_android_unsigned_gradle.py"
+      - "android/app/src/test/**"
+      - "android/app/capacitor.build.gradle"
+      - "android/capacitor.settings.gradle"
+      - "src/lib/ocr.js"
+      - "src/lib/ocrAssets.test.js"
+      - "public/ocr/lang/**"
       - "scripts/test_android_bundle.py"
       - "scripts/store-compliance-attestation.cjs"
       - "scripts/app-icons/play-version*.cjs"
@@ -46,6 +60,8 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      GENERATE_SOURCEMAP: 'false'
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -56,6 +72,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
       - name: Set up Node 26
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -73,7 +90,12 @@ jobs:
       - name: Verify release version and reservation contracts (fictional data)
         run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
       - name: Test native bundle compatibility checks
-        run: python3 scripts/test_android_bundle.py
+        run: |
+          python3 scripts/check_android_toolchain.py
+          python3 scripts/test_android_bundle.py
+          python3 scripts/test_play_bundle.py
+          python3 scripts/test_android_unsigned_gradle.py
+          bash scripts/test-play-signature.sh
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard
@@ -100,6 +122,9 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Run Android release unit tests before key access
+        working-directory: android
+        run: bash ../scripts/android-unsigned-gradle.sh :app:testReleaseUnitTest
       - name: Test signing with disposable key
         shell: bash
         working-directory: android
@@ -113,7 +138,7 @@ jobs:
           umask 077
           keytool -genkeypair -noprompt -storetype JKS \
             -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD" -keypass "$ANDROID_KEY_PASSWORD" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD \
             -keyalg RSA -keysize 3072 -validity 1 \
             -dname "CN=CI Only, OU=Nonproduction Test, O=MOVO, C=PH"
           : "${MOVO_ANDROID_VERSION_CODE:?Missing validated version code}"
@@ -123,7 +148,17 @@ jobs:
           python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
+          pin="$(keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" \
+            -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          java ../scripts/VerifyPlaySignature.java "$AAB" "$pin"
           mv "$AAB" "$RUNNER_TEMP/movo-test-only.aab"
+      - name: Validate disposable bundle, version, release assets and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          AAB="$RUNNER_TEMP/movo-test-only.aab"
+          bash scripts/validate-play-bundle.sh "$AAB" "$MOVO_ANDROID_VERSION_CODE"
+          sha256sum "$AAB"
       - name: Save verified test AAB for download
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

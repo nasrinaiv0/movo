@@ -1,6 +1,10 @@
 'use strict';
 
 const REPO = '/repos/nasrinaiv0/movo';
+const RUN_URL = 'https://github.com/nasrinaiv0/movo/actions/runs/';
+// A simulator job can take 60 minutes. Limit API usage while rechecking all
+// guards. Only the initial store checks opt in. Signing never waits for CI.
+const INITIAL_CI_WAIT = Object.freeze({ retries: 30, pollMs: 120_000 });
 const GITHUB_ACTIONS_INTEGRATION = 15368;
 const CHECKS = [
   ['phase1-ci.yml', [['Automated verification']]],
@@ -48,15 +52,15 @@ async function checkReleaseEnvironment(token, name) {
 }
 
 async function checkReleaseCI(sha, token, environment = 'movo-release-verification', {
-  retries = 0, wait = require('node:timers/promises').setTimeout,
+  retries = 0, pollMs = 60_000, wait = require('node:timers/promises').setTimeout,
 } = {}) {
   for (let attempt = 0; ; attempt++) {
     const results = await inspectReleaseCI(sha, token, environment);
     const pending = results.filter(result => result.pending).map(result => result.pending);
     if (!pending.length) return results;
-    requireEvidence(attempt < retries, `Latest exact-main ${pending.join(', ')} run must finish successfully`);
+    requireEvidence(attempt < retries, `CI still pending for ${sha} — ${pending.join(', ')}. All checks must finish successfully.`);
     console.log(`Waiting for ${pending.join(', ')} on ${sha} (${attempt + 1}/${retries})`);
-    await wait(60000);
+    await wait(pollMs);
   }
 }
 
@@ -85,12 +89,15 @@ async function inspectReleaseCI(sha, token, environment) {
     const { workflow_runs: runs } = await readGitHub(`/actions/workflows/${workflow}/runs?${query}`, token);
     const run = runs?.find(candidate => candidate.head_branch === 'main' && candidate.head_sha === sha
       && candidate.path === `.github/workflows/${workflow}` && ['push', 'workflow_dispatch'].includes(candidate.event));
-    if (Number.isSafeInteger(run?.id) && run.id > 0 && run.conclusion === null
+    requireEvidence(Number.isSafeInteger(run?.id) && run.id > 0,
+      `Latest exact-main ${workflow} run missing for ${sha}`);
+    const url = RUN_URL + run.id;
+    if (run.conclusion === null
         && ['queued', 'in_progress', 'pending', 'requested'].includes(run.status)) {
-      return { pending: workflow };
+      return { pending: `${workflow} (${run.status}) ${url}` };
     }
-    requireEvidence(Number.isSafeInteger(run?.id) && run.id > 0 && run.status === 'completed' && run.conclusion === 'success',
-      `Latest exact-main ${workflow} run must finish successfully`);
+    requireEvidence(run.status === 'completed' && run.conclusion === 'success',
+      `Latest exact-main ${workflow} run must finish successfully. Received ${run.conclusion || run.status} — ${url}`);
     const { jobs: completed } = await readGitHub(`/actions/runs/${run.id}/jobs?filter=latest&per_page=100`, token);
     for (const [name, ...steps] of jobs) {
       const job = completed?.find(candidate => candidate.name === name && candidate.head_sha === sha);
@@ -99,7 +106,7 @@ async function inspectReleaseCI(sha, token, environment) {
         requireEvidence(job.steps?.some(candidate => candidate.name === step && candidate.conclusion === 'success'), `${workflow} is missing successful step ${step}`);
       }
     }
-    return `https://github.com/nasrinaiv0/movo/actions/runs/${run.id}`;
+    return url;
   }));
 }
 
@@ -110,11 +117,11 @@ async function checkMergedMainPR(sha, token) {
   'Require a merged MOVO pull request for this main SHA.');
 }
 
-module.exports = { checkReleaseCI, checkMergedMainPR };
+module.exports = { checkReleaseCI, checkMergedMainPR, INITIAL_CI_WAIT };
 
 if (require.main === module) {
-  const retries = process.argv[3] === 'google-play-release' && process.argv[4] === '--wait' ? 25 : 0;
-  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3], { retries }).then(runs => {
+  const options = process.argv[3] === 'google-play-release' && process.argv[4] === '--wait' ? INITIAL_CI_WAIT : {};
+  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3], options).then(runs => {
     for (const run of runs) console.log(`- ${run}`);
   }).catch(error => {
     console.error(`Release CI verification failed: ${error.message}`);

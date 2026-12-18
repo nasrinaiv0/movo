@@ -1,3 +1,7 @@
+## 2026-12-18 — Integrate the Home header and mobile build guide
+
+Codex · [#490](https://github.com/nasrinaiv0/movo/pull/490) merged at [c465581](https://github.com/nasrinaiv0/movo/commit/c465581036ae9b5fc647b6ed966937613f2e41e9) with all applicable checks passing. [#492](https://github.com/nasrinaiv0/movo/pull/492) integrates that revision and adds direct test build links and per-store evidence status. All 123 local release tests passed. Hosted checks pending. See [verification and rollback](engineering/updates/2026-12-18-build-guide.md). Store authorization remains separate.
+
 ## 2026-12-18 — Remove holiday effects from the Home header
 
 Codex · [fix/home-header-web-refresh](https://github.com/nasrinaiv0/movo/tree/fix/home-header-web-refresh) · [changes, tests, production domain evidence and rollback](engineering/updates/2026-12-18-home-header-and-production-domain.md). Regular greeting and mascot with no header stars or glow. Typecheck, all 2,508 app tests, optimized compilation, 180 header layouts, WebKit and isolated offline update checks passed. Vercel served #454 on the public domain while main was at #488. Promotion remains subject to explicit owner authorization. Apple PR #489 remains separate.
@@ -11,6 +15,26 @@ Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) merged as [6849598c
 ## 2026-12-18 — Recover iPad XCTest startup on PR #489
 
 Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) · [diagnosis, validation and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md#ipad-simulator-follow-up--2026-12-18). The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/50233167427/job/154927797477) was killed before any test cases started. The combined simulator check failed as required. Extended the single startup retry to this precise diagnostic. All 101 targeted Python tests and 48 Node checks passed locally. Hosted checks still required. No production release or credential changes. [Home header #490](https://github.com/nasrinaiv0/movo/pull/490) remains separate and also edits this register.
+
+## 2026-12-18 — Verify the iPhone Welcome transition
+
+Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [iPhone evidence and rollback](engineering/updates/2026-12-18-store-build-preflight.md#iphone-welcome-dismissal). An iPhone simulator remained on Welcome after the Skip tap. Confirm dismissal and bound a retry to that control. All 68 simulator host checks passed. Android native and disposable signing passed on 6d81a99. The combined web build with #490 passed 2,511 tests and 180 layouts. Hosted checks pending.
+
+## 2026-12-18 — Preserve Play version checks before signing settings
+
+Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [failure and correction](engineering/updates/2026-12-18-store-build-preflight.md#play-workflow-order-follow-up). Restored the keystore settings order after the test AAB rejected 78e5f25. Only the reviewer key presence flag is needed for early diagnostics. 122 Node tests passed with the original reservation contract intact. Hosted checks pending. #490 remains separate.
+
+## 2026-12-18 — Check store inputs before waiting for CI on #492
+
+Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [evidence and rollback](engineering/updates/2026-12-18-store-build-preflight.md). Share the initial simulator wait across Apple and Play and report missing review inputs before waiting. All 74 Node and 89 Python checks passed, along with the JDK 21 disposable signature tests. Hosted validation pending. [#490](https://github.com/nasrinaiv0/movo/pull/490) passed its checks at 3324c36 and remains separate. Production still requires independent review evidence and authorized signing.
+
+## 2026-12-18 — Distinguish simulator stalls from MOVO exits on PR #492
+
+Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [evidence, tests and rollback](engineering/updates/2026-12-18-mobile-release-verification.md#simulator-follow-up-on-pr-492). Ten workflows passed on `f66b5ed9`, including Android native, disposable signing and both API 35 emulator variants. [iOS #1186](https://github.com/nasrinaiv0/movo/actions/runs/50310507615) passed three iPad tests. The iPhone simulator confirmed reinstallation before a second timeout. Track the actual registration probe result, recognize UIKit jobs, stop on failed app exits and extend only the existing retry after a verified service stall. Four regression cases reproduced the gaps. All 67 simulator tests and the release suites passed locally. Hosted verification of this follow-up is pending. The Play history, independent evidence, approved upload identity and signing authorization are still required. [#490](https://github.com/nasrinaiv0/movo/pull/490) stays separate.
+
+## 2026-12-18 — Verify the Play bundle and recover stalled simulator registration
+
+Codex · [fix/mobile-release-simulator-20261218](https://github.com/nasrinaiv0/movo/tree/fix/mobile-release-simulator-20261218) from [#491](https://github.com/nasrinaiv0/movo/pull/491) at `40e47655` · [diagnosis, tests and rollback](engineering/updates/2026-12-18-mobile-release-verification.md). [Play #220](https://github.com/nasrinaiv0/movo/actions/runs/50245508638) exhausted its CI wait while [iPad #1183](https://github.com/nasrinaiv0/movo/actions/runs/50243791719/job/154969930435) was still launching. Recheck registration after recovery, extend the initial pending wait and repeat version verification before signing. Restore Android release tests, OCR and exact web build identification. Validate signatures, certificate pin and packaged assets before upload. Local unsigned bundle, 2,511 web tests, release lint and unit tests passed. Hosted validation and independent review remain separate. Production signing is blocked by missing evidence, unverified Play history, key identity and owner authorization. [#490](https://github.com/nasrinaiv0/movo/pull/490) remains a separate Home styling change.
 
 ## 2026-12-18 — Prepare iOS production signing from an iPhone
 

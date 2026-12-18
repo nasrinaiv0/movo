@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "android/**"
+      - "scripts/android-unsigned-gradle.sh"
+      - "scripts/test_android_unsigned_gradle.py"
       - "scripts/app-icons/android-launcher*"
       - "scripts/app-icons/android-badge-icons*"
       - "scripts/app-icons/LauncherIconSelectionTest.java"
@@ -81,27 +83,16 @@ jobs:
           javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
+      - name: Verify Android wrapper and dependency retry policy
+        run: |
+          python3 scripts/check_android_toolchain.py
+          python3 scripts/test_android_unsigned_gradle.py
       - name: Compile debug, isolated auth-test and R8 release variants (unsigned)
         working-directory: android
         shell: bash
-        run: |
-          set -euo pipefail
-          # GitHub release CDN sometimes returns 502/503/504 while Gradle fetches
-          # its distribution or Kotlin dependencies. Retry transport failures only;
-          # never turn a real Java/Kotlin compile error into a passing build.
-          for attempt in 1 2 3; do
-            log="${RUNNER_TEMP}/movo-gradle-attempt-${attempt}.log"
-            if bash gradlew :app:assembleDebug :app:assembleAuthTest :app:assembleRelease :wear:assembleDebug :wear:bundleRelease --no-daemon --stacktrace 2>&1 | tee "$log"; then
-              exit 0
-            fi
-            if (( attempt < 3 )) && grep -Eqi '(HTTP response code: (429|502|503|504)|status code (429|502|503|504)|Read timed out|Connection reset)' "$log"; then
-              echo "::warning::Transient Gradle artifact download failure (attempt ${attempt}/3); retrying"
-              sleep $((attempt * 15))
-            else
-              echo "::error::Android native build failed; see Gradle output above"
-              exit 1
-            fi
-          done
+        run: >-
+          bash ../scripts/android-unsigned-gradle.sh :app:assembleDebug :app:assembleAuthTest
+          :app:assembleRelease :wear:assembleDebug :wear:bundleRelease
 
       # The debug-only .authcheck package installs alongside a Play build.
       # No upload keystore, Google Play, service-role or production signing

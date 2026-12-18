@@ -32,7 +32,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     environment: apple-app-store-release
-    timeout-minutes: 120
+    timeout-minutes: 160
     outputs:
       version: ${{ steps.identity.outputs.version }}
       app: ${{ steps.online.outputs.app }}
@@ -83,6 +83,7 @@ jobs:
       # Fingerprint the clean checkout before npm, localization or sync writes.
       - name: Require merged main, exact CI and signed Apple upload evidence
         id: gate
+        timeout-minutes: 65
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
           HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
