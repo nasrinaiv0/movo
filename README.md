@@ -1,6 +1,6 @@
 # MOVO
 
-[Android test bundle](docs/engineering/updates/2026-12-18-automatic-android-version.md) · On main, leave every field blank and Play signing off, then tap **Run Workflow**. The test AAB uses the run number unless you enter a version code. Play signing requires separate review.
+In GitHub Actions, select **Build Test AAB** for a disposable key or **Build Google Play AAB** for the protected upload key. Keep the branch on main and tap **Run workflow**. Both select the source and version automatically. The Play workflow creates a download for manual submission. [Android build instructions and signing checks](docs/engineering/updates/2026-12-18-android-build-buttons.md).
 
 [Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
 

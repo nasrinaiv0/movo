@@ -20,7 +20,7 @@ test('prepare calculates exact source, artwork and next code without reserving o
 });
 test('dispatch is pinned and Android numbers are reserved across all artwork',async()=>{
   const f=fixture(),r=await dispatch(f.args);assert.equal(r.code,202);assert.equal(r.runId,42);
-  assert.match(f.calls[1].url,/google-play-release\.yml\/dispatches$/);
+  assert.match(f.calls[1].url,/android-seasonal\.yml\/dispatches$/);
   assert.deepEqual(JSON.parse(f.calls[1].opts.body),{ref:'main',inputs:{branding_sha:sha,expected_source_sha:source,version_code:'12'},return_run_details:true});
   assert.equal(f.uploads.get('android-versions/0000000012.png').metadata.source,source);
   assert.equal((await dispatch(f.args)).error,'release_parameters_changed_prepare_again');

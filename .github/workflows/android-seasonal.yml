@@ -1,0 +1,30 @@
+# Owner Console dispatch only. Keep reserved versions in the Play history.
+name: MOVO seasonal artwork automation
+run-name: MOVO AAB v${{ inputs.version_code }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        type: string
+        required: true
+      expected_source_sha:
+        type: string
+        required: true
+      branding_sha:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  seasonal:
+    if: github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/google-play-release.yml
+    with:
+      version_code: ${{ inputs.version_code }}
+      expected_source_sha: ${{ inputs.expected_source_sha }}
+      branding_sha: ${{ inputs.branding_sha }}

@@ -3615,3 +3615,9 @@ Combined #484, #481 and #482 on 24a1b094 without changing those branches. Added 
 Codex · [#485](https://github.com/nasrinaiv0/movo/pull/485) · [test matrix, screenshots and rollback](engineering/updates/2026-12-18-payment-review.md)
 
 Reproduced 13 duplicate matching failures. Review ambiguous automation matches before resolving inbox items. Preserved reference priority within compatible ledger fields and isolated short-lived link repeats by owner. npm run build passed 2,508 tests. #481 iPhone and iPad now pass. #485 first-head database jobs and disposable AAB passed. Recheck every head before authorization. No merge or production change.
+
+## 2026-12-18 — Separate test and Google Play builds
+
+Codex · fix/one-tap-android-bundles · [implementation, run failures, validation and rollback](engineering/updates/2026-12-18-android-build-buttons.md)
+
+Split the two standard Android dispatches. Preserve guarded seasonal reservations and review history. Runs 214 and 215 stopped at environment verification before signing. Local Node tests 69/69, native bundle checks 3/3 and actionlint passed. No production signing, upload, project settings or database changes. Exact PR results belong in the PR.
