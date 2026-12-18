@@ -23,6 +23,21 @@ function pageOffset(value) {
   return Number(value);
 }
 
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+const isUuid = value => typeof value === 'string' && UUID.test(value);
+
+// An assistant response must have a durable, reportable server message. Never
+// fall back to the client-writable history path when this contract fails.
+function verifiedTurn(data, requestedId, prompt, reply) {
+  if (data?.error || !isUuid(data?.conversationId) || (requestedId && data.conversationId !== requestedId)
+      || !Array.isArray(data.messages) || data.messages.length !== 2) return false;
+  const [user, assistant] = data.messages;
+  return isUuid(user?.id) && isUuid(assistant?.id) && user.id !== assistant.id
+    && user.role === 'user' && user.content === prompt && user.server_generated === false
+    && assistant.role === 'assistant' && assistant.content === reply && assistant.server_generated === true;
+}
+
 const historyMessage = ({ id, role, content, created_at, server_generated }) => ({ id, role, content, createdAt: created_at, ...(role === 'assistant' && server_generated === true && process.env.MOVO_AI_REPORTS_ENABLED === 'true' ? { reportable: true } : {}) });
 
 function json(res, status, body) {
@@ -172,7 +187,13 @@ function buildUpstreamBody(message, context) {
 }
 
 function hasConfirmedMovoScope(payload) {
-  return payload?.context_scope === 'movo' || payload?.data?.context_scope === 'movo';
+  // A nested confirmation only covers its own answer. A contradictory
+  // marker anywhere we read answer text invalidates the entire response.
+  const envelopes = [payload, payload?.data, payload?.message, payload?.assistant,
+    payload?.data?.message, payload?.data?.assistant];
+  if (envelopes.some(item => item?.context_scope !== undefined && item.context_scope !== 'movo')) return false;
+  if (payload?.context_scope === 'movo') return true;
+  return payload?.data?.context_scope === 'movo' && !extractReply({ ...payload, data: undefined });
 }
 
 // Upstream error bodies may contain provider details, so expose only known,
@@ -207,7 +228,7 @@ const SAFE_CHAT_FAILURES = new Set([
 async function hasFinancialConsent(db, userId) {
   const result = await db.from('movo_ai_financial_consent').select('user_id').eq('user_id', userId).maybeSingle();
   if (result.error) throw new Error('consent_lookup_failed');
-  return Boolean(result.data);
+  return result.data?.user_id === userId;
 }
 
 function classifyUpstreamErrorCode(payload) {
@@ -330,6 +351,7 @@ module.exports = async function handler(req, res) {
       const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent });
       if (result.error === 'financial_context_consent_required') return json(res, 403, { error: result.error });
       if (result.error) return json(res, result.error === 'transcription_busy' ? 429 : 502, { error: result.error });
+      if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
       return json(res, 200, { text: safeText(result.text, MAX_MESSAGE_CHARS) });
     }
 
@@ -337,11 +359,12 @@ module.exports = async function handler(req, res) {
       if (req.query?.history === '1') {
         const offset = pageOffset(req.query.offset);
         if (offset === null) return json(res, 400, { error: 'invalid_history_offset' });
-        const page = await db.from('movo_ai_conversations').select('id,title,updated_at')
+        const page = await db.from('movo_ai_conversations').select('id,user_id,title,updated_at')
           .eq('user_id', userId).order('updated_at', { ascending: false }).order('id', { ascending: false })
           .range(offset, offset + HISTORY_PAGE_SIZE);
         if (page.error) throw new Error('conversation_lookup_failed');
         const rows = page.data || [];
+        if (rows.some(row => row?.user_id !== userId)) throw new Error('conversation_lookup_failed');
         return json(res, 200, {
           conversations: rows.slice(0, HISTORY_PAGE_SIZE).map(({ id, title, updated_at }) => ({ id, title, updatedAt: updated_at })),
           nextOffset: rows.length > HISTORY_PAGE_SIZE ? offset + HISTORY_PAGE_SIZE : null,
@@ -358,21 +381,34 @@ module.exports = async function handler(req, res) {
       const conversationResult = await query.maybeSingle();
       if (conversationResult.error) throw new Error('conversation_lookup_failed');
       const conversation = conversationResult.data;
+      if (conversation && (conversation.user_id !== userId || (requested && conversation.id !== requested))) {
+        return json(res, 404, { error: 'conversation_not_found' });
+      }
       if (!conversation && requested) return json(res, 404, { error: 'conversation_not_found' });
       if (!conversation) return json(res, 200, { conversationId: null, title: null, messages: [] });
       const messagesResult = await db.from('movo_ai_messages')
-        .select(process.env.MOVO_AI_REPORTS_ENABLED === 'true' ? 'id,role,content,created_at,server_generated' : 'id,role,content,created_at')
+        .select(process.env.MOVO_AI_REPORTS_ENABLED === 'true' ? 'id,user_id,conversation_id,role,content,created_at,server_generated' : 'id,user_id,conversation_id,role,content,created_at')
         .eq('user_id', userId).eq('conversation_id', conversation.id)
         .order('created_at', { ascending: false }).order('id', { ascending: false })
         .range(offset, offset + MESSAGE_PAGE_SIZE);
       if (messagesResult.error) throw new Error('message_history_lookup_failed');
       const rows = messagesResult.data || [];
+      if (rows.some(row => row?.user_id !== userId || row.conversation_id !== conversation.id)) {
+        throw new Error('message_history_lookup_failed');
+      }
       return json(res, 200, {
         conversationId: conversation.id,
         title: conversation.title,
         messages: rows.slice(0, MESSAGE_PAGE_SIZE).reverse().map(historyMessage),
         nextMessageOffset: rows.length > MESSAGE_PAGE_SIZE ? offset + MESSAGE_PAGE_SIZE : null,
       });
+    }
+
+    // Check reporting eligibility before collecting financial context or contacting either provider.
+    const reporting = process.env.MOVO_AI_REPORTS_ENABLED === 'true';
+    const verified = reporting ? await clients(req) : null;
+    if (reporting && (verified.error || !verified.verified || verified.userId !== userId)) {
+      return json(res, 403, { error: 'verified_account_required' });
     }
 
     const requestedConversationId = safeText(req.body?.conversationId, 64);
@@ -383,24 +419,27 @@ module.exports = async function handler(req, res) {
         .eq('id', requestedConversationId).eq('user_id', userId).maybeSingle();
       if (found.error) throw new Error('conversation_lookup_failed');
       conversation = found.data;
-      if (!conversation) return json(res, 404, { error: 'conversation_not_found' });
+      if (conversation?.user_id !== userId || conversation.id !== requestedConversationId) {
+        return json(res, 404, { error: 'conversation_not_found' });
+      }
     }
 
     const [accountResult, transactionResult, budgetResult] = await Promise.all([
       db.from('financial_accounts')
-        .select('id,name,account_type,currency,opening_balance,is_archived')
+        .select('user_id,id,name,account_type,currency,opening_balance,is_archived')
         .eq('user_id', userId)
         .order('display_order', { ascending: true }).limit(50),
       db.from('transactions')
-        .select('account_id,transaction_type,amount,currency,merchant,category,occurred_at')
+        .select('user_id,account_id,transaction_type,amount,currency,merchant,category,occurred_at')
         .eq('user_id', userId)
         .order('occurred_at', { ascending: false }).limit(250),
       db.from('budgets')
-        .select('category,monthly_limit,currency,starts_on,is_active')
+        .select('user_id,category,monthly_limit,currency,starts_on,is_active')
         .eq('user_id', userId).eq('is_active', true)
         .order('starts_on', { ascending: false }).limit(50)
     ]);
-    if (accountResult.error || transactionResult.error || budgetResult.error) {
+    if ([accountResult, transactionResult, budgetResult].some(result =>
+      result.error || !Array.isArray(result.data) || result.data.some(row => row?.user_id !== userId))) {
       throw new Error('financial_context_lookup_failed');
     }
     const context = buildFinancialContext({
@@ -413,8 +452,7 @@ module.exports = async function handler(req, res) {
     // current question and bounded finance context through its enforced MOVO
     // scope, with no prior provider conversation history.
     const voiceMode = req.body?.voiceMode === true;
-    // NasrinAI first. Any failure becomes { fail } (status + safe body) instead of an immediate reply, so MOVO's
-    // fallback provider can answer before the person sees an error.
+    // Permit a fallback only for availability failures, never for scope or permission denials.
     const askNasrinAI = async () => {
       if (!nasrinKey) return { fail: { status: 503, body: { error: 'nasrinai_not_configured', message: 'NasrinAI is temporarily unavailable. Please contact support.' } } };
       const upstreamBody = buildUpstreamBody(message, context);
@@ -436,13 +474,13 @@ module.exports = async function handler(req, res) {
           signal: AbortSignal.timeout(25000)
         });
         const upstreamLength = Number(upstream.headers?.get?.('content-length') || 0);
-        if (voiceMode && upstreamLength > 10_500_000) return { fail: { status: 502, body: { error: 'voice_reply_too_large' } } };
+        if (voiceMode && upstreamLength > 10_500_000) return { noFallback: true, fail: { status: 502, body: { error: 'voice_reply_too_large' } } };
         responseText = await upstream.text();
-        if (voiceMode && responseText.length > 10_500_000) return { fail: { status: 502, body: { error: 'voice_reply_too_large' } } };
+        if (voiceMode && responseText.length > 10_500_000) return { noFallback: true, fail: { status: 502, body: { error: 'voice_reply_too_large' } } };
         if (voiceMode && upstream.ok) {
           const { done, audioParts, hasError } = parseVoiceResponse(responseText);
           if (hasError) payload = { error: { code: 'voice_reply_failed' } };
-          else if (done) payload = { ...done, reply: extractReply(done), audioParts };
+          else if (done) payload = { ...done, audioParts };
         } else {
           try { payload = responseText ? JSON.parse(responseText) : null; } catch { payload = null; }
         }
@@ -471,8 +509,10 @@ module.exports = async function handler(req, res) {
           ...(retryAfterSeconds ? ['retry_after_seconds_' + retryAfterSeconds] : []),
           'latency_ms_' + elapsedMs
         );
-        // A reached NasrinAI budget is a deliberate limit: it is not bypassed through the fallback provider.
-        const noFallback = upstreamErrorCode === 'budget_reached';
+        // Only transient failures may trigger a second provider handoff.
+        const noFallback = ![429, 500, 502, 503, 504].includes(upstream.status) ||
+          ['budget_reached', 'budget_reconciliation_conflict', 'budget_reconciliation_unavailable',
+            'forbidden', 'unauthenticated', 'invalid_request', 'invalid_context', 'invalid_context_scope'].includes(upstreamErrorCode);
         if (upstream.status === 401 || upstream.status === 403) {
           return { noFallback, fail: { status: 502, body: { error: 'nasrinai_auth_rejected', message: 'MOVO could not authenticate with NasrinAI. Please contact support.' } } };
         }
@@ -486,11 +526,11 @@ module.exports = async function handler(req, res) {
       }
       if (!payload || typeof payload !== 'object') {
         console.error('[movo-nasrinai-upstream]', 'invalid_json_response', 'http_' + upstream.status, 'latency_ms_' + elapsedMs);
-        return { fail: { status: 502, body: { error: 'invalid_nasrinai_response', message: 'NasrinAI returned an unreadable response.' } } };
+        return { noFallback: true, fail: { status: 502, body: { error: 'invalid_nasrinai_response', message: 'NasrinAI returned an unreadable response.' } } };
       }
       if (!hasConfirmedMovoScope(payload)) {
         console.error('[movo-nasrinai-upstream]', 'scope_unconfirmed', 'http_' + upstream.status, 'latency_ms_' + elapsedMs);
-        return { fail: { status: 502, body: {
+        return { noFallback: true, fail: { status: 502, body: {
           error: 'nasrinai_scope_unconfirmed',
           message: 'MOVO could not verify isolated context processing by NasrinAI. No reply was accepted; please try again later.'
         } } };
@@ -498,7 +538,7 @@ module.exports = async function handler(req, res) {
       const reply = extractReply(payload);
       if (!reply) {
         console.error('[movo-nasrinai-upstream]', 'missing_reply', 'http_' + upstream.status, 'latency_ms_' + elapsedMs);
-        return { fail: { status: 502, body: { error: 'invalid_nasrinai_response', message: 'NasrinAI returned an unreadable response.' } } };
+        return { noFallback: true, fail: { status: 502, body: { error: 'invalid_nasrinai_response', message: 'NasrinAI returned an unreadable response.' } } };
       }
       console.info('[movo-nasrinai-upstream]', 'success', 'latency_ms_' + elapsedMs);
       return { reply, audioParts: voiceMode && Array.isArray(payload.audioParts) ? payload.audioParts : undefined };
@@ -520,13 +560,13 @@ module.exports = async function handler(req, res) {
     }
     const reply = answer.reply;
     if (highRiskText(reply)) return json(res, 422, { error: 'content_not_supported' });
-    if (process.env.MOVO_AI_REPORTS_ENABLED === 'true') {
-      const verified = await clients(req);
-      if (verified.error || !verified.verified || verified.userId !== userId) return json(res, 403, { error: 'verified_account_required' });
+    // A user may have revoked access on a different device during inference.
+    if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
+    if (reporting) {
       const { data, error } = await verified.admin.rpc('movo_save_reportable_ai_turn', {
         p_actor: userId, p_conversation: conversation?.id || null, p_prompt: message, p_reply: reply,
       });
-      if (error || data?.error || !data?.conversationId || !Array.isArray(data?.messages) || data.messages.length !== 2) {
+      if (error || !verifiedTurn(data, conversation?.id, message, reply)) {
         return json(res, 409, { error: 'reportable_turn_unavailable' });
       }
       return json(res, 200, { conversationId: data.conversationId, title: data.title, reply, messages: data.messages.map(historyMessage),
@@ -536,7 +576,7 @@ module.exports = async function handler(req, res) {
       const title = message.replace(/\s+/g, ' ').slice(0, 80) || 'New conversation';
       const created = await db.from('movo_ai_conversations')
         .insert({ user_id: userId, title }).select('id,user_id,title').single();
-      if (created.error || !created.data) throw new Error('conversation_create_failed');
+      if (created.error || created.data?.user_id !== userId || !created.data.id) throw new Error('conversation_create_failed');
       conversation = created.data;
     }
     // Insert a completed turn in a single statement so a failed write cannot leave half a turn.

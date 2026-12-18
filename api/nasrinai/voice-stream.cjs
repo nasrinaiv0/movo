@@ -36,6 +36,13 @@ function parseVoiceResponse(body) {
     }
   }
 
+  // Never splice audio across answers or accept a conflicting scope on
+  // an earlier event based only on the final event's scope.
+  if (events.some(e => !e || typeof e !== 'object' ||
+      (e.context_scope !== undefined && e.context_scope !== 'movo')) ||
+      events.filter(e => e.type === 'done').length > 1) {
+    return { done: null, audioParts: [], hasError: true };
+  }
   const hasError = events.some(e => e.type === 'error');
   const done = [...events].reverse().find(e => e.type === 'done') ||
     (events.length === 1 && !events[0].type ? events[0] : null);

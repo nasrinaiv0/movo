@@ -2,6 +2,12 @@
 
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or independent approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
+## Solo GitHub releases
+
+For both `apple-app-store-release` and `google-play-release`, select **Selected branches and tags** and add only **Branch → main**. Leave **Required reviewers** unchecked and turn off administrator bypass. Keep the pull request rule with zero approvals and strict CI. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android. If administrators choose to configure reviewers, self-review must be disabled.
+
+Use the existing signed review package for the exact candidate. The upload checks verify that evidence automatically. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
+
 ## P0 — safety and legal
 Correct canonical Terms sticker sync and Friends chat/card/avatar disclosures. Require counsel/owner review, actual locale reconciliation and renewed legal acceptance. Verify existing message report capability (currently flag-gated), block/report scope, harmful-content prevention including nonconsensual intimate imagery, moderation queue and response operations. Implement in-app AI response reporting and restricted-content prevention where absent; verify explicit third-party consent, provider retention, voice/receipt processing and revocation. No flag activation. Prove complete disposable-account deletion, including Friends, receipts, cloud/local, billing exceptions, retention, retries and backup lifecycle. No customer data.
 
@@ -36,19 +42,21 @@ Policy references checked 2026-11-28:
 - https://support.google.com/googleplay/android-developer/answer/17492799
 Recheck live policy and actual console questions before submission.
 
-## Continuation — moderation candidate
-See [provider/privacy review](PROVIDER_AND_PRIVACY_REVIEW.md) and [inactive database design](AI_REPORT_DATABASE_DRAFT.sql). AI report API/UI is gated by MOVO_AI_REPORTS_ENABLED; missing RPC fails closed. No migration or moderation operations activation. Narrow text screening is not complete moderation; require multilingual and adversarial validation, human review queue, actual signed UI and privacy/retention acceptance. Do not claim approval.
+## AI reporting and consent, December 17
 
-## Localization and database rehearsal
-The existing disposable PostgreSQL 17/18 matrix now exercises the non-migration SQL draft after the canonical financial regressions. This does not authorize migration or activation. See [moderation operations](MODERATION_OPERATIONS.md). Core safety translations and Cebuano are staged; human language review and new exact-head screenshot inspection remain pending.
+See the [provider and privacy review](PROVIDER_AND_PRIVACY_REVIEW.md), [moderation operations](MODERATION_OPERATIONS.md) and [canonical migration](../../supabase/migrations/20261217164638_movo_ai_reporting_moderation.sql). The migration supersedes the temporary draft used for earlier rehearsals. It is pending approval. Never apply both versions. The finance workflow tests the repository migrations with PostgreSQL 17 and 18, retaining the SQL, checksum and tested revision for PR review.
 
-## Provenance and moderation candidate
-See MODERATION_OPERATIONS.md. The atomic service-only turn writer, moderation API, queue and retention DDL remain separately gated; the SQL is installed only at the end of existing disposable CI. No production migration, activation or legal approval.
-
-## Isolated migration and dedicated safety visual acceptance
-Existing finance CI generates a CLI-named candidate in runner temporary storage, verifies exact source bytes and tests the generated SQL against disposable PostgreSQL 17/18 only. Successful candidate artifacts are not deployed migrations or approvals. Existing visual workflow renders actual exported AI and owner controls with synthetic loopback data. See engineering update and MODERATION_OPERATIONS.md. Pending all evidence gates.
+Keep MOVO_AI_REPORTS_ENABLED inactive until the database, MFA moderator access, retention policy, abuse handling and native user experience have been independently verified. A missing reporting RPC blocks delivery of a reportable turn. Existing history stays unverified. Human language review, adversarial testing and signed-device acceptance remain outstanding. The visual workflow uses synthetic loopback data.
 
 ## Remediation candidate (December 1)
 All regular and seasonal signed build paths must require the existing upload gate. The gate now additionally verifies a detached Ed25519 signature over the exact evidence.json bytes using a trusted public key from a separately protected release environment (MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY). The independent reviewer controls the private key outside GitHub and signs only after genuine review; store the base64 signature in docs/store-compliance/evidence/manifest.sig. Do not generate or install a production key in this PR. The attestation authenticates the manifest signer, not the truth of each human review; retain separate qualified evidence. The evidence registry remains pending. The proposed referral disclosures are conditional, not activation or approved legal text. Reconcile legacy rewards language and final revision date with the separate referral implementation before publication. Require independent Claude source and actual native/browser artifact review. No merge, production activation, paid provisioning, signed build or publication.
 
 Rechecked official Apple App Review Guidelines and Google Play AI-generated content and financial declaration policies on 2026-12-01. See REFERRAL_2_REVIEW.md. Proposed canonical legal revision r2 requires renewed acknowledgement; final publication date and text remain subject to qualified approval. Escalation is a candidate workflow improvement, not approval of maximum retention or service levels.
+
+## Store check update · 2026-12-17
+
+See the [test results and owner action register](../engineering/updates/2026-12-17-store-checks.md). The proposed Play signing path checks the main-only GitHub environment with administrator bypass disabled, association with a merged PR, strict required checks and all four exact-main workflows. It repeats these checks before creating the signing file. A solo developer can use a reviewer-free Play environment with a branch restriction and fresh, independently signed Play history for an eligible manual dispatch. This does not remove the store evidence requirement. Apple retains independent review. Do not use the new support URL in either console until a public GET returns the dedicated page.
+
+## 2026-12-18 consolidation
+
+[Updated source, environment and test evidence](../engineering/updates/2026-12-18-release-stabilization.md) supersedes the earlier missing Apple environment finding. Both store submissions remain on hold. An automatic Android number does not satisfy signing gates. Before enabling AI reporting, verify all seven missing hosted objects, the consent and erasure contracts, staffed moderation, retention, withdrawal and provider disclosures. Require authenticated cross-account, refund and restoration evidence before approval. Retain the existing legal identity, name clearance, licensing, privacy and regional checks.

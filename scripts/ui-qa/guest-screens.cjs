@@ -46,7 +46,14 @@ async function check(browser, origin, width, height, theme) {
   page.on('pageerror', error => errors.push(error.message));
   const main = page.locator('main[data-view]');
   const tab = async name => {
-    await page.locator('nav [data-nav-target="' + name + '"]:visible').first().click();
+    const control = page.locator('nav [data-nav-target="' + name + '"]:visible').first();
+    const quickAdd = name === 'NasrinAI' && await control.getAttribute('aria-haspopup') === 'dialog';
+    await control.click();
+    if (quickAdd) {
+      const actions = page.locator('.quick-add-options');
+      await actions.getByRole('button', { name: 'Log', exact: true }).waitFor();
+      await actions.getByRole('button', { name: 'NasrinAI', exact: true }).click();
+    }
     await page.locator('main[data-view="' + name + '"]').waitFor();
   };
   const capture = async name => {

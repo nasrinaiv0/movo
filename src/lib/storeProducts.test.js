@@ -1,9 +1,9 @@
-import { ANNUAL_SAVING_PERCENT, annualSavingPercent, displayStoreProducts, cacheStorePrices } from './storeProducts';
+import { annualSavingPercent, displayStoreProducts, cacheStorePrices } from './storeProducts';
 
 test('all four amounts are visible offline and checkout metadata stays separate', () => {
   localStorage.clear();
   const prices = displayStoreProducts();
-  expect(prices.map(p => p.price)).toEqual([99, 950.4, 149, 1430.4]);
+  expect(prices.map(p => p.price)).toEqual([99, 950, 149, 1788]);
   expect(prices.every(p => p.priceSource === 'reference')).toBe(true);
   expect(prices.map(p => p.title)).toEqual(['Gold', 'Gold', 'Platinum', 'Platinum']);
   cacheStorePrices([{ productIdentifier: prices[0].productIdentifier, price: 2.99, priceString: '$2.99', offerToken: 'secret-offer' }]);
@@ -13,8 +13,8 @@ test('all four amounts are visible offline and checkout metadata stays separate'
   localStorage.clear();
 });
 
-test('Annual saves 20% by owner policy from the approved PHP reference amounts', () => {
-  expect(ANNUAL_SAVING_PERCENT).toBe(20);
+test('annual discounts reflect each base plan without assuming promotional eligibility', () => {
+  expect(annualSavingPercent([{ monthly: displayStoreProducts()[2], annual: displayStoreProducts()[3] }])).toBe(0);
   expect(annualSavingPercent([{ monthly: displayStoreProducts()[0], annual: displayStoreProducts()[1] }])).toBe(20);
   expect(annualSavingPercent([{ monthly: null, annual: null }, { monthly: { price: 199, currencyCode: 'PHP', priceSource: 'store' } }])).toBe(0);
 });

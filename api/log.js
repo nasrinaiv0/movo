@@ -110,9 +110,6 @@ module.exports = async function handler(req, res) {
       if (authError || !authData?.user?.id) return json(res, 401, { error: 'sign_in_required' });
       if (!(await hasPlan(api.admin, authData.user.id, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
       const tokenHash = sha256(deviceKey);
-      const { data: existing, error: lookupError } = await api.admin.from('movo_automation_tokens').select('user_id').eq('token_hash', tokenHash).maybeSingle();
-      if (lookupError) throw lookupError;
-      if (existing && existing.user_id !== authData.user.id) return json(res, 409, { error: 'key_already_registered' });
       // Optional default account for unmatched card names; it must be one of this person's open accounts.
       let defaultAccountId = null;
       if (typeof body.defaultAccountId === 'string' && /^[0-9a-f-]{36}$/i.test(body.defaultAccountId)) {
@@ -121,8 +118,21 @@ module.exports = async function handler(req, res) {
         if (!owned) return json(res, 409, { error: 'account_invalid' });
         defaultAccountId = owned.id;
       }
-      const { error } = await api.admin.from('movo_automation_tokens').upsert({ token_hash: tokenHash, user_id: authData.user.id, label: body.platform === 'android' ? 'Android automation' : 'iOS Shortcuts', active: true, default_account_id: defaultAccountId }, { onConflict: 'token_hash' });
-      if (error) throw error;
+      // The unique key arbitrates simultaneous first registrations. A retry
+      // may change metadata but must never transfer or reactivate a credential.
+      const metadata = {
+        label: body.platform === 'android' ? 'Android automation' : 'iOS Shortcuts',
+        default_account_id: defaultAccountId
+      };
+      const { error } = await api.admin.from('movo_automation_tokens')
+        .insert({ token_hash: tokenHash, user_id: authData.user.id, active: true, ...metadata });
+      if (error?.code === '23505') {
+        const retry = await api.admin.from('movo_automation_tokens').update(metadata)
+          .eq('token_hash', tokenHash).eq('user_id', authData.user.id).eq('active', true)
+          .select('user_id').maybeSingle();
+        if (retry.error) throw retry.error;
+        if (!retry.data) return json(res, 409, { error: 'key_already_registered' });
+      } else if (error) throw error;
       return json(res, 200, { success: true, registered: true, defaultAccount: Boolean(defaultAccountId), message: 'This device is registered with MOVO.' });
     }
     if (action === 'revoke') {

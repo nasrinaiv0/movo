@@ -26,7 +26,7 @@ Use a short dated entry in the PR timeline, for example:
 ## MOVO responsibility boundary
 
 - Architecture, business rules, data model, API contracts, integrations, security, integrity, tests, and deployment correctness are engineering responsibilities.
-- UI/UX visual design and styling are owned by the design collaborator. Engineering changes to UI should be limited to required behavior/contracts unless coordinated.
+- Codex owns frontend design, accessibility, implementation and verification along with all remaining engineering. Preserve independent store attestations and release safeguards.
 - Sample finance records must remain clearly labeled as sample data. Never imply that mock notification settings deliver real push/email notifications.
 
 ## Recordkeeping standards

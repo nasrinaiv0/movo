@@ -8,6 +8,7 @@ declare
   r jsonb; first_id uuid; n int; t0 timestamptz := '2026-11-01 12:00:00+08';
   req int := 0;
   function_ok boolean;
+  denied_token text;
 begin
   -- Locked down: no client role can execute the logger or touch automation tables.
   if has_function_privilege('authenticated', 'public.log_automation_transaction_v2(text,text,uuid,uuid,text,numeric,text,text,text,timestamptz,text,text,text)', 'EXECUTE')
@@ -31,6 +32,24 @@ begin
   insert into public.movo_automation_tokens (token_hash, user_id, label) values (tok_ios, a, 'iOS Shortcuts'), (tok_android, a, 'Android'), (tok_b, b, 'iOS Shortcuts');
   insert into public.movo_automation_tokens (token_hash, user_id, label, active) values (tok_off, a, 'revoked', false);
   set local role service_role;
+
+  -- Exercise the final write guards independently of the RPC preflight.
+  foreach denied_token in array array[tok_off, tok_b] loop
+    begin
+      insert into public.movo_automation_events (token_hash, request_id, user_id)
+        values (denied_token, repeat('e', 64), a);
+      raise exception 'invalid device wrote an event';
+    exception when raise_exception then
+      if sqlerrm <> 'token_invalid' then raise; end if;
+    end;
+    begin
+      insert into public.movo_automation_inbox (token_hash, request_id, user_id, source, reason)
+        values (denied_token, repeat('e', 64), a, 'applepay', 'account_invalid');
+      raise exception 'invalid device wrote an inbox entry';
+    exception when raise_exception then
+      if sqlerrm <> 'token_invalid' then raise; end if;
+    end;
+  end loop;
 
   -- Every real source is persisted (this failed before the constraint was widened).
   r := public.log_automation_transaction_v2(tok_ios, md5('r1') || md5('r1'), a, acct, 'expense', 109, 'PHP', 'GADC Jollibee', 'Food', t0, 'Logged from Apple Pay', 'applepay', null);

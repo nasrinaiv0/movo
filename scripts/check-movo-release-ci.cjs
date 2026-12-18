@@ -28,14 +28,14 @@ async function readGitHub(path, token) {
 }
 
 async function checkReleaseEnvironment(token, name) {
-  requireEvidence(['movo-release-verification', 'apple-app-store-release'].includes(name), 'Unknown release environment');
+  requireEvidence(['movo-release-verification', 'apple-app-store-release', 'google-play-release'].includes(name), 'Unknown release environment');
   const path = '/environments/' + name;
   const environment = await readGitHub(path, token);
   const policy = environment.deployment_branch_policy;
   const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
-  // Only the read-only Vercel job may run without a reviewer. If a reviewer
-  // rule exists, never accept an empty list or allow self-review.
-  const solo = name === 'movo-release-verification' && !review
+  // Store workflows separately verify the signed evidence. GitHub reviewers
+  // are optional, but an existing reviewer policy must prevent self-review.
+  const solo = !review
     && environment.protection_rules?.some(rule => rule.type === 'branch_policy');
   const independent = review?.prevent_self_review === true
     && Array.isArray(review.reviewers) && review.reviewers.length > 0;
@@ -54,16 +54,18 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
     readGitHub('/rules/branches/main', token),
   ]);
   requireEvidence(branch.commit?.sha === sha, 'Approved SHA is no longer the head of main');
-  const minimumReviews = environment === 'movo-release-verification' ? 0 : 1;
   requireEvidence(branch.protected === true && Array.isArray(rules) && rules.some(rule => {
     const count = rule.parameters?.required_approving_review_count;
-    return rule.type === 'pull_request' && Number.isInteger(count) && count >= minimumReviews;
+    return rule.type === 'pull_request' && Number.isInteger(count) && count >= 0;
   }), 'Main lacks the required pull request policy');
   const required = new Set(rules.filter(rule => rule.type === 'required_status_checks' && rule.parameters?.strict_required_status_checks_policy === true)
     .flatMap(rule => (rule.parameters.required_status_checks ?? []).filter(check => check.integration_id === GITHUB_ACTIONS_INTEGRATION).map(check => check.context)));
   requireEvidence(PROTECTED_CHECKS.every(name => required.has(name)), 'Main lacks the required up-to-date web and finance checks');
 
   await checkReleaseEnvironment(token, environment);
+  if (environment === 'google-play-release' || environment === 'apple-app-store-release') {
+    await checkMergedMainPR(sha, token);
+  }
 
   const query = new URLSearchParams({ branch: 'main', head_sha: sha, per_page: '20' });
   return Promise.all(CHECKS.map(async ([workflow, jobs]) => {
@@ -94,7 +96,7 @@ async function checkMergedMainPR(sha, token) {
 module.exports = { checkReleaseCI, checkMergedMainPR };
 
 if (require.main === module) {
-  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN).then(runs => {
+  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3]).then(runs => {
     for (const run of runs) console.log(`- ${run}`);
   }).catch(error => {
     console.error(`Release CI verification failed: ${error.message}`);

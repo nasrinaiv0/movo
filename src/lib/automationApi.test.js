@@ -123,10 +123,15 @@ describe('POST /api/log handler', () => {
   let calls; let rpcResult; let tokenRow; let planTier; let settingsQuery;
   const fakeAdmin = () => ({
     from: (table) => {
+      let updating = false;
       const q = { _table: table, select: () => q, eq: (column, value) => {
         if (table === 'movo_automation_tokens') settingsQuery.filters[column] = value;
         return q;
-      }, order: () => Promise.resolve({ data: ACCOUNTS, error: null }), maybeSingle: () => Promise.resolve({ data: tokenRow, error: null }), update: value => { settingsQuery.update = value; return q; }, upsert: () => Promise.resolve({ error: null }) };
+      }, order: () => Promise.resolve({ data: ACCOUNTS, error: null }), maybeSingle: () => Promise.resolve({ data: updating && (tokenRow?.active !== settingsQuery.filters.active ||
+        tokenRow?.user_id !== settingsQuery.filters.user_id) ? null : tokenRow, error: null }), update: value => { updating = true; settingsQuery.update = value; return q; }, insert: value => {
+        settingsQuery.insert = value;
+        return Promise.resolve({ error: tokenRow || settingsQuery.conflict ? { code: '23505' } : null });
+      } };
       q.then = (ok) => Promise.resolve({ error: null }).then(ok); // update(...).eq(...) awaited
       return q;
     },
@@ -145,6 +150,29 @@ describe('POST /api/log handler', () => {
   };
   beforeEach(() => { planTier = 'pro_plus'; calls = []; settingsQuery = { filters: {} }; rpcResult = { data: { duplicate: false, matched_by: null, transaction_id: 'tx-1' }, error: null }; tokenRow = { user_id: 'user-1', active: true, google_pay_enabled: true }; jest.spyOn(console, 'info').mockImplementation(() => {}); jest.spyOn(console, 'error').mockImplementation(() => {}); });
   afterEach(() => { jest.restoreAllMocks(); jest.dontMock('@supabase/supabase-js'); });
+
+  const register = () => call(load(), { action: 'register', deviceKey: KEY }, 'session');
+  test('first registration inserts an active device without replacing another owner', async () => {
+    tokenRow = null;
+    expect((await register()).statusCode).toBe(200);
+    expect(settingsQuery.insert).toMatchObject({ active: true, user_id: 'user-1' });
+    expect(settingsQuery.update).toBeUndefined();
+  });
+
+  test('registration retries change metadata only for the same active device', async () => {
+    expect((await register()).statusCode).toBe(200);
+    expect(settingsQuery.filters).toEqual({ user_id: 'user-1', active: true, token_hash: expect.stringMatching(/^[a-f0-9]{64}$/) });
+    expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+  });
+
+  test.each([['revoked', { user_id: 'user-1', active: false }], ['foreign', { user_id: 'user-2', active: true }], ['concurrently claimed', null]])(
+    'registration cannot replace a %s key', async (_, row) => {
+      tokenRow = row;
+      settingsQuery.conflict = true;
+      expect((await register()).statusCode).toBe(409);
+      expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+      expect(settingsQuery.filters).toMatchObject({ user_id: 'user-1', active: true });
+    });
 
   test.each(['free','pro'])('%s cannot log with a registered automation token', async tier => {
     planTier = tier;

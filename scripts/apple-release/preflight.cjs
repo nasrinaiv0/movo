@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
-const { checkReleaseCI, checkMergedMainPR } = require('../check-movo-release-ci.cjs');
+const { checkReleaseCI } = require('../check-movo-release-ci.cjs');
 const { run } = require('../check-store-compliance.cjs');
 const { submissionGaps } = require('../check-app-store-rights.cjs');
 
@@ -13,9 +13,7 @@ async function provenance(env, head) {
     throw Error('Dispatch the reviewed main commit in nasrinaiv0/movo.');
   }
   const token = env.MOVO_GITHUB_RELEASE_TOKEN;
-  const runs = await checkReleaseCI(sha, token, 'apple-app-store-release');
-  await checkMergedMainPR(sha, token);
-  return runs;
+  return checkReleaseCI(sha, token, 'apple-app-store-release');
 }
 
 function blockers(env, check = run, evidence = require('../../docs/app-store/submission-evidence.json')) {

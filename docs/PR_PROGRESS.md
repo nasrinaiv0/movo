@@ -1,3 +1,15 @@
+## 2026-12-18 — Check automatic Android numbering with the merged guide
+
+Codex · [#484](https://github.com/nasrinaiv0/movo/pull/484) · [verification and rollback](engineering/updates/2026-12-18-automatic-android-version.md). [Run 210](https://github.com/nasrinaiv0/movo/actions/runs/50189384930/job/154782459782) on [13bee815](https://github.com/nasrinaiv0/movo/commit/13bee815592c01c400766ee0abeec565a0966ec1) used 210 for the title, validation and Gradle, then verified the disposable signature. The protected Play job and the PR artifact upload were skipped as intended. Initial verification, storage, container, PostgreSQL and iPad checks passed. GitHub [could not allocate a hosted iPhone runner](https://github.com/nasrinaiv0/movo/actions/runs/50189384885/job/154782459875), so the combined iOS check failed. The updated branch requires the full checks again. The only overlapping edit was this register. [#481](https://github.com/nasrinaiv0/movo/pull/481) and [#482](https://github.com/nasrinaiv0/movo/pull/482) remain separate.
+
+[Guide #483](https://github.com/nasrinaiv0/movo/pull/483) merged on 18 December as [24a1b094](https://github.com/nasrinaiv0/movo/commit/24a1b0941cc5ac9f0ad0171eac7bca24bc9d276e). All [eight workflows](https://github.com/nasrinaiv0/movo/commit/42e048be3cf0ff51e7d87891462f39af01a4121e/checks) passed, including [both simulators](https://github.com/nasrinaiv0/movo/actions/runs/50186624128). The merge tree matched the reviewed branch. The local production build passed 2,461 tests and all 24 opening layouts matched the compact guide already on main. No signing with store credentials or store submission.
+
+## 2026-12-18 — Start an Android build without entering a version
+
+Codex · [fix/android-auto-version-code-20261217](https://github.com/nasrinaiv0/movo/tree/fix/android-auto-version-code-20261217) · [instructions, evidence and rollback](engineering/updates/2026-12-18-automatic-android-version.md). A blank standard Android build uses the GitHub run number. Explicit overrides, reserved codes for pinned builds and the protected Play checks remain in place. The optional-field regression failed on [#480](https://github.com/nasrinaiv0/movo/pull/480) and passes now. GitHub's parser and expression evaluator, 56 Node checks, seven toolchain tests and both Java suites passed. Independent review caught ambiguous form copy, now corrected. Hosted checks remain required. No manual signing or store upload.
+
+[Subscription and release checks #481](https://github.com/nasrinaiv0/movo/pull/481) and [AI consent #482](https://github.com/nasrinaiv0/movo/pull/482) remain open and separate. [Guide return and playback #483](https://github.com/nasrinaiv0/movo/pull/483) was awaiting the latest iOS simulator run when this work started.
+
 ## 2026-12-17 — Release closed guide streams
 
 Codex · [PR #483](https://github.com/nasrinaiv0/movo/pull/483) · [guide playback evidence](engineering/updates/2026-12-17-guide-focus-return.md#release-closed-guide-streams). A repeat-open test found that detached videos could keep downloading until garbage collection. With the browser cache disabled and old player handles retained, a loopback server showed six requests blocking visit seven. Explicitly releasing the detached source allowed 18 visits with a peak of one request and none left open. WebKit and Chromium with standard caching each passed another 14 visits. All 66 focused tests passed. The original recording and user data are unchanged. Revert this follow-up alone to undo media cleanup while keeping the focus correction. The new commit requires fresh CI.
@@ -3568,6 +3580,32 @@ Codex · ui/ios-native-controls · [Implementation, tests, screenshots and rollb
 
 Codex · fix/solo-verification from a6fe6f24 · [Implementation, incident and settings](engineering/updates/2026-12-17-solo-verification.md). No other open PRs at kickoff. 29 focused tests passed locally. [Run 50046933428](https://github.com/nasrinaiv0/movo/actions/runs/50046933428) failed after approval. Repository admin settings, protected artifact access and a new exact-main run remain outstanding. No production changes.
 
+## 2026-12-17 — NasrinAI consent and in-app reporting
+
+Codex · fix/store-ai-reporting from b0ea3044 · [Implementation and release holds](engineering/updates/2026-12-17-ai-reporting-migration.md). Reproduced consent, reporting and resolved-case defects. Web build, 2,467 app tests, 43 separate API tests and isolated PostgreSQL 17/18 migration checks passed. Hosted migration and rollout are pending. No production changes or store approval.
+
+[PR #482 browser and database evidence](engineering/updates/2026-12-17-ai-reporting-evidence.md). Both finance jobs passed on a8b19189. Both artifacts match the migration. Chromium passed 34 synthetic scenarios. Store submissions remain blocked.
+
+[Store CI simulator fixture](engineering/updates/2026-12-17-store-ci-simulator-clock.md) · Verified the full settling interval with a fake clock. All 39 Python discovery tests and 60 simulator orchestration tests passed. Native acceptance remains separate.
+
 ## 2026-12-17 — Downloadable manual test AAB
 
 Codex · fix/manual-aab-build from 4d3fc65f · [Runs 163, 200 and 202, usage, checks and rollback](engineering/updates/2026-12-17-manual-test-aab.md). Version-only main builds use a disposable key. Play signing still requires review. No open PRs at kickoff. Local web build, 2,458 application and 64 focused tests passed. Hosted Android and independent review pending.
+
+## 2026-12-17 · Store compliance debugging · Codex
+
+Branch `fix/store-compliance-preflight` from 4d3fc65. [Findings, evidence and handoff](engineering/updates/2026-12-17-store-checks.md). Corrected annual reference pricing, added paywall disclosures and public support, removed the duplicate iOS privacy resource and strengthened release evidence, exact-main and AAB checks. Local builds, 2,460 Jest tests, 127 release tests, 42 Python tests and eight browser layouts passed. Hosted metadata checks found seven missing AI reporting objects. Both store releases remain on hold for reviewed evidence, reporting, protected environments, device testing and console acceptance. No deployment, migration, billing change or submission.
+
+## 2026-12-17 · Reconcile manual test builds with store checks · Codex
+
+[Integration record](engineering/updates/2026-12-17-store-checks-integration.md). PR #481 includes main through #480. Both test-key and protected Play paths inspect their bundle. 129 release tests passed. Store release holds remain.
+
+## 2026-12-17 · Solo Apple and Google Play releases · Codex
+
+[PR #481](https://github.com/nasrinaiv0/movo/pull/481) · [Implementation, tests and remaining setup](engineering/updates/2026-12-17-solo-store-release.md). Support zero GitHub approvals for both store workflows. Retain main-only access, signed evidence and exact CI. All 129 release tests and 14 Apple packaging tests passed locally. #482 iPhone retry queued. No store uploads or hosted changes.
+
+## 2026-12-18 — Release stabilization on current main
+
+Codex · [fix/movo-release-stabilization-20261218](https://github.com/nasrinaiv0/movo/tree/fix/movo-release-stabilization-20261218) · [scope, evidence, screenshots and rollback](engineering/updates/2026-12-18-release-stabilization.md)
+
+Combined #484, #481 and #482 on 24a1b094 without changing those branches. Added credential race guards, AI response and row validation, and corrected mobile navigation acceptance. Local production build and 2,491 Jest tests passed. GitHub candidate checks, database rollout, upstream isolation, signed device acceptance and store attestations remain gates. No merge, production write, release signing or publication. Keep #47 and #143 open.

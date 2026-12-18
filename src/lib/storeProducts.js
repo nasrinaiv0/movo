@@ -3,7 +3,11 @@ import { money } from './format';
 import { PLAN_LABELS } from './planAccess';
 
 const PRICE_CACHE = 'movo.store-prices.v1';
-const MONTHLY_PHP = { pro: 99, pro_plus: 149 };
+// Published PHP base plans for offline display only. Acquisition offers are account-specific.
+const REFERENCE_PHP = {
+  pro: { monthly: 99, annual: 950 },
+  pro_plus: { monthly: 149, annual: 1788 },
+};
 export const STORE_OFFER_CHANGED = 'store_offer_changed';
 
 /** Display metadata only. Cached and reference amounts cannot start checkout. */
@@ -16,7 +20,7 @@ export function displayStoreProducts(current = []) {
     if (fresh) return { ...item, ...fresh, priceSource: 'store' };
     const previous = cached.find(p => p.productIdentifier === item.productIdentifier && typeof p.priceString === 'string' && p.priceString.length < 120);
     if (previous) return { ...item, ...previous, title: PLAN_LABELS[item.tier], priceSource: 'cached' };
-    const price = Math.round(MONTHLY_PHP[item.tier] * (item.period === 'annual' ? 12 * 0.8 : 1) * 100) / 100;
+    const price = REFERENCE_PHP[item.tier][item.period];
     return { ...item, title: PLAN_LABELS[item.tier], price, priceString: money(price, 'PHP'), currencyCode: 'PHP', priceSource: 'reference' };
   });
 }
@@ -37,13 +41,6 @@ export const STORE_PRODUCTS = Object.entries(products).map(([productIdentifier, 
 export const STORE_PRODUCT_BY_ID = Object.fromEntries(
   STORE_PRODUCTS.map((product) => [product.productIdentifier, product]),
 );
-
-/*
- * Annual saving (owner, 2026-11-12): the annual plans are priced 20% below twelve monthly payments in both stores
- * (annual = monthly × 12 × 0.8). The plans panel says "Save 20%" on Annual. When the store's own prices are loaded
- * (in the apps), the figure is worked out from them instead, so the claim always matches what the store charges.
- */
-export const ANNUAL_SAVING_PERCENT = 20;
 
 /** Compare only matching currencies and equally current price sources. */
 export function annualSavingPercent(pairs) {

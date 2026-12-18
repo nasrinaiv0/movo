@@ -158,12 +158,24 @@ describe('MOVO chat history reads', () => {
     expect(res.statusCode).toBe(404);
   });
 
+  test.each([['owner-2', 'chat-1'], ['owner-1', 'chat-2']])('does not return history from %s / %s', async (owner, thread) => {
+    const conversations = query();
+    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', user_id: 'owner-1', title: 'Saved chat' } });
+    const messages = query();
+    messages.range.mockResolvedValue({ data: [{ user_id: owner, conversation_id: thread, role: 'assistant', content: 'CANARY' }] });
+    db.from.mockReturnValueOnce(conversations).mockReturnValueOnce(messages);
+    const res = response();
+    await handler({ method: 'GET', headers, query: { conversationId: 'chat-1' } }, res);
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(res.body).not.toContain('CANARY');
+  });
+
   test('returns recent messages in chronological order and exposes another page', async () => {
     const conversations = query();
-    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', title: 'Saved chat' } });
+    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', user_id: 'owner-1', title: 'Saved chat' } });
     const messages = query();
     messages.range.mockResolvedValue({ data: Array.from({ length: 201 }, (_, i) => ({
-      id: `message-${i}`, role: 'user', content: 'Saved message', created_at: '2026-11-18T00:00:00Z',
+      id: `message-${i}`, user_id: 'owner-1', conversation_id: 'chat-1', role: 'user', content: 'Saved message', created_at: '2026-11-18T00:00:00Z',
     })) });
     db.from.mockReturnValueOnce(conversations).mockReturnValueOnce(messages);
     const res = response();
@@ -182,7 +194,7 @@ describe('MOVO chat history reads', () => {
     process.env.NASRINAI_API_KEY = 'test-model-key';
     db.rpc = jest.fn().mockResolvedValue({ data: { active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' } });
     const conversations = query();
-    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', title: 'Saved chat' } });
+    conversations.maybeSingle.mockResolvedValue({ data: { id: 'chat-1', user_id: 'owner-1', title: 'Saved chat' } });
     conversations.update = jest.fn().mockReturnThis();
     conversations.lt = jest.fn().mockResolvedValue({ error: { code: 'connection_lost' } });
     const finance = { ...query(), limit: jest.fn().mockResolvedValue({ data: [] }) };

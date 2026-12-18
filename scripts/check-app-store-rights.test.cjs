@@ -99,3 +99,13 @@ test('Apple evidence must be a nonempty regular file inside the review directory
   fs.symlinkSync(directory + '-moved', directory);
   assert.equal(missing('review/summary.md'), true);
 });
+
+test('rights checks reject ambiguous stages and typos before inspecting the bundle', () => {
+  const { rightsStage } = require('./check-app-store-rights.cjs');
+  assert.equal(rightsStage([]), 'bundle');
+  assert.equal(rightsStage(['--upload']), 'upload');
+  assert.equal(rightsStage(['--submission']), 'submission');
+  for (const args of [['--submission','--upload'], ['--upload','--submission'], ['--submit'], ['--upload','--upload']]) {
+    assert.throws(() => rightsStage(args), /usage/);
+  }
+});

@@ -101,16 +101,23 @@ function submissionGaps(root, evidence) {
   }
   return gaps;
 }
+function rightsStage(args) {
+  if (!args.length) return 'bundle';
+  if (args.length === 1 && ['--submission', '--upload'].includes(args[0])) return args[0].slice(2);
+  throw Error('usage: check-app-store-rights.cjs [--upload | --submission]');
+}
+
 if (require.main === module) {
   const root = path.resolve(__dirname, '..');
   try {
+    const stage = rightsStage(process.argv.slice(2));
     checkBundle(root);
-    if (process.argv.includes('--submission') || process.argv.includes('--upload')) {
+    if (stage !== 'bundle') {
       const evidence = JSON.parse(fs.readFileSync(path.join(root, 'docs/app-store/submission-evidence.json'), 'utf8'));
-      const gaps = submissionGaps(root, evidence).filter(key => !process.argv.includes('--upload') || key !== 'signedDeviceAndLiveBackend');
+      const gaps = submissionGaps(root, evidence).filter(key => stage !== 'upload' || key !== 'signedDeviceAndLiveBackend');
       if (gaps.length) throw Error('app_store_submission_held: owner/store evidence required: ' + gaps.join(', '));
     }
     console.log('MOVO App Store asset packaging: PASS; Apple approval is not established.');
   } catch (error) { console.error(error.message); process.exitCode = 1; }
 }
-module.exports = { checkBundle, submissionGaps };
+module.exports = { checkBundle, submissionGaps, rightsStage };

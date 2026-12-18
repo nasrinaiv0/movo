@@ -129,3 +129,17 @@ test('seasonal artifact signing is independent of TestFlight and cannot publish 
   assert.throws(() => checkReleaseContract({ ...original, codemagic: primary + seasonal + '\n' + seasonal }), /Signed seasonal artifact pipeline/);
   assert.equal(checkReleaseContract({ ...original, codemagic: original.codemagic.replace(/\n/g, '\r\n') }), true);
 });
+
+test('the app packages exactly one privacy manifest and both Codemagic jobs enforce evidence before install', () => {
+  const clean = fixture();
+  const line = /^\s*\w+ \/\* PrivacyInfo\.xcprivacy in Resources \*\/,/m;
+  assert.equal(clean.project.match(new RegExp(line.source, 'gm')).length, 1);
+  for (const replacement of ['', '$&\n$&']) {
+    assert.throws(() => checkReleaseContract({ ...clean, project: clean.project.replace(line, replacement) }), /PrivacyInfo/);
+  }
+  const gate = 'script: node scripts/check-store-compliance.cjs apple upload';
+  for (const index of [clean.codemagic.indexOf(gate), clean.codemagic.lastIndexOf(gate)]) {
+    const codemagic = clean.codemagic.slice(0, index) + clean.codemagic.slice(index + gate.length);
+    assert.throws(() => checkReleaseContract({ ...clean, codemagic }), /pipeline/);
+  }
+});
