@@ -82,7 +82,7 @@ jobs:
           "$RUNNER_TEMP/branding-test-venv/bin/python" scripts/app-icons/test_branding_generator.py
       - name: Validate dual-store metadata and evidence contracts
         run: |
-          node --test scripts/iphone-reviewer.test.cjs scripts/check-store-compliance.test.cjs scripts/prepare-store-review.test.cjs scripts/moderation.test.cjs
+          node --test scripts/iphone-reviewer.test.cjs scripts/check-store-compliance.test.cjs scripts/prepare-store-review.test.cjs scripts/production-readiness.test.cjs scripts/moderation.test.cjs
           node scripts/check-store-compliance.cjs --lint
           node scripts/update-legal-pages.cjs --check
       - name: Install locked dependencies (pinned npm 11)

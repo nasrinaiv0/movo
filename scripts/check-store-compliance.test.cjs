@@ -92,7 +92,12 @@ test('only a verified candidate can export numeric Play history to Actions', t =
   const upload = () => run(tmp, ['google', 'upload'], env);
   save(true);
   assert.equal(settings(flags).status, 0);
-  assert.ok(!fs.existsSync(output), 'presence flags cannot release Play history');
+  const readiness = () => require('./production-readiness.cjs').inspect('google', {
+    ...env, CI_RESULT: 'success', PIN_RESULT: 'valid', PIN_MATCH: 'true',
+    ...Object.fromEntries(require('./store-settings.cjs').missingSettings('google', {}).map(name => ['HAS_' + name, 'true'])),
+  }, tmp);
+  assert.deepEqual(readiness().issues, []);
+  assert.ok(!fs.existsSync(output), 'presence flags and readiness cannot release Play history');
   assert.throws(() => run(tmp,['google','upload'],{...env,MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:''}),/MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
   assert.ok(!fs.existsSync(output));
   upload();
@@ -116,6 +121,7 @@ test('only a verified candidate can export numeric Play history to Actions', t =
   history.highestUploadedOrReserved = '1';
   save(false);
   assert.throws(upload, /attestation invalid/);
+  assert.match(readiness().issues.join(' '), /signature over the exact register/);
   history.highestUploadedOrReserved = '33\nother=unsafe';
   save(true);
   assert.throws(upload, /play_version_floor_missing/);

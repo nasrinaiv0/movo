@@ -1,3 +1,7 @@
+## 2026-12-18 — Solo developer release readiness
+
+Codex · [Audit, safeguards, verification and rollback](engineering/updates/2026-12-18-solo-release.md) · [iPhone instructions](store-compliance/OWNER_RELEASE.md). Based on [#492](https://github.com/nasrinaiv0/movo/pull/492) merged at 26d01f9. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains an unsigned draft. Added protected diagnostics, four action labels and support URL checks. Web build, 2,511 regressions, 142 Node release and server checks, 19 Python checks, signing fixtures and six workflow lint checks passed locally. Hosted checks pending. Separate owner decisions remain for governance, merge, deployment and store actions.
+
 ## 2026-12-18 — Integrate the Home header and mobile build guide
 
 Codex · [#490](https://github.com/nasrinaiv0/movo/pull/490) merged at [c465581](https://github.com/nasrinaiv0/movo/commit/c465581036ae9b5fc647b6ed966937613f2e41e9) with all applicable checks passing. [#492](https://github.com/nasrinaiv0/movo/pull/492) integrates that revision and adds direct test build links and per-store evidence status. All 123 local release tests passed. Hosted checks pending. See [verification and rollback](engineering/updates/2026-12-18-build-guide.md). Store authorization remains separate.

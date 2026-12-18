@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 
 // Only compare presence flags. The protected signing steps validate actual material.
-function missingSettings(platform, env) {
+function missingSettings(platform, env, { automatic = Boolean(env.BUILD_NUMBER) } = {}) {
   const absent = name => env['HAS_'+name] !== 'true';
   if (platform === 'google') {
     return ['PLAY_UPLOAD_KEYSTORE_BASE64','PLAY_UPLOAD_KEY_ALIAS','PLAY_UPLOAD_STORE_PASSWORD',
@@ -11,7 +11,6 @@ function missingSettings(platform, env) {
   if (platform !== 'apple') throw Error('Unknown store');
   // The automatic workflow has a required BUILD_NUMBER. The earlier workflow
   // selects delivery separately and needs both pre-installed profiles.
-  const automatic = Boolean(env.BUILD_NUMBER);
   const required = ['APPLE_TEAM_ID'];
   if (automatic || env.UPLOAD_REQUESTED === 'true') {
     required.push('APPLE_API_ISSUER_ID','APPLE_API_KEY_ID','APPLE_API_PRIVATE_KEY');

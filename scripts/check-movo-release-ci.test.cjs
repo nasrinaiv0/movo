@@ -432,8 +432,8 @@ test('both Play jobs inspect the actual AAB before accepting its signature', () 
 
 test('two manual builds have no custom fields and require the main branch',()=>{
   const trial=workflowFor('android-test-aab.yml'), release=workflowFor('google-play-release.yml');
-  assert.equal(trial.name,'Build Test AAB');
-  assert.equal(release.name,'Build Google Play AAB');
+  assert.equal(trial.name,'Build Android Test AAB');
+  assert.equal(release.name,'Build Google Play Production AAB');
   for(const file of [trial,release]){
     assert.equal(file.on.workflow_dispatch,null);
     assert.match(file['run-name'],/github.run_number/);

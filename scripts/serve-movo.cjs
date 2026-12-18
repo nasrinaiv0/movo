@@ -17,7 +17,7 @@ const ROUTES = Object.freeze({
   ...Object.fromEntries(['activate', 'challenge', 'claim', 'redeem', 'reward-code', 'status', 'withdrawal'].map(name => ['/api/referrals/' + name, 'referrals/' + name + '.js'])),
 });
 const REWRITES = { '/': 'index.html', '/index.html': 'index.html', '/friend': 'friend.html',
-  '/privacy': 'privacy.html', '/terms': 'terms.html', '/security': 'security.html', '/owner': 'index.html' };
+  '/support': 'support.html', '/privacy': 'privacy.html', '/terms': 'terms.html', '/security': 'security.html', '/owner': 'index.html' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json',
   '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp',
