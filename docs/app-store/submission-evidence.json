@@ -2,10 +2,25 @@
   "bundleId": "com.nasrinai.movo",
   "appleApproval": "not-submitted",
   "reviews": {
-    "nameAndTrademark": { "status": "pending", "evidence": null },
-    "originalAssetsAndLicenses": { "status": "pending", "evidence": null },
-    "singleAppStoreRecord": { "status": "pending", "evidence": null },
-    "storeMetadataAndScreenshots": { "status": "pending", "evidence": null },
-    "signedDeviceAndLiveBackend": { "status": "pending", "evidence": null }
+    "nameAndTrademark": {
+      "status": "pending",
+      "evidence": "docs/app-store/evidence/nameAndTrademark.md"
+    },
+    "originalAssetsAndLicenses": {
+      "status": "pending",
+      "evidence": "docs/app-store/evidence/originalAssetsAndLicenses.md"
+    },
+    "singleAppStoreRecord": {
+      "status": "pending",
+      "evidence": "docs/app-store/evidence/singleAppStoreRecord.md"
+    },
+    "storeMetadataAndScreenshots": {
+      "status": "pending",
+      "evidence": "docs/app-store/evidence/storeMetadataAndScreenshots.md"
+    },
+    "signedDeviceAndLiveBackend": {
+      "status": "pending",
+      "evidence": "docs/app-store/evidence/signedDeviceAndLiveBackend.md"
+    }
   }
 }

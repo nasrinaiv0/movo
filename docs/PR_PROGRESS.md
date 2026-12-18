@@ -1,3 +1,7 @@
+## 2026-12-18 — Prepare Apple and Google production review records
+
+Codex · [Review packet](store-compliance/REVIEW_PACKET.md) · [checks and remaining blockers](engineering/updates/2026-12-18-production-review-packet.md). #492 merged at 26d01f9. The two production runs stopped before signing. Prepared public-safe technical notes and pending records on docs/mobile-review-packet-20261218. Local release, moderation, consent, deletion, purchase and wearable tests passed. Independent review and store configuration remain outstanding. No direct signing, release or deployment.
+
 ## 2026-12-18 — Integrate the Home header and mobile build guide
 
 Codex · [#490](https://github.com/nasrinaiv0/movo/pull/490) merged at [c465581](https://github.com/nasrinaiv0/movo/commit/c465581036ae9b5fc647b6ed966937613f2e41e9) with all applicable checks passing. [#492](https://github.com/nasrinaiv0/movo/pull/492) integrates that revision and adds direct test build links and per-store evidence status. All 123 local release tests passed. Hosted checks pending. See [verification and rollback](engineering/updates/2026-12-18-build-guide.md). Store authorization remains separate.
