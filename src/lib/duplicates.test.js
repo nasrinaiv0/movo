@@ -29,3 +29,28 @@ test('reference IDs decide: same ref is a duplicate, different refs are two paym
   const rows2 = [{ ...rows[0], occurred_at: '2026-10-30T04:00:00Z' }];
   expect(findDuplicate({ merchant: 'GCash payment', amount: 500, type: 'expense', date: '2026-10-30T05:00:00Z', ref: '9990001111' }, rows2)).toBeNull();
 });
+
+test.each([
+  ['Grab', 'Grabber'], ['Rose Garden Cafe', 'Rose Pharmacy'], ['Blue Coffee', 'Red Coffee'],
+  ['Cafe', 'Cafe Lila'], ['Store', 'Store'], ['', 'Market'], ['Market One', 'Market Two'],
+])('does not use a substring or one shared word as proof (%s, %s)', (a, b) => {
+  expect(sameMerchant(a, b)).toBe(false);
+});
+
+test.each([['Café Luna, Inc.', 'Cafe Luna'], ['Jollibee', 'Jollibee Katipunan'], ['7-Eleven Store #123', '7 eleven']])(
+  'keeps normalized merchant aliases (%s, %s)', (a, b) => expect(sameMerchant(a, b)).toBe(true));
+
+const transfer = { id: 'posted', merchant: 'Move funds', transaction_type: 'transfer', amount: 100, currency: 'PHP',
+  account_id: 'a', transfer_to_account_id: 'b', occurred_at: '2026-11-02T09:30:00Z' };
+test.each([{ currency: 'USD' }, { transfer_to_account_id: 'c' }, { account_id: 'c' }, { transaction_type: 'income' }])(
+  'does not collapse payments with conflicting ledger fields %j', change => {
+    const other = { ...transfer, id: 'other', ...change };
+    expect(findDuplicate(other, [transfer])).toBeNull();
+    expect(findDuplicate({ ...other, ref: 'AB1234' }, [{ ...transfer, note: 'Ref AB1234' }])).toBeNull();
+  });
+
+test('structured references take precedence over fuzzy similarity and notes', () => {
+  const row = { ...transfer, external_reference: 'AB_1234', note: 'Ref OTHER' };
+  expect(findDuplicate({ ...transfer, id: 'other', ref: 'OTHER' }, [row])).toBeNull();
+  expect(findDuplicate({ ...transfer, id: 'other', ref: 'ab_1234', merchant: 'Unknown' }, [row])).toBe(row);
+});

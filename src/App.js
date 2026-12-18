@@ -123,7 +123,7 @@ import { positiveMoney } from './lib/moneyMath';
 import { startIosInterface } from './lib/iosInterface';
 import { enableFontScaling, fontScaleCss, fontScaleOf, fontStyleOf, isSmallScreen, loadFontStyle, SMALL_SCREEN_QUERY } from './lib/fontPrefs';
 import RecentLogsSheet, { SOURCE_LABEL } from './components/RecentLogsSheet';
-import { inboxLogPayload } from './lib/inboxLog';
+import { inboxLogPayload, reviewInboxMatch } from './lib/inboxLog';
 import { AUTOMATION_SOURCES } from './lib/transactionSources';
 import { BudgetsSheet, SpendingLimitsSheet, budgetProgress } from './components/Budgets';
 import { monthOverMonth } from './lib/trend';
@@ -1590,8 +1590,9 @@ function App() {
     const occurred_at = sharedLedgerEditedTimestamp(editingId ? rawTxs.find(x => x.id === editingId) : null, draft.occurred_at, clock, stamp.toISOString());
     const txCurrency = formAccounts.find(a => a.id === draft.account_id)?.currency || base;
     // Duplicate guard (receipts, notifications, chat and manual entries): warn once, a second Save logs it anyway.
-    const dup = editingId ? null : findDuplicate({ merchant: draft.merchant, amount, type, date: occurred_at, account_id: draft.account_id, ref: draft.ref || '' }, rawTxs);
-    const sig = `${type}|${amount}|${draft.merchant.trim().toLowerCase()}|${draft.occurred_at}|${draft.account_id}`;
+    const dup = editingId ? null : findDuplicate({ merchant: draft.merchant, amount, type, date: occurred_at, account_id: draft.account_id, currency: txCurrency, transfer_to_account_id: draft.transfer_to_account_id, ref: draft.ref || '' }, rawTxs);
+    const sig = JSON.stringify([type, amount, draft.merchant.trim().toLowerCase(), draft.occurred_at,
+      draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
     if (dup && dupAck.current !== sig) { dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
     setBusy(true);
@@ -2275,8 +2276,12 @@ function App() {
     const account = matchAccount(entry.card, accountsView.filter(a => !a.is_archived));
     if (!account) { notify(tr('Add an account or card in Wallet first, then log this transaction.')); return; }
     const payload = { merchant: entry.merchant, amount: entry.amount, transaction_type: 'expense', category: guessCategory(entry.merchant, { memory: categoryMemory }), account_id: account.id, occurred_at: entry.at || new Date().toISOString(), note: `${tr('Logged from {source}', { source: entry.source })}${entry.card ? ` · ${entry.card}` : ''}${entry.ref ? ` · Ref ${entry.ref}` : ''}` };
-    const dup = findDuplicate({ ...payload, ref: entry.ref }, rawTxs);
-    if (dup) { notify(`${dupText(dup)} ${tr('The {source} notification was not added twice.', { source: tr(entry.source) })}`); return; }
+    const dup = findDuplicate({ ...payload, currency: account.currency, ref: entry.ref }, rawTxs);
+    if (dup) {
+      if (!entry.ref || refOf(dup) !== entry.ref) setPendingLog({ ...entry, trusted: true });
+      notify(`${dupText(dup)} ${tr('The {source} notification was not added twice.', { source: tr(entry.source) })}`);
+      return;
+    }
     try {
       const id = newRecordId();
       const source = AUTOMATION_SOURCES.includes(entry.src) ? entry.src : 'notification';
@@ -2734,12 +2739,16 @@ function App() {
   };
   // The person chooses what a failed automation was (owner, 2026-12-14): expense, income or transfer (lib/inboxLog.js).
   const logInboxItem = async (item, choice) => {
-    const { account_id, amount, merchant } = choice;
+    const { amount, merchant } = choice;
     const built = inboxLogPayload(item, choice, formAccounts, { base, categoryFor: name => guessCategory(name, { memory: categoryMemory }),
       note: tr('Logged from {source}', { source: tr(SOURCE_LABEL[item.source] || 'Notification') }) });
     if (built.error) { notify(tr(built.error)); return; }
-    const { type, payload } = built;
-    const dup = findDuplicate({ merchant, amount, type, date: payload.occurred_at, account_id, ref: item.external_reference || '' }, rawTxs);
+    const { payload } = built;
+    const review = await reviewInboxMatch(payload, rawTxs, match => confirm({
+      title: tr('Log this payment?'), message: dupText(match), confirmLabel: tr('Log anyway'),
+    }));
+    if (review.cancelled) return;
+    const dup = review.existing;
     try {
       let row = null;
       if (!dup) {
@@ -2843,25 +2852,24 @@ function App() {
     return () => { cancelled = true; };
   }, [sheet?.name, automationAvailable, session?.access_token, prefs.autoLogKey, prefs.autoLogAccount]);
 
-  const handledLink = useRef('');
-  const recordsRef = useRef(rawTxs);
-  recordsRef.current = rawTxs;
   useEffect(() => {
     if (!authReady || (session?.user && !cloudMode)) return undefined;
     const handle = () => {
       const hash = window.location.hash;
       const entry = readLogLink(hash);
-      if (!entry || handledLink.current === hash) return;
-      handledLink.current = hash;
+      if (!entry) return;
       window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
       // Handle each link once: a link that needs Platinum opens the plans sheet a single time (it used to re-open on
       // every render while the link stayed in the address bar, which looped).
       if (!can('automation')) { setSheet({ name: 'planOffer', feature: 'automation' }); return; }
       if (entry.invalid) { notify(tr('That payment link had no valid amount, so nothing was logged.')); return; }
-      if (isRepeat(entry)) return;
-      const dup = findDuplicate({ merchant: entry.merchant, amount: entry.amount, type: 'expense', ref: entry.ref, date: entry.at || new Date().toISOString() }, recordsRef.current);
-      if (dup) { notify(`${dupText(dup)} ${tr('The {source} notification was not added twice.', { source: tr(entry.source) })}`); return; }
       const trusted = sameKey(entry.key, prefs.autoLogKey);
+      delete entry.key;
+      // Untrusted links cannot prime the replay filter for a trusted payment.
+      if (trusted && isRepeat(entry, session?.user?.id)) {
+        if (!entry.ref) setPendingLog({ ...entry, trusted });
+        return;
+      }
       if (trusted && prefs.autoLog) autoLogFor(entry);
       else setPendingLog({ ...entry, trusted });
     };

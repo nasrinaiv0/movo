@@ -1247,6 +1247,9 @@ test('Apple Pay payment prompt Log button opens a prefilled expense form', async
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
     expect(stored()).toHaveLength(1);
     expect(container.textContent).toMatch(/not added twice/);
+    expect(container.querySelector('[role="alertdialog"][aria-label="Log this payment?"]')).not.toBeNull();
+    clickButton(container, 'Dismiss payment');
+    expect(stored()).toHaveLength(1);
   });
 
   test('a confirmed (Log) Google Pay prompt keeps Google Pay as its source', async () => {

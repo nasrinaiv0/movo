@@ -1,4 +1,4 @@
-import { inboxLogPayload } from './inboxLog';
+import { inboxLogPayload, reviewInboxMatch } from './inboxLog';
 
 const BPI = { id: 'a1', name: 'BPI', currency: 'PHP' }, GCASH = { id: 'a2', name: 'GCash', currency: 'PHP' }, USD = { id: 'a3', name: 'Wise', currency: 'USD' };
 const accounts = [BPI, GCASH, USD];
@@ -35,4 +35,17 @@ test('a transfer without a different destination, or across currencies, is refus
 test('without a choice it keeps the alert\'s own direction, as before', () => {
   expect(inboxLogPayload({ ...item, transaction_type: 'income' }, choice, accounts, opts).type).toBe('income');
   expect(inboxLogPayload({ ...item, transaction_type: undefined }, choice, accounts, opts).type).toBe('expense');
+});
+
+test('only an exact inbox reference can silently reuse a transfer', async () => {
+  const { payload } = inboxLogPayload(item, { ...choice, transaction_type: 'transfer', transfer_to_account_id: 'a2' }, accounts, opts);
+  const existing = { ...payload, id: 'tx1' };
+  const ask = jest.fn();
+  expect(await reviewInboxMatch(payload, [existing], ask)).toEqual({ existing });
+  expect(ask).not.toHaveBeenCalled();
+  const ambiguous = { ...payload, external_reference: undefined };
+  ask.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  expect(await reviewInboxMatch(ambiguous, [existing], ask)).toEqual({ cancelled: true });
+  expect(await reviewInboxMatch(ambiguous, [existing], ask)).toEqual({ existing: null });
+  expect(ask).toHaveBeenCalledTimes(2);
 });

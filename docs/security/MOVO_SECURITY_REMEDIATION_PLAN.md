@@ -135,3 +135,7 @@ The prior review was a partial source inspection. It did not execute the test su
 - Full tenant-isolation, device automation, account deletion, live store purchase and browser penetration tests remain release blockers.
 
 - Privacy supplements now disclose optional NasrinAI financial context, voice/camera, hosting providers, market/favicon requests, unencrypted local storage, supported 90-day Archive and deletion exceptions. Reconcile with production vendor contracts before publication.
+
+## 2026-12-18 duplicate and concurrency acceptance
+
+See [payment review](../engineering/updates/2026-12-18-payment-review.md) for overlapping merchant names, owner isolation, transfer endpoints, currency, reference identity, explicit confirmation and concurrent credential revocation. The client warning is advisory. Store and provider evidence remain outstanding.

@@ -8,7 +8,7 @@ import { findReference } from './ocr';
  * anything else is shown as a prompt, so a link from a website or message can never add records by itself.
  */
 const SOURCES = { applepay: 'Apple Pay', googlepay: 'Google Pay', notification: 'Notification', bank: 'Bank alert', siri_shortcut: 'Siri' };
-const SEEN = 'movo.autolog.seen.v1';
+let recentLinks = [];
 
 export const newKey = () => {
   const bytes = new Uint8Array(16); window.crypto.getRandomValues(bytes);
@@ -190,14 +190,15 @@ export function readLogLink(hash = '') {
   return { amount, merchant: merchant || SOURCES[src], card: (p.get('card') || '').trim().slice(0, 100), src, source: SOURCES[src], key: p.get('k') || '', ref, at: Number.isFinite(when) && Math.abs(Date.now() - when) < 7 * 86400000 ? new Date(when).toISOString() : '' };
 }
 
-/** Drops repeats of the same payment that arrive within two minutes (automations can fire twice). */
-export function isRepeat(entry) {
-  const id = `${entry.src}|${entry.amount}|${entry.merchant.toLowerCase()}`; const now = Date.now();
-  let seen = [];
-  try { seen = (JSON.parse(localStorage.getItem(SEEN)) || []).filter(s => now - s.t < 120000); } catch { seen = []; }
-  const repeat = seen.some(s => s.id === id);
-  try { localStorage.setItem(SEEN, JSON.stringify([...seen, { id, t: now }].slice(-50))); } catch { /* ignore */ }
-  return repeat;
+// Short-lived delivery filter only. Never persist payment details or the
+// link's secret. On restart the ledger and duplicate review remain authoritative.
+export function isRepeat(entry, owner) {
+  const id = JSON.stringify([owner, entry.src, entry.amount, entry.merchant.toLowerCase(), entry.card, entry.ref, entry.at]);
+  const now = Date.now();
+  recentLinks = recentLinks.filter(item => now - item.time < 120000 && item.time <= now);
+  if (recentLinks.some(item => item.id === id)) return true;
+  recentLinks = [...recentLinks.slice(-49), { id, time: now }];
+  return false;
 }
 
 const GENERIC = new Set(['account', 'card', 'wallet', 'bank', 'using', 'with', 'from', 'gamit']);

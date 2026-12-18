@@ -150,3 +150,14 @@ test.each(['sms', 'applepay-alerts'])('%s prompts keep the selected source and c
     expect(prompt).toContain(mode === source ? 'Key message' : 'Key notice');
   }
 });
+
+test('the repeat window distinguishes reference, card, owner and payment time', () => {
+  const { isRepeat } = require('./autoLog');
+  const entry = { src: 'notification', merchant: 'Test bakery', amount: 9, card: 'A', ref: '1001', at: '2026-11-02T09:30:00Z' };
+  expect(isRepeat(entry, 'owner-a')).toBe(false);
+  expect(isRepeat(entry, 'owner-a')).toBe(true);
+  expect(isRepeat(entry, 'owner-b')).toBe(false);
+  expect(isRepeat({ ...entry, ref: '1002' }, 'owner-a')).toBe(false);
+  expect(isRepeat({ ...entry, card: 'B' }, 'owner-a')).toBe(false);
+  expect(isRepeat({ ...entry, ref: '', at: '2026-11-02T09:31:00Z' }, 'owner-a')).toBe(false);
+});

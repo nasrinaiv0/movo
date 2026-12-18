@@ -3609,3 +3609,9 @@ Branch `fix/store-compliance-preflight` from 4d3fc65. [Findings, evidence and ha
 Codex · [fix/movo-release-stabilization-20261218](https://github.com/nasrinaiv0/movo/tree/fix/movo-release-stabilization-20261218) · [scope, evidence, screenshots and rollback](engineering/updates/2026-12-18-release-stabilization.md)
 
 Combined #484, #481 and #482 on 24a1b094 without changing those branches. Added credential race guards, AI response and row validation, and corrected mobile navigation acceptance. Local production build and 2,491 Jest tests passed. GitHub candidate checks, database rollout, upstream isolation, signed device acceptance and store attestations remain gates. No merge, production write, release signing or publication. Keep #47 and #143 open.
+
+## 2026-12-18 — Distinguish device retries from similar purchases
+
+Codex · [#485](https://github.com/nasrinaiv0/movo/pull/485) · [test matrix, screenshots and rollback](engineering/updates/2026-12-18-payment-review.md)
+
+Reproduced 13 duplicate matching failures. Review ambiguous automation matches before resolving inbox items. Preserved reference priority within compatible ledger fields and isolated short-lived link repeats by owner. npm run build passed 2,508 tests. #481 iPhone and iPad now pass. #485 first-head database jobs and disposable AAB passed. Recheck every head before authorization. No merge or production change.
