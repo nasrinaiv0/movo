@@ -1,3 +1,7 @@
+## 2026-12-18 — Recover iPad XCTest startup on PR #489
+
+Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) · [diagnosis, validation and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md#ipad-simulator-follow-up--2026-12-18). The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/50233167427/job/154927797477) was killed before any test cases started. The combined simulator check failed as required. Extended the single startup retry to this precise diagnostic. All 101 targeted Python tests and 48 Node checks passed locally. Hosted checks still required. No production release or credential changes. [Home header #490](https://github.com/nasrinaiv0/movo/pull/490) remains separate and also edits this register.
+
 ## 2026-12-18 — Prepare iOS production signing from an iPhone
 
 Codex · [feat/iphone-production-signing](https://github.com/nasrinaiv0/movo/tree/feat/iphone-production-signing) · [audit, tests, security and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). One GitHub build-number input, automatic App and Watch provisioning, owner-approved TestFlight delivery. Based on #488 with no other open PR at refresh. Local app tests, release fixtures, dependency audits, assets and native project preparation passed. Hosted checks and live validation remain outstanding. Compliance and rights gates still hold production. No credentials changed, certificates issued or revoked, or builds uploaded.
