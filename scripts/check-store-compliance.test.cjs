@@ -82,9 +82,21 @@ test('only a verified candidate can export numeric Play history to Actions', t =
   }
   const upload = () => run(tmp, ['google', 'upload'], env);
   save(true);
+  assert.throws(() => run(tmp,['google','upload'],{...env,MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:''}),/MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
+  assert.ok(!fs.existsSync(output));
   upload();
   assert.equal(fs.readFileSync(output,'utf8'), 'play_floor=33\nplay_verified_at='+history.verifiedAt+'\n');
   fs.truncateSync(output);
+  fs.unlinkSync(path.join(dir,'manifest.sig'));
+  manifest.reviews.independentReview.status = 'pending';
+  save(false);
+  for (const platform of ['apple','google']) {
+    assert.throws(()=>run(tmp,[platform,'upload'],{...env,MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:''}), error =>
+      ['independentReview','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY','manifest.sig'].every(label=>error.message.includes(label)));
+  }
+  assert.equal(fs.readFileSync(output,'utf8'),'');
+  manifest.reviews.independentReview.status = 'reviewed';
+  save(true);
   history.highestUploadedOrReserved = '1';
   save(false);
   assert.throws(upload, /attestation invalid/);

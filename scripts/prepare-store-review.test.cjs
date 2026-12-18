@@ -1,0 +1,100 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const {createHash} = require('node:crypto');
+const { draft, report } = require('./prepare-store-review.cjs');
+const { COMMON, PLATFORM, FINAL, evidenceGaps } = require('./check-store-compliance.cjs');
+const candidate = 'a'.repeat(64);
+function fixture(t) {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'review-kit-')));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const dir = path.join(root,'docs/store-compliance/evidence');
+  fs.mkdirSync(dir,{recursive:true});
+  return {root,dir};
+}
+
+test('draft binds only mechanical facts, without inheriting a signature or review from another build', t=>{
+  const {root,dir} = fixture(t);
+  const bytes = Buffer.from('redacted fixture\r\n');
+  fs.writeFileSync(path.join(dir,'accountDeletion.md'),bytes);
+  fs.writeFileSync(path.join(dir,'manifest.sig'),'old signature');
+  const data = draft(root,candidate);
+  assert.equal(data.candidate,candidate);
+  assert.equal(data.reviews.accountDeletion.sha256,createHash('sha256').update(bytes).digest('hex'));
+  assert.equal(data.reviews.accountDeletion.evidence,'docs/store-compliance/evidence/accountDeletion.md');
+  for(const entry of Object.values(data.reviews)){
+    assert.equal(entry.status,'pending');
+    assert.equal(entry.reviewer,null);
+    assert.equal(entry.reviewedOn,null);
+  }
+  assert.equal(Object.keys(data.reviews).length,18);
+  for(const platform of ['apple','google']){
+    assert.deepEqual(evidenceGaps(root,data,platform,'submission',candidate),[...COMMON,...PLATFORM[platform],...FINAL[platform]]);
+  }
+  assert.throws(()=>draft(root,'main'),/fingerprint/);
+});
+
+test('never hash empty, linked or ambiguous records into a draft', t=>{
+  const {root,dir} = fixture(t);
+  fs.writeFileSync(path.join(dir,'identityRights.txt'),'');
+  fs.writeFileSync(path.join(dir,'independentReview.pdf'),'document');
+  fs.writeFileSync(path.join(dir,'independentReview.md'),'duplicate');
+  fs.symlinkSync('independentReview.pdf',path.join(dir,'legalAndPrivacy.pdf'));
+  const data = draft(root,candidate);
+  for(const name of ['identityRights','independentReview','legalAndPrivacy']){
+    assert.equal(data.reviews[name].sha256,null);
+    assert.equal(data.reviews[name].evidence,null);
+  }
+});
+
+test('report distinguishes missing Apple rights, both store checks, signature and the public key', t=>{
+  const {root} = fixture(t);
+  const worksheet = draft(root,candidate);
+  worksheet.reviews.googleStoreSetup.playHistory = {highestUploadedOrReserved:'31',verifiedAt:'1'};
+  const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
+  for(const name of ['appleStoreSetup','googleStoreSetup','nameAndTrademark','manifest.sig','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY',candidate]){
+    assert.ok(summary.includes(name),name);
+  }
+  assert.match(summary,/play_version_baseline_stale/);
+  assert.doesNotMatch(summary,/signedDeviceAndLiveBackend|PurchaseLifecycle|androidBinaryAndWear/);
+});
+
+test('setting checks identify missing values without copying secrets to the report',()=>{
+  const { missingSettings } = require('./store-settings.cjs');
+  const apple = {HAS_APPLE_TEAM_ID:'true', BUILD_NUMBER:'42', HAS_MOVO_DISTRIBUTION_KEY:'true'};
+  const api = ['APPLE_API_ISSUER_ID','APPLE_API_KEY_ID','APPLE_API_PRIVATE_KEY'];
+  assert.deepEqual(missingSettings('apple',apple),api);
+  for(const key of api) apple['HAS_'+key]='true';
+  assert.deepEqual(missingSettings('apple',apple),[]);
+  delete apple.HAS_MOVO_DISTRIBUTION_KEY;
+  assert.match(missingSettings('apple',apple).join(' '),/MOVO_DISTRIBUTION_KEY/);
+  apple.HAS_APPLE_DISTRIBUTION_CERTIFICATE_BASE64 = 'true';
+  apple.HAS_APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD = 'true';
+  assert.deepEqual(missingSettings('apple',apple),[]);
+  delete apple.BUILD_NUMBER;
+  assert.deepEqual(missingSettings('apple',apple),['APPLE_APP_PROVISIONING_PROFILE_BASE64','APPLE_WATCH_PROVISIONING_PROFILE_BASE64']);
+  const play = {HAS_PLAY_UPLOAD_KEY_ALIAS:'unexpected-sensitive-content'};
+  const errors = missingSettings('google',play);
+  assert.ok(errors.includes('PLAY_UPLOAD_KEY_ALIAS'));
+  assert.ok(errors.includes('REACT_APP_SUPABASE_URL'));
+  assert.ok(!errors.join('').includes('unexpected-sensitive-content'));
+  for(const name of errors) play['HAS_'+name]='true';
+  assert.deepEqual(missingSettings('google',play),[]);
+  assert.throws(()=>missingSettings('unknown',{}));
+});
+
+test('workflow settings flags are booleans only, with no direct keystore or API key exposure',()=>{
+  for(const file of ['apple-app-store-release','google-play-release']){
+    const text=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/'+file+'.yml'),'utf8');
+    const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
+    assert.equal(flags.length,file.startsWith('apple')?9:6);
+    for(const line of flags){
+      const name = line.split(':')[0].slice(4);
+      const source = name === 'REACT_APP_SUPABASE_URL' ? 'vars' : 'secrets';
+      assert.equal(line, "HAS_"+name+": ${{ "+source+"."+name+" != '' }}");
+    }
+  }
+});

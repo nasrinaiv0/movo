@@ -1,0 +1,37 @@
+'use strict';
+const fs = require('node:fs');
+
+// Only compare presence flags. The protected signing steps validate actual material.
+function missingSettings(platform, env) {
+  const absent = name => env['HAS_'+name] !== 'true';
+  if (platform === 'google') {
+    return ['PLAY_UPLOAD_KEYSTORE_BASE64','PLAY_UPLOAD_KEY_ALIAS','PLAY_UPLOAD_STORE_PASSWORD',
+      'PLAY_UPLOAD_KEY_PASSWORD','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
+  }
+  if (platform !== 'apple') throw Error('Unknown store');
+  // The automatic workflow has a required BUILD_NUMBER. The earlier workflow
+  // selects delivery separately and needs both pre-installed profiles.
+  const automatic = Boolean(env.BUILD_NUMBER);
+  const required = ['APPLE_TEAM_ID'];
+  if (automatic || env.UPLOAD_REQUESTED === 'true') {
+    required.push('APPLE_API_ISSUER_ID','APPLE_API_KEY_ID','APPLE_API_PRIVATE_KEY');
+  }
+  const pair = ['APPLE_DISTRIBUTION_CERTIFICATE_BASE64','APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD'];
+  if (!automatic) required.push(...pair,'APPLE_APP_PROVISIONING_PROFILE_BASE64','APPLE_WATCH_PROVISIONING_PROFILE_BASE64');
+  const missing = required.filter(absent);
+  if (automatic && absent('MOVO_DISTRIBUTION_KEY') && pair.some(absent)) {
+    missing.push('MOVO_DISTRIBUTION_KEY or the existing distribution certificate and password pair');
+  }
+  return missing;
+}
+
+if (require.main === module) {
+  const missing = missingSettings(process.argv[2],process.env);
+  if (missing.length) {
+    const message = 'Missing Google Play settings — '+missing.join(', ');
+    console.error(message);
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+message+'\n\nCheck [google-play-release](https://github.com/nasrinaiv0/movo/settings/environments). REACT_APP_SUPABASE_URL is a variable. Other entries are secrets. Reuse the registered upload key.\n');
+    process.exitCode = 1;
+  }
+}
+module.exports = { missingSettings };
