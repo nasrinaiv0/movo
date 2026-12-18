@@ -152,6 +152,17 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('XCTAssertTrue(guestReady', setup)
         self.assertIn('testFirstRunTransitionsOnSlowIPad', source)
 
+    def test_welcome_tap_checks_dismissal_without_retrying_consent(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        welcome, other_steps = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)
+        self.assertIn("testWelcomeDismissalIsBounded", source)
+        self.assertLess(welcome.index("waitForSteadyFrame(skip)"), welcome.index("tapIfVisible(skip"))
+        self.assertIn("skip.waitForNonExistence(timeout: 5)", welcome)
+        self.assertIn('web.staticTexts["Welcome to MOVO"].exists', welcome)
+        self.assertIn("whileCurrent: current", welcome)
+        self.assertIn("XCTAssertTrue(dismissed", welcome)
+        self.assertNotIn("dismissWelcome(", other_steps)
+
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]

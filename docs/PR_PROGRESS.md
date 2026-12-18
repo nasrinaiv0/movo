@@ -2,6 +2,10 @@
 
 Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) · [diagnosis, validation and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md#ipad-simulator-follow-up--2026-12-18). The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/50233167427/job/154927797477) was killed before any test cases started. The combined simulator check failed as required. Extended the single startup retry to this precise diagnostic. All 101 targeted Python tests and 48 Node checks passed locally. Hosted checks still required. No production release or credential changes. [Home header #490](https://github.com/nasrinaiv0/movo/pull/490) remains separate and also edits this register.
 
+## 2026-12-18 — Verify the iPhone Welcome transition
+
+Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [iPhone evidence and rollback](engineering/updates/2026-12-18-store-build-preflight.md#iphone-welcome-dismissal). An iPhone simulator remained on Welcome after the Skip tap. Confirm dismissal and bound a retry to that control. All 68 simulator host checks passed. Android native and disposable signing passed on 6d81a99. The combined web build with #490 passed 2,511 tests and 180 layouts. Hosted checks pending.
+
 ## 2026-12-18 — Preserve Play version checks before signing settings
 
 Codex · [#492](https://github.com/nasrinaiv0/movo/pull/492) · [failure and correction](engineering/updates/2026-12-18-store-build-preflight.md#play-workflow-order-follow-up). Restored the keystore settings order after the test AAB rejected 78e5f25. Only the reviewer key presence flag is needed for early diagnostics. 122 Node tests passed with the original reservation contract intact. Hosted checks pending. #490 remains separate.

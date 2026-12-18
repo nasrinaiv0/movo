@@ -93,6 +93,34 @@ final class MOVOAcceptance: XCTestCase {
         }
     }
 
+    // WebKit can acknowledge a tap during first layout without dismissing
+    // Welcome. Never repeat a setup action on a different or closing sheet.
+    private func dismissWelcome(tapSkip: () -> Bool, waitForDismissal: () -> Bool,
+                                stillOnWelcome: () -> Bool) -> Bool {
+        guard tapSkip() else { return false }
+        if waitForDismissal() { return true }
+        guard stillOnWelcome(), tapSkip() else { return false }
+        return waitForDismissal()
+    }
+
+    func testWelcomeDismissalIsBounded() {
+        var taps = 0
+        func attempt(_ clearsAfter: Int, welcome: Bool) -> Bool {
+            taps = 0
+            return dismissWelcome(tapSkip: { taps += 1; return true },
+                                  waitForDismissal: { taps >= clearsAfter },
+                                  stillOnWelcome: { welcome })
+        }
+        XCTAssertTrue(attempt(1, welcome: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertTrue(attempt(2, welcome: true))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(attempt(2, welcome: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertFalse(attempt(3, welcome: true))
+        XCTAssertEqual(taps, 2)
+    }
+
     func testFirstRunTransitionsOnSlowIPad() {
         // The iPad trace closed plans at t=219s. Its next query must still
         // inspect the agreement, even with an underlying navigation control.
@@ -218,7 +246,20 @@ final class MOVOAcceptance: XCTestCase {
             guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
-            case .plans, .walkthrough:
+            case .walkthrough:
+                let skip = web.buttons[step.rawValue]
+                let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
+                let dismissed = dismissWelcome(tapSkip: {
+                    self.waitForSteadyFrame(skip)
+                    return self.tapIfVisible(skip, timeout: 10, whileCurrent: current)
+                }, waitForDismissal: {
+                    skip.waitForNonExistence(timeout: 5)
+                }, stillOnWelcome: {
+                    current() && web.staticTexts["Welcome to MOVO"].exists &&
+                        skip.exists && skip.isHittable && skip.isEnabled
+                })
+                XCTAssertTrue(dismissed, "Welcome remained open after tapping Skip")
+            case .plans:
                 XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
             case .agreement:
                 XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
