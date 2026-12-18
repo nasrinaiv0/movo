@@ -121,6 +121,18 @@ export default function MovoGuide({ onDone }) {
     window.requestAnimationFrame(() => readSwitch.current?.focus({ preventScroll: true }));
   }
 
+  useEffect(() => {
+    // A removed video can keep downloading until garbage collection. Release
+    // each stream on dismissal or failure, including a replacement after Retry.
+    const video = media.current;
+    if (!video) return undefined;
+    return () => {
+      if (video.isConnected) return; // Strict Mode can replay effects on a live player.
+      video.removeAttribute('src');
+      if (video.networkState !== HTMLMediaElement.NETWORK_EMPTY) video.load();
+    };
+  }, [failed]);
+
   useLayoutEffect(() => {
     const previous = opener.current;
     done.current.focus({ preventScroll: true });

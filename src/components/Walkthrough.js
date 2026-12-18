@@ -25,7 +25,11 @@ export default function Walkthrough({ onGuide, onDone, onAccount, onImport }) {
   const [pendingChoice, setPendingChoice] = useState('');
   const fileRef = useRef(null);
   const welcome = useRef(null);
-  useEffect(() => { if (!local) welcome.current?.focus({ preventScroll: true }); }, [local]);
+  useEffect(() => {
+    // Browser Back can restore focus to the guide button before Welcome's effect runs.
+    const dialog = welcome.current;
+    if (!local && dialog && !dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
+  }, [local]);
   useEffect(() => {
     const back = () => {
       if (importing) return;

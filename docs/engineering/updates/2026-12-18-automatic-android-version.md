@@ -31,3 +31,11 @@ This replaces the required version field in [the previous manual test instructio
 - Independent review found no implementation blockers. The form now states that either SHA selects Play signing, and the README explains how to run without entering a version.
 - The combined local build with [guide fixes #483](https://github.com/nasrinaiv0/movo/pull/483) passed type checking and all 2,461 application tests. The optimized build, bundled sign-in check, Android sync and ten post-sync launcher checks passed. The synced recording and web entry point matched the built files byte for byte.
 - Hosted CI and the final merge status are tracked on the pull request. No manual dispatch, Play credential use, store upload or change to the outstanding store reviews was performed.
+
+## Integration with current main
+
+18 December 2026 · Codex · [PR #484](https://github.com/nasrinaiv0/movo/pull/484)
+
+[Run 210](https://github.com/nasrinaiv0/movo/actions/runs/50189384930/job/154782459782) used 210 in the run title and in both the validation and Gradle environments. The release bundle passed strict verification with the disposable key. Neither the protected job nor the manual artifact upload ran. Replaying 35 GitHub build records locally with fictional additions showed that an automatic test code does not affect the Play build minimum and that reusing a successful Play code is rejected.
+
+GitHub [cancelled the first iPhone job](https://github.com/nasrinaiv0/movo/actions/runs/50189384885/job/154782459875) because no hosted macOS runner acquired it. The iPad passed, but the combined job correctly failed. After [#483 merged](https://github.com/nasrinaiv0/movo/commit/24a1b0941cc5ac9f0ad0171eac7bca24bc9d276e), the integration retained both sets of entries in `docs/PR_PROGRESS.md` and kept the workflow and tests unchanged. Run the complete checks again on the new revision. No change to release gates or rollback.
