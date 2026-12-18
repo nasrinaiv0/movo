@@ -10,7 +10,7 @@ const { load, JSON_SCHEMA } = require('js-yaml');
 const xcode = require('xcode');
 const { configure } = require('./project.cjs');
 const { blockers, provenance } = require('./preflight.cjs');
-const { allocate, numeric, credentials, history, rows, main, deliver } = require('./connect.cjs');
+const { requested, numeric, credentials, history, rows, main, deliver } = require('./connect.cjs');
 
 const workflow = load(fs.readFileSync('.github/workflows/apple-app-store-release.yml', 'utf8'), { schema: JSON_SCHEMA });
 const release = workflow.jobs.release;
@@ -31,28 +31,34 @@ function temp(t) {
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   const inputs = workflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['upload_to_testflight']);
-  assert.equal(inputs.upload_to_testflight.type, 'boolean');
-  assert.equal(inputs.upload_to_testflight.default, false);
+  assert.deepEqual(Object.keys(inputs), ['build_number']);
+  assert.equal(inputs.build_number.type, 'string');
+  assert.equal(inputs.build_number.required, true);
   assert.deepEqual(workflow.permissions, { contents: 'read', actions: 'read', 'pull-requests': 'read' });
   assert.equal(release.environment, 'apple-app-store-release');
   assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
   assert.match(release.if, /github\.repository == 'nasrinaiv0\/movo'/);
-  assert.equal(release.concurrency['cancel-in-progress'], false);
+  assert.equal(workflow.concurrency['cancel-in-progress'], false);
   assert.equal(steps[0].with['persist-credentials'], false);
   assert.equal(steps[0].with.ref, '${{ github.sha }}');
   for (const step of steps) {
     if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
     if (step.run) assert.equal(spawnSync('bash', ['-n'], { input: step.run }).status, 0, step.name);
-    if (step.env?.APPLE_API_PRIVATE_KEY || step.run?.endsWith('connect.cjs upload')) {
-      assert.equal(step.if, 'inputs.upload_to_testflight');
-    }
-    if (step.env?.APPLE_TEAM_ID) assert.equal(step.id, 'sign');
+    if (step.env?.APPLE_API_PRIVATE_KEY) assert(['online','inventory','sign','validation'].includes(step.id));
+    if (step.env?.MOVO_DISTRIBUTION_KEY) assert(['inventory','sign'].includes(step.id));
     assert(!step['continue-on-error']);
   }
-  assert.deepEqual(steps.filter(s => s.id).map(s => s.id), ['checkout', 'node', 'identity', 'gate', 'toolchain',
-    'dependencies', 'tests', 'assets', 'offline', 'online', 'review_before_signing', 'sign', 'artifact',
-    'review_before_upload', 'upload', 'cleanup']);
+  assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','online','toolchain',
+    'inventory','dependencies','tests','assets','review_before_signing','sign','validation','artifact','cleanup']);
+  const delivery = workflow.jobs.testflight;
+  assert.equal(delivery.environment,'apple-testflight');
+  assert.equal(delivery.needs,'release');
+  assert.match(delivery.if,/requested == 'true'/);
+  assert.deepEqual(delivery.steps.filter(s=>s.id).map(s=>s.id),['permission','upload']);
+  for (const step of delivery.steps) {
+    if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
+    if (step.run) assert.equal(spawnSync('bash',['-n'],{input:step.run}).status,0);
+  }
   assert.equal(steps.at(-1).if, 'always()');
   assert.match(steps.at(-2).run, /release.py cleanup/);
   assert.match(steps.at(-2).if, /always\(\)/);
@@ -82,32 +88,18 @@ test('aggregate pre-upload blockers without circular signed-device requirements'
   assert.doesNotMatch(gaps, /signedDeviceAndLiveBackend|PurchaseLifecycle/);
 });
 
-test('unique valid build slots survive reruns, numeric ordering, concurrent sources and overflow', () => {
-  const numbers = new Set();
-  for (const run of [1, 2, 99, 100, 1234, 99999]) {
-    for (const attempt of [1, 2, 99]) {
-      for (const floor of [0, numeric('2000.1.1'), numeric('8000.99.99')]) {
-        const number = allocate(run, attempt, floor);
-        assert(numeric(number) > floor);
-        assert(!numbers.has(number));
-        numbers.add(number);
-      }
-    }
-  }
+test('build numbers increase numerically and refuse exhausted trains', () => {
   assert.equal(numeric('20.1'), numeric('20.1.0'));
   assert(numeric('20.10') > numeric('20.9.99'));
-  for (const args of [[1, 100], [0, 2], [1, NaN], [100000, 1], [1, 1, 99999999]]) {
-    assert.throws(() => allocate(...args));
-  }
+  assert.throws(() => requested('9999.99.99',numeric('9999.99.99')));
   assert.throws(() => numeric('abc'));
 });
 
-test('offline allocation never authenticates or uploads', async t => {
+test('missing credentials prevent release and unapproved uploads are disabled', async t => {
   const dir = temp(t);
   const env = { GITHUB_RUN_NUMBER: '3', GITHUB_RUN_ATTEMPT: '2', GITHUB_OUTPUT: path.join(dir, 'out'), UPLOAD_REQUESTED: 'false' };
   const fetch = t.mock.method(globalThis, 'fetch', () => { throw Error('unexpected request'); });
-  await main(env, 'plan');
-  assert.equal(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), 'number=1000.3.2\n');
+  await assert.rejects(main({...env, BUILD_NUMBER:'42'}, 'plan'), /Missing/);
   await assert.rejects(main(env, 'upload'), /disabled/);
   assert.equal(fetch.mock.callCount(), 0);
   assert.throws(() => credentials({}), /APPLE_API_KEY_ID, APPLE_API_ISSUER_ID, APPLE_API_PRIVATE_KEY/);
@@ -132,7 +124,7 @@ test('query a single existing record, build train and pending deliveries, refusi
   await assert.rejects(history(null, '1.0', async () => [app, app]), /single/);
   t.mock.method(globalThis, 'fetch', async url => Response.json({ data: await list(null, url.pathname, Object.fromEntries(url.searchParams)) }));
   await assert.rejects(main({ ...fixture, GITHUB_RUN_NUMBER: '3', GITHUB_RUN_ATTEMPT: '2', APP_ID: '42',
-    BUILD_NUMBER: '1000.3.2', VERSION: '1.0', UPLOAD_REQUESTED: 'true' }, 'upload'), /duplicate/);
+    BUILD_NUMBER: '1000.3.2', VERSION: '1.0', UPLOAD_REQUESTED: 'true', APPROVED_RUN:'12', GITHUB_RUN_ID:'12' }, 'upload'), /duplicate/);
 });
 
 test('signed API JWT, bounded pagination and no credential forwarding', async t => {
@@ -150,6 +142,8 @@ test('signed API JWT, bounded pagination and no credential forwarding', async t 
   next = 'https://untrusted.invalid/v1/builds';
   await assert.rejects(rows(api, endpoint, {}), /Unsafe/);
   assert.equal(mock.mock.callCount(), 3);
+  mock.mock.mockImplementation(async () => Response.json({data:[],meta:{paging:{total:1}}}));
+  await assert.rejects(rows(api, endpoint, {}), /Incomplete/);
   mock.mock.mockImplementation(async () => new Response(null, { status: 401 }));
   await assert.rejects(rows(api, endpoint, {}), /401/);
 });
@@ -168,7 +162,7 @@ test('validation precedes delivery, ambiguity fails closed and API files are del
       if (args[1] === '--validate-app') return { status: Number(scenario === 'validation'), stdout: 'VALIDATION SUCCEEDED' };
       return { status: Number(scenario === 'upload'), stdout: scenario === 'duplicate' ? 'Redundant Binary' :
         scenario === 'unknown' ? '' : 'UPLOAD SUCCEEDED' };
-    });
+    }, true);
     if (scenario === 'accepted') call();
     else assert.throws(call, /failed|Duplicate/);
     assert.deepEqual(modes, scenario === 'validation' ? ['--validate-app'] : ['--validate-app', '--upload-app']);

@@ -342,8 +342,33 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("attempt-1/bootstrap-summary.txt", paths)
         self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
 
+    # iPad job 154927797477. The runner announced startup, but no test case began.
+    preparation_exit = (
+        "MOVOVisualAcceptance-Runner[31968:94630] [Default] Running tests...\n"
+        "Testing failed:\n\tMOVOVisualAcceptance-Runner (31968) encountered an error "
+        "(Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. "
+        "(Underlying Error: Test crashed with signal kill while preparing to run tests.))\n"
+        "** TEST FAILED **\nTesting started\n"
+    )
+
+    def test_xctest_recovers_a_runner_killed_while_preparing_tests(self):
+        status, commands, paths = self.run_xctest_attempts(
+            (65, self.preparation_exit), (0, "** TEST SUCCEEDED **\n"),
+        )
+        self.assertIsNone(status)
+        self.assertEqual(["test", "test-without-building"],
+                         [command[-1] for command in commands if command[0] == "xcodebuild"])
+        self.assertIn("attempt-1/bootstrap-summary.txt", paths)
+        self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
+
     def test_xctest_does_not_retry_after_an_assertion_or_app_crash(self):
         for log in (
+            "Test Suite 'Acceptance' started at 05:50:52.\n" + self.preparation_exit,
+            "Test Case '-[Acceptance testAppearance]' started.\n" + self.preparation_exit,
+            "MOVOAcceptance.swift:92: error: XCTFail failed\n" + self.preparation_exit,
+            self.preparation_exit.replace("while preparing to run tests", "while running tests"),
+            self.preparation_exit.replace("MOVOVisualAcceptance-Runner", "App"),
+            self.preparation_exit.replace("signal kill", "signal abort"),
             "Test Case '-[Acceptance testAppearance]' started.\nXCTAssertTrue failed\n" + self.bootstrap_exit,
             "Test case 'Acceptance.testAppearance()' failed on 'iPad'.\n" + self.bootstrap_exit,
             "MOVOAcceptance.swift:92: error: XCTFail failed\n" + self.bootstrap_exit,
@@ -359,12 +384,21 @@ class IosSimulatorSmokeTests(unittest.TestCase):
 
     def test_a_second_bootstrap_failure_fails_and_preserves_both_run_logs(self):
         status, commands, paths = self.run_xctest_attempts(
-            (65, self.bootstrap_exit), (65, self.bootstrap_exit),
+            (65, self.bootstrap_exit), (65, self.preparation_exit),
         )
         self.assertIn("XCTest failed", status)
         self.assertEqual(2, sum(command[0] == "xcodebuild" for command in commands))
         self.assertIn("attempt-1/native-visual.log", paths)
         self.assertIn("attempt-2/native-visual.log", paths)
+
+    def test_preparation_message_cannot_recover_a_cancelled_build_or_supply_missing_evidence(self):
+        status, commands, _ = self.run_xctest_attempts((130, self.preparation_exit))
+        self.assertIn("exit status 130", status)
+        self.assertEqual(1, sum(command[0] == "xcodebuild" for command in commands))
+        status, _, _ = self.run_xctest_attempts(
+            (65, self.preparation_exit), (0, "** TEST SUCCEEDED **\n"), screenshot=None,
+        )
+        self.assertIn("PNG screenshot", status)
 
     def test_xctest_success_still_requires_an_actual_screenshot_attachment(self):
         for screenshot in (None, b"invalid screenshot"):

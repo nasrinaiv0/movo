@@ -81,7 +81,7 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
   const exact = (lines, value) => lines.some(line => line.trim() === value);
   const commands = lines => lines.map(line => line.trim()).filter(line => !line.startsWith('#'));
   const workflowRoot = namedBlock(yamlLines, 0, 'workflows');
-  const testflight = namedBlock(workflowRoot, 2, 'ios-testflight');
+
   const seasonal = namedBlock(workflowRoot, 2, 'ios-seasonal-artifact');
   const directKeys = lines => lines.filter(line => /^ {4}\S/.test(line) && !line.trimStart().startsWith('#'))
     .map(line => /^ {4}([a-z_]+):(?:\s|$)/.exec(line)?.[1] || '');
@@ -107,13 +107,9 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
       && scripts.includes('script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"')
       && exact(namedBlock(lines, 4, 'artifacts'), '- build/ios/ipa/*.ipa');
   };
-  const publishing = namedBlock(testflight, 4, 'publishing');
-  const applePublishing = namedBlock(publishing, 6, 'app_store_connect');
-  assert(canonicalKeys(testflight, [...commonKeys, 'triggering', 'publishing'])
-    && signed(testflight)
-    && exact(applePublishing, 'auth: integration')
-    && exact(applePublishing, 'submit_to_testflight: true'),
-  'Signed TestFlight pipeline is missing or not reproducible');
+  assert(workflowRoot.filter(line => /^  \S/.test(line)).length === 1 &&
+    !yamlLines.some(line => /submit_to_testflight|^\s*publishing:/.test(line)),
+    'Signed seasonal artifact pipeline must be the sole Codemagic workflow');
 
   // Seasonal signing is manual and artifact-only. A publish/trigger block,
   // including unexpected alternate key syntax, must fail the source gate.

@@ -30,6 +30,15 @@ function blockers(env, check = run, evidence = require('../../docs/app-store/sub
   return errors;
 }
 
+async function unusedArtifact(env, request=fetch) {
+  const {requested,numeric} = require('./connect.cjs');
+  const name = 'MOVO-iOS-Signed-IPA-' + env.VERSION + '-' + numeric(requested(env.BUILD_NUMBER,0));
+  const response = await request('https://api.github.com/repos/nasrinaiv0/movo/actions/artifacts?name='+encodeURIComponent(name), {
+    headers:{Authorization:'Bearer '+env.MOVO_GITHUB_RELEASE_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
+  if (!response.ok || (await response.json()).total_count !== 0) throw Error('Build already archived or history unavailable.');
+  return name;
+}
+
 async function main() {
   const env = process.env;
   const errors = [];
@@ -44,6 +53,7 @@ async function main() {
     const gaps = blockers(env);
     fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');
     errors.push(...gaps);
+    if (!errors.length) fs.appendFileSync(env.GITHUB_OUTPUT,'filename=' + await unusedArtifact(env) + '\n');
   }
   if (errors.length) {
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY, '### Release blockers\n- ' + errors.join('\n- ') + '\n');
@@ -52,4 +62,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { provenance, blockers };
+module.exports = { provenance, blockers, unusedArtifact };
