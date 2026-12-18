@@ -121,8 +121,21 @@ describe('authenticated transcription route', () => {
     await handler(request(), res);
     expect(res.statusCode).toBe(200);
     expect(res.body).toEqual({ text: 'Lunch 250' });
-    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent']]);
+    expect(db.from.mock.calls).toEqual([['movo_ai_financial_consent'], ['movo_ai_financial_consent']]);
     expect(res.headers['Cache-Control']).toContain('no-store');
+  });
+
+  test('revocation while transcribing withholds the transcript', async () => {
+    const lookup = db.from().maybeSingle;
+    global.fetch.mockImplementation(async () => {
+      lookup.mockResolvedValue({ data: null });
+      return ok('Synthetic private words');
+    });
+    const res = response();
+    await handler(request(), res);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ error: 'financial_context_consent_required' });
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
   test('revocation during the first transcription prevents sharing audio with the fallback', async () => {

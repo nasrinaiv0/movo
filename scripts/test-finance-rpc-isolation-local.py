@@ -521,23 +521,10 @@ def verify_friend_workspace_concurrency():
 
 
 def verify_ai_reporting_candidate():
-    """Exercise the non-migration draft at the end of the disposable database matrix only."""
+    """Exercise the canonical migration already applied by the isolated upgrade."""
     from concurrent.futures import ThreadPoolExecutor
     from threading import Barrier
     import json
-    draft = (ROOT / "docs/store-compliance/AI_REPORT_DATABASE_DRAFT.sql").read_text()
-    generated = os.environ.get("MOVO_AI_REPORT_MIGRATION_CANDIDATE")
-    if generated:
-        candidate = Path(generated).resolve(strict=True)
-        expected_root = (Path(os.environ["RUNNER_TEMP"]) / "movo-ai-migration" / "work" / "supabase" / "migrations").resolve()
-        if candidate.parent != expected_root or not candidate.name.endswith("_movo_ai_reporting_moderation_candidate.sql"):
-            raise RuntimeError("Unsafe generated candidate path")
-        migration = candidate.read_text()
-        if migration != "begin;\n" + draft + "\ncommit;\n":
-            raise RuntimeError("Migration differs from the reviewed candidate")
-        sql(migration, "CLI-generated isolated AI reporting migration candidate")
-    else:
-        sql(draft, "AI reporting isolated candidate DDL (not a migration)")
     sql((ROOT / "supabase/tests/ai_reporting_candidate.test.sql").read_text(), "AI report owner authorization and deletion/rate durability")
     owner = "a3480000-0000-4000-8000-000000000010"
     thread = "b3480000-0000-4000-8000-000000000010"
@@ -568,6 +555,37 @@ def verify_ai_reporting_candidate():
         or (select hits from public.movo_ai_report_rate where user_id='{owner}') is distinct from 1
       then raise exception 'duplicate AI report debit'; end if;
     end $$;""", "concurrent report one receipt and one debit")
+
+    # Two moderators race the same pending case. Only the winning decision
+    # may be audited, and neither actor may retrieve the response afterwards.
+    reviewers = ("a3480000-0000-4000-8000-000000000011", "a3480000-0000-4000-8000-000000000012")
+    receipt = results[0]["reportId"]
+    sql(f"""insert into auth.users(id,email_confirmed_at) values
+      ('{reviewers[0]}',now()),('{reviewers[1]}',now());""", "seed synthetic AI moderators")
+    decisions = Barrier(2, timeout=10)
+
+    def decide(actor, action):
+        decisions.wait()
+        return json.loads(command("psql", *CONN, "-X", "-Atq", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
+          begin; set local role service_role; set local request.jwt.claims = '{{"role":"service_role"}}'; set local lock_timeout='10s';
+          select public.movo_ai_moderation_action('{actor}','{action}','{receipt}','pending');
+          commit;
+        """).stdout.strip())
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        futures = [executor.submit(decide, actor, action)
+                   for actor, action in zip(reviewers, ("reviewed", "dismissed"))]
+        outcomes = [future.result(timeout=30) for future in futures]
+    if outcomes.count({"ok": True}) != 1 or outcomes.count({"error": "report_changed"}) != 1:
+        raise RuntimeError("Concurrent moderation decisions did not resolve exactly once")
+    sql(f"""begin; set local role service_role; set local request.jwt.claims = '{{"role":"service_role"}}';
+      do $$ begin
+        if (select count(*) from public.movo_ai_moderation_access where report_id='{receipt}')<>1
+          or public.movo_ai_moderation_action('{reviewers[0]}','inspect','{receipt}',null)->>'error' is distinct from 'report_unavailable'
+          or public.movo_ai_moderation_action('{reviewers[1]}','inspect','{receipt}',null)->>'error' is distinct from 'report_unavailable'
+        then raise exception 'closed case inspection or duplicate decision'; end if;
+      end $$; commit;
+      delete from auth.users where id in ('{reviewers[0]}','{reviewers[1]}');""", "one decision and no closed case inspection")
 
     # The real account erasure request acquires the same owner lock.
     # A freeze-first interleaving must reject a new report without a second debit.
@@ -618,7 +636,7 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
             raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")

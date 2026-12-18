@@ -279,24 +279,39 @@ test('manual verification checks the preview before inspecting a separate staged
   assert.doesNotMatch(JSON.stringify(steps), /--prod\b|vercel promote|continue-on-error/);
 });
 
-test('Apple approvals and branch restrictions must belong to the Apple environment', async t => {
+test('solo Apple signing requires a merged main PR, strict CI and a main-only environment', async t => {
   const { views } = fixture(t);
   const apple = 'apple-app-store-release';
+  const path = '/environments/' + apple;
   for (const suffix of ['', '/deployment-branch-policies']) {
-    views.set('/environments/' + apple + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
+    views.set(path + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
   }
+  const pulls = '/commits/' + SHA + '/pulls';
+  views.set(pulls, [{ merged_at: '2026-01-01T00:00:00Z', merge_commit_sha: SHA,
+    base: { ref: 'main', repo: { full_name: 'nasrinaiv0/movo' } } }]);
+  const rules = views.get('/rules/branches/main');
+  const env = views.get(path);
   await checkReleaseCI(SHA, TOKEN, apple);
-  const pr = views.get('/rules/branches/main')[0].parameters;
-  pr.required_approving_review_count = 0;
+  rules[0].parameters.required_approving_review_count = 0;
+  env.protection_rules = [{ type: 'branch_policy' }];
+  assert.equal((await checkReleaseCI(SHA, TOKEN, apple)).length, 4);
+
+  for (const patch of [
+    { can_admins_bypass: true }, { deployment_branch_policy: null }, { protection_rules: [] },
+    { protection_rules: [...env.protection_rules, { type: 'required_reviewers', prevent_self_review: false, reviewers: [{}] }] },
+  ]) {
+    views.set(path, { ...env, ...patch });
+    await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
+  }
+  views.set(path, env);
+  const branches = views.get(path + '/deployment-branch-policies');
+  branches.branch_policies[0].type = 'tag';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /only the main branch/);
+  branches.branch_policies[0].type = 'branch';
+  views.set(pulls, []);
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /merged MOVO/);
+  rules.shift();
   await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /pull request/);
-  pr.required_approving_review_count = 1;
-  const appleEnv = views.get('/environments/' + apple);
-  appleEnv.protection_rules = [{ type: 'branch_policy' }];
-  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
-  appleEnv.protection_rules = views.get('/environments/movo-release-verification').protection_rules;
-  appleEnv.can_admins_bypass = true;
-  await assert.rejects(checkReleaseCI(SHA, TOKEN, apple), /release environment/);
-  await checkReleaseCI(SHA, TOKEN);
 });
 
 test('the Apple workflow requires the exact merged MOVO main PR as well as CI', async t => {
@@ -315,5 +330,54 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
     [{ ...merged, base: { ref: 'other' } }]]) {
     views.set(path, invalid);
     await assert.rejects(provenance(env, SHA), /merged MOVO/);
+  }
+});
+
+test('Play signing requires main-only access and exact merged CI before evidence and signing', async t => {
+  const { views } = fixture(t);
+  const env = 'google-play-release';
+  const google = '/environments/' + env;
+  for (const suffix of ['', '/deployment-branch-policies']) {
+    views.set(google + suffix, structuredClone(views.get('/environments/movo-release-verification' + suffix)));
+  }
+  views.get(google).protection_rules = [{ type: 'branch_policy' }];
+  views.get('/rules/branches/main')[0].parameters.required_approving_review_count = 0;
+  const associated = '/commits/' + SHA + '/pulls';
+  views.set(associated, [{ merged_at: '2026-12-17T00:00:00Z', merge_commit_sha: SHA,
+    base:{ref:'main',repo:{full_name:'nasrinaiv0/movo'}} }]);
+  assert.equal((await checkReleaseCI(SHA, TOKEN, env)).length, 4);
+  views.set(associated, []);
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /merged MOVO/);
+  views.get(google).can_admins_bypass = true;
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /release environment/);
+  views.get(google).can_admins_bypass = false;
+  views.get(google + '/deployment-branch-policies').branch_policies[0].name = '*';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /only the main branch/);
+});
+
+test('Play release credentials remain scoped to the protected job after provenance checks', () => {
+  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  assert.equal(job.environment, 'google-play-release');
+  assert.match(job.if, /github.repository == 'nasrinaiv0\/movo'/);
+  assert.deepEqual(job.permissions, {contents:'read', actions:'read', 'pull-requests':'read'});
+  const checks = job.steps.filter(step => step.run?.includes('check-movo-release-ci.cjs'));
+  assert.equal(checks.length, 2);
+  const firstReview = job.steps.findIndex(s => s.id === 'compliance');
+  const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
+  assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);
+  assert.equal(job.steps.indexOf(checks[1]), keystore - 1);
+  for (const step of checks) {
+    assert.ok(step.run.includes('check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release'));
+    assert.equal(step.if, undefined);
+    assert.equal(step['continue-on-error'], undefined);
+  }
+});
+
+test('both Play jobs inspect the actual AAB before accepting its signature', () => {
+  const jobs = workflowFor('google-play-release.yml').jobs;
+  for (const name of ['ci-test-signing', 'signed-play-bundle']) {
+    const build = jobs[name].steps.find(s => s.run?.includes(':app:bundleRelease'));
+    assert.equal(build['working-directory'], 'android');
+    assert.match(build.run, /set -euo pipefail[\s\S]+:app:bundleRelease[\s\S]+python3 \.\.\/scripts\/check_android_bundle\.py "\$AAB"\s+jarsigner -verify -strict/);
   }
 });

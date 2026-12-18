@@ -10,7 +10,7 @@ import { getStoreProducts, isNativePurchasePlatform, purchaseStoreProduct } from
 import { STORE_OFFER_CHANGED, STORE_PRODUCT_BY_ID, annualSavingPercent, displayStoreProducts } from '../lib/storeProducts';
 import { catalogAction } from '../lib/storeOperationQueue';
 import { effectivePlan, PLAN_LABELS, PLUS_FEATURES } from '../lib/planAccess';
-import SubscriptionLinks from './SubscriptionLinks';
+import SubscriptionLinks, { SubscriptionPolicies } from './SubscriptionLinks';
 import { t as tr } from '../lib/i18n';
 import { money } from '../lib/format';
 
@@ -79,7 +79,7 @@ function PlanTable({ selected }) {
  * One compact panel shows the billing period, plan features, and one action. Live store prices take priority over
  * cached prices and the PHP reference prices.
  */
-export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, cloudMode = true, feature, currency = 'PHP' }) {
+export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, onOpenPrivacy, cloudMode = true, feature, currency = 'PHP' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('monthly');
@@ -131,8 +131,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
     const item = productFor(tier, period);
     return item ? <>{item.priceString}<wbr />/{tr(period === 'monthly' ? 'mo' : 'yr')}</> : tr('Price in app');
   };
-  // "Save 20%" on each paid plan once Annual is chosen (owner, 2026-11-12); worked out from that plan's store prices
-  // whenever they are loaded, else the owner's annual pricing.
+  // Compare each tier independently, without assuming an introductory offer.
   const tileSaving = (tier) => tier === 'free' || period !== 'annual' ? 0
     : annualSavingPercent([{ monthly: productFor(tier, 'monthly'), annual: productFor(tier, 'annual') }]);
   const signIn = () => {
@@ -248,7 +247,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
             <p className="plan-fine" role={on ? 'status' : undefined}>
               {free ? null : tr('Auto-renews unless canceled.')}
               {!free && v.price && v.price.priceSource !== 'store' && <> {tr('Prices may vary by store and region.')}</>}
-              {!free && <> {onOpenTerms ? <button type="button" className="link-button" tabIndex={on ? undefined : -1} onClick={onOpenTerms}>{tr('Terms apply.')}</button> : tr('Terms apply.')}</>}
+              {!free && <SubscriptionPolicies active={on} termsLabel={tr('Terms apply.')} onOpenTerms={onOpenTerms} onOpenPrivacy={onOpenPrivacy} />}
             </p>
           </div>;
         })}

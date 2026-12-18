@@ -21,7 +21,7 @@ import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
-import SubscriptionLinks from '../components/SubscriptionLinks';
+import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
@@ -242,6 +242,11 @@ export function UsageSheet({ c, onClose }) {
     <ul className="plan-usage-stats">{stats.map(([k, v]) => <li key={k}><strong>{v}</strong><small>{k}</small></li>)}</ul>
     {!c.session?.access_token && <p className="form-hint">{tr('Sign in to MOVO to link and restore your store purchases.')}</p>}
     <h3 className="group-title">{tr('Available plans')}</h3>
+    {nativePurchases && <div className="form-hint plan-usage-fineprint">
+      {tr('Auto-renews unless canceled.')}
+      <SubscriptionPolicies onOpenTerms={() => { onClose(); c.openLegal('TermsOfService'); }}
+        onOpenPrivacy={() => { onClose(); c.openLegal('PrivacyPolicy'); }} />
+    </div>}
     {nativePurchases ? <div className="card plan-store-prices">
       {priceRows.map(product => {
         const liveProduct = storeProducts.find(item => item.productIdentifier === product.productIdentifier);

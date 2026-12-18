@@ -5,7 +5,11 @@
 **Prepared:** 2026-11-03
 
 ## Purpose
-This document gives Claude Code a concrete, test-driven remediation plan. It records source-level risks and unverified controls; it is not a claim that a live penetration test or production audit has been completed.
+This document gives Codex a concrete, test-driven remediation plan. It records source-level risks and unverified controls; it is not a claim that a live penetration test or production audit has been completed.
+
+## 2026-12-18 release candidate
+
+Codex owns the remaining engineering. [Evidence and rollback](../engineering/updates/2026-12-18-release-stabilization.md) cover device re-registration, write-time authorization, AI owner and project checks, and read-only hosted drift. Keep #143 and #47 open. A scoped response cannot establish upstream retrieval isolation. The owner must verify password leak protection and obtain authenticated isolation evidence before release.
 
 ## Executive summary
 The source review found useful defensive controls, but production security is not yet demonstrated. Highest priorities are database isolation/RLS and grants, atomic transaction idempotency across automation sources, authenticated NasrinAI data access and explicit consent, and verification of production configuration. Do not mark the application production-ready until required tests and deployment checks pass.
@@ -131,3 +135,7 @@ The prior review was a partial source inspection. It did not execute the test su
 - Full tenant-isolation, device automation, account deletion, live store purchase and browser penetration tests remain release blockers.
 
 - Privacy supplements now disclose optional NasrinAI financial context, voice/camera, hosting providers, market/favicon requests, unencrypted local storage, supported 90-day Archive and deletion exceptions. Reconcile with production vendor contracts before publication.
+
+## 2026-12-18 duplicate and concurrency acceptance
+
+See [payment review](../engineering/updates/2026-12-18-payment-review.md) for overlapping merchant names, owner isolation, transfer endpoints, currency, reference identity, explicit confirmation and concurrent credential revocation. The client warning is advisory. Store and provider evidence remain outstanding.

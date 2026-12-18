@@ -1,3 +1,5 @@
+import { findDuplicate, refOf } from './duplicates';
+
 /*
  * "While you were away" → Not logged (owner, 2026-12-14): the person chooses what a failed phone automation was before
  * it is logged. An expense or income goes to one account; a transfer moves money between two different accounts of
@@ -29,4 +31,14 @@ export function inboxLogPayload(item, choice, accounts = [], { base = 'PHP', cat
   const currency = account.currency || 'PHP';
   if ((destination.currency || 'PHP') !== currency || (item?.currency && item.currency !== currency)) return { error: CURRENCY_MISMATCH };
   return { type, payload: { ...shared, currency, category: 'Transfer', transfer_to_account_id: destination.id } };
+}
+
+// Only an exact reference may resolve an item against an existing row
+// without review. A declined fuzzy match must leave the inbox untouched.
+export async function reviewInboxMatch(payload, records, confirmNew) {
+  const existing = findDuplicate(payload, records);
+  if (!existing) return { existing: null };
+  const ref = refOf(payload);
+  if (ref && ref === refOf(existing)) return { existing };
+  return await confirmNew(existing) ? { existing: null } : { cancelled: true };
 }

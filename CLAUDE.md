@@ -1,6 +1,6 @@
 # CLAUDE.md — MOVO
 
-Guidance for Claude Code in this repository. Read this first, then `README.md`, `docs/PR_WORKFLOW.md` and `docs/PR_PROGRESS.md`.
+Codex owns all remaining engineering and verification as of 2026-12-18. No additional Claude review or handoff is required. See AGENTS.md for current scope. Dated branch instructions below document historical work. Read this first, then `README.md`, `docs/PR_WORKFLOW.md` and `docs/PR_PROGRESS.md`.
 
 **2026-11-20 PR #329 follow-up:** See [the current remediation review](docs/audits/2026-11-20-pr329-remediation-review.md). #329 was consolidated into released #327. Continue focused fixes in #330 and development-tool patches in #331. Production currently returns HTTP 402 DEPLOYMENT_DISABLED; do not treat old READY records as availability. No #274 production migration approval is inferred.
 

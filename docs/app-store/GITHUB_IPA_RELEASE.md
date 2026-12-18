@@ -6,7 +6,7 @@ Use [MOVO Apple App Store signed IPA (manual)](https://github.com/nasrinaiv0/mov
 
 1. Sign in to GitHub in Safari or a desktop browser. Open **Actions → MOVO Apple App Store signed IPA (manual)**. On iPhone, use **Request Desktop Website** if a control is hidden.
 2. Tap **Run workflow** and select **main**. Leave **Upload this signed IPA to TestFlight** off for the first run. Turn it on to build and send a new IPA directly to Apple.
-3. Tap **Run workflow**. An independent reviewer must approve the exact commit and upload choice under **Review deployments**. Check the run summary for blockers.
+3. Tap **Run workflow**. Solo releases can proceed without a GitHub reviewer. If the environment already has required reviewers, GitHub will still require them. Check the run summary for blockers.
 4. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. In Files, tap the ZIP to extract `MOVO.ipa`, `MOVO.ipa.sha256` and `manifest.json`. Keep the IPA intact. On a computer, run `shasum -a 256 -c MOVO.ipa.sha256` in the extracted folder.
 5. For direct delivery, follow the summary's **TestFlight** link. Apple accepting the delivery starts processing. Wait for processing and answer any encryption questions accurately. Check Apple's email and App Store Connect for validation errors.
 
@@ -18,8 +18,8 @@ An App Store IPA cannot be installed by tapping it in Files. Install processed b
 
 A repository administrator opens [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) and creates **apple-app-store-release** before the first dispatch.
 
-- Require at least one trusted independent reviewer, prevent self-review, and disable administrator bypass. Under deployment branches and tags choose **Selected branches and tags**, then add only the **branch** `main`. No tag or wildcard.
-- Keep the protected main rules requiring a PR approval and strict, up-to-date web and both PostgreSQL checks. Wait for the exact merged main commit's Phase 1, finance, Android and iPhone/iPad CI to succeed. The workflow checks the merged PR, current head, rules, deployment policy and actual native jobs through the existing MOVO release verifier. It rechecks before signing and before upload.
+- For solo releases leave **Required reviewers** unchecked. If using reviewers, prevent self-review. Disable administrator bypass. Under deployment branches and tags choose **Selected branches and tags**, then add only the **branch** `main`. No tag or wildcard.
+- Require a PR and strict, up-to-date web and both PostgreSQL checks on main. The minimum number of GitHub approvals can be zero. Wait for the exact merged main commit's Phase 1, finance, Android and iPhone/iPad CI to succeed. The workflow checks the merged PR, current head, rules, deployment policy and actual native jobs through the existing MOVO release verifier. It rechecks before signing and before upload.
 - Add the following as **environment secrets** here. Avoid repository-wide copies. Never put values in YAML, comments, screenshots, artifacts or support messages. Use trusted local tools for encoding, never online converters. No GitHub token secret is needed.
 
 | Needed to generate the IPA | Value |
@@ -83,7 +83,7 @@ This release is **held** until the following genuine reviews are complete. A suc
 
 | Message or stage | Owner action |
 | --- | --- |
-| Main, reviewer or CI failure | Check the environment policy above, obtain independent review, wait for all exact-main native and financial jobs, then dispatch current main. |
+| Main, reviewer or CI failure | Check the environment policy above, wait for all exact-main native and financial jobs, then dispatch current main. |
 | Evidence, attestation or rights | Use the listed review keys. Check fingerprint, file hashes and reviewer signature. Resolve rights before rebuilding. |
 | Missing secret, bad password or expired identity | Check exact environment and key names. Re-export the certificate with its private key and password. Renew expired credentials and regenerate both profiles. |
 | Team, App Attest, Watch or signature mismatch | Match team, explicit IDs and certificate on both profiles. Check production App Attest, Watch pairing and capabilities. Never distribute a rejected export. |

@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parent
 SCRIPTS = ROOT
@@ -32,11 +32,21 @@ class IosTests(unittest.TestCase):
         devices=json.dumps({'devices':{'iOS-26-5':[{'name':'iPad A16','udid':'fake-device','isAvailable':True,'state':'Booted'}]}})
         for obj,name,kwargs in [(ios,'run_command',{'return_value':devices}), (ios,'launch_with_cold_boot_retry',{}),(ios,'open_log_url_with_one_cold_recovery',{}),(ios.time,'sleep',{})]:
             p=patch.object(obj,name,**kwargs); p.start(); self.addCleanup(p.stop)
+        # The helper binds time.sleep at import. Exercise its real calculation
+        # against the fixture clock without parking each fake device for a minute.
+        settle = ios.settle_after_boot
+        timer = patch.object(ios, 'settle_after_boot', side_effect=lambda booted_at: settle(
+            booted_at, clock=lambda: booted_at, sleeper=ios.time.sleep))
+        timer.start()
+        self.addCleanup(timer.stop)
+
     def run_smoke(self, capture):
         with patch.object(ios,'capture_screenshot_with_one_cold_recovery',side_effect=capture):
             ios.smoke(str(self.app),str(self.screen),'ipad')
     def test_valid_image_accepts(self):
         self.run_smoke(lambda *_:self.screen.write_bytes(tiny_png()))
+        self.assertEqual(ios.time.sleep.call_args_list, [
+            call(ios.POST_BOOT_SETTLE_SECONDS), call(5), call(3)])
         self.assertEqual(require_png(self.screen),(1,1))
     def test_stale_image_cannot_pass_noop_capture(self):
         self.screen.write_bytes(tiny_png())

@@ -1,5 +1,7 @@
--- ISOLATED CI CANDIDATE ONLY. Not a migration. Never execute on a remote or customer DB.
--- Generate the migration using Supabase CLI, then run the full disposable PG matrix.
+-- Requires separate rollout approval. Does not enable the API or change existing provenance.
+begin;
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
 -- No copy of message content; deletion of the source message or owner cascades.
 alter table public.movo_ai_messages add column server_generated boolean not null default false;
 alter table public.movo_ai_messages add constraint movo_ai_messages_provenance_role check (not server_generated or role='assistant');
@@ -9,7 +11,7 @@ begin
   if tg_op='UPDATE' then
     if old.server_generated and new is distinct from old then raise exception 'verified_message_immutable' using errcode='42501'; end if;
   end if;
-  if new.server_generated and current_user<>'service_role' then
+  if new.server_generated and (current_user<>'service_role' or (select auth.jwt()->>'role') is distinct from 'service_role') then
     raise exception 'server_provenance_required' using errcode='42501';
   end if;
   return new;
@@ -84,7 +86,6 @@ create table public.movo_ai_report_rate (
 alter table public.movo_ai_report_rate enable row level security;
 revoke all on public.movo_ai_report_rate from public,anon,authenticated,service_role;
 grant select,insert,update on public.movo_ai_report_rate to service_role;
-grant select(id,user_id,role) on public.movo_ai_messages to service_role;
 create index movo_ai_reports_message_idx on public.movo_ai_reports(message_id);
 create index movo_ai_reports_owner_created_idx on public.movo_ai_reports(user_id,created_at);
 alter table public.movo_ai_reports enable row level security;
@@ -168,7 +169,7 @@ begin
       into rows,next_cursor from numbered q;
     return jsonb_build_object('reports',rows,'nextCursor',next_cursor);
   end if;
-  if p_report is null or p_action not in ('inspect','reviewed','dismissed','escalated') then return jsonb_build_object('error','invalid_action'); end if;
+  if p_report is null or p_action is null or p_action not in ('inspect','reviewed','dismissed','escalated') then return jsonb_build_object('error','invalid_action'); end if;
   select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor;
   if not found or exists(select 1 from public.movo_account_erasure_requests where user_id=r.user_id) then return jsonb_build_object('error','report_unavailable'); end if;
   -- Acquire the same freeze locks in numeric order, including the moderator.
@@ -176,9 +177,12 @@ begin
   perform pg_advisory_xact_lock(least(actor_key,owner_key));
   if actor_key<>owner_key then perform pg_advisory_xact_lock(greatest(actor_key,owner_key)); end if;
   if not exists(select 1 from auth.users where id=p_actor) or exists(select 1 from public.movo_account_erasure_requests where user_id=p_actor) then return jsonb_build_object('error','moderator_unavailable'); end if;
-  select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor;
+  select * into r from public.movo_ai_reports where id=p_report and user_id<>p_actor for update;
   if not found or exists(select 1 from public.movo_account_erasure_requests where user_id=r.user_id) then return jsonb_build_object('error','report_unavailable'); end if;
   if p_action='inspect' then
+    -- Serialize access with resolution. Closed cases retain their audit trail
+    -- without remaining a way to retrieve the underlying assistant message.
+    if r.status not in ('pending','escalated') then return jsonb_build_object('error','report_unavailable'); end if;
     select content into response_text from public.movo_ai_messages where id=r.message_id and user_id=r.user_id and server_generated;
     if not found then return jsonb_build_object('error','report_unavailable'); end if;
     insert into public.movo_ai_moderation_access(report_id,actor_id,action) values(r.id,p_actor,'inspect');
@@ -239,5 +243,5 @@ begin
 end $$;
 revoke all on function public.movo_prune_ai_moderation(integer) from public,anon,authenticated,service_role;
 grant execute on function public.movo_prune_ai_moderation(integer) to service_role;
--- No remote migration or flag activation. Full matrix, compatibility,
--- operational access, retention/legal approval and independent review required.
+
+commit;

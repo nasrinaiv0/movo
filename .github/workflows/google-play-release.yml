@@ -1,26 +1,28 @@
 name: MOVO Google Play signed AAB (manual)
+# Show the exact candidate before review. Successful main run titles also
+# supply the historical build floor checked by play-version-preflight.cjs.
 run-name: >-
-  ${{ github.event_name == 'pull_request' && 'MOVO AAB signing test' ||
-      (inputs.play_signing || inputs.expected_source_sha != '' || inputs.branding_sha != '') &&
-      format('MOVO AAB v{0}', inputs.version_code) || format('MOVO test AAB v{0}', inputs.version_code) }}
+  ${{ format(github.event_name == 'pull_request' && 'MOVO AAB signing test v{0}' ||
+       (inputs.play_signing || inputs.expected_source_sha != '' || inputs.branding_sha != '') &&
+       'MOVO AAB v{0}' || 'MOVO test AAB v{0}', inputs.version_code || github.run_number) }}
 
 on:
   workflow_dispatch:
     inputs:
       version_code:
-        description: "Android version code (1–2100000000). Enter only this number for a test AAB."
+        description: "Android version code (blank = run number)"
         type: string
-        required: true
+        required: false
       play_signing:
-        description: "Use Play upload key (requires reviewed evidence and an unused code above all uploads and reservations)"
+        description: "Play signing (either SHA also selects Play)"
         type: boolean
         default: false
       expected_source_sha:
-        description: "Reviewed main SHA (selects Play signing, required for automated or seasonal builds)"
+        description: "Reviewed main SHA (requires reserved code)"
         type: string
         required: false
       branding_sha:
-        description: "Approved artwork SHA-256 (seasonal Play builds only)"
+        description: "Artwork SHA-256 (seasonal Play only)"
         type: string
         required: false
   pull_request:
@@ -32,6 +34,9 @@ on:
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
+      - "scripts/check-movo-release-ci*.cjs"
+      - "scripts/check_android_bundle.py"
+      - "scripts/test_android_bundle.py"
       - "scripts/store-compliance-attestation.cjs"
       - "scripts/app-icons/play-version*.cjs"
       - "api/lib/branding-dispatch.js"
@@ -79,7 +84,7 @@ jobs:
           cache: npm
       - name: Validate test version code
         env:
-          REQUESTED_CODE: ${{ github.event_name == 'pull_request' && '35' || inputs.version_code }}
+          REQUESTED_CODE: ${{ inputs.version_code || github.run_number }}
         shell: node {0}
         run: |
           const {validateRequestedVersion} = require(process.cwd() + '/api/lib/play-version');
@@ -88,6 +93,8 @@ jobs:
           require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'MOVO_ANDROID_VERSION_CODE=' + code + '\n');
       - name: Verify release version and reservation contracts (fictional data)
         run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
+      - name: Test native bundle compatibility checks
+        run: python3 scripts/test_android_bundle.py
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Test Android release auth configuration guard
@@ -134,6 +141,7 @@ jobs:
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB"
+          python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           mv "$AAB" "$RUNNER_TEMP/movo-test-only.aab"
@@ -147,10 +155,10 @@ jobs:
           retention-days: 7
 
   signed-play-bundle:
-    # Manual only, and only from reviewed main. Protect the google-play-release
-    # GitHub environment with reviewers before adding signing credentials.
+    # Use the protected job only for explicitly selected Play or source-pinned builds.
     if: >-
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
+      github.ref == 'refs/heads/main' &&
       (inputs.play_signing || inputs.expected_source_sha != '' || inputs.branding_sha != '')
     runs-on: ubuntu-latest
     environment: google-play-release
@@ -158,16 +166,23 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Verify reviewed source when specified or seasonal
+      - name: Verify reviewed source and reserved code for automated or seasonal builds
         if: inputs.expected_source_sha != '' || inputs.branding_sha != ''
         env:
           EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          RESERVED_CODE: ${{ inputs.version_code }}
+        run: |
+          : "${RESERVED_CODE:?Use the reserved version code for pinned builds or leave both SHA fields blank for a standard build.}"
+          if [[ "$(git rev-parse HEAD)" != "$EXPECTED_SOURCE_SHA" ]]; then
+            echo "::error::The reviewed SHA must match current main. Leave both SHA fields blank for a standard build."
+            exit 1
+          fi
       - name: Set up Java 21
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.7.1
         with:
@@ -178,6 +193,10 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Verify merged main, protected Play environment and exact CI
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
       - name: Require reviewed Google Play pre-upload evidence
         id: compliance
         env:
@@ -185,7 +204,7 @@ jobs:
         run: node scripts/check-store-compliance.cjs google upload
       - name: Validate requested Play versionCode against reviewed Play history
         env:
-          MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code }}
+          MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
           MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}
           MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}
           GH_TOKEN: ${{ github.token }}
@@ -263,6 +282,17 @@ jobs:
           javac -d "$RUNNER_TEMP/movo-launcher-policy" android/app/src/main/java/com/nasrinai/movo/LauncherIconSelection.java scripts/app-icons/LauncherIconSelectionTest.java scripts/app-icons/LauncherIconCompatibilityTest.java
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconSelectionTest
           java -cp "$RUNNER_TEMP/movo-launcher-policy" com.nasrinai.movo.LauncherIconCompatibilityTest
+      - name: Install Android API 36 SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Recheck merged main, Play environment and CI before signing
+        env:
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release
       - name: Verify signing configuration and materialize upload keystore
         shell: bash
         env:
@@ -284,13 +314,6 @@ jobs:
           test -s "$RUNNER_TEMP/movo-signing/upload.jks"
           printf 'ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/movo-signing/upload.jks" >> "$GITHUB_ENV"
           # Passwords stay in step-secret environment bindings below, not GITHUB_ENV.
-      - name: Install Android API 36 SDK
-        shell: bash
-        run: |
-          set -euo pipefail
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
-          test -n "$SDKMANAGER"
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
       - name: Build signed Google Play Android bundle
         working-directory: android
         shell: bash
@@ -304,6 +327,7 @@ jobs:
           bash gradlew :app:bundleRelease --no-daemon
           AAB=app/build/outputs/bundle/release/app-release.aab
           test -s "$AAB" || { echo "::error::Signed release bundle not found"; exit 1; }
+          python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
           echo "Signed release bundle verified."

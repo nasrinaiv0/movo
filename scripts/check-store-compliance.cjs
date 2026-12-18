@@ -28,10 +28,17 @@ function metadataGaps(m) {
       if (typeof value !== 'string' || !value.trim() || Array.from(value).length > max || (key === 'keywords' && Buffer.byteLength(value,'utf8') > max)) gaps.push(platform+'.'+key);
     }
   }
-  for (const key of ['privacyUrl','termsUrl','deletionUrl','supportUrl']) {
-    try { const u = new URL(m?.[key]); if (u.origin !== 'https://movo.nasrinai.com' || u.username || u.password) throw Error(); } catch { gaps.push(key); }
+  const publicPages = {privacyUrl:'/privacy', termsUrl:'/terms', deletionUrl:'/account-deletion.html', supportUrl:'/support.html'};
+  for (const [key, route] of Object.entries(publicPages)) {
+    if (m?.[key] !== 'https://movo.nasrinai.com' + route) gaps.push(key);
   }
+  if (m?.supportEmail !== 'support@nasrinai.com') gaps.push('supportEmail');
   return gaps;
+}
+function validReviewDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(value + 'T00:00:00Z');
+  return date.getTime() <= Date.now() && date.toISOString().slice(0, 10) === value;
 }
 function evidenceGaps(root, e, platform, stage, candidate) {
   if (!Object.hasOwn(PLATFORM,platform) || !['upload','submission'].includes(stage) || !/^[a-f0-9]{64}$/.test(candidate || '')) throw Error('invalid platform, stage or candidate');
@@ -41,7 +48,7 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   for (const key of required) {
     const r = e?.reviews?.[key];
     try {
-      if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(r.reviewedOn || '') || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
+      if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
       const file = path.resolve(root,r.evidence);
       const dir = path.resolve(root,BASE,'evidence');
       if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();

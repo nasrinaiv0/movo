@@ -96,3 +96,33 @@ test('only a verified candidate can export numeric Play history to Actions', t =
   upload();
   assert.equal(fs.readFileSync(output,'utf8'), '');
 });
+
+test('store contacts lead directly to distinct public pages, without login or JavaScript', () => {
+  assert.equal(m.supportUrl, 'https://movo.nasrinai.com/support.html');
+  const support = fs.readFileSync(path.join(root,'public/support.html'), 'utf8');
+  assert.match(support, /<h1>.*support/i);
+  assert.ok(support.includes('mailto:' + m.supportEmail));
+  for (const url of [m.privacyUrl, m.termsUrl, m.deletionUrl]) assert.ok(support.includes('href="' + new URL(url).pathname + '"'));
+  assert.doesNotMatch(support, /<script|<form/i);
+  for (const key of ['supportUrl','privacyUrl','termsUrl','deletionUrl']) {
+    for (const path of ['/', '/owner', '/missing', '/support.html?token=example']) {
+      assert.ok(metadataGaps({...m, [key]:'https://movo.nasrinai.com'+path}).includes(key));
+    }
+  }
+  assert.ok(metadataGaps({...m,supportEmail:'not-an-address'}).includes('supportEmail'));
+});
+
+test('review dates must exist and cannot be in the future', t => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-review-date-'));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  const dir = path.join(tmp, 'docs/store-compliance/evidence');
+  fs.mkdirSync(dir, {recursive:true});
+  const evidence = 'docs/store-compliance/evidence/identity.txt';
+  fs.writeFileSync(path.join(tmp, evidence), 'synthetic review');
+  const item = {status:'reviewed', reviewer:'fixture', evidence,
+    sha256:crypto.createHash('sha256').update('synthetic review').digest('hex')};
+  for (const reviewedOn of ['2026-02-30','9999-12-31','2026-00-00',['2024-02-29'],'2024-02-29']) {
+    const manifest = {reviews:{identityRights:{...item, reviewedOn}}};
+    assert.equal(evidenceGaps(tmp,manifest,'apple','upload',candidate).includes('identityRights'), reviewedOn !== '2024-02-29');
+  }
+});

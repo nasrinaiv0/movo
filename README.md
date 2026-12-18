@@ -1,6 +1,6 @@
 # MOVO
 
-[Android test bundle](docs/engineering/updates/2026-12-17-manual-test-aab.md) · Run the manual Google Play workflow on main with only `version_code` for a downloadable test AAB. Play signing requires separate review.
+[Android test bundle](docs/engineering/updates/2026-12-18-automatic-android-version.md) · On main, leave every field blank and Play signing off, then tap **Run Workflow**. The test AAB uses the run number unless you enter a version code. Play signing requires separate review.
 
 [Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
 
