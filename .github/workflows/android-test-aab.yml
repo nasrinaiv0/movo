@@ -14,6 +14,7 @@ on:
       - "android/app/src/main/AndroidManifest.xml"
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
+      - "scripts/store-settings.cjs"
       - "scripts/check-movo-release-ci*.cjs"
       - "scripts/check_android_bundle.py"
       - "scripts/check_play_bundle.py"

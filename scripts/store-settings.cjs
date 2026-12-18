@@ -25,8 +25,7 @@ function missingSettings(platform, env) {
   return missing;
 }
 
-if (require.main === module) {
-  const missing = missingSettings(process.argv[2], process.env);
+if (require.main === module && process.argv[2] === 'google-review') {
   const { reviewInputs } = require('./check-store-compliance.cjs');
   const { gaps } = reviewInputs(process.cwd(), 'google', 'upload',
     process.env.HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY === 'true');
@@ -41,6 +40,8 @@ if (require.main === module) {
     ].join('\n'));
     process.exitCode = 1;
   }
+} else if (require.main === module) {
+  const missing = missingSettings(process.argv[2], process.env);
   if (missing.length) {
     const message = 'Missing Google Play settings — '+missing.join(', ');
     console.error(message);

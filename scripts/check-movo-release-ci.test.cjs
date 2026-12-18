@@ -403,11 +403,13 @@ test('Play release credentials remain scoped to the protected job after provenan
   assert.equal(checks.length, 2);
   assert.match(checks[0].run, / --wait$/);
   assert.doesNotMatch(checks[1].run, /--wait/);
-  const settings = job.steps.findIndex(s => s.run === 'node scripts/store-settings.cjs google');
+  const settings = job.steps.findIndex(s => s.run === 'node scripts/store-settings.cjs google-review');
   assert.ok(settings > 0 && settings < job.steps.indexOf(checks[0]));
   assert.equal(job.steps[settings].if, undefined);
   assert.equal(job.steps[settings]['continue-on-error'], undefined);
-  assert.ok(Object.keys(job.steps[settings].env).every(name => name.startsWith('HAS_')));
+  assert.deepEqual(Object.keys(job.steps[settings].env), ['HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']);
+  const signingSettings = job.steps.findIndex(s => s.run === 'node scripts/store-settings.cjs google');
+  assert.ok(signingSettings > job.steps.findIndex(s => s.run === 'node scripts/app-icons/play-version-preflight.cjs'));
   const firstReview = job.steps.findIndex(s => s.id === 'compliance');
   const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
   assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);
