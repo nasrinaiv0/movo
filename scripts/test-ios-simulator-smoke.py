@@ -597,11 +597,64 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                                     "simulator launchd job listed without a PID (exit status 9).", flush=True)
 
     def test_launch_context_tolerates_stalled_or_missing_probe(self):
-        with mock.patch.object(smoke.subprocess, "run", side_effect=[subprocess_timeout(), OSError()]):
+        with mock.patch.object(smoke.subprocess, "run", side_effect=[subprocess_timeout(), OSError(), OSError()]):
             with mock.patch("builtins.print") as log:
-                smoke.report_launch_timeout_context("device1", 2)
-        log.assert_called_once_with("MOVO launch timeout attempt 2: app container unconfirmed, "
-                                    "simulator launchd job unavailable.", flush=True)
+                self.assertIsNone(smoke.report_launch_timeout_context("device1", 2))
+        log.assert_any_call("MOVO launch timeout attempt 2: app container timed out, "
+                            "simulator launchd job unavailable.", flush=True)
+        log.assert_any_call("Simulator launch service events: unavailable.", flush=True)
+
+    def test_only_a_stalled_container_and_absent_job_get_more_recovery_time(self):
+        listing = "PID Status Label\n23 0 com.apple.SpringBoard\n"
+        for container, services, expected in (
+            (subprocess_timeout(), listing, 300),
+            (subprocess_timeout(), listing + f"15 0 UIKitApplication:{smoke.BUNDLE_ID}[0x123][rb-legacy]\n", 180),
+            (subprocess_timeout(), listing + f"15 0 application.{smoke.BUNDLE_ID}.987\n", 180),
+            (subprocess_timeout(), "", 180),
+            (subprocess_timeout(), "PID Status Label\n", 180),
+            (OSError(), listing, 180),
+            (mock.Mock(returncode=1, stdout=""), listing, 180),
+            (mock.Mock(returncode=0, stdout="/private/App.app"), listing, 180),
+        ):
+            with self.subTest(container=container, services=services):
+                runner = mock.Mock(side_effect=[
+                    smoke.SmokeFailure("stalled", timed_out=True), "", "", "", "", "/private/App.app", ""])
+                probes = [container, mock.Mock(returncode=0, stdout=services)]
+                with mock.patch.object(smoke.subprocess, "run", side_effect=probes):
+                    smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner,
+                        sleeper=mock.Mock(), on_timeout=smoke.report_launch_timeout_context)
+                self.assertEqual([180, expected], [call.kwargs["timeout"] for call in runner.call_args_list
+                                                    if call.args[0][2] == "launch"])
+                self.assertEqual(1, sum(call.args[0][2] == "shutdown" for call in runner.call_args_list))
+
+    def test_stalled_simulator_retry_still_fails_and_does_not_log_private_guest_data(self):
+        listing = mock.Mock(returncode=0, stdout="23 0 com.apple.SpringBoard\n")
+        events = mock.Mock(returncode=0, stdout="SpringBoard[22:1] /private/data\nrunningboardd[58:4] private-content\n")
+        probes = [subprocess_timeout(), listing, subprocess_timeout(), listing, events]
+        runner = mock.Mock(side_effect=[
+            smoke.SmokeFailure("stalled", timed_out=True), "", "", "", "", "/private/App.app",
+            smoke.SmokeFailure("recovery exhausted", timed_out=True)])
+        with mock.patch.object(smoke.subprocess, "run", side_effect=probes) as command, mock.patch("builtins.print") as log:
+            with self.assertRaisesRegex(smoke.SmokeFailure, "recovery exhausted"):
+                smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner,
+                    sleeper=mock.Mock(), on_timeout=smoke.report_launch_timeout_context)
+        self.assertEqual(7, runner.call_count)
+        self.assertEqual(300, runner.call_args.kwargs["timeout"])
+        self.assertEqual(["xcrun", "simctl", "spawn", "device1", "log", "show"], command.call_args.args[0][:6])
+        self.assertIn(smoke.BUNDLE_ID, command.call_args.args[0][-1])
+        self.assertEqual(12, command.call_args.kwargs["timeout"])
+        log.assert_any_call("Simulator launch service events: 2.", flush=True)
+        self.assertNotIn("private", str(log.mock_calls))
+
+    def test_observed_movo_process_failure_is_not_retried_as_an_ipc_timeout(self):
+        for label in (f"UIKitApplication:{smoke.BUNDLE_ID}[0x12][rb-legacy]", f"application.{smoke.BUNDLE_ID}.123"):
+            runner = mock.Mock(side_effect=smoke.SmokeFailure("timeout", timed_out=True))
+            services = mock.Mock(returncode=0, stdout=f"- 9 {label}\n")
+            with mock.patch.object(smoke.subprocess, "run", side_effect=[subprocess_timeout(), services]):
+                with self.assertRaisesRegex(smoke.SmokeFailure, "MOVO process exited"):
+                    smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner,
+                        sleeper=mock.Mock(), on_timeout=smoke.report_launch_timeout_context)
+            runner.assert_called_once()
 
     def test_launch_success_does_not_restart_simulator(self):
         runner = mock.Mock(return_value="")

@@ -225,32 +225,55 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
 
 
 def report_launch_timeout_context(device_id, attempt):
-    """Record bounded registration and process evidence before resetting the simulator."""
+    """Classify a stalled simulator separately from a failed app without logging private output."""
     def probe(*args):
         try:
-            return subprocess.run(["xcrun", "simctl", *args], text=True, capture_output=True,
-                                  errors="replace", timeout=12, check=False)
-        except (OSError, subprocess.TimeoutExpired):
-            return None
+            result = subprocess.run(["xcrun", "simctl", *args], text=True, capture_output=True,
+                                    errors="replace", timeout=12, check=False)
+        except subprocess.TimeoutExpired:
+            return "", "timed out"
+        except OSError:
+            return "", "unavailable"
+        return (result.stdout, None) if result.returncode == 0 else ("", "failed")
 
-    container = probe("get_app_container", device_id, BUNDLE_ID, "app")
-    registration = "confirmed" if container and container.returncode == 0 and container.stdout.strip() else "unconfirmed"
-    services = probe("spawn", device_id, "launchctl", "list")
+    container, error = probe("get_app_container", device_id, BUNDLE_ID, "app")
+    registration = error or ("confirmed" if container.strip() else "unconfirmed")
+    services, _ = probe("spawn", device_id, "launchctl", "list")
     job_status = "unavailable"
-    if services and services.returncode == 0:
-        job_status = "not listed"
-        for line in services.stdout.splitlines():
-            fields = line.split(maxsplit=2)
-            if len(fields) != 3:
-                continue
-            pid, status, label = fields
-            if label == BUNDLE_ID or label.startswith(f"application.{BUNDLE_ID}."):
-                if pid.isdecimal():
-                    job_status = "listed with a PID"
-                    break
-                job_status = f"listed without a PID (exit status {status})" if re.fullmatch(r"-?\d+", status) else "listed without a PID"
+    failed = False
+    for line in services.splitlines():
+        fields = line.split(maxsplit=2)
+        if len(fields) != 3 or not (fields[0].isdecimal() or fields[0] == "-"):
+            continue
+        pid, status, label = fields
+        if job_status == "unavailable":
+            job_status = "not listed"
+        if label == BUNDLE_ID or label.startswith((f"application.{BUNDLE_ID}.", f"UIKitApplication:{BUNDLE_ID}[")):
+            if pid.isdecimal():
+                job_status = "listed with a PID"
+            elif re.fullmatch(r"-?\d+", status):
+                job_status = f"listed without a PID (exit status {status})"
+                failed = int(status) != 0
+            else:
+                job_status = "listed without a PID"
+            break
     print(f"MOVO launch timeout attempt {attempt}: app container {registration}, "
           f"simulator launchd job {job_status}.", flush=True)
+    if attempt == 2:
+        # Runs 1183 and 1186 recorded only the host log query. Ask the guest
+        # for a count of relevant service events, never the messages or paths.
+        events, error = probe("spawn", device_id, "log", "show", "--last", "6m", "--info",
+                              "--style", "compact", "--predicate",
+                              f'eventMessage CONTAINS[c] "{BUNDLE_ID}" AND '
+                              'process IN {"SpringBoard","runningboardd","lsd","installd"}')
+        count = sum(bool(re.search(r"\b(?:SpringBoard|runningboardd|lsd|installd)\[\d+", line))
+                    for line in events.splitlines())
+        print(f"Simulator launch service events: {error or count}.", flush=True)
+    if failed:
+        return "process-failed"
+    if registration == "timed out" and job_status == "not listed":
+        return "services-stalled"
+    return None
 
 
 def launch_with_cold_boot_retry(device_id, app, *, runner=run_command, sleeper=time.sleep, recovery=None,
@@ -268,13 +291,22 @@ def launch_with_cold_boot_retry(device_id, app, *, runner=run_command, sleeper=t
     """
     launch = ["xcrun", "simctl", "launch", device_id, BUNDLE_ID]
     settle_after_boot(booted_at, clock=clock, sleeper=sleeper)
+    timeout = 180
     for attempt in (1, 2):
         try:
-            runner(launch, timeout=180)
+            runner(launch, timeout=timeout)
             return
         except SmokeFailure as error:
             if error.timed_out and on_timeout:
-                on_timeout(device_id, attempt)
+                context = on_timeout(device_id, attempt)
+                if context == "process-failed":
+                    raise SmokeFailure("MOVO process exited unsuccessfully during simulator launch") from error
+                # A successful recovery took 163s in run 1174. Allow extra
+                # time only after independent evidence of a service stall.
+                if context == "services-stalled" and attempt == 1:
+                    timeout = 300
+                    print("Simulator registration timed out without a MOVO job. "
+                          "Allowing 300s for the single recovery launch.", flush=True)
             if not error.timed_out or attempt == 2:
                 raise
             print("::warning::CoreSimulator launch timed out on first attempt; "
