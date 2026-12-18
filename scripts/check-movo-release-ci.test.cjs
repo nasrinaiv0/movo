@@ -374,10 +374,64 @@ test('Play release credentials remain scoped to the protected job after provenan
 });
 
 test('both Play jobs inspect the actual AAB before accepting its signature', () => {
-  const jobs = workflowFor('google-play-release.yml').jobs;
+  const jobs = { ...workflowFor('google-play-release.yml').jobs, ...workflowFor('android-test-aab.yml').jobs };
   for (const name of ['ci-test-signing', 'signed-play-bundle']) {
     const build = jobs[name].steps.find(s => s.run?.includes(':app:bundleRelease'));
     assert.equal(build['working-directory'], 'android');
     assert.match(build.run, /set -euo pipefail[\s\S]+:app:bundleRelease[\s\S]+python3 \.\.\/scripts\/check_android_bundle\.py "\$AAB"\s+jarsigner -verify -strict/);
+  }
+});
+
+test('two manual builds have no custom fields and require the main branch',()=>{
+  const trial=workflowFor('android-test-aab.yml'), release=workflowFor('google-play-release.yml');
+  assert.equal(trial.name,'Build Test AAB');
+  assert.equal(release.name,'Build Google Play AAB');
+  for(const file of [trial,release]){
+    assert.equal(file.on.workflow_dispatch,null);
+    assert.match(file['run-name'],/github.run_number/);
+    assert.doesNotMatch(JSON.stringify(file),/play_signing|verified_play_floor|MOVO_MANUAL_PLAY_FLOOR/);
+  }
+  assert.deepEqual(Object.keys(release.jobs),['signed-play-bundle']);
+  assert.deepEqual(Object.keys(trial.jobs),['ci-test-signing']);
+  assert.ok(trial.on.pull_request.paths.includes('.github/workflows/google-play-release.yml'));
+  const job=release.jobs['signed-play-bundle'];
+  assert.match(job.if,/github.event_name == 'workflow_dispatch'/);
+  assert.match(job.if,/refs\/heads\/main/);
+  assert.equal(job.steps.find(s=>s.env?.MOVO_ANDROID_VERSION_CODE).env.MOVO_ANDROID_VERSION_CODE,
+    '${{ inputs.version_code || github.run_number }}');
+  assert.equal(trial.jobs['ci-test-signing'].steps.find(s=>s.env?.REQUESTED_CODE).env.REQUESTED_CODE,'${{ github.run_number }}');
+});
+
+test('seasonal automation calls the same signing job with all pins required',()=>{
+  const seasonal=workflowFor('android-seasonal.yml');
+  const call=seasonal.jobs.seasonal;
+  assert.equal(call.uses,'./.github/workflows/google-play-release.yml');
+  for(const key of ['version_code','branding_sha','expected_source_sha']){
+    assert.equal(seasonal.on.workflow_dispatch.inputs[key].required,true);
+    assert.equal(workflowFor('google-play-release.yml').on.workflow_call.inputs[key].required,true);
+    assert.equal(call.with[key],'${{ inputs.'+key+' }}');
+  }
+  assert.match(workflowFor('google-play-release.yml')['run-name'],/MOVO AAB v/);
+  assert.equal(seasonal['run-name'],'MOVO AAB v${{ inputs.version_code }}');
+});
+
+test('the Play job accepts only exact main or fully pinned seasonal builds', () => {
+  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  const guard = job.steps.find(s => s.env?.RESERVED_CODE);
+  assert.ok(job.steps.indexOf(guard) < job.steps.findIndex(s => s.id === 'compliance'));
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+  assert.match(head, /^[0-9a-f]{40}$/);
+  const run = (file, values = {}) => spawnSync('bash', ['-c', guard.run], {
+    env: { PATH: process.env.PATH, GITHUB_SHA: head, EXPECTED_SOURCE_SHA: '', RESERVED_CODE: '', ARTWORK: '',
+      GITHUB_WORKFLOW_REF: 'nasrinaiv0/movo/.github/workflows/' + file + '.yml@refs/heads/main', ...values },
+  }).status;
+  const pins = { ARTWORK:'a'.repeat(64), EXPECTED_SOURCE_SHA:head, RESERVED_CODE:'220' };
+  assert.equal(run('google-play-release'), 0);
+  assert.equal(run('android-seasonal', pins), 0);
+  assert.notEqual(run('android-test-aab'), 0);
+  assert.notEqual(run('google-play-release', pins), 0);
+  assert.notEqual(run('google-play-release', { GITHUB_SHA:'0'.repeat(40) }), 0);
+  for (const bad of [{ARTWORK:''}, {EXPECTED_SOURCE_SHA:'a'.repeat(40)}, {RESERVED_CODE:''}, {RESERVED_CODE:'0'}]) {
+    assert.notEqual(run('android-seasonal', { ...pins, ...bad }), 0);
   }
 });

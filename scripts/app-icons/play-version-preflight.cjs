@@ -8,18 +8,27 @@ const actions='https://api.github.com/repos/nasrinaiv0/movo/actions/';
 const legacy={run:163,id:46342869115,version:31};
 
 async function buildFloor(get){
+  // Run numbers belong to a workflow. Compare version codes across both
+  // signed paths, keeping the original workflow's legacy checks intact.
+  const standard = await workflowFloor(get, 'google-play-release.yml', false);
+  const seasonal = await workflowFloor(get, 'android-seasonal.yml', true);
+  return Math.max(standard, seasonal);
+}
+
+async function workflowFloor(get, workflow, seasonal){
   let highest=legacy.version;
   const seen=new Set();
-  const path='workflows/google-play-release.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=100';
+  const path='workflows/'+workflow+'/runs?branch=main&event=workflow_dispatch&status=success&per_page=100';
   for(let page=1; ;page++){
     const {total_count:count,workflow_runs:runs}=await get(path+'&page='+page);
+    if(seasonal && page===1 && count===0 && Array.isArray(runs) && !runs.length)return highest;
     if(!Number.isSafeInteger(count)||!Array.isArray(runs)||runs.length===0)throw Error('history');
     for(const run of runs){
       if(!Number.isSafeInteger(run.run_number)||seen.has(run.run_number)||run.conclusion!=='success'||
          run.event!=='workflow_dispatch'||run.head_branch!=='main')throw Error('history');
       seen.add(run.run_number);
-      if(run.run_number<legacy.run)continue;
-      if(run.run_number===legacy.run){
+      if(!seasonal && run.run_number<legacy.run)continue;
+      if(!seasonal && run.run_number===legacy.run){
         if(run.id!==legacy.id)throw Error('legacy');
         continue;
       }
@@ -27,7 +36,7 @@ async function buildFloor(get){
       // the full title so unknown or malformed history fails closed.
       const match=/^MOVO (test )?AAB v([1-9][0-9]*)$/.exec(run.display_title);
       const version=validateRequestedVersion(match?.[2],0);
-      if(version===null)throw Error('version');
+      if(version===null || (seasonal && match[1]))throw Error('version');
       if(match[1])continue;
       highest=Math.max(highest,version);
     }

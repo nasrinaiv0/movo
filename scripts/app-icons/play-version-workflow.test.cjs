@@ -7,38 +7,26 @@ const iso=seconds=>new Date(seconds*1000).toISOString();
 const approval={state:'approved',user:{id:2},environments:[{name:'google-play-release'}]};
 const previous={id:46342869115,run_number:163,conclusion:'success',event:'workflow_dispatch',head_branch:'main'};
 const env={MOVO_ANDROID_VERSION_CODE:'35',GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'999',GH_TOKEN:'fixture'};
-function check(extra={}, {approvals=[approval],runs=[previous],current={},total=runs.length}={}){
+function check(extra={}, {approvals=[approval],runs=[previous],current={},total=runs.length,seasonal=[]}={}){
   const fetcher=async(url,opts)=>{
     assert.equal(opts.redirect,'error');
     assert.equal(opts.headers.Authorization,'Bearer fixture');
     assert.ok(url.startsWith('https://api.github.com/repos/nasrinaiv0/movo/actions/'));
     if(url.endsWith('/runs/999/approvals'))return Response.json(approvals);
     if(url.endsWith('/runs/999'))return Response.json({id:999,actor:{id:1},created_at:iso(now-60),...current});
+    if(url.includes('/workflows/android-seasonal.yml/runs?'))return Response.json({total_count:seasonal.length,workflow_runs:seasonal});
     assert.match(url,/workflows\/google-play-release.yml\/runs\?branch=main&event=workflow_dispatch&status=success/);
     const page=Number(new URL(url).searchParams.get('page'));
     return Response.json({total_count:total,workflow_runs:runs.slice((page-1)*100,page*100)});
   };
   return resolveWorkflowVersion({...env,...extra},now,fetcher);
 }
-test('the form accepts no inputs and uses the same version for the title, test bundle and Play checks',()=>{
-  const yaml=fs.readFileSync('.github/workflows/google-play-release.yml','utf8');
-  const inputs=yaml.split('  pull_request:')[0].split('    inputs:')[1];
-  assert.match(inputs,/version_code:\n +description: .*\n +type: string\n +required: false/);
-  assert.doesNotMatch(inputs,/required: true/);
-  assert.doesNotMatch(inputs.split('      play_signing:')[0],/default:/);
-  const version='inputs.version_code || github.run_number';
-  const title=yaml.split('\non:')[0];
-  assert.ok(title.includes(version));
-  assert.match(title,/MOVO AAB v\{0\}/);
-  assert.match(title,/MOVO test AAB v\{0\}/);
-  const [testJob,play]=yaml.split('  signed-play-bundle:');
-  assert.ok(testJob.includes('REQUESTED_CODE: ${{ ' + version + ' }}'));
-  assert.ok(testJob.includes('validateRequestedVersion(process.env.REQUESTED_CODE, 0)'));
-  assert.ok(play.includes('MOVO_ANDROID_VERSION_CODE: ${{ ' + version + ' }}'));
-  assert.ok(play.includes('RESERVED_CODE: ${{ inputs.version_code }}'));
-  assert.match(play,/\$\{RESERVED_CODE:\?/);
-  assert.doesNotMatch(yaml,/verified_play_floor|MOVO_MANUAL_PLAY_FLOOR/);
+test('a new seasonal run sequence contributes to the shared Play floor',async()=>{
+  const run={...previous,run_number:1,id:801,display_title:'MOVO AAB v35'};
+  assert.equal((await check({}, {seasonal:[run]})).error,'play_requested_version_invalid');
+  assert.equal((await check({}, {seasonal:[{...run,display_title:'unknown'}]})).error,'play_build_history_unavailable');
 });
+
 test('an automatic code still needs review and must exceed successful Play builds and reservations', async () => {
   const selected = {MOVO_ANDROID_VERSION_CODE:'211'};
   const automatic = {...previous,id:501,run_number:211,display_title:'MOVO AAB v211'};
@@ -139,19 +127,11 @@ test('a successful test AAB never reserves a Play code or hides a real release',
 });
 
 test('manual test downloads are isolated from PRs, Play secrets and protected dispatches', () => {
-  const yaml = fs.readFileSync('.github/workflows/google-play-release.yml','utf8');
-  const [beforePlay, play] = yaml.split('  signed-play-bundle:');
-  const trial = beforePlay.split('  ci-test-signing:')[1];
-  assert.match(yaml, /play_signing:\n +description: .*\n +type: boolean\n +default: false/);
-  assert.match(yaml, /MOVO test AAB v\{0\}/);
+  const trial = fs.readFileSync('.github/workflows/android-test-aab.yml','utf8');
   assert.match(trial, /github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(trial, /secrets\.|environment:|check-store-compliance\.cjs google upload/);
+  assert.match(trial, /validateRequestedVersion\(process.env.REQUESTED_CODE, 0\)/);
   const upload = trial.slice(trial.indexOf('jarsigner -verify -strict'));
   assert.match(upload, /if: github\.event_name == 'workflow_dispatch'\n +uses: actions\/upload-artifact@/);
   assert.match(upload, /path: .*\/movo-test-only\.aab/);
-  assert.match(play, /environment: google-play-release/);
-  for (const job of [trial,play]) {
-    const condition = job.split('runs-on:')[0];
-    for (const key of ['play_signing','expected_source_sha','branding_sha']) assert.ok(condition.includes('inputs.'+key));
-  }
 });

@@ -41,7 +41,7 @@ async function checkReleaseEnvironment(token, name) {
     && Array.isArray(review.reviewers) && review.reviewers.length > 0;
   requireEvidence(environment.can_admins_bypass === false && (solo || independent)
     && policy?.protected_branches === false && policy.custom_branch_policies === true,
-    'Check the release environment reviewer policy, admin bypass and selected branches');
+    `Check the release environment ${name} in Settings → Environments. Disable administrator bypass, select only the main branch and prevent self-review if reviewers are configured.`);
   const { total_count: count, branch_policies: branches } = await readGitHub(path + '/deployment-branch-policies', token);
   requireEvidence(count === 1 && branches?.length === 1 && branches[0].type === 'branch' && branches[0].name === 'main',
     'The release environment must allow only the main branch');

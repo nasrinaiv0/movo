@@ -4,7 +4,7 @@ const ROOT='https://api.github.com/repos/nasrinaiv0/movo';
 const SHA=/^[a-f0-9]{64}$/;
 const COMMIT=/^[a-f0-9]{40}$/;
 const {MAX_VERSION,manualBaseline,resolvePlayFloor}=require('./play-version');
-const WORKFLOWS=Object.freeze({android:'google-play-release.yml',ios:'ios-build.yml',store:'branding-store-assets.yml'});
+const WORKFLOWS=Object.freeze({android:'android-seasonal.yml',ios:'ios-build.yml',store:'branding-store-assets.yml'});
 const recentMfa=(claims,now)=>Array.isArray(claims?.amr)&&claims.amr.some(m=>m?.method==='totp'&&Number.isInteger(m.timestamp)&&m.timestamp<=now&&now-m.timestamp<=300);
 function dispatchReady(env=process.env){return env.MOVO_BRANDING_ENABLED==='true'&&env.MOVO_BRANDING_DISPATCH_ENABLED==='true'&&COMMIT.test(env.MOVO_BRANDING_REVIEWED_SHA||'')&&Boolean(env.MOVO_BRANDING_GITHUB_TOKEN);}
 // Retain the synchronous manual baseline contract for existing callers.
