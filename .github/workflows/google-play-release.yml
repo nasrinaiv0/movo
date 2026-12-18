@@ -70,6 +70,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Check Play settings and review inputs before waiting for CI
+        env:
+          HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY != '' }}
+          HAS_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 != '' }}
+          HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
+          HAS_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD != '' }}
+          HAS_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD != '' }}
+          HAS_PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 != '' }}
+          HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
+          HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
+        run: node scripts/store-settings.cjs google
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
@@ -94,17 +105,6 @@ jobs:
           MOVO_PLAY_EDIT_ID: ${{ vars.MOVO_PLAY_EDIT_ID }}
           MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON }}
         run: node scripts/app-icons/play-version-preflight.cjs
-      - name: Check Play settings before dependency installation
-        if: success() || (failure() && steps.compliance.outcome == 'failure')
-        env:
-          HAS_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 != '' }}
-          HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
-          HAS_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD != '' }}
-          HAS_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD != '' }}
-          HAS_PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 != '' }}
-          HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
-          HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
-        run: node scripts/store-settings.cjs google
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Verify Android wrapper and toolchain pins

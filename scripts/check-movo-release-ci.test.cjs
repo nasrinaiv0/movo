@@ -328,14 +328,17 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
   assert.equal((await provenance(env, SHA)).length, 4);
   const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
   Object.assign(ios, { status: 'queued', conclusion: null });
+  let elapsed = 0;
   const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async ms => {
-    assert.equal(ms, 60_000);
+    assert.equal(ms, 120_000);
+    elapsed += ms;
+    if (elapsed < 42 * 60_000) return;
     Object.assign(ios, { status: 'completed', conclusion: 'success' });
   });
   await assert.rejects(provenance(env,SHA), /ios-build/);
   assert.equal(delay.mock.callCount(),0);
   assert.equal((await provenance(env,SHA,{waitForCI:true})).length,4);
-  assert.equal(delay.mock.callCount(),1);
+  assert.equal(delay.mock.callCount(),21);
   for (const invalid of [[], [{ ...merged, merged_at: null }], [{ ...merged, merge_commit_sha: 'b'.repeat(40) }],
     [{ ...merged, base: { ref: 'other' } }]]) {
     views.set(path, invalid);
@@ -400,6 +403,11 @@ test('Play release credentials remain scoped to the protected job after provenan
   assert.equal(checks.length, 2);
   assert.match(checks[0].run, / --wait$/);
   assert.doesNotMatch(checks[1].run, /--wait/);
+  const settings = job.steps.findIndex(s => s.run === 'node scripts/store-settings.cjs google');
+  assert.ok(settings > 0 && settings < job.steps.indexOf(checks[0]));
+  assert.equal(job.steps[settings].if, undefined);
+  assert.equal(job.steps[settings]['continue-on-error'], undefined);
+  assert.ok(Object.keys(job.steps[settings].env).every(name => name.startsWith('HAS_')));
   const firstReview = job.steps.findIndex(s => s.id === 'compliance');
   const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
   assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);
@@ -475,13 +483,17 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
 });
 
 test('initial Play wait covers a simulator job and reports the exact blocked run', async t => {
-  const { PLAY_WAIT } = require('./check-movo-release-ci.cjs');
+  const { INITIAL_CI_WAIT } = require('./check-movo-release-ci.cjs');
   const { views, env } = playFixture(t);
   const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
   const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
   const entry = job.steps.find(s => s.run?.includes('google-play-release --wait'));
-  const minutes = PLAY_WAIT.retries * PLAY_WAIT.pollMs / 60_000;
+  const minutes = INITIAL_CI_WAIT.retries * INITIAL_CI_WAIT.pollMs / 60_000;
   assert.equal(minutes, workflowFor('ios-build.yml').jobs.simulators['timeout-minutes']);
+  const apple = workflowFor('apple-app-store-release.yml').jobs.release;
+  const appleGate = apple.steps.find(s => s.id === 'gate');
+  assert.ok(appleGate['timeout-minutes'] >= minutes + 3);
+  assert.ok(apple['timeout-minutes'] >= appleGate['timeout-minutes'] + 90);
   assert.ok(entry['timeout-minutes'] >= minutes + 3);
   assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + 42);
   Object.assign(ios, { status: 'queued', conclusion: null });
@@ -490,11 +502,11 @@ test('initial Play wait covers a simulator job and reports the exact blocked run
     elapsed += ms;
     if (elapsed >= 41 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
   };
-  assert.equal((await checkReleaseCI(SHA, TOKEN, env, { ...PLAY_WAIT, wait })).length, 4);
+  assert.equal((await checkReleaseCI(SHA, TOKEN, env, { ...INITIAL_CI_WAIT, wait })).length, 4);
   Object.assign(ios, { status: 'in_progress', conclusion: null });
   await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /pending.*ios-build.yml.*actions\/runs\/3/i);
   Object.assign(ios, { status: 'completed', conclusion: 'failure' });
-  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { ...PLAY_WAIT, wait: assert.fail }),
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { ...INITIAL_CI_WAIT, wait: assert.fail }),
     /Latest exact-main ios-build.yml run.*failure.*actions\/runs\/3/);
 });
 

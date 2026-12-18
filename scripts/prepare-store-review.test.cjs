@@ -91,7 +91,7 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
   for(const file of ['apple-app-store-release','google-play-release']){
     const text=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/'+file+'.yml'),'utf8');
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
-    assert.equal(flags.length,file.startsWith('apple')?9:7);
+    assert.equal(flags.length,file.startsWith('apple')?9:8);
     for(const line of flags){
       const name = line.split(':')[0].slice(4);
       const source = ['REACT_APP_SUPABASE_URL','PLAY_UPLOAD_CERT_SHA256'].includes(name) ? 'vars' : 'secrets';

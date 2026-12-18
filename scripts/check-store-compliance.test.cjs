@@ -83,8 +83,17 @@ test('only a verified candidate can export numeric Play history to Actions', t =
     if (sign) fs.writeFileSync(path.join(dir, 'manifest.sig'), crypto.sign(null, bytes, privateKey).toString('base64'));
     commit();
   }
+  const settings = (flags = {}) => require('node:child_process').spawnSync(process.execPath,
+    [path.join(__dirname, 'store-settings.cjs'), 'google'], {
+      cwd: tmp, encoding: 'utf8',
+      env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: path.join(tmp, '.git', 'summary'), ...flags }
+    });
+  const flags = { HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: 'true' };
+  for (const name of require('./store-settings.cjs').missingSettings('google', {})) flags['HAS_' + name] = 'true';
   const upload = () => run(tmp, ['google', 'upload'], env);
   save(true);
+  assert.equal(settings(flags).status, 0);
+  assert.ok(!fs.existsSync(output), 'presence flags cannot release Play history');
   assert.throws(() => run(tmp,['google','upload'],{...env,MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:''}),/MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
   assert.ok(!fs.existsSync(output));
   upload();
@@ -93,6 +102,11 @@ test('only a verified candidate can export numeric Play history to Actions', t =
   fs.unlinkSync(path.join(dir,'manifest.sig'));
   manifest.reviews.independentReview.status = 'pending';
   save(false);
+  const blocked = settings();
+  assert.equal(blocked.status, 1);
+  for (const gap of ['independentReview', 'manifest.sig', 'MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY', 'PLAY_UPLOAD_CERT_SHA256']) {
+    assert.ok(blocked.stderr.includes(gap), blocked.stderr);
+  }
   for (const platform of ['apple','google']) {
     assert.throws(()=>run(tmp,[platform,'upload'],{...env,MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:''}), error =>
       ['independentReview','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY','manifest.sig'].every(label=>error.message.includes(label)));

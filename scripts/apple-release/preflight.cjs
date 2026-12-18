@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
-const { checkReleaseCI } = require('../check-movo-release-ci.cjs');
+const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
 const { run } = require('../check-store-compliance.cjs');
 const { submissionGaps } = require('../check-app-store-rights.cjs');
 
@@ -13,7 +13,7 @@ async function provenance(env, head, { waitForCI = false } = {}) {
     throw Error('Dispatch the reviewed main commit in nasrinaiv0/movo.');
   }
   const token = env.MOVO_GITHUB_RELEASE_TOKEN;
-  return checkReleaseCI(sha, token, 'apple-app-store-release', { retries: waitForCI ? 25 : 0 });
+  return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
 }
 
 function blockers(env, check = run, evidence = require('../../docs/app-store/submission-evidence.json')) {
@@ -45,13 +45,8 @@ async function main() {
   const env = process.env;
   const errors = [];
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
-  try {
-    const runs = await provenance(env, head, { waitForCI: process.argv[2] !== '--recheck' });
-    console.log(runs.join('\n'));
-  } catch (e) {
-    errors.push('Provenance: ' + e.message);
-  }
-  if (process.argv[2] !== '--recheck') {
+  const initial = process.argv[2] !== '--recheck';
+  if (initial) {
     const gaps = blockers(env);
     if (gaps.length) fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
       'Check the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [independent review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
@@ -59,7 +54,17 @@ async function main() {
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
     fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');
     errors.push(...gaps);
-    if (!errors.length) fs.appendFileSync(env.GITHUB_OUTPUT,'filename=' + await unusedArtifact(env) + '\n');
+  }
+  // Report current provenance even when local review or signing inputs are missing.
+  // Only spend time polling if the build could proceed when CI turns green.
+  try {
+    const runs = await provenance(env, head, { waitForCI: initial && !errors.length });
+    console.log(runs.join('\n'));
+  } catch (e) {
+    errors.push('Provenance: ' + e.message);
+  }
+  if (initial && !errors.length) {
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'filename=' + await unusedArtifact(env) + '\n');
   }
   if (errors.length) {
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY, '### Release blockers\n- ' + errors.join('\n- ') + '\n');
