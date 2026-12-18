@@ -98,6 +98,33 @@ test('reading pauses playback and errors leave every chapter readable', () => {
   expect(find('video')).not.toBeNull();
 });
 
+test('the player releases detached streams after an error and after closing a retry', () => {
+  jest.spyOn(HTMLMediaElement.prototype, 'networkState', 'get').mockReturnValue(HTMLMediaElement.NETWORK_LOADING);
+  const load = jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const source = video.getAttribute('src');
+  jest.spyOn(video, 'pause').mockImplementation(() => {});
+  click('.film-read');
+  click('.film-read');
+  click('.film-size');
+  expect(video.getAttribute('src')).toBe(source);
+  expect(load).not.toHaveBeenCalled();
+  event('error');
+  expect(video.hasAttribute('src')).toBe(false);
+  expect(load).toHaveBeenCalledTimes(1);
+  click('.secondary-button');
+  const retry = find('video');
+  expect(retry.getAttribute('src')).toBe(source);
+  act(() => root.render(null));
+  expect(retry.hasAttribute('src')).toBe(false);
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+test('Strict Mode keeps the mounted recording available', () => {
+  const source = video.getAttribute('src');
+  act(() => root.render(<React.StrictMode><MovoGuide onDone={onDone} /></React.StrictMode>));
+  expect(find('video').getAttribute('src')).toBe(source);
+});
+
 test('Done, Escape and device Back close the guide without advancing setup', () => {
   click('.film-header button:last-child');
   act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));

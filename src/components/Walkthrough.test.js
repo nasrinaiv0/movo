@@ -9,6 +9,7 @@ test('the welcome page offers the video without completing setup or creating sam
   const root = createRoot(app); const onDone = jest.fn(); const onGuide = jest.fn();
   act(() => root.render(<Walkthrough onGuide={onGuide} onDone={onDone} />));
   expect(app.textContent).toContain('Welcome to MOVO');
+  expect(document.activeElement).toBe(app.querySelector('.movo-intro'));
   const choices = app.querySelector('section.intro-options');
   expect(document.getElementById(choices.getAttribute('aria-labelledby')).textContent).toBe('Get started');
   expect(app.querySelector('.getting-started, [role=progressbar]')).toBeNull();
@@ -18,6 +19,24 @@ test('the welcome page offers the video without completing setup or creating sam
   act(() => app.querySelector('.intro-skip').click());
   expect(onDone).toHaveBeenCalledTimes(1);
   act(() => root.unmount()); app.remove();
+});
+
+test('Welcome keeps focus on the guide button when Back restores it before the welcome effect', () => {
+  const app = document.createElement('div');
+  document.body.appendChild(app);
+  const root = createRoot(app);
+  function ReturningFromGuide() {
+    // On browser Back, the guide can restore focus before passive effects run.
+    React.useLayoutEffect(() => { app.querySelector('.intro-play').focus(); }, []);
+    return <Walkthrough onGuide={jest.fn()} onDone={jest.fn()} />;
+  }
+  try {
+    act(() => root.render(<ReturningFromGuide />));
+    expect(document.activeElement).toBe(app.querySelector('.intro-play'));
+  } finally {
+    act(() => root.unmount());
+    app.remove();
+  }
 });
 
 test('welcome offers sign in, sign up and local with a file import', async () => {
