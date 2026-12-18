@@ -333,7 +333,7 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
   }
 });
 
-test('Play signing requires main-only access and exact merged CI before evidence and signing', async t => {
+function playFixture(t) {
   const { views } = fixture(t);
   const env = 'google-play-release';
   const google = '/environments/' + env;
@@ -345,6 +345,32 @@ test('Play signing requires main-only access and exact merged CI before evidence
   const associated = '/commits/' + SHA + '/pulls';
   views.set(associated, [{ merged_at: '2026-12-17T00:00:00Z', merge_commit_sha: SHA,
     base:{ref:'main',repo:{full_name:'nasrinaiv0/movo'}} }]);
+  return { views, env, google, associated };
+}
+
+test('Play preflight waits for pending iOS and repeats all guards before accepting it', async t => {
+  const { views, env } = playFixture(t);
+  const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  Object.assign(ios, { status: 'in_progress', conclusion: null });
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /ios-build/);
+  const wait = async () => Object.assign(ios, { status: 'completed', conclusion: 'success' });
+  assert.equal((await checkReleaseCI(SHA, TOKEN, env, { retries: 1, wait })).length, 4);
+  Object.assign(ios, { status: 'queued', conclusion: null });
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { retries: 1, wait: async () => {} }), /ios-build/);
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { retries: 1, wait: async () => {
+    views.get('/branches/main').commit.sha = 'b'.repeat(40);
+  }}), /head of main/);
+});
+
+test('Play never waits through a failed check even when iOS is pending', async t => {
+  const { views, env } = playFixture(t);
+  Object.assign(views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0], { status: 'queued', conclusion: null });
+  views.get('/actions/workflows/android-build.yml/runs').workflow_runs[0].conclusion = 'failure';
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { retries: 1, wait: assert.fail }), /android-build/);
+});
+
+test('Play signing requires main-only access and exact merged CI before evidence and signing', async t => {
+  const { views, env, google, associated } = playFixture(t);
   assert.equal((await checkReleaseCI(SHA, TOKEN, env)).length, 4);
   views.set(associated, []);
   await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /merged MOVO/);
@@ -362,6 +388,8 @@ test('Play release credentials remain scoped to the protected job after provenan
   assert.deepEqual(job.permissions, {contents:'read', actions:'read', 'pull-requests':'read'});
   const checks = job.steps.filter(step => step.run?.includes('check-movo-release-ci.cjs'));
   assert.equal(checks.length, 2);
+  assert.match(checks[0].run, / --wait$/);
+  assert.doesNotMatch(checks[1].run, /--wait/);
   const firstReview = job.steps.findIndex(s => s.id === 'compliance');
   const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
   assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);

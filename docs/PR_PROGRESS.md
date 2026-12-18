@@ -3621,3 +3621,8 @@ Reproduced 13 duplicate matching failures. Review ambiguous automation matches b
 Codex · fix/one-tap-android-bundles · [implementation, run failures, validation and rollback](engineering/updates/2026-12-18-android-build-buttons.md)
 
 Split the two standard Android dispatches. Preserve guarded seasonal reservations and review history. Runs 214 and 215 stopped at environment verification before signing. Local Node tests 69/69, native bundle checks 3/3 and actionlint passed. No production signing, upload, project settings or database changes. Exact PR results belong in the PR.
+
+## 2026-12-18 — Google Play dispatch during CI
+
+Codex · fix/play-pending-ci · [Run 217, tests and rollback](engineering/updates/2026-12-18-play-pending-ci.md).
+Bounded initial wait for active checks only. Node 33/33, Python 3/3 and actionlint passed. Main iPhone launch failed and unsigned review evidence remains incomplete. No signing or deployment.

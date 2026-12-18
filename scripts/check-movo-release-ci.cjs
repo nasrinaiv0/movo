@@ -47,7 +47,20 @@ async function checkReleaseEnvironment(token, name) {
     'The release environment must allow only the main branch');
 }
 
-async function checkReleaseCI(sha, token, environment = 'movo-release-verification') {
+async function checkReleaseCI(sha, token, environment = 'movo-release-verification', {
+  retries = 0, wait = require('node:timers/promises').setTimeout,
+} = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const results = await inspectReleaseCI(sha, token, environment);
+    const pending = results.filter(result => result.pending).map(result => result.pending);
+    if (!pending.length) return results;
+    requireEvidence(attempt < retries, `Latest exact-main ${pending.join(', ')} run must finish successfully`);
+    console.log(`Waiting for ${pending.join(', ')} on ${sha} (${attempt + 1}/${retries})`);
+    await wait(60000);
+  }
+}
+
+async function inspectReleaseCI(sha, token, environment) {
   requireEvidence(/^[0-9a-f]{40}$/.test(sha ?? '') && token, 'Supply the full MOVO release SHA and a read-only GitHub token');
   const [branch, rules] = await Promise.all([
     readGitHub('/branches/main', token),
@@ -72,6 +85,10 @@ async function checkReleaseCI(sha, token, environment = 'movo-release-verificati
     const { workflow_runs: runs } = await readGitHub(`/actions/workflows/${workflow}/runs?${query}`, token);
     const run = runs?.find(candidate => candidate.head_branch === 'main' && candidate.head_sha === sha
       && candidate.path === `.github/workflows/${workflow}` && ['push', 'workflow_dispatch'].includes(candidate.event));
+    if (Number.isSafeInteger(run?.id) && run.id > 0 && run.conclusion === null
+        && ['queued', 'in_progress', 'pending', 'requested'].includes(run.status)) {
+      return { pending: workflow };
+    }
     requireEvidence(Number.isSafeInteger(run?.id) && run.id > 0 && run.status === 'completed' && run.conclusion === 'success',
       `Latest exact-main ${workflow} run must finish successfully`);
     const { jobs: completed } = await readGitHub(`/actions/runs/${run.id}/jobs?filter=latest&per_page=100`, token);
@@ -96,7 +113,8 @@ async function checkMergedMainPR(sha, token) {
 module.exports = { checkReleaseCI, checkMergedMainPR };
 
 if (require.main === module) {
-  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3]).then(runs => {
+  const retries = process.argv[3] === 'google-play-release' && process.argv[4] === '--wait' ? 25 : 0;
+  checkReleaseCI(process.argv[2], process.env.MOVO_GITHUB_RELEASE_TOKEN, process.argv[3], { retries }).then(runs => {
     for (const run of runs) console.log(`- ${run}`);
   }).catch(error => {
     console.error(`Release CI verification failed: ${error.message}`);
