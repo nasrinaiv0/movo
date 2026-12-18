@@ -17,17 +17,6 @@ function numeric(version) {
   return a * 10000 + b * 100 + c;
 }
 
-function allocate(run, attempt, highest = 0) {
-  // Preserve the unique (workflow run number, attempt) suffix even if another
-  // delivery channel is ahead. Each leading digit reserves 100,000 runs.
-  if (![run, attempt, highest].every(Number.isSafeInteger) || run < 1 || run >= 100000 ||
-      attempt < 1 || attempt > 99 || highest < 0) throw Error('Build sequence exhausted or invalid. Review the release counter.');
-  let value = 10000000 + run * 100 + attempt;
-  while (value <= highest && value < 100000000) value += 10000000;
-  if (value >= 100000000) throw Error('No higher Apple build slot. Review the marketing version and build history.');
-  return [Math.floor(value / 10000), Math.floor(value / 100) % 100, value % 100].join('.');
-}
-
 function credentials(env) {
   const missing = ['APPLE_API_KEY_ID', 'APPLE_API_ISSUER_ID', 'APPLE_API_PRIVATE_KEY'].filter(k => !env[k]?.trim());
   if (missing.length) throw Error('Missing TestFlight secrets: ' + missing.join(', '));
@@ -53,6 +42,7 @@ function jwt({ id, issuer, key }) {
 async function rows(api, endpoint, params) {
   const seen = new Set();
   const results = [];
+  let total;
   let next = origin + endpoint + '?' + new URLSearchParams(params);
   while (next) {
     const url = new URL(next);
@@ -67,9 +57,15 @@ async function rows(api, endpoint, params) {
       '. Check API key, issuer, MOVO access, agreements and service status.');
     const page = await response.json();
     if (!Array.isArray(page.data) || page.errors) throw Error('Incomplete Apple response. Check API access.');
+    const count = page.meta?.paging?.total;
+    if (count !== undefined) {
+      if (!Number.isSafeInteger(count) || (total !== undefined && count !== total)) throw Error('Inconsistent Apple inventory.');
+      total = count;
+    }
     results.push(...page.data);
     next = page.links?.next;
   }
+  if (total !== undefined && results.length !== total) throw Error('Incomplete Apple inventory.');
   return results;
 }
 
@@ -91,13 +87,13 @@ async function history(api, version, list = rows) {
   return { id, highest: numbers.reduce((n, v) => Math.max(n, numeric(v)), 0) };
 }
 
-function deliver(api, file, temp, execute = spawnSync) {
+function deliver(api, file, temp, execute = spawnSync, upload = false) {
   const keys = path.join(temp, 'private_keys');
   fs.mkdirSync(temp, { mode: 0o700 });
   fs.mkdirSync(keys, { mode: 0o700 });
   try {
     fs.writeFileSync(path.join(keys, 'AuthKey_' + api.id + '.p8'), api.pem, { mode: 0o600, flag: 'wx' });
-    for (const mode of ['--validate-app', '--upload-app']) {
+    for (const mode of upload ? ['--validate-app', '--upload-app'] : ['--validate-app']) {
       const result = execute('xcrun', ['altool', mode, '--file', file, '--type', 'ios',
         '--apiKey', api.id, '--apiIssuer', api.issuer], {
         cwd: temp, encoding: 'utf8', timeout: 1200000,
@@ -123,27 +119,37 @@ function deliver(api, file, temp, execute = spawnSync) {
   }
 }
 
+function requested(raw, highest) {
+  if (!/^[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}$/.test(raw || '') ||
+      !Number.isSafeInteger(highest) || highest < 0 || numeric(raw) <= highest) {
+    throw Error('Use a higher, non-duplicate build number, such as 42 or 1001.1.2.');
+  }
+  return raw;
+}
+
 async function main(env, command) {
-  const upload = env.UPLOAD_REQUESTED === 'true';
-  if (!['true', 'false'].includes(env.UPLOAD_REQUESTED) || !['plan', 'upload'].includes(command)
-      || (!upload && command === 'upload')) throw Error('TestFlight delivery is disabled.');
-  const api = upload && credentials(env);
-  const { id, highest } = upload ? await history(api, env.VERSION) : { highest: 0 };
-  const number = allocate(Number(env.GITHUB_RUN_NUMBER), Number(env.GITHUB_RUN_ATTEMPT), highest);
+  const upload = command === 'upload';
+  if (!['plan','validate','upload'].includes(command) ||
+      (upload && (env.UPLOAD_REQUESTED !== 'true' || env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
+    throw Error('TestFlight delivery is disabled.');
+  }
+  requested(env.BUILD_NUMBER, 0);
+  const api = credentials(env);
+  const { id, highest } = await history(api, env.VERSION);
+  const number = requested(env.BUILD_NUMBER, highest);
   if (command === 'plan') {
-    fs.appendFileSync(env.GITHUB_OUTPUT, 'number=' + number + '\n' + (upload ? 'app=' + id + '\n' : ''));
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'number=' + number + '\napp=' + id + '\n');
     return;
   }
-  if (id !== env.APP_ID || number !== env.BUILD_NUMBER || numeric(env.BUILD_NUMBER) <= highest) {
-    throw Error('App record changed or duplicate/newer Apple build detected. Start a fresh run.');
-  }
+  if (id !== env.APP_ID) throw Error('App Store record changed.');
   const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
   const file = path.join(dir, 'MOVO.ipa');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
   if (manifest.sha256 !== crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') ||
       manifest.build !== number || manifest.version !== env.VERSION || manifest.commit !== env.GITHUB_SHA ||
       manifest.bundleId !== bundle || manifest.sha256 !== env.VERIFIED_SHA256) throw Error('IPA integrity mismatch. Rebuild.');
-  deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'));
+  deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'), spawnSync, upload);
+  if (!upload) return;
   fs.appendFileSync(env.GITHUB_OUTPUT, 'accepted=true\n');
   console.log('Apple accepted the delivery. Processing, testing and review are separate.');
 }
@@ -155,4 +161,4 @@ if (require.main === module) main(process.env, process.argv[2]).catch(error => {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '**Delivery blocked** — ' + reason + '\n');
   process.exitCode = 1;
 });
-module.exports = { allocate, numeric, credentials, history, rows, main, deliver };
+module.exports = { jwt, requested, numeric, credentials, history, rows, main, deliver };

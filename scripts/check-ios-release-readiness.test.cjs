@@ -58,24 +58,10 @@ test('fails closed when a native permission or StoreKit finish gate disappears',
   assert.throws(() => checkReleaseContract(autoFinish), /StoreKit transactions/);
 });
 
-test('requires a reproducible signed TestFlight pipeline', () => {
-  const changed = fixture();
-  changed.codemagic = changed.codemagic.replace('npm@11.19.1 ci', 'npm install');
-  assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
-});
-
-test('another workflow cannot satisfy missing TestFlight install, signing or upload', () => {
+test('Codemagic cannot introduce another publication path', () => {
   const original = fixture();
-  const unrelated = '\n  unrelated:\n    ios_signing:\n      distribution_type: app_store\n    app_store_connect: MOVO_ASC\n    submit_to_testflight: true\n    script: npx --yes npm@11.19.1 ci\n    other: xcode-project build-ipa\n';
-  for (const [before, after] of [
-    ['npm@11.19.1 ci', 'npm install # npm ci'],
-    ['submit_to_testflight: true', 'submit_to_testflight: false'],
-    ['xcode-project build-ipa', 'echo no archive'],
-    ['  ios-testflight:', '  renamed-testflight:'],
-  ]) {
-    const changed = { ...original, codemagic: original.codemagic.replace(before, after) + unrelated };
-    assert.notEqual(changed.codemagic, original.codemagic + unrelated);
-    assert.throws(() => checkReleaseContract(changed), /Signed TestFlight pipeline/);
+  for (const extra of ['  ios-testflight:\n    publishing: {}', '  another:\n    scripts: []']) {
+    assert.throws(() => checkReleaseContract({...original, codemagic: original.codemagic + '\n' + extra}), /sole Codemagic/);
   }
 });
 
@@ -130,7 +116,7 @@ test('seasonal artifact signing is independent of TestFlight and cannot publish 
   assert.equal(checkReleaseContract({ ...original, codemagic: original.codemagic.replace(/\n/g, '\r\n') }), true);
 });
 
-test('the app packages exactly one privacy manifest and both Codemagic jobs enforce evidence before install', () => {
+test('the app packages exactly one privacy manifest and seasonal Codemagic enforces evidence before install', () => {
   const clean = fixture();
   const line = /^\s*\w+ \/\* PrivacyInfo\.xcprivacy in Resources \*\/,/m;
   assert.equal(clean.project.match(new RegExp(line.source, 'gm')).length, 1);

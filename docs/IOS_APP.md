@@ -96,7 +96,7 @@ npm run ios:submission-check # holds public submission until real rights/store/d
 
 ## Owner prerequisites
 
-- Apple Developer Program membership, a distribution identity and both provisioning profiles for GitHub. Direct upload also requires a team App Store Connect API key.
+- Apple Developer Program membership, a team App Store Connect API key, a protected signing key and both registered identifiers. GitHub resolves the certificate and profiles.
 - Only the separate Codemagic workflow requires a linked Codemagic account.
 - Completed legal details and a privacy policy URL; a reviewer demo account.
 - **Before Google/Apple sign-in works in the app:** add `movo://auth-callback` to Supabase → Authentication → URL
@@ -104,22 +104,9 @@ npm run ios:submission-check # holds public submission until real rights/store/d
 - Paid plans must use Apple's In-App Purchase on iOS. MOVO includes a StoreKit purchase/restore flow, but `MOVO_STORE_BILLING_ENABLED` must stay disabled until signed TestFlight verification, App Store Connect products, notifications, entitlements and expiry/refund tests pass. Do not activate purchases using client-only plan status or bypass the server verification gate.
 - Apple TestFlight purchases are **Sandbox** purchases. The owner-requested verified-tester policy (2026-11-22) accepts genuine, Apple-verified Sandbox subscriptions and Google-verified license-test subscriptions for their bound MOVO account after the targeted billing migration is deployed. Test access follows store expiry/refunds, is never paid revenue and earns no paid-referral rewards. See [tester setup](commercial/STORE_BILLING_SETUP.md#verified-tester-subscriptions-2026-11-22). A signed IPA alone is not a real purchase acceptance test.
 
-## Codemagic (phase 4)
+## Production release
 
-`codemagic.yaml` → workflow **iOS TestFlight** (Mac mini M2, Node 26, latest Xcode). One-time setup by the owner:
-
-1. App Store Connect → Users and Access → Integrations → create an API key (App Manager); download the `.p8` once.
-2. Codemagic → Team → Integrations → Developer Portal → add that key and name it **`MOVO_ASC`**.
-3. Optional: Codemagic → the MOVO app → Environment variables → group **`movo_web`**: `REACT_APP_SUPABASE_URL` and
-   `REACT_APP_SUPABASE_ANON_KEY`. These public values already come from `.env.production` (2026-11-12); set the group
-   only to override them. Never the service role key. The build fails if the app would lack the cloud connection
-   (`scripts/check-bundled-cloud-config.cjs`).
-4. Inspect App Store Connect for the existing app record with bundle ID `com.nasrinai.movo`; reuse it. Confirm a single record and resolve the public name before upload. Another Finance app already uses MOVO. Do not create another bundle ID to work around a name or duplicate-app concern.
-5. Complete the identity, rights, single-record and metadata evidence in the [submission packet](app-store/APP_REVIEW_PACKET.md). The signed workflow checks this before archiving/publishing; pending evidence intentionally holds the workflow.
-6. Once those gates are satisfied, start **iOS TestFlight** in Codemagic, or push a tag `ios-vX.Y.Z`. Codemagic creates the distribution
-   certificate and profile, builds, signs (build number = Codemagic build number) and uploads to TestFlight. Verify the actual signed build and live backend before public submission.
-
-All iOS users receive the same original-only artwork policy: generated card illustrations and generic identification labels, with the unverified public media packs excluded from the binary. Source assets and saved selections are retained. Terms includes bundled third-party software notices. A successful technical build establishes neither ownership nor Apple approval. The legacy tutorial-media workflow is documented separately and must not reintroduce unreviewed media into iOS output.
+Use [MOVO iOS Production Build](app-store/GITHUB_IPA_RELEASE.md) on reviewed main. The Codemagic seasonal artifact job is separate and cannot publish to TestFlight. Tags no longer initiate delivery.
 
 ## CI
 

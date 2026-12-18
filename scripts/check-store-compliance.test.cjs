@@ -30,6 +30,9 @@ test('independent Ed25519 attestation rejects missing trust, modified manifest a
     fs.writeFileSync(manifest,bytes);
     fs.writeFileSync(sig,crypto.sign(null,bytes,privateKey).toString('base64'));
     assert.equal(verifyAttestation(tmp,pem),true);
+    const privatePem = privateKey.export({type:'pkcs8',format:'pem'});
+    assert.throws(()=>verifyAttestation(tmp,privatePem),/public PEM/);
+    assert.throws(()=>verifyAttestation(tmp,pem+privatePem),/public PEM/);
     assert.throws(()=>verifyAttestation(tmp,''),/trust anchor/);
     const wrong=crypto.generateKeyPairSync('ed25519').publicKey.export({type:'spki',format:'pem'});
     assert.throws(()=>verifyAttestation(tmp,wrong),/invalid/);
