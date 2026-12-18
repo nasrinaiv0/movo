@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { INSTITUTIONS } from './institutions';
 import { parseReceiptDetails } from './receiptDetails';
 /*
@@ -9,7 +10,9 @@ let workerPromise = null;
 function getWorker() {
   if (!workerPromise) {
     workerPromise = import('tesseract.js').then(({ createWorker }) => createWorker('eng', 1, {
-      workerPath: '/ocr/worker.min.js', corePath: '/ocr/core', langPath: '/ocr/lang', gzip: true, workerBlobURL: false,
+      workerPath: '/ocr/worker.min.js', corePath: '/ocr/core', langPath: '/ocr/lang', workerBlobURL: false,
+      // Android's asset merger inflates eng.traineddata.gz and removes its .gz suffix.
+      gzip: Capacitor.getPlatform() !== 'android',
     })).catch((err) => { workerPromise = null; throw err; });
   }
   return workerPromise;

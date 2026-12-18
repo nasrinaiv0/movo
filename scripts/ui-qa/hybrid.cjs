@@ -6,9 +6,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await page.goto('http://127.0.0.1:4176');
   const result=await page.evaluate(async()=>{
    const api=window.hybridQA,owner='123e4567-e89b-42d3-a456-426614174000',account='123e4567-e89b-42d3-a456-426614174001';
-   await api.clearHybridOwner(owner);localStorage.clear();
+   // A fresh browser context has no prior owner data. Initialise the real device key
+   // in every document, including the reload and competing tab.
+   await api.initialiseFinanceVault();
+   await api.clearHybridOwner(owner);
    const groups={financial_accounts:[{id:account,name:'Cash',account_type:'cash',currency:'PHP',opening_balance:100}],transactions:[]};
-   api.saveOfflineWorkspace(owner,{owner,baseline:groups,working:groups,dirty:false});
+   if (!api.saveOfflineWorkspace(owner,{owner,baseline:groups,working:groups,dirty:false}))
+     throw new Error('Could not persist the encrypted fixture');
    await api.migrateHybridWorkspace(owner,api.loadOfflineWorkspace(owner));
    const record={id:crypto.randomUUID(),account_id:account,transaction_type:'expense',amount:12.34,currency:'PHP',merchant:'Groceries',occurred_at:'2026-11-10T00:00:00Z'};
    const operationId=crypto.randomUUID();
@@ -17,13 +21,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   });
   await page.reload();
   const recovered=await page.evaluate(async({owner})=>{
-   const api=window.hybridQA;await api.recoverHybridWorkspace(owner);
+   const api=window.hybridQA;await api.initialiseFinanceVault();await api.recoverHybridWorkspace(owner);
    const saved=api.loadOfflineWorkspace(owner),claimed=await api.claimHybridSyncBatch({ownerId:owner});
    return {count:saved.working.transactions.length,held:saved.requiresManualSync,claimed:claimed.length,
     balance:api.buildIndexedBalances(saved.working.financial_accounts,saved.working.transactions).values().next().value.settled};
   },result);
   assert.deepEqual(recovered,{count:1,held:true,claimed:0,balance:87.66});
   const second=await context.newPage();await second.goto('http://127.0.0.1:4176');
+  await second.evaluate(()=>window.hybridQA.initialiseFinanceVault());
   const claims=await Promise.all([page,second].map(p=>p.evaluate(async({owner,operationId})=>
    (await window.hybridQA.claimHybridSyncBatch({ownerId:owner,approvedOfflineIds:[operationId],limit:1})).length,result)));
   assert.equal(claims[0]+claims[1],1,'only one tab owns the lease');
@@ -43,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    return measurements;
   },result);
   for(const measurement of measurements){assert.equal(measurement.loaded,measurement.records);assert.equal(measurement.balance,measurement.records);}
-  const report={browser:'Chromium in Vercel Sandbox; not a physical phone',reloadRecovery:recovered,crossTabLeaseClaims:claims,measurements};
+  const report={browser:'Headless Chromium',reloadRecovery:recovered,crossTabLeaseClaims:claims,measurements};
   fs.writeFileSync('/tmp/hybrid-browser-results.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});

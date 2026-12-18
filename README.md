@@ -1,6 +1,6 @@
 # MOVO
 
-In GitHub Actions, select **Build Test AAB** for a disposable key or **Build Google Play AAB** for the protected upload key. Keep the branch on main and tap **Run workflow**. Both select the source and version automatically. The Play workflow creates a download for manual submission. [Android build instructions and signing checks](docs/engineering/updates/2026-12-18-android-build-buttons.md).
+In GitHub Actions, use **Build Test AAB** for a disposable diagnostic build. Use **Build Google Play AAB** only after the owner authorizes signing the reviewed main revision, Play history is current, and independent store evidence passes. Both standard actions select the source and proposed version automatically. The protected build also checks the registered upload certificate against `PLAY_UPLOAD_CERT_SHA256` before making a bundle available for manual submission. See [Android build instructions](docs/engineering/updates/2026-12-18-android-build-buttons.md) and [release checks and certificate setup](docs/engineering/updates/2026-12-18-mobile-release-verification.md).
 
 [Rewards code rollout](docs/engineering/updates/2026-11-30-rewards-codes.md) describes the gated Profile → Refer MOVO form, code issuance and staging validation.
 

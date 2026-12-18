@@ -77,6 +77,13 @@ android {
     }
 }
 
+// Keep the billing contract tests runnable against the release variant on AGP 9.5.
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE].enable = true
+    }
+}
+
 repositories {
     flatDir{
         dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'

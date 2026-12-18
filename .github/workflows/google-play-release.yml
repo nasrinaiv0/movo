@@ -30,7 +30,9 @@ jobs:
       github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: google-play-release
-    timeout-minutes: 70
+    timeout-minutes: 110
+    env:
+      GENERATE_SOURCEMAP: 'false'
     permissions:
       contents: read
       actions: read
@@ -71,7 +73,7 @@ jobs:
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
-        timeout-minutes: 28
+        timeout-minutes: 65
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
       - name: Require reviewed Google Play pre-upload evidence
         id: compliance
@@ -79,7 +81,7 @@ jobs:
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
         run: node scripts/check-store-compliance.cjs google upload
       - name: Validate requested Play versionCode against reviewed Play history
-        env:
+        env: &play-history
           MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
           MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}
           MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}
@@ -99,11 +101,14 @@ jobs:
           HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
           HAS_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD != '' }}
           HAS_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD != '' }}
+          HAS_PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 != '' }}
           HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
           HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
         run: node scripts/store-settings.cjs google
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
+      - name: Verify Android wrapper and toolchain pins
+        run: python3 scripts/check_android_toolchain.py
       - name: Verify baseline icon resources before seasonal overlay
         if: inputs.branding_sha != ''
         run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
@@ -175,6 +180,13 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
           test -n "$SDKMANAGER"
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+      - name: Run Android release unit tests before key access
+        working-directory: android
+        run: bash ../scripts/android-unsigned-gradle.sh :app:testReleaseUnitTest
+      # A baseline, review or read-only Play edit can expire during preparation.
+      - name: Recheck Play history and verification age before signing
+        env: *play-history
+        run: node scripts/app-icons/play-version-preflight.cjs
       - name: Recheck merged main, Play environment and CI before signing
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
@@ -182,6 +194,7 @@ jobs:
       - name: Verify signing configuration and materialize upload keystore
         shell: bash
         env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           PLAY_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
@@ -198,12 +211,20 @@ jobs:
           mkdir -p "$RUNNER_TEMP/movo-signing"
           printf '%s' "$PLAY_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/movo-signing/upload.jks"
           test -s "$RUNNER_TEMP/movo-signing/upload.jks"
+          # Play Console's upload certificate is independent of this keystore.
+          actual="$(keytool -exportcert -keystore "$RUNNER_TEMP/movo-signing/upload.jks" \
+            -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)"
+          if [[ "$actual" != "${UPLOAD_CERT_SHA256,,}" ]]; then
+            echo "::error::Missing or mismatched Play upload certificate SHA-256"
+            exit 1
+          fi
           printf 'ANDROID_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/movo-signing/upload.jks" >> "$GITHUB_ENV"
           # Passwords stay in step-secret environment bindings below, not GITHUB_ENV.
       - name: Build signed Google Play Android bundle
         working-directory: android
         shell: bash
         env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
@@ -216,7 +237,20 @@ jobs:
           python3 ../scripts/check_android_bundle.py "$AAB"
           jarsigner -verify -strict -keystore "$ANDROID_KEYSTORE_PATH" \
             -storepass:env ANDROID_KEYSTORE_PASSWORD "$AAB" "$ANDROID_KEY_ALIAS" >/dev/null
-          echo "Signed release bundle verified."
+          java ../scripts/VerifyPlaySignature.java "$AAB" "$UPLOAD_CERT_SHA256"
+      - name: Delete temporary signing file
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/movo-signing/upload.jks"
+      - name: Validate Play bundle, version, release assets and checksum
+        shell: bash
+        env:
+          ARTWORK: ${{ inputs.branding_sha }}
+        run: |
+          set -euo pipefail
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          bash scripts/validate-play-bundle.sh "$AAB" "$MOVO_ANDROID_VERSION_CODE"
+          sha256sum "$AAB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload signed bundle for manual Play Console upload
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -224,7 +258,3 @@ jobs:
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
-      - name: Delete temporary signing file
-        if: always()
-        shell: bash
-        run: rm -f "$RUNNER_TEMP/movo-signing/upload.jks"

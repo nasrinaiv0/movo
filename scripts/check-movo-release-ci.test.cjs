@@ -473,3 +473,79 @@ test('the Play job accepts only exact main or fully pinned seasonal builds', () 
     assert.notEqual(run('android-seasonal', { ...pins, ...bad }), 0);
   }
 });
+
+test('initial Play wait covers a simulator job and reports the exact blocked run', async t => {
+  const { PLAY_WAIT } = require('./check-movo-release-ci.cjs');
+  const { views, env } = playFixture(t);
+  const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  const entry = job.steps.find(s => s.run?.includes('google-play-release --wait'));
+  const minutes = PLAY_WAIT.retries * PLAY_WAIT.pollMs / 60_000;
+  assert.equal(minutes, workflowFor('ios-build.yml').jobs.simulators['timeout-minutes']);
+  assert.ok(entry['timeout-minutes'] >= minutes + 3);
+  assert.ok(job['timeout-minutes'] >= entry['timeout-minutes'] + 42);
+  Object.assign(ios, { status: 'queued', conclusion: null });
+  let elapsed = 0;
+  const wait = async ms => {
+    elapsed += ms;
+    if (elapsed >= 41 * 60_000) Object.assign(ios, { status: 'completed', conclusion: 'success' });
+  };
+  assert.equal((await checkReleaseCI(SHA, TOKEN, env, { ...PLAY_WAIT, wait })).length, 4);
+  Object.assign(ios, { status: 'in_progress', conclusion: null });
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env), /pending.*ios-build.yml.*actions\/runs\/3/i);
+  Object.assign(ios, { status: 'completed', conclusion: 'failure' });
+  await assert.rejects(checkReleaseCI(SHA, TOKEN, env, { ...PLAY_WAIT, wait: assert.fail }),
+    /Latest exact-main ios-build.yml run.*failure.*actions\/runs\/3/);
+});
+
+test('Play repeats the same version, history and freshness guard after the unsigned build', () => {
+  const { steps } = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  const gates = steps.filter(step => step.run === 'node scripts/app-icons/play-version-preflight.cjs');
+  assert.equal(gates.length, 2);
+  assert.deepEqual(gates[1].env, gates[0].env);
+  assert.equal(gates[1].if, undefined);
+  assert.equal(gates[1]['continue-on-error'], undefined);
+  const unit = steps.findIndex(step => step.run?.includes(':app:testReleaseUnitTest'));
+  const key = steps.findIndex(step => step.env?.PLAY_KEYSTORE_BASE64);
+  assert.ok(steps.indexOf(gates[0]) < unit && unit < steps.indexOf(gates[1]));
+  assert.equal(steps.indexOf(gates[1]), key - 2);
+});
+
+test('Play verifies the independent upload identity and cleans up before artifact upload', () => {
+  const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
+  const key = job.steps.find(s => s.env?.PLAY_KEYSTORE_BASE64);
+  const build = job.steps.find(s => s.run?.includes(':app:bundleRelease'));
+  for (const step of [key,build]) {
+    assert.equal(step.env.UPLOAD_CERT_SHA256, '${{ vars.PLAY_UPLOAD_CERT_SHA256 }}');
+  }
+  assert.match(key.run, /keytool -exportcert[\s\S]+storepass:env ANDROID_KEYSTORE_PASSWORD[\s\S]+sha256sum/);
+  assert.match(key.run, /UPLOAD_CERT_SHA256[\s\S]+exit 1[\s\S]+GITHUB_ENV/);
+  const cleanup = job.steps.find(s => s.name === 'Delete temporary signing file');
+  assert.equal(cleanup.if, 'always()');
+  const payload = job.steps.find(s => s.run?.includes('scripts/validate-play-bundle.sh'));
+  const upload = job.steps.find(s => s.with?.name?.startsWith('movo-google-play-aab-'));
+  assert.ok(job.steps.indexOf(build) < job.steps.indexOf(cleanup));
+  assert.ok(job.steps.indexOf(cleanup) < job.steps.indexOf(payload));
+  assert.ok(job.steps.indexOf(payload) < job.steps.indexOf(upload));
+  assert.equal(payload.env?.ANDROID_KEY_PASSWORD, undefined);
+});
+
+test('both workflows check release tests, signed payload, exact assets and version before publishing', () => {
+  for (const filename of ['android-test-aab.yml','google-play-release.yml']) {
+    const file = workflowFor(filename);
+    const [job] = Object.values(file.jobs);
+    assert.equal(job.env.GENERATE_SOURCEMAP, 'false');
+    const unit = job.steps.findIndex(s => s.run?.includes(':app:testReleaseUnitTest'));
+    const key = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64 || s.run?.includes('keytool -genkeypair'));
+    assert.ok(unit > 0 && unit < key);
+    const build = job.steps.findIndex(s => s.run?.includes(':app:bundleRelease'));
+    assert.match(job.steps[build].run, /jarsigner -verify -strict[\s\S]+java \.\.\/scripts\/VerifyPlaySignature.java/);
+    const verify = job.steps.findIndex(s => s.run?.includes('scripts/validate-play-bundle.sh'));
+    assert.ok(build < verify && verify < job.steps.findIndex(s => s.with?.path?.includes('.aab')));
+    assert.match(job.steps[verify].run, /MOVO_ANDROID_VERSION_CODE/);
+    assert.match(job.steps[verify].run, /sha256sum/);
+    assert.equal(job.steps[verify]['continue-on-error'], undefined);
+  }
+  assert.match(readFileSync(path.join(__dirname, 'validate-play-bundle.sh'), 'utf8'),
+    /python3 scripts\/check_play_bundle.py.*GITHUB_SHA/);
+});

@@ -460,7 +460,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         runner = mock.Mock(side_effect=smoke.SmokeFailure("launch IPC timeout", timed_out=True))
         recovery = mock.Mock(side_effect=smoke.SmokeFailure("CoreSimulator reboot failed"))
         with self.assertRaisesRegex(smoke.SmokeFailure, "reboot failed"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock(), recovery=recovery)
+            smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(), recovery=recovery)
         runner.assert_called_once()
         recovery.assert_called_once_with("device1")
 
@@ -497,14 +497,16 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.choose_iphone("not json")
 
     def test_retries_only_transient_launch_timeout(self):
-        runner = mock.Mock(side_effect=[smoke.SmokeFailure("slow", timed_out=True), "", "", "", ""])
+        runner = mock.Mock(side_effect=[smoke.SmokeFailure("slow", timed_out=True), "", "", "", "", "/reinstalled/App.app", ""])
         sleeper = mock.Mock()
-        smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=sleeper)
+        smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=sleeper)
         self.assertEqual([
             mock.call(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
             mock.call(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
             mock.call(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
+            mock.call(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),
+            mock.call(["xcrun", "simctl", "get_app_container", "device1", smoke.BUNDLE_ID, "app"], timeout=60),
             mock.call(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
         ], runner.call_args_list)
         # The relaunch waits the full post-boot settle time, not a short fixed pause.
@@ -514,7 +516,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         # bootstatus returned at t=100; the install took 22 s, so 38 s remain.
         runner = mock.Mock(return_value="")
         sleeper = mock.Mock()
-        smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=sleeper,
+        smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=sleeper,
                                           booted_at=100.0, clock=lambda: 122.0)
         sleeper.assert_called_once_with(38)
         runner.assert_called_once_with(
@@ -528,11 +530,11 @@ class IosSimulatorSmokeTests(unittest.TestCase):
 
     def test_settle_never_changes_the_launch_timeout_or_retry_budget(self):
         runner = mock.Mock(side_effect=[
-            smoke.SmokeFailure("slow", timed_out=True), "", "", "",
+            smoke.SmokeFailure("slow", timed_out=True), "", "", "", "", "/reinstalled/App.app",
             smoke.SmokeFailure("still slow", timed_out=True),
         ])
         with self.assertRaisesRegex(smoke.SmokeFailure, "still slow"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock(),
+            smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(),
                                               booted_at=0.0, clock=lambda: 0.0)
         launches = [c for c in runner.call_args_list if c.args[0][1:3] == ["simctl", "launch"]]
         self.assertEqual([180, 180], [c.kwargs["timeout"] for c in launches])
@@ -558,25 +560,27 @@ class IosSimulatorSmokeTests(unittest.TestCase):
     def test_real_launch_error_fails_immediately(self):
         runner = mock.Mock(side_effect=smoke.SmokeFailure("app rejected launch"))
         with self.assertRaisesRegex(smoke.SmokeFailure, "app rejected"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock())
+            smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock())
         runner.assert_called_once()
 
     def test_second_timeout_remains_failure(self):
         runner = mock.Mock(side_effect=[
-            smoke.SmokeFailure("slow", timed_out=True), "", "", "",
+            smoke.SmokeFailure("slow", timed_out=True), "", "", "", "", "/reinstalled/App.app",
             smoke.SmokeFailure("still slow", timed_out=True),
         ])
         calls = mock.Mock()
         calls.runner = runner
         with self.assertRaisesRegex(smoke.SmokeFailure, "still slow"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock(), on_timeout=calls.diagnose)
-        self.assertEqual(5, runner.call_count)
+            smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(), on_timeout=calls.diagnose)
+        self.assertEqual(7, runner.call_count)
         self.assertEqual([
             mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
             mock.call.diagnose("device1", 1),
             mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
             mock.call.runner(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call.runner(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
+            mock.call.runner(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),
+            mock.call.runner(["xcrun", "simctl", "get_app_container", "device1", smoke.BUNDLE_ID, "app"], timeout=60),
             mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
             mock.call.diagnose("device1", 2),
         ], calls.mock_calls)
@@ -602,13 +606,43 @@ class IosSimulatorSmokeTests(unittest.TestCase):
     def test_launch_success_does_not_restart_simulator(self):
         runner = mock.Mock(return_value="")
         sleeper = mock.Mock()
-        smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=sleeper)
+        smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=sleeper)
         runner.assert_called_once_with(
             ["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180)
         sleeper.assert_not_called()
 
+    def test_timeout_reinstalls_same_build_after_settle_and_requires_registration(self):
+        for container in ("", "App.app", "/tmp/Other.app", "/tmp/App.app\n/tmp/App.app"):
+            with self.subTest(container=container):
+                events = []
+                def runner(args, timeout):
+                    events.append(args[2])
+                    if args[2] == "launch":
+                        raise smoke.SmokeFailure("launch stalled", timed_out=True)
+                    if args[2] == "get_app_container":
+                        return container
+                    return ""
+                with self.assertRaisesRegex(smoke.SmokeFailure, "registration"):
+                    smoke.launch_with_cold_boot_retry(
+                        "ipad", "/tmp/App.app", runner=runner, sleeper=events.append)
+                self.assertEqual(events, ["launch", "shutdown", "boot", "bootstatus",
+                                          smoke.POST_BOOT_SETTLE_SECONDS, "install", "get_app_container"])
+
+    def test_registration_paths_are_not_printed(self):
+        args = ["xcrun", "simctl", "get_app_container", "device1", smoke.BUNDLE_ID, "app"]
+        for code in (0, 1):
+            result = subprocess.CompletedProcess(args, code, "/private/synthetic/App.app\n", "/private/synthetic")
+            with mock.patch.object(smoke.subprocess, "run", return_value=result), mock.patch("builtins.print") as log:
+                if code:
+                    with self.assertRaises(smoke.SmokeFailure) as failure:
+                        smoke.run_command(args, 60)
+                    self.assertNotIn("/private/synthetic", str(failure.exception))
+                else:
+                    self.assertEqual(smoke.run_command(args, 60), result.stdout)
+                self.assertNotIn("/private/synthetic", str(log.mock_calls))
+
     def test_launch_recovery_failure_never_retries_launch(self):
-        for failed_step in ("shutdown", "boot", "bootstatus"):
+        for failed_step in ("shutdown", "boot", "bootstatus", "install", "get_app_container"):
             with self.subTest(failed_step=failed_step):
                 commands = []
                 def runner(args, timeout):
@@ -620,17 +654,17 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                     return ""
                 with self.assertRaisesRegex(smoke.SmokeFailure, "recovery failed"):
                     smoke.launch_with_cold_boot_retry(
-                        "device1", runner=runner, sleeper=lambda _: None)
+                        "device1", "/tmp/App.app", runner=runner, sleeper=lambda _: None)
                 self.assertEqual(1, sum(cmd[1:3] == ["simctl", "launch"] for cmd in commands))
 
     def test_launch_recovery_app_error_fails_without_another_reboot(self):
         runner = mock.Mock(side_effect=[
-            smoke.SmokeFailure("slow", timed_out=True), "", "", "",
+            smoke.SmokeFailure("slow", timed_out=True), "", "", "", "", "/reinstalled/App.app",
             smoke.SmokeFailure("app rejected launch"),
         ])
         with self.assertRaisesRegex(smoke.SmokeFailure, "app rejected"):
-            smoke.launch_with_cold_boot_retry("device1", runner=runner, sleeper=mock.Mock())
-        self.assertEqual(5, runner.call_count)
+            smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock())
+        self.assertEqual(7, runner.call_count)
 
     def test_screenshot_timeout_retries_once(self):
         runner = mock.Mock(side_effect=[smoke.SmokeFailure("slow screenshot", timed_out=True), None])

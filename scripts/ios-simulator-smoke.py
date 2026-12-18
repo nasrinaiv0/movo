@@ -65,9 +65,13 @@ def run_command(args, timeout):
         result = subprocess.run(args, text=True, capture_output=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired as error:
         raise SmokeFailure(f"{args[0]} {args[1:]} timed out after {timeout}s", timed_out=True) from error
-    if result.stdout and args[1:3] != ["simctl", "bootstatus"]:
+    private_path = args[1:3] == ["simctl", "get_app_container"]
+    if result.stdout and not private_path and args[1:3] != ["simctl", "bootstatus"]:
         print(result.stdout[-3000:], flush=True)
     if result.returncode:
+        if private_path:
+            raise SmokeFailure(f"Simulator app registration check exited {result.returncode}",
+                               returncode=result.returncode)
         details = (result.stderr or result.stdout or "").strip()[-3000:]
         raise SmokeFailure(f"{args} exited {result.returncode}: {details}", returncode=result.returncode)
     return result.stdout
@@ -249,13 +253,13 @@ def report_launch_timeout_context(device_id, attempt):
           f"simulator launchd job {job_status}.", flush=True)
 
 
-def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.sleep, recovery=None,
+def launch_with_cold_boot_retry(device_id, app, *, runner=run_command, sleeper=time.sleep, recovery=None,
                                 booted_at=None, clock=time.monotonic, on_timeout=None):
     """Cold restart the disposable CI simulator after one launch timeout.
 
     A booted simulator can retain stuck launch services after first-boot migration;
-    sleeping and repeating the same launch does not reset those services. Preserve
-    the installed app, require shutdown/boot/bootstatus to succeed, then retry once.
+    sleeping and repeating the same launch does not reset those services. Reinstall
+    the exact build in place and verify its registration before the last attempt.
     Never recover a nonzero launch exit, which may represent an app crash. A second
     timeout still fails CI; deep-link and screenshot checks remain mandatory.
 
@@ -281,6 +285,15 @@ def launch_with_cold_boot_retry(device_id, *, runner=run_command, sleeper=time.s
                 recovery(device_id)
             # The restart just finished booting: give it the full settle time.
             sleeper(POST_BOOT_SETTLE_SECONDS)
+            # In run 1183 neither launch could confirm the app container. Refresh
+            # registration on the same UDID without erasing or uninstalling data.
+            runner(["xcrun", "simctl", "install", device_id, app], timeout=180)
+            registered = runner(["xcrun", "simctl", "get_app_container", device_id, BUNDLE_ID, "app"],
+                                timeout=60).strip()
+            if (len(registered.splitlines()) != 1 or not Path(registered).is_absolute()
+                    or Path(registered).name != Path(app).name):
+                raise SmokeFailure("Simulator did not confirm MOVO app registration after reinstall")
+            print("Confirmed MOVO registration after the simulator restart.", flush=True)
     raise SmokeFailure("Simulator launch did not complete")
 
 
@@ -363,7 +376,7 @@ def capture_screenshot_with_one_cold_recovery(device_id, app, screenshot, family
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
     runner(["xcrun", "simctl", "install", device_id, app], timeout=180)
-    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
+    launch_with_cold_boot_retry(device_id, app, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
     sleeper(5)
     runner(["xcrun", "simctl", "openurl", device_id,
             SMOKE_LOG_URL], timeout=90)
@@ -398,7 +411,7 @@ def open_log_url_with_one_cold_recovery(device_id, app, *,
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
     booted_at = clock()
     runner(["xcrun", "simctl", "install", device_id, app], timeout=180)
-    launch_with_cold_boot_retry(device_id, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
+    launch_with_cold_boot_retry(device_id, app, runner=runner, sleeper=sleeper, booted_at=booted_at, clock=clock)
     sleeper(5)
     runner(command, timeout=90)
 
@@ -420,7 +433,7 @@ def smoke(app, screenshot, family="iphone"):
     settle_after_boot(booted_at)
     enable_reduce_motion(device_id)
     run_command(["xcrun", "simctl", "install", device_id, app], 180)
-    launch_with_cold_boot_retry(device_id, booted_at=booted_at, on_timeout=report_launch_timeout_context)
+    launch_with_cold_boot_retry(device_id, app, booted_at=booted_at, on_timeout=report_launch_timeout_context)
     time.sleep(5)
     open_log_url_with_one_cold_recovery(device_id, app)
     time.sleep(3)
