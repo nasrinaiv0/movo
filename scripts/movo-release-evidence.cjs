@@ -17,7 +17,7 @@ const ARTWORK = {
   '/movo-christmas-full.webp': [941, 1672, 'b65b3bb7dfe26509b8d978d690db27dcf15b0d530c0d72038adfeadb7d25c81a'],
   '/movo-christmas-full-tall.webp': [941, 2039, '5a081c3826444c66db6c9ad1abbf11d0e6ba7f483719d3f28e4fba902b419c04'],
 };
-const ROOT_ASSETS = ['/', '/splash.js', '/sw.js', '/asset-manifest.json', ...Object.keys(ARTWORK)];
+const ROOT_ASSETS = ['/', '/support.html', '/splash.js', '/sw.js', '/asset-manifest.json', ...Object.keys(ARTWORK)];
 const MISSING_ASSET = '/movo-release-missing-asset.webp';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
@@ -30,6 +30,19 @@ function expectedPaths(manifest) {
   expect(Array.isArray(entries) && entries.length === 2 && entries.every(entry => typeof entry === 'string' && ENTRY.test(entry))
     && entries.some(entry => entry.endsWith('.js')) && entries.some(entry => entry.endsWith('.css')), 'Unexpected application entrypoints');
   return [...new Set([...ROOT_ASSETS, ...entries.map(entry => '/' + entry.replace(/^\//, ''))])];
+}
+
+function validateSupport(bytes) {
+  const html = bytes.toString('utf8');
+  expect(html.includes('<title>MOVO Support</title>') && html.includes('href="mailto:support@nasrinai.com"'),
+    'Expected the MOVO support page and contact link');
+}
+
+async function verifyLiveSupport() {
+  const asset = '/support.html';
+  const { bytes, mime } = await loadResponse('https://' + LIVE_DOMAIN, asset, 256 * 1024);
+  assertMime(asset, mime);
+  validateSupport(bytes);
 }
 
 function validateStartup(bytes, assets) {
@@ -74,6 +87,7 @@ async function writeEvidence(directory, commit) {
   const files = await Promise.all(assets.map(async asset => {
     const bytes = await fs.readFile(path.join(directory, asset === '/' ? 'index.html' : asset.slice(1)));
     expect(bytes.length > 0 && bytes.length <= MAX_FILE_BYTES, `${asset} has an invalid size`);
+    if (asset === '/support.html') validateSupport(bytes);
     if (ARTWORK[asset]) validateArtwork(asset, bytes);
     if (asset === '/') validateStartup(bytes, assets);
     return { path: asset, bytes: bytes.length, sha256: sha256(bytes) };
@@ -114,7 +128,7 @@ function checkedOrigin(raw) {
 
 function assertMime(asset, mime) {
   const extension = asset.split('.').at(-1);
-  const types = { js: ['application/javascript', 'text/javascript'], css: ['text/css'], json: ['application/json'], webp: ['image/webp'], '/': ['text/html'] };
+  const types = { html: ['text/html'], js: ['application/javascript', 'text/javascript'], css: ['text/css'], json: ['application/json'], webp: ['image/webp'], '/': ['text/html'] };
   expect(types[extension]?.includes(mime), `${asset} returned ${mime ?? 'an unspecified type'}`);
 }
 
@@ -135,6 +149,7 @@ async function verifyEvidence(rawOrigin, commit, headers, missingSecret) {
     const { bytes, mime } = asset === '/asset-manifest.json' ? assetManifest : await loadResponse(origin, asset, file.bytes, headers);
     assertMime(asset, mime);
     expect(bytes.length === file.bytes && sha256(bytes) === file.sha256, `${asset} differs from the release manifest`);
+    if (asset === '/support.html') validateSupport(bytes);
     if (ARTWORK[asset]) validateArtwork(asset, bytes);
     if (asset === '/') validateStartup(bytes, paths);
   }
@@ -217,7 +232,7 @@ async function verifyStagedProduction(id, commit, env = process.env) {
   return { ...verified, rollbackId: current.id, rollbackSha: current.gitSource.sha };
 }
 
-module.exports = { writeEvidence, verifyEvidence, verifyVercel, verifyStagedProduction, releaseCommit };
+module.exports = { verifyLiveSupport, writeEvidence, verifyEvidence, verifyVercel, verifyStagedProduction, releaseCommit };
 
 if (require.main === module) {
   const [action, target, sha] = process.argv.slice(2);

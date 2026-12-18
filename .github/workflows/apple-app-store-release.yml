@@ -1,4 +1,4 @@
-name: MOVO iOS Production Build
+name: Build Apple Production IPA
 
 on:
   workflow_dispatch:

@@ -49,7 +49,7 @@ function report(root, candidate, manifest, rights) {
     '| Apple | ' + status(appleRights.length || apple.length) + ' |',
     '| Google Play | ' + status(google.length) + ' |',
     '',
-    'For testing, use [iPhone and iPad simulators](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) or [Build Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) on main with the defaults.',
+    'For testing, use [iPhone and iPad simulators](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) or [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) on main with the defaults.',
     'Check the [build guide](https://github.com/nasrinaiv0/movo#build-for-apple-or-android) before starting a production build.',
     '',
     'Source fingerprint  `'+candidate+'`',

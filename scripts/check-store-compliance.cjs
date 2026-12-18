@@ -87,7 +87,7 @@ function run(root, args, env = process.env) {
   const [platform,stage] = args;
   const key = env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY;
   const { manifest, gaps } = reviewInputs(root, platform, stage, Boolean(key?.trim()));
-  if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
+  if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')), { gaps });
   try {
     verifyAttestation(root, key);
   } catch {
@@ -98,7 +98,7 @@ function run(root, args, env = process.env) {
   if (platform === 'google' && stage === 'upload') {
     const baseline = playHistory(manifest.reviews.googleStoreSetup);
     if (baseline) {
-      if (baseline.error) throw Error('STORE RELEASE HELD: ' + baseline.error);
+      if (baseline.error) throw Object.assign(Error('STORE RELEASE HELD: ' + baseline.error), { code: 'PLAY_HISTORY' });
       if (env.GITHUB_OUTPUT) {
         fs.appendFileSync(env.GITHUB_OUTPUT,
           'play_floor=' + baseline.floor + '\nplay_verified_at=' + baseline.verifiedAt + '\n');

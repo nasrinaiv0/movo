@@ -86,6 +86,10 @@
       "destination": "/security.html"
     },
     {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/privacy.html"
     },

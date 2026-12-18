@@ -1,4 +1,4 @@
-name: Build Test AAB
+name: Build Android Test AAB
 run-name: MOVO test AAB v${{ github.run_number }}
 
 on:

@@ -2,23 +2,19 @@
 
 ## Build for Apple or Android
 
-For a test build, choose a workflow below, select **Run workflow** on `main`, and keep the defaults. A push to `main` already starts the iPhone and iPad checks. Check the latest run before starting another.
+[Open the iPhone release checklist](docs/store-compliance/OWNER_RELEASE.md) for settings, review requirements and fixes. In Safari, select a workflow, then **Run workflow → main**. Test builds use disposable or simulator identities. Keep them out of the stores.
 
-| Goal | GitHub Actions workflow | Result |
-| --- | --- | --- |
-| Test on iPhone and iPad | [MOVO iOS build](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) | Simulator tests, logs and screenshots |
-| Check Android packaging | [Build Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) | Download the disposable test bundle from **Artifacts** within seven days. Keep it out of Play Console. |
+| GitHub Actions | What to do |
+| --- | --- |
+| [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) | Keep defaults. Download the test bundle within seven days. |
+| [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) | Check the latest main run first. Defaults test iPhone and iPad. |
+| [Check Production Readiness](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) | Choose a store. For Google or both, paste the public **Upload key** SHA-256. Read Summary. No signing. |
+| [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | After approval, enter a fresh build number above all pending and uploaded builds. [Apple guide](docs/app-store/GITHUB_IPA_RELEASE.md) |
+| [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | After approval, verify fresh Play history. The workflow proposes the version code. [Play guide](docs/engineering/updates/2026-12-18-mobile-release-verification.md#owner-actions-before-signing) |
 
 ### Production builds
 
-1. Open [MOVO Phase 1 CI](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for the approved `main` commit. Check the store checklist in **Summary**. Complete independent review and verify the signature for that candidate.
-2. Wait for both iOS simulators, native Android, Phase 1 and both finance checks on the same commit. If GitHub never assigns a Mac, retry the failed simulator jobs. If a test ran and failed, inspect its log and screenshots first.
-3. Only after owner authorization, use the appropriate protected workflow.
-
-- **Apple** — [MOVO iOS Production Build](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) needs a fresh build number above existing and pending builds. See [signing and TestFlight instructions](docs/app-store/GITHUB_IPA_RELEASE.md).
-- **Google** — [Build Google Play AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) proposes the version automatically. Check [Play history and upload certificate setup](docs/engineering/updates/2026-12-18-mobile-release-verification.md#owner-actions-before-signing) first. If the version is rejected, verify the history before trying again.
-
-Store submission requires separate authorization. See the [Android build guide](docs/engineering/updates/2026-12-18-android-build-buttons.md).
+Run readiness first. Wait for all required checks on the merged commit and complete the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml). Independent review and a signed register remain mandatory. A green readiness run cannot authorize signing, deployment, TestFlight delivery or store submission.
 
 ## Project notes
 

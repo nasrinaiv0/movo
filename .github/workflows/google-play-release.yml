@@ -1,4 +1,4 @@
-name: Build Google Play AAB
+name: Build Google Play Production AAB
 # Successful run titles are part of the version history contract.
 run-name: MOVO AAB v${{ github.run_number }}
 
