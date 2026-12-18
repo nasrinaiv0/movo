@@ -85,6 +85,15 @@ jobs:
         id: gate
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+          HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID != '' }}
+          HAS_APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID != '' }}
+          HAS_APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY != '' }}
+          HAS_MOVO_DISTRIBUTION_KEY: ${{ secrets.MOVO_DISTRIBUTION_KEY != '' }}
+          HAS_APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 != '' }}
+          HAS_APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD != '' }}
+          HAS_APPLE_APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_APP_PROVISIONING_PROFILE_BASE64 != '' }}
+          HAS_APPLE_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 != '' }}
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
         run: node scripts/apple-release/preflight.cjs
 

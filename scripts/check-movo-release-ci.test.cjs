@@ -326,6 +326,16 @@ test('the Apple workflow requires the exact merged MOVO main PR as well as CI', 
   const merged = { merged_at: '2026-01-01T00:00:00Z', merge_commit_sha: SHA, base: { ref: 'main', repo: { full_name: env.GITHUB_REPOSITORY } } };
   views.set(path, [merged]);
   assert.equal((await provenance(env, SHA)).length, 4);
+  const ios = views.get('/actions/workflows/ios-build.yml/runs').workflow_runs[0];
+  Object.assign(ios, { status: 'queued', conclusion: null });
+  const delay = t.mock.method(require('node:timers/promises'), 'setTimeout', async ms => {
+    assert.equal(ms, 60_000);
+    Object.assign(ios, { status: 'completed', conclusion: 'success' });
+  });
+  await assert.rejects(provenance(env,SHA), /ios-build/);
+  assert.equal(delay.mock.callCount(),0);
+  assert.equal((await provenance(env,SHA,{waitForCI:true})).length,4);
+  assert.equal(delay.mock.callCount(),1);
   for (const invalid of [[], [{ ...merged, merged_at: null }], [{ ...merged, merge_commit_sha: 'b'.repeat(40) }],
     [{ ...merged, base: { ref: 'other' } }]]) {
     views.set(path, invalid);
