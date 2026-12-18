@@ -1,70 +1,55 @@
-# Build MOVO for Apple from GitHub
+# MOVO iOS Production Build from an iPhone
 
-Use [MOVO Apple App Store signed IPA (manual)](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) after the workflow reaches `main`. GitHub supplies the Mac. No Codemagic account, local Xcode build, SHA input or version calculation is required.
+[Open the workflow](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) in Safari after this change reaches main. Request Desktop Website if GitHub hides an admin control. GitHub supplies the Mac. No Xcode installation, local certificate export or manual encoding is needed.
 
 ## Each release
 
-1. Sign in to GitHub in Safari or a desktop browser. Open **Actions → MOVO Apple App Store signed IPA (manual)**. On iPhone, use **Request Desktop Website** if a control is hidden.
-2. Tap **Run workflow** and select **main**. Leave **Upload this signed IPA to TestFlight** off for the first run. Turn it on to build and send a new IPA directly to Apple.
-3. Tap **Run workflow**. Solo releases can proceed without a GitHub reviewer. If the environment already has required reviewers, GitHub will still require them. Check the run summary for blockers.
-4. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. In Files, tap the ZIP to extract `MOVO.ipa`, `MOVO.ipa.sha256` and `manifest.json`. Keep the IPA intact. On a computer, run `shasum -a 256 -c MOVO.ipa.sha256` in the extracted folder.
-5. For direct delivery, follow the summary's **TestFlight** link. Apple accepting the delivery starts processing. Wait for processing and answer any encryption questions accurately. Check Apple's email and App Store Connect for validation errors.
+1. Wait for the reviewed main commit to pass Phase 1, both finance checks, Android and both iOS simulators. Confirm the independent review covers this candidate.
+2. Open **Actions → MOVO iOS Production Build → Run workflow**. Select **main**. Enter only **Build number** and tap **Run workflow**. Use a higher number than all builds and pending uploads for the current marketing version. For example, after 42 use 43. After 1001.1.2 use 1002. Use 1–9999 for the first part and up to two optional parts of 0–99 without leading zeros.
+3. Check **Summary**. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. Tap the ZIP in Files for MOVO.ipa, MOVO.ipa.sha256 and manifest.json. The filename uses a normalized counter so 42 and 42.0 collide. Compare the IPA with its checksum using Shortcuts → Select File → Generate Hash (SHA-256) → Show Result. Install processed builds through TestFlight.
+4. Delivery is off by default. When enabled, review the commit, build, IPA and recipients, then choose **Review deployments → apple-testflight → Approve and deploy** only if authorized. Reject to stop delivery. Check the delivery job summary and [App Store Connect → Apps → MOVO → TestFlight](https://appstoreconnect.apple.com/apps). Confirm the exact version and build finish processing. Check Apple's email and answer encryption questions accurately. A green build alone proves no delivery. Check existing automatic tester groups before approving. This workflow never submits for public review.
 
-An App Store IPA cannot be installed by tapping it in Files. Install processed builds through the **TestFlight** app. The workflow never submits for public review, publishes publicly, or enables external groups. Check any automatic distribution rules already configured in App Store Connect.
+**Visibility.** Signed-in readers of this public repository can download retained artifacts. An IPA includes public signing certificates and embedded profiles. Confirm this policy before dispatch. Never include confidential data in the app.
 
-**Artifact visibility** — MOVO is public. Signed-in people with repository read access can download retained Actions artifacts. Environment approval controls who can build. It does not make downloads private. An IPA contains its required public signing certificates and embedded profiles. Never bundle a private key, password, service credential or sensitive test data. Confirm this distribution policy before approving a run.
+## Once per team
 
-## One-time GitHub setup
+Open [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) and select [apple-app-store-release](https://github.com/nasrinaiv0/movo/settings/environments/31181914152/edit). Under Selected branches and tags allow only the branch main. Disable administrator bypass. Preserve required reviewers with self-review prevention if configured. Protect main with PRs and strict, up-to-date web and finance checks. Review workflow and dependency changes before merging.
 
-A repository administrator opens [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) and creates **apple-app-store-release** before the first dispatch.
+Check [Actions secrets](https://github.com/nasrinaiv0/movo/settings/secrets/actions) and inherited names for conflicts. Store values under **Environment secrets** only. Never paste them into issues, logs, chat or repository files. GitHub hides saved values. Confirm custody before changing anything.
 
-- For solo releases leave **Required reviewers** unchecked. If using reviewers, prevent self-review. Disable administrator bypass. Under deployment branches and tags choose **Selected branches and tags**, then add only the **branch** `main`. No tag or wildcard.
-- Require a PR and strict, up-to-date web and both PostgreSQL checks on main. The minimum number of GitHub approvals can be zero. Wait for the exact merged main commit's Phase 1, finance, Android and iPhone/iPad CI to succeed. The workflow checks the merged PR, current head, rules, deployment policy and actual native jobs through the existing MOVO release verifier. It rechecks before signing and before upload.
-- Add the following as **environment secrets** here. Avoid repository-wide copies. Never put values in YAML, comments, screenshots, artifacts or support messages. Use trusted local tools for encoding, never online converters. No GitHub token secret is needed.
-
-| Needed to generate the IPA | Value |
+| Environment secret | Where to get it |
 | --- | --- |
-| `MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY` | Independent reviewer's Ed25519 public PEM for the signed store evidence. The reviewer retains the private key. |
-| `APPLE_TEAM_ID` | Existing 10-character Apple Developer Team ID from Membership details. This differs from the API Issuer ID. |
-| `APPLE_DISTRIBUTION_CERTIFICATE_BASE64` | Base64 of one password-protected Apple Distribution .p12 containing its private key. |
-| `APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD` | Password for that .p12. |
-| `APPLE_APP_PROVISIONING_PROFILE_BASE64` | Base64 of the App Store Connect .mobileprovision for `com.nasrinai.movo`. |
-| `APPLE_WATCH_PROVISIONING_PROFILE_BASE64` | Base64 of the separate companion .mobileprovision for `com.nasrinai.movo.watchkitapp`. |
+| APPLE_API_ISSUER_ID | Existing team issuer UUID in [Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api). |
+| APPLE_API_KEY_ID | Existing team key ID. Confirm MOVO, builds, uploads, Certificates, Identifiers & Profiles access and distribution issuance rights with the team administrator. |
+| APPLE_API_PRIVATE_KEY | Original multiline .p8 including header and footer. Paste from secure storage. The Codemagic MOVO_ASC label cannot export it. |
+| APPLE_TEAM_ID | Ten characters in [Developer account → Membership details](https://developer.apple.com/account). Different from the issuer UUID. |
+| MOVO_DISTRIBUTION_KEY | Existing RSA-2048 signing private key as unencrypted multiline PEM, protected by GitHub environment storage. See migration below. |
+| MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY | Independent reviewer's public Ed25519 SPKI PEM including BEGIN PUBLIC KEY and END PUBLIC KEY lines. |
 
-| Additional secrets only for direct TestFlight upload | Value |
-| --- | --- |
-| `APPLE_API_KEY_ID` | Key ID of the existing team API key. |
-| `APPLE_API_ISSUER_ID` | Issuer UUID from the same team. |
-| `APPLE_API_PRIVATE_KEY` | Original multiline AuthKey .p8 text including BEGIN and END lines. No base64 wrapper or literal backslash-n escapes. |
+Confirm a single existing MOVO store record and both explicit identifiers in [Apple Developer](https://developer.apple.com/account/resources/identifiers/list). App uses com.nasrinai.movo with production App Attest. MOVOWatch uses com.nasrinai.movo.watchkitapp with the phone as companion. Both must belong to the same team with matching App ID prefix. This project has no separate Watch extension or App Groups. Do not add identifiers to work around a mismatch. The workflow requests an App Store profile for each device target. Simulator UI tests need none.
 
-The build uses MOVO's existing public production web configuration and checks the bundled sign-in origin. Never set a service-role key in client build variables.
+## Signing key migration and renewal
 
-## Apple certificates and profiles
+- First confirm where the distribution private key lives. If the protected environment already has APPLE_DISTRIBUTION_CERTIFICATE_BASE64 and APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD, leave MOVO_DISTRIBUTION_KEY unset to reuse that pair directly. No fresh export. The PEM takes precedence. Neither APPLE_APP_PROVISIONING_PROFILE_BASE64 nor APPLE_WATCH_PROVISIONING_PROFILE_BASE64 is read from GitHub. Keep existing backups through migration.
+- Apple can return the public certificate. It cannot recover the matching private key with a .p8. If another custodian holds a usable key, coordinate reuse first. If no usable key exists and the owner authorizes a new one, follow the phone steps below.
+- Leave **Environment variables → MOVO_ISSUE_FOR_SPKI** blank for reuse only. To authorize issuance when no matching valid certificate exists, set it to the approved key's lowercase SHA-256 fingerprint of the public SPKI DER. Keeping it set also authorizes future renewal for that same key. Clear it after issuance for one-time permission. Missing or expired profiles are replaced automatically. No revocations. When the certificate limit is reached, stop and ask the account holder to review inventory. Check the portal after a timeout before retrying.
 
-Use the existing MOVO team and **one** [App Store Connect](https://appstoreconnect.apple.com/apps) record. Match its bundle ID and version to the reviewed project. The current marketing version is 1.0. No team ID is hardcoded in the project. Verify the team against the existing app before entering it.
+### Only if a new distribution key is authorized
 
-1. Ask the team's signing administrator for an encrypted export of the existing Apple Distribution identity. A downloaded .cer alone lacks the private key. If the original private key cannot be exported, have an authorized administrator issue a new distribution certificate in [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/certificates/list). Do not revoke an in-use certificate. This one-time credential work may require a trusted workstation.
-2. A Mac-free option with OpenSSL on a secure workstation is below. Generate the private key and CSR locally. Upload **only** the CSR when choosing **Apple Distribution**. Download the resulting DER certificate as distribution.cer. Enter strong passphrases interactively and store the encrypted key and export securely.
+1. In Safari save the reviewed [single HTML file](../../tools/apple-signing/index.html) from the approved commit to Files. A trusted administrator can upload just this file through a static host's web interface to an isolated HTTPS origin. Use no cookies, analytics, service workers, rewriting or redirects. Set Cache-Control no-store and CSP frame-ancestors 'none' as response headers. This PR does not publish a key generator.
+2. Verify the trusted host and reviewed revision separately. Use Shortcuts → Get Contents of URL → Generate Hash (SHA-256) → Show Result. This revision is `2d2c947a5f529af3bf1432353841c2d08f611d3b2ba554fe9ed363312189b287`. Stop if different. Hashing a second fetch cannot protect against a hostile origin.
+3. On an updated private iPhone disable Handoff, extensions, third-party keyboards and screen sharing. Open the verified page in a private Safari tab. Turn on Airplane Mode and turn Wi-Fi off. Confirm authorization and tap **Generate offline** once.
+4. Save the entire private PEM and separate public fingerprint in an approved encrypted password manager with protected recovery. Clear the clipboard, tap **Clear key** and close the tab before reconnecting. Paste the PEM into MOVO_DISTRIBUTION_KEY and the approved fingerprint into MOVO_ISSUE_FOR_SPKI. Clear the clipboard again. Never send the key to anyone or use an online converter.
 
-   ```sh
-   umask 077
-   openssl genrsa -aes256 -out distribution.key 2048
-   openssl req -new -key distribution.key -out distribution.csr
-   # After Apple issues the certificate
-   openssl x509 -inform DER -in distribution.cer -out distribution.pem
-   openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
-   ```
+## Optional TestFlight setup
 
-3. In **Identifiers**, check the existing explicit phone App ID with production App Attest and its existing capabilities. Check the paired Watch identifier. In **Profiles → + → Distribution → App Store Connect**, select the phone identifier and the same distribution certificate, generate and download. Repeat for the Watch ID. Use the team's explicit App ID prefix matching its Team ID. Do not use development, ad hoc, enterprise or wildcard profiles.
-4. Encode each binary separately. For example, use `openssl base64 -A -in distribution.p12 -out distribution.b64` and repeat for each profile. Paste the text from each file into the matching secret, then securely remove temporary copies. Base64 is reversible. Renew profiles and update the matching secrets whenever the certificate or capabilities change.
+Create **apple-testflight** in Environments first. Restrict it to the single branch main, disable administrator bypass, and require the owner as an individual reviewer. If self-review is prohibited, a different authorized operator must dispatch. Set **MOVO_TESTFLIGHT_OWNER_ID** there as an environment variable with the owner's numeric GitHub user ID from https://api.github.com/users/USERNAME (replace USERNAME). Add only APPLE_API_ISSUER_ID, APPLE_API_KEY_ID and APPLE_API_PRIVATE_KEY there. Reuse the existing Apple credentials if permitted or use a narrower delivery key. No distribution key is needed there.
 
-The `App` scheme archives the iPhone/iPad `App` and embeds the single-target `MOVOWatch` companion. Its companion key points to the phone. The release copy uses MOVO's existing opaque icon for watchOS and excludes the Watch from standalone archive installation. The simulator-only `MOVOVisualAcceptance` UI tests need no profile. No separate Watch extension, store record or app ID is created.
+After verifying the first IPA, an administrator may set **MOVO_TESTFLIGHT_ENABLED** to **true** in **apple-app-store-release** environment variables for future runs. Leave unset for build only. Every delivery still requires approval for that exact run. A GitHub plan without required reviewers cannot enable this path safely.
 
-## Reuse the Apple API key
+## Independent review and rotation
 
-In **App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys**, locate the key already used by the team (the repository calls its Codemagic integration `MOVO_ASC`). Check the key ID, issuer, access to MOVO and permission to list builds and upload, for example App Manager. Recover the original .p8 from the owner's secure storage. GitHub cannot extract a key from an integration name, and Apple permits only one download. If lost, have the administrator provision a replacement without disrupting other users of the existing key. The .p8 authorizes API calls. Signing still requires the .p12 and both profiles.
-
-## Evidence required before either mode
+Follow [iPhone reviewer setup and signing](../store-compliance/IPHONE_REVIEW.md). Check existing custody and fingerprints first. Only a separately authorized reviewer may initialize a missing key, verify evidence and sign it offline. Keep their encrypted backup and private signing key outside GitHub and CI. The Apple preflight and Google Play workflow invoke scripts/check-store-compliance.cjs, which uses scripts/store-compliance-attestation.cjs. Verification requires one public PEM and a canonical Base64 detached 64-byte Ed25519 signature over the unmodified manifest bytes. The reviewer tool handles encoding. For suspected compromise, stop both releases, record authorization, independently verify the new public fingerprint, re-review and sign the exact candidate, update each authorized platform's protected public key and verify again before resuming.
 
 This release is **held** until the following genuine reviews are complete. A successful build, metadata lint or API login cannot establish rights or approval.
 
@@ -73,22 +58,11 @@ This release is **held** until the following genuine reviews are complete. A suc
 3. On the clean committed candidate, run `node scripts/check-store-compliance.cjs --lint` and `node scripts/check-store-compliance.cjs --fingerprint`. The reviewer records the matching candidate and real dates, evidence paths and SHA-256 hashes in [evidence.json](../store-compliance/evidence.json). Have the independent reviewer sign its **exact bytes** with Ed25519 and save the base64 signature in `docs/store-compliance/evidence/manifest.sig`. Only that register, its evidence directory and `docs/PR_PROGRESS.md` are excluded from the fingerprint. Finish changes to other files first. A changed candidate needs fresh review.
 4. The release runs the canonical Apple **upload** checks, including independent attestation and original-only asset packaging. Before any later public submission, complete `signedDeviceAndLiveBackend`, `appleSignedDeviceAndLiveBackend` and `appleStorePurchaseLifecycle`, then run the separate submission gates on the appropriate reviewed candidate. This workflow does not perform that submission.
 
-## Delivery, manual alternative and internal testing
+## Troubleshooting and rollback
 
-- The default mode makes no App Store Connect calls. It uses a unique workflow run and attempt suffix in a dotted Apple build number. With direct upload enabled, the workflow checks the existing iOS version's builds and outstanding uploads, advances to a higher range if needed, then checks again before delivery. Xcode cannot silently renumber the export. Start a new run after a conflict. Avoid simultaneous deliveries through other tools. Offline builds cannot reserve numbers with Apple.
-- **Manual alternative** on a Mac with [Apple Transporter](https://apps.apple.com/app/transporter/id1450874784), including a team-operated Mac, requires no compilation. Verify the checksum and confirm the build number is available and higher than prior deliveries for that version. Sign in with upload access, choose **Add App**, select `MOVO.ipa`, verify and choose **Deliver**. Check delivery history before retrying. Do not manually deliver an IPA already accepted by Apple. For iPhone-only operation use the GitHub upload checkbox instead.
-- After processing, go to **App Store Connect → Apps → MOVO → TestFlight → Internal Testing**. Create or select an internal group, add eligible App Store Connect users with app access, select the processed build and invite them. Testers accept in TestFlight. Keep external distribution and public review separate.
-
-## If a run stops
-
-| Message or stage | Owner action |
-| --- | --- |
-| Main, reviewer or CI failure | Check the environment policy above, wait for all exact-main native and financial jobs, then dispatch current main. |
-| Evidence, attestation or rights | Use the listed review keys. Check fingerprint, file hashes and reviewer signature. Resolve rights before rebuilding. |
-| Missing secret, bad password or expired identity | Check exact environment and key names. Re-export the certificate with its private key and password. Renew expired credentials and regenerate both profiles. |
-| Team, App Attest, Watch or signature mismatch | Match team, explicit IDs and certificate on both profiles. Check production App Attest, Watch pairing and capabilities. Never distribute a rejected export. |
-| Xcode, SDK, npm or Swift pin failure | Have engineering check macOS 26 availability, Xcode 26.6, device SDKs, Node 26.14.0, npm 11.19.1 and pinned Capacitor 8.6.0. Update pins in a reviewed PR. |
-| API 401/403, validation or upload failure | Check team key, issuer, .p8, role, agreements and Apple's delivery messages. Check processing history for the exact version/build before retrying an uncertain delivery. The verified GitHub artifact may still be available. |
-| Build accepted but unavailable | Wait for processing and resolve encryption or validation issues in App Store Connect. Acceptance alone does not grant testing or review approval. |
-
-The workflow deletes its temporary keychain, profiles, private key and working archive and uploads no raw Xcode or Apple logs. If a hosted runner is forcibly terminated, GitHub disposes of the VM. Treat suspected disclosure as a credential incident and rotate affected secrets.
+- **Queued or no runner** — Check GitHub macOS capacity. If no steps started, signing was never attempted.
+- **Evidence or main held** — Open the failed step. Wait for exact-main CI, verify branch rules, candidate fingerprint, rights and signature. Never substitute sample evidence.
+- **Apple 401/403** — Check team key, issuer, original multiline .p8, Apple roles, access and agreements. Confirm the right environment. Never print the token.
+- **Profile or archive held** — Check registered IDs, signing key custody, expiry, production App Attest, Watch pairing and device SDKs. Check portal inventory before authorizing issuance. Do not revoke or remove the Watch.
+- **Duplicate, expired artifact or ambiguous upload** — Check Apple history and other delivery channels first. Use a fresh workflow with a higher number. Reruns are refused. The workflow serializes runs, checks retained artifacts and queries Apple's builds and uploads again before delivery. Apple provides no reservation against another publisher.
+- **Rollback** — Reject pending deployments, disable delivery and issuance variables, stop dispatches and revert the release changes through a reviewed PR. Keep tag publishing disabled. Preserve prior credentials and evidence under their custodians. Reverting code cannot undo an issued certificate or accepted delivery.

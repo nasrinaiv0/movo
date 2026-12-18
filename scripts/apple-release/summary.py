@@ -17,9 +17,13 @@ def summary(env):
     failed = [name for name, step in json.loads(env['STEPS_JSON']).items()
               if step.get('outcome') in ('failure', 'cancelled')]
     success = env['STATUS'] == 'success' and artifact and (accepted or not requested)
-    if success:
+    if requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
+        success = True
+        delivery = 'Prepared. Separate approval required. See the TestFlight job for the final outcome.'
+        action = 'Review the artifact and approve or reject the apple-testflight deployment.'
+    elif success:
         action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
-                  else 'Download the ZIP and verify MOVO.ipa.sha256. Start a new run with upload enabled for TestFlight.')
+                  else 'Download the ZIP and verify MOVO.ipa.sha256. Enable protected delivery for a future build to request TestFlight.')
     else:
         action = 'Review the failed step and blockers above, correct the issue and dispatch reviewed main again.'
         if requested and env.get('DELIVERY') in ('failure', 'cancelled'):

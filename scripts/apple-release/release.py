@@ -101,6 +101,12 @@ def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number):
             'Require App.app and embedded MOVOWatch.app only. Review provisioning for any new target.')
     for folder, bundle in [(phone, APP), (watch, WATCH)]:
         verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, number)
+    for idx, framework in enumerate(payload.rglob('*.framework')):
+        error = 'Embedded framework has an invalid or different distribution signature.'
+        run('codesign', '--verify', '--strict', framework, error=error)
+        cert = work / ('framework-' + str(idx))
+        run('codesign', '-d', '--extract-certificates', cert, framework, error=error)
+        require(hashlib.sha1(Path(str(cert) + '0').read_bytes()).hexdigest().upper() == fingerprint, error)
     privacy = phone / 'PrivacyInfo.xcprivacy'
     require(plistlib.loads(privacy.read_bytes()) == plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()),
             'Exported privacy manifest changed.')
@@ -130,7 +136,10 @@ def evidence(ipa, out, env, versions, count):
     target = out / 'MOVO.ipa'
     shutil.copyfile(ipa, target)
     with target.open('rb') as binary:
-        digest = hashlib.file_digest(binary, 'sha256').hexdigest()
+        checksum = hashlib.sha256()
+        for chunk in iter(lambda: binary.read(1024 * 1024), b''):
+            checksum.update(chunk)
+        digest = checksum.hexdigest()
     (out / 'MOVO.ipa.sha256').write_text(digest + '  MOVO.ipa\n')
     manifest = {
         'application': 'MOVO', 'bundleId': APP, 'watchBundleId': WATCH, 'version': env['VERSION'],
@@ -153,7 +162,7 @@ def sign(temp):
     work = temp / 'movo-signing'
     env = os.environ
     number, version = env['BUILD_NUMBER'], env['VERSION']
-    require(re.fullmatch(r'[1-9]\d{0,3}\.\d{1,2}\.\d{1,2}', number), 'Invalid Apple build number.')
+    require(re.fullmatch(r'[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}', number), 'Invalid Apple build number.')
     try:
         team, fingerprint, profiles = install(work)
         versions = tools()

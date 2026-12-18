@@ -1,0 +1,151 @@
+'use strict';
+// No package dependencies. No revocation, deletion, capability changes or POST retries.
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { credentials, jwt, rows } = require('./connect.cjs');
+const bundles = ['com.nasrinai.movo', 'com.nasrinai.movo.watchkitapp'];
+const origin = 'https://api.appstoreconnect.apple.com';
+class Blocked extends Error {}
+function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
+function openssl(args, input, pass = '') {
+  const result = spawnSync('openssl', args, { input, timeout: 30000, env: { PATH: process.env.PATH, PASS: pass } });
+  requireOK(result.status === 0 && result.stdout.length, 'Signing key or certificate conversion failed.');
+  return result.stdout;
+}
+function withKey(id, fn) {
+  const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || require('node:os').tmpdir(),'movo-key-'));
+  const file = path.join(dir,'identity.pem');
+  try {
+    const pass = crypto.randomBytes(32).toString('hex');
+    fs.writeFileSync(file,id.key.export({type:'pkcs8',format:'pem',cipher:'aes-256-cbc',passphrase:pass}),
+      {mode:0o600,flag:'wx'});
+    return fn(file,pass);
+  } finally { fs.rmSync(dir,{force:true,recursive:true}); }
+}
+function identity(env) {
+  const team = env.APPLE_TEAM_ID;
+  requireOK(/^[A-Z0-9]{10}$/.test(team || ''), 'Check the Apple Developer Team ID.');
+  let pem = env.MOVO_DISTRIBUTION_KEY;
+  // Migration only. Extract the corresponding private key from an existing protected identity.
+  if (!pem && env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 && env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD) {
+    pem = openssl(['pkcs12','-nocerts','-nodes','-passin','env:PASS'],
+      Buffer.from(env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64,'base64'), env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD);
+  }
+  requireOK(pem, 'Missing distribution private key. Restore the existing key or authorize setup.');
+  const key = crypto.createPrivateKey(pem);
+  requireOK(key.asymmetricKeyType === 'rsa' && key.asymmetricKeyDetails.modulusLength === 2048,
+    'Expected a 2048-bit RSA distribution private key.');
+  const pub = crypto.createPublicKey(key);
+  const digest = crypto.createHash('sha256').update(pub.export({type:'spki',format:'der'})).digest('hex');
+  return {team, key, pub, digest};
+}
+function matches(item, identity, now) {
+  const a = item.attributes;
+  if (a.certificateType !== 'DISTRIBUTION' || a.activated === false) return false;
+  const cert = new crypto.X509Certificate(Buffer.from(a.certificateContent,'base64'));
+  return cert.subject.split('\n').includes('OU=' + identity.team) && /^CN=Apple Distribution: /m.test(cert.subject)
+    && cert.publicKey.equals(identity.pub) && cert.validFromDate.getTime() <= now &&
+    cert.validToDate.getTime() > now && Date.parse(a.expirationDate) > now;
+}
+async function create(api, data) {
+  requireOK(['certificates','profiles'].includes(data.type), 'Unexpected Apple resource.');
+  const result = await fetch(origin+'/v1/'+data.type, {
+    method:'POST', redirect:'error', signal:AbortSignal.timeout(30000),
+    headers:{Authorization:'Bearer '+jwt(api),'Content-Type':'application/json'}, body:JSON.stringify({data})
+  });
+  requireOK(result.status === 201, 'Apple creation failed. Check permissions, quotas and portal inventory before retrying.');
+  const response = await result.json();
+  requireOK(response.data?.type === data.type && response.data.id && !response.errors, 'Check the new Apple resource before retrying.');
+  return response.data;
+}
+async function certificate(api, id, auth, write, list=rows, post=create) {
+  const existing = await list(api,'/v1/certificates',{'filter[certificateType]':'DISTRIBUTION',limit:200});
+  const usable = existing.filter(c=>matches(c,id,Date.now()))
+    .sort((a,b)=>Date.parse(b.attributes.expirationDate)-Date.parse(a.attributes.expirationDate));
+  if (usable.length) return usable[0];
+  requireOK(auth === id.digest, 'No valid matching Apple Distribution certificate. Authorize issuance for this key fingerprint.');
+  if (!write) return null;
+  const csrContent = withKey(id,(file,pass)=>openssl(['req','-new','-sha256','-key',file,
+    '-passin','env:PASS','-subj','/CN=MOVO Distribution'],undefined,pass).toString());
+  const result = await post(api,{type:'certificates',attributes:{certificateType:'DISTRIBUTION',csrContent}});
+  requireOK(matches(result,id,Date.now()),'Issued certificate does not match the approved key, team or validity period.');
+  return result;
+}
+async function targets(api,list=rows,team) {
+  const result = [];
+  for (const identifier of bundles) {
+    const records = await list(api,'/v1/bundleIds',{'filter[identifier]':identifier});
+    requireOK(records.length === 1 && records[0].attributes.identifier === identifier &&
+      (!team || records[0].attributes.seedId === team) &&
+      /^[A-Za-z0-9_-]+$/.test(records[0].id), 'Verify the registered Apple identifier '+identifier);
+    result.push({identifier,id:records[0].id});
+  }
+  return result;
+}
+function compatible(profile, target, team, leaf) {
+  if (profile.attributes.profileType !== 'IOS_APP_STORE' || profile.attributes.profileState !== 'ACTIVE' ||
+      !(Date.parse(profile.attributes.expirationDate)>Date.now())) return false;
+  const result = spawnSync('python3',['scripts/apple-release/profile_check.py',target.identifier,team,leaf],{
+    input:Buffer.from(profile.attributes.profileContent,'base64'),timeout:30000,env:{PATH:process.env.PATH}
+  });
+  requireOK([0,2].includes(result.status),'Cannot verify Apple profile contents.');
+  return result.status === 0;
+}
+async function provisioning(api,target,cert,team,list=rows,post=create,check=compatible) {
+  const leaf = crypto.createHash('sha1').update(Buffer.from(cert.attributes.certificateContent,'base64')).digest('hex').toUpperCase();
+  const records = await list(api,'/v1/bundleIds/'+target.id+'/profiles',{limit:200});
+  for (const profile of records) if (check(profile,target,team,leaf)) return profile.attributes.profileContent;
+  const profile = await post(api,{type:'profiles',attributes:{
+    profileType:'IOS_APP_STORE',name:'MOVO '+target.identifier+' '+cert.id+' '+Date.now()
+  },relationships:{bundleId:{data:{type:'bundleIds',id:target.id}},certificates:{data:[{type:'certificates',id:cert.id}]}}});
+  requireOK(check(profile,target,team,leaf),'Apple returned an incompatible profile for '+target.identifier);
+  return profile.attributes.profileContent;
+}
+async function run(env,mode) {
+  const id = identity(env);
+  const file = path.join(env.RUNNER_TEMP,'movo-provision.json');
+  if (mode === 'prepare') {
+    const api = credentials(env);
+    const apps = await targets(api,rows,id.team);
+    const cert = await certificate(api,id,env.MOVO_ISSUE_FOR_SPKI,true);
+    const profiles = [];
+    for (const target of apps) profiles.push(await provisioning(api,target,cert,id.team));
+    // No private material crosses the dependency installation boundary.
+    const data = JSON.stringify({cert,profiles});
+    fs.writeFileSync(file,data,{mode:0o600,flag:'wx'});
+    fs.appendFileSync(env.GITHUB_OUTPUT,'digest='+crypto.createHash('sha256').update(data).digest('hex')+'\n');
+    return;
+  }
+  requireOK(mode === 'sign','Unknown operation.');
+  const data = fs.readFileSync(file);
+  requireOK(crypto.createHash('sha256').update(data).digest('hex')===env.PROVISION_DIGEST,'Signing inventory changed.');
+  const {cert,profiles} = JSON.parse(data);
+  requireOK(matches(cert,id,Date.now()),'Certificate expired or no longer matches the private key.');
+  const {p12,password} = packageIdentity(id,cert,env.RUNNER_TEMP);
+  const child = Object.fromEntries(['HOME','PATH','LANG','DEVELOPER_DIR','RUNNER_TEMP','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY',
+    'GITHUB_SHA','GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT','VERSION','BUILD_NUMBER','UPLOAD_REQUESTED','APPLE_TEAM_ID']
+    .map(k=>[k,env[k]]));
+  const signed = spawnSync('python3',['scripts/apple-release/release.py','sign'],{stdio:'inherit',env:{
+    ...child, APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password,
+    APPLE_APP_PROVISIONING_PROFILE_BASE64:profiles[0],APPLE_WATCH_PROVISIONING_PROFILE_BASE64:profiles[1]
+  }});
+  requireOK(signed.status===0,'Archive, signing or verification failed.');
+}
+function packageIdentity(id,cert,root) {
+  const temp = fs.mkdtempSync(path.join(root,'movo-cert-'));
+  try {
+    const publicFile = path.join(temp,'certificate.pem');
+    fs.writeFileSync(publicFile,new crypto.X509Certificate(Buffer.from(cert.attributes.certificateContent,'base64')).toString());
+    return withKey(id,(file,password)=>({password,p12:openssl([
+      'pkcs12','-export','-in',publicFile,'-inkey',file,'-passin','env:PASS','-passout','env:PASS',
+      '-keypbe','PBE-SHA1-3DES','-certpbe','PBE-SHA1-3DES','-macalg','sha1'],
+      undefined,password)}));
+  } finally { fs.rmSync(temp,{force:true,recursive:true}); }
+}
+if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
+  console.error(e instanceof Blocked ? e.message : 'Apple signing unavailable. Check key format, team, Apple permissions and portal state.');
+  process.exitCode=1;
+});
+module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity};

@@ -228,6 +228,9 @@ class Contract(unittest.TestCase):
         env = dict(GITHUB_SHA='a' * 40, STATUS='failure', GITHUB_RUN_ID='1', ARTIFACT='https://example.invalid',
                    SIGNING='success', ASSETS='success', STEPS_JSON='{"upload":{"outcome":"failure"}}',
                    UPLOAD_REQUESTED='true', DELIVERY='failure')
+        waiting = summary({**env, 'STATUS': 'success', 'DELIVERY': 'pending', 'STEPS_JSON': '{}'})
+        self.assertIn('Separate approval required', waiting)
+        self.assertNotIn('dispatch reviewed main again', waiting)
         text = summary(env)
         self.assertIn('Download', text)
         self.assertIn('unconfirmed', text)
