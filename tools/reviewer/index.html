@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-//Yjy+VOXYTJI3ci2MCDvfxW71k6R2f1Tj3KiiI29mI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOVO · Independent reviewer</title>
+<style>
+:root{color-scheme:light dark;font:17px/1.45 system-ui;--accent:light-dark(#00654d,#73e3bd)}
+body{max-width:34rem;margin:auto;padding:1.3rem}
+h1{font-size:1.65rem;letter-spacing:-.04em;margin:.25em 0}h2,summary{font-size:1.12rem;font-weight:650}
+header,section,details{padding:1rem 0;border-bottom:1px solid #8886}
+label,button,a,input:not([type=checkbox]),textarea{display:block;margin:.7rem 0}
+input,textarea,button,a{font:inherit;max-width:100%;box-sizing:border-box}
+input:not([type=checkbox]),textarea{width:100%;padding:.65rem;border:1px solid #888;border-radius:.6rem}
+input[type=checkbox]{width:1.2rem;height:1.2rem;vertical-align:middle}
+button,a{padding:.8rem 1rem;background:var(--accent);color:light-dark(white,#06281e);border:0;border-radius:1rem;text-align:center;font-weight:600;width:100%}
+button:disabled{opacity:.5}
+strong,summary{color:var(--accent)}pre,output{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+[hidden]{display:none}#notice{position:sticky;top:0;background:Canvas;color:CanvasText;padding:.4rem 0;margin:0}
+</style>
+<header><strong>MOVO / Independent review</strong>
+<h1>Compliance signature</h1>
+Use a verified copy in a private Safari tab. Switch to airplane mode and turn off Wi-Fi before entering secrets. Stay offline until the tab is closed.</header>
+<p role="status" id="notice">Checking device support…</p>
+<main hidden>
+<details id="setup"><summary>First time only · Create a key</summary>
+<p>Stop if a key exists or its status is unknown. Keep your encrypted backup separate from your password manager.</p>
+<label><input type="checkbox" id="authorized"> I am the authorized independent reviewer. The owner confirmed no existing key and explicitly authorized generation.</label>
+<label>New random password from your password manager (24+ characters)
+<input id="password" type="password" autocomplete="off" maxlength="256"></label>
+<label>Repeat password<input id="repeat" type="password" autocomplete="off" maxlength="256"></label>
+<button id="create">Generate encrypted backup</button>
+<a hidden id="save">Save encrypted backup to Files</a>
+</details>
+<section>
+<h2>Unlock a saved backup</h2>
+<label>Encrypted .movo-key file<input type="file" id="backup"></label>
+<label>Backup password<input id="unlockPassword" type="password" autocomplete="off" maxlength="256"></label>
+<button id="unlock">Verify backup and show public key</button>
+</section>
+<section hidden id="identity">
+<h2>Reviewer public key</h2>
+<label>SHA-256 of public key (SPKI)<output id="fingerprint"></output></label>
+<label>Public PEM for GitHub<textarea id="pem" rows="5" readonly></textarea></label>
+<button id="lock">Lock and clear</button>
+</section>
+<section hidden id="review">
+<h2>Sign reviewed evidence</h2>
+<label>Exact evidence.json file<input type="file" id="manifest"></label>
+<div id="preview" hidden>
+<strong>Manifest SHA-256</strong><output id="digest"></output>
+<pre id="contents" dir="ltr"></pre>
+<label><input type="checkbox" id="approved"> I verified the registered fingerprint, candidate, exact file digest and all claimed reviews against the supporting records. I authorize this signature.</label>
+<button id="sign">Sign these exact bytes</button>
+<a id="signature" hidden download="manifest.sig">Save manifest.sig</a>
+<label hidden id="encoded">Signature only<textarea readonly id="base64" rows="4"></textarea></label>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const encoder = new TextEncoder();
+const prefix = encoder.encode('MOVO-ED25519-v1');
+const subtle = crypto.subtle;
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+const hash = async bytes => Array.from(new Uint8Array(await subtle.digest('SHA-256', bytes)),
+  n => n.toString(16).padStart(2,'0')).join('');
+const pem = spki => ['-----BEGIN PUBLIC KEY-----', b64(spki), '-----END PUBLIC KEY-----'].join('\n');
+async function wrappingKey(password, salt) {
+  const material = await subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return subtle.deriveKey({name:'PBKDF2', hash:'SHA-256', iterations:600000, salt}, material,
+    {name:'AES-GCM', length:256}, false, ['wrapKey','unwrapKey']);
+}
+async function createBackup(password) {
+  if (password.length < 24 || password.length > 256) throw Error();
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const pair = await subtle.generateKey('Ed25519', true, ['sign','verify']);
+  const spki = new Uint8Array(await subtle.exportKey('spki', pair.publicKey));
+  const header = Uint8Array.of(...prefix, ...salt, ...iv, ...spki);
+  const sealed = await subtle.wrapKey('pkcs8', pair.privateKey, await wrappingKey(password, salt),
+    {name:'AES-GCM', iv, additionalData:header});
+  return Uint8Array.of(...header, ...new Uint8Array(sealed));
+}
+async function restore(bytes, password) {
+  const start = prefix.length;
+  if (bytes.length > 1024 || !prefix.every((v,i) => bytes[i] === v)) throw Error();
+  const header = bytes.slice(0, start + 28 + 44);
+  const spki = header.slice(start + 28);
+  const publicKey = await subtle.importKey('spki', spki, 'Ed25519', false, ['verify']);
+  const key = await wrappingKey(password, header.slice(start, start + 16));
+  const privateKey = await subtle.unwrapKey('pkcs8', bytes.slice(header.length), key,
+    {name:'AES-GCM', iv:header.slice(start+16,start+28), additionalData:header},
+    'Ed25519', false, ['sign']);
+  const identity = {privateKey, publicKey, spki};
+  await verifiedSignature(identity, crypto.getRandomValues(new Uint8Array(32)));
+  return identity;
+}
+async function verifiedSignature(identity, bytes) {
+  const sig = await subtle.sign('Ed25519', identity.privateKey, bytes);
+  if (!await subtle.verify('Ed25519', identity.publicKey, sig, bytes)) throw Error();
+  return b64(sig);
+}
+function reviewText(bytes) {
+  const text = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  const m = JSON.parse(text);
+  if (m.schemaVersion !== 1 || m.bundleId !== 'com.nasrinai.movo' ||
+      typeof m.candidate !== 'string' || !/^[a-f0-9]{64}$/.test(m.candidate) || m.reviews?.independentReview?.status !== 'reviewed' ||
+      /[\u202a-\u202e\u2066-\u2069]/u.test(text)) throw Error();
+  return text;
+}
+
+// Browser controls
+const $ = id => document.getElementById(id);
+const say = message => { $('notice').textContent = message; };
+let identity, manifest, timer, epoch = 0;
+function revoke(id) {
+  const link = $(id);
+  link.hidden = true;
+  if (link.hasAttribute('href')) URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');
+}
+function download(id, data, name) {
+  revoke(id);
+  $(id).download = name;
+  $(id).href = URL.createObjectURL(new Blob([data], {type:'application/octet-stream'}));
+  $(id).hidden = false;
+}
+function clearReview() {
+  manifest = null;
+  $('preview').hidden = $('encoded').hidden = true;
+  $('digest').textContent = $('contents').textContent = $('base64').value = '';
+  $('approved').checked = false;
+  revoke('signature');
+}
+function lock() {
+  epoch++;
+  clearTimeout(timer);
+  identity = null;
+  clearReview();
+  revoke('save');
+  for (const input of document.querySelectorAll('input')) {
+    if (input.type === 'checkbox') input.checked = false;
+    else input.value = '';
+  }
+  $('pem').value = $('fingerprint').textContent = '';
+  $('identity').hidden = $('review').hidden = true;
+  $('setup').open = false;
+  $('backup').closest('section').hidden = false;
+  say('Locked. Close this private tab before reconnecting.');
+}
+function action(id, event, task, failure) {
+  $(id).addEventListener(event, async () => {
+    if (navigator.onLine) { lock(); say('Disconnect from the internet first.'); return; }
+    const current = epoch;
+    const valid = () => current === epoch && !navigator.onLine;
+    const controls = document.querySelectorAll('input, button:not(#lock)');
+    controls.forEach(c => c.disabled = true);
+    try { await task(valid); }
+    catch { if (valid()) say(failure); }
+    finally { controls.forEach(c => c.disabled = false); }
+  });
+}
+action('create','click', async valid => {
+  const password = $('password').value;
+  const confirmed = $('authorized').checked && password === $('repeat').value;
+  $('password').value = $('repeat').value = '';
+  $('authorized').checked = false;
+  if (!confirmed || identity || !$('save').hidden) throw Error();
+  const bytes = await createBackup(password);
+  const name = (await hash(bytes)).slice(0,12);
+  if (!valid()) return;
+  download('save', bytes, 'reviewer-' + name + '.movo-key');
+  $('create').hidden = true;
+  say('Save the encrypted file, then unlock that saved copy below.');
+}, 'Check authorization, password length and confirmation. Use recent Safari.');
+action('unlock','click', async valid => {
+  const password = $('unlockPassword').value;
+  $('unlockPassword').value = '';
+  const file = $('backup').files[0];
+  if (identity || !file || file.size > 1024) throw Error();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!valid()) return;
+  $('backup').value = '';
+  const restored = await restore(bytes, password);
+  const fingerprint = await hash(restored.spki);
+  if (!valid()) return;
+  identity = restored;
+  $('setup').hidden = $('backup').closest('section').hidden = true;
+  $('identity').hidden = $('review').hidden = false;
+  $('pem').value = pem(identity.spki);
+  $('fingerprint').textContent = fingerprint;
+  timer = setTimeout(lock, 10 * 60000);
+  say('Backup verified. Locks in 10 minutes.');
+}, 'Cannot verify backup. Check the saved file and password.');
+action('manifest','change', async valid => {
+  clearReview();
+  const file = $('manifest').files[0];
+  if (!identity || !file || file.size > 262144 || file.name !== 'evidence.json') throw Error();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const text = reviewText(bytes);
+  const digest = await hash(bytes);
+  if (!valid()) return;
+  manifest = bytes;
+  $('digest').textContent = digest;
+  $('contents').textContent = text;
+  $('preview').hidden = false;
+  say('Check the entire file before signing.');
+}, 'Select the reviewed MOVO evidence.json with candidate and independent review.');
+action('sign','click', async valid => {
+  if (!identity || !manifest || !$('approved').checked) throw Error();
+  $('approved').checked = false;
+  const signature = await verifiedSignature(identity, manifest);
+  if (!valid()) return;
+  download('signature', signature, 'manifest.sig');
+  $('encoded').hidden = false;
+  $('base64').value = signature;
+  say('Signature verified locally. Release checks still apply.');
+}, 'Confirm the review first. No new signature issued.');
+$('lock').onclick = lock;
+addEventListener('online', lock);
+addEventListener('pagehide', lock);
+if (window === window.top && isSecureContext && subtle) {
+  document.querySelector('main').hidden = false;
+  lock();
+  say('Use only after authorization. No uploads.');
+} else say('Open directly in a secure Safari tab.');
+</script>
+</html>

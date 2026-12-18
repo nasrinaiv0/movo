@@ -7,3 +7,6 @@ supabase/.temp/
 # Python bytecode caches (never commit)
 __pycache__/
 *.pyc
+
+# Never stage encrypted reviewer backups.
+*.movo-key

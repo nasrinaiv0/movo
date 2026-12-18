@@ -1,5 +1,7 @@
 # MOVO dual-store compliance P0–P4 — staging candidate
 
+[Set up the independent reviewer key and sign evidence on iPhone](IPHONE_REVIEW.md)
+
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or independent approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
 ## Solo GitHub releases
