@@ -2,11 +2,29 @@
 
 Codex · [fix/home-header-web-refresh](https://github.com/nasrinaiv0/movo/tree/fix/home-header-web-refresh) · [changes, tests, production domain evidence and rollback](engineering/updates/2026-12-18-home-header-and-production-domain.md). Regular greeting and mascot with no header stars or glow. Typecheck, all 2,508 app tests, optimized compilation, 180 header layouts, WebKit and isolated offline update checks passed. Vercel served #454 on the public domain while main was at #488. Promotion remains subject to explicit owner authorization. Apple PR #489 remains separate.
 
+### Release history and final header review · 18 December 2026
+
+Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) merged as [6849598c](https://github.com/nasrinaiv0/movo/commit/6849598c) after [simulator verification](https://github.com/nasrinaiv0/movo/actions/runs/50236710129/attempts/2). [#491](https://github.com/nasrinaiv0/movo/pull/491) merged as [40e47655](https://github.com/nasrinaiv0/movo/commit/40e47655) after [verification](https://github.com/nasrinaiv0/movo/actions/runs/50243260535) and [both finance checks](https://github.com/nasrinaiv0/movo/actions/runs/50243260758). Signing remains on hold for genuine compliance evidence and credentials.
+
+[Home header #490](https://github.com/nasrinaiv0/movo/pull/490) is the only open PR at synchronization. All eleven [workflows](https://github.com/nasrinaiv0/movo/commit/e3e6f79358868e8bf5e274b1344eb0e261c03b1a/checks) passed before synchronization. Preserved all entries in this register, the only conflict. The updated head must pass the required checks. [Deployment findings](engineering/updates/2026-12-18-home-header-and-production-domain.md#integrating-the-release-changes) remain separate from merge authorization.
+
+## 2026-12-18 — Recover iPad XCTest startup on PR #489
+
+Codex · [#489](https://github.com/nasrinaiv0/movo/pull/489) · [diagnosis, validation and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md#ipad-simulator-follow-up--2026-12-18). The [iPad runner](https://github.com/nasrinaiv0/movo/actions/runs/50233167427/job/154927797477) was killed before any test cases started. The combined simulator check failed as required. Extended the single startup retry to this precise diagnostic. All 101 targeted Python tests and 48 Node checks passed locally. Hosted checks still required. No production release or credential changes. [Home header #490](https://github.com/nasrinaiv0/movo/pull/490) remains separate and also edits this register.
+
+## 2026-12-18 — Prepare iOS production signing from an iPhone
+
+Codex · [feat/iphone-production-signing](https://github.com/nasrinaiv0/movo/tree/feat/iphone-production-signing) · [audit, tests, security and rollback](engineering/updates/2026-12-18-automatic-apple-signing.md) · [owner instructions](app-store/GITHUB_IPA_RELEASE.md). One GitHub build-number input, automatic App and Watch provisioning, owner-approved TestFlight delivery. Based on #488 with no other open PR at refresh. Local app tests, release fixtures, dependency audits, assets and native project preparation passed. Hosted checks and live validation remain outstanding. Compliance and rights gates still hold production. No credentials changed, certificates issued or revoked, or builds uploaded.
+
 ## 2026-12-18 — Check automatic Android numbering with the merged guide
 
 Codex · [#484](https://github.com/nasrinaiv0/movo/pull/484) · [verification and rollback](engineering/updates/2026-12-18-automatic-android-version.md). [Run 210](https://github.com/nasrinaiv0/movo/actions/runs/50189384930/job/154782459782) on [13bee815](https://github.com/nasrinaiv0/movo/commit/13bee815592c01c400766ee0abeec565a0966ec1) used 210 for the title, validation and Gradle, then verified the disposable signature. The protected Play job and the PR artifact upload were skipped as intended. Initial verification, storage, container, PostgreSQL and iPad checks passed. GitHub [could not allocate a hosted iPhone runner](https://github.com/nasrinaiv0/movo/actions/runs/50189384885/job/154782459875), so the combined iOS check failed. The updated branch requires the full checks again. The only overlapping edit was this register. [#481](https://github.com/nasrinaiv0/movo/pull/481) and [#482](https://github.com/nasrinaiv0/movo/pull/482) remain separate.
 
 [Guide #483](https://github.com/nasrinaiv0/movo/pull/483) merged on 18 December as [24a1b094](https://github.com/nasrinaiv0/movo/commit/24a1b0941cc5ac9f0ad0171eac7bca24bc9d276e). All [eight workflows](https://github.com/nasrinaiv0/movo/commit/42e048be3cf0ff51e7d87891462f39af01a4121e/checks) passed, including [both simulators](https://github.com/nasrinaiv0/movo/actions/runs/50186624128). The merge tree matched the reviewed branch. The local production build passed 2,461 tests and all 24 opening layouts matched the compact guide already on main. No signing with store credentials or store submission.
+
+## 2026-12-18 — Prepare both store reviews before signing
+
+Codex · [fix/store-evidence-preparation](https://github.com/nasrinaiv0/movo/tree/fix/store-evidence-preparation) · [diagnosis, tests and rollback](engineering/updates/2026-12-18-store-review-preparation.md). Apple and Google both stopped at unsigned, pending compliance records. Phase 1 now prepares a pending worksheet and file hashes without access to signing keys. Both protected jobs report missing trust and evidence. Apple waits for pending main CI only at entry. Local release tests passed. Production still requires genuine reviews, the detached signature and protected public keys. [Apple signing #489](https://github.com/nasrinaiv0/movo/pull/489) and [header #490](https://github.com/nasrinaiv0/movo/pull/490) remain separate.
 
 ## 2026-12-18 — Start an Android build without entering a version
 

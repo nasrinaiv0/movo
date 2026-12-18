@@ -58,6 +58,14 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   }
   return gaps;
 }
+function playHistory(review) {
+  if (!review || !Object.hasOwn(review, 'playHistory')) return null;
+  const { manualBaseline } = require('../api/lib/play-version');
+  return manualBaseline({
+    MOVO_PLAY_VERSION_FLOOR: review.playHistory?.highestUploadedOrReserved,
+    MOVO_PLAY_VERSION_VERIFIED_AT: review.playHistory?.verifiedAt,
+  }, Math.floor(Date.now() / 1000));
+}
 function run(root, args, env = process.env) {
   const m = read(root,BASE+'/metadata.json');
   const errors = metadataGaps(m);
@@ -69,18 +77,21 @@ function run(root, args, env = process.env) {
   const candidate = sourceFingerprint(root);
   const manifest = read(root, BASE+'/evidence.json');
   const gaps = evidenceGaps(root, manifest, platform, stage, candidate);
+  // Report independent prerequisites together, even before the first review.
+  const key = env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY;
+  if (!key?.trim()) gaps.push('missing MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY');
+  if (!fs.existsSync(path.join(root,BASE,'evidence','manifest.sig'))) gaps.push('missing evidence/manifest.sig');
   if (gaps.length) throw Error('STORE RELEASE HELD: '+gaps.join(', '));
-  verifyAttestation(root, env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY);
+  try {
+    verifyAttestation(root, key);
+  } catch {
+    throw Error('STORE RELEASE HELD: independent attestation invalid. Check the public Ed25519 PEM and manifest.sig against the exact evidence.json bytes.');
+  }
   // Optional Play history is covered by the same independent manifest signature.
   // Emit only validated integers after candidate, evidence and signature checks.
   if (platform === 'google' && stage === 'upload') {
-    const review = manifest.reviews.googleStoreSetup;
-    if (Object.hasOwn(review, 'playHistory')) {
-      const { manualBaseline } = require('../api/lib/play-version');
-      const baseline = manualBaseline({
-        MOVO_PLAY_VERSION_FLOOR: review.playHistory?.highestUploadedOrReserved,
-        MOVO_PLAY_VERSION_VERIFIED_AT: review.playHistory?.verifiedAt,
-      }, Math.floor(Date.now() / 1000));
+    const baseline = playHistory(manifest.reviews.googleStoreSetup);
+    if (baseline) {
       if (baseline.error) throw Error('STORE RELEASE HELD: ' + baseline.error);
       if (env.GITHUB_OUTPUT) {
         fs.appendFileSync(env.GITHUB_OUTPUT,
@@ -90,5 +101,22 @@ function run(root, args, env = process.env) {
   }
   return 'Evidence integrity and independent attestation verified; human authorization and store review still required.';
 }
-if (require.main === module) { try { console.log(run(path.resolve(__dirname,'..'),process.argv.slice(2))); } catch(e) { console.error(e.message); process.exitCode=1; } }
-module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, run };
+if (require.main === module) {
+  try {
+    console.log(run(path.resolve(__dirname,'..'),process.argv.slice(2)));
+  } catch (error) {
+    const message = /^(STORE RELEASE HELD:|metadata invalid:|candidate has uncommitted)/.test(error.message)
+      ? error.message : 'Cannot verify store release inputs. Check the clean checkout and review files.';
+    console.error(message);
+    if (process.env.GITHUB_STEP_SUMMARY && process.argv[2] === 'google') {
+      fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
+        '### Google Play release blocked before signing', '', message, '',
+        'Open the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit.',
+        'Check the public key in **google-play-release** and follow the [reviewer instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md).',
+        'A new version code or rerun cannot replace a missing review.', ''
+      ].join('\n'));
+    }
+    process.exitCode=1;
+  }
+}
+module.exports = { COMMON, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, run };

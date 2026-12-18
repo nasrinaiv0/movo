@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-f2IzFldh7onX4wQiHXkxlAS103LMU0VqoL1wyAFbsxU='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>MOVO · Distribution key setup</title>
+<style>
+body{font:17px/1.48 system-ui;max-width:34rem;margin:auto;padding:1.4rem;background:#f6f9f8;color:#14271f}
+h1{font-size:1.65rem}button{background:#076643;color:white;font:inherit;padding:.8rem 1rem;border:none;border-radius:1rem;margin:.7rem 0}
+code,output{overflow-wrap:anywhere}textarea{display:block;font:16px monospace;width:100%;box-sizing:border-box}
+</style>
+<main>
+<h1>Apple distribution key</h1>
+<p>First setup only. Reuse your existing signing key whenever possible. This tool creates a private key on this device. It cannot issue or revoke Apple certificates.</p>
+<p>Use a trusted private Safari tab. Turn on Airplane Mode, turn off Wi-Fi and disable shared clipboard access. Keep the key in a secure password manager.</p>
+<label><input type="checkbox" id="consent"> I have permission to create a new signing key and have confirmed there is no usable existing key.</label>
+<button id="generate">Generate offline</button>
+<p id="status" role="status"></p>
+<section hidden id="result">
+<p>Save this private PEM in your password manager as <code>MOVO_DISTRIBUTION_KEY</code>. Never send it in a message.</p>
+<textarea id="key" readonly rows="6" aria-label="Private signing key" spellcheck="false" autocomplete="off"></textarea>
+<p>Public SHA-256 fingerprint for <code>MOVO_ISSUE_FOR_SPKI</code></p>
+<output id="hash"></output>
+<p>Clear this page and close the tab before reconnecting.</p>
+<button id="clear">Clear key</button>
+</section>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+let session = 0;
+function lock() {
+  session++;
+  el('result').hidden = true;
+  el('key').value = el('hash').textContent = '';
+  el('consent').checked = false;
+  el('status').textContent = 'Cleared. Close this tab.';
+  el('generate').disabled = true;
+}
+for (const event of ['online','pagehide']) addEventListener(event,lock);
+el('clear').onclick = lock;
+el('generate').onclick = async () => {
+  if (navigator.onLine || !isSecureContext || !el('consent').checked) {
+    el('status').textContent = 'Confirm authorization, use HTTPS and disconnect first.';
+    return;
+  }
+  const generation = session;
+  el('generate').disabled = true;
+  try {
+    const keys = await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,
+      publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+    const pub = await crypto.subtle.exportKey('spki',keys.publicKey);
+    const digest = await crypto.subtle.digest('SHA-256',pub);
+    const bytes = new Uint8Array(await crypto.subtle.exportKey('pkcs8',keys.privateKey));
+    if (session !== generation || navigator.onLine) return lock();
+    el('key').value = '-----BEGIN PRIVATE KEY-----\n'+btoa(String.fromCharCode(...bytes)).match(/.{1,64}/g).join('\n')+'\n-----END PRIVATE KEY-----';
+    bytes.fill(0);
+    el('hash').textContent = Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
+    el('status').textContent = 'The key clears after five minutes or on reconnect.';
+    el('result').hidden = false;
+    setTimeout(lock,300000);
+  } catch { lock(); }
+};
+</script>
+</html>

@@ -81,7 +81,7 @@ def validate_profile(p, bundle, team, fingerprint):
     require(p.get('TeamIdentifier') == [team], label + 'profile does not match APPLE_TEAM_ID.')
     expiry = p.get('ExpirationDate')
     require(isinstance(expiry, datetime.datetime) and expiry.replace(tzinfo=datetime.timezone.utc) >
-            datetime.datetime.now(datetime.timezone.utc), label + 'expired profile. Renew and replace its secret.')
+            datetime.datetime.now(datetime.timezone.utc), label + 'expired profile. Recheck Apple provisioning.')
     ent = p.get('Entitlements', {})
     require('ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices') and
             ent.get('get-task-allow') is False and ent.get('beta-reports-active') is True,
@@ -162,6 +162,10 @@ def install(work):
 def cleanup(temp):
     work = temp / 'movo-signing'
     failures = []
+    try:
+        (temp / 'movo-provision.json').unlink(missing_ok=True)
+    except OSError:
+        failures.append('provisioning inventory')
     if work.exists():
         for marker in work.glob('*.installed'):
             if re.fullmatch(UUID, marker.stem):
@@ -182,7 +186,7 @@ def cleanup(temp):
                 run('security', 'delete-keychain', keychain, error='Cannot delete signing keychain.')
             except (Held, OSError):
                 failures.append('keychain')
-    for folder in [temp / 'movo-delivery', work, temp / 'movo-native']:
+    for folder in [temp / 'movo-delivery', work, temp / 'movo-native', *temp.glob('movo-key-*'), *temp.glob('movo-cert-*')]:
         if folder.exists():
             try:
                 shutil.rmtree(folder)
