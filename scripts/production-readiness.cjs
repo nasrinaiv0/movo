@@ -4,9 +4,8 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { missingSettings } = require('./store-settings.cjs');
-const { run, playHistory, COMMON, PLATFORM } = require('./check-store-compliance.cjs');
+const { run, playHistory, BUILD_RECORDS } = require('./check-store-compliance.cjs');
 const { manualBaseline } = require('../api/lib/play-version');
-const { submissionGaps } = require('./check-app-store-rights.cjs');
 const { checkRepository } = require('./check-ios-release-readiness.cjs');
 const { verifyLiveSupport } = require('./movo-release-evidence.cjs');
 const repo = 'https://github.com/nasrinaiv0/movo';
@@ -49,26 +48,22 @@ function review(root, store, env) {
   const issues = [];
   let signedHistory = false;
   try {
-    // Do not forward GITHUB_OUTPUT or any credentials to the verifier.
-    run(root, [store, 'upload'], {
-      MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY,
-      MOVO_OWNER_REVIEW_PUBLIC_KEY: env.MOVO_OWNER_REVIEW_PUBLIC_KEY,
-    });
-    if (store === 'google') {
-      const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/store-compliance/evidence.json'), 'utf8'));
-      signedHistory = Boolean(playHistory(manifest.reviews.googleStoreSetup));
-    }
+    run(root, [store, 'build'], {});
   } catch (error) {
-    for (const key of ['MOVO_OWNER_REVIEW_PUBLIC_KEY', 'MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']) {
-      if (error.gaps?.includes('missing '+key)) issues.push('Register the authorized public key in '+key+'.');
-    }
-    const labels = ['candidate identity', 'conflicting review roles', 'ownerReview', ...COMMON, ...PLATFORM[store], 'missing evidence/manifest.sig'];
-    const gaps = labels.filter(label => error.gaps?.includes(label));
-    if (gaps.length) issues.push('Missing review evidence — ' + gaps.join(', '));
-    if (error.code === 'PLAY_HISTORY') {
-      issues.push('Recheck signed Play history and have the reviewer sign the updated register.');
-    } else if (!gaps.length && !issues.length) {
-      issues.push('Verify the clean checkout, metadata, reviewed files, public Ed25519 key and signature over the exact register.');
+    const gaps = Object.values(BUILD_RECORDS).filter(label=>error.gaps?.includes(label));
+    issues.push(gaps.length ? 'Missing or invalid — '+gaps.join(', ') : 'Verify metadata and build-records.json.');
+  }
+  if (store === 'google') {
+    try {
+      // Do not forward GITHUB_OUTPUT or credentials to the verifier.
+      run(root, ['google','history'], {
+        MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY,
+        MOVO_OWNER_REVIEW_PUBLIC_KEY: env.MOVO_OWNER_REVIEW_PUBLIC_KEY,
+      });
+      const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/store-compliance/evidence.json'), 'utf8'));
+      signedHistory = Boolean(playHistory(manifest.reviews?.googleStoreSetup));
+    } catch {
+      issues.push('Check optional signed Play history, its freshness and the signature over the exact register.');
     }
   }
   return { issues, signedHistory };
@@ -85,9 +80,6 @@ function inspect(store, env, root = process.cwd()) {
   if (missing.length) issues.unshift('Missing settings — ' + missing.join(', '));
   if (store === 'apple') {
     try { checkRepository(root); } catch { issues.push('Check iOS and Watch identity, icons and privacy declarations.'); }
-    const rights = JSON.parse(fs.readFileSync(path.join(root, 'docs/app-store/submission-evidence.json'), 'utf8'));
-    const gaps = submissionGaps(root, rights).filter(name => name !== 'signedDeviceAndLiveBackend');
-    if (gaps.length) issues.push('Complete Apple rights before signing the register — ' + gaps.join(', '));
     notes.push('The build selects a number automatically and verifies the signing identity.');
     if (env.TESTFLIGHT_ENABLED === 'true') notes.push('TestFlight delivery is enabled. It requires its own approval.');
   } else {

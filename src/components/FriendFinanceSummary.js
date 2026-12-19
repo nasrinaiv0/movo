@@ -191,6 +191,7 @@ export default function FriendFinanceSummary({ friend, session, finance, c, onCl
   const connectionId = friend.id;
   const page = useRef(null);
   const lifecycle = useRef(null);
+  const editRequest = useRef(null);
   const scopeKey = `${session.user?.id || ''}:${accessToken}:${connectionId}`;
   if (lifecycle.current?.key !== scopeKey) {
     lifecycle.current?.controller.abort();
@@ -208,19 +209,20 @@ export default function FriendFinanceSummary({ friend, session, finance, c, onCl
     let controller;
     function refresh() {
       controller?.abort();
+      editRequest.current?.abort();
       setShared(null);
       if (document.hidden) return;
       setError('');
       controller = new AbortController();
       const { signal } = controller;
-      friendsRequest({ access_token: accessToken }, 'summary', { connectionId }, signal)
+      friendsRequest({ access_token: accessToken }, 'summary', { connectionId, overviewOnly: true }, signal)
         .then(result => { if (!signal.aborted) setShared(result); })
         .catch(cause => { if (!signal.aborted) setError(friendErrorMessage(cause)); });
     }
     refresh();
     document.addEventListener('visibilitychange', refresh);
-    return () => { controller?.abort(); document.removeEventListener('visibilitychange', refresh); };
-  }, [accessToken, connectionId, revision]);
+    return () => { controller?.abort(); editRequest.current?.abort(); document.removeEventListener('visibilitychange', refresh); };
+  }, [accessToken, connectionId, revision, scope]);
 
   async function run(action, payload, success) {
     if (locked.current || !current()) return;
@@ -237,6 +239,30 @@ export default function FriendFinanceSummary({ friend, session, finance, c, onCl
     finally { if (current()) { locked.current = false; setBusy(false); } }
   }
 
+  async function openShare() {
+    if (locked.current || !current()) return;
+    setStatus(''); setError('');
+    if (!shared.yourShare || shared.yourSummary) {
+      setEditing({ own: shared.yourSummary });
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    const request = new AbortController();
+    editRequest.current = request;
+    try {
+      const result = await friendsRequest(session, 'summary', { connectionId }, request.signal);
+      if (!current() || request.signal.aborted || document.hidden) return;
+      setShared(result);
+      setEditing({ own: result.yourSummary });
+    } catch (cause) {
+      if (current() && !request.signal.aborted) { setShared(null); setError(friendErrorMessage(cause)); }
+    } finally {
+      if (editRequest.current === request) editRequest.current = null;
+      if (current()) { locked.current = false; setBusy(false); }
+    }
+  }
+
   async function safety(action) {
     const blocking = action === 'block';
     const title = blocking ? tr('Block user') : tr('Report to MOVO');
@@ -246,17 +272,18 @@ export default function FriendFinanceSummary({ friend, session, finance, c, onCl
   return <>
     <SubHeader title={tr('Summary')} onBack={onClose} />
     <div className="friends-page friend-summary-page" ref={page}>
-      <header className="friend-summary-profile">
+      <div className="friend-summary-profile">
         <span className="friends-initial" aria-hidden="true">{Array.from(friend.name)[0]?.toLocaleUpperCase()}</span>
         <div className="friend-summary-person"><h2 dir="auto">{friend.name}</h2></div>
         {shared && <button type="button" className="friends-secondary friend-share-trigger" aria-haspopup="dialog" aria-label={tr('Share your summary')}
-          disabled={busy} onClick={() => { setStatus(''); setError(''); setEditing({ own: shared.yourSummary }); }}>
+          disabled={busy} onClick={openShare}>
           <Icon name="send" size={17} /><span>{tr('Share')}</span>
         </button>}
-      </header>
+      </div>
       <div className="friend-summary-status" role="status">
         {status || (!shared && !error && tr('Loading…')) || null}
       </div>
+      {!shared && !error && <div className="friend-summary-placeholder" aria-hidden="true"><i /><i /><i /></div>}
       {error && !editing && <div className="card friend-summary-state">
         <span className="friend-card-icon"><Icon name="info" size={20} /></span>
         <p role="alert">{error}</p>

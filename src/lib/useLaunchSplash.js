@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { saveSplashSnapshot, launchCalendar } from './loadingScreen';
+import { saveSplashSnapshot, splashSnapshot } from './loadingScreen';
 
 // Match the three local CSS backgrounds. Never load a URL supplied by settings.
 // Allow up to 600 ms for decoding, even if the artwork request stalls.
@@ -11,8 +11,8 @@ function artworkReady(start) {
   return image.decode?.().then(() => Math.min(performance.now(), start + 600), () => start);
 }
 
-export function useLaunchSplash(config, today, decor, ready, preferences) {
-  const snapshot = useMemo(() => launchCalendar(config, today, decor, preferences), [config, today, decor, preferences]);
+export function useLaunchSplash(config, today, decor, ready) {
+  const snapshot = useMemo(() => splashSnapshot(config, today, { decor }), [config, today, decor]);
   const frame = useRef(null);
   useEffect(() => { saveSplashSnapshot(snapshot); }, [snapshot]);
   useLayoutEffect(() => {
@@ -20,7 +20,7 @@ export function useLaunchSplash(config, today, decor, ready, preferences) {
     if (!el || el.classList.contains('leaving')) return;
     el.dispatchEvent(new CustomEvent('movo:launch', { detail: snapshot }));
     const season = el.dataset.season;
-    if (el.dataset.mode !== 'brand' || (el.dataset.landscape && !snapshot?.title)) frame.current = null;
+    if (el.dataset.mode !== 'brand') frame.current = null;
     else if (frame.current?.season !== season || !frame.current) {
       // Measure from selection, so slow bundle downloads can't consume the hold.
       const start = performance.now();

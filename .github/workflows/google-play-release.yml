@@ -70,23 +70,20 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Check Play review inputs before waiting for CI
+      - name: Check store declarations and rights
         id: review_inputs
-        env:
-          HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY != '' }}
-          HAS_MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY != '' }}
-        run: node scripts/store-settings.cjs google-review
+        run: node scripts/check-store-compliance.cjs google build
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         timeout-minutes: 65
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
-      - name: Require reviewed Google Play pre-upload evidence
+      - name: Verify optional signed Play version history
         id: compliance
         env:
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
           MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
-        run: node scripts/check-store-compliance.cjs google upload
+        run: node scripts/check-store-compliance.cjs google history
       - name: Validate requested Play versionCode against reviewed Play history
         env: &play-history
           MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}

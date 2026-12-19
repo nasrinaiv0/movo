@@ -50,28 +50,8 @@
       } catch (e) { /* retain the shell */ }
     });
     var stored = window.localStorage.getItem('movo.splash.v1');
-    if (!stored && !saved && el.hasAttribute('data-auto-scenes')) {
-      // No location lookup on first use. Match the app's default hemisphere.
-      var initial = ['winter', 'spring', 'summer', 'autumn'][Math.floor(((new Date().getMonth() + 1) % 12) / 3)];
-      landscape({ landscape: initial, animate: true });
-    } else paint(stored);
+    paint(stored);
   } catch (e) { /* the standard screen stays */ }
-
-  function landscape(scene) {
-    if (!scene || ['winter', 'spring', 'summer', 'autumn'].indexOf(scene.landscape) < 0) return;
-    el.setAttribute('data-mode', 'brand');
-    el.setAttribute('data-landscape', scene.landscape);
-    if (['christmas', 'new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali'].indexOf(scene.festival) >= 0) {
-      el.setAttribute('data-festival', scene.festival);
-    }
-    if (scene.animate === true) {
-      var air = document.createElement('div');
-      air.className = 'mv-weather';
-      air.setAttribute('aria-hidden', 'true');
-      air.setAttribute('data-weather', scene.landscape);
-      el.appendChild(air);
-    }
-  }
 
   function paint(raw) {
     previous = raw;
@@ -81,7 +61,8 @@
     var now = new Date();
     var pad = function (n) { return (n < 10 ? '0' : '') + n; };
     var today = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
-    if (s.scenes) landscape(s.scenes[today]);
+    // Ignore old calendar-only snapshots. The landscape belongs to the app.
+    if (s.scenes && !s.title) return;
     var DAY = /^\d{4}-\d{2}-\d{2}$/;
     if (s.from && (!DAY.test(s.from) || today < s.from)) return;
     if (s.to && (!DAY.test(s.to) || today > s.to)) return;

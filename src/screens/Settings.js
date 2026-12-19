@@ -474,9 +474,9 @@ export function SceneryPicker({ c }) {
         <span>{tr(SEASON_NAMES[scene.season])}{scene.season === now && <em>{tr('Now')}</em>}</span>
       </li>)}
     </ol>}
-    <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
+    {!seasonal && <div className="glass-head"><span className="menu-main"><strong>{tr('Falling snow')}</strong></span>
       <Toggle checked={!!c.snowOn} onChange={value => setPref('fallingSnow', value)} label={tr('Falling snow')} />
-    </div>
+    </div>}
     <div className="winter-picks">
       {WINTER.map(scene => <button type="button" key={scene.id} aria-pressed={current === scene.id} onClick={() => pick(scene.id)}>
         <img src={scene.src} alt="" loading="lazy" decoding="async" />

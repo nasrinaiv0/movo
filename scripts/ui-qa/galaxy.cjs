@@ -66,21 +66,21 @@ async function run() {
     };
     await page.setViewportSize({width:1200,height:700});
     // Keep the legacy evergreen bonnet path distinct from owner-selected outfits.
-    await checkWardrobe(page, '&festive', 'christmas');
-    assert.equal(await page.locator('.gx-costume g[data-christmas-bonnet]').count(), 84);
+    await checkWardrobe(page, '&festive', null);
+    assert.equal(await page.locator('.gx-costume g[data-christmas-bonnet]').count(), 0);
     await shot('wardrobe');
     for (const id of ['christmas', 'new_year', 'lunar_new_year', 'valentines', 'eid', 'halloween', 'diwali']) {
-      await checkWardrobe(page, '&costume=' + id, id);
+      await checkWardrobe(page, '&costume=' + id, id === 'christmas' ? null : id);
       await shot('wardrobe-' + id);
     }
     await checkWardrobe(page, '&costume=unknown', null);
     await checkWardrobe(page, '', null);
-    console.log('PASS 588 holiday portraits, evergreen bonnets, unknown and disabled outfits');
+    console.log('PASS 588 holiday portraits, Christmas hat exclusions, unknown and disabled outfits');
     for (const [width,height,theme,sign] of [[390,844,'dark','scorpio'],[320,568,'light','pisces'],[430,932,'light','gemini'],
       [768,1024,'dark','sagittarius'],[1280,800,'light','aries'],[844,390,'dark','leo']]) {
       await page.setViewportSize({width,height});
       await goto('sign='+sign+'&theme='+theme+(width===390 || width===320?'&festive':''));
-      assert.equal(await page.locator('.gx-perch .gx-costume').count(),width===390 || width===320?1:0);
+      assert.equal(await page.locator('.gx-perch .gx-costume').count(),0);
       await pose('calm');
       await page.waitForTimeout(380);
       await shot('home-'+width);

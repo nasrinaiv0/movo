@@ -34,14 +34,3 @@ export const SEASON_SCENES = SEASONS.map(season => ({
   id: sceneIdFor(season), season, name: season[0].toUpperCase() + season.slice(1),
   src: seasonSceneUrl(season), thumb: seasonSceneUrl(season).replace('.webp', '-small.webp'),
 }));
-
-export function sceneryForDay(prefs, day, festival) {
-  if (!seasonalOn(prefs)) return null;
-  const [y, m, d] = day.split('-').map(Number);
-  const landscape = seasonFor(new Date(y, m - 1, d, 12), prefs.country);
-  return {
-    landscape,
-    festival: prefs.seasonalDecor !== false ? festival?.id : undefined,
-    animate: landscape !== 'winter' || prefs.fallingSnow !== false,
-  };
-}

@@ -13,7 +13,7 @@ Upload the extracted AAB in [Play Console](https://play.google.com/console). For
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 
-Both production workflows choose the number automatically. They require approved evidence for the source and verified signing settings. If blocked, open the [run diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) or [setup guide](docs/store-compliance/OWNER_RELEASE.md). Delivery and submission require separate approval.
+Both production workflows choose the number automatically. They check two reusable records per store, verified signing settings and release safeguards. The full signed store review is for delivery and submission. If blocked, open the [run diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) or [setup guide](docs/store-compliance/OWNER_RELEASE.md). Delivery and submission require separate approval.
 
 ## Project notes
 

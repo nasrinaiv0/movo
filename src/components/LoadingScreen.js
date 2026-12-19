@@ -7,7 +7,7 @@ import { DEFAULT_TAGLINE, DEFAULT_TITLE, splashStyle } from '../lib/loadingScree
 /*
  * The loading screen shown while a session opens. Matches the first-frame screen in index.html (styles live there):
  *  - Standard (owner, 2026-12-07): an instant app shell, a skeleton of Home in the person's theme and accent. Static
- *    blocks that fade in once, with nothing about the person (no names, numbers or records), so it can never show
+ *    blocks visible immediately, with nothing about the person (no names, numbers or records), so it can never show
  *    another owner's or a guest's copy while the opening sync runs.
  *  - The owner's loading screen (lib/loadingScreen.js), when switched on for today: its name line, tagline, colours
  *    and the live holiday decoration.
@@ -25,15 +25,14 @@ export function AppShellSkeleton() {
   </>;
 }
 
-export default function LoadingScreen({ screen, theme, status, scene }) {
+export default function LoadingScreen({ screen, theme, status }) {
   const christmas = screen?.season?.id === 'christmas';
-  return <div className="movo-brand-splash movo-session-splash" data-mode={screen || scene ? 'brand' : undefined} data-landscape={scene?.landscape} data-festival={scene?.festival} data-theme={theme} data-season={screen?.season?.id} data-palette={screen?.colors ? 'owner' : undefined} style={splashStyle(screen?.colors)} role="status" aria-label={christmas ? `${DEFAULT_TITLE}. ${t('Loading…')} ${t('Merry Christmas')}` : undefined}>
-    {scene?.animate && <div className="mv-weather" aria-hidden="true" data-weather={scene.landscape} />}
-    {screen?.season && !christmas && !scene && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" flat />}
+  return <div className="movo-brand-splash movo-session-splash" data-mode={screen ? 'brand' : undefined} data-theme={theme} data-season={screen?.season?.id} data-palette={screen?.colors ? 'owner' : undefined} style={splashStyle(screen?.colors)} role="status" aria-label={christmas ? `${DEFAULT_TITLE}. ${t('Loading…')} ${t('Merry Christmas')}` : undefined}>
+    {screen?.season && !christmas && <SeasonalDecor season={screen.season} className="movo-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" flat />}
     <MovoMark animatePalette size={92} />
     <span className="w">{christmas ? DEFAULT_TITLE : (screen?.title || DEFAULT_TITLE)}</span>
     <span className="s">{christmas ? 'Merry Christmas' : (screen?.tagline || DEFAULT_TAGLINE)}</span>
-    {!scene && !screen && <AppShellSkeleton />}
+    {!screen && <AppShellSkeleton />}
     <span className="movo-splash-status">{status}</span>
   </div>;
 }

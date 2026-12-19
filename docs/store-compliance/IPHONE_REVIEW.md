@@ -1,12 +1,14 @@
 # Sign MOVO store records from an iPhone
 
+For a production download start with the [two build records](OWNER_RELEASE.md). Use this guide for delivery, submission or optional signed Play history.
+
 As sole owner, you can review and sign your own release evidence. In this guide **reviewer** means you for schema 2. Use your own offline Ed25519 review key. Your Apple certificate and Play upload key stay separate. [Owner guide](OWNER_RELEASE.md)
 
 For the optional independent path only, use schema 1, the independent reviewer and `MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY` throughout. Only that person holds their private key. Do not reuse it for owner review.
 
 ## 1 · Check before creating anything
 
-1. Open [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) in Safari. If needed use **Request Desktop Website**. In **apple-app-store-release** and **google-play-release** check for **MOVO_OWNER_REVIEW_PUBLIC_KEY**. Also check [Actions secrets](https://github.com/nasrinaiv0/movo/settings/secrets/actions) and inherited names. Use environment secrets for registration. Never copy values into chat.
+1. Open [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) in Safari. If needed use **Request Desktop Website**. In **apple-testflight** for delivery and **google-play-release** for signed history, check for **MOVO_OWNER_REVIEW_PUBLIC_KEY**. Also check [Actions secrets](https://github.com/nasrinaiv0/movo/settings/secrets/actions) and inherited names. Use environment secrets for registration. Never copy values into chat.
 2. Check your custody records, encrypted backups and recorded public fingerprint. GitHub hides saved values. If any owner review key exists, verify custody and reuse that key. If only one platform lacks the public key, confirm authorization for that platform before adding it. A 403 or a missing signature tells you nothing about key custody.
 3. Only after confirming absence, record your explicit decision to create the owner review key, date, scope and approved signer revision privately. Unknown custody, mismatches or loss require a separate incident and rotation decision. Do not replace existing keys.
 

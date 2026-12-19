@@ -229,9 +229,12 @@ export function holdDockPill(pill, items, x) {
 /** Moves the held drop under the finger. Returns the index of the tab now under it, or -1 when nothing is held. */
 export function trackDockPill(pill, x) {
   const hold = pill?._movoHold;
-  if (!hold) return -1;
-  pill.classList.add('is-tracking');
-  pill.style.translate = `${holdOffset(hold.centres, hold.at, x)}px 0`;
+  if (!hold || !Number.isFinite(x)) return -1;
+  if (hold.lastX === undefined) pill.classList.add('is-tracking');
+  if (hold.lastX !== x) {
+    hold.lastX = x;
+    pill.style.translate = `${holdOffset(hold.centres, hold.at, x)}px 0`;
+  }
   return dockIndexAt(hold.centres, x);
 }
 

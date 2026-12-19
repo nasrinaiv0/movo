@@ -74,8 +74,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV, 'UPLOAD_REQUESTED=' + enabled + '\n');
           JS
 
-      # Fingerprint the clean checkout before npm, localization or sync writes.
-      - name: Require merged main, exact CI and signed Apple upload evidence
+      # Verify the build records before npm, localization or sync writes.
+      - name: Require merged main, exact CI, store declarations and rights
         id: gate
         timeout-minutes: 65
         env:
@@ -89,8 +89,6 @@ jobs:
           HAS_APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD != '' }}
           HAS_APPLE_APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_APP_PROVISIONING_PROFILE_BASE64 != '' }}
           HAS_APPLE_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 != '' }}
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/apple-release/preflight.cjs
 
       - name: Read Apple builds and pending uploads
@@ -156,7 +154,8 @@ jobs:
           node scripts/check-bundled-cloud-config.cjs build
           npm exec --offline -- cap sync ios
           node scripts/check-ios-release-readiness.cjs
-          node scripts/check-app-store-rights.cjs --upload
+          node scripts/check-app-store-rights.cjs
+          node scripts/check-store-compliance.cjs apple build
           # Capacitor regenerates CapApp-SPM/Package.swift. Reviewed project,
           # source, gates and lockfiles must remain identical to the dispatch.
           git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch docs/app-store docs/store-compliance || {
@@ -271,6 +270,13 @@ jobs:
         run: |
           node scripts/apple-release/preflight.cjs --recheck
           node scripts/apple-release/authorize.cjs
+      - name: Verify signed upload records before TestFlight delivery
+        env:
+          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
+        run: |
+          node scripts/check-store-compliance.cjs apple upload
+          node scripts/apple-release/preflight.cjs --delivery-rights
       - name: Recheck build history and validate the original bytes before delivery
         id: upload
         env:

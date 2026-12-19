@@ -5,7 +5,7 @@
 ## Each release
 
 1. Open **Actions → Build Apple Production IPA → Run workflow**. Select **main** and tap **Run workflow**. There are no fields to fill in.
-2. The workflow checks exact-main CI, rights and the signed review. It reads existing builds and pending uploads for this marketing version and checks GitHub for retained IPAs before choosing a number.
+2. The workflow checks exact-main CI and the [two build records](../store-compliance/OWNER_RELEASE.md). It reads existing builds and pending uploads for this marketing version and checks GitHub for retained IPAs before choosing a number.
 3. Check **Summary**. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. Tap the ZIP in Files for MOVO.ipa, MOVO.ipa.sha256 and manifest.json. The filename uses a normalized counter so 42 and 42.0 collide. Compare the IPA with its checksum using Shortcuts → Select File → Generate Hash (SHA-256) → Show Result. Install processed builds through TestFlight.
 4. Delivery is off by default. When enabled, review the commit, build, IPA and recipients, then choose **Review deployments → apple-testflight → Approve and deploy** only if authorized. Reject to stop delivery. Check the delivery job summary and [App Store Connect → Apps → MOVO → TestFlight](https://appstoreconnect.apple.com/apps). Confirm the exact version and build finish processing. Check Apple's email and answer encryption questions accurately. A green build alone proves no delivery. Check existing automatic tester groups before approving. This workflow never submits for public review.
 
@@ -24,8 +24,6 @@ Check [Actions secrets](https://github.com/nasrinaiv0/movo/settings/secrets/acti
 | APPLE_API_PRIVATE_KEY | Original multiline .p8 including header and footer. Paste from secure storage. The Codemagic MOVO_ASC label cannot export it. |
 | APPLE_TEAM_ID | Ten characters in [Developer account → Membership details](https://developer.apple.com/account). Different from the issuer UUID. |
 | MOVO_DISTRIBUTION_KEY | Existing RSA-2048 signing private key as unencrypted multiline PEM, protected by GitHub environment storage. See migration below. |
-| MOVO_OWNER_REVIEW_PUBLIC_KEY | Schema 2 solo owner's public Ed25519 SPKI PEM including BEGIN PUBLIC KEY and END PUBLIC KEY lines. |
-| MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY | Schema 1 only. Independent reviewer's public Ed25519 SPKI PEM including BEGIN PUBLIC KEY and END PUBLIC KEY lines. |
 
 Confirm a single existing MOVO store record and both explicit identifiers in [Apple Developer](https://developer.apple.com/account/resources/identifiers/list). App uses com.nasrinai.movo with production App Attest. MOVOWatch uses com.nasrinai.movo.watchkitapp with the phone as companion. Both must belong to the same team with matching App ID prefix. This project has no separate Watch extension or App Groups. Do not add identifiers to work around a mismatch. The workflow requests an App Store profile for each device target. Simulator UI tests need none.
 
@@ -44,20 +42,28 @@ Confirm a single existing MOVO store record and both explicit identifiers in [Ap
 
 ## Optional TestFlight setup
 
-Create **apple-testflight** in Environments first. Restrict it to the single branch main, disable administrator bypass, and require the owner as an individual reviewer. If self-review is prohibited, a different authorized operator must dispatch. Set **MOVO_TESTFLIGHT_OWNER_ID** there as an environment variable with the owner's numeric GitHub user ID from https://api.github.com/users/USERNAME (replace USERNAME). Add only APPLE_API_ISSUER_ID, APPLE_API_KEY_ID and APPLE_API_PRIVATE_KEY there. Reuse the existing Apple credentials if permitted or use a narrower delivery key. No distribution key is needed there.
+Create **apple-testflight** in Environments first. Restrict it to the single branch main, disable administrator bypass, and require the owner as an individual reviewer. If self-review is prohibited, a different authorized operator must dispatch. Set **MOVO_TESTFLIGHT_OWNER_ID** there as an environment variable with the owner's numeric GitHub user ID from https://api.github.com/users/USERNAME (replace USERNAME). Add APPLE_API_ISSUER_ID, APPLE_API_KEY_ID and APPLE_API_PRIVATE_KEY there. Reuse the existing Apple credentials if permitted or use a narrower delivery key. No distribution key is needed there.
 
 After verifying the first IPA, an administrator may set **MOVO_TESTFLIGHT_ENABLED** to **true** in **apple-app-store-release** environment variables for future runs. Leave unset for build only. Every delivery still requires approval for that exact run. A GitHub plan without required reviewers cannot enable this path safely.
 
-## Review and rotation
+## Delivery review and rotation
 
-Follow [iPhone reviewer setup and signing](../store-compliance/IPHONE_REVIEW.md). Check existing custody and fingerprints first. The owner for schema 2 or an authorized independent reviewer for schema 1 may initialize a missing key, verify evidence and sign it offline. Keep their encrypted backup and private signing key outside GitHub and CI. The Apple preflight and Google Play workflow invoke scripts/check-store-compliance.cjs, which uses scripts/store-compliance-attestation.cjs. Verification requires one public PEM and a canonical Base64 detached 64-byte Ed25519 signature over the unmodified manifest bytes. The reviewer tool handles encoding. For suspected compromise, stop both releases, record authorization, independently verify the new public fingerprint, re-review and sign the exact candidate, update each authorized platform's protected public key and verify again before resuming.
+For delivery, configure one public review key in **apple-testflight** according to the signed schema. The download job needs neither review key.
 
-This release is **held** until the following genuine reviews are complete. A successful build, metadata lint or API login cannot establish rights or approval.
+| Secret | Value |
+| --- | --- |
+| MOVO_OWNER_REVIEW_PUBLIC_KEY | Schema 2 solo owner's public Ed25519 SPKI PEM including BEGIN PUBLIC KEY and END PUBLIC KEY lines. |
+| MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY | Schema 1 only. Independent reviewer's public Ed25519 SPKI PEM including BEGIN PUBLIC KEY and END PUBLIC KEY lines. |
+
+
+Follow [iPhone reviewer setup and signing](../store-compliance/IPHONE_REVIEW.md). Check existing custody and fingerprints first. The owner for schema 2 or an authorized independent reviewer for schema 1 may initialize a missing key, verify evidence and sign it offline. Keep their encrypted backup and private signing key outside GitHub and CI. The TestFlight job and optional signed Play history check invoke scripts/check-store-compliance.cjs, which uses scripts/store-compliance-attestation.cjs. Verification requires one public PEM and a canonical Base64 detached 64-byte Ed25519 signature over the unmodified manifest bytes. The reviewer tool handles encoding. For suspected compromise, stop both releases, record authorization, independently verify the new public fingerprint, re-review and sign the exact candidate, update each authorized platform's protected public key and verify again before resuming.
+
+Delivery is **held** until the following genuine reviews are complete. A successful build, metadata lint or API login cannot establish rights or approval.
 
 1. Review [the App Review packet](APP_REVIEW_PACKET.md) and [store requirements](../store-compliance/README.md). Complete the four pre-upload items in [submission-evidence.json](submission-evidence.json) with reviewed evidence files under `docs/app-store/evidence/`. Resolve the MOVO trademark conflict risk, original asset and SDK licenses, single app record, and metadata/screenshots. Use reviewed candidate materials for pre-upload checks. Verify final signed screenshots separately.
 2. Check [metadata.json](../store-compliance/metadata.json) against the live console. It is currently a draft. Review brand, market data redistribution and commercial rights, legal/privacy disclosures, age and financial declarations, moderation and AI consent, deletion, territories, metadata and reviewer access, signed review, Apple privacy and export compliance, and Apple store configuration. Include phone and Watch data flows, required-reason APIs, binary SDK manifests/signatures, encryption classification, agreements and the real record. Review the XChaCha20-Poly1305 vault and any export documentation requirements. MOVO deliberately leaves `ITSAppUsesNonExemptEncryption` unset. Never invent an encryption answer. Commit only redacted evidence suitable for a public repository.
 3. On the clean committed candidate, run `node scripts/check-store-compliance.cjs --lint` and `node scripts/check-store-compliance.cjs --fingerprint`. The reviewer records the matching candidate and real dates, evidence paths and SHA-256 hashes in [evidence.json](../store-compliance/evidence.json). Have the designated signer sign its **exact bytes** with Ed25519 and save the base64 signature in `docs/store-compliance/evidence/manifest.sig`. Only that register, its evidence directory and `docs/PR_PROGRESS.md` are excluded from the fingerprint. Finish changes to other files first. A changed candidate needs fresh review.
-4. The release runs the canonical Apple **upload** checks, including verification of the signed register and original-only asset packaging. Before any later public submission, complete `signedDeviceAndLiveBackend`, `appleSignedDeviceAndLiveBackend` and `appleStorePurchaseLifecycle`, then run the separate submission gates on the appropriate reviewed candidate. This workflow does not perform that submission.
+4. Before sending the IPA, the TestFlight job runs the canonical Apple **upload** checks, including verification of the signed register and original-only asset packaging. Before any later public submission, complete `signedDeviceAndLiveBackend`, `appleSignedDeviceAndLiveBackend` and `appleStorePurchaseLifecycle`, then run the separate submission gates on the appropriate reviewed candidate. This workflow does not perform that submission.
 
 ## Troubleshooting and rollback
 

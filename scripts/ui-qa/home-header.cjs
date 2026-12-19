@@ -17,6 +17,8 @@ const profiles = [
   ['vivid-dark', { sceneryVisibility: 100, theme: 'dark' }],
   ['holiday', { accent: 'pink' }],
   ['holiday-dark', { theme: 'dark' }],
+  ['holiday-photo', { mascotStyle:'photo', theme:'dark' }],
+  ['holiday-optout', { mascotStyle:'photo', seasonalDecor:false }],
   ['date', { layouts: { home: { hidden: ['balance'] } } }],
   ['scenery', { homeHero: 'scenery:wp-w116' }],
   ['large', { fontSize: 'largest', theme: 'dark', profileName: 'Alexandrianne-Josephina' }],
@@ -40,8 +42,19 @@ async function profileRun(browser, origin, label, options, failures) {
     legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, homeHero: 'plain', ...options });
   try {
     if (label.startsWith('holiday')) await page.addInitScript(() => {
+      const key = 'movo.preferences.scope.v1.guest';
+      const guest = JSON.parse(localStorage.getItem(key));
+      if (guest?.prefs?.mascotStyle === 'photo') {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 96;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#345476'; ctx.fillRect(0,0,96,96);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 48px sans-serif'; ctx.fillText('A',30,65);
+        guest.prefs.mascot = canvas.toDataURL('image/jpeg');
+        localStorage.setItem(key,JSON.stringify(guest));
+      }
       localStorage.setItem('movo.appConfig.v1', JSON.stringify({ rows: [
-        { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], startsOn: '', endsOn: '', christmasBonnets: true } },
+        { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], startsOn: '', endsOn: '', christmasBonnets: true, profileDecorations: true } },
       ] }));
     });
     await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -108,7 +121,9 @@ async function profileRun(browser, origin, label, options, failures) {
     await page.setViewportSize({ width: 320, height: 568 });
     if (label.startsWith('holiday')) {
       const header = page.locator('main .home-header');
-      assert.equal(await header.locator('.home-glimmer, .season-decor, [data-christmas-bonnet], [data-mascot-costume]').count(), 0);
+      assert.equal(await header.locator('.home-glimmer, .season-decor').count(), 0);
+      assert.equal(await header.locator('[data-christmas-bonnet]').count(), options.mascotStyle === 'photo' ? 0 : 1);
+      assert.equal(await header.locator('.has-photo [data-profile-holiday="christmas"]').count(), label === 'holiday-photo' ? 1 : 0);
       assert.match(await header.locator('.home-greeting small').textContent(), /^(Good morning|Good afternoon|Good evening|Hello),$/);
     }
     if (label === 'rtl') {

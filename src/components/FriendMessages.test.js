@@ -189,7 +189,7 @@ test('foreground message polling preserves history position and offers an explic
     count = 2; await act(async () => { jest.advanceTimersByTime(18000); });
     expect(scroll).not.toHaveBeenCalled(); expect(history.scrollTop).toBe(100);
     await click([...el.querySelectorAll('button')].find(button => button.textContent === 'Jump to latest'));
-    expect(scroll).toHaveBeenCalledTimes(1); close();
+    expect(history.scrollTop).toBe(900); expect(scroll).not.toHaveBeenCalled(); close();
   } finally { HTMLElement.prototype.scrollIntoView = original; jest.useRealTimers(); }
 });
 

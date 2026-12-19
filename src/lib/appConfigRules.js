@@ -63,6 +63,7 @@ function validateConfig(key, raw) {
     if (!mode || !theme || startsOn === null || endsOn === null || !holidays) return { ok: false, error: 'invalid_season' };
     if (startsOn && endsOn && startsOn > endsOn) return { ok: false, error: 'invalid_dates' };
     if (raw.christmasBonnets !== undefined && typeof raw.christmasBonnets !== 'boolean') return { ok: false, error: 'invalid_season' };
+    if (raw.profileDecorations !== undefined && typeof raw.profileDecorations !== 'boolean') return { ok: false, error: 'invalid_season' };
     if (raw.snow !== undefined && typeof raw.snow !== 'boolean') return { ok: false, error: 'invalid_season' };
     const costumes = raw.mascotCostumes;
     if (costumes !== undefined && (!Array.isArray(costumes) || costumes.length > SEASON_IDS.length
@@ -73,6 +74,7 @@ function validateConfig(key, raw) {
     // Optional for backward compatibility with older rows and clients; absent means off.
     return { ok: true, value: { mode, theme, startsOn, endsOn, holidays,
       ...(raw.christmasBonnets === undefined ? {} : { christmasBonnets: raw.christmasBonnets }),
+      ...(raw.profileDecorations === undefined ? {} : { profileDecorations: raw.profileDecorations }),
       ...(raw.snow === undefined ? {} : { snow: raw.snow }),
       ...(costumes === undefined ? {} : { mascotCostumes: SEASON_IDS.filter(id => costumes.includes(id)) }) } };
   }

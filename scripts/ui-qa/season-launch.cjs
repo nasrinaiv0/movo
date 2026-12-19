@@ -18,7 +18,6 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       }
       if (pathname === '/shadow/color-mark.png') return route.fulfill({ path: 'public' + pathname, contentType: 'image/png' });
       if (!/^\/(?:splash.js|seasons\/[a-z-]+\.(?:css|webp|svg))$/.test(pathname) || searchParams.size) return route.abort();
-      if (pathname === '/seasons/summer.webp') return route.abort();
       seen.add(pathname);
       return route.fulfill({ path: 'public' + pathname, contentType: mime[pathname.split('.').pop()] });
     });
@@ -30,10 +29,42 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       if (scene.landscape) localStorage.setItem('movo.splash.v1', JSON.stringify({ v: 1, scenes: { [day]: scene } }));
     });
     const splash = page.locator('#movo-splash');
-    const animation = () => splash.locator('.mv-weather').evaluate(el => getComputedStyle(el, '::after').animationName);
-    await page.goto('http://localhost/');
-    assert.ok(await splash.getAttribute('data-landscape'));
-    assert.equal(await splash.locator('.mv-load-dots').count(), 0);
+    fs.mkdirSync(output,{recursive:true});
+    for (const [width,height] of [[390,844],[1024,768]]) {
+      await page.setViewportSize({width,height});
+      for (const query of ['', '?scene=winter&festival=christmas', '?scene=spring&festival=eid',
+        '?scene=summer&festival=diwali', '?scene=autumn&festival=halloween']) {
+        await page.goto('http://localhost/'+query);
+        assert.equal(await splash.getAttribute('data-mode'),null);
+        assert.equal(await splash.getAttribute('data-landscape'),null);
+        assert.equal(await splash.getAttribute('data-festival'),null);
+        assert.equal(await splash.locator('.mv-weather,.mv-load-dots').count(),0);
+        assert.equal(await splash.locator('.mv-sk').isVisible(),true);
+        assert.equal([...seen].some(name=>name.startsWith('/seasons/')),false);
+      }
+      for (const colorScheme of ['light','dark']) {
+        await page.emulateMedia({colorScheme});
+        const visibility=await splash.evaluate(el=>{
+          const card=el.querySelector('.mv-sk-card');
+          const ctx=document.createElement('canvas').getContext('2d');
+          const paint=color=>{
+            ctx.fillStyle=color;
+            ctx.fillRect(0,0,1,1);
+            return ctx.getImageData(0,0,1,1).data[0];
+          };
+          const base=paint(getComputedStyle(card).backgroundColor);
+          const line=paint(getComputedStyle(card,'::before').backgroundColor);
+          return {delta:line-base,instant:['.mv-sk','.mv-sk-nav'].every(selector=>{
+            const style=getComputedStyle(el.querySelector(selector));
+            return style.opacity==='1' && style.animationName==='none';
+          })};
+        });
+        assert.ok(visibility.instant);
+        assert.ok(colorScheme==='light' ? visibility.delta <= -40 : visibility.delta >= 40,JSON.stringify(visibility));
+        await page.screenshot({path:output+'/launch-'+width+'-'+colorScheme+'.png'});
+      }
+    }
+    await page.goto('http://localhost/owner?scene=winter');
     const colours = await splash.locator('.mv-wallet-palette path').first().evaluate(path => {
       const motion = path.getAnimations()[0];
       motion.pause();
@@ -43,29 +74,6 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       });
     });
     assert.equal(new Set(colours).size, 3);
-    for (const time of [0, 700, 1400]) {
-      await splash.locator(".mv-wallet-palette").evaluate(group => {
-        for (const motion of group.getAnimations({subtree:true})) motion.pause();
-      });
-      await splash.locator(".mv-wallet-palette").evaluate((group, at) => {
-        for (const motion of group.getAnimations({subtree:true})) motion.currentTime = at;
-      }, time);
-      await page.screenshot({ path: output + "/wallet-" + time + ".png" });
-    }
-    for (const [scene, name, holiday] of [
-      ['winter','mv-breeze','christmas'], ['spring','mv-breeze','eid'],
-      ['summer','mv-roll','diwali'], ['autumn','mv-gust','halloween'],
-      ['winter','mv-breeze','new_year'], ['spring','mv-breeze','valentines'],
-      ['winter','mv-breeze','lunar_new_year'],
-    ]) {
-      await page.goto('http://localhost/?scene=' + scene + '&festival=' + holiday);
-      assert.equal(await splash.getAttribute('data-festival'), holiday);
-      assert.equal(await splash.getAttribute('data-mode'), 'brand');
-      assert.equal(await animation(),name);
-      assert.ok(seen.has('/seasons/' + scene + '-small.webp'));
-      assert.match(await splash.evaluate(el => getComputedStyle(el, '::after').backgroundImage), /\.svg/);
-      await page.screenshot({ path: output + '/' + holiday + '.png' });
-    }
     const mark = splash.locator(':scope > svg:not(.movo-splash-decor)');
     for (const [width, height, min] of [[390,844,92],[768,1024,128],[1024,768,136],[1280,800,144],[1440,900,162]]) {
       await page.setViewportSize({ width, height });
@@ -74,21 +82,11 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       if (width === 390) assert.equal(box.width, 92);
       assert.ok(box.y + box.height < (await splash.locator('.w').boundingBox()).y);
     }
-    for (const scene of ['winter','spring','summer','autumn']) {
-      await page.goto('http://localhost/?scene=' + scene);
-      assert.ok(seen.has('/seasons/' + scene + '-wide.webp'));
-      assert.ok(!seen.has('/seasons/' + scene + '.webp'));
-      await page.screenshot({ path: output + '/desktop-' + scene + '.png' });
-    }
-    await page.setViewportSize({ width: 768, height: 1024 });
-    assert.match(await splash.evaluate(el => getComputedStyle(el, '::before').backgroundImage), /autumn\.webp/);
-    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
-    await page.goto('http://localhost/?scene=winter&festival=invalid');
-    assert.equal(await splash.getAttribute('data-festival'),null);
-    assert.equal(await animation(),'none');
-    assert.equal(await splash.locator('.mv-wallet-palette path').first().evaluate(e => e.getAnimations().length), 0);
+    await page.emulateMedia({reducedMotion:'reduce',colorScheme:'dark'});
     await page.goto('http://localhost/owner?scene=summer');
     assert.equal(await splash.getAttribute('data-landscape'),null);
-    console.log('Verified first launch, 4 landscapes, 7 holidays, summer fallback, reduced motion, invalid festival and owner exclusion');
+    assert.equal(await splash.getAttribute('data-mode'),'brand');
+    assert.equal(await splash.locator('.mv-wallet-palette path').first().evaluate(e=>e.getAnimations().length),0);
+    console.log('Verified plain launch on phone and desktop with fresh or cached seasons, plus owner and reduced motion.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

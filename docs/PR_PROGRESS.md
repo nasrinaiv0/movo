@@ -1,3 +1,19 @@
+## 2026-12-19 — Verify the classic Aries hat in the installed web app
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [test correction](engineering/updates/2026-12-19-store-records-and-navigation.md#installed-web-app-check). GitHub caught a stale expectation in the offline app test on 1edcfd2. Updated the test to require exactly one classic Aries hat and no scenery effects in the Home header. The full local lifecycle check passed, including offline access and draft protection. No runtime change. Hosted checks pending.
+
+## 2026-12-19 — Classic Aries, holiday photo option and compact Friends
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, checks, privacy and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#classic-aries-profile-holidays-and-friends). The owner requested classic Aries hats only, optional holiday photo decorations, compact adaptive chat, neutral input focus and faster summaries. Verified the production web build, 2,515 app tests, 86 targeted checks after spacing changes, 210 Home layouts and real components with synthetic data in Chromium and WebKit. The earlier iPhone runner stalled, then both devices passed on d086757. New commit checks pending. No live toggle, merge, mobile signing or submission.
+
+## 2026-12-19 — More visible loading skeleton
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, screenshots checked and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#visible-loading-placeholders-on-496). The owner requested stronger placeholders. Updated both launch stages and added immediate light and dark visibility assertions. All 18 loading tests and Chromium and WebKit phone and tablet checks passed locally. Await CI for this revision and owner authorization to merge.
+
+## 2026-12-19 — Store records, production checks and scenery
+
+Codex · [feat/store-requirements-20261219](https://github.com/nasrinaiv0/movo/tree/feat/store-requirements-20261219) · [scope, evidence, risks and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md). From #495, separate two pending build records from signed delivery review, verify live main, handle development server startup resets, follow dock drags directly and keep landscapes clear of overlays and launch. Web build, 2,511 app tests, 154 release tests, development server, Python, wearable, signature, lint and Chromium checks passed locally. Hosted PR checks pending. Verified #495 on the live site. No store signing or approval.
+
 ## 2026-12-19 — Run and download production builds on #495
 
 Codex · [#495](https://github.com/nasrinaiv0/movo/pull/495) · [scope, verification and rollback](engineering/updates/2026-12-19-owner-review.md#signed-production-downloads--19-december-2026). The owner requested signed IPA and AAB downloads after merge. Removed Apple number entry, checked Apple history and retained IPAs, simplified the download links and removed the separate checklist file. 153 Node tests, 19 Python tests, 12 wearable checks and six workflow lint checks passed locally. Hosted checks pending. Signing, delivery and store review remain separately controlled. Draft #493 remains separate.
