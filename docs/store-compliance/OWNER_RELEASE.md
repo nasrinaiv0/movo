@@ -1,13 +1,8 @@
-# MOVO release checklist for one owner
+# Build and download MOVO
 
-[All five actions](../../README.md#build-for-apple-or-android) · [Check Production Readiness](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) · [Troubleshooting and audit](../engineering/updates/2026-12-18-solo-release.md)
+Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) or [Apple](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml). Choose **Run workflow** on **main**, then **Download** in the successful run summary. Tap the ZIP in Files within seven days. Both choose the version code or build number automatically. Leave TestFlight disabled for build only.
 
-## Start on iPhone
-
-1. Open the readiness link in Safari after the workflow reaches main. If a control is missing, use **Request Desktop Website**. Select **Run workflow → main** and choose **apple**, **google** or **both**.
-2. For Google or both, in [Play Console](https://play.google.com/console) select MOVO. Open **Protected with Play → App signing**. Scroll past previous signing keys to **Upload key** and tap **SHA-256 certificate fingerprint**. Paste that public fingerprint into the workflow field. Colons are accepted here. Workflow inputs can be visible to others. Never enter credentials.
-3. Tap **Run workflow**, open the run and read **Summary**. Review each selected store and public support. If the job is waiting for environment approval, follow the existing reviewer rules. If a check failed before the summary, open the first red step. Fix the reported issue before starting a build.
-4. For a quick test while production is held, use the [Android test bundle](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [iOS simulators](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) with defaults. Neither creates a store release.
+[All builds](../../README.md#build-for-apple-or-android) · [Optional diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml)
 
 ## Resolve a hold
 
@@ -18,14 +13,7 @@
 - **Play history** — Check uploads and reservations across all tracks, drafts, manual records and companion builds. Within 24 hours of release, record the real highest code and verification time in the signed Google review or use the [configured Play history path](../engineering/updates/2026-12-18-mobile-release-verification.md#owner-actions-before-signing). Existing configured checks still apply. The variables are `MOVO_PLAY_VERSION_FLOOR` and `MOVO_PLAY_VERSION_VERIFIED_AT` in UTC Unix seconds. Edit mode also needs the edit ID and verifier secret. Readiness cannot grant a future dispatch approval. Never rerun to guess a higher code.
 - **Owner review** — Check the name `MOVO_OWNER_REVIEW_PUBLIC_KEY` in both environments and [inherited settings](https://github.com/nasrinaiv0/movo/settings/secrets/actions). Confirm custody before any setup. You can verify the evidence and sign the exact final register offline as the owner. Follow the [iPhone instructions](IPHONE_REVIEW.md). Keep private keys, backups and original agreements out of GitHub and chat.
 
-## Before authorizing a build
-
-- [ ] Check console identity, agreements, content licenses, commercial data rights, countries, age declarations, support, privacy and account deletion. Reconcile actual SDKs, AI consent, safety reporting, purchases and reviewer access with both listings. Use the [full evidence checklist](README.md).
-- [ ] Finalize source and Apple rights. Run [Phase 1](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) again for a fresh worksheet. Recompute the candidate after changes, including ordinary documentation. An earlier PR's worksheet can be stale. Never overwrite approved records with pending rows.
-- [ ] Validate the nine shared records and two records per selected store, hashes, dates and candidate. Add your detached signature at `docs/store-compliance/evidence/manifest.sig`. Changes to the register require another signature. Verify on the final merged revision.
-- [ ] Recheck readiness. Record the approved commit, store, build number or proposed version code, intended distribution and owner decision privately. Confirm public repository artifact visibility. Authorize the specific build separately.
-- [ ] Apple requires an unused build number above pending uploads. Google checks version history again. Readiness does not open the keystore, contact either store, reserve versions, issue certificates, test credentials or authorize distribution.
-- [ ] After signing, verify the actual binary and test on required devices with fictional accounts. Complete purchase, restore, deletion and backend checks and the applicable submission evidence. Obtain separate approval for TestFlight, Play upload and public submission.
+Diagnostics can compare the public Upload key SHA-256 directly with the configured pin. Paste only that public fingerprint, with or without colons. Never enter credentials in workflow inputs. Use **Request Desktop Website** if Safari hides controls.
 
 ## Which requirements come from where?
 
@@ -42,8 +30,9 @@ The owner authorized this MOVO policy on 19 December 2026. It applies to the sto
 1. **Once per owner key** — Follow the [iPhone setup](IPHONE_REVIEW.md). Keep the private review key offline. Register only its public part as `MOVO_OWNER_REVIEW_PUBLIC_KEY` in each protected environment you use. This is a separate key from your Play upload key and Apple distribution identity.
 2. **For each candidate** — Get the Phase 1 worksheet. Check the eight common topics against original records, plus the two topics for each store you intend to build. Resolve discrepancies before signing. In a redacted `ownerReview.md` record the scope, candidate, review date, supporting references, limitations and decision. Keep sensitive originals private. In schema 2 use `ownerReview` with reviewer `nasrinaiv0`, real date, evidence path and hash. Leave unrelated and unverified items pending. The worksheet grants no approval.
 3. **For Google** — Use fresh signed Play history for the solo path. Include both decimal strings under `reviews.googleStoreSetup.playHistory` as described in the [record instructions](IPHONE_REVIEW.md#5--prepare-records-without-a-production-run). This avoids relying on a second person's dispatch approval. Refresh and sign again if stale. Configured provider and version checks still apply. Never approve your own run as a second person.
-4. **Sign once for the reviewed stores** — Check the exact register and candidate, sign offline and add the detached signature in the evidence PR. Keep the public record free of private information. Wait for review, a separately authorized merge and green checks on main. Run readiness again.
-5. **When authorized** — For Google, choose [Run workflow on main](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml). The ordinary build chooses its version automatically. For [Apple](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml), supply the unused build number. Leave TestFlight disabled for build only. After success open **Summary → Artifacts**, download the bundle or IPA ZIP and tap it in Files. Store delivery requires a separate decision.
+4. **Sign once for the reviewed stores** — Check the exact register and candidate, sign offline and add the detached signature in the evidence PR. Keep the public record free of private information. Wait for review, a separately authorized merge and green checks on main.
+
+After building, verify the signed binary on devices and complete purchase, restore, deletion and backend tests for submission. TestFlight, Play upload and public submission need separate approval. Signed artifacts are visible to signed-in readers of this public repository.
 
 ## Custody and fallback
 

@@ -6,7 +6,7 @@ Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains
 
 ## Solo GitHub releases
 
-Start with the [owner checklist](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.
+Start with the [owner guide](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.
 
 Use the existing signed review package for the exact candidate. The upload checks verify that evidence automatically. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
 

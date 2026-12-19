@@ -30,10 +30,15 @@ function temp(t) {
 
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
-  const inputs = workflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['build_number']);
-  assert.equal(inputs.build_number.type, 'string');
-  assert.equal(inputs.build_number.required, true);
+  assert.equal(workflow.on.workflow_dispatch,null);
+  assert.equal(release.env.BUILD_NUMBER,undefined);
+  assert.equal(release.outputs.number,'${{ steps.allocate.outputs.number }}');
+  assert.equal(steps.find(s=>s.id === 'allocate').env.APPLE_HIGHEST,'${{ steps.online.outputs.highest }}');
+  assert.equal(steps.find(s=>s.id === 'artifact').with.name,'${{ steps.allocate.outputs.filename }}');
+  for (const id of ['sign','validation']) {
+    assert.equal(steps.find(s=>s.id===id).env.BUILD_NUMBER,'${{ steps.allocate.outputs.number }}');
+  }
+  assert.equal(workflow.jobs.testflight.env.BUILD_NUMBER,'${{ needs.release.outputs.number }}');
   assert.deepEqual(workflow.permissions, { contents: 'read', actions: 'read', 'pull-requests': 'read' });
   assert.equal(release.environment, 'apple-app-store-release');
   assert.match(release.if, /github\.ref == 'refs\/heads\/main'/);
@@ -48,7 +53,7 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
     if (step.env?.MOVO_DISTRIBUTION_KEY) assert(['inventory','sign'].includes(step.id));
     assert(!step['continue-on-error']);
   }
-  assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','online','toolchain',
+  assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','online','allocate','toolchain',
     'inventory','dependencies','tests','assets','review_before_signing','sign','validation','artifact','cleanup']);
   const delivery = workflow.jobs.testflight;
   assert.equal(delivery.environment,'apple-testflight');
@@ -124,6 +129,9 @@ test('query a single existing record, build train and pending deliveries, refusi
   assert.deepEqual(await history(null, '1.0', list), { id: '42', highest: numeric('1000.3.2') });
   await assert.rejects(history(null, '1.0', async () => [app, app]), /single/);
   t.mock.method(globalThis, 'fetch', async url => Response.json({ data: await list(null, url.pathname, Object.fromEntries(url.searchParams)) }));
+  const output = path.join(temp(t),'plan');
+  await main({...fixture, VERSION:'1.0', GITHUB_OUTPUT:output}, 'plan');
+  assert.equal(fs.readFileSync(output,'utf8'),'highest=10000302\napp=42\n');
   await assert.rejects(main({ ...fixture, GITHUB_RUN_NUMBER: '3', GITHUB_RUN_ATTEMPT: '2', APP_ID: '42',
     BUILD_NUMBER: '1000.3.2', VERSION: '1.0', UPLOAD_REQUESTED: 'true', APPROVED_RUN:'12', GITHUB_RUN_ID:'12' }, 'upload'), /duplicate/);
 });

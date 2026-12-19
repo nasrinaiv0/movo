@@ -64,7 +64,7 @@ function review(root, store, env) {
     }
     const labels = ['candidate identity', 'conflicting review roles', 'ownerReview', ...COMMON, ...PLATFORM[store], 'missing evidence/manifest.sig'];
     const gaps = labels.filter(label => error.gaps?.includes(label));
-    if (gaps.length) issues.push('Complete the Phase 1 review checklist — ' + gaps.join(', '));
+    if (gaps.length) issues.push('Missing review evidence — ' + gaps.join(', '));
     if (error.code === 'PLAY_HISTORY') {
       issues.push('Recheck signed Play history and have the reviewer sign the updated register.');
     } else if (!gaps.length && !issues.length) {
@@ -88,7 +88,7 @@ function inspect(store, env, root = process.cwd()) {
     const rights = JSON.parse(fs.readFileSync(path.join(root, 'docs/app-store/submission-evidence.json'), 'utf8'));
     const gaps = submissionGaps(root, rights).filter(name => name !== 'signedDeviceAndLiveBackend');
     if (gaps.length) issues.push('Complete Apple rights before signing the register — ' + gaps.join(', '));
-    notes.push('Check the next unused App Store Connect build number and signing identity at release time.');
+    notes.push('The build selects a number automatically and verifies the signing identity.');
     if (env.TESTFLIGHT_ENABLED === 'true') notes.push('TestFlight delivery is enabled. It requires its own approval.');
   } else {
     issues.push(...playSettings(env, signedHistory));
@@ -121,7 +121,7 @@ async function main(action, env) {
   const lines = [
     '### ' + title + (issues.length ? ' — action needed' : ' — preliminary checks passed'), '',
     ...issues.map(issue => '- ' + issue), '', ...notes, '',
-    '[Owner checklist](' + repo + '/blob/main/docs/store-compliance/OWNER_RELEASE.md) · [Settings](' +
+    '[Setup help](' + repo + '/blob/main/docs/store-compliance/OWNER_RELEASE.md) · [Settings](' +
       repo + '/settings/environments) · [Phase 1](' + repo + '/actions/workflows/phase1-ci.yml)',
     '', 'No build, signing or upload. Production still needs separate authorization.', ''
   ];

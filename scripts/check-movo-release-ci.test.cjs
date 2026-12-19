@@ -563,3 +563,23 @@ test('both workflows check release tests, signed payload, exact assets and versi
   assert.match(readFileSync(path.join(__dirname, 'validate-play-bundle.sh'), 'utf8'),
     /python3 scripts\/check_play_bundle.py.*GITHUB_SHA/);
 });
+
+test('production builds take no manual input and link to the signed artifact from this run', () => {
+  for (const [file, job, id, variable] of [
+    ['google-play-release.yml','signed-play-bundle','bundle','DOWNLOAD'],
+    ['apple-app-store-release.yml','release','artifact','ARTIFACT'],
+  ]) {
+    const workflow = workflowFor(file);
+    const {steps} = workflow.jobs[job];
+    const artifact = steps.find(s=>s.id === id);
+    assert.match(artifact.uses,/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    assert.equal(artifact.with['if-no-files-found'],'error');
+    assert.equal(artifact.with['retention-days'],7);
+    const link = steps.find(s=>s.env?.[variable]);
+    assert.ok(steps.indexOf(link)>steps.indexOf(artifact));
+    assert.equal(link.env[variable],'${{ steps.'+id+'.outputs.artifact-url }}');
+    assert.match(link.run,/GITHUB_STEP_SUMMARY/);
+    assert.equal(workflow.on.workflow_dispatch,null);
+    if (id === 'bundle') assert.equal(link.if,"steps.bundle.outcome == 'success'");
+  }
+});

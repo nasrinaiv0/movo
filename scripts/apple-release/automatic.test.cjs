@@ -8,7 +8,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity} = require('./provision.cjs');
 const {requested, numeric, deliver} = require('./connect.cjs');
-const {unusedArtifact} = require('./preflight.cjs');
+const {unusedArtifact,allocate} = require('./preflight.cjs');
 const {authorize} = require('./authorize.cjs');
 
 const team = 'FICTITIOUS';
@@ -109,4 +109,29 @@ test('temporary distribution identity round-trips through the migration reader',
     APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password});
   assert.equal(migrated.digest,id.digest);
   assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
+});
+
+test('automatic build numbering respects Apple history, pending builds and archived IPAs', async () => {
+  const env={APPLE_HIGHEST:'0',VERSION:'1.0',GITHUB_RUN_NUMBER:'3'};
+  const select = (overrides, lookup = async () => Response.json({total_count:0})) => allocate({...env,...overrides},lookup);
+  assert.deepEqual(await select({}),{number:'1.0.2',filename:'MOVO-iOS-Signed-IPA-1.0-10002'});
+  const names = [];
+  const chosen = await select({APPLE_HIGHEST:String(numeric('42.99.98'))}, async url => {
+    names.push(new URL(url).searchParams.get('name'));
+    return Response.json({total_count:names.length === 1 ? 1 : 0});
+  });
+  assert.deepEqual(names,['MOVO-iOS-Signed-IPA-1.0-429999','MOVO-iOS-Signed-IPA-1.0-430000']);
+  assert.deepEqual(chosen,{number:'43.0.0',filename:names[1]});
+  for (const bad of ['',undefined,'-1','1.1','1\nBUILD_NUMBER=100','100000000']) {
+    await assert.rejects(select({APPLE_HIGHEST:bad}),/history/);
+    await assert.rejects(select({GITHUB_RUN_NUMBER:bad}),/history/);
+  }
+  await assert.rejects(select({APPLE_HIGHEST:'99999999'}),/No unused/);
+  await assert.rejects(select({},async()=>new Response('',{status:403})),/unavailable/);
+  for (const count of ['0',-1,null,undefined]) {
+    await assert.rejects(select({},async()=>Response.json({total_count:count})),/unavailable/);
+  }
+  let attempts=0;
+  await assert.rejects(select({},async()=>Response.json({total_count:++attempts})),/No unused/);
+  assert.equal(attempts,50);
 });

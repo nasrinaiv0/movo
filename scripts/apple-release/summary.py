@@ -23,7 +23,7 @@ def summary(env):
         action = 'Review the artifact and approve or reject the apple-testflight deployment.'
     elif success:
         action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
-                  else 'Download the ZIP and verify MOVO.ipa.sha256. Enable protected delivery for a future build to request TestFlight.')
+                  else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. When authorized, deliver the IPA with [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784).')
     else:
         action = 'Review the failed step and blockers above, correct the issue and dispatch reviewed main again.'
         if requested and env.get('DELIVERY') in ('failure', 'cancelled'):

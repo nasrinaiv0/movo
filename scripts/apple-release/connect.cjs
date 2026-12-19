@@ -133,14 +133,15 @@ async function main(env, command) {
       (upload && (env.UPLOAD_REQUESTED !== 'true' || env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
     throw Error('TestFlight delivery is disabled.');
   }
-  requested(env.BUILD_NUMBER, 0);
+  if (command !== 'plan') requested(env.BUILD_NUMBER, 0);
   const api = credentials(env);
   const { id, highest } = await history(api, env.VERSION);
-  const number = requested(env.BUILD_NUMBER, highest);
   if (command === 'plan') {
-    fs.appendFileSync(env.GITHUB_OUTPUT, 'number=' + number + '\napp=' + id + '\n');
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'highest=' + highest + '\napp=' + id + '\n');
     return;
   }
+  // Never renumber a signed binary during validation or TestFlight delivery.
+  const number = requested(env.BUILD_NUMBER, highest);
   if (id !== env.APP_ID) throw Error('App Store record changed.');
   const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
   const file = path.join(dir, 'MOVO.ipa');

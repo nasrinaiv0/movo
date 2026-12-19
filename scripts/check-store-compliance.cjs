@@ -132,7 +132,7 @@ if (require.main === module) {
     if (process.env.GITHUB_STEP_SUMMARY && process.argv[2] === 'google') {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
         '### Google Play release blocked before signing', '', message, '',
-        'Open the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit.',
+        'Open the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit.',
         'Check the public key in **google-play-release** and follow the [reviewer instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md).',
         'A new version code or rerun cannot replace a missing review.', ''
       ].join('\n'));

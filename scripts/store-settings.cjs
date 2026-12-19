@@ -9,7 +9,7 @@ function missingSettings(platform, env, { automatic = Boolean(env.BUILD_NUMBER) 
       'PLAY_UPLOAD_KEY_PASSWORD','PLAY_UPLOAD_CERT_SHA256','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
   }
   if (platform !== 'apple') throw Error('Unknown store');
-  // The automatic workflow has a required BUILD_NUMBER. The earlier workflow
+  // The automatic workflow selects its build number after preflight. The earlier workflow
   // selects delivery separately and needs both pre-installed profiles.
   const required = ['APPLE_TEAM_ID'];
   if (automatic || env.UPLOAD_REQUESTED === 'true') {

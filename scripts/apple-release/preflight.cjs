@@ -34,20 +34,51 @@ async function unusedArtifact(env, request=fetch) {
   const name = 'MOVO-iOS-Signed-IPA-' + env.VERSION + '-' + numeric(requested(env.BUILD_NUMBER,0));
   const response = await request('https://api.github.com/repos/nasrinaiv0/movo/actions/artifacts?name='+encodeURIComponent(name), {
     headers:{Authorization:'Bearer '+env.MOVO_GITHUB_RELEASE_TOKEN},redirect:'error',signal:AbortSignal.timeout(15000)});
-  if (!response.ok || (await response.json()).total_count !== 0) throw Error('Build already archived or history unavailable.');
+  const count = response.ok ? (await response.json()).total_count : undefined;
+  if (!Number.isSafeInteger(count) || count < 0) throw Error('Build archive history unavailable.');
+  if (count > 0) throw Object.assign(Error('Build already archived.'), {code:'ARCHIVED'});
   return name;
+}
+
+// Run after the Apple history query, without Apple credentials. The workflow
+// serializes main releases. Check normalized archive names even for IPAs that
+// have not been delivered to Apple. Stop on any ambiguous API response.
+async function allocate(env, request=fetch) {
+  const {requested} = require('./connect.cjs');
+  const highest = Number(env.APPLE_HIGHEST);
+  const run = Number(env.GITHUB_RUN_NUMBER);
+  if (!/^(0|[1-9][0-9]{0,7})$/.test(env.APPLE_HIGHEST) ||
+      !/^[1-9][0-9]{0,7}$/.test(env.GITHUB_RUN_NUMBER)) throw Error('Missing or invalid build history.');
+  // Apple's dotted components have widths 4, 2 and 2. Carry into the next
+  // component rather than producing an invalid .100 suffix.
+  const start = Math.max(10000 + run - 1, highest + 1);
+  for (let n = start; n < start + 50 && n <= 99999999; n++) {
+    const number = requested([Math.floor(n/10000), Math.floor(n/100)%100, n%100].join('.'), highest);
+    try {
+      const filename = await unusedArtifact({...env, BUILD_NUMBER:number}, request);
+      return {number, filename};
+    } catch (error) {
+      if (error.code !== 'ARCHIVED') throw error;
+    }
+  }
+  throw Error('No unused Apple build number found. Review Apple and GitHub history.');
 }
 
 async function main() {
   const env = process.env;
+  if (process.argv[2] === '--allocate') {
+    const {number,filename} = await allocate(env);
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'number=' + number + '\nfilename=' + filename + '\n');
+    return;
+  }
   const errors = [];
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const initial = process.argv[2] !== '--recheck';
   if (initial) {
     const gaps = blockers(env);
     if (gaps.length) fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
-      'Check the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [store review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
-    const missing = require('../store-settings.cjs').missingSettings('apple',env);
+      'Check the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [store review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
+    const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
     fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');
     errors.push(...gaps);
@@ -60,9 +91,6 @@ async function main() {
   } catch (e) {
     errors.push('Provenance: ' + e.message);
   }
-  if (initial && !errors.length) {
-    fs.appendFileSync(env.GITHUB_OUTPUT, 'filename=' + await unusedArtifact(env) + '\n');
-  }
   if (errors.length) {
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY, '### Release blockers\n- ' + errors.join('\n- ') + '\n');
     throw Error(errors.join('\n'));
@@ -70,4 +98,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { provenance, blockers, unusedArtifact };
+module.exports = { provenance, blockers, unusedArtifact, allocate };
