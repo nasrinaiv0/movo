@@ -106,7 +106,7 @@ test('setting checks identify missing values without copying secrets to the repo
   const play = {HAS_PLAY_UPLOAD_KEY_ALIAS:'unexpected-sensitive-content'};
   const errors = missingSettings('google',play);
   assert.ok(errors.includes('PLAY_UPLOAD_KEY_ALIAS'));
-  assert.ok(errors.includes('PLAY_UPLOAD_CERT_SHA256'));
+  assert.ok(!errors.includes('PLAY_UPLOAD_CERT_SHA256'));
   assert.ok(errors.includes('REACT_APP_SUPABASE_URL'));
   assert.ok(!errors.join('').includes('unexpected-sensitive-content'));
   for(const name of errors) play['HAS_'+name]='true';
@@ -122,10 +122,10 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
     }
     assert.doesNotMatch(text, /manifest\.sig|Ed25519|MOVO_REVIEWED_PLAY_|google history/i);
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
-    assert.equal(flags.length,file.startsWith('apple')?9:7);
+    assert.equal(flags.length,file.startsWith('apple')?9:6);
     for(const line of flags){
       const name = line.split(':')[0].slice(4);
-      const source = ['REACT_APP_SUPABASE_URL','PLAY_UPLOAD_CERT_SHA256'].includes(name) ? 'vars' : 'secrets';
+      const source = name === 'REACT_APP_SUPABASE_URL' ? 'vars' : 'secrets';
       assert.equal(line, "HAS_"+name+": ${{ "+source+"."+name+" != '' }}");
     }
   }

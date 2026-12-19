@@ -65,7 +65,7 @@ Rechecked official Apple App Review Guidelines and Google Play AI-generated cont
 
 ## Store check update · 2026-12-17
 
-The [December 17 test results](../engineering/updates/2026-12-17-store-checks.md) describe an earlier release configuration. Follow the current [Play history rules](OWNER_RELEASE.md#resolve-a-hold). Play version verification uses protected settings or the existing independently approved manual path where eligible. A store record cannot supply a Play floor. Check the public support page before using it in either console.
+The [December 17 test results](../engineering/updates/2026-12-17-store-checks.md) describe an earlier release configuration. Follow the current [Play history rules](OWNER_RELEASE.md#resolve-a-hold). GitHub assigns the Android number and checks prior builds automatically. Before uploading, [check the number and upload identity in Play Console](OWNER_RELEASE.md#before-a-play-upload). Check the public support page before using it in either console.
 
 ## 2026-12-18 consolidation
 

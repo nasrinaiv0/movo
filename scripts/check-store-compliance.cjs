@@ -121,7 +121,7 @@ if (require.main === module) {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
         '### Google Play release blocked before signing', '', message, '',
         'See the [store build records](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/OWNER_RELEASE.md).',
-        'Play version and upload certificate checks run separately.', ''
+        'Confirm the upload certificate and unused version in Play Console before upload.', ''
       ].join('\n'));
     }
     process.exitCode=1;

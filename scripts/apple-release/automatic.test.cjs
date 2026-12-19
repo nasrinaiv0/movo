@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity} = require('./provision.cjs');
+const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity, signingOpenSSL} = require('./provision.cjs');
 const {requested, numeric, deliver} = require('./connect.cjs');
 const {unusedArtifact,allocate} = require('./preflight.cjs');
 const {authorize} = require('./authorize.cjs');
@@ -21,9 +21,18 @@ fs.writeFileSync(file,pem,{mode:0o600});
 test.after(()=>fs.rmSync(fixture,{recursive:true,force:true}));
 const cert = {id:'FIXTURE',attributes:{
   certificateType:'DISTRIBUTION', expirationDate:new Date(Date.now()+86400000).toISOString(),
-  certificateContent:execFileSync('openssl',['req','-new','-x509','-key',file,'-days','1',
+  certificateContent:execFileSync(signingOpenSSL(),['req','-new','-x509','-key',file,'-days','1',
     '-subj','/CN=Apple Distribution: Synthetic/OU='+team,'-outform','DER']).toString('base64')
 }};
+
+test('Apple conversions use the qualified OpenSSL on both macOS runner architectures',t=>{
+  assert.equal(signingOpenSSL('darwin','arm64'),'/opt/homebrew/opt/openssl@3/bin/openssl');
+  assert.equal(signingOpenSSL('darwin','x64'),'/usr/local/opt/openssl@3/bin/openssl');
+  assert.equal(signingOpenSSL('linux','x64'),'openssl');
+  const version = execFileSync(signingOpenSSL(),['version'],{encoding:'utf8'}).trim();
+  t.diagnostic(version);
+  if (process.platform === 'darwin') assert.match(version,/^OpenSSL 3\./);
+});
 
 test('missing key, mismatched team, expired certificate and unapproved creation block signing',async()=>{
   assert.throws(()=>identity({APPLE_TEAM_ID:team}),/Missing distribution/);
@@ -39,7 +48,7 @@ test('authorized creation uses one real CSR for the configured private key, with
   const result=await certificate({},id,id.digest,true,async()=>[],async(_,data)=>{
     calls++;
     assert.equal(data.attributes.certificateType,'DISTRIBUTION');
-    const pub=execFileSync('openssl',['req','-noout','-pubkey'],{input:data.attributes.csrContent});
+    const pub=execFileSync(signingOpenSSL(),['req','-noout','-pubkey'],{input:data.attributes.csrContent});
     assert(crypto.createPublicKey(pub).equals(id.pub));
     return cert;
   });

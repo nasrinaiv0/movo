@@ -97,7 +97,9 @@ test('both stores keep all candidate checks without custom signatures or Play ve
   assert.equal(result.status,0,result.stderr.toString());
   assert.ok(!fs.existsSync(output));
   assert.throws(() => validate('google','history'), /invalid/);
-  assert.match(inspect('google',{CI_RESULT:'success', PIN_RESULT:'match'},tmp).issues.join(' '),/Play history/);
+  const info = inspect('google',{CI_RESULT:'success'},tmp);
+  assert.doesNotMatch(info.issues.join(' '),/Play history|PLAY_VERSION|UPLOAD_CERT/);
+  assert.match(info.notes.join(' '),/Play Console/);
 
   fs.writeFileSync(path.join(tmp,'source.js'),'changed');
   assert.throws(() => validate('apple','upload'), /untracked/);

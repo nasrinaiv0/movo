@@ -9,8 +9,16 @@ const bundles = ['com.nasrinai.movo', 'com.nasrinai.movo.watchkitapp'];
 const origin = 'https://api.appstoreconnect.apple.com';
 class Blocked extends Error {}
 function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
+// macos-26 ships multiple CLIs. Use the same OpenSSL 3 for the encrypted
+// PKCS#8 input, certificate request and temporary Keychain import as in CI.
+function signingOpenSSL(platform=process.platform,arch=process.arch) {
+  if (platform !== 'darwin') return 'openssl';
+  const prefix = arch === 'arm64' ? '/opt/homebrew' : '/usr/local';
+  return prefix+'/opt/openssl@3/bin/openssl';
+}
 function openssl(args, input, pass = '') {
-  const result = spawnSync('openssl', args, { input, timeout: 30000, env: { PATH: process.env.PATH, PASS: pass } });
+  const result = spawnSync(signingOpenSSL(), args, { input, timeout: 30000, env: { PATH: process.env.PATH, PASS: pass } });
+  requireOK(result.error?.code !== 'ENOENT', 'Signing runner is missing the OpenSSL executable.');
   requireOK(result.status === 0 && result.stdout.length, 'Signing key or certificate conversion failed.');
   return result.stdout;
 }
@@ -148,4 +156,4 @@ if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
   console.error(e instanceof Blocked ? e.message : 'Apple signing unavailable. Check key format, team, Apple permissions and portal state.');
   process.exitCode=1;
 });
-module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity};
+module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL};

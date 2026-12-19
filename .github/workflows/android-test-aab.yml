@@ -15,7 +15,7 @@ on:
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
       - "scripts/store-settings.cjs"
-      - "scripts/play-upload-pin.cjs"
+      - "scripts/play-upload-key.test.cjs"
       - "scripts/check-movo-release-ci*.cjs"
       - "scripts/check_android_bundle.py"
       - "scripts/check_play_bundle.py"
@@ -101,6 +101,8 @@ jobs:
           bash scripts/test-play-signature.sh
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
+      - name: Test production upload key handling with a disposable fixture
+        run: node --test scripts/play-upload-key.test.cjs
       - name: Test Android release auth configuration guard
         run: node --test scripts/validate-android-auth-config.test.cjs
       - name: Run unit tests, typecheck and build bundled assets

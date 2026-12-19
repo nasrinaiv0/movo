@@ -60,7 +60,8 @@ Delivery is **held** until the following genuine reviews are complete. A success
 ## Troubleshooting and rollback
 
 - **Queued or no runner** — Check GitHub macOS capacity. If no steps started, signing was never attempted.
-- **Evidence or main held** — Open the failed step. Wait for exact-main CI, verify branch rules, candidate fingerprint, rights and file hashes. Never substitute sample evidence.
+- **Main held** — Open the failed step. Wait for exact-main CI and verify branch rules.
+- **TestFlight delivery held** — Check the separate authorization, candidate fingerprint, rights and file hashes. Downloading an IPA does not require these records. Never substitute sample evidence.
 - **Apple 401/403** — Check team key, issuer, original multiline .p8, Apple roles, access and agreements. Confirm the right environment. Never print the token.
 - **Profile or archive held** — Check registered IDs, signing key custody, expiry, production App Attest, Watch pairing and device SDKs. Check portal inventory before authorizing issuance. Do not revoke or remove the Watch.
 - **Duplicate, expired artifact or ambiguous upload** — Check Apple history and other delivery channels first. Start a fresh workflow to select a new number automatically. Reruns are refused. The workflow serializes runs, checks retained artifacts and queries Apple's builds and uploads again before delivery. Apple provides no reservation against another publisher.

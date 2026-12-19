@@ -6,7 +6,7 @@ function missingSettings(platform, env, { automatic = Boolean(env.BUILD_NUMBER) 
   const absent = name => env['HAS_'+name] !== 'true';
   if (platform === 'google') {
     return ['PLAY_UPLOAD_KEYSTORE_BASE64','PLAY_UPLOAD_KEY_ALIAS','PLAY_UPLOAD_STORE_PASSWORD',
-      'PLAY_UPLOAD_KEY_PASSWORD','PLAY_UPLOAD_CERT_SHA256','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
+      'PLAY_UPLOAD_KEY_PASSWORD','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'].filter(absent);
   }
   if (platform !== 'apple') throw Error('Unknown store');
   // The automatic workflow selects its build number after preflight. The earlier workflow
@@ -40,7 +40,7 @@ if (require.main === module && process.argv[2] === 'google-review') {
   if (missing.length) {
     const message = 'Missing Google Play settings — '+missing.join(', ');
     console.error(message);
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+message+'\n\nCheck [google-play-release](https://github.com/nasrinaiv0/movo/settings/environments). REACT_APP_SUPABASE_URL and PLAY_UPLOAD_CERT_SHA256 are variables. The other entries are secrets. Reuse the registered upload key. Verify its SHA-256 against Play Console and use the 64 hex digits with or without colons.\n');
+    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'\n'+message+'\n\nCheck [google-play-release](https://github.com/nasrinaiv0/movo/settings/environments). REACT_APP_SUPABASE_URL is a variable. The other entries are secrets. Reuse the registered upload key.\n');
     process.exitCode = 1;
   }
 }

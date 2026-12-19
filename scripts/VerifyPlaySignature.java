@@ -6,7 +6,7 @@ import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.jar.JarFile;
 
-/** Verify the actual AAB against the independently approved upload certificate. */
+/** Verify the actual AAB against the expected upload certificate from the selected key. */
 public final class VerifyPlaySignature {
     public static void main(String[] args) throws Exception {
         if (args.length != 2 || !args[1].matches("(?i)[0-9a-f]{64}")) {

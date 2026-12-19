@@ -569,22 +569,22 @@ test('Play repeats the same version, history and freshness guard after the unsig
   assert.equal(steps.indexOf(gates[1]), key - 2);
 });
 
-test('Play verifies the independent upload identity and cleans up before artifact upload', () => {
+test('Play verifies every signed entry against the keystore alias and cleans up before artifact upload', () => {
   const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
   const key = job.steps.find(s => s.env?.PLAY_KEYSTORE_BASE64);
   const build = job.steps.find(s => s.run?.includes(':app:bundleRelease'));
-  const pin = job.steps.find(s => s.id === 'upload_pin');
-  assert.equal(pin.run, 'node scripts/play-upload-pin.cjs');
-  assert.deepEqual(pin.env, {UPLOAD_CERT_SHA256:'${{ vars.PLAY_UPLOAD_CERT_SHA256 }}'});
-  assert.equal(pin['continue-on-error'],undefined);
-  assert.equal(pin.if,undefined);
-  assert.ok(job.steps.indexOf(pin) < job.steps.findIndex(s => s.run?.includes('npm@11.19.1 ci')));
-  for (const step of [key,build]) {
-    assert.equal(step.env.UPLOAD_CERT_SHA256, '${{ steps.upload_pin.outputs.sha256 }}');
-  }
+  assert.doesNotMatch(JSON.stringify(job),/PLAY_UPLOAD_CERT_SHA256|MOVO_PLAY_VERSION_FLOOR|MOVO_PLAY_VERSION_VERIFIED_AT/);
+  assert.equal(key.id,'upload_key');
+  assert.equal(key.if,undefined);
+  assert.equal(key['continue-on-error'],undefined);
+  assert.equal(build.env.UPLOAD_CERT_SHA256, '${{ steps.upload_key.outputs.sha256 }}');
   assert.match(key.run, /keytool -exportcert[\s\S]+storepass:env ANDROID_KEYSTORE_PASSWORD[\s\S]+sha256sum/);
-  assert.match(key.run, /UPLOAD_CERT_SHA256[\s\S]+exit 1[\s\S]+GITHUB_ENV/);
+  assert.match(key.run, /\[0-9a-f\]\{64\}[\s\S]+GITHUB_OUTPUT/);
+  assert.doesNotMatch(key.run,/GITHUB_ENV/);
+  assert.equal(build.env.ANDROID_KEYSTORE_PATH,'${{ steps.upload_key.outputs.keystore }}');
+  assert.match(build.run,/jarsigner -verify -strict[\s\S]+ANDROID_KEY_ALIAS[\s\S]+VerifyPlaySignature.java "\$AAB" "\$UPLOAD_CERT_SHA256"/);
   const cleanup = job.steps.find(s => s.name === 'Delete temporary signing file');
+  assert.deepEqual(cleanup.env,{ANDROID_KEYSTORE_PATH:build.env.ANDROID_KEYSTORE_PATH});
   assert.equal(cleanup.if, 'always()');
   const payload = job.steps.find(s => s.run?.includes('scripts/validate-play-bundle.sh'));
   const upload = job.steps.find(s => s.with?.name?.startsWith('movo-google-play-aab-'));

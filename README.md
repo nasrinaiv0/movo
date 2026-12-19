@@ -13,7 +13,7 @@ After authorization, upload the extracted AAB in [Play Console](https://play.goo
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 
-No form fields, extra files or reviewer keys are needed to start either build. GitHub uses the existing protected settings, selects the number and checks CI and platform signing. Confirm store declarations and applicable rights before upload. If blocked, open the [run diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) or [setup guide](docs/store-compliance/OWNER_RELEASE.md). Delivery and submission require separate approval.
+No form fields, extra files or reviewer keys are needed to start either build. GitHub uses the existing credentials, selects the build number and checks CI and signing. For Android, compare the certificate SHA-256 shown in the run with the upload certificate in Play Console and confirm the code is unused before upload. Check applicable store declarations and rights for either app. If blocked, open the [run diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) or [setup guide](docs/store-compliance/OWNER_RELEASE.md). Delivery and submission require separate approval.
 
 ## Project notes
 
