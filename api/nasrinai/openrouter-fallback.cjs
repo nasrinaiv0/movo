@@ -48,7 +48,7 @@ function buildOpenRouterBody(message, contextJson, env = process.env) {
     ],
     temperature: 0.3,
     max_tokens: 900,
-    provider: { data_collection: 'deny' }
+    provider: { data_collection: 'deny', max_price: { prompt: 1, completion: 3 } }
   };
 }
 
@@ -63,8 +63,8 @@ function openRouterReply(data) {
  * Ask OpenRouter for a reply. Resolves `{ reply }` or `{ error }` with a stable category; never throws and never
  * returns provider text other than the reply itself.
  */
-async function askOpenRouter({ message, contextJson, env = process.env, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
-  if (!openRouterConfigured(env)) return { error: 'not_configured' };
+async function askOpenRouter({ message, contextJson, settle, env = process.env, fetchImpl = globalThis.fetch, timeoutMs = 25000 }) {
+  if (!settle || !openRouterConfigured(env)) return { error: 'not_configured' };
   const startedAt = Date.now();
   let response;
   try {
@@ -87,6 +87,7 @@ async function askOpenRouter({ message, contextJson, env = process.env, fetchImp
   }
   let data = null;
   try { data = await response.json(); } catch { data = null; }
+  if (response.ok) await settle(data?.usage);
   const reply = response.ok ? openRouterReply(data) : '';
   if (!reply) {
     console.error('[movo-ai-fallback]', 'openrouter', response.ok ? 'missing_reply' : 'http_' + response.status, 'latency_ms_' + (Date.now() - startedAt));

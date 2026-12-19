@@ -1,3 +1,7 @@
+## 2026-12-19 — Enforce a shared service-only budget for OpenRouter requests
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds a proposed US$10 UTC monthly maximum for three existing routes, an additive migration and isolated regression coverage. #493 remains independent.
+
 ## 2026-12-19 — Extend authenticated Siri reviews and add private companion conversations
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds on-device answers, microphone controls, review-only dictation and confirmation for chat saves. 300 focused tests passed.

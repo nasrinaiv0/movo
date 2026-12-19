@@ -624,6 +624,46 @@ def verify_ai_reporting_candidate():
     end $$;""", "verify AI report erasure cascade")
 
 
+def verify_ai_meter_race():
+    from concurrent.futures import ThreadPoolExecutor
+    actor = uuid.uuid4()
+    sql(f"""
+        set request.jwt.claims='{{"role":"service_role"}}';
+        insert into auth.users(id,email_confirmed_at) values ('{actor}',now());
+    """, "seed isolated AI quota actor")
+
+    def reserve(_):
+        return command("psql", *CONN, "-qAtX", "-v", "ON_ERROR_STOP=1", "-d", DATABASE, stdin=f"""
+            set request.jwt.claims='{{"role":"service_role"}}';
+            set role service_role;
+            select coalesce(public.movo_reserve_ai_request('{actor}','chat',false)::text,'denied');
+        """).stdout.strip()
+
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        results = list(pool.map(reserve, range(40)))
+    ids = [uuid.UUID(item) for item in results if item != "denied"]
+    if len(ids) != 7 or len(set(ids)) != 7:
+        raise RuntimeError("AI metering race exceeded or underfilled daily allowance")
+    sql(f"""
+        do $$ begin
+          if (select sum(held) from public.movo_ai_meter where actor='{actor}')<>315000 then
+            raise exception 'invalid_concurrent_charges'; end if;
+        end $$;
+        update public.movo_ai_meter set billed=10000000,
+            booked_at=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC'
+          where id='{ids[0]}';
+        set request.jwt.claims='{{"role":"service_role"}}';
+        set role service_role;
+        do $$ begin
+          if public.movo_reserve_ai_request('{actor}','chat',true) is not null then
+            raise exception 'month_overrun'; end if;
+        end $$;
+        reset role;
+        delete from public.movo_ai_meter where actor='{actor}';
+        delete from auth.users where id='{actor}';
+    """, "40 concurrent requests, seven holds and monthly cap")
+
+
 def main():
     command("createdb", *CONN, DATABASE)
     try:
@@ -636,7 +676,7 @@ def main():
         upgrade_versions = ("20261111133000", "20261111133100", "20261111133200")
         # Rehearse the pending chat/import/loan/workspace capabilities and forward grant fixes.
         # This is a repository-derived approximation, not a production dump.
-        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712")
+        pending_versions = ("20261123131500", "20261123170000", "20261124030000", "20261127114611", "20261127212047", "20261127234509", "20261201003000", "20261201124128", "20261201130000", "20261201130001", "20261203000000", "20261204090000", "20261217010000", "20261217164638", "20261218011712", "20261219220000")
         pending = [migration for migration in migrations if migration.name[:14] in pending_versions]
         if tuple(migration.name[:14] for migration in pending) != pending_versions:
             raise RuntimeError("Unexpected pending friend/loan/workspace/withdrawal migration sequence")
@@ -773,6 +813,9 @@ def main():
         verify_friend_workspace_concurrency()
         verify_friend_import_concurrency()
         verify_friend_import_revocation_races()
+        sql((ROOT / "supabase/tests/openrouter_meter.test.sql").read_text(),
+            "service-only AI meter, quota, replay and user erasure")
+        verify_ai_meter_race()
         verify_ai_reporting_candidate()
         print("PASS isolated finance authorization: no customer database accessed")
     finally:

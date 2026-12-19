@@ -1,5 +1,6 @@
 'use strict';
 const {createClient}=require('@supabase/supabase-js');
+const {reserveAI}=require('../lib/aiBudget');
 const {hasPlan}=require('../lib/planAccess');
 const {openRouterConfigured,OPENROUTER_URL}=require('../nasrinai/openrouter-fallback.cjs');
 const {buildProviderBody,readProviderResponse}=require('./receiptScanCore.cjs');
@@ -52,6 +53,8 @@ async function scan(req,res,{env=process.env,fetchImpl=globalThis.fetch,clientFa
     const {data,error}=await db.auth.getUser(token);
     if(error||!data?.user?.id)return reply(res,401,{error:'invalid_session'});
     if(!(await planChecker(db,data.user.id)))return reply(res,403,{error:'pro_required'});
+    const settle=await reserveAI(data.user.id,'receipt',{env,clientFactory,fetchImpl});
+    if(!settle)return reply(res,429,{error:'ai_rate_limited'});
     // No account names, balances or existing user financial records are sent to the AI provider.
     const upstream=await fetchImpl(OPENROUTER_URL,{
       method:'POST',
@@ -68,7 +71,7 @@ async function scan(req,res,{env=process.env,fetchImpl=globalThis.fetch,clientFa
     const dataText=await upstream.text();
     if(dataText.length>250000)return reply(res,502,{error:'invalid_ai_reply'});
     let structured;
-    try{structured=readProviderResponse(JSON.parse(dataText));}
+    try{const result=JSON.parse(dataText);await settle(result?.usage);structured=readProviderResponse(result);}
     catch{return reply(res,502,{error:'invalid_ai_reply'});}
     return reply(res,200,{receipt:structured});
   }catch(err){

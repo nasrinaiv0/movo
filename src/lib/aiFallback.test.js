@@ -1,4 +1,8 @@
 'use strict';
+jest.mock('../../api/lib/aiBudget',()=>({reserveAI:async (...args)=>mockReserve(...args)}));
+const mockReserve=jest.fn();
+beforeEach(()=>{mockReserve.mockResolvedValue(async()=>true);});
+
 
 // MOVO's fallback AI provider (api/nasrinai/openrouter-fallback.cjs) through the real chat route.
 jest.mock('@supabase/supabase-js', () => ({ createClient: (...args) => mockCreateClient(...args) }));
@@ -72,7 +76,8 @@ test('when NasrinAI fails, OpenRouter answers with the same bounded context and 
   const [url, init] = global.fetch.mock.calls.find(([u]) => String(u).includes('openrouter.ai'));
   expect(url).toBe('https://openrouter.ai/api/v1/chat/completions');
   const sent = JSON.parse(init.body);
-  expect(sent.provider).toEqual({ data_collection: 'deny' });
+  expect(sent.provider).toEqual({ data_collection: 'deny', max_price:{prompt:1,completion:3} });
+  expect(mockReserve).toHaveBeenCalledWith(USER,'chat');
   expect(sent.model).toBe('openrouter/auto');
   expect(sent.user).toBeUndefined();
   const text = init.body;
@@ -295,4 +300,13 @@ test('multiple voice completions cannot be combined into one turn', async () => 
   expect((await ask({ voiceMode: true })).status).toBe(502);
   expect(global.fetch).toHaveBeenCalledTimes(1);
   expect(saved).toEqual([]);
+});
+
+test('exhausted OpenRouter budget returns a stable limit without sending the prompt',async()=>{
+  delete process.env.NASRINAI_API_KEY;
+  global.fetch=jest.fn();
+  mockReserve.mockResolvedValueOnce(null);
+  expect(await ask()).toMatchObject({status:429,body:{error:'nasrinai_rate_limited'}});
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(saved).toHaveLength(0);
 });

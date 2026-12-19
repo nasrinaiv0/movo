@@ -1,3 +1,4 @@
+const { reserveAI } = require('../lib/aiBudget');
 const { hasPlan } = require('../lib/planAccess');
 'use strict';
 
@@ -348,7 +349,7 @@ module.exports = async function handler(req, res) {
       const audio = Buffer.from(encoded, 'base64');
       if (!audio.length || audio.length > 2_400_000) return json(res, 413, { error: 'audio_too_large' });
       if (audio.toString('base64') !== encoded) return json(res, 400, { error: 'invalid_audio' });
-      const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent });
+      const result = await transcribeAudio({ audio, mime, nasrinKey, nasrinBase, hasConsent, actor:userId });
       if (result.error === 'financial_context_consent_required') return json(res, 403, { error: result.error });
       if (result.error) return json(res, result.error === 'transcription_busy' ? 429 : 502, { error: result.error });
       if (!(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
@@ -550,7 +551,10 @@ module.exports = async function handler(req, res) {
     if (answer.fail && !answer.noFallback && fallbackReady) {
       if (nasrinKey && !(await hasConsent())) return json(res, 403, { error: 'financial_context_consent_required' });
       // Same question, same bounded context; text only (voice mode then speaks it with the device voice).
-      const fallback = await askOpenRouter({ message, contextJson: buildContextPayload(context) });
+      const settle = await reserveAI(userId,'chat');
+      if (!settle) return json(res,429,{ error:'nasrinai_rate_limited' });
+      if (!(await hasConsent())) return json(res,403,{ error:'financial_context_consent_required' });
+      const fallback = await askOpenRouter({ message, contextJson: buildContextPayload(context), settle });
       if (fallback.reply) answer = { reply: safeText(fallback.reply, MAX_RESPONSE_CHARS) };
     }
     if (answer.fail || !answer.reply) {
