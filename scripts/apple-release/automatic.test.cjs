@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {execFileSync} = require('node:child_process');
+const {execFileSync, spawnSync} = require('node:child_process');
 const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity, signingOpenSSL} = require('./provision.cjs');
 const {requested, numeric, deliver} = require('./connect.cjs');
 const {unusedArtifact,allocate} = require('./preflight.cjs');
@@ -56,22 +56,103 @@ test('authorized creation uses one real CSR for the configured private key, with
   assert.equal(calls,1);
 });
 
+const phone = 'com.nasrinai.movo';
+const watch = phone + '.watchkitapp';
+function bundle(identifier, id, attrs={}) {
+  return {type:'bundleIds', id, attributes:{identifier, platform:'UNIVERSAL', seedId:team, ...attrs}};
+}
+const appRecord = bundle(phone,'PHONE');
+const watchRecord = bundle(watch,'WATCH',{platform:'IOS'});
+
+test('resolve exact iPhone and Watch IDs across all Apple pages, ignoring siblings',async t=>{
+  const key = crypto.generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey;
+  const api = {key,id:'SYNTHETIC1',issuer:'00000000-1234-1234-1234-000000000000'};
+  const requests = [];
+  t.mock.method(globalThis,'fetch',async (url,options)=>{
+    assert.equal(url.origin,'https://api.appstoreconnect.apple.com');
+    assert.equal(url.pathname,'/v1/bundleIds');
+    assert.equal(options.method || 'GET','GET');
+    const query = url.searchParams;
+    const identifier = query.get('filter[identifier]');
+    requests.push(identifier);
+    assert.deepEqual(query.get('fields[bundleIds]').split(',').sort(),['identifier','platform','seedId']);
+    if (identifier === watch) return Response.json({data:[watchRecord]});
+    const next = new URL(url);
+    next.searchParams.set('cursor','2');
+    const first = !query.has('cursor');
+    return Response.json({
+      data:first ? [watchRecord,bundle(phone+'.beta','BETA')] : [appRecord],
+      links:{next:first ? next.href : null}, meta:{paging:{total:3}},
+    });
+  });
+  assert.deepEqual(await targets(api,undefined,team),[{identifier:phone,id:'PHONE'},{identifier:watch,id:'WATCH'}]);
+  assert.deepEqual(requests,[phone,phone,watch]);
+});
+
+test('deny missing, ambiguous, malformed or unauthorized registrations without leaking inventory',async()=>{
+  const resolve = (data,expectedTeam=team)=>targets({},async()=>data,expectedTeam);
+  const sibling = bundle(phone+'.private','SENSITIVE');
+  await assert.rejects(resolve([sibling,watchRecord,bundle('com.nasrinai.*','WILD')]),/No exact.*com\.nasrinai\.movo\b/);
+  await assert.rejects(resolve([appRecord,sibling]),/No exact.*watchkitapp/);
+  await assert.rejects(resolve([appRecord,appRecord,watchRecord]),/Multiple exact/);
+  await assert.rejects(resolve([appRecord,watchRecord,bundle(watch,'SECOND')]),/Multiple exact.*watchkitapp/);
+  await assert.rejects(resolve([appRecord,bundle(watch,'PHONE')]),/same resource/);
+  await assert.rejects(resolve([appRecord,watchRecord],''),/Team ID/);
+  for (const [invalid,reason] of [
+    [bundle(phone,'SENSITIVE',{seedId:'OTHERTEAM1'}),/prefix.*APPLE_TEAM_ID/],
+    [bundle(phone,'SENSITIVE',{seedId:null}),/missing.*prefix/],
+    [bundle(phone,'SENSITIVE',{platform:'MAC_OS'}),/iOS/],
+    [bundle(phone,'SENSITIVE',{platform:undefined}),/platform/],
+    [{...appRecord,type:'profiles'},/resource/],
+    ...['../SENSITIVE','','SENSITIVE\n',null,undefined,5].map(id=>[bundle(phone,id),/resource/]),
+  ]) {
+    await assert.rejects(resolve([invalid,sibling,watchRecord]),error=>{
+      assert.match(error.message,reason);
+      assert.doesNotMatch(error.message,/SENSITIVE|\.private|OTHERTEAM1|FICTITIOUS/);
+      return true;
+    });
+  }
+});
+
+test('a wrong Watch prefix stops prepare before issuance and gives a redacted GitHub summary',t=>{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),'movo-lookup-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const summary = path.join(dir,'summary');
+  const stub = path.join(dir,'inventory.cjs');
+  const data = [appRecord,bundle(watch,'PRIVATEID',{seedId:'OTHERTEAM1'})];
+  fs.writeFileSync(stub,`
+    globalThis.fetch = async (url,options)=>{
+      if (url.pathname !== '/v1/bundleIds' || options.method) process.exit(2);
+      return Response.json({data:${JSON.stringify(data)}});
+    };
+  `);
+  const result = spawnSync(process.execPath,['--require',stub,require.resolve('./provision.cjs'),'prepare'],{
+    encoding:'utf8',env:{
+      RUNNER_TEMP:dir, GITHUB_STEP_SUMMARY:summary, APPLE_TEAM_ID:team, MOVO_DISTRIBUTION_KEY:pem,
+      APPLE_API_KEY_ID:'SYNTHETIC1', APPLE_API_ISSUER_ID:'00000000-1234-1234-1234-000000000000',
+      APPLE_API_PRIVATE_KEY:crypto.generateKeyPairSync('ec',{namedCurve:'prime256v1'})
+        .privateKey.export({type:'pkcs8',format:'pem'}),
+    }
+  });
+  assert.equal(result.status,1);
+  assert.equal(fs.existsSync(path.join(dir,'movo-provision.json')),false);
+  const report = fs.readFileSync(summary,'utf8');
+  assert.match(report,/Apple signing stopped.*watchkitapp.*APPLE_TEAM_ID/);
+  assert.doesNotMatch(report+result.stdout+result.stderr,/PRIVATE|OTHERTEAM1|FICTITIOUS|SYNTHETIC1/);
+});
+
 test('phone and watch are mandatory, profile renewal binds both Apple resource IDs',async()=>{
-  const list=async(_,url,params)=>[{id:'BUNDLE',attributes:{identifier:params['filter[identifier]'],seedId:team}}];
-  const apps=await targets({},list,team);
-  assert.equal(apps[1].identifier,'com.nasrinai.movo.watchkitapp');
-  await assert.rejects(targets({},async(...args)=>(await list(...args))[0].attributes.identifier.endsWith('watchkitapp')?[]:list(...args),team),/watchkitapp/);
-  await assert.rejects(targets({},list,'OTHER'),/registered/);
+  const apps=await targets({},async()=>[watchRecord,appRecord],team);
   const stale={attributes:{profileType:'IOS_APP_STORE',profileState:'ACTIVE',expirationDate:'2000-01-01'}};
   assert.equal(compatible(stale,apps[1],team,'fake'),false);
   const fresh={attributes:{profileContent:'synthetic'}};
-  const create=async(_,data)=>{
-    assert.equal(data.attributes.profileType,'IOS_APP_STORE');
-    assert.equal(data.relationships.bundleId.data.id,'BUNDLE');
-    assert.equal(data.relationships.certificates.data[0].id,cert.id);
-    return fresh;
-  };
   for (const app of apps) {
+    const create=async(_,data)=>{
+      assert.equal(data.attributes.profileType,'IOS_APP_STORE');
+      assert.equal(data.relationships.bundleId.data.id,app.identifier===watch?'WATCH':'PHONE');
+      assert.equal(data.relationships.certificates.data[0].id,cert.id);
+      return fresh;
+    };
     assert.equal(await provisioning({},app,cert,team,async()=>[stale],create,p=>p===fresh),'synthetic');
     assert.equal(await provisioning({},app,cert,team,async()=>[fresh],assert.fail,p=>p===fresh),'synthetic');
     await assert.rejects(provisioning({},app,cert,team,async()=>[],create,()=>false),/incompatible/);

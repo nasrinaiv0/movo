@@ -9,6 +9,9 @@ const bundles = ['com.nasrinai.movo', 'com.nasrinai.movo.watchkitapp'];
 const origin = 'https://api.appstoreconnect.apple.com';
 class Blocked extends Error {}
 function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
+function checkTeam(team) {
+  requireOK(typeof team === 'string' && /^[A-Z0-9]{10}$/.test(team), 'Check the Apple Developer Team ID.');
+}
 // macos-26 ships multiple CLIs. Use the same OpenSSL 3 for the encrypted
 // PKCS#8 input, certificate request and temporary Keychain import as in CI.
 function signingOpenSSL(platform=process.platform,arch=process.arch) {
@@ -57,7 +60,7 @@ function withKey(id, fn) {
 }
 function identity(env) {
   const team = env.APPLE_TEAM_ID;
-  requireOK(/^[A-Z0-9]{10}$/.test(team || ''), 'Check the Apple Developer Team ID.');
+  checkTeam(team);
   let pem = env.MOVO_DISTRIBUTION_KEY;
   // Migration only. Extract the corresponding private key from an existing protected identity.
   if (!pem && env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 && env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD) {
@@ -106,13 +109,26 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   return result;
 }
 async function targets(api,list=rows,team) {
+  checkTeam(team);
   const result = [];
   for (const identifier of bundles) {
-    const records = await list(api,'/v1/bundleIds',{'filter[identifier]':identifier});
-    requireOK(records.length === 1 && records[0].attributes.identifier === identifier &&
-      (!team || records[0].attributes.seedId === team) &&
-      /^[A-Za-z0-9_-]+$/.test(records[0].id), 'Verify the registered Apple identifier '+identifier);
-    result.push({identifier,id:records[0].id});
+    const records = await list(api,'/v1/bundleIds',{
+      'filter[identifier]':identifier, 'fields[bundleIds]':'identifier,platform,seedId', limit:200
+    });
+    // The Watch identifier starts with the phone identifier. Check exact
+    // registrations across all pages even if the search returns siblings.
+    const exact = records.filter(item=>item?.attributes?.identifier === identifier);
+    requireOK(exact.length, 'No exact Apple registration visible for '+identifier+'. Check the developer team and API key access to Identifiers.');
+    requireOK(exact.length === 1, 'Multiple exact Apple registrations for '+identifier+'. Review Identifiers before signing.');
+    const { type, id, attributes } = exact[0];
+    requireOK(type === 'bundleIds' && typeof id === 'string' && /^[A-Za-z0-9_-]+$/.test(id),
+      'Invalid Apple resource for '+identifier+'. Check the identifier record.');
+    requireOK(['IOS','UNIVERSAL'].includes(attributes.platform),
+      'Check the platform for '+identifier+'. An iOS or universal registration is required.');
+    requireOK(attributes.seedId, 'Apple registration for '+identifier+' is missing its App ID prefix. Check Identifiers.');
+    requireOK(attributes.seedId === team, 'App ID prefix for '+identifier+' differs from APPLE_TEAM_ID. Verify the Apple team and existing prefix before signing.');
+    requireOK(!result.some(app=>app.id === id), 'Apple returned the same resource for iPhone and Watch. Check both registrations.');
+    result.push({identifier,id});
   }
   return result;
 }
@@ -177,7 +193,11 @@ function packageIdentity(id,cert,root) {
   } finally { fs.rmSync(temp,{force:true,recursive:true}); }
 }
 if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
-  console.error(e instanceof Blocked ? e.message : 'Apple signing unavailable. Check key format, team, Apple permissions and portal state.');
+  // Never include Apple's raw response, credential values or OpenSSL output.
+  const reason = e instanceof Blocked ? e.message : 'Apple signing unavailable. Check key format, team, Apple permissions and portal state.';
+  console.error(reason);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+    '**Apple signing stopped** — '+reason+'\n\n');
   process.exitCode=1;
 });
 module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL};
