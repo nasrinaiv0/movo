@@ -3,50 +3,29 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { load, JSON_SCHEMA } = require('js-yaml');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { normalizePin, playSettings, inspect, main } = require('./production-readiness.cjs');
+const { inspect } = require('./production-readiness.cjs');
 const { verifyLiveSupport } = require('./movo-release-evidence.cjs');
 const workflow = name => load(fs.readFileSync(path.join(__dirname, '../.github/workflows/' + name + '.yml'), 'utf8'),
   { schema: JSON_SCHEMA });
-const pin = { PIN_MATCH: 'true', PIN_RESULT: 'valid' };
 
-test('public upload fingerprint accepts exact SHA-256 with or without separators and rejects injected outputs', async t => {
-  const digest = 'ab'.repeat(32);
-  assert.equal(normalizePin(digest.match(/../g).join(':')), digest.toUpperCase());
-  assert.equal(normalizePin(digest), digest.toUpperCase());
-  for (const bad of [undefined, 100, 'ab'.repeat(20), digest + '0', '::' + digest, digest + '\npin=bad', 'zz'.repeat(32)]) {
-    assert.equal(normalizePin(bad), null);
+test('the Play builder only needs the November signing and public client settings', () => {
+  const { missingSettings } = require('./store-settings.cjs');
+  const names = ['PLAY_UPLOAD_KEYSTORE_BASE64','PLAY_UPLOAD_KEY_ALIAS','PLAY_UPLOAD_STORE_PASSWORD',
+    'PLAY_UPLOAD_KEY_PASSWORD','REACT_APP_SUPABASE_URL','REACT_APP_SUPABASE_ANON_KEY'];
+  assert.deepEqual(missingSettings('google',{}),names);
+  const env = {CI_RESULT:'success', ...Object.fromEntries(names.map(key=>['HAS_'+key,'true']))};
+  const result = inspect('google',env);
+  assert.deepEqual(result.issues,[]);
+  assert.match(result.notes.join(' '),/Play Console/);
+  for (const key of names) {
+    const info = inspect('google',{...env,['HAS_'+key]:'false'});
+    assert.deepEqual(info.issues,['Missing settings — '+key]);
   }
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-pin-'));
-  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
-  const env = { GITHUB_EVENT_PATH: path.join(tmp,'event'), GITHUB_OUTPUT: path.join(tmp,'output') };
-  for (const value of [digest + '\nother=unsafe', digest]) {
-    fs.writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({inputs:{play_upload_sha256:value}}));
-    await main('pin', env);
-  }
-  assert.equal(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'), 'result=invalid\nresult=valid\npin=' + digest.toUpperCase() + '\n');
-});
-
-test('missing or mismatched pin, invalid history or partial provider configuration block readiness', () => {
-  const configured = { ...pin, MOVO_PLAY_VERSION_FLOOR:'35', MOVO_PLAY_VERSION_VERIFIED_AT:'99000' };
-  const errors = (extra, signed = true) => playSettings({...configured,...extra}, signed, 100000).join(' ');
-  assert.equal(errors({}, false), '');
-  assert.deepEqual(playSettings(pin,true), []);
-  assert.match(playSettings(pin,false).join(' '), /Play history/);
-  assert.match(errors({PIN_RESULT:'invalid'}), /public Upload/);
-  assert.match(errors({PIN_MATCH:'false'}), /PLAY_UPLOAD_CERT_SHA256/);
-  for (const invalid of ['0','1','100001','unexpected-secret']) {
-    assert.match(errors({MOVO_PLAY_VERSION_VERIFIED_AT:invalid}), /UTC seconds/);
-    assert.doesNotMatch(errors({MOVO_PLAY_VERSION_VERIFIED_AT:invalid}), /unexpected-secret/);
-  }
-  assert.match(errors({HAS_PLAY_VERIFIER:'true'}), /VERIFY_MODE/);
-  assert.match(errors({MOVO_PLAY_VERIFY_MODE:'edit'}), /EDIT_ID/);
-  assert.equal(errors({MOVO_PLAY_VERIFY_MODE:'edit',HAS_EDIT_ID:'true',HAS_PLAY_VERIFIER:'true'}), '');
 });
 
 test('both reports retain independent checks and only report fixed setting labels', () => {
-  const unsafe = {CI_RESULT:'failure', PLAY_UPLOAD_KEY_PASSWORD:'sentinel', MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:'sentinel'};
+  const unsafe = {CI_RESULT:'failure', PLAY_UPLOAD_KEY_PASSWORD:'sentinel', APPLE_API_PRIVATE_KEY:'sentinel'};
   const apple = inspect('apple',unsafe);
   const play = inspect('google',unsafe);
   assert.match(apple.issues.join(' '), /APPLE_API_PRIVATE_KEY/);
@@ -58,6 +37,19 @@ test('both reports retain independent checks and only report fixed setting label
     assert.doesNotMatch([...issues,...notes].join(' '), /sentinel/);
   }
   assert.throws(() => inspect('unknown', {}));
+});
+
+test('pending custom records do not block a configured download or imply store approval', () => {
+  for (const store of ['apple','google']) {
+    const env = {CI_RESULT:'success'};
+    const {missingSettings} = require('./store-settings.cjs');
+    env.HAS_MOVO_DISTRIBUTION_KEY = 'true';
+    for (const name of missingSettings(store,env,{automatic:true})) env['HAS_'+name] = 'true';
+    const {issues,notes} = inspect(store,env);
+    assert.deepEqual(issues,[]);
+    assert.match(notes.join(' '),/before upload/i);
+    assert.doesNotMatch(notes.join(' '),/matches the supplied|approved|reviewer key/i);
+  }
 });
 
 test('readiness is manual, read-only, isolated by environment and cannot dispatch a release', () => {
@@ -81,19 +73,21 @@ test('readiness is manual, read-only, isolated by environment and cannot dispatc
     assert.equal(report.run, 'node scripts/production-readiness.cjs ' + store);
     assert.equal(report.env.CI_RESULT, '${{ steps.ci.outcome }}');
     for (const key of ['MOVO_OWNER_REVIEW_PUBLIC_KEY','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']) {
-      assert.equal(report.env[key], store === 'google' ? '${{ secrets.'+key+' }}' : undefined);
+      assert.equal(report.env[key], undefined);
     }
     for (const step of job.steps) {
       if (step.uses) assert.match(step.uses, /^actions\/(checkout|setup-node)@[a-f0-9]{40}$/);
       if (step.run) assert.match(step.run, /^node scripts\/(production-readiness|check-movo-release-ci)\.cjs [a-z"$A-Z_ -]+$/);
       for (const [name, value] of Object.entries(step.env || {})) {
-        if (value.includes('secrets.') && !['MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY','MOVO_OWNER_REVIEW_PUBLIC_KEY'].includes(name)) {
+        if (value.includes('secrets.')) {
+          assert.match(name, /^HAS_/);
           assert.match(value, /^\$\{\{ secrets\.[A-Z0-9_]+ != '' \}\}$/);
         }
       }
     }
   }
-  assert.match(config.jobs.google.steps.at(-1).env.PIN_MATCH, /vars.PLAY_UPLOAD_CERT_SHA256 == steps.pin.outputs.pin/);
+  assert.deepEqual(Object.keys(config.on.workflow_dispatch.inputs), ['store']);
+  assert.doesNotMatch(JSON.stringify(config), /PLAY_UPLOAD_CERT_SHA256|MOVO_PLAY_VERSION_|MOVO_PLAY_VERIFIER|MOVO_PLAY_EDIT_ID|play_upload_sha256/);
   assert.equal(workflow('ios-build').name,'Build iOS Simulator');
   assert.equal(workflow('apple-app-store-release').name,'Build Apple Production IPA');
 });

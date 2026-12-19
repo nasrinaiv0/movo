@@ -1,3 +1,23 @@
+## 2026-12-19 — Run Apple identity checks without a terminal
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Error codes, correction and verification](engineering/updates/2026-12-19-production-build-records.md#non-interactive-apple-signing-on-macos). Both simulators on 71b8c02 reported an OpenSSL terminal probe failure. Disabled interactive input for conversions and verified encrypted file cleanup, wrong-password rejection and mismatched keys. Local Apple, release and packaging suites passed. The owner authorized merge after successful verification. Record final checks and disposition in the PR. Production signing and upload remain separate. [#493](https://github.com/nasrinaiv0/movo/pull/493) stays independent.
+
+## 2026-12-19 — Isolate Apple certificate conversion failures
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Reproduction, tests and rollback](engineering/updates/2026-12-19-production-build-records.md#apple-certificate-conversion-on-hosted-macos). Both Mac jobs still failed with OpenSSL 3 on 45ac7dc. Moved generated request and export passwords to standard input, limited diagnostics to fixed categories and public error codes, and tested rejection of incorrect credentials. Local Apple, Python and release tests passed. Verify both hosted simulator families. No protected credentials used. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a draft.
+
+## 2026-12-19 — Restore the November 30 production settings and automate numbering
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Changes, security, tests and rollback](engineering/updates/2026-12-19-production-build-records.md#november-30-setup-with-automatic-numbering). The owner removed the extra Play fingerprint, history settings and document prerequisites from downloads. The existing Android workflow selects the code, checks GitHub build history and verifies the signed payload against the protected key. The new macOS checks caught certificate conversion failures on 0f5dbc3. Selected the runner's installed OpenSSL 3 for both Apple fixtures and production. Local release tests, disposable signing, negative checks and the read-only history replay passed. Verify the pushed head on both platforms before review. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft. No signing secrets, privileges, uploads or publications changed.
+
+## 2026-12-19 — Test both download checks on their native CI runners
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Reproduction, verification and rollback](engineering/updates/2026-12-19-production-build-records.md#runner-portability-and-ci-coverage). Fixed three false negatives under a linked test directory while retaining all real path checks. Both existing native CI paths now exercise the matching production download command. The 127 Node tests passed with both temporary directory layouts, along with 14 Apple packaging tests and six workflow lints. [5152e8b](https://github.com/nasrinaiv0/movo/commit/5152e8b1c8f3347a12dd0f4118fc00e4d2fec12d) passed the Android native and disposable AAB checks. Current revision checks pending. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains separate. No production action.
+
+## 2026-12-19 — Simplify both production downloads
+
+Codex · `fix/store-records-without-owner-signatures-20261219` · [Investigation, scope, tests and rollback](engineering/updates/2026-12-19-production-build-records.md). Built on [#496](https://github.com/nasrinaiv0/movo/pull/496) at 3c26b0e. The owner clarified that custom records should never block a download. Both builders now accept the existing pending records without review keys. Keep store duties and delivery checks separate. Protected Play history, upload identity, exact CI and Apple distribution safeguards remain mandatory. Local locked install, audit, typecheck, 126 Node tests, 14 Apple packaging tests, disposable signing checks, Apple web build and five workflow lints passed. PR checks pending. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft. No merge, credential changes, production signing or upload.
+
 ## 2026-12-19 — Verify the classic Aries hat in the installed web app
 
 Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [test correction](engineering/updates/2026-12-19-store-records-and-navigation.md#installed-web-app-check). GitHub caught a stale expectation in the offline app test on 1edcfd2. Updated the test to require exactly one classic Aries hat and no scenery effects in the Home header. The full local lifecycle check passed, including offline access and draft protection. No runtime change. Hosted checks pending.

@@ -9,20 +9,51 @@ const bundles = ['com.nasrinai.movo', 'com.nasrinai.movo.watchkitapp'];
 const origin = 'https://api.appstoreconnect.apple.com';
 class Blocked extends Error {}
 function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
-function openssl(args, input, pass = '') {
-  const result = spawnSync('openssl', args, { input, timeout: 30000, env: { PATH: process.env.PATH, PASS: pass } });
-  requireOK(result.status === 0 && result.stdout.length, 'Signing key or certificate conversion failed.');
+// macos-26 ships multiple CLIs. Use the same OpenSSL 3 for the encrypted
+// PKCS#8 input, certificate request and temporary Keychain import as in CI.
+function signingOpenSSL(platform=process.platform,arch=process.arch) {
+  if (platform !== 'darwin') return 'openssl';
+  const prefix = arch === 'arm64' ? '/opt/homebrew' : '/usr/local';
+  return prefix+'/opt/openssl@3/bin/openssl';
+}
+function openssl(args, pass) {
+  // On headless macOS OpenSSL probes stdin for terminal settings even with
+  // -passin. A Node socket here causes UI_R_UNKNOWN_TTYGET_ERRNO_VALUE.
+  // Use /dev/null and pass only the operation's password to this child.
+  const result = spawnSync(signingOpenSSL(), args, {
+    stdio:['ignore','pipe','pipe'], timeout:30000, env:{PATH:process.env.PATH, PASS:pass}
+  });
+  requireOK(result.error?.code !== 'ENOENT', 'Signing runner is missing the OpenSSL executable.');
+  if (result.status !== 0 || !result.stdout?.length) {
+    const operation = args[0] === 'req' ? 'Certificate request' :
+      args.includes('-export') ? 'PKCS#12 export' : 'PKCS#12 import';
+    const err = result.stderr?.toString() || '';
+    const category = /:error:1400006C:/i.test(err) ? 'terminal input' :
+      /error reading password|environment variable|error getting pass/i.test(err) ? 'password input' :
+      /bad decrypt|bad password|invalid password|mac verify/i.test(err) ? 'password check' :
+      /config file|configuration file/i.test(err) ? 'runner configuration' :
+      /could not open|no such file|permission denied/i.test(err) ? 'file access' :
+      /unsupported|unknown option/i.test(err) ? 'unsupported format or option' :
+      /could not read|unable to load|unable to get|private key/i.test(err) ? 'key or certificate input' :
+      result.error ? 'runner execution' : 'conversion';
+    // Only fixed labels and public library error codes may appear in logs.
+    const codes = [...err.matchAll(/:error:([0-9a-f]{8}):/gi)].slice(0,3).map(m=>m[1]);
+    throw new Blocked(operation+' failed ('+[category,...codes].join(', ')+').');
+  }
   return result.stdout;
 }
-function withKey(id, fn) {
+function withPrivateFile(name, contents, fn) {
   const dir = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || require('node:os').tmpdir(),'movo-key-'));
-  const file = path.join(dir,'identity.pem');
+  const file = path.join(dir,name);
   try {
-    const pass = crypto.randomBytes(32).toString('hex');
-    fs.writeFileSync(file,id.key.export({type:'pkcs8',format:'pem',cipher:'aes-256-cbc',passphrase:pass}),
-      {mode:0o600,flag:'wx'});
-    return fn(file,pass);
+    fs.writeFileSync(file,contents,{mode:0o600,flag:'wx'});
+    return fn(file);
   } finally { fs.rmSync(dir,{force:true,recursive:true}); }
+}
+function withKey(id, fn) {
+  const pass = crypto.randomBytes(32).toString('hex');
+  const encrypted = id.key.export({type:'pkcs8',format:'pem',cipher:'aes-256-cbc',passphrase:pass});
+  return withPrivateFile('identity.pem',encrypted,file=>fn(file,pass));
 }
 function identity(env) {
   const team = env.APPLE_TEAM_ID;
@@ -30,8 +61,9 @@ function identity(env) {
   let pem = env.MOVO_DISTRIBUTION_KEY;
   // Migration only. Extract the corresponding private key from an existing protected identity.
   if (!pem && env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 && env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD) {
-    pem = openssl(['pkcs12','-nocerts','-nodes','-passin','env:PASS'],
-      Buffer.from(env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64,'base64'), env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD);
+    const archive = Buffer.from(env.APPLE_DISTRIBUTION_CERTIFICATE_BASE64,'base64');
+    pem = withPrivateFile('distribution.p12',archive,file=>openssl(
+      ['pkcs12','-in',file,'-nocerts','-nodes','-passin','env:PASS'],env.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD));
   }
   requireOK(pem, 'Missing distribution private key. Restore the existing key or authorize setup.');
   const key = crypto.createPrivateKey(pem);
@@ -68,7 +100,7 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   requireOK(auth === id.digest, 'No valid matching Apple Distribution certificate. Authorize issuance for this key fingerprint.');
   if (!write) return null;
   const csrContent = withKey(id,(file,pass)=>openssl(['req','-new','-sha256','-key',file,
-    '-passin','env:PASS','-subj','/CN=MOVO Distribution'],undefined,pass).toString());
+    '-passin','env:PASS','-subj','/CN=MOVO Distribution'],pass).toString());
   const result = await post(api,{type:'certificates',attributes:{certificateType:'DISTRIBUTION',csrContent}});
   requireOK(matches(result,id,Date.now()),'Issued certificate does not match the approved key, team or validity period.');
   return result;
@@ -141,11 +173,11 @@ function packageIdentity(id,cert,root) {
     return withKey(id,(file,password)=>({password,p12:openssl([
       'pkcs12','-export','-in',publicFile,'-inkey',file,'-passin','env:PASS','-passout','env:PASS',
       '-keypbe','PBE-SHA1-3DES','-certpbe','PBE-SHA1-3DES','-macalg','sha1'],
-      undefined,password)}));
+      password)}));
   } finally { fs.rmSync(temp,{force:true,recursive:true}); }
 }
 if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
   console.error(e instanceof Blocked ? e.message : 'Apple signing unavailable. Check key format, team, Apple permissions and portal state.');
   process.exitCode=1;
 });
-module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity};
+module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL};

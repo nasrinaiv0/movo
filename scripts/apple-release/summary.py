@@ -33,7 +33,7 @@ def summary(env):
         f"- [Workflow run]({run}) · [Source](https://github.com/nasrinaiv0/movo/commit/{env['GITHUB_SHA']}) `{env['GITHUB_SHA']}`",
         f"- Version {env.get('VERSION') or 'unavailable'} · Build {env.get('NUMBER') or 'unallocated'}",
         f"- Archive, signing and IPA verification — {env['SIGNING']}",
-        f"- Apple declarations and rights records — {env.get('EVIDENCE') or 'unchecked'} · Assets and native configuration — {env['ASSETS']}",
+        f"- Assets and native configuration — {env['ASSETS']} · Review store declarations and applicable rights before upload.",
         '- IPA — ' + (f'[Download MOVO-iOS-Signed-IPA]({artifact})' if artifact else 'unavailable'),
         '- TestFlight — ' + delivery,
         '- Blockers — ' + ('none for this operation' if success else ', '.join(failed) or 'incomplete run'),

@@ -30,7 +30,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Confirm Node.js 26 runtime
         run: node -e "if (Number(process.versions.node.split('.')[0]) !== 26) process.exit(1)"
-      - name: Show public review digests without signing
+      - name: Show store record digests
         run: |
           set -euo pipefail
           candidate=$(node scripts/check-store-compliance.cjs --fingerprint)
@@ -39,11 +39,11 @@ jobs:
             echo "Commit $GITHUB_SHA"
             echo "Candidate $candidate"
             echo '```'
-            sha256sum tools/reviewer/index.html docs/store-compliance/evidence.json
+            sha256sum docs/store-compliance/metadata.json docs/store-compliance/evidence.json
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           node scripts/prepare-store-review.cjs
-      - name: Save unsigned store review worksheet
+      - name: Save pending store review worksheet
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: MOVO-store-review-draft

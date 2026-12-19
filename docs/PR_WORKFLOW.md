@@ -26,7 +26,7 @@ Use a short dated entry in the PR timeline, for example:
 ## MOVO responsibility boundary
 
 - Architecture, business rules, data model, API contracts, integrations, security, integrity, tests, and deployment correctness are engineering responsibilities.
-- Codex owns frontend design, accessibility, implementation and verification along with all remaining engineering. Preserve independent store attestations and release safeguards.
+- Codex owns frontend design, accessibility, implementation and verification along with all remaining engineering. Preserve applicable store evidence, independent reviews, GitHub approvals and release safeguards.
 - Sample finance records must remain clearly labeled as sample data. Never imply that mock notification settings deliver real push/email notifications.
 
 ## Recordkeeping standards

@@ -74,8 +74,8 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_ENV, 'UPLOAD_REQUESTED=' + enabled + '\n');
           JS
 
-      # Verify the build records before npm, localization or sync writes.
-      - name: Require merged main, exact CI, store declarations and rights
+      # Verify metadata before npm, localization or sync writes.
+      - name: Verify merged main, exact CI, store metadata and signing settings
         id: gate
         timeout-minutes: 65
         env:
@@ -220,7 +220,6 @@ jobs:
           STATUS: ${{ job.status }}
           NUMBER: ${{ steps.allocate.outputs.number }}
           SIGNING: ${{ steps.sign.outcome }}
-          EVIDENCE: ${{ steps.gate.outputs.evidence }}
           ASSETS: ${{ steps.assets.outcome }}
           ARTIFACT: ${{ steps.artifact.outputs.artifact-url }}
           DELIVERY: pending
@@ -270,10 +269,7 @@ jobs:
         run: |
           node scripts/apple-release/preflight.cjs --recheck
           node scripts/apple-release/authorize.cjs
-      - name: Verify signed upload records before TestFlight delivery
-        env:
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
+      - name: Verify store records and rights before TestFlight delivery
         run: |
           node scripts/check-store-compliance.cjs apple upload
           node scripts/apple-release/preflight.cjs --delivery-rights

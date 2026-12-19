@@ -410,14 +410,58 @@ test('Play release credentials remain scoped to the protected job after provenan
   assert.equal(job.steps[settings].env,undefined);
   const signingSettings = job.steps.findIndex(s => s.run === 'node scripts/store-settings.cjs google');
   assert.ok(signingSettings > job.steps.findIndex(s => s.run === 'node scripts/app-icons/play-version-preflight.cjs'));
-  const firstReview = job.steps.findIndex(s => s.id === 'compliance');
+  const finalRecords = job.steps.findLastIndex(s => s.run === 'node scripts/check-store-compliance.cjs google build');
   const keystore = job.steps.findIndex(s => s.env?.PLAY_KEYSTORE_BASE64);
-  assert.ok(job.steps.indexOf(checks[0]) < firstReview && firstReview > 0);
+  const versions = job.steps.filter(s => s.run === 'node scripts/app-icons/play-version-preflight.cjs');
+  assert.equal(versions.length, 2);
+  assert.ok(job.steps.indexOf(checks[0]) < job.steps.indexOf(versions[0]));
+  assert.ok(job.steps.indexOf(versions[0]) < finalRecords && finalRecords < job.steps.indexOf(versions[1]));
+  assert.equal(job.steps[finalRecords].if, undefined);
+  assert.equal(job.steps[finalRecords]['continue-on-error'], undefined);
+  assert.equal(job.steps[finalRecords].env, undefined);
+  const integrity = job.steps.findIndex(s => s.run?.includes('git diff --quiet "$GITHUB_SHA"'));
+  assert.ok(integrity > job.steps.findIndex(s=>s.run?.includes(':app:testReleaseUnitTest')) && integrity < finalRecords);
+  assert.match(job.steps[integrity].run,/scripts .*\.github\/workflows .*android\/app\/build.gradle/);
+  assert.equal(job.steps[integrity].if,undefined);
+  assert.equal(job.steps[integrity]['continue-on-error'],undefined);
+  assert.equal(workflowFor('google-play-release.yml').on.workflow_dispatch?.inputs,undefined);
   assert.equal(job.steps.indexOf(checks[1]), keystore - 1);
   for (const step of checks) {
     assert.ok(step.run.includes('check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release'));
     assert.equal(step.if, undefined);
     assert.equal(step['continue-on-error'], undefined);
+  }
+});
+
+test('Play rejects changed signing inputs after sync, including a staged change', t => {
+  const fs = require('node:fs');
+  const {execFileSync} = require('node:child_process');
+  const cwd = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'play-inputs-'));
+  t.after(()=>fs.rmSync(cwd,{recursive:true,force:true}));
+  const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+  const script = workflowFor('google-play-release.yml').jobs['signed-play-bundle'].steps
+    .find(step => step.run?.includes('git diff --quiet "$GITHUB_SHA"')).run;
+  git('init','-q');
+  const files=['android/app/build.gradle','scripts/VerifyPlaySignature.java','api/lib/play-version.js',
+    '.github/workflows/google-play-release.yml','android/gradle/wrapper/gradle-wrapper.properties','package-lock.json'];
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(path.join(cwd,file)),{recursive:true});
+    fs.writeFileSync(path.join(cwd,file),'reviewed');
+  }
+  git('add','.');
+  git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture');
+  const head = git('rev-parse','HEAD');
+  const check = sha => spawnSync('bash',['-c',script],{cwd,env:{PATH:process.env.PATH,GITHUB_SHA:sha}});
+  assert.equal(check(head).status,0);
+  assert.notEqual(check('a'.repeat(40)).status,0);
+  for (const file of files) {
+    fs.writeFileSync(path.join(cwd,file),'changed');
+    assert.notEqual(check(head).status,0,file);
+    git('add',file);
+    assert.notEqual(check(head).status,0,file);
+    fs.writeFileSync(path.join(cwd,file),'reviewed');
+    git('add',file);
+    assert.equal(check(head).status,0,file);
   }
 });
 
@@ -466,7 +510,7 @@ test('seasonal automation calls the same signing job with all pins required',()=
 test('the Play job accepts only exact main or fully pinned seasonal builds', () => {
   const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
   const guard = job.steps.find(s => s.env?.RESERVED_CODE);
-  assert.ok(job.steps.indexOf(guard) < job.steps.findIndex(s => s.id === 'compliance'));
+  assert.ok(job.steps.indexOf(guard) < job.steps.findIndex(s => s.run === 'node scripts/check-store-compliance.cjs google build'));
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
   assert.match(head, /^[0-9a-f]{40}$/);
   const run = (file, values = {}) => spawnSync('bash', ['-c', guard.run], {
@@ -525,16 +569,22 @@ test('Play repeats the same version, history and freshness guard after the unsig
   assert.equal(steps.indexOf(gates[1]), key - 2);
 });
 
-test('Play verifies the independent upload identity and cleans up before artifact upload', () => {
+test('Play verifies every signed entry against the keystore alias and cleans up before artifact upload', () => {
   const job = workflowFor('google-play-release.yml').jobs['signed-play-bundle'];
   const key = job.steps.find(s => s.env?.PLAY_KEYSTORE_BASE64);
   const build = job.steps.find(s => s.run?.includes(':app:bundleRelease'));
-  for (const step of [key,build]) {
-    assert.equal(step.env.UPLOAD_CERT_SHA256, '${{ vars.PLAY_UPLOAD_CERT_SHA256 }}');
-  }
+  assert.doesNotMatch(JSON.stringify(job),/PLAY_UPLOAD_CERT_SHA256|MOVO_PLAY_VERSION_FLOOR|MOVO_PLAY_VERSION_VERIFIED_AT/);
+  assert.equal(key.id,'upload_key');
+  assert.equal(key.if,undefined);
+  assert.equal(key['continue-on-error'],undefined);
+  assert.equal(build.env.UPLOAD_CERT_SHA256, '${{ steps.upload_key.outputs.sha256 }}');
   assert.match(key.run, /keytool -exportcert[\s\S]+storepass:env ANDROID_KEYSTORE_PASSWORD[\s\S]+sha256sum/);
-  assert.match(key.run, /UPLOAD_CERT_SHA256[\s\S]+exit 1[\s\S]+GITHUB_ENV/);
+  assert.match(key.run, /\[0-9a-f\]\{64\}[\s\S]+GITHUB_OUTPUT/);
+  assert.doesNotMatch(key.run,/GITHUB_ENV/);
+  assert.equal(build.env.ANDROID_KEYSTORE_PATH,'${{ steps.upload_key.outputs.keystore }}');
+  assert.match(build.run,/jarsigner -verify -strict[\s\S]+ANDROID_KEY_ALIAS[\s\S]+VerifyPlaySignature.java "\$AAB" "\$UPLOAD_CERT_SHA256"/);
   const cleanup = job.steps.find(s => s.name === 'Delete temporary signing file');
+  assert.deepEqual(cleanup.env,{ANDROID_KEYSTORE_PATH:build.env.ANDROID_KEYSTORE_PATH});
   assert.equal(cleanup.if, 'always()');
   const payload = job.steps.find(s => s.run?.includes('scripts/validate-play-bundle.sh'));
   const upload = job.steps.find(s => s.with?.name?.startsWith('movo-google-play-aab-'));

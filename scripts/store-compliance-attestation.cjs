@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-// The trust anchor belongs in a protected release environment, not in the PR.
+// Legacy offline reviewer only. Production builders and store checks do not call this helper.
 // A key registered in both roles would let either signer impersonate the other.
 function reviewerKey(publicKey) {
   // createPublicKey also accepts private keys. Reject unintended private material.

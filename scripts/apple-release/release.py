@@ -147,7 +147,8 @@ def evidence(ipa, out, env, versions, count):
         'run': env['GITHUB_RUN_ID'], 'attempt': env['GITHUB_RUN_ATTEMPT'], 'toolchain': versions,
         'distribution': 'app-store-connect', 'signing': {
             'verified': [APP, WATCH], 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
-        'compliance': {'stage': 'apple upload', 'attestation': 'verified', 'rights': 'original-only and upload passed',
+        'compliance': {'stage': 'apple build', 'records': 'not evaluated',
+                       'assets': 'original-only passed', 'upload': 'not evaluated',
                        'privacyManifests': ['App', 'Capacitor', 'Cordova'], 'wearableContract': 'passed',
                        'submission': 'not evaluated'},
         'diagnostics': {'scheme': 'App', 'configuration': 'Release', 'verifiedWebEntrypointsAndChunks': count,

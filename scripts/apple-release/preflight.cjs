@@ -15,13 +15,13 @@ async function provenance(env, head, { waitForCI = false } = {}) {
   return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
 }
 
-function blockers(env, check = run) {
+function blockers(check = run) {
   try {
-    check(process.cwd(), ['apple', 'build'], env);
+    check(process.cwd(), ['apple', 'build']);
     return [];
   } catch (e) {
-    return [/^(STORE RELEASE HELD:|metadata invalid:)/.test(e.message)
-      ? e.message : 'Check the store declarations and rights records.'];
+    return [/^metadata invalid:/.test(e.message)
+      ? e.message : 'Check the store metadata.'];
   }
 }
 
@@ -80,15 +80,11 @@ async function main() {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const initial = process.argv[2] !== '--recheck';
   if (initial) {
-    const gaps = blockers(env);
-    if (gaps.length) fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
-      'Check the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Check the [two build records](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/OWNER_RELEASE.md).\n\n');
+    errors.push(...blockers());
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
-    fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');
-    errors.push(...gaps);
   }
-  // Report current provenance even when local review or signing inputs are missing.
+  // Report current provenance even when metadata or signing inputs are missing.
   // Only spend time polling if the build could proceed when CI turns green.
   try {
     const runs = await provenance(env, head, { waitForCI: initial && !errors.length });

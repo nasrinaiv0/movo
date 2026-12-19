@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
-const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity} = require('./provision.cjs');
+const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity, signingOpenSSL} = require('./provision.cjs');
 const {requested, numeric, deliver} = require('./connect.cjs');
 const {unusedArtifact,allocate} = require('./preflight.cjs');
 const {authorize} = require('./authorize.cjs');
@@ -21,9 +21,18 @@ fs.writeFileSync(file,pem,{mode:0o600});
 test.after(()=>fs.rmSync(fixture,{recursive:true,force:true}));
 const cert = {id:'FIXTURE',attributes:{
   certificateType:'DISTRIBUTION', expirationDate:new Date(Date.now()+86400000).toISOString(),
-  certificateContent:execFileSync('openssl',['req','-new','-x509','-key',file,'-days','1',
+  certificateContent:execFileSync(signingOpenSSL(),['req','-new','-x509','-key',file,'-days','1',
     '-subj','/CN=Apple Distribution: Synthetic/OU='+team,'-outform','DER']).toString('base64')
 }};
+
+test('Apple conversions use the qualified OpenSSL on both macOS runner architectures',t=>{
+  assert.equal(signingOpenSSL('darwin','arm64'),'/opt/homebrew/opt/openssl@3/bin/openssl');
+  assert.equal(signingOpenSSL('darwin','x64'),'/usr/local/opt/openssl@3/bin/openssl');
+  assert.equal(signingOpenSSL('linux','x64'),'openssl');
+  const version = execFileSync(signingOpenSSL(),['version'],{encoding:'utf8'}).trim();
+  t.diagnostic(version);
+  if (process.platform === 'darwin') assert.match(version,/^OpenSSL 3\./);
+});
 
 test('missing key, mismatched team, expired certificate and unapproved creation block signing',async()=>{
   assert.throws(()=>identity({APPLE_TEAM_ID:team}),/Missing distribution/);
@@ -39,7 +48,7 @@ test('authorized creation uses one real CSR for the configured private key, with
   const result=await certificate({},id,id.digest,true,async()=>[],async(_,data)=>{
     calls++;
     assert.equal(data.attributes.certificateType,'DISTRIBUTION');
-    const pub=execFileSync('openssl',['req','-noout','-pubkey'],{input:data.attributes.csrContent});
+    const pub=execFileSync(signingOpenSSL(),['req','-noout','-pubkey'],{input:data.attributes.csrContent});
     assert(crypto.createPublicKey(pub).equals(id.pub));
     return cert;
   });
@@ -109,6 +118,39 @@ test('temporary distribution identity round-trips through the migration reader',
     APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password});
   assert.equal(migrated.digest,id.digest);
   assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
+});
+
+test('incorrect migration passwords are rejected without revealing credentials or raw errors',()=>{
+  const {p12}=packageIdentity(id,cert,fixture);
+  const wrong=crypto.randomBytes(24).toString('hex');
+  assert.throws(()=>identity({APPLE_TEAM_ID:team,
+    APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),
+    APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:wrong}),e=>{
+      assert.match(e.message,/PKCS#12 import failed/);
+      assert.ok(!e.message.includes(wrong) && !e.message.includes('error:'));
+      return true;
+    });
+  assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
+});
+
+test('non-interactive conversions leave no key files after success or failure',t=>{
+  const root = fs.mkdtempSync(path.join(fixture,'isolated-'));
+  const previous = process.env.RUNNER_TEMP;
+  process.env.RUNNER_TEMP = root;
+  t.after(()=>{
+    if (previous === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = previous;
+    fs.rmSync(root,{force:true,recursive:true});
+  });
+  const {p12,password}=packageIdentity(id,cert,root);
+  const fromArchive = secret=>identity({APPLE_TEAM_ID:team,
+    APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),
+    APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:secret});
+  assert.equal(fromArchive(password).digest,id.digest);
+  assert.throws(()=>fromArchive(password+'x'),/PKCS#12 import failed/);
+  const different=crypto.generateKeyPairSync('rsa',{modulusLength:2048}).privateKey;
+  assert.throws(()=>packageIdentity({...id,key:different},cert,root),/PKCS#12 export failed/);
+  assert.deepEqual(fs.readdirSync(root),[]);
 });
 
 test('automatic build numbering respects Apple history, pending builds and archived IPAs', async () => {
