@@ -2,19 +2,18 @@
 
 ## Build for Apple or Android
 
-[Open the iPhone release checklist](docs/store-compliance/OWNER_RELEASE.md) for settings, review requirements and fixes. In Safari, select a workflow, then **Run workflow → main**. Test builds use disposable or simulator identities. Keep them out of the stores.
+After the approved release PR merges, open a production build below. Select **Run workflow** on **main**. When it succeeds, tap **Download** in the run summary. Open the ZIP in Files within seven days.
 
-| GitHub Actions | What to do |
+| Build | Download |
 | --- | --- |
-| [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) | Keep defaults. Download the test bundle within seven days. |
-| [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml) | Check the latest main run first. Defaults test iPhone and iPad. |
-| [Check Production Readiness](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) | Choose a store. For Google or both, paste the public **Upload key** SHA-256. Read Summary. No signing. |
-| [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | After approval, enter a fresh build number above all pending and uploaded builds. [Apple guide](docs/app-store/GITHUB_IPA_RELEASE.md) |
-| [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | After approval, verify fresh Play history. The workflow proposes the version code. [Play guide](docs/engineering/updates/2026-12-18-mobile-release-verification.md#owner-actions-before-signing) |
+| [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | Signed `app-release.aab` |
+| [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | Signed `MOVO.ipa` |
 
-### Production builds
+Upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) can send that same IPA from GitHub with separate approval. Uploading a build leaves submission for review and publication separate.
 
-Run readiness first. Wait for all required checks on the merged commit and complete the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml). Independent review and a signed register remain mandatory. A green readiness run cannot authorize signing, deployment, TestFlight delivery or store submission.
+For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
+
+Both production workflows choose the number automatically. They require approved evidence for the source and verified signing settings. If blocked, open the [run diagnostics](https://github.com/nasrinaiv0/movo/actions/workflows/production-readiness.yml) or [setup guide](docs/store-compliance/OWNER_RELEASE.md). Delivery and submission require separate approval.
 
 ## Project notes
 

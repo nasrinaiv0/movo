@@ -74,6 +74,7 @@ jobs:
         id: review_inputs
         env:
           HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY != '' }}
+          HAS_MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY != '' }}
         run: node scripts/store-settings.cjs google-review
       - name: Verify merged main, protected Play environment and exact CI
         env:
@@ -84,6 +85,7 @@ jobs:
         id: compliance
         env:
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/check-store-compliance.cjs google upload
       - name: Validate requested Play versionCode against reviewed Play history
         env: &play-history
@@ -257,9 +259,17 @@ jobs:
           bash scripts/validate-play-bundle.sh "$AAB" "$MOVO_ANDROID_VERSION_CODE"
           sha256sum "$AAB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Upload signed bundle for manual Play Console upload
+        id: bundle
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: movo-google-play-aab-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 7
+      - name: Download verified bundle
+        if: steps.bundle.outcome == 'success'
+        env:
+          DOWNLOAD: ${{ steps.bundle.outputs.artifact-url }}
+        run: |
+          echo "### [Download Google Play AAB]($DOWNLOAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo 'Extract app-release.aab from the ZIP within seven days. Upload the AAB in [Google Play Console](https://play.google.com/console) when authorized. This run did not submit a release.' >> "$GITHUB_STEP_SUMMARY"

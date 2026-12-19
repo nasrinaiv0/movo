@@ -62,6 +62,17 @@ test('reject pending, unrelated and misleading documents before showing sign con
     reviews:{independentReview:{status:'reviewed'}}, synthetic:true};
   const read = obj => api.reviewText(Buffer.from(JSON.stringify(obj)));
   assert.equal(read(example), JSON.stringify(example));
+  const ownerReview = {status:'reviewed', reviewer:'nasrinaiv0'};
+  const owner = {...example, schemaVersion:2, reviews:{ownerReview}};
+  assert.equal(read(owner), JSON.stringify(owner));
+  for (const schemaVersion of [1,2,3]) {
+    assert.throws(() => read({...example,schemaVersion,reviews:{...example.reviews,ownerReview}}));
+  }
+  for (const patch of [{reviewer:'other'}, {status:'pending'}]) {
+    assert.throws(() => read({...owner,reviews:{ownerReview:{...ownerReview,...patch}}}));
+  }
+  assert.throws(() => read({...owner,schemaVersion:1}));
+  assert.throws(() => read({...example,schemaVersion:2}));
   for (const patch of [{candidate:null},{bundleId:'other'},{reviews:{}},{text:'\u202e'}]) {
     assert.throws(() => read({...example,...patch}));
   }

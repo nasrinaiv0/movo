@@ -48,18 +48,23 @@ function playSettings(env, signedHistory, now = Math.floor(Date.now() / 1000)) {
 function review(root, store, env) {
   const issues = [];
   let signedHistory = false;
-  const key = env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY;
-  if (!key?.trim()) issues.push('Confirm MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY with the independent reviewer.');
   try {
-    run(root, [store, 'upload'], { MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: key });
+    // Do not forward GITHUB_OUTPUT or any credentials to the verifier.
+    run(root, [store, 'upload'], {
+      MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY,
+      MOVO_OWNER_REVIEW_PUBLIC_KEY: env.MOVO_OWNER_REVIEW_PUBLIC_KEY,
+    });
     if (store === 'google') {
       const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/store-compliance/evidence.json'), 'utf8'));
       signedHistory = Boolean(playHistory(manifest.reviews.googleStoreSetup));
     }
   } catch (error) {
-    const labels = ['candidate identity', ...COMMON, ...PLATFORM[store], 'missing evidence/manifest.sig'];
+    for (const key of ['MOVO_OWNER_REVIEW_PUBLIC_KEY', 'MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']) {
+      if (error.gaps?.includes('missing '+key)) issues.push('Register the authorized public key in '+key+'.');
+    }
+    const labels = ['candidate identity', 'conflicting review roles', 'ownerReview', ...COMMON, ...PLATFORM[store], 'missing evidence/manifest.sig'];
     const gaps = labels.filter(label => error.gaps?.includes(label));
-    if (gaps.length) issues.push('Complete the Phase 1 review checklist — ' + gaps.join(', '));
+    if (gaps.length) issues.push('Missing review evidence — ' + gaps.join(', '));
     if (error.code === 'PLAY_HISTORY') {
       issues.push('Recheck signed Play history and have the reviewer sign the updated register.');
     } else if (!gaps.length && !issues.length) {
@@ -83,7 +88,7 @@ function inspect(store, env, root = process.cwd()) {
     const rights = JSON.parse(fs.readFileSync(path.join(root, 'docs/app-store/submission-evidence.json'), 'utf8'));
     const gaps = submissionGaps(root, rights).filter(name => name !== 'signedDeviceAndLiveBackend');
     if (gaps.length) issues.push('Complete Apple rights before signing the register — ' + gaps.join(', '));
-    notes.push('Check the next unused App Store Connect build number and signing identity at release time.');
+    notes.push('The build selects a number automatically and verifies the signing identity.');
     if (env.TESTFLIGHT_ENABLED === 'true') notes.push('TestFlight delivery is enabled. It requires its own approval.');
   } else {
     issues.push(...playSettings(env, signedHistory));
@@ -116,7 +121,7 @@ async function main(action, env) {
   const lines = [
     '### ' + title + (issues.length ? ' — action needed' : ' — preliminary checks passed'), '',
     ...issues.map(issue => '- ' + issue), '', ...notes, '',
-    '[Owner checklist](' + repo + '/blob/main/docs/store-compliance/OWNER_RELEASE.md) · [Settings](' +
+    '[Setup help](' + repo + '/blob/main/docs/store-compliance/OWNER_RELEASE.md) · [Settings](' +
       repo + '/settings/environments) · [Phase 1](' + repo + '/actions/workflows/phase1-ci.yml)',
     '', 'No build, signing or upload. Production still needs separate authorization.', ''
   ];

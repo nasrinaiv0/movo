@@ -156,7 +156,95 @@ test('review dates must exist and cannot be in the future', t => {
   const item = {status:'reviewed', reviewer:'fixture', evidence,
     sha256:crypto.createHash('sha256').update('synthetic review').digest('hex')};
   for (const reviewedOn of ['2026-02-30','9999-12-31','2026-00-00',['2024-02-29'],'2024-02-29']) {
-    const manifest = {reviews:{identityRights:{...item, reviewedOn}}};
+    const manifest = {schemaVersion:1,reviews:{identityRights:{...item, reviewedOn}}};
     assert.equal(evidenceGaps(tmp,manifest,'apple','upload',candidate).includes('identityRights'), reviewedOn !== '2024-02-29');
   }
+});
+
+test('owner signatures cover both stores, enforce every row and cannot substitute independent keys', t => {
+  const {execFileSync, spawnSync} = require('node:child_process');
+  const {draft} = require('./prepare-store-review.cjs');
+  const {inspect} = require('./production-readiness.cjs');
+  const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'movo-owner-')));
+  t.after(() => fs.rmSync(tmp, {recursive:true, force:true}));
+  const base = path.join(tmp, 'docs/store-compliance');
+  const dir = path.join(base, 'evidence');
+  fs.mkdirSync(dir, {recursive:true});
+  fs.writeFileSync(path.join(base,'metadata.json'), JSON.stringify(m));
+  const git = (...args) => execFileSync('git',args,{cwd:tmp,stdio:'ignore'});
+  const commit = () => {
+    git('add','.');
+    git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture');
+  };
+  git('init','-q');
+  commit();
+  const fingerprint = sourceFingerprint(tmp);
+  const manifest = draft(tmp,fingerprint,2);
+  for (const [name,row] of Object.entries(manifest.reviews)) {
+    const text = 'SYNTHETIC TEST ONLY '+name;
+    fs.writeFileSync(path.join(dir,name+'.txt'),text);
+    Object.assign(row,{status:'reviewed',reviewer:'nasrinaiv0',reviewedOn:'2024-02-29',
+      evidence:'docs/store-compliance/evidence/'+name+'.txt',
+      sha256:crypto.createHash('sha256').update(text).digest('hex')});
+  }
+  const history = {highestUploadedOrReserved:'33',verifiedAt:String(Math.floor(Date.now()/1000)-10)};
+  manifest.reviews.googleStoreSetup.playHistory = history;
+  const ownerKey = crypto.generateKeyPairSync('ed25519');
+  const independentKey = crypto.generateKeyPairSync('ed25519');
+  const pem = pair => pair.publicKey.export({type:'spki',format:'pem'});
+  const output = path.join(tmp,'.git','output');
+  const env = {MOVO_OWNER_REVIEW_PUBLIC_KEY:pem(ownerKey),GITHUB_OUTPUT:output};
+  function save(pair = ownerKey) {
+    const bytes = Buffer.from(JSON.stringify(manifest));
+    fs.writeFileSync(path.join(base,'evidence.json'),bytes);
+    if (pair) fs.writeFileSync(path.join(dir,'manifest.sig'),crypto.sign(null,bytes,pair.privateKey).toString('base64'));
+    commit();
+  }
+  save();
+  const flags = name => spawnSync(process.execPath,[path.join(__dirname,'store-settings.cjs'),'google-review'],
+    {cwd:tmp,encoding:'utf8',env:{PATH:process.env.PATH,GITHUB_STEP_SUMMARY:path.join(tmp,'.git','summary'),[name]:'true'}});
+  assert.equal(flags('HAS_MOVO_OWNER_REVIEW_PUBLIC_KEY').status,0);
+  assert.match(flags('HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY').stderr,/missing MOVO_OWNER_REVIEW_PUBLIC_KEY/);
+  assert.match(inspect('google',{},tmp).issues.join(' '),/MOVO_OWNER_REVIEW_PUBLIC_KEY/);
+  const verify = (overrides={}) => run(tmp,['google','upload'],{...env,...overrides});
+  assert.throws(() => verify({MOVO_OWNER_REVIEW_PUBLIC_KEY:'',MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(ownerKey)}), /missing MOVO_OWNER/);
+  assert.throws(() => verify({MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(ownerKey).replaceAll('\n','\r\n')}),/attestation invalid/);
+  save(independentKey);
+  assert.throws(() => verify({MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(independentKey)}),/owner attestation invalid/);
+  save();
+  for (const platform of ['apple','google']) {
+    assert.match(run(tmp,[platform,'submission'],env),/owner attestation verified/);
+    for (const key of [...COMMON.slice(0,-1),'ownerReview',...PLATFORM[platform],...FINAL[platform]]) {
+      manifest.reviews[key].status = 'pending';
+      assert.deepEqual(evidenceGaps(tmp,manifest,platform,'submission',fingerprint),[key]);
+      manifest.reviews[key].status = 'reviewed';
+    }
+  }
+  assert.match(run(tmp,['apple','upload'],env),/owner attestation verified/);
+  assert.ok(!fs.existsSync(output));
+  assert.match(verify({MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(independentKey)}),/owner attestation verified/);
+  assert.equal(fs.readFileSync(output,'utf8'),'play_floor=33\nplay_verified_at='+history.verifiedAt+'\n');
+  fs.truncateSync(output);
+  manifest.reviews.ownerReview.reviewer = 'unauthorized';
+  save();
+  assert.throws(verify,/ownerReview/);
+  manifest.reviews.ownerReview.reviewer = 'nasrinaiv0';
+  manifest.reviews.independentReview = manifest.reviews.ownerReview;
+  save();
+  assert.throws(verify,/conflicting review roles/);
+  manifest.schemaVersion = 1;
+  save();
+  assert.throws(verify,/conflicting review roles/);
+  delete manifest.reviews.independentReview;
+  manifest.schemaVersion = 2;
+  history.highestUploadedOrReserved = '35';
+  save(null);
+  assert.throws(verify,/owner attestation invalid/);
+  history.verifiedAt = '1';
+  save();
+  assert.throws(verify,/play_version_baseline_stale/);
+  fs.writeFileSync(path.join(tmp,'source.js'),'changed');
+  commit();
+  assert.throws(verify,/candidate identity/);
+  assert.equal(fs.readFileSync(output,'utf8'),'');
 });

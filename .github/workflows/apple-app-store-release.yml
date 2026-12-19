@@ -2,11 +2,6 @@ name: Build Apple Production IPA
 
 on:
   workflow_dispatch:
-    inputs:
-      build_number:
-        description: "Build number (for example 42 or 1001.1.2)"
-        type: string
-        required: true
 
 concurrency:
   group: movo-apple-app-store-release-${{ github.ref }}
@@ -35,13 +30,13 @@ jobs:
     timeout-minutes: 160
     outputs:
       version: ${{ steps.identity.outputs.version }}
+      number: ${{ steps.allocate.outputs.number }}
       app: ${{ steps.online.outputs.app }}
       digest: ${{ steps.sign.outputs.sha256 }}
       artifact: ${{ steps.artifact.outputs.artifact-id }}
       requested: ${{ steps.identity.outputs.requested }}
     env:
       CI: 'true'
-      BUILD_NUMBER: ${{ inputs.build_number }}
       REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
     defaults:
       run:
@@ -69,7 +64,6 @@ jobs:
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
           const fs = require('node:fs');
-          require('./scripts/apple-release/connect.cjs').requested(process.env.BUILD_NUMBER, 0);
           if (process.env.GITHUB_RUN_ATTEMPT !== '1') throw Error('Start a fresh production workflow.');
           const project = fs.readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
           const versions = [...project.matchAll(/MARKETING_VERSION = (\d+(?:\.\d+){1,2});/g)];
@@ -96,15 +90,23 @@ jobs:
           HAS_APPLE_APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_APP_PROVISIONING_PROFILE_BASE64 != '' }}
           HAS_APPLE_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 != '' }}
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/apple-release/preflight.cjs
 
-      - name: Verify Apple account and unused build number
+      - name: Read Apple builds and pending uploads
         id: online
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
         run: node scripts/apple-release/connect.cjs plan
+
+      - name: Choose an unused Apple build number
+        id: allocate
+        env:
+          APPLE_HIGHEST: ${{ steps.online.outputs.highest }}
+          MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/apple-release/preflight.cjs --allocate
 
       - name: Select installed stable Xcode
         run: python3 scripts/select-ios-toolchain.py
@@ -173,6 +175,7 @@ jobs:
       - name: Install credentials, archive App with MOVOWatch, export and verify IPA
         id: sign
         env:
+          BUILD_NUMBER: ${{ steps.allocate.outputs.number }}
           PROVISION_DIGEST: ${{ steps.inventory.outputs.digest }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           MOVO_DISTRIBUTION_KEY: ${{ secrets.MOVO_DISTRIBUTION_KEY }}
@@ -183,6 +186,7 @@ jobs:
       - name: Validate verified IPA with Apple without uploading
         id: validation
         env:
+          BUILD_NUMBER: ${{ steps.allocate.outputs.number }}
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
@@ -194,7 +198,7 @@ jobs:
         id: artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ steps.gate.outputs.filename }}
+          name: ${{ steps.allocate.outputs.filename }}
           path: |
             ${{ runner.temp }}/movo-ipa/MOVO.ipa
             ${{ runner.temp }}/movo-ipa/MOVO.ipa.sha256
@@ -215,7 +219,7 @@ jobs:
         if: always()
         env:
           STATUS: ${{ job.status }}
-          NUMBER: ${{ steps.online.outputs.number }}
+          NUMBER: ${{ steps.allocate.outputs.number }}
           SIGNING: ${{ steps.sign.outcome }}
           EVIDENCE: ${{ steps.gate.outputs.evidence }}
           ASSETS: ${{ steps.assets.outcome }}
@@ -239,7 +243,7 @@ jobs:
     timeout-minutes: 60
     env:
       VERSION: ${{ needs.release.outputs.version }}
-      BUILD_NUMBER: ${{ inputs.build_number }}
+      BUILD_NUMBER: ${{ needs.release.outputs.number }}
       APP_ID: ${{ needs.release.outputs.app }}
       VERIFIED_SHA256: ${{ needs.release.outputs.digest }}
       UPLOAD_REQUESTED: 'true'

@@ -1,3 +1,11 @@
+## 2026-12-19 — Run and download production builds on #495
+
+Codex · [#495](https://github.com/nasrinaiv0/movo/pull/495) · [scope, verification and rollback](engineering/updates/2026-12-19-owner-review.md#signed-production-downloads--19-december-2026). The owner requested signed IPA and AAB downloads after merge. Removed Apple number entry, checked Apple history and retained IPAs, simplified the download links and removed the separate checklist file. 153 Node tests, 19 Python tests, 12 wearable checks and six workflow lint checks passed locally. Hosted checks pending. Signing, delivery and store review remain separately controlled. Draft #493 remains separate.
+
+## 2026-12-19 — Allow signed solo-owner store reviews
+
+Codex · [feat/solo-owner-review-20261219](https://github.com/nasrinaiv0/movo/tree/feat/solo-owner-review-20261219) · [decision, tests, risks and rollback](engineering/updates/2026-12-19-owner-review.md). Based on #494 merged at 16ef651. #493 remains a separate draft. Owner authorized a solo compliance signature for Apple and Play. Added a distinct protected owner public key, signed schema, pending worksheet, readiness guidance and offline role confirmation. Kept independent verification available. All 151 Node and 19 Python checks, disposable Android signing, workflow lint and mobile Chromium checks passed locally. Await hosted checks and separate merge approval. No release, evidence approval, deployment or key change.
+
 ## 2026-12-18 — Solo developer release readiness
 
 Codex · [Audit, safeguards, verification and rollback](engineering/updates/2026-12-18-solo-release.md) · [iPhone instructions](store-compliance/OWNER_RELEASE.md). Based on [#492](https://github.com/nasrinaiv0/movo/pull/492) merged at 26d01f9. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains an unsigned draft. Added protected diagnostics, four action labels and support URL checks. Web build, 2,511 regressions, 142 Node release and server checks, 19 Python checks, signing fixtures and six workflow lint checks passed locally. On [#494](https://github.com/nasrinaiv0/movo/pull/494) Phase 1 caught the new YAML test running before installation. Codex moved it to the installed group. All 27 early and 47 installed tests passed locally. Updated hosted checks pending. Separate owner decisions remain for governance, merge, deployment and store actions.
