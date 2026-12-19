@@ -31,12 +31,20 @@ function temp(t) {
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   const inputs = workflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['reuse_only']);
+  assert.deepEqual(Object.keys(inputs), ['build_target', 'reuse_only']);
+  assert.equal(inputs.build_target.description, 'Build target');
+  assert.equal(inputs.build_target.type, 'choice');
+  assert.equal(inputs.build_target.default, 'iPhone + Apple Watch');
+  assert.deepEqual(inputs.build_target.options, ['iPhone + Apple Watch', 'iPhone only', 'Apple Watch only']);
+  assert.equal(inputs.build_target.required, false);
   assert.equal(inputs.reuse_only.type, 'boolean');
   assert.equal(inputs.reuse_only.required, false);
   assert.equal(inputs.reuse_only.default, false);
   assert.equal(steps.find(s=>s.id==='identity').env.ENABLED,
-    "${{ !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}");
+    "${{ inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}");
+  assert.equal(release.env.MOVO_BUILD_TARGET, '${{ inputs.build_target }}');
+  assert.match(release.if,/inputs\.build_target == 'iPhone \+ Apple Watch' \|\| inputs\.build_target == 'iPhone only'/);
+  assert.doesNotMatch(release.if,/Apple Watch only/);
   const inventory = steps.find(s=>s.id==='inventory');
   assert.equal(inventory.env.MOVO_REUSE_ONLY, '${{ inputs.reuse_only }}');
   assert.equal(inventory.env.MOVO_ISSUE_FOR_SPKI, "${{ !inputs.reuse_only && vars.MOVO_ISSUE_FOR_SPKI || '' }}");
@@ -82,12 +90,52 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.ok(verify>delivery.steps.findIndex(s=>s.id==='permission') && verify<delivery.steps.findIndex(s=>s.id==='upload'));
   assert.match(delivery.steps[verify].run,/--delivery-rights/);
   assert.match(delivery.if,/!inputs\.reuse_only &&/);
+  assert.match(delivery.if,/inputs\.build_target == 'iPhone \+ Apple Watch'/);
+  assert.equal(delivery.env.MOVO_BUILD_TARGET, release.env.MOVO_BUILD_TARGET);
   assert.equal(delivery.steps[verify].env, undefined);
   assert.equal(delivery.steps[verify].if, undefined);
   assert.equal(delivery.steps[verify]['continue-on-error'], undefined);
   assert.doesNotMatch(JSON.stringify(delivery),/REVIEW_PUBLIC_KEY|manifest\.sig|Ed25519/i);
   assert.deepEqual(steps.find(s => s.id === 'artifact').with.path.trim().split('\n').map(p => path.basename(p)),
     ['MOVO.ipa', 'MOVO.ipa.sha256', 'manifest.json']);
+});
+
+test('automatic iPhone signing requires the team, API access and distribution identity without a Watch secret', () => {
+  const { missingSettings } = require('../store-settings.cjs');
+  const env = { MOVO_BUILD_TARGET:'iPhone only', HAS_APPLE_TEAM_ID:'true', HAS_APPLE_API_KEY_ID:'true',
+    HAS_APPLE_API_ISSUER_ID:'true', HAS_APPLE_API_PRIVATE_KEY:'true', HAS_MOVO_DISTRIBUTION_KEY:'true' };
+  const missing = e => missingSettings('apple', e, {automatic:true});
+  assert.deepEqual(missing(env), []);
+  for (const name of Object.keys(env).filter(key => key.startsWith('HAS_'))) {
+    assert.equal(missing({...env, [name]:'false'}).length, 1);
+  }
+});
+
+test('Watch only runs a separate test job without distribution secrets, iPhone archive or delivery', () => {
+  const watch = workflow.jobs['watch-test'];
+  assert.match(watch.if, /inputs\.build_target == 'Apple Watch only'/);
+  assert.match(watch.if, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(watch.if, /github\.repository == 'nasrinaiv0\/movo'/);
+  assert.equal(watch.environment, undefined);
+  assert.equal(watch.needs, undefined);
+  assert.deepEqual(watch.permissions, { contents:'read' });
+  assert.equal(watch.steps[0].with.ref, '${{ github.sha }}');
+  assert.equal(watch.steps[0].with['persist-credentials'], false);
+  assert.match(watch.name, /test-only/);
+  assert.doesNotMatch(JSON.stringify(watch), /secrets\.|upload-artifact|connect\.cjs|provision\.cjs|release\.py sign|\.ipa\b/i);
+  for (const step of watch.steps) {
+    if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
+    if (step.run) assert.equal(spawnSync('bash', ['-n'], {input:step.run}).status, 0);
+    assert(!step['continue-on-error']);
+  }
+  const ci = load(fs.readFileSync('.github/workflows/ios-build.yml','utf8'), {schema:JSON_SCHEMA});
+  for (const job of [watch,ci.jobs.simulators]) {
+    assert(job.steps.some(s=>s.run?.includes('python3 scripts/apple-release/check_targets.py watch')));
+    assert(job.steps.some(s=>s.run?.includes('python3 scripts/test-wearable-contract.py')));
+  }
+  const rehearsal=ci.jobs.simulators.steps.find(s=>s.run?.includes('python3 scripts/apple-release/check_targets.py ios'));
+  assert.match(rehearsal.env.MOVO_BUILD_TARGET,/iPhone only/);
+  assert.match(rehearsal.env.MOVO_BUILD_TARGET,/iPhone \+ Apple Watch/);
 });
 
 test('refuses non-main dispatch, forks, tags, push events and stale checkout before API access', async () => {
@@ -193,6 +241,33 @@ test('validation precedes delivery, ambiguity fails closed and API files are del
     assert.deepEqual(modes, scenario === 'validation' ? ['--validate-app'] : ['--validate-app', '--upload-app']);
     assert(!fs.existsSync(path.join(dir, 'private_keys')));
   }
+});
+
+test('phone-only project removes only Watch embedding and dependency, without configuring Watch signing', t => {
+  const base = temp(t);
+  const project = xcode.project('ios/App/App.xcodeproj/project.pbxproj');
+  project.parseSync();
+  const objects = project.hash.project.objects;
+  const releaseSettings = obj => Object.values(obj.XCBuildConfiguration)
+    .filter(c => c.name === 'Release' && c.buildSettings.PRODUCT_BUNDLE_IDENTIFIER).map(c=>c.buildSettings);
+  const originalWatch = JSON.stringify(releaseSettings(objects).find(s=>s.PRODUCT_BUNDLE_IDENTIFIER.endsWith('.watchkitapp')));
+  const version = releaseSettings(objects)[0].MARKETING_VERSION;
+  configure(project,base,version,'iPhone only');
+  const file=path.join(base,'project.pbxproj');
+  fs.writeFileSync(file,project.writeSync());
+  const result=xcode.project(file);
+  result.parseSync();
+  const out=result.hash.project.objects;
+  const app=Object.values(out.PBXNativeTarget).find(t=>t.name==='App');
+  assert.deepEqual(app.dependencies,[]);
+  assert(!app.buildPhases.some(p=>out.PBXCopyFilesBuildPhase[p.value]));
+  assert.equal(app.buildPhases.length,3);
+  const configs=releaseSettings(out);
+  assert.deepEqual(configs.filter(s=>s.CODE_SIGN_STYLE==='Manual').map(s=>s.PRODUCT_BUNDLE_IDENTIFIER),[bundleId]);
+  assert.equal(configs.find(s=>s.PRODUCT_BUNDLE_IDENTIFIER===bundleId).CODE_SIGN_ENTITLEMENTS,'App/AppAttest.entitlements');
+  assert.equal(JSON.stringify(configs.find(s=>s.PRODUCT_BUNDLE_IDENTIFIER.endsWith('.watchkitapp'))),originalWatch);
+  assert(!fs.existsSync(path.join(base,'MOVOWatch/Release.xcassets')));
+  assert.throws(()=>configure(project,base,version,'Apple Watch only'),/target/);
 });
 
 test('actual project roundtrip configures only distribution targets and leaves simulator and Debug unchanged', t => {

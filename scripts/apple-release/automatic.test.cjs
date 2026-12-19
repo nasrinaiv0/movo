@@ -6,8 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {execFileSync, spawnSync} = require('node:child_process');
-const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity, signingOpenSSL} = require('./provision.cjs');
-const {requested, numeric, deliver} = require('./connect.cjs');
+const {identity, matches, certificate, targets, provisioning, compatible, packageIdentity, signingOpenSSL,
+  profileEnvironment} = require('./provision.cjs');
+const {requested, numeric, deliver, checkBuildTarget, main} = require('./connect.cjs');
 const {unusedArtifact,allocate} = require('./preflight.cjs');
 const {authorize} = require('./authorize.cjs');
 
@@ -152,7 +153,45 @@ test('a wrong Watch prefix stops prepare before issuance and gives a redacted Gi
   assert.doesNotMatch(report+result.stdout+result.stderr,/PRIVATE|OTHERTEAM1|FICTITIOUS|SYNTHETIC1/);
 });
 
-test('phone and watch are mandatory, profile renewal binds both Apple resource IDs',async()=>{
+test('phone-only inventory never asks Apple for a Watch identifier, even when no Watch is registered',async()=>{
+  const requests=[];
+  const list=async(_,route,options)=>{
+    requests.push(options['filter[identifier]']);
+    return [appRecord];
+  };
+  assert.deepEqual(await targets({},list,team,'iPhone only'),[{identifier:phone,id:'PHONE'}]);
+  assert.deepEqual(requests,[phone]);
+  for (const invalid of ['Apple Watch only', 'unknown', '', null]) {
+    await assert.rejects(targets({},assert.fail,team,invalid),/target/);
+  }
+});
+
+test('the sign handoff and validated manifest are bound to the exact requested targets',async()=>{
+  const solo='iPhone only', paired='iPhone + Apple Watch';
+  const phoneProfile={ [phone]:'phone-profile' };
+  const bothProfiles={ ...phoneProfile,[watch]:'watch-profile' };
+  const appEnv={APPLE_APP_PROVISIONING_PROFILE_BASE64:'phone-profile'};
+  assert.deepEqual(profileEnvironment({buildTarget:solo,profiles:phoneProfile},solo),appEnv);
+  assert.deepEqual(profileEnvironment({buildTarget:paired,profiles:bothProfiles},paired),
+    {...appEnv,APPLE_WATCH_PROVISIONING_PROFILE_BASE64:'watch-profile'});
+  for (const [buildTarget,profiles,selected] of [[solo,bothProfiles,solo],[paired,phoneProfile,paired],
+      [paired,phoneProfile,solo],[solo,{},solo],[paired,{...phoneProfile,[watch]:''},paired]]) {
+    assert.throws(()=>profileEnvironment({buildTarget,profiles},selected),/inventory/);
+  }
+  const one={buildTarget:solo,bundleId:phone,signing:{verified:[phone]}};
+  const two={buildTarget:paired,bundleId:phone,watchBundleId:watch,signing:{verified:[phone,watch]}};
+  checkBuildTarget(one,solo);
+  checkBuildTarget(two,paired);
+  for (const [manifest,target] of [[one,paired],[two,solo],[{...one,watchBundleId:watch},solo],
+      [{...two,signing:one.signing},paired],[{...two,watchBundleId:'other'},paired]]) {
+    assert.throws(()=>checkBuildTarget(manifest,target),/target/);
+  }
+  await assert.rejects(main({MOVO_BUILD_TARGET:'Apple Watch only'},'plan'),/target/);
+  await assert.rejects(main({MOVO_BUILD_TARGET:solo,GITHUB_RUN_ID:'42',APPROVED_RUN:'42',UPLOAD_REQUESTED:'true'},
+    'upload'),/disabled/);
+});
+
+test('for the default target both registrations are mandatory and renewal binds both Apple resource IDs',async()=>{
   const apps=await targets({},async()=>[watchRecord,appRecord],team);
   const stale={attributes:{profileType:'IOS_APP_STORE',profileState:'ACTIVE',expirationDate:'2000-01-01'}};
   assert.equal(compatible(stale,apps[1],team,'fake'),false);

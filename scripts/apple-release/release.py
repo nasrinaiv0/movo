@@ -9,8 +9,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-from signing import (APP, WATCH, Held, cleanup, decode_dict, install, read_profile, require, run,
-                     target_name, validate_entitlements, validate_profile)
+from signing import (APP, WATCH, COMBINED, Held, cleanup, decode_dict, install, ipa_bundles, read_profile,
+                     require, run, target_name, validate_entitlements, validate_profile)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from verify_ios_web_bundle import verify
@@ -20,11 +20,12 @@ XCODE = ['xcodebuild', '-project', PROJECT, '-scheme', 'App', '-configuration', 
          '-destination', 'generic/platform=iOS', '-onlyUsePackageVersionsFromResolvedFile']
 
 
-def tools():
-    error = 'Select stable Xcode 26+ with both iOS and watchOS device SDKs.'
+def tools(target=COMBINED):
+    platforms = ('iphoneos', 'watchos') if WATCH in ipa_bundles(target) else ('iphoneos',)
+    error = 'Select stable Xcode 26+ with the required device SDKs: ' + ', '.join(platforms) + '.'
     xcode = run('xcodebuild', '-version', error=error).decode().strip()
     versions = {'xcode': xcode.splitlines()[0].removeprefix('Xcode ')}
-    for platform in ['iphoneos', 'watchos']:
+    for platform in platforms:
         versions[platform] = run('xcrun', '--sdk', platform, '--show-sdk-version', error=error).decode().strip()
     require(all(re.fullmatch(r'\d+(?:\.\d+){0,2}', v) and int(v.split('.')[0]) >= 26
                 for v in versions.values()), error)
@@ -44,19 +45,30 @@ def resolve(temp):
         error='Cannot resolve pinned Swift packages. Verify the App scheme, network and Capacitor pin.')
 
 
-def archive(native, work, team, profiles, number):
+def archive(native, work, team, profiles, number, target=COMBINED):
+    selected = ipa_bundles(target)
+    require(set(profiles) == set(selected) and all(profiles.values()), 'Profile selection differs from the IPA target.')
     archive_path = work / 'MOVO.xcarchive'
     args = [native / PROJECT if arg == PROJECT else arg for arg in XCODE]
+    profile_args = ['MOVO_APP_PROFILE=' + profiles[APP]]
+    if WATCH in selected:
+        profile_args.append('MOVO_WATCH_PROFILE=' + profiles[WATCH])
     run(*args, '-derivedDataPath', native / 'DerivedData', '-archivePath', archive_path,
-        'MOVO_TEAM=' + team, 'MOVO_BUILD=' + number, 'MOVO_APP_PROFILE=' + profiles[APP],
-        'MOVO_WATCH_PROFILE=' + profiles[WATCH], 'archive',
+        'MOVO_TEAM=' + team, 'MOVO_BUILD=' + number, *profile_args, 'archive',
         error='Archive failed. Check exact-main native compilation, distribution signing and App Attest.')
     run('xcodebuild', '-exportArchive', '-archivePath', archive_path, '-exportPath', work / 'export',
         '-exportOptionsPlist', work / 'ExportOptions.plist',
-        error='App Store export failed. Check App and MOVOWatch profiles, certificate, icons and entitlements.')
+        error='App Store export failed for ' + target + '. Check profiles, certificate, icons and entitlements.')
     ipas = list((work / 'export').glob('*.ipa'))
     require(len(ipas) == 1 and ipas[0].stat().st_size > 0, 'Expected exactly one exported App Store IPA.')
     return ipas[0]
+
+
+def check_companion(info):
+    require(info.get('WKCompanionAppBundleIdentifier') == APP and info.get('WKApplication') is True
+            and info.get('WKRunsIndependentlyOfCompanionApp', False) is False
+            and info.get('WKWatchOnly', False) is False,
+            'MOVOWatch must be the companion for MOVO on iPhone.')
 
 
 def check_info(info, bundle, version, number):
@@ -70,8 +82,7 @@ def check_info(info, bundle, version, number):
             info.get('CFBundleSupportedPlatforms') == (['WatchOS'] if watch else ['iPhoneOS']),
             bundle + ': simulator or wrong device platform.')
     if watch:
-        require(info.get('WKCompanionAppBundleIdentifier') == APP and info.get('WKApplication') is True,
-                'MOVOWatch companion identity mismatch.')
+        check_companion(info)
 
 
 def verify_signature(folder, target, work, fingerprint, *, deep):
@@ -125,22 +136,44 @@ def verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, nu
     validate_entitlements(claims, profile, bundle, team)
 
 
-def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number):
+def app_paths(phone, target):
+    """Require the selected payload independently of the provisioned profiles."""
+    payload = phone.parent
+    watch = phone / 'Watch/MOVOWatch.app'
+    paired = WATCH in ipa_bundles(target)
+    apps = [(watch, WATCH), (phone, APP)] if paired else [(phone, APP)]
+    message = ('Require App.app and embedded MOVOWatch.app only.' if paired else
+               'Require App.app only, without Watch content.')
+    require({p for p in payload.rglob('*.app')} == {p for p, _ in apps} and
+            all(p.is_dir() and not p.is_symlink() for p, _ in apps) and not any(payload.rglob('*.appex')),
+            message + ' Review provisioning for any new target.')
+    if not paired:
+        require(not (phone / 'Watch').exists() and not (phone / 'Watch').is_symlink()
+                and not any(payload.parent.glob('WatchKitSupport*')), message)
+    return apps
+
+
+def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number, target=COMBINED):
     unpack = work / 'unpacked'
     run('ditto', '-x', '-k', ipa, unpack, error='Cannot unpack exported IPA.')
     payload = unpack / 'Payload'
     phone = payload / 'App.app'
     watch = phone / 'Watch/MOVOWatch.app'
-    require({p for p in payload.rglob('*.app')} == {phone, watch} and not any(payload.rglob('*.appex')),
-            'Require App.app and embedded MOVOWatch.app only. Review provisioning for any new target.')
+    apps = app_paths(phone, target)
+    require(set(profiles) == set(ipa_bundles(target)), 'Unexpected provisioning profiles for the selected IPA.')
     # Check nested code first. Otherwise the phone's deep verification can
     # hide a failure in its companion or a framework. Keep both deep checks.
     for idx, framework in enumerate(sorted(payload.rglob('*.framework')), start=1):
         owner = WATCH if watch in framework.parents else APP
         name = framework.name if framework.name in {'Capacitor.framework', 'Cordova.framework'} else str(idx)
         verify_signature(framework, target_name(owner) + ' embedded framework ' + name, work, fingerprint, deep=False)
-    for folder, bundle in [(watch, WATCH), (phone, APP)]:
+    for folder, bundle in apps:
         verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, number)
+    return verify_resources(phone)
+
+
+def verify_resources(phone):
+    """Compare both unsigned Release products and exported apps with the same reviewed inputs."""
     privacy = phone / 'PrivacyInfo.xcprivacy'
     require(plistlib.loads(privacy.read_bytes()) == plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()),
             'Exported privacy manifest changed.')
@@ -153,19 +186,21 @@ def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number):
     assets = verify('build', phone / 'public')
     # Validate all policy-controlled media too, including files outside static/.
     bundled = phone / 'public'
-    for target in bundled.rglob('*'):
-        if target.is_file():
-            relative = target.relative_to(bundled)
-            require(not target.is_symlink() and (Path('build', relative).is_file() or
-                    str(relative) in {'cordova.js', 'cordova_plugins.js'}), 'Unreviewed web resource in signed IPA.')
+    for asset in bundled.rglob('*'):
+        if asset.is_file():
+            relative = asset.relative_to(bundled)
+            require(not asset.is_symlink() and (Path('build', relative).is_file() or
+                    str(relative) in {'cordova.js', 'cordova_plugins.js'}), 'Unreviewed web resource in App.app.')
     for file in Path('build').rglob('*'):
         if file.is_file():
-            target = phone / 'public' / file.relative_to('build')
-            require(target.is_file() and target.read_bytes() == file.read_bytes(), 'Exported web asset mismatch.')
+            asset = bundled / file.relative_to('build')
+            require(asset.is_file() and asset.read_bytes() == file.read_bytes(), 'Exported web asset mismatch.')
     return len(assets)
 
 
 def evidence(ipa, out, env, versions, count):
+    build_target = env.get('MOVO_BUILD_TARGET', COMBINED)
+    bundles = ipa_bundles(build_target)
     out.mkdir(mode=0o700)
     target = out / 'MOVO.ipa'
     shutil.copyfile(ipa, target)
@@ -176,11 +211,12 @@ def evidence(ipa, out, env, versions, count):
         digest = checksum.hexdigest()
     (out / 'MOVO.ipa.sha256').write_text(digest + '  MOVO.ipa\n')
     manifest = {
-        'application': 'MOVO', 'bundleId': APP, 'watchBundleId': WATCH, 'version': env['VERSION'],
+        'application': 'MOVO', 'bundleId': APP, 'buildTarget': build_target, 'version': env['VERSION'],
+        **({'watchBundleId': WATCH} if WATCH in bundles else {}),
         'build': env['BUILD_NUMBER'], 'commit': env['GITHUB_SHA'], 'sha256': digest,
         'run': env['GITHUB_RUN_ID'], 'attempt': env['GITHUB_RUN_ATTEMPT'], 'toolchain': versions,
         'distribution': 'app-store-connect', 'signing': {
-            'verified': [APP, WATCH], 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
+            'verified': list(bundles), 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
         'compliance': {'stage': 'apple build', 'records': 'not evaluated',
                        'assets': 'original-only passed', 'upload': 'not evaluated',
                        'privacyManifests': ['App', 'Capacitor', 'Cordova'], 'wearableContract': 'passed',
@@ -199,10 +235,11 @@ def sign(temp):
     number, version = env['BUILD_NUMBER'], env['VERSION']
     require(re.fullmatch(r'[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}', number), 'Invalid Apple build number.')
     try:
-        team, fingerprint, profiles = install(work)
-        versions = tools()
-        ipa = archive(temp / 'movo-native', work, team, profiles, number)
-        count = inspect_ipa(ipa, work, team, fingerprint, profiles, version, number)
+        target = env.get('MOVO_BUILD_TARGET', COMBINED)
+        team, fingerprint, profiles = install(work, target)
+        versions = tools(target)
+        ipa = archive(temp / 'movo-native', work, team, profiles, number, target)
+        count = inspect_ipa(ipa, work, team, fingerprint, profiles, version, number, target)
         digest = evidence(ipa, temp / 'movo-ipa', env, versions, count)
         with open(env['GITHUB_OUTPUT'], 'a') as output:
             print('sha256=' + digest, file=output)
@@ -215,7 +252,7 @@ if __name__ == '__main__':
     try:
         command = sys.argv[1]
         if command == 'tools':
-            print(json.dumps(tools()))
+            print(json.dumps(tools(os.environ.get('MOVO_BUILD_TARGET', COMBINED))))
         else:
             {'resolve': resolve, 'sign': sign, 'cleanup': cleanup}[command](Path(os.environ['RUNNER_TEMP']))
     except Held as exc:

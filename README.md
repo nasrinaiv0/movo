@@ -2,16 +2,18 @@
 
 ## Build for Apple or Android
 
-After the approved release PR merges, open a production build below. Select **Run workflow** on **main**. When it succeeds, tap **Download** in the run summary. Open the ZIP in Files within seven days.
+After the approved release PR merges, open a production build below. Select **Run workflow** on **main**. For a signed build, tap **Download** in the successful run summary. Open the ZIP in Files within seven days.
 
 | Build | Download |
 | --- | --- |
 | [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | Signed `app-release.aab` |
-| [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | Signed `MOVO.ipa` |
+| [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | Signed `MOVO.ipa` for either iPhone choice. Watch alone is test-only. |
 
-For an Apple download using only existing certificates and profiles, select **Reuse existing signing only**. This also disables TestFlight delivery for that run.
+On Apple, **Build target** defaults to **iPhone + Apple Watch**. Select **iPhone only** for the same iOS app without the companion or a Watch profile. Select **Apple Watch only** for a test-only watchOS Simulator build. MOVOWatch depends on MOVO for iPhone. Check the run summary for the test result. There is no Watch IPA.
 
-After authorization, upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) can send that same IPA from GitHub with separate approval. Uploading a build leaves submission for review and publication separate.
+For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), **Reuse existing signing only** prevents certificate or profile creation and disables TestFlight delivery for that run.
+
+After authorization, upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) is available for the combined build with separate approval. Uploading a build leaves submission for review and publication separate.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 

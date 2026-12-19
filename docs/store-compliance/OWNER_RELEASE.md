@@ -6,7 +6,9 @@ Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-p
 
 ## Only the app needs signing
 
-Neither build needs any required inputs. On Apple, **Reuse existing signing only** prevents certificate or profile creation and TestFlight delivery for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
+Both production builds have defaults. On Apple, [Build target](../app-store/GITHUB_IPA_RELEASE.md#each-release) defaults to **iPhone + Apple Watch**. **iPhone only** needs just the iOS app profile. **Apple Watch only** tests the phone-dependent companion on the simulator SDK without a signing environment or a downloadable IPA.
+
+For either iPhone choice, **Reuse existing signing only** prevents certificate or profile creation and TestFlight delivery for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
 
 Before upload, review two topics with the people responsible for the release.
 

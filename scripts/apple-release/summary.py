@@ -1,9 +1,13 @@
 """Summarize only public run facts, including partial and failed deliveries."""
 import json
 import os
+from signing import COMBINED, PHONE_ONLY
 
 
 def summary(env):
+    target = env.get('MOVO_BUILD_TARGET', COMBINED)
+    if target not in (COMBINED, PHONE_ONLY):
+        target = 'Invalid target'
     run = f"https://github.com/nasrinaiv0/movo/actions/runs/{env['GITHUB_RUN_ID']}"
     artifact = env.get('ARTIFACT')
     requested = env.get('UPLOAD_REQUESTED') == 'true'
@@ -30,6 +34,7 @@ def summary(env):
             action = 'Check App Store Connect delivery history before starting a new run.'
     return '\n'.join([
         f"## MOVO Apple release · {env['STATUS']}",
+        f"- Build target — {target}",
         f"- [Workflow run]({run}) · [Source](https://github.com/nasrinaiv0/movo/commit/{env['GITHUB_SHA']}) `{env['GITHUB_SHA']}`",
         f"- Version {env.get('VERSION') or 'unavailable'} · Build {env.get('NUMBER') or 'unallocated'}",
         f"- Archive, signing and IPA verification — {env['SIGNING']}",
