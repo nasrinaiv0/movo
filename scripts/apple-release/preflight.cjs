@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
 const { run } = require('../check-store-compliance.cjs');
-const { submissionGaps } = require('../check-app-store-rights.cjs');
 
 async function provenance(env, head, { waitForCI = false } = {}) {
   const sha = env.GITHUB_SHA;
@@ -16,17 +15,20 @@ async function provenance(env, head, { waitForCI = false } = {}) {
   return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
 }
 
-function blockers(env, check = run, evidence = require('../../docs/app-store/submission-evidence.json')) {
-  const errors = [];
+function blockers(env, check = run) {
   try {
-    check(process.cwd(), ['apple', 'upload'], env);
+    check(process.cwd(), ['apple', 'build'], env);
+    return [];
   } catch (e) {
-    errors.push(/^(STORE RELEASE HELD:|metadata invalid:)/.test(e.message)
-      ? e.message : 'Verify clean checkout, review Ed25519 key, evidence.json and evidence/manifest.sig.');
+    return [/^(STORE RELEASE HELD:|metadata invalid:)/.test(e.message)
+      ? e.message : 'Check the store declarations and rights records.'];
   }
-  const gaps = submissionGaps(process.cwd(), evidence).filter(key => key !== 'signedDeviceAndLiveBackend');
-  if (gaps.length) errors.push('App Store pre-upload evidence required: ' + gaps.join(', '));
-  return errors;
+}
+
+function deliveryRights(root, evidence) {
+  const {submissionGaps} = require('../check-app-store-rights.cjs');
+  const gaps = submissionGaps(root,evidence).filter(name=>name !== 'signedDeviceAndLiveBackend');
+  if (gaps.length) throw Error('App Store pre-upload evidence required: '+gaps.join(', '));
 }
 
 async function unusedArtifact(env, request=fetch) {
@@ -66,6 +68,9 @@ async function allocate(env, request=fetch) {
 
 async function main() {
   const env = process.env;
+  if (process.argv[2] === '--delivery-rights') {
+    return deliveryRights(process.cwd(),require('../../docs/app-store/submission-evidence.json'));
+  }
   if (process.argv[2] === '--allocate') {
     const {number,filename} = await allocate(env);
     fs.appendFileSync(env.GITHUB_OUTPUT, 'number=' + number + '\nfilename=' + filename + '\n');
@@ -77,7 +82,7 @@ async function main() {
   if (initial) {
     const gaps = blockers(env);
     if (gaps.length) fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
-      'Check the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [store review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
+      'Check the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Check the [two build records](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/OWNER_RELEASE.md).\n\n');
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
     fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');
@@ -98,4 +103,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { provenance, blockers, unusedArtifact, allocate };
+module.exports = { provenance, blockers, unusedArtifact, allocate, deliveryRights };

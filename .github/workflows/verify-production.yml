@@ -1,0 +1,47 @@
+name: Verify MOVO Production
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'nasrinaiv0/movo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      # Vercel builds main through its Git integration. This check has no deploy token.
+      # A rerun for an old commit must never cancel verification of a newer push.
+      - name: Verify public version, assets and support page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          site=https://movo.nasrinai.com
+          deadline=$((SECONDS + 900))
+          while (( SECONDS < deadline )); do
+            head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+            [[ "$head" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            if [[ "$head" != "$GITHUB_SHA" ]]; then
+              echo "Superseded by $head. See that commit's production check." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            if env -u GH_TOKEN timeout 120 node scripts/movo-release-evidence.cjs verify "$site" "$GITHUB_SHA"; then
+              echo "Verified $GITHUB_SHA on [$site]($site) including [support]($site/support.html)." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::Check the main build, automatic production domain assignment and the public assets in Vercel."
+          echo "Could not verify $GITHUB_SHA on $site. Check the [Vercel deployment](https://vercel.com/nasrinai-inc/movo/deployments) and production domain." >> "$GITHUB_STEP_SUMMARY"
+          exit 1

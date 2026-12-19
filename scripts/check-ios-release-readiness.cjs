@@ -95,14 +95,14 @@ function checkReleaseContract({ capacitor, project, info, icon, codemagic }) {
     const signing = namedBlock(environment, 6, 'ios_signing');
     const integrations = namedBlock(lines, 4, 'integrations');
     const scripts = commands(namedBlock(lines, 4, 'scripts'));
-    const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple upload');
+    const compliance = scripts.indexOf('script: node scripts/check-store-compliance.cjs apple build');
     const install = scripts.findIndex(line => /^(?:script:\s*)?(?:npx\s+--yes\s+)?npm(?:@\d+(?:\.\d+)+)?\s+ci$/.test(line));
     return exact(signing, 'distribution_type: app_store')
       && exact(signing, 'bundle_identifier: ' + BUNDLE_ID)
       && exact(integrations, 'app_store_connect: MOVO_ASC')
       && compliance >= 0 && install > compliance
       && scripts.includes('node scripts/check-ios-release-readiness.cjs')
-      && scripts.includes('script: node scripts/check-app-store-rights.cjs --upload')
+      && scripts.includes('script: node scripts/check-app-store-rights.cjs')
       && scripts.includes('script: xcode-project use-profiles')
       && scripts.includes('script: xcode-project build-ipa --project "$XCODE_PROJECT" --scheme "$XCODE_SCHEME"')
       && exact(namedBlock(lines, 4, 'artifacts'), '- build/ios/ipa/*.ipa');

@@ -10451,9 +10451,10 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   --glide: 1;
   transition: translate .32s cubic-bezier(.32, .72, 0, 1), scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
 }
-/* Following the finger: a very short ease so the drop stays under it without lagging or jittering. */
+/* Follow each pointer sample directly. Retargeting a transition on every move makes the lens trail the icon. */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-held.is-tracking {
-  transition: translate 90ms ease-out, scale .28s cubic-bezier(.2, .8, .2, 1), --glide .22s ease-out, opacity .2s ease-out;
+  transition: --glide .22s ease-out, opacity .2s ease-out;
+  will-change: translate;
 }
 /* Released: deflates into the tab on the glide's curve (GLIDE_MS / GLIDE_EASE), no overshoot. */
 .movo-app.movo-app.movo-app.movo-app nav.bottom-nav .nav-pill.is-gliding.is-lifting.is-settling {

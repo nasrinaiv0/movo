@@ -116,7 +116,7 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
       assert.ok(text.includes(' '+key+': ${{ secrets.'+key+' }}'));
     }
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
-    assert.equal(flags.length,9);
+    assert.equal(flags.length,file.startsWith('apple')?9:7);
     for(const line of flags){
       const name = line.split(':')[0].slice(4);
       const source = ['REACT_APP_SUPABASE_URL','PLAY_UPLOAD_CERT_SHA256'].includes(name) ? 'vars' : 'secrets';

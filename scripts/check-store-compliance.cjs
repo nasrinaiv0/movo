@@ -51,6 +51,32 @@ function validReviewDate(value) {
   const date = new Date(value + 'T00:00:00Z');
   return date.getTime() <= Date.now() && date.toISOString().slice(0, 10) === value;
 }
+function verifiedRecord(root,r) {
+  try {
+    if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
+    const file = path.resolve(root,r.evidence);
+    const dir = path.resolve(root,BASE,'evidence');
+    if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
+    const data = fs.readFileSync(file);
+    if (!data.length || crypto.createHash('sha256').update(data).digest('hex') !== r.sha256) throw Error();
+    return true;
+  } catch { return false; }
+}
+
+// Build records remain valid across unrelated source changes. The full signed
+// candidate is still verified separately at upload and submission.
+const BUILD_RECORDS = {storeDeclarations:'Store compliance records', rightsAndLicensing:'Rights and licensing'};
+function buildGaps(root,platform) {
+  if (!Object.hasOwn(PLATFORM,platform)) throw Error('Unknown store');
+  const file = BASE+'/build-records.json';
+  const location = path.resolve(root,file);
+  if (fs.realpathSync(location) !== location || !fs.lstatSync(location).isFile()) throw Error('Invalid register');
+  const register = read(root,file);
+  if (register?.schemaVersion !== 1 || register.bundleId !== 'com.nasrinai.movo') throw Error('Invalid register');
+  return Object.entries(BUILD_RECORDS).filter(([name]) => !verifiedRecord(root,register[platform]?.[name]))
+    .map(([,label]) => label);
+}
+
 function evidenceGaps(root, e, platform, stage, candidate) {
   if (!Object.hasOwn(PLATFORM,platform) || !['upload','submission'].includes(stage) || !/^[a-f0-9]{64}$/.test(candidate || '')) throw Error('invalid platform, stage or candidate');
   const gaps = [];
@@ -61,15 +87,7 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   const required = [...SHARED, policy.row, ...PLATFORM[platform], ...(stage === 'submission' ? FINAL[platform] : [])];
   for (const key of required) {
     const r = e?.reviews?.[key];
-    try {
-      if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
-      if (key === owner.row && r.reviewer !== 'nasrinaiv0') throw Error();
-      const file = path.resolve(root,r.evidence);
-      const dir = path.resolve(root,BASE,'evidence');
-      if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
-      const data = fs.readFileSync(file);
-      if (!data.length || crypto.createHash('sha256').update(data).digest('hex') !== r.sha256) throw Error();
-    } catch { gaps.push(key); }
+    if (!verifiedRecord(root,r) || (key === owner.row && r.reviewer !== 'nasrinaiv0')) gaps.push(key);
   }
   return gaps;
 }
@@ -98,8 +116,21 @@ function run(root, args, env = process.env) {
   if (errors.length) throw Error('metadata invalid: '+errors.join(', '));
   if (args.length === 1 && args[0] === '--fingerprint') return sourceFingerprint(root);
   if (args.length === 1 && args[0] === '--lint') return 'Metadata structure PASS; no release approval.';
-  if (args.length !== 2) throw Error('usage: --lint OR apple|google upload|submission OR --fingerprint');
+  if (args.length !== 2) throw Error('usage: --lint OR apple|google build|upload|submission OR google history OR --fingerprint');
   const [platform,stage] = args;
+  if (stage === 'build') {
+    let gaps;
+    try { gaps = buildGaps(root,platform); }
+    catch { throw Error('STORE RELEASE HELD: check docs/store-compliance/build-records.json'); }
+    if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')),{gaps});
+    return 'Declarations and rights records verified. No submission approval.';
+  }
+  if (platform === 'google' && stage === 'history') {
+    // Opt-in legacy source only. No unsigned version value is ever exported.
+    const setup = read(root,BASE+'/evidence.json')?.reviews?.googleStoreSetup;
+    if (!setup || !Object.hasOwn(setup,'playHistory')) return 'Use protected Play history or an approved dispatch.';
+    return run(root,['google','upload'],env);
+  }
   const { manifest, gaps, policy } = reviewInputs(root, platform, stage, name => Boolean(env[name]?.trim()));
   if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')), { gaps });
   try {
@@ -132,12 +163,11 @@ if (require.main === module) {
     if (process.env.GITHUB_STEP_SUMMARY && process.argv[2] === 'google') {
       fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
         '### Google Play release blocked before signing', '', message, '',
-        'Open the [Phase 1 report](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit.',
-        'Check the public key in **google-play-release** and follow the [reviewer instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md).',
-        'A new version code or rerun cannot replace a missing review.', ''
+        'See the [store build records](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/OWNER_RELEASE.md).',
+        'Play version and upload certificate checks run separately.', ''
       ].join('\n'));
     }
     process.exitCode=1;
   }
 }
-module.exports = { SHARED, COMMON, reviewPolicy, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, reviewInputs, run };
+module.exports = { BUILD_RECORDS, buildGaps, SHARED, COMMON, reviewPolicy, PLATFORM, FINAL, sourceFingerprint, metadataGaps, evidenceGaps, playHistory, reviewInputs, run };

@@ -1,6 +1,6 @@
 # AGENTS.md — MOVO implementation entry point
 
-Codex owns remaining frontend, native, database, security, testing and release engineering. No additional Claude review or handoff is required. Review the change adversarially, separately from implementation. Preserve protected checks and signed release attestations. The [owner policy](docs/store-compliance/OWNER_RELEASE.md) permits the human owner to attest to store compliance for schema 2. Agents cannot approve or sign for the owner.
+Codex owns remaining frontend, native, database, security, testing and release engineering. No additional Claude review or handoff is required. Review the change adversarially, separately from implementation. Preserve protected checks and signed upload and submission attestations. Production downloads check two reusable records per store. The [owner policy](docs/store-compliance/OWNER_RELEASE.md) permits the human owner to attest to store compliance for schema 2. Agents cannot approve or sign for the owner.
 
 Read CLAUDE.md, README.md, docs/PR_WORKFLOW.md, docs/PR_PROGRESS.md, relevant nested instructions, engineering updates and handovers before editing. Confirm the current owner brief, main SHA and open PRs. Branch instructions from completed work, including the [PR #347 brief](docs/engineering/handovers/MOVO_CODEX_HANDOVER.md), are historical.
 

@@ -106,9 +106,9 @@ test('run 200 can use a fresh independently signed store review without a second
   assert.ok((await check(signed, { current: { created_at: iso(now - 86401) } })).error);
 });
 
-test('the signed job sources history exclusively from the preceding upload gate', () => {
+test('the signed job sources optional reviewed history only from the history verifier', () => {
   const job = fs.readFileSync('.github/workflows/google-play-release.yml', 'utf8').split('  signed-play-bundle:')[1];
-  const gate = job.indexOf('node scripts/check-store-compliance.cjs google upload');
+  const gate = job.indexOf('node scripts/check-store-compliance.cjs google history');
   const preflight = job.indexOf('node scripts/app-icons/play-version-preflight.cjs');
   assert.ok(gate > 0 && gate < preflight && preflight < job.indexOf('PLAY_UPLOAD_KEYSTORE_BASE64'));
   assert.match(job.slice(0, gate), /id: compliance/);

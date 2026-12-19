@@ -90,7 +90,7 @@ test('seasonal artifact signing is independent of TestFlight and cannot publish 
     ['app_store_connect: MOVO_ASC', 'app_store_connect: OTHER'],
     ['xcode-project build-ipa', 'echo no archive'],
     ['xcode-project use-profiles', 'echo no profiles'],
-    ['node scripts/check-app-store-rights.cjs --upload', 'echo no rights check'],
+    ['node scripts/check-app-store-rights.cjs', 'echo no rights check'],
     ['test "${CM_BRANCH:-}" = main', 'test "${CM_BRANCH:-}" = other'],
     ['test "$(git rev-parse HEAD)" = "${MOVO_BRANDING_REVIEWED_SHA:?Reviewed SHA required}"', 'echo no commit verification'],
     ['test -n "${BRANDING_SHA:?Approved artwork SHA required}"', 'echo no artwork check'],
@@ -123,7 +123,7 @@ test('the app packages exactly one privacy manifest and seasonal Codemagic enfor
   for (const replacement of ['', '$&\n$&']) {
     assert.throws(() => checkReleaseContract({ ...clean, project: clean.project.replace(line, replacement) }), /PrivacyInfo/);
   }
-  const gate = 'script: node scripts/check-store-compliance.cjs apple upload';
+  const gate = 'script: node scripts/check-store-compliance.cjs apple build';
   for (const index of [clean.codemagic.indexOf(gate), clean.codemagic.lastIndexOf(gate)]) {
     const codemagic = clean.codemagic.slice(0, index) + clean.codemagic.slice(index + gate.length);
     assert.throws(() => checkReleaseContract({ ...clean, codemagic }), /pipeline/);

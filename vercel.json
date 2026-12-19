@@ -3,6 +3,7 @@
   "outputDirectory": "build",
   "git": {
     "deploymentEnabled": {
+      "main": true,
       "docs/workflow-memory": false
     }
   },

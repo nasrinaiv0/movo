@@ -83,7 +83,9 @@ test('MOVO serves a compiled app, a deep link, the HMR socket and closes cleanly
     assert.equal(proc.exitCode, null, log);
     try { home = await fetch(url, {signal}); }
     catch (e) {
-      if (e.cause?.code !== 'ECONNREFUSED') throw e;
+      // The development server briefly binds and releases the port during
+      // startup. Retry connection resets only before the first HTTP response.
+      if (!['ECONNREFUSED','ECONNRESET'].includes(e.cause?.code)) throw e;
       await delay(120, undefined, {signal});
     }
   }

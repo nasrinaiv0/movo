@@ -9,7 +9,7 @@ const { spawnSync } = require('node:child_process');
 const { load, JSON_SCHEMA } = require('js-yaml');
 const xcode = require('xcode');
 const { configure } = require('./project.cjs');
-const { blockers, provenance } = require('./preflight.cjs');
+const { blockers, provenance, deliveryRights } = require('./preflight.cjs');
 const { requested, numeric, credentials, history, rows, main, deliver } = require('./connect.cjs');
 
 const workflow = load(fs.readFileSync('.github/workflows/apple-app-store-release.yml', 'utf8'), { schema: JSON_SCHEMA });
@@ -67,7 +67,11 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.equal(steps.at(-1).if, 'always()');
   assert.match(steps.at(-2).run, /release.py cleanup/);
   assert.match(steps.at(-2).if, /always\(\)/);
-  assert.match(steps.find(s => s.id === 'assets').run, /check-app-store-rights.cjs --upload/);
+  assert.match(steps.find(s => s.id === 'assets').run, /check-app-store-rights.cjs\s+node scripts\/check-store-compliance.cjs apple build/);
+  assert.doesNotMatch(JSON.stringify(steps),/REVIEW_PUBLIC_KEY|apple upload|--delivery-rights/);
+  const verify = delivery.steps.findIndex(s=>s.run?.includes('check-store-compliance.cjs apple upload'));
+  assert.ok(verify>delivery.steps.findIndex(s=>s.id==='permission') && verify<delivery.steps.findIndex(s=>s.id==='upload'));
+  assert.match(delivery.steps[verify].run,/--delivery-rights/);
   assert.deepEqual(steps.find(s => s.id === 'artifact').with.path.trim().split('\n').map(p => path.basename(p)),
     ['MOVO.ipa', 'MOVO.ipa.sha256', 'manifest.json']);
 });
@@ -82,16 +86,13 @@ test('refuses non-main dispatch, forks, tags, push events and stale checkout bef
   }
 });
 
-test('aggregate pre-upload blockers without circular signed-device requirements', () => {
-  const gaps = blockers({}, (_, args) => {
-    assert.deepEqual(args, ['apple', 'upload']);
-    throw Error('STORE RELEASE HELD: identityRights, applePrivacyAndExport, missing MOVO_OWNER_REVIEW_PUBLIC_KEY');
-  }, { bundleId, reviews: {} }).join(' ');
-  assert.match(gaps, /MOVO_OWNER_REVIEW_PUBLIC_KEY/);
-  assert.doesNotMatch(gaps, /MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
-  assert.match(gaps, /applePrivacyAndExport/);
-  assert.match(gaps, /singleAppStoreRecord/);
-  assert.doesNotMatch(gaps, /signedDeviceAndLiveBackend|PurchaseLifecycle/);
+test('the two records gate building and separate Apple rights checks still gate delivery', () => {
+  assert.deepEqual(blockers({},(_,args)=>assert.deepEqual(args,['apple','build'])),[]);
+  const message='STORE RELEASE HELD: Store compliance records, Rights and licensing';
+  assert.deepEqual(blockers({},()=>{throw Error(message);}),[message]);
+  assert.throws(()=>deliveryRights(process.cwd(),{bundleId,reviews:{}}),error =>
+    /nameAndTrademark.*originalAssetsAndLicenses.*singleAppStoreRecord.*storeMetadataAndScreenshots/.test(error.message)
+    && !/signedDeviceAndLiveBackend/.test(error.message));
 });
 
 test('build numbers increase numerically and refuse exhausted trains', () => {

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "com.nasrinai.movo",
+  "apple": {
+    "storeDeclarations": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    },
+    "rightsAndLicensing": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    }
+  },
+  "google": {
+    "storeDeclarations": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    },
+    "rightsAndLicensing": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewedOn": null,
+      "evidence": null,
+      "sha256": null
+    }
+  }
+}

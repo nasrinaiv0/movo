@@ -104,7 +104,7 @@ async function main(){
   const result=await resolveWorkflowVersion();
   if(result.error){
     const hint=result.error==='play_independent_review_required'
-      ?'Include fresh playHistory in the signed googleStoreSetup review or obtain independent google-play-release approval on a fresh dispatch.'
+      ?'Set the verified MOVO_PLAY_VERSION_FLOOR and MOVO_PLAY_VERSION_VERIFIED_AT in google-play-release, include fresh playHistory in the signed googleStoreSetup review or obtain independent google-play-release approval on a fresh dispatch.'
       :'Check the requested code, successful builds and protected release configuration.';
     console.error('::error::Google Play version preflight blocked: '+result.error+'. '+hint);
     process.exitCode=1;

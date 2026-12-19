@@ -59,6 +59,12 @@ test('only a verified candidate can export numeric Play history to Actions', t =
     git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture');
   }
   commit();
+  const record = {status:'reviewed',reviewer:'fixture',reviewedOn:'2024-02-29',
+    evidence:'docs/store-compliance/evidence/identityRights.txt',
+    sha256:crypto.createHash('sha256').update('SYNTHETIC TEST ONLY identityRights').digest('hex')};
+  fs.writeFileSync(path.join(base,'build-records.json'),JSON.stringify({schemaVersion:1,bundleId:m.bundleId,
+    google:{storeDeclarations:record,rightsAndLicensing:record}}));
+  commit();
   const manifest = {schemaVersion:1, candidate:sourceFingerprint(tmp), bundleId:m.bundleId, reviews:{}};
   for (const name of [...COMMON, ...PLATFORM.google]) {
     const data = 'SYNTHETIC TEST ONLY ' + name;
@@ -205,7 +211,7 @@ test('owner signatures cover both stores, enforce every row and cannot substitut
     {cwd:tmp,encoding:'utf8',env:{PATH:process.env.PATH,GITHUB_STEP_SUMMARY:path.join(tmp,'.git','summary'),[name]:'true'}});
   assert.equal(flags('HAS_MOVO_OWNER_REVIEW_PUBLIC_KEY').status,0);
   assert.match(flags('HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY').stderr,/missing MOVO_OWNER_REVIEW_PUBLIC_KEY/);
-  assert.match(inspect('google',{},tmp).issues.join(' '),/MOVO_OWNER_REVIEW_PUBLIC_KEY/);
+  assert.match(inspect('google',{},tmp).issues.join(' '),/build-records.json/);
   const verify = (overrides={}) => run(tmp,['google','upload'],{...env,...overrides});
   assert.throws(() => verify({MOVO_OWNER_REVIEW_PUBLIC_KEY:'',MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(ownerKey)}), /missing MOVO_OWNER/);
   assert.throws(() => verify({MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY:pem(ownerKey).replaceAll('\n','\r\n')}),/attestation invalid/);
@@ -247,4 +253,46 @@ test('owner signatures cover both stores, enforce every row and cannot substitut
   commit();
   assert.throws(verify,/candidate identity/);
   assert.equal(fs.readFileSync(output,'utf8'),'');
+});
+
+test('builds require only genuine per-store declarations and rights records, without a signature or Git checkout', t=>{
+  const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-records-')));
+  t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+  const base=path.join(tmp,'docs/store-compliance');
+  fs.mkdirSync(path.join(base,'evidence'),{recursive:true});
+  fs.writeFileSync(path.join(base,'metadata.json'), JSON.stringify(m));
+  const file=path.join(base,'build-records.json');
+  const records={schemaVersion:1,bundleId:m.bundleId,apple:{},google:{}};
+  const save=()=>fs.writeFileSync(file,JSON.stringify(records));
+  const build=store=>run(tmp,[store,'build'],{});
+  assert.throws(()=>build('apple'),/build-records/);
+  save();
+  for (const store of ['apple','google']) {
+    assert.throws(()=>build(store),/Store compliance records, Rights and licensing/);
+    for (const key of ['storeDeclarations','rightsAndLicensing']) {
+      const text='SYNTHETIC ONLY '+store+' '+key;
+      const evidence='docs/store-compliance/evidence/'+store+'-'+key+'.md';
+      fs.writeFileSync(path.join(tmp,evidence),text);
+      records[store][key]={status:'reviewed',reviewer:'fixture',reviewedOn:'2024-02-29',evidence,
+        sha256:crypto.createHash('sha256').update(text).digest('hex')};
+      save();
+      if (key==='storeDeclarations') assert.throws(()=>build(store),/HELD: Rights and licensing$/);
+    }
+    assert.match(build(store),/No submission approval/);
+  }
+  const valid=records.apple.storeDeclarations;
+  for (const bad of [{status:'pending'},{reviewer:' '},{reviewedOn:'9999-12-31'},{sha256:'0'.repeat(64)},{evidence:'../path'}]) {
+    records.apple.storeDeclarations={...valid,...bad};
+    save();
+    assert.throws(()=>build('apple'),/HELD: Store compliance records$/);
+    assert.match(build('google'),/verified/);
+  }
+  records.apple.storeDeclarations=valid;
+  save();
+  fs.appendFileSync(path.join(tmp,valid.evidence),'tampered');
+  assert.throws(()=>build('apple'),/Store compliance records/);
+  records.bundleId='other'; save();
+  assert.throws(()=>build('google'),/build-records/);
+  fs.writeFileSync(path.join(base,'evidence.json'),JSON.stringify({reviews:{}}));
+  assert.match(run(tmp,['google','history'],{}),/protected Play history/);
 });

@@ -1,3 +1,7 @@
+## 2026-12-19 — Store records, production checks and scenery
+
+Codex · [feat/store-requirements-20261219](https://github.com/nasrinaiv0/movo/tree/feat/store-requirements-20261219) · [scope, evidence, risks and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md). From #495, separate two pending build records from signed delivery review, verify live main, handle development server startup resets, follow dock drags directly and keep landscapes clear of overlays and launch. Web build, 2,511 app tests, 154 release tests, development server, Python, wearable, signature, lint and Chromium checks passed locally. Hosted PR checks pending. Verified #495 on the live site. No store signing or approval.
+
 ## 2026-12-19 — Run and download production builds on #495
 
 Codex · [#495](https://github.com/nasrinaiv0/movo/pull/495) · [scope, verification and rollback](engineering/updates/2026-12-19-owner-review.md#signed-production-downloads--19-december-2026). The owner requested signed IPA and AAB downloads after merge. Removed Apple number entry, checked Apple history and retained IPAs, simplified the download links and removed the separate checklist file. 153 Node tests, 19 Python tests, 12 wearable checks and six workflow lint checks passed locally. Hosted checks pending. Signing, delivery and store review remain separately controlled. Draft #493 remains separate.
