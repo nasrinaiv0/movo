@@ -163,6 +163,18 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("XCTAssertTrue(dismissed", welcome)
         self.assertNotIn("dismissWelcome(", other_steps)
 
+    def test_plan_close_requires_disappearance_and_cannot_repeat_an_agreement(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        plans, agreement = source.split("case .plans:", 1)[1].split("case .agreement:", 1)
+        self.assertIn("testPlanCloseMustDismissTheSameOffer", source)
+        self.assertIn("waitForSteadyFrame(close)", plans)
+        self.assertIn("close.waitForNonExistence(timeout: 5)", plans)
+        self.assertIn('web.staticTexts["Upgrade MOVO"].exists', plans)
+        self.assertIn("whileCurrent: current", plans)
+        self.assertIn("XCTAssertTrue(dismissed", plans)
+        self.assertNotIn("dismissPlans(", agreement)
+        self.assertEqual(agreement.count("tapIfVisible(accept,"), 1)
+
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]

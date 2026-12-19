@@ -34,6 +34,9 @@ class MainViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(movoNative)
+        #if MOVO_WIDGET_HOST
+        if #available(iOS 17.0, *) { bridge?.registerPluginInstance(MovoWidgetsPlugin()) }
+        #endif
     }
 
     override func viewDidLayoutSubviews() {

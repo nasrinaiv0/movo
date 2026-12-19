@@ -3340,6 +3340,7 @@ function App() {
     onRequest: request => {
       if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== preferenceOwner || sheetOpenRef.current) return;
       if (!c.workspaceReady) return;
+      if (request.kind === 'widgetQuick') { c.blankEntry('expense'); return; }
       if (request.kind === 'scanner') { c.openScanner(); return; }
       if (request.kind === 'planning') { go('FinancialPlanning'); return; }
       if (request.kind === 'accounts') { if (c.openProfiles) c.openProfiles(); else go('Profile'); return; }

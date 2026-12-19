@@ -1,0 +1,54 @@
+name: MOVO unsigned Apple companion surfaces
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "ios/App/MOVOWidgets/**"
+      - "ios/App/App/MainViewController.swift"
+      - "ios/App/App.xcodeproj/project.pbxproj"
+      - "src/companion/widgets/**"
+      - "src/assets/widget/**"
+      - "scripts/companion/**"
+      - ".github/workflows/companion-apple.yml"
+permissions:
+  contents: read
+concurrency:
+  group: movo-apple-companion-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  widget-extension:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+      - name: Select the stable Apple toolchain
+        run: python3 scripts/select-ios-toolchain.py
+      - name: Check native projections on the host
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          swiftc -swift-version 5 -warnings-as-errors ios/App/MOVOWidgets/CardPacket.swift scripts/companion/CardPacketTests.swift -o "$RUNNER_TEMP/packet"
+          "$RUNNER_TEMP/packet"
+      - name: Prepare a fixture-free build of the PR head
+        run: |
+          set -euo pipefail
+          npx --yes npm@11.19.1 ci
+          node --test scripts/companion/*.test.cjs
+          npm run build:app-store
+          npx cap sync ios
+          node scripts/companion/stage-apple.cjs --simulator "$RUNNER_TEMP/surfaces"
+      - name: Compile the host, Watch companion and WidgetKit extension without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$RUNNER_TEMP/surfaces/ios/App/App.xcodeproj" \
+            -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -onlyUsePackageVersionsFromResolvedFile -derivedDataPath "$RUNNER_TEMP/surface-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build -quiet
+          python3 scripts/companion/check_apple_bundle.py "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app"

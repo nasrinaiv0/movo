@@ -1,3 +1,7 @@
+## 2026-12-19 — Stage WidgetKit, Live Activities and Control Center in an unsigned companion project
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added a separate Apple extension build, strict display packet validation, simulator CI and targeted plan dismissal confirmation in guest acceptance. Standard signed targets are unchanged.
+
 ## 2026-12-19 — Build an account-scoped widget gallery and private Android provider
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added 24 card models, opt-in delivery, a configurable Android widget, 72 static poses and a mixed-currency planning correction. See the [widget contract](../../docs/COMPANION_WIDGETS.md).

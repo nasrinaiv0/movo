@@ -103,6 +103,34 @@ final class MOVOAcceptance: XCTestCase {
         return waitForDismissal()
     }
 
+    // During WebKit compositing a successful tap is not evidence of dismissal.
+    // Retry only this non-purchasing close control, on the same identified sheet.
+    private func dismissPlans(tapClose: () -> Bool, isGone: () -> Bool,
+                              sameOffer: () -> Bool) -> Bool {
+        guard tapClose() else { return false }
+        if isGone() { return true }
+        guard sameOffer(), tapClose() else { return false }
+        return isGone()
+    }
+
+    func testPlanCloseMustDismissTheSameOffer() {
+        var taps = 0
+        func attempt(_ clearsAfter: Int, same: Bool) -> Bool {
+            taps = 0
+            return dismissPlans(tapClose: { taps += 1; return true },
+                                isGone: { taps >= clearsAfter }, sameOffer: { same })
+        }
+        XCTAssertTrue(attempt(1, same: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertFalse(attempt(2, same: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertTrue(attempt(2, same: true))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(attempt(3, same: true))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(dismissPlans(tapClose: { false }, isGone: { true }, sameOffer: { true }))
+    }
+
     func testWelcomeDismissalIsBounded() {
         var taps = 0
         func attempt(_ clearsAfter: Int, welcome: Bool) -> Bool {
@@ -260,7 +288,19 @@ final class MOVOAcceptance: XCTestCase {
                 })
                 XCTAssertTrue(dismissed, "Welcome remained open after tapping Skip")
             case .plans:
-                XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
+                let close = web.buttons[step.rawValue]
+                let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
+                let dismissed = dismissPlans(tapClose: {
+                    self.waitForSteadyFrame(close)
+                    return self.tapIfVisible(close, timeout: 10, whileCurrent: current)
+                }, isGone: {
+                    close.waitForNonExistence(timeout: 5) && current()
+                }, sameOffer: {
+                    current() && web.staticTexts["Upgrade MOVO"].exists &&
+                        close.exists && close.isHittable && close.isEnabled
+                })
+                if !dismissed { attach("MOVO-plan-dismissal-incomplete") }
+                XCTAssertTrue(dismissed, "Plan offer remained visible after closing it")
             case .agreement:
                 XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
