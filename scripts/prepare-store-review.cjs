@@ -34,12 +34,25 @@ function report(root, candidate, manifest, rights) {
   const apple = gaps('apple');
   const google = gaps('google');
   const appleRights = submissionGaps(root,rights).filter(k => k !== 'signedDeviceAndLiveBackend');
+  // Group related references for display only. Each validator still reports its own gaps.
+  const topics = [
+    ['Name and trademark', 'nameAndTrademark', 'identityRights'],
+    ['Assets and licences', 'originalAssetsAndLicenses', 'commercialAssetsAndMarketData'],
+    ['Single App Store record', 'singleAppStoreRecord', 'appleStoreSetup'],
+    ['Listing and screenshots', 'storeMetadataAndScreenshots', 'metadataAndReviewAccess'],
+  ];
+  const missing = new Set([...appleRights, ...apple]);
+  const grouped = new Set(topics.flatMap(([, ...keys]) => keys));
+  const references = topics.flatMap(([label, ...keys]) => {
+    const open = keys.filter(key => missing.has(key)).map(key => google.includes(key) ? key+' (both stores)' : key);
+    return open.length ? ['- '+label+' — '+open.join(', ')] : [];
+  });
   const list = names => names.join(', ') || 'No missing entries detected';
-  const status = missing => missing ? 'Incomplete' : 'Records present. Credentials and authorization still need verification.';
+  const status = missing => missing ? 'Incomplete repository records' : 'Records present. Credentials and authorization still need verification.';
   return [
     '<details><summary>Store review details</summary>',
     '',
-    '| Store | Optional notes before upload | Separate upload review |',
+    '| Store | Optional notes before upload | Repository evidence for upload |',
     '| --- | --- | --- |',
     '| Apple | ' + recordNote(root,'apple') + ' | ' + status(appleRights.length || apple.length) + ' |',
     '| Google Play | ' + recordNote(root,'google') + ' | ' + status(google.length) + ' |',
@@ -49,15 +62,18 @@ function report(root, candidate, manifest, rights) {
     '',
     'Source fingerprint  `'+candidate+'`',
     '',
-    'Outstanding upload records',
-    '- Apple rights first — '+list(appleRights),
-    '- Both stores — '+list(apple.filter(k=>google.includes(k))),
-    '- Apple only — '+list(apple.filter(k=>!google.includes(k))),
+    'Missing repository records for upload. This report cannot see App Store Connect or Google Play review status.',
+    'Reuse existing evidence wherever it covers the same release and scope. Shared records also apply to Google Play.',
+    '',
+    ...references,
+    '- Other Apple rights — '+list(appleRights.filter(k=>!grouped.has(k))),
+    '- Other shared records — '+list(apple.filter(k=>!grouped.has(k) && google.includes(k))),
+    '- Other Apple candidate records — '+list(apple.filter(k=>!grouped.has(k) && !google.includes(k))),
     '- Google only — '+list(google.filter(k=>!apple.includes(k))),
     '',
     'This report grants no approval. It cannot inspect protected settings or Play history.',
     'Finish source and Apple rights changes before recording the candidate fingerprint.',
-    'Download MOVO-store-review-draft from this run for a fresh worksheet. All entries begin pending.',
+    'Optional blank template: MOVO-store-review-draft. Pending defaults do not describe prior approvals.',
     'Keep existing verified records separate. Never replace them with the worksheet.',
     '[iPhone review instructions](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md)',
     '',

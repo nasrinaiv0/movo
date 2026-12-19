@@ -1,3 +1,7 @@
+## 2026-12-19 — Consolidate Apple release reminders
+
+Codex · `cleanup/ios-review-duplication` · [Scope, tests and remaining controls](engineering/updates/2026-12-19-apple-review-report.md). Based on #499 at 59bc473. Draft #493 remains independent. Apple reports skip optional build notes and group related upload records. Both evidence checks remain in force. Local reporting and release tests passed. Hosted checks pending.
+
 ## 2026-12-19 — Identify the failed Apple distribution check before saving an IPA
 
 Codex · `fix/apple-distribution-verification-20261219` · [Investigation, verification and rollback](engineering/updates/2026-12-19-apple-distribution-verification.md). [#498](https://github.com/nasrinaiv0/movo/pull/498) merged at ee04a96. [Production job 155877087301](https://github.com/nasrinaiv0/movo/actions/runs/50518101103/job/155877087301) passed provisioning and failed during iPhone verification. The old message hid the precise check. Separate signing failures by target, use an explicit certificate extraction prefix and support a build with existing credentials and profiles only. Local release tests, application tests, App Store build and iOS asset checks passed. Hosted macOS results and the protected build remain pending. No delivery or credential changes authorized. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) stays separate.
