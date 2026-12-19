@@ -27,7 +27,9 @@ enum MOVOShortcutInbox {
         guard let request = pending else { return nil }
         let remaining = request.deadline.timeIntervalSinceNow
         guard remaining > 0, remaining <= lifetime else { return nil }
-        return request.fields
+        var fields = request.fields
+        fields["requestID"] = request.id.uuidString.lowercased()
+        return fields
     }
 }
 
@@ -90,6 +92,8 @@ struct ReviewMOVOExpenseIntent: AppIntent {
     @Parameter(title: "Account", description: "Optional name of the MOVO account that paid.")
     var account: String?
 
+    @Parameter(title: "Category") var category: String?
+    @Parameter(title: "Note") var note: String?
     @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
     var currency: String?
     @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
@@ -97,7 +101,8 @@ struct ReviewMOVOExpenseIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let fields = try transactionFields(
-            ["kind": "expense", "amount": amountString(amount), "merchant": field(merchant), "account": optionalField(account)],
+            ["kind": "expense", "amount": amountString(amount), "merchant": field(merchant), "account": optionalField(account),
+             "category": optionalField(category, limit: 50), "note": optionalField(note, limit: 250)],
             currency: currency, date: transactionDate
         )
         try await MOVOShortcutInbox.enqueue(fields)
@@ -120,6 +125,8 @@ struct ReviewMOVOIncomeIntent: AppIntent {
     @Parameter(title: "Account", description: "Optional name of the MOVO account that received the income.")
     var account: String?
 
+    @Parameter(title: "Category") var category: String?
+    @Parameter(title: "Note") var note: String?
     @Parameter(title: "Currency code", description: "Optional three-letter ISO currency code, such as PHP or EUR. Leave empty when unspecified.")
     var currency: String?
     @Parameter(title: "Transaction date", description: "When this happened. Leave empty for now.")
@@ -127,7 +134,8 @@ struct ReviewMOVOIncomeIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         let fields = try transactionFields(
-            ["kind": "income", "amount": amountString(amount), "merchant": field(payer), "account": optionalField(account)],
+            ["kind": "income", "amount": amountString(amount), "merchant": field(payer), "account": optionalField(account),
+             "category": optionalField(category, limit: 50), "note": optionalField(note, limit: 250)],
             currency: currency, date: transactionDate
         )
         try await MOVOShortcutInbox.enqueue(fields)
@@ -267,6 +275,50 @@ struct OpenMOVOAutomationIntent: AppIntent {
     }
 }
 
+@available(iOS 16.0, *)
+struct AskMOVOIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ask MOVO on this device"
+    static var description = IntentDescription("Open an on-device answer in MOVO after unlock. No balance is spoken on the Lock Screen.")
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *) static var supportedModes: IntentModes { .foreground }
+
+    @Parameter(title: "Question", description: "For example, how much did I spend today?")
+    var question: String
+
+    func perform() async throws -> some IntentResult {
+        try await MOVOShortcutInbox.enqueue(["kind": "ask", "question": field(question, limit: 300)])
+        return .result()
+    }
+}
+
+@available(iOS 16.0, *)
+enum MOVOCompanionDestination: String, AppEnum {
+    case spending, allowance, bills, planning, accounts, voiceRoom
+
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "MOVO tool")
+    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
+        .spending: "Today's spending", .allowance: "Weekly allowance", .bills: "Upcoming bills",
+        .planning: "Financial planning", .accounts: "Account switcher", .voiceRoom: "Voice companion"
+    ]
+}
+
+@available(iOS 16.0, *)
+struct OpenMOVOCompanionIntent: AppIntent {
+    static var title: LocalizedStringResource = "Open a MOVO financial tool"
+    static var description = IntentDescription("Choose an account or see your financial information in the unlocked app.")
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *) static var supportedModes: IntentModes { .foreground }
+
+    @Parameter(title: "Tool") var destination: MOVOCompanionDestination
+
+    func perform() async throws -> some IntentResult {
+        try await MOVOShortcutInbox.enqueue(["kind": destination.rawValue])
+        return .result()
+    }
+}
+
 // The iOS 27.3 SDK's @AppIntent(.tool) adds ToolIntent conformance. Put it on
 // versioned extensions so the same Shortcuts remain available back to iOS 16.
 // Raw notifications and free-form dictation are deliberately excluded.
@@ -301,6 +353,16 @@ struct MOVOAppShortcuts: AppShortcutsProvider {
             intent: ReviewMOVOSentenceIntent(),
             phrases: ["Review a transaction in \(.applicationName)"],
             shortTitle: "Review transaction", systemImageName: "mic"
+        )
+        AppShortcut(
+            intent: AskMOVOIntent(),
+            phrases: ["Ask \(.applicationName) about my finances", "Ask \(.applicationName) a question"],
+            shortTitle: "Ask MOVO", systemImageName: "bubble.left"
+        )
+        AppShortcut(
+            intent: OpenMOVOCompanionIntent(),
+            phrases: ["Show \(\.$destination) in \(.applicationName)", "Use a financial tool in \(.applicationName)"],
+            shortTitle: "Financial tools", systemImageName: "chart.bar"
         )
         AppShortcut(
             intent: OpenMOVOAutomationIntent(),

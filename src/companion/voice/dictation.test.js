@@ -1,0 +1,64 @@
+import { dictate, privateUtterance } from './dictation';
+import { startDeviceSpeech } from '../../lib/deviceSpeech';
+import { MovoNative } from '../../lib/native';
+import { nativePlatform } from '../../lib/platform';
+jest.mock('../../lib/native',()=>({MovoNative:{startLocalSpeech:jest.fn(),stopLocalSpeech:jest.fn()}}));
+jest.mock('../../lib/platform',()=>({nativePlatform:jest.fn()}));
+afterEach(()=>{
+  delete window.SpeechRecognition;
+  delete window.speechSynthesis;
+  delete window.SpeechSynthesisUtterance;
+  jest.useRealTimers();
+});
+test('never falls back to a remote microphone',()=>{
+  nativePlatform.mockReturnValue('web');
+  const start=jest.fn();
+  window.SpeechRecognition=class { start=start; };
+  expect(dictate('en',jest.fn(),jest.fn())).toBeNull();
+  expect(start).not.toHaveBeenCalled();
+  expect(privateUtterance('OTP 12345')).toBe(false);
+  expect(privateUtterance('safe\u202dtext')).toBe(false);
+});
+test('local microphone accepts only one complete result, detaches and cancels at deadline',()=>{
+  jest.useFakeTimers();
+  nativePlatform.mockReturnValue('web');
+  let mic;
+  const abort=jest.fn(),onText=jest.fn(),onError=jest.fn();
+  window.SpeechRecognition=class { processLocally=false;abort=abort;start(){mic=this;} };
+  dictate('fil-PH',onText,onError);
+  expect(mic).toMatchObject({processLocally:true,lang:'fil-PH',continuous:false});
+  const late=mic.onresult;
+  const event={results:[{isFinal:true,0:{transcript:'Magkano?'}}]};
+  late(event);late(event);
+  expect(onText).toHaveBeenCalledTimes(1);
+  expect(abort).toHaveBeenCalledTimes(1);
+  dictate('en-PH',onText,onError);
+  jest.advanceTimersByTime(32000);
+  expect(abort).toHaveBeenCalledTimes(2);
+  expect(onError).toHaveBeenCalledTimes(1);
+});
+test('ignores stale native recognition after dismissal',async()=>{
+  nativePlatform.mockReturnValue('ios');
+  let done;
+  const onText=jest.fn();
+  MovoNative.startLocalSpeech.mockImplementation(()=>new Promise(r=>{done=r;}));
+  MovoNative.stopLocalSpeech.mockResolvedValue({});
+  const job=dictate('en-PH',onText,jest.fn());
+  job.cancel();
+  done({text:'Show spending'});
+  await Promise.resolve();
+  expect(MovoNative.stopLocalSpeech).toHaveBeenCalledTimes(1);
+  expect(onText).not.toHaveBeenCalled();
+});
+test('local replies refuse to play on network-only browser voices',()=>{
+  nativePlatform.mockReturnValue('web');
+  const speak=jest.fn();
+  window.SpeechSynthesisUtterance=class {};
+  window.speechSynthesis={speak,getVoices:()=>[{localService:false,lang:'en-PH'}]};
+  expect(startDeviceSpeech('Private response',{localOnly:true})).toBeNull();
+  expect(speak).not.toHaveBeenCalled();
+  window.speechSynthesis.getVoices=()=>[{localService:false,lang:'en-PH'},{localService:true,lang:'en-US'}];
+  const job=startDeviceSpeech('Allowed',{localOnly:true});
+  expect(speak.mock.calls[0][0].voice.localService).toBe(true);
+  job.cancel();
+});

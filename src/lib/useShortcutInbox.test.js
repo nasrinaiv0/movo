@@ -85,3 +85,18 @@ test('owner replacement discards the old native request without delivering it or
   await render({ epoch: 2 });
   expect(received).not.toHaveBeenCalled();
 });
+
+test('only accepts one delivery of each native request ID, even across resume or an owner switch', async () => {
+  const id='b79c2a00-7f47-4c32-94f2-f6e18a363275';
+  const request={ ...income,requestID:id };
+  MovoNative.consumeShortcutRequest.mockResolvedValue({ request });
+  await render({});
+  await listeners.resume();
+  await listeners.shortcutReady();
+  await render({epoch:3});
+  await listeners.resume();
+  expect(received).toHaveBeenCalledTimes(1);
+  MovoNative.consumeShortcutRequest.mockResolvedValue({request:{ ...income,requestID:'not-an-id' }});
+  await listeners.resume();
+  expect(received).toHaveBeenCalledTimes(1);
+});

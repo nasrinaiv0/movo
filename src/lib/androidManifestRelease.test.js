@@ -96,9 +96,16 @@ describe('Android works on every device (2026-11-17)', () => {
     expect(features).toEqual({ 'android.hardware.camera': 'false', 'android.hardware.camera.autofocus': 'false', 'android.hardware.microphone': 'false' });
   });
 
+  test('profile protection uses the public strong biometric API with a compatibility gate', () => {
+    const plugin = readFileSync(path.resolve(__dirname, '../../android/app/src/main/java/com/nasrinai/movo/MovoNativePlugin.java'), 'utf8');
+    expect(plugin).toContain('BiometricManager.Authenticators.BIOMETRIC_STRONG');
+    expect(plugin).toMatch(/SDK_INT < (?:30|Build.VERSION_CODES.R)/);
+    expect(manifest).not.toMatch(/android.hardware.(?:fingerprint|biometrics)/);
+  });
+
   test('no location, contacts, storage or phone permissions are requested', () => {
     expect(permissions).toEqual(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS',
-      'android.permission.RECORD_AUDIO', 'com.android.vending.BILLING']);
+      'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'com.android.vending.BILLING']);
   });
 });
 

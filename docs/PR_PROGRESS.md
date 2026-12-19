@@ -1,3 +1,7 @@
+## 2026-12-19 — Extend authenticated Siri reviews and add private companion conversations
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds on-device answers, microphone controls, review-only dictation and confirmation for chat saves. 300 focused tests passed.
+
 ## 2026-12-19 — Synchronize draft with PR 503
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include 364ebe8 from main, preserving both progress histories and all existing release protections.

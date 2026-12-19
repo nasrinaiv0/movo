@@ -15,7 +15,7 @@
 
 ## Review without a device key on iOS 16+
 
-Open **Shortcuts → Apps → MOVO**. Choose an action below. Transaction reviews require Platinum. The receipt scanner follows its existing Gold or Platinum entitlement. No action can send money. MOVO opens for review even if **Log without asking** is enabled for background logging.
+Open **Shortcuts → Apps → MOVO**. Choose an action below. Manual review of a single expense or income, including a spoken one, is available on Free in local mode. Cloud write rules still apply. Transfer, alert and Apple Pay automation retain their existing plan checks. The receipt scanner follows its existing Gold or Platinum entitlement. No action can send money. MOVO opens for review even if **Log without asking** is enabled for background logging.
 
 | Action in Shortcuts | Input | In MOVO |
 | --- | --- | --- |
@@ -26,6 +26,10 @@ Open **Shortcuts → Apps → MOVO**. Choose an action below. Transaction review
 | Review a payment alert in MOVO | Select Bank or wallet app, Bank SMS, Apple Wallet or Apple Pay issuer. Map the alert text and optional institution name | Inspect the recognized payment. Pass only a completed payment from a trusted sender |
 | Review a spoken transaction in MOVO | Dictate Text or a sentence such as “I transferred 500 from Cash to Savings” | Confirm the type, accounts, currency, amount and description |
 | Open a MOVO automation | Receipt scanner, Scheduled transactions or Automatic logging | Open the selected screen with the usual plan checks |
+| Ask MOVO on this device | One question | Open a private answer after unlock |
+| Open a MOVO financial tool | Spending, allowance, bills, planning, accounts or voice | Show the selected tool, never switch identity automatically |
+
+For expense and income reviews a category or note may be included. A recurring phrase remains a note. Check the proposed date, time, currency and wallet. An intent request UUID is used only to drop repeated handoffs. A new app-owned transaction ID is reused on save retries.
 
 Start with a fictional example in **Settings → Automatic logging → Test shortcut**. Select a source and tap **Preview**. Voice includes examples for all three transaction types. Only the preview runs on-device. It neither registers the input nor calls the logging API. The surrounding settings screen may still register an eligible device for background logging. Closing the tester or changing source clears the example. The Apple Pay input expects a positive numeric amount with a decimal point. Dictation supports English and Filipino patterns. A single amount and a description are required.
 

@@ -144,6 +144,7 @@ import { reconcileAndCommitOfflineWorkspace } from './lib/offlineSyncTransport';
 import { unsyncedChangeCount } from './lib/unsyncedChanges';
 import { ConfirmProvider, deleteRecord, useConfirmController } from './components/ConfirmDialog';
 import { lazyScreen, preloadScreens } from './lib/lazyScreen';
+import { minor } from './companion/units';
 import { newRecordId } from './lib/recordId';
 import { CLOUD_READ_TIMEOUT_MS, CLOUD_WRITE_TIMEOUT_MS, isNetworkFailure, withTimeout } from './lib/networkFailure';
 import { readRequiredFinancialCloudViews } from './lib/cloudFinancialReadGate';
@@ -187,6 +188,7 @@ const ExchangeRates = lazyScreen(() => import('./screens/ExchangeRates'));
 const CryptoMarket = lazyScreen(() => import('./screens/CryptoMarket'));
 const StocksMarket = lazyScreen(() => import('./screens/StocksMarket'));
 const Archive = lazyScreen(() => import('./screens/Archive'));
+const VoiceRoom = React.lazy(() => import('./companion/voice/VoiceRoom'));
 const NasrinAIChat = lazyScreen(() => import('./components/NasrinAIChat'));
 const TermsOfService = lazyScreen(() => import('./screens/Legal'), { pick: 'TermsOfService' });
 const PrivacyPolicy = lazyScreen(() => import('./screens/Legal'), { pick: 'PrivacyPolicy' });
@@ -505,6 +507,7 @@ function App() {
   }, []);
   const endBurst = useCallback(() => setBurst(null), []);
   const dupAck = useRef('');
+  const shortcutWrite = useRef(null);
   const notify = useCallback((msg) => { setToast(msg); window.clearTimeout(window.__movoToast); window.__movoToast = window.setTimeout(() => setToast(''), 2800); }, []);
   const loadOwnedLocal = useCallback((ownerId) => {
     const stored=loadOfflineWorkspace(ownerId);
@@ -1583,8 +1586,9 @@ function App() {
     // balance would be re-converted at each day's rate (audit 2026-11-23).
     if (type === 'transfer' && !sameTransferCurrency(formAccounts, draft.account_id, draft.transfer_to_account_id)) { setError(tr('Transfers move money between accounts in the same currency. For another currency, record an expense from one account and an income in the other.')); return false; }
     if (sheet?.name === 'shortcutReview') {
-      if (locked || !setupDone || busy || !can('automation') || !safeCloudAccess
-        || sheet.epoch !== preferenceEpochRef.current || preferenceOwnerRef.current !== session?.user?.id) {
+      const manual = sheet.manualReview && draft.source === 'Manual' && ['income','expense'].includes(type);
+      if (locked || !setupDone || busy || shortcutWrite.current || (!manual && (!can('automation') || !safeCloudAccess))
+        || sheet.epoch !== preferenceEpochRef.current || preferenceOwnerRef.current !== (session?.user?.id || null)) {
         setError(tr('Could not save. Please try again.')); return false;
       }
       if (!validShortcutAccounts(draft, formAccounts, sheet.currency)) {
@@ -1605,6 +1609,7 @@ function App() {
       draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
     if (dup && dupAck.current !== sig) { if (prefs.companionMode === 'studio') celebrate(tr('Save again to log it anyway.'), null, 'duplicate'); dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
+    if (sheet?.name === 'shortcutReview') shortcutWrite.current = sheet;
     setBusy(true);
     let uploadedReceiptPath = '';
     const oldReceiptPath = draft.receipt_path_to_delete || (draft.receipt_file ? draft.receipt_path : '');
@@ -1612,7 +1617,7 @@ function App() {
     // account's device copy and uploads automatically on reconnect.
     let online = cloudMode;
     // A new record gets its UUID here, so the cloud save and any device fallback describe the same record.
-    const newId = editingId ? null : newRecordId();
+    const newId = editingId ? null : (sheet?.name === 'shortcutReview' ? sheet.recordId : newRecordId());
     try {
       let receiptPath = draft.receipt_path || null;
       if (draft.receipt_file) {
@@ -1749,7 +1754,10 @@ function App() {
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
       setError(err?.message || (editingId ? 'Could not update this transaction. Check the details and try again.' : 'Could not save this transaction. Check the selected account and try again.'));
       return false;
-    } finally { setBusy(false); }
+    } finally {
+      if (shortcutWrite.current === sheet) shortcutWrite.current = null;
+      setBusy(false);
+    }
   };
   const handleCsvFile = (file) => {
     if (!file) return;
@@ -2304,19 +2312,46 @@ function App() {
     } catch { setPendingLog(entry); }
   }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated, categoryMemory]);
   /* ---------- logging from the NasrinAI chat (parsed on this device; see lib/chatLog.js) ---------- */
+  const chatScope = useRef(null);
+  useLayoutEffect(() => {
+    chatScope.current = { epoch:preferenceEpoch, accounts:accountsView, rows:rawTxs,
+      ready:briefingScopeReady && show && setupDone && can('fullAI') && (!cloudMode || can('cloudWrite')) };
+    return () => { chatScope.current = null; };
+  });
   const logFromChat = useCallback(async (entries, force = false) => {
+    const current = () => chatScope.current?.ready && chatScope.current.epoch === preferenceEpoch
+      && preferenceEpochRef.current === preferenceEpoch && preferenceOwnerRef.current === (session?.user?.id || null)
+      && !document.hidden && viewRef.current === 'NasrinAI';
+    if (!current() || !entries.length) return null;
     const open = accountsView.filter(a => !a.is_archived);
-    if (!open.length) throw new Error('account_required');
-    const saved = []; const skipped = [];
-    let online = cloudMode;
-    for (const e of entries) {
-      const account = matchAccount(e.accountHint || '', open);
+    const drafts = entries.map(e => {
+      const choices = open.filter(a => !e.currency || a.currency === e.currency);
+      const account = matchAccount(e.accountHint || '', choices);
       if (!account) throw new Error('account_required');
-      const currency = account?.currency || e.currency || base;
+      const currency = account.currency || base;
+      if (!['expense', 'income'].includes(e.type) || minor(e.amount, currency) <= 0 ||
+          !e.merchant?.trim() || /[\u202a-\u202e\u2066-\u2069]/.test(e.merchant)) throw new Error('invalid_draft');
       const stamp = new Date(e.date); const now = new Date();
       stamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-      const payload = { merchant: e.merchant, amount: e.amount, currency, transaction_type: e.type, category: e.category, account_id: account?.id || 'local', occurred_at: stamp.toISOString(), note: tr('Logged from NasrinAI chat') };
-      const dup = force ? null : findDuplicate(payload, [...saved, ...rawTxs]);
+      const payload = { merchant: e.merchant, amount: e.amount, currency, transaction_type: e.type, category: e.category,
+        account_id: account.id, occurred_at: stamp.toISOString(), note: tr('Logged from NasrinAI chat') };
+      return { e, payload, account, stamp };
+    });
+    const approved = await confirm({
+      title: force ? tr('Log this payment?') : tr('Review transactions'),
+      name: session?.user ? maskEmail(session.user.email) : tr('On this device'),
+      message: <>{drafts.map(({ e, payload, account, stamp }, index) => <span key={index} style={{display:'block',marginBlock:'0.6em'}}>
+        {e.type === 'expense' ? tr('Expense') : tr('Income')} · <bdi>{money(payload.amount,payload.currency)} {payload.currency}</bdi>
+        <br/><bdi>{e.merchant}</bdi> · <bdi>{account.name}</bdi> · {dayKey(stamp)}
+      </span>)}</>, confirmLabel: force ? tr('Log anyway') : tr('Save'),
+    });
+    if (!approved || !current() || !drafts.every(({account}) => chatScope.current.accounts.some(
+      a => a.id === account.id && !a.is_archived && a.name === account.name && a.currency === account.currency))) return null;
+    const saved = []; const skipped = [];
+    let online = cloudMode;
+    for (const { e, payload, account } of drafts) {
+      if (!current()) break;
+      const dup = force ? null : findDuplicate(payload, [...saved, ...chatScope.current.rows]);
       if (dup) { skipped.push({ ...payload, id: `dup-${skipped.length}-${dup.id}`, duplicateOf: dup, entry: e, accountName: account?.name || '' }); continue; }
       const id = newRecordId();
       // Offline-first: once the cloud cannot be reached, the rest of the entries are saved on the device copy.
@@ -2326,6 +2361,7 @@ function App() {
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
       saved.push({ ...row, accountName: account?.name || '' });
     }
+    if (!current()) return null;
     if (saved.length) {
       saved.forEach(r => markFresh(r.id));
       setRawTxs(cur => [...saved, ...cur]);
@@ -2333,7 +2369,7 @@ function App() {
       celebrate();
     } else if (skipped.length) notify(dupText(skipped[0].duplicateOf));
     return [...saved, ...skipped];
-  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, rawTxs, celebrate]);
+  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, preferenceEpoch, confirm, celebrate]);
   /* Chat shortcuts: one tap to log, scan or read a MOVO section; summaries are worked out on this device. */
   const chatSummary = (range) => {
     const label = range === 'today' ? tr('Today') : tr('This month');
@@ -3101,6 +3137,12 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
+    openVoice: (kind='voiceRoom', question='') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      const input = typeof question === 'string' && question.length<=300 && !/[\p{Cc}<>\u202a-\u202e\u2066-\u2069]/u.test(question) ? question.trim() : '';
+      setSheet({name:'voiceRoom',epoch:preferenceEpoch,kind,question:input});
+    },
     openProfiles: isNativeApp() && !!session?.user && briefingScopeReady ? () => setSheet({name:'profiles',epoch:preferenceEpoch}) : null,
     endActiveProfile: performSignOut,
     profileCurrent: () => preferenceOwnerRef.current === preferenceOwner && preferenceEpochRef.current === preferenceEpoch,
@@ -3237,29 +3279,47 @@ function App() {
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   const formAccounts = accountsView.filter(a => !a.is_archived);
+  const reviewInput = request => {
+    if (!c.workspaceReady || !c.profileCurrent() || busy || document.hidden) return;
+    const draft = readShortcutDraft(request);
+    if (!draft.ok) { notify(tr('No clear transaction found. Check the amount and description.')); return; }
+    const basic = ['expense','income','voice'].includes(request.kind) && ['expense','income'].includes(draft.type);
+    if (!basic && (!can('automation') || !safeCloudAccess)) { c.openAutoLog(); return; }
+    if (!shortcutAccounts(formAccounts, draft.currency).length) {
+      notify(draft.currency ? tr('Choose an account in {currency}.', { currency: draft.currency })
+        : tr('Add an account or card in Wallet first, then log this transaction.'));
+      return;
+    }
+    dupAck.current = '';
+    setError('');
+    const initial = shortcutForm(draft, formAccounts, { memory: categoryMemory, categorySuggestions, autoCategory: prefs.autocat !== false });
+    const manualReview = basic && (!can('automation') || !safeCloudAccess || request.inApp === true);
+    if (manualReview) initial.source = 'Manual';
+    setSheet({ name:'shortcutReview', initial, currency:draft.currency, epoch:preferenceEpoch, manualReview, recordId:newRecordId() });
+  };
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
-    ready: setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
+    ready: c.workspaceReady && setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
       && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
-      && (!session?.user || (entitlementReady && safeCloudAccess)),
+      && (!session?.user || (entitlementReady && (safeCloudAccess || !cloudMode))),
     onRequest: request => {
       if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== preferenceOwner || sheetOpenRef.current) return;
+      if (!c.workspaceReady) return;
       if (request.kind === 'scanner') { c.openScanner(); return; }
-      if (request.kind === 'setup' || !can('automation')) { c.openAutoLog(); return; }
-      if (request.kind === 'scheduled') { go('ScheduledTransactions'); return; }
-      const draft = readShortcutDraft(request);
-      if (!draft.ok) { notify(tr('No clear transaction found. Check the amount and description.')); return; }
-      if (!shortcutAccounts(formAccounts, draft.currency).length) {
-        notify(draft.currency ? tr('Choose an account in {currency}.', { currency: draft.currency })
-          : tr('Add an account or card in Wallet first, then log this transaction.'));
+      if (request.kind === 'planning') { go('FinancialPlanning'); return; }
+      if (request.kind === 'accounts') { if (c.openProfiles) c.openProfiles(); else go('Profile'); return; }
+      if (['voiceRoom','ask','spending','allowance','bills'].includes(request.kind)) {
+        c.openVoice(request.kind, request.question);
         return;
       }
-      dupAck.current = '';
-      setError('');
-      const initial = shortcutForm(draft, formAccounts, { memory: categoryMemory, categorySuggestions, autoCategory: prefs.autocat !== false });
-      setSheet({ name: 'shortcutReview', initial, currency: draft.currency, epoch: preferenceEpoch });
+      if (request.kind === 'setup' || (!['expense','income','voice'].includes(request.kind) && !can('automation'))) {
+        c.openAutoLog();
+        return;
+      }
+      if (request.kind === 'scheduled') { go('ScheduledTransactions'); return; }
+      reviewInput(request);
     },
   });
 
@@ -3317,7 +3377,7 @@ function App() {
       case 'TermsOfService': return <TermsOfService c={c} />;
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
-      case 'NasrinAI': return <NasrinAIChat session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
+      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onOpenLegal={openLegal} onAuthenticated={() => { go('Home'); }} onContinueLocally={() => { go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} />;
     }
@@ -3422,6 +3482,9 @@ function App() {
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
+      {sheet?.name === 'voiceRoom' && c.workspaceReady && show && sheet.epoch === preferenceEpoch &&
+        <React.Suspense fallback={null}><VoiceRoom key={preferenceEpoch} c={c} initial={sheet} onClose={() => setSheet(null)}
+          onReview={text => reviewInput({ kind:'voice', text, inApp:true })} /></React.Suspense>}
       {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview actorLabel={actorLabel}
         initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
         categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}

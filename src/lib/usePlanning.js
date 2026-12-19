@@ -119,5 +119,6 @@ export default function usePlanning(c, horizon = 62) {
   }), [data.occurrences, data.payments, subscriptionData]);
   const plans = useMemo(() => planGoalData(c.plans || [], data.planAllocations, toBase || ((v) => v)), [c.plans, data.planAllocations, toBase]);
   const summary = useMemo(() => planningSummary({ ...data, ...integrations, plans: c.plans || [], accounts, toBase: toBase || ((v) => v), today }), [data, integrations, c.plans, accounts, toBase, today]);
-  return { ...data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline };
+  return useMemo(() => ({ ...data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline }),
+    [data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline]);
 }

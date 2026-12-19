@@ -1,4 +1,6 @@
 import UIKit
+import AVFoundation
+import Speech
 import Capacitor
 import LocalAuthentication
 import Security
@@ -14,6 +16,8 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MovoNativePlugin"
     public let jsName = "MovoNative"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "startLocalSpeech", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stopLocalSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
@@ -36,6 +40,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     ]
     public override func load() {
         super.load()
+        for name in [UIApplication.didEnterBackgroundNotification, AVAudioSession.interruptionNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(interruptSpeech), name: name, object: nil)
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutReady),
                                                name: MOVOShortcutInbox.changed, object: nil)
         for name in [Notification.Name.NSProcessInfoPowerStateDidChange,
@@ -49,6 +56,128 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
+
+    // A single, explicitly requested on-device turn. Keep the audio buffer
+    // private to Speech and AVFoundation. Do not fall back to network recognition.
+    private var speechCall: CAPPluginCall?
+    private var speechEngine: AVAudioEngine?
+    private var speechRecognizer: SFSpeechRecognizer?
+    private var speechRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var speechTask: SFSpeechRecognitionTask?
+    private var speechTimer: DispatchWorkItem?
+
+    @objc func startLocalSpeech(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.speechCall == nil, UIApplication.shared.applicationState == .active,
+                  let language = call.getString("language"), language.count <= 32,
+                  let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)),
+                  recognizer.supportsOnDeviceRecognition else {
+                call.reject("local_speech_unavailable")
+                return
+            }
+            self.speechCall = call
+            self.speechRecognizer = recognizer
+            let timeout = DispatchWorkItem { [weak self, weak call] in
+                guard let self, let call, self.speechCall === call else { return }
+                self.finishSpeech(nil)
+            }
+            self.speechTimer = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: timeout)
+            SFSpeechRecognizer.requestAuthorization { [weak self, weak call] status in
+                DispatchQueue.main.async {
+                    guard let self, let call, self.speechCall === call else { return }
+                    guard status == .authorized else { self.finishSpeech(nil); return }
+                    let granted: (Bool) -> Void = { [weak self, weak call] allowed in
+                        DispatchQueue.main.async {
+                            guard let self, let call, self.speechCall === call else { return }
+                            guard allowed else { self.finishSpeech(nil); return }
+                            self.beginSpeech(call)
+                        }
+                    }
+                    if #available(iOS 17.0, *) {
+                        AVAudioApplication.requestRecordPermission(completionHandler: granted)
+                    } else {
+                        AVAudioSession.sharedInstance().requestRecordPermission(granted)
+                    }
+                }
+            }
+        }
+    }
+
+    private func beginSpeech(_ call: CAPPluginCall) {
+        guard let recognizer = speechRecognizer, recognizer.supportsOnDeviceRecognition,
+              recognizer.isAvailable, UIApplication.shared.applicationState != .background else {
+            finishSpeech(nil)
+            return
+        }
+        do {
+            let audio = AVAudioSession.sharedInstance()
+            try audio.setCategory(.record, mode: .measurement)
+            try audio.setActive(true)
+            let engine = AVAudioEngine()
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            guard format.channelCount > 0, format.sampleRate > 0 else {
+                try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+                finishSpeech(nil)
+                return
+            }
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.requiresOnDeviceRecognition = true
+            request.shouldReportPartialResults = false
+            speechEngine = engine
+            speechRequest = request
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+                request.append(buffer)
+            }
+            speechTask = recognizer.recognitionTask(with: request) { [weak self, weak call] recognition, error in
+                let final = recognition?.isFinal == true
+                let text = final ? recognition?.bestTranscription.formattedString : nil
+                if final || error != nil {
+                    DispatchQueue.main.async {
+                        guard let self, let call, self.speechCall === call else { return }
+                        self.finishSpeech(text)
+                    }
+                }
+            }
+            engine.prepare()
+            try engine.start()
+        } catch { finishSpeech(nil) }
+    }
+
+    private func finishSpeech(_ text: String?) {
+        let call = speechCall
+        speechCall = nil
+        speechTimer?.cancel()
+        speechTimer = nil
+        if let engine = speechEngine {
+            engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        }
+        speechRequest?.endAudio()
+        speechTask?.cancel()
+        speechTask = nil
+        speechRequest = nil
+        speechEngine = nil
+        speechRecognizer = nil
+        guard let call else { return }
+        if let text, !text.isEmpty, text.utf16.count <= 300, UIApplication.shared.applicationState == .active {
+            call.resolve(["text": text])
+        } else { call.reject("local_speech_unavailable") }
+    }
+
+    @objc private func interruptSpeech() {
+        DispatchQueue.main.async { self.finishSpeech(nil) }
+    }
+
+    @objc func stopLocalSpeech(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.finishSpeech(nil)
+            call.resolve()
+        }
+    }
 
     @objc private func shortcutReady() {
         notifyListeners("shortcutReady", data: [:])

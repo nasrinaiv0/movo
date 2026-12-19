@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MovoNativePlugin.class);
         registerPlugin(MovoWindowPlugin.class);
         registerPlugin(MovoSpeechPlugin.class);
+        registerPlugin(MovoDictationPlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge != null && bridge.getWebView() != null) {
             bridge.getWebView().setVerticalScrollBarEnabled(false);

@@ -226,6 +226,8 @@ describe('offline-first with Cloud Sync on', () => {
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => { container.querySelector('form.movo-ai-composer').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(mockCalls.create).toHaveLength(0);
+    await act(async () => { container.querySelector('.confirm-accept').click(); });
     await waitFor(() => container.querySelectorAll('.chat-log-row').length === 1, 'the chat log card');
     expect(mockCalls.create).toHaveLength(1);
     const sentId = mockCalls.create[0].id;
@@ -358,6 +360,8 @@ describe('offline-first with Cloud Sync on', () => {
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => { container.querySelector('form.movo-ai-composer').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(mockCalls.create).toHaveLength(0);
+    await act(async () => { container.querySelector('.confirm-accept').click(); });
   };
 
   test('"Not now" keeps the offline change on this device with a reminder; syncing later uploads it', async () => {
@@ -436,6 +440,8 @@ describe('offline-first with Cloud Sync on', () => {
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => { container.querySelector('form.movo-ai-composer').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(mockCalls.create).toHaveLength(0);
+    await act(async () => { container.querySelector('.confirm-accept').click(); });
     await waitFor(() => loadOfflineWorkspace(OWNER)?.dirty === true, 'the offline save');
     const before = JSON.stringify(loadOfflineWorkspace(OWNER));
     await nav(container, 'Menu');

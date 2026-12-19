@@ -70,6 +70,8 @@
 	<string>Save a MOVO friend profile QR image when you choose Save Image in the share sheet.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MOVO uses the camera when you choose to scan a receipt or a friend invite QR code. Friend QR images are read on your device.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>MOVO uses on-device speech recognition to turn your words into financial questions or drafts for your review.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>MOVO uses the microphone only while you talk to NasrinAI or dictate a record.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

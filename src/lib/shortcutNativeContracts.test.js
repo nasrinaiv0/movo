@@ -17,9 +17,12 @@ test('the six local examples refer to actual Shortcuts names and source options'
   expect(swift).toContain('case scanner, scheduled, setup');
 });
 
-test('all seven actions authenticate locally, open MOVO and use the expiring in-process inbox', () => {
+test('all nine actions authenticate locally, open MOVO and use the expiring in-process inbox', () => {
   const actions = swift.split(/struct \w+: AppIntent \{/).slice(1);
-  expect(actions).toHaveLength(7);
+  expect(actions).toHaveLength(9);
+  expect(swift).toContain('fields["requestID"] = request.id.uuidString.lowercased()');
+  expect(swift).toContain('intent: AskMOVOIntent()');
+  expect(swift).toContain('intent: OpenMOVOCompanionIntent()');
   for (const block of actions) {
     const body = block.split('\n}')[0];
     expect(body).toContain('.requiresLocalDeviceAuthentication');

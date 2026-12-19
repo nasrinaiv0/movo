@@ -894,6 +894,13 @@ describe('MOVO finance frontend', () => {
     });
     type('Spent 250 on Grab\nAdd 699 for gpt subs');
     await act(async () => { container.querySelector('form.movo-ai-composer').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    expect(container.querySelector('.confirm-dialog').textContent).toContain('ChatGPT Plus');
+    expect(loadLocalTransactions().some(t => t.note === 'Logged from NasrinAI chat')).toBe(false);
+    await answerConfirm(container, false);
+    expect(loadLocalTransactions().some(t => t.note === 'Logged from NasrinAI chat')).toBe(false);
+    expect(box.value).toContain('Spent 250');
+    await act(async () => { container.querySelector('form.movo-ai-composer').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+    await answerConfirm(container, true);
     const rows = container.querySelectorAll('.chat-log-row');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Grab');
@@ -1113,7 +1120,7 @@ describe('MOVO finance frontend', () => {
     nav(container, 'Menu');
     expect(container.querySelector('h1').textContent).toBe('Menu');
     const tiles = Array.from(container.querySelectorAll('.menu-tile strong')).map(n => n.textContent);
-    expect(tiles).toEqual(['Friends', 'Subscriptions', 'Cashback', 'Scheduled', 'Financial planning', 'Plans & limits', 'Exchange rates', 'Crypto market', 'Stocks market', 'Archive']);
+    expect(tiles).toEqual(['Friends', 'Subscriptions', 'Cashback', 'Scheduled', 'Voice companion', 'Financial planning', 'Plans & limits', 'Exchange rates', 'Crypto market', 'Stocks market', 'Archive']);
     expect(tiles).not.toContain('Profile');
     act(() => Array.from(container.querySelectorAll('.menu-tile')).find(tile => tile.querySelector('strong')?.textContent === 'Plans & limits').click());
     const combined = container.querySelector('[role="dialog"][aria-label="Budgets and plans"]');

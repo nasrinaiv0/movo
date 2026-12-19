@@ -67,7 +67,7 @@ export function ReceiptField({ form, setForm, cloudMode }) {
 }
 
 /** Calculator-first add/edit transaction sheet: type the amount on the keypad, pick a category, save. */
-export default function TransactionSheet({ actorLabel, currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, categorySuggestions = [], showBalance = true }) {
+export default function TransactionSheet({ reviewNote, actorLabel, currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, categorySuggestions = [], showBalance = true }) {
   // Auto categorization: suggest a category from the description until the person picks one themselves.
   const [expr, setExpr] = useState(form.amount ? String(form.amount) : '');
   const [typingCategory, setTypingCategory] = useState(false);
@@ -129,6 +129,9 @@ export default function TransactionSheet({ actorLabel, currency = 'PHP', form, s
     </div>
 
     <label className="tx-note"><Icon name="doc" size={18} /><input aria-label={tr('Description')} required maxLength={160} value={form.merchant} onChange={e => { const merchant = e.target.value; const category = autoCategory && !typingCategory && type === 'expense' ? guessCategory(merchant, { memory: categoryMemory, categorySuggestions }) : form.category; setForm({ ...form, merchant, category }); }} placeholder={type === 'income' ? tr('Where is it from?') : type === 'transfer' ? tr('What is the transfer for?') : tr('What was it for?')} /></label>
+
+    {reviewNote && <label className="tx-note"><Icon name="doc" size={18}/><input aria-label={tr('Note')} maxLength={250} value={form.note}
+      onChange={e=>setForm({...form,note:e.target.value})}/></label>}
 
     {(cloudMode || accounts.length > 0) ? <div className={`tx-accounts${type === 'transfer' ? ' two' : ''}`}>
       <AccountPicker id="tx-account" label={type === 'transfer' ? tr('From') : type === 'income' ? tr('To account') : tr('Paid with')} ariaLabel={type === 'transfer' ? tr('From account') : tr('Account')} accounts={accounts} value={form.account_id} showBalance={showBalance} required={cloudMode}
