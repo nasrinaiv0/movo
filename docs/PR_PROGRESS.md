@@ -1,3 +1,7 @@
+## 2026-12-19 — Authorize Platinum account switching and isolate native sign-in state
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 separates the proposed Platinum 2.0 edition from existing paid subscriptions. Native sign-ins, automation keys and the account transition are owner-scoped.
+
 ## 2026-12-19 — Animate the Aries and Zodiac rigs with opt-in companion controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phases 2 and 3 add 12 original skinned characters, animation controls and exportable assets. Existing photo, illustrated and paid selections remain available.
