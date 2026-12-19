@@ -1,3 +1,7 @@
+## 2026-12-19 — Synchronize draft with PR 503
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include 364ebe8 from main, preserving both progress histories and all existing release protections.
+
 ## 2026-12-19 — Synchronize draft with PR 505
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include bf2b7e4 from main, preserving both progress histories and all existing release protections.
@@ -17,6 +21,14 @@ Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-c
 ## 2026-12-19 — Isolate planning responses and add companion power and precision controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+
+## 2026-12-20 — Reconcile [#503](https://github.com/nasrinaiv0/movo/pull/503) after the Apple validation fix
+
+Codex · [#505](https://github.com/nasrinaiv0/movo/pull/505) merged as [bf2b7e4](https://github.com/nasrinaiv0/movo/commit/bf2b7e474ecabf823a06459a86ac9fce9a3df641) after all four workflows passed, including [iPhone and iPad](https://github.com/nasrinaiv0/movo/actions/runs/50539931527). Preserved both entries and verified the register against both parents. [Resolution](engineering/updates/2026-12-20-movo-2-plan.md#merge-main-after-505). Fresh checks pending. #504 and #493 remain drafts. No signed release run.
+
+## 2026-12-20 — MOVO 2.0 shared implementation plan
+
+Codex · `docs/movo-2-shared-plan` · [Plan](MOVO_2_PLAN.md) and [scope, checks and rollback](engineering/updates/2026-12-20-movo-2-plan.md). Both agents share end-to-end responsibility. Documentation checks cover links, ownership, phase and inventory counts and whitespace. Review and CI pending. [#502](https://github.com/nasrinaiv0/movo/pull/502) merged as b613c03. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains separate and open.
 
 ## 2026-12-19 — Read Apple's structured IPA validation result
 

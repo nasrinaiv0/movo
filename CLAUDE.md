@@ -1,6 +1,6 @@
 # CLAUDE.md — MOVO
 
-Codex owns all remaining engineering and verification as of 2026-12-18. No additional Claude review or handoff is required. See AGENTS.md for current scope. Dated branch instructions below document historical work. Read this first, then `README.md`, `docs/PR_WORKFLOW.md` and `docs/PR_PROGRESS.md`.
+Codex and Claude have equal responsibility for design, frontend, native apps, backend, databases, security, accessibility, testing, documentation and release engineering. Either agent may implement and verify any task end to end. Coordinate overlapping work through the active PR. No handoff between agents is required. Preserve independent reviews and owner approvals. See [AGENTS.md](AGENTS.md) and the [MOVO 2.0 implementation plan](docs/MOVO_2_PLAN.md). Dated branch instructions below document historical work. Read this first, then `README.md`, `docs/PR_WORKFLOW.md` and `docs/PR_PROGRESS.md`.
 
 **2026-11-20 PR #329 follow-up:** See [the current remediation review](docs/audits/2026-11-20-pr329-remediation-review.md). #329 was consolidated into released #327. Continue focused fixes in #330 and development-tool patches in #331. Production currently returns HTTP 402 DEPLOYMENT_DISABLED; do not treat old READY records as availability. No #274 production migration approval is inferred.
 

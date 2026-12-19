@@ -20,3 +20,7 @@ The previous commit recorded the engineering note only. This increment includes 
 ## Synchronize draft with PR 505
 
 Main advanced to bf2b7e474ecabf823a06459a86ac9fce9a3df641. Both sets of progress entries are retained. Release scripts match upstream. No store or signed build was requested or started. Review diff and the per-commit documentation check verify this integration.
+
+## Synchronize draft with PR 503
+
+Main advanced to 364ebe8dc950eeaef1364fd9282ec50eedea8715. Both sets of progress entries are retained. Release scripts match upstream. No store or signed build was requested or started. Review diff and the per-commit documentation check verify this integration.
