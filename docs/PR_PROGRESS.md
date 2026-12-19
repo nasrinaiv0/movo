@@ -1,3 +1,7 @@
+## 2026-12-19 — Classic Aries, holiday photo option and compact Friends
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, checks, privacy and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#classic-aries-profile-holidays-and-friends). The owner requested classic Aries hats only, optional holiday photo decorations, compact adaptive chat, neutral input focus and faster summaries. Verified the production web build, 2,515 app tests, 86 targeted checks after spacing changes, 210 Home layouts and real components with synthetic data in Chromium and WebKit. The earlier iPhone runner stalled, then both devices passed on d086757. New commit checks pending. No live toggle, merge, mobile signing or submission.
+
 ## 2026-12-19 — More visible loading skeleton
 
 Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, screenshots checked and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#visible-loading-placeholders-on-496). The owner requested stronger placeholders. Updated both launch stages and added immediate light and dark visibility assertions. All 18 loading tests and Chromium and WebKit phone and tablet checks passed locally. Await CI for this revision and owner authorization to merge.

@@ -10,6 +10,7 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
  fs.mkdirSync(output,{recursive:true});let unavailable=false,scenario='normal',activeInviteUntil=null,outgoing=[];const requests=[],sent=new Map(),reports=new Set();
  const friend={id:cid,name:'Mika Santos',lastMessage:'See you at the weekend!',updatedAt:'2026-11-27T08:30:00Z',unread:3};
  const messages=Array.from({length:80},(_,i)=>({id:`90000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`,senderId:i%3===0?owner:other,kind:'text',body:i===79?'See you at the weekend!':i%3===0?'Sounds good. Let’s make a plan.':'A quiet coffee and a catch-up?',createdAt:new Date(Date.UTC(2026,10,26,12,i*15)).toISOString()}));
+ messages[78]={...messages[78],kind:'transaction',card:{type:'Expense',amount:270,currency:'PHP',date:'2026-11-26',description:'Dinner',category:'Food & Dining'}};
  const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname.startsWith('/api/')){
@@ -19,6 +20,11 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
    if(req.headers.authorization!=='Bearer synthetic:'+owner)return send(401,{error:'sign_in_required'});
    if(scenario==='expired')return send(401,{error:'sign_in_required'});
    if(unavailable)return send(503,{error:'synthetic_unavailable'});
+   if(action==='summary' && body.overviewOnly===true)return send(200,{yourShare:true,sharedWithYou:{
+    month:'2026-11',asOf:'2026-11-26',currency:'PHP',note:'I review my budget every Friday.',
+    sections:{income:12500,expenses:4200,savings:8300,flow:[2400,-600,3000,3500,0],spending:[],
+     planning:{bills:450,debt:0,owed:0},budgets:{budgets:4,onTrack:3,plans:2,progress:65}}
+   }});
    if(url.pathname==='/api/chat'){
     if(action==='inbox'||action==='inbox_brief')return send(200,{friends:scenario==='empty'?[]:[friend]});
     if(body.connectionId!==cid)return send(403,{error:'friend_connection_required'});
@@ -64,6 +70,9 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
     await page.screenshot({path:path.join(output,`${width}-${mode}-${name}.png`),fullPage:true});
    };
    try{
+    await page.goto('http://127.0.0.1:4178/?summary&mode='+mode);
+    await page.locator('.friend-section-flow').waitFor();
+    await capture('summary');
     await open();const inboxReadyMs=Date.now()-start;await capture('chats');
     await page.getByPlaceholder('Search chats').fill('missing');await page.getByText('No chats match your search.').waitFor();await page.getByPlaceholder('Search chats').fill('Mika');
     await page.locator('.friend-chat-inbox-row').click();await page.getByText('See you at the weekend!',{exact:true}).last().waitFor();await capture('conversation');
@@ -77,6 +86,18 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
     await button('Paste invite link').click();await page.getByLabel('Paste invite link').fill('http://127.0.0.1:4178/friend#invite='+'c'.repeat(43));await button('Review invite').click();await page.getByText('Kai Lee',{exact:true}).waitFor();await capture('invite-review');
     // Actual send client and synchronous duplicate-tap guard, never a delivery/read claim.
     await open();await page.locator('.friend-chat-inbox-row').click();await page.locator('#friend-chat-message').fill('Synthetic draft');
+    await page.locator('.friend-shared-transaction').first().waitFor();
+    if(width<500){
+     await page.setViewportSize({width,height:402});
+     await page.locator('#friend-chat-message').focus();
+     await page.waitForFunction(()=>Math.abs(document.querySelector('.friend-chat-composer').getBoundingClientRect().bottom-innerHeight)<14);
+     for(const sel of ['.friend-chat-composer','#friend-chat-message'])assert.equal(await page.locator(sel).evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+     await capture('keyboard');
+     await page.getByLabel('Privacy & sharing',{exact:true}).click();
+     assert.ok(await page.locator('.friend-chat-disclosure p').isVisible());
+     await page.getByLabel('Privacy & sharing',{exact:true}).click();
+     await page.setViewportSize({width,height:900});
+    }
     await page.locator('.friend-chat-profile').click();await button('Back').click();assert.equal(await page.locator('#friend-chat-message').inputValue(),'Synthetic draft');
     await button('Send message').click();await page.getByText('Synthetic draft',{exact:true}).last().waitFor();
     await page.getByLabel('Conversation options').click();await button('Report a message').click();await capture('report-selection');await page.locator('.friend-message-report').last().click();await page.locator('.confirm-dialog').getByRole('button',{name:'Report to MOVO',exact:true}).click();await page.getByText('Report recorded.',{exact:true}).waitFor();assert.equal(reports.size,1);assert.equal(await page.locator('.friend-message-report').count(),0);
@@ -117,6 +138,6 @@ const owner='11111111-1111-4111-8111-111111111111', other='22222222-2222-4222-82
 
   const bundle=fs.readFileSync('/tmp/movo-ui-qa/qa.js');
   fs.writeFileSync(path.join(output,'results.json'),JSON.stringify({fixture:'actual components; loopback synthetic services; browser evidence only',head:actualHead,workingTree:require('child_process').execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim()?'uncommitted':'clean',motionFramesMs:motionFrames,sourceHashes:Object.fromEntries(['package.json','package-lock.json','api/friends/index.js','api/lib/friendSocial.js','supabase/migrations/20261127114611_friend_workspace_safety.sql','src/App.js','src/App.css','src/components/FriendsWorkspace.js','src/components/FriendsSheet.js','src/components/FriendsWorkspace.css','src/components/FriendsController.js','src/components/FriendInvitations.js','src/components/FriendMessages.js','src/components/FriendMessages.css','src/components/FriendsDiscovery.js','src/components/FriendFinanceSummary.js'].map(file=>[file,crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex')])),bundle:{bytes:bundle.length,gzipBytes:zlib.gzipSync(bundle).length,sha256:crypto.createHash('sha256').update(bundle).digest('hex')},results},null,2));
-  console.log(`${results.length} workspace profiles passed; 89 actual screenshots, error/retry, drafts, QR review and targets checked`);
+  console.log(`${results.length} workspace profiles passed with summary, keyboard, error/retry, drafts, QR review and target checks`);
  }finally{if(browser)await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(error=>{console.error(error);process.exit(1);});

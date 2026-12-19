@@ -6,6 +6,13 @@ export const ChristmasBonnetContext = createContext(false);
 // Older callers pass true for an evergreen Christmas bonnet.
 export const useChristmasBonnet = () => costumeId(useContext(ChristmasBonnetContext));
 
+// The Christmas bonnet belongs to the classic MOVO ram. Other holiday
+// accessories still use each collection's original pose-specific anchors.
+export function useZodiacCostume() {
+  const id = useChristmasBonnet();
+  return id === 'christmas' ? false : id;
+}
+
 function Accessory({ id }) {
   return costumeArt(id).map(([Tag, attrs], j) => <Tag key={j} {...attrs} />);
 }
@@ -17,17 +24,17 @@ export function CostumeSample({ id }) {
 }
 
 export function BonnetShapes({ positions }) {
-  const id = useChristmasBonnet();
+  const id = useZodiacCostume();
   if (!id) return null;
   return (positions || []).map((position, i) => <g key={i} data-mascot-costume={id}
-    data-christmas-bonnet={id === 'christmas' ? 'true' : undefined} transform={bonnetTransform(position)} aria-hidden="true">
+    transform={bonnetTransform(position)} aria-hidden="true">
     <Accessory id={id} />
   </g>);
 }
 
 // Keep the original DOM and image sizing completely unchanged while disabled.
 export function FestivePortrait({ sign, className = '', ...imageProps }) {
-  const enabled = useChristmasBonnet();
+  const enabled = useZodiacCostume();
   if (!enabled || !PLUSH_BONNETS[sign]) return <img className={className} {...imageProps} alt={imageProps.alt || ''} />;
   return <span className={`${className} festive-portrait`} style={{ position: 'relative' }}>
     <img {...imageProps} alt={imageProps.alt || ''} />

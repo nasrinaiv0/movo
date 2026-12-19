@@ -42,8 +42,13 @@ test('the approved outfit follows each pose, stays decorative and vanishes on op
     {ZODIAC.map(({id}) => ['calm', 'happy', 'concerned', 'surprised', 'sit', 'jump', 'angry'].map(pose =>
       <GalaxyPortrait sign={resolveGalaxy('galaxy:' + id, true)} pose={pose} key={id + pose} />))}
   </ChristmasBonnetContext.Provider>));
-  render(true);
-  const hats = () => host.querySelectorAll('.gx-portrait .gx-costume [data-christmas-bonnet]');
+  for (const enabled of [true, 'christmas']) {
+    render(enabled);
+    expect(host.querySelectorAll('.gx-portrait')).toHaveLength(84);
+    expect(host.querySelector('.gx-costume')).toBeNull();
+  }
+  render('eid');
+  const hats = () => host.querySelectorAll('.gx-portrait .gx-costume [data-mascot-costume="eid"]');
   expect(hats()).toHaveLength(12 * 7);
   const seated = host.querySelector('[data-expression="sit"] .gx-costume g');
   expect(seated.getAttribute('transform')).not.toBe(hats()[0].getAttribute('transform'));

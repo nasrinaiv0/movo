@@ -1190,6 +1190,8 @@ button.account-tile:active { transform: scale(.98); }
 .home-header { align-items: center; }
 .mascot { position: relative; display: grid; place-items: center; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 20px; font-weight: 700; overflow: hidden; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--line); animation: mascot-hi 1.1s var(--spring) .2s both; }
 .mascot img { width: 100%; height: 100%; object-fit: cover; }
+.home-header .mascot.has-photo { overflow: visible; background: transparent; box-shadow: none; }
+.home-header .mascot.has-photo > img { border-radius: 50%; }
 .mascot.big { width: 84px; height: 84px; font-size: 27.5px; animation: none; }
 @keyframes mascot-hi { 0% { transform: scale(.85) rotate(-8deg); } 40% { transform: rotate(6deg); } 70% { transform: rotate(-3deg); } 100% { transform: none; } }
 .hello.bubble { position: relative; flex: 1; min-width: 0; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--card-solid); border: var(--hair) solid var(--line); animation: item-in .4s var(--spring) .35s both; --dx: -8px; --dy: 0px; }
@@ -8793,19 +8795,22 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 /* Shared Summary and its in-app recipient preview. */
 .friend-summary-page, .friend-share-sheet {
   --friend-ink: color-mix(in srgb, var(--text) 68%, var(--muted));
-  --friend-tint: color-mix(in srgb, var(--accent) 10%, var(--card-solid));
+  --friend-tint: color-mix(in srgb, var(--text) 7%, var(--card-solid));
 }
-.friend-summary-page { gap: 14px; }
+.friend-summary-page { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.friend-summary-placeholder { display: grid; gap: 10px; }
+.friend-summary-placeholder i { height: 70px; border-radius: 18px; background: var(--field); }
+.friend-summary-placeholder i:first-child { height: 132px; }
 .friend-summary-profile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 3px 0; }
 .friend-summary-profile .friends-initial {
-  width: 48px; height: 48px; flex: none; border-radius: 16px; font-size: 20px; font-weight: 720;
+  width: 40px; height: 40px; flex: none; border-radius: 50%; font-size: 18px; font-weight: 720;
   background: var(--friend-tint); color: var(--friend-ink); overflow: hidden;
 }
 .friend-summary-person { min-width: 0; flex: 1; }
 .friend-summary-profile h2 { margin: 0; font-size: clamp(20px, 5vw, 28px); font-weight: 730; line-height: 1.15; overflow-wrap: anywhere; }
 .friend-summary-page .friend-share-trigger {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px;
-  max-width: 42%; padding-inline: 12px; color: var(--text); background: var(--friend-tint); font-weight: 650;
+  max-width: 46%; padding: 0 12px; overflow-wrap: anywhere; color: var(--text); background: var(--friend-tint); font-weight: 650;
 }
 .friend-share-trigger svg, .friend-summary-period svg { flex: none; }
 .friend-summary-status:empty { display: none; }
@@ -8813,33 +8818,33 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .friend-summary-state { display: grid; justify-items: start; gap: 10px; padding: 16px; }
 .friend-summary-state p { margin: 0; color: var(--friend-ink); line-height: 1.5; overflow-wrap: anywhere; }
 
-.friend-dashboard { display: grid; gap: 12px; min-width: 0; container: friend-summary / inline-size; }
+.friend-dashboard { display: grid; gap: 10px; min-width: 0; container: friend-summary / inline-size; }
 .friend-summary-overview {
   display: grid; gap: 14px; min-width: 0; padding: 12px 0;
   color: var(--text);
 }
 .friend-summary-overview.has-metrics {
-  padding: 16px; border-radius: 24px;
-  background: color-mix(in srgb, var(--accent) 28%, #17251e); color: #fff;
+  padding: 12px; gap: 10px; border-radius: 20px;
+  background: var(--card-solid); color: var(--text);
 }
 .friend-summary-period { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .875rem; font-weight: 670; }
 .friend-summary-period .friend-card-icon { width: 30px; height: 30px; background: var(--field); }
-.has-metrics .friend-summary-period .friend-card-icon { background: rgba(255,255,255,.12); color: inherit; }
+.has-metrics .friend-summary-period .friend-card-icon { background: transparent; width: 18px; height: 22px; color: inherit; }
 .friend-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
 .friend-metrics[data-count='1'] { grid-template-columns: minmax(0, 1fr); }
-.friend-metric { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.09); }
+.friend-metric { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 10px; border-radius: 14px; background: var(--friend-tint); }
 .friend-metric dt { display: flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }
 .friend-metric dt svg { flex: none; }
 .friend-metric dd { min-width: 0; margin: 0; }
 .friend-metric .friend-amount { font-size: 1.375rem; }
-.friend-metric small { display: block; margin-block-start: 3px; color: rgba(255,255,255,.82); font-size: .75rem; overflow-wrap: anywhere; }
+.friend-metric small { display: block; margin-block-start: 3px; color: var(--friend-ink); font-size: .75rem; overflow-wrap: anywhere; }
 .friend-metrics[data-count='3'] .friend-section-savings {
   grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) fit-content(68%); align-items: center;
 }
 .friend-metrics[data-count='3'] .friend-section-savings dd { text-align: end; }
 .friend-summary-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .movo-app .friend-dashboard :is(.friend-section, .friend-note) {
-  min-width: 0; margin: 0; padding: 14px; border-radius: 20px;
+  min-width: 0; margin: 0; padding: 12px 14px; border-radius: 18px;
   background: var(--card-solid); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .friend-section-heading { display: flex; gap: 9px; align-items: center; margin-block-end: 10px; }
@@ -8856,10 +8861,11 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .friend-summary-rows div { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(57%); align-items: baseline; gap: 8px; }
 .friend-summary-rows dt, .friend-plan-progress span { color: var(--friend-ink); font-size: .8125rem; overflow-wrap: anywhere; }
 .friend-summary-rows dd { margin: 0; font-weight: 650; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.friend-flow-summary { display: grid; gap: 4px; padding: 9px 11px; border-radius: 12px; background: var(--field); }
+.friend-flow-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.friend-flow-summary .friend-amount { font-size: 1.125rem; }
 .friend-flow-summary span { color: var(--friend-ink); font-size: .8125rem; }
 .friend-flow, .friend-spending { display: grid; gap: 9px; padding: 0; margin: 11px 0 0; list-style: none; }
-.friend-flow li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.4fr); align-items: center; gap: 8px; font-size: .8125rem; }
+.friend-flow li { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .9fr) minmax(0, 1.4fr); align-items: center; gap: 8px; font-size: .8125rem; }
 .friend-flow li > span:first-child { color: var(--friend-ink); overflow-wrap: anywhere; }
 .friend-flow b { justify-self: end; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .friend-flow-track, .friend-spending-track { display: block; position: relative; height: 8px; background: var(--field); border-radius: 6px; }
@@ -10502,4 +10508,18 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more) {
   .movo-app [data-glide-core] { display: none; }
+}
+
+/* A neutral focus cue for editable text. Keep native keyboard indicators
+   for non-text controls and a high-contrast fallback in forced colors. */
+.movo-app :is(textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=button],[type=submit])):focus {
+  outline:none !important; border-color:transparent !important;
+  box-shadow:inset 0 -2px color-mix(in srgb,currentColor 60%,transparent) !important;
+  caret-color:currentColor;
+}
+.movo-app :is(.tx-meta > *, .acct-pick, .tx-sheet .tx-note, .search-field, .style-search, .field-row, .friend-chat-composer):focus-within {
+  outline:none !important; box-shadow:none !important;
+}
+@media (forced-colors:active) {
+  .movo-app :is(input,textarea):focus { outline:2px solid Highlight !important; }
 }

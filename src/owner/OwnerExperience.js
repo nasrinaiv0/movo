@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import ProfileDecoration from '../components/ProfileDecoration';
 import SeasonalDecor from '../components/SeasonalDecor';
 import AriesMascot from '../components/AriesMascot';
 import { ChristmasBonnetContext, CostumeSample } from '../components/ChristmasBonnet';
@@ -76,12 +77,12 @@ function useSaver(settingKey, request, refresh, version, setVersion) {
   return { busy, status, setStatus, save };
 }
 
-export function SeasonPreview({ id, name = 'Alex', compact = false }) {
+export function SeasonPreview({ profileDecorations = false, id, name = 'Alex', compact = false }) {
   const season = id ? { id, ...SEASONS[id] } : null;
   // Thumbnails show the decoration alone; the full preview is a phone-width Home header.
   if (compact) return <div className="occ-season-preview compact" data-season={id || 'none'}>{season && <SeasonalDecor season={season} aspect="xMidYMid meet" flat />}</div>;
   return <div className="occ-season-preview" data-season={id || 'none'}>
-    <span className="occ-season-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
+    <span className="occ-season-avatar" aria-hidden="true">{name.slice(0, 1)}{profileDecorations && <ProfileDecoration id={id} />}</span>
     <div className="occ-season-hello"><small>Good evening,</small><strong>{name}</strong></div>
   </div>;
 }
@@ -103,7 +104,7 @@ function CostumeCalendar({ value, set, published, live, draftLive, disabled }) {
     <legend>Mascot costumes</legend>
     <label className="occ-check occ-bonnet-toggle" id="owner-mascot-hats">
       <input type="checkbox" checked={value.christmasBonnets === true} onChange={e => set({ christmasBonnets: e.target.checked })} />
-      Christmas bonnets on mascots
+      Christmas hat on classic Aries
     </label>
     <p className="occ-evergreen"><strong>{published?.christmasBonnets ? 'Live: bonnets enabled' : 'Live: bonnets disabled'}</strong>
       {Boolean(value.christmasBonnets) !== Boolean(published?.christmasBonnets) &&
@@ -139,7 +140,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
   const calendar = useMemo(() => upcomingHolidays(today, value.holidays), [today, value.holidays]);
   const shown = value.mode === 'theme' ? value.theme : draftLive?.id || '';
   return <section className="occ-card occ-studio-card" id="owner-holiday-theme">
-    <div className="occ-heading"><div><h3>Holiday theme</h3><p>Choose holiday artwork for the loading screen and accessories for mascots. The Home header keeps its regular greeting and mascot.</p></div>
+    <div className="occ-heading"><div><h3>Holiday theme</h3><p>Choose holiday artwork for the loading screen, classic Aries and Home profile photos.</p></div>
       <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? `Live: ${live.name}` : 'Not showing today'}</span></div>
     <div className="occ-segmented occ-mode" role="radiogroup" aria-label="Holiday theme mode">
       {[['off', 'Off'], ['auto', 'Holiday calendar'], ['theme', 'Choose a theme']].map(([id, label]) =>
@@ -169,8 +170,13 @@ function HolidayTheme({ setting, request, refresh, today }) {
     </div>}
     <CostumeCalendar value={value} set={set} published={setting?.value} live={live} draftLive={draftLive} disabled={busy} />
     <label className="occ-check occ-snow-toggle"><input type="checkbox" checked={value.snow === true} onChange={e => set({ snow: e.target.checked })} /> Falling snow on Home and other pages</label>
-    <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow shows whenever this is on, whatever the date; people can turn it off with holiday themes in Settings, and it stays off with reduced motion.</p>
-    <div className="occ-preview-wrap"><span className="occ-preview-label">Preview of Home {value.mode === 'auto' ? 'today' : ''}</span><SeasonPreview id={value.mode === 'off' ? '' : shown} /></div>
+    <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow stays off with automatic seasonal scenery and reduced motion. People can turn it off in Settings.</p>
+    <label className="occ-check occ-profile-toggle">
+      <input type="checkbox" checked={value.profileDecorations === true} onChange={e => set({ profileDecorations: e.target.checked })} />
+      Holiday decorations on Home profile photos
+    </label>
+    <p className="occ-chart-note">The corner decoration follows the active holiday and each person’s holiday setting. The preview uses a sample initial.</p>
+    <div className="occ-preview-wrap"><span className="occ-preview-label">Preview of Home {value.mode === 'auto' ? 'today' : ''}</span><SeasonPreview profileDecorations={value.profileDecorations} id={value.mode === 'off' ? '' : shown} /></div>
     <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save(value)} onReset={() => setDraft(setting?.value)} />
   </section>;
 }

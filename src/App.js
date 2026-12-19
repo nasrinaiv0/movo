@@ -2585,6 +2585,8 @@ function App() {
     routeMode: friendsMode, onNavigate: navigateFriends, inviteToken: view === 'FriendsJoin' ? friendInvite : '',
     onConnectionRemoved: removeFriendLocally, onConnectionsChanged: friendInbox.reload, confirmAction: confirm, onInviteHandled: clearFriendInvite });
   // Explicit staging build opt-in; never enable on an existing production preview.
+  const fullConversation = view === 'FriendConversation' && selectedFriend?.owner === friendIdentity
+    && friendsController.signedIn && !friendsController.sessionExpired && !friendInbox.sessionExpired;
   const friendImportEnabled = process.env.REACT_APP_MOVO_ATOMIC_FRIEND_IMPORT === 'true'
     && Boolean(session?.user?.id && session.access_token && cloudMode && can('cloudWrite') && !locked);
   async function importFriendTransaction(mapping) {
@@ -3085,6 +3087,7 @@ function App() {
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
     openDeleteAccount, season, announcement, dismissAnnouncement,
+    profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
     openFriends: () => go('Friends'),
     saveProfilePhoto: profilePhoto.savePhoto,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
@@ -3306,9 +3309,9 @@ function App() {
         {can('automation') && setupDone && <ScheduledDuePrompt showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
-      <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />
+      {!fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
-      {layout.mode === 'phone' && !companion && !layout.rightRail ? <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+      {layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         {webGlass && prefs.glass && <DockRefraction />}
         {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />

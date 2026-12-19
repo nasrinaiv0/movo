@@ -71,6 +71,11 @@ module.exports = async function handler(req, res) {
         return send(res, 200, { ...data, outgoing: available ? extra.data.outgoing : null, workspaceAvailable: available,
           messageReportsAvailable: available && process.env.MOVO_FRIEND_MESSAGE_REPORTS_ENABLED === 'true' });
       }
+      // The viewing screen only needs the authorized inbound snapshot. Keep
+      // the original response for edit requests and older clients.
+      if (action === 'summary' && body.overviewOnly === true && !data.error) {
+        return send(res, 200, { sharedWithYou: data.sharedWithYou || null, yourShare: Boolean(data.yourShare) });
+      }
       if (action === 'summary' && data.yourShare && !data.error) {
         const own = await session.admin.from('movo_friend_summaries').select('snapshot')
           .eq('connection_id', payload.connectionId).eq('owner_id', session.userId).maybeSingle();

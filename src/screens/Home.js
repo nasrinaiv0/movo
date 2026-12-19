@@ -11,7 +11,8 @@ import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
 import RamMascot from '../components/RamMascot';
-import { ChristmasBonnetContext } from '../components/ChristmasBonnet';
+import ProfileDecoration from '../components/ProfileDecoration';
+import { ChristmasBonnetContext, useChristmasBonnet } from '../components/ChristmasBonnet';
 import AriesExpressions from '../components/AriesExpressions';
 import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
 import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
@@ -121,6 +122,7 @@ export default function Home({ c }) {
   const subline = over ? tr('Heads up: your {category} budget is over its limit.', { category: tr(over.category) })
     : spentToday ? tr("You've spent {amount} today.", { amount: shown(show, money(spentToday)) }) : tr('Ready to log today’s first expense?');
   const ramOn = mascotMode === 'ram';
+  const costume = useChristmasBonnet();
   const ram = useMemo(() => mascotMood({ budgets: budgetList, income: stats.income, expenses: stats.expenses }), [budgetList, stats.income, stats.expenses]);
   const plushExpression = plushExpressionForMood(ram.mood);
   const [ramKey, ramVars] = moodMessage(ram);
@@ -193,7 +195,7 @@ export default function Home({ c }) {
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
     const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
-      <ChristmasBonnetContext.Provider value={false}>
+      <ChristmasBonnetContext.Provider value={ramOn && costume === 'christmas'}>
         {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
           onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
           paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
@@ -202,7 +204,7 @@ export default function Home({ c }) {
             <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
           </button>
           : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
-            {prefs.mascot ? <img src={prefs.mascot} alt="" /> : <span>{user.initial}</span>}
+            {prefs.mascot ? <><img src={prefs.mascot} alt="" /><ProfileDecoration id={c.profileHoliday} /></> : <span>{user.initial}</span>}
           </button>}
       </ChristmasBonnetContext.Provider>
       <div className="hello home-greeting" aria-live="polite"><small>{tr(timeGreeting())},</small><h1>{user.firstName}</h1><p className="home-greeting-context">{ramOn || plush || galaxy ? ramMessage : subline}</p></div>

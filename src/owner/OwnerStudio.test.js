@@ -179,6 +179,28 @@ test('Owner Settings: reorder and hide Overview cards, then save', async () => {
   expect(onSaved).toHaveBeenCalled();
 });
 
+test('profile ornaments preview and save separately from the classic Aries hat', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-05T03:00:00.000Z' });
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = node.querySelector('#owner-holiday-theme');
+  const toggle = card.querySelector('.occ-profile-toggle input');
+  const preview = () => card.querySelector('[data-profile-holiday]');
+  expect(toggle.checked).toBe(false);
+  click(toggle);
+  expect(preview()).toBeNull();
+  click(button(card, 'Choose a theme'));
+  for (const option of card.querySelectorAll('.occ-theme-option')) {
+    click(option);
+    expect(preview().dataset.profileHoliday).toBe(option.querySelector('[data-season]').dataset.season);
+    expect(preview().getAttribute('aria-hidden')).toBe('true');
+  }
+  expect(card.querySelector('.occ-bonnet-toggle input').checked).toBe(false);
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenCalledWith(expect.objectContaining({ key:'seasonal_theme', value:expect.objectContaining({profileDecorations:true}) }));
+  click(toggle);
+  expect(preview()).toBeNull();
+});
+
 test('Owner can preview and save Christmas bonnets independently of the holiday mode', async () => {
   const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-05T03:00:00.000Z' });
   const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);

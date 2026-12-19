@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { chatRequest, transactionShareCard } from '../lib/friendChat';
 import { newRecordId } from '../lib/recordId';
 import { money } from '../lib/format';
@@ -118,6 +118,20 @@ export function FriendConversation({ session, friend, transactions = [], importA
   const [picker, setPicker] = useState(false);
   const [reporting, setReporting] = useState(false);
   const reportMenu = useRef(null);
+  const privacyMenu = useRef(null);
+  useEffect(() => {
+    const outside = event => {
+      for (const menu of [privacyMenu.current, reportMenu.current]) {
+        if (menu?.open && !menu.contains(event.target)) menu.open = false;
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, []);
   const reportCancel = useRef(null);
   const wasReporting = useRef(false);
   useEffect(() => { if (!onReportMessage) setReporting(false); }, [onReportMessage]);
@@ -151,14 +165,46 @@ export function FriendConversation({ session, friend, transactions = [], importA
   if (initialUnread.current.key !== scopeKey) initialUnread.current = { key: scopeKey, count: friend.unread };
   const [showLatest, setShowLatest] = useState(false);
   const [unreadBoundary, setUnreadBoundary] = useState(null);
-  const jumpLatest = () => { end.current?.scrollIntoView?.({ block: 'nearest' }); atLatest.current = true; setShowLatest(false); };
+  const jumpLatest = () => {
+    if (messages.current) messages.current.scrollTop = Math.max(0, messages.current.scrollHeight - messages.current.clientHeight);
+    atLatest.current = true;
+    setShowLatest(false);
+  };
+
+  // Use the space actually visible above the software keyboard. Scroll only
+  // the log, keeping the reader's position when reviewing older messages.
+  useLayoutEffect(() => {
+    const log = messages.current;
+    const workspace = log?.closest('.friends-workspace-chat');
+    if (!workspace) return undefined;
+    const viewport = window.visualViewport;
+    const resize = () => {
+      const bottom = viewport && viewport.scale === 1 ? viewport.height + viewport.offsetTop : window.innerHeight;
+      const height = Math.floor(bottom - workspace.getBoundingClientRect().top);
+      if (height > 0) workspace.style.setProperty('--thread-height', height + 'px');
+    };
+    resize();
+    const observer = typeof ResizeObserver === 'function' && new ResizeObserver(() => {
+      if (atLatest.current && !firstLoad.current) log.scrollTop = log.scrollHeight;
+    });
+    if (observer) observer.observe(log);
+    window.addEventListener('resize', resize);
+    viewport?.addEventListener('resize', resize);
+    viewport?.addEventListener('scroll', resize);
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', resize);
+      viewport?.removeEventListener('resize', resize);
+      viewport?.removeEventListener('scroll', resize);
+      workspace.style.removeProperty('--thread-height');
+    };
+  }, []);
   useEffect(() => {
     if (scope.controller.signal.aborted) scope.controller = new AbortController();
     sendLock.current = false; setSending(false);
     return () => scope.controller.abort();
   }, [scope]);
   useEffect(() => { if (threadScope === scopeKey) drafts?.set(draftKey, { ...drafts.get(draftKey), text, retryId: retryId.current }); }, [text, sending, drafts, draftKey, threadScope, scopeKey]);
-  const end = useRef(null);
   const accessibleTxs = transactions.filter(tx => transactionShareCard(tx)).slice(0, 50);
   const picked = accessibleTxs.find(tx => String(tx.id) === selected);
   const card = transactionShareCard(picked, { description: includeDescription, category: includeCategory });
@@ -237,6 +283,17 @@ export function FriendConversation({ session, friend, transactions = [], importA
   }
 
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [friend.id]);
+  // Date formatting for a whole history used to run on every keystroke.
+  const stamps = useMemo(() => {
+    const day = new Intl.DateTimeFormat(undefined, { month:'short', day:'numeric', year:'numeric' });
+    const clock = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
+    return visibleThread?.messages?.map(message => {
+      const date = new Date(message.createdAt);
+      return Number.isFinite(date.getTime())
+        ? { day:day.format(date), time:clock.format(date), full:date.toLocaleString() }
+        : { day:'', time:'', full:'' };
+    });
+  }, [visibleThread]);
   const grouped = (previous, message) => previous && message && previous.senderId === message.senderId
     && message.id !== unreadBoundary && new Date(previous.createdAt).toDateString() === new Date(message.createdAt).toDateString()
     && new Date(message.createdAt) - new Date(previous.createdAt) >= 0 && new Date(message.createdAt) - new Date(previous.createdAt) <= 300000;
@@ -248,6 +305,9 @@ export function FriendConversation({ session, friend, transactions = [], importA
         <FriendPhoto name={visibleThread?.name || friend.name} photo={visibleThread?.photo || friend.photo} />
         <span><strong dir="auto" role="heading" aria-level={1}>{visibleThread?.name || friend.name}</strong><small>{tr('MOVO friend · private chat')}</small></span>{onOpenProfile && <Icon name="chevron" size={16} />}
       </button>
+      <details ref={privacyMenu} className="friends-note friend-chat-disclosure" onKeyDown={event => {
+        if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
+      }}><summary aria-label={tr('Privacy & sharing')}><Icon name="shield" size={18} /></summary><p><strong>{tr('Privacy & sharing')}</strong>{tr('Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance.')}</p></details>
       {onReportMessage && <details ref={reportMenu} className="friend-chat-options" onKeyDown={event => {
         if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary').focus(); }
       }}><summary aria-label={tr('Conversation options')}><Icon name="more" size={20} /></summary>
@@ -262,9 +322,9 @@ export function FriendConversation({ session, friend, transactions = [], importA
       {visibleThread === null && !error && <p className="friends-note" role="status">{tr('Loading messages…')}</p>}
       {visibleThread?.messages?.length === 0 && <p className="friends-note">{tr('Say hello! Only you and this friend can see these messages.')}</p>}
       {visibleThread?.messages?.map((message, index) => <React.Fragment key={message.id}>
-        {(index === 0 || new Date(message.createdAt).toDateString() !== new Date(visibleThread.messages[index - 1].createdAt).toDateString()) && <div className="friend-chat-day"><time dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time></div>}
+        {(index === 0 || stamps[index].day !== stamps[index - 1].day) && <div className="friend-chat-day"><time dateTime={message.createdAt}>{stamps[index].day}</time></div>}
         {unreadBoundary === message.id && <span className="friend-chat-day">{tr('Unread messages')}</span>}
-        <article className={'friend-chat-bubble' + (message.senderId === identity ? ' mine' : '') + (grouped(visibleThread.messages[index - 1], message) ? ' grouped' : '') + (arrivals.has(message.id) ? ' just-arrived' : '')}>
+        <article className={'friend-chat-bubble' + (message.kind === 'transaction' ? ' has-transaction' : '') + (message.senderId === identity ? ' mine' : '') + (grouped(visibleThread.messages[index - 1], message) ? ' grouped' : '') + (arrivals.has(message.id) ? ' just-arrived' : '')}>
         {message.kind === 'transaction' ? <SharedCard card={message.card} /> : <p dir="auto">{message.body}</p>}
         {importAvailable && decisions !== null && message.kind === 'transaction' && message.senderId !== identity &&
           <FriendImportControls key={`${identity}:${friend.id}:${message.id}`} session={session} connectionId={friend.id} message={message}
@@ -272,9 +332,8 @@ export function FriendConversation({ session, friend, transactions = [], importA
         {reporting && onReportMessage && message.senderId !== identity && <button type="button" className="friend-message-report" onClick={async () => {
           const done = await onReportMessage?.(friend, message); if (isCurrent() && done) setReporting(false);
         }}>{tr('Report this message')}</button>}
-        <time className={grouped(message, visibleThread.messages[index + 1]) ? 'sr-only' : undefined} dateTime={message.createdAt} aria-label={new Date(message.createdAt).toLocaleString()}>{stamp(message.createdAt)}</time>
+        <time className={grouped(message, visibleThread.messages[index + 1]) ? 'sr-only' : undefined} dateTime={message.createdAt} aria-label={stamps[index].full}>{stamps[index].time}</time>
       </article></React.Fragment>)}
-      <span ref={end} />
     </div>
     {showLatest && <button type="button" className="friend-jump-latest" onClick={jumpLatest}>{tr('Jump to latest')}</button>}
     {error && <p className="friends-note friends-error" role="alert">{error} <button type="button" onClick={() => load()}>{tr('Retry')}</button></p>}
@@ -306,6 +365,5 @@ export function FriendConversation({ session, friend, transactions = [], importA
         onChange={event => { setText(event.target.value); retryId.current = null; }} />
       <button type="submit" className="friend-chat-send" disabled={sending || !text.trim() || !visibleThread} aria-busy={sending || undefined} aria-label={sending ? tr('Sending…') : tr('Send message')}><Icon name="send" size={19} /></button>
     </form>
-    <details className="friends-note friend-chat-disclosure"><summary><Icon name="shield" size={14} />{tr('Privacy & sharing')}</summary><p>{tr('Messages are stored online, visible to your friend and removed when the friendship is deleted. Shared cards never move money or automatically change either balance.')}</p></details>
   </section>;
 }

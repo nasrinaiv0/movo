@@ -8,7 +8,7 @@ import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import Icon from './Icon';
 import PiscesKoi from './PiscesKoi';
-import { BonnetShapes, useChristmasBonnet } from './ChristmasBonnet';
+import { BonnetShapes, useZodiacCostume } from './ChristmasBonnet';
 import './GalaxyMascots.css';
 import './MascotTheme.css';
 import angryA from '../assets/galaxy-zodiac/galaxy-angry-a.webp';
@@ -44,7 +44,7 @@ const outfitPins = {
   capricorn: [36, 21, 28, -13], aquarius: [64, 21, 28, 12], pisces: [34, 23, 27, -14],
 };
 function Outfit({ id, pose }) {
-  const active = useChristmasBonnet();
+  const active = useZodiacCostume();
   if (!active || !outfitPins[id]) return null;
   const [x, y, width, tilt] = outfitPins[id];
   const brim = y + (pose === 'sit' ? 4 : pose === 'jump' && id !== 'aquarius' ? 2 : 0);
