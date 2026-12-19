@@ -16,10 +16,28 @@ function signingOpenSSL(platform=process.platform,arch=process.arch) {
   const prefix = arch === 'arm64' ? '/opt/homebrew' : '/usr/local';
   return prefix+'/opt/openssl@3/bin/openssl';
 }
-function openssl(args, input, pass = '') {
-  const result = spawnSync(signingOpenSSL(), args, { input, timeout: 30000, env: { PATH: process.env.PATH, PASS: pass } });
+function openssl(args, input, pass) {
+  // Keep the Apple environment out of the child. Only a binary import occupies
+  // stdin and needs a separate password channel. Never forward OpenSSL stderr.
+  const env = {PATH: process.env.PATH};
+  if (pass !== undefined) env.PASS = pass;
+  const result = spawnSync(signingOpenSSL(), args, { input, timeout: 30000, env });
   requireOK(result.error?.code !== 'ENOENT', 'Signing runner is missing the OpenSSL executable.');
-  requireOK(result.status === 0 && result.stdout.length, 'Signing key or certificate conversion failed.');
+  if (result.status !== 0 || !result.stdout?.length) {
+    const operation = args[0] === 'req' ? 'Certificate request' :
+      args.includes('-export') ? 'PKCS#12 export' : 'PKCS#12 import';
+    const err = result.stderr?.toString() || '';
+    const category = /error reading password|environment variable|error getting pass/i.test(err) ? 'password input' :
+      /bad decrypt|bad password|invalid password|mac verify/i.test(err) ? 'password check' :
+      /config file|configuration file/i.test(err) ? 'runner configuration' :
+      /could not open|no such file|permission denied/i.test(err) ? 'file access' :
+      /unsupported|unknown option/i.test(err) ? 'unsupported format or option' :
+      /could not read|unable to load|unable to get|private key/i.test(err) ? 'key or certificate input' :
+      result.error ? 'runner execution' : 'conversion';
+    // Only fixed labels and public library error codes may appear in logs.
+    const codes = [...err.matchAll(/:error:([0-9a-f]{8}):/gi)].slice(0,3).map(m=>m[1]);
+    throw new Blocked(operation+' failed ('+[category,...codes].join(', ')+').');
+  }
   return result.stdout;
 }
 function withKey(id, fn) {
@@ -76,7 +94,7 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   requireOK(auth === id.digest, 'No valid matching Apple Distribution certificate. Authorize issuance for this key fingerprint.');
   if (!write) return null;
   const csrContent = withKey(id,(file,pass)=>openssl(['req','-new','-sha256','-key',file,
-    '-passin','env:PASS','-subj','/CN=MOVO Distribution'],undefined,pass).toString());
+    '-passin','stdin','-subj','/CN=MOVO Distribution'],pass+'\n').toString());
   const result = await post(api,{type:'certificates',attributes:{certificateType:'DISTRIBUTION',csrContent}});
   requireOK(matches(result,id,Date.now()),'Issued certificate does not match the approved key, team or validity period.');
   return result;
@@ -147,9 +165,10 @@ function packageIdentity(id,cert,root) {
     const publicFile = path.join(temp,'certificate.pem');
     fs.writeFileSync(publicFile,new crypto.X509Certificate(Buffer.from(cert.attributes.certificateContent,'base64')).toString());
     return withKey(id,(file,password)=>({password,p12:openssl([
-      'pkcs12','-export','-in',publicFile,'-inkey',file,'-passin','env:PASS','-passout','env:PASS',
+      'pkcs12','-export','-in',publicFile,'-inkey',file,'-passin','stdin','-passout','stdin',
       '-keypbe','PBE-SHA1-3DES','-certpbe','PBE-SHA1-3DES','-macalg','sha1'],
-      undefined,password)}));
+      // When both sources are stdin, OpenSSL consumes one line per password.
+      password+'\n'+password+'\n')}));
   } finally { fs.rmSync(temp,{force:true,recursive:true}); }
 }
 if (require.main===module) run(process.env,process.argv[2]).catch(e=>{

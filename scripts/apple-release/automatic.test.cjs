@@ -120,6 +120,19 @@ test('temporary distribution identity round-trips through the migration reader',
   assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
 });
 
+test('incorrect migration passwords are rejected without revealing credentials or raw errors',()=>{
+  const {p12}=packageIdentity(id,cert,fixture);
+  const wrong=crypto.randomBytes(24).toString('hex');
+  assert.throws(()=>identity({APPLE_TEAM_ID:team,
+    APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),
+    APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:wrong}),e=>{
+      assert.match(e.message,/PKCS#12 import failed/);
+      assert.ok(!e.message.includes(wrong) && !e.message.includes('error:'));
+      return true;
+    });
+  assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
+});
+
 test('automatic build numbering respects Apple history, pending builds and archived IPAs', async () => {
   const env={APPLE_HIGHEST:'0',VERSION:'1.0',GITHUB_RUN_NUMBER:'3'};
   const select = (overrides, lookup = async () => Response.json({total_count:0})) => allocate({...env,...overrides},lookup);
