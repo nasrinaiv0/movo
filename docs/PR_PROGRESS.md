@@ -1,3 +1,7 @@
+## 2026-12-19 — Simplify both production downloads
+
+Codex · `fix/store-records-without-owner-signatures-20261219` · [Investigation, scope, tests and rollback](engineering/updates/2026-12-19-production-build-records.md). Built on [#496](https://github.com/nasrinaiv0/movo/pull/496) at 3c26b0e. The owner clarified that custom records should never block a download. Both builders now accept the existing pending records without review keys. Keep store duties and delivery checks separate. Protected Play history, upload identity, exact CI and Apple distribution safeguards remain mandatory. Local locked install, audit, typecheck, 126 Node tests, 14 Apple packaging tests, disposable signing checks, Apple web build and five workflow lints passed. PR checks pending. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft. No merge, credential changes, production signing or upload.
+
 ## 2026-12-19 — Verify the classic Aries hat in the installed web app
 
 Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [test correction](engineering/updates/2026-12-19-store-records-and-navigation.md#installed-web-app-check). GitHub caught a stale expectation in the offline app test on 1edcfd2. Updated the test to require exactly one classic Aries hat and no scenery effects in the Home header. The full local lifecycle check passed, including offline access and draft protection. No runtime change. Hosted checks pending.

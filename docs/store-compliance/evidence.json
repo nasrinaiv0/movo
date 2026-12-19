@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "bundleId": "com.nasrinai.movo",
   "candidate": null,
   "reviews": {
@@ -53,13 +53,6 @@
       "sha256": null
     },
     "metadataAndReviewAccess": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
-    },
-    "ownerReview": {
       "status": "pending",
       "reviewer": null,
       "reviewedOn": null,

@@ -220,6 +220,11 @@ class Contract(unittest.TestCase):
         self.assertEqual((out / 'MOVO.ipa.sha256').read_text(), digest + '  MOVO.ipa\n')
         manifest = json.loads((out / 'manifest.json').read_text())
         self.assertEqual(manifest['signing']['verified'], [APP, WATCH])
+        self.assertEqual(manifest['compliance']['stage'], 'apple build')
+        self.assertEqual(manifest['compliance']['records'], 'not evaluated')
+        self.assertNotIn('attestation', manifest['compliance'])
+        self.assertEqual(manifest['compliance']['upload'], 'not evaluated')
+        self.assertEqual(manifest['compliance']['submission'], 'not evaluated')
         self.assertEqual(manifest['commit'], env['GITHUB_SHA'])
         self.assertFalse(manifest['uploadRequested'])
         self.assertNotIn('do-not-print', json.dumps(manifest))
@@ -236,6 +241,8 @@ class Contract(unittest.TestCase):
         self.assertIn('unconfirmed', text)
         self.assertNotIn('Accepted by Apple', text)
         self.assertIn('Disabled', summary({**env, 'UPLOAD_REQUESTED': 'false'}))
+        self.assertIn('Review store declarations and applicable rights before upload', summary(env))
+        self.assertNotIn('records — verified', summary({**env, 'EVIDENCE': 'verified'}))
         self.assertIn('Accepted by Apple', summary({**env, 'DELIVERY': 'success', 'ACCEPTED': 'true'}))
 
 

@@ -15,6 +15,7 @@ on:
       - "api/lib/play-version.js"
       - "scripts/check-store-compliance*.cjs"
       - "scripts/store-settings.cjs"
+      - "scripts/play-upload-pin.cjs"
       - "scripts/check-movo-release-ci*.cjs"
       - "scripts/check_android_bundle.py"
       - "scripts/check_play_bundle.py"

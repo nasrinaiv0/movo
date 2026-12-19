@@ -34,7 +34,7 @@ test('an automatic code still needs review and must exceed successful Play build
   assert.equal((await check(selected,{approvals:[]})).error,'play_independent_review_required');
   assert.equal((await check(selected,{runs:[testOnly,previous]})).version,211);
   assert.equal((await check(selected,{runs:[automatic,previous]})).error,'play_requested_version_invalid');
-  const reviewed = {...selected,MOVO_REVIEWED_PLAY_FLOOR:'211',MOVO_REVIEWED_PLAY_AT:String(now-60)};
+  const reviewed = {...selected,MOVO_PLAY_VERSION_FLOOR:'211',MOVO_PLAY_VERSION_VERIFIED_AT:String(now-60)};
   assert.equal((await check(reviewed)).error,'play_requested_version_invalid');
   assert.equal((await check({...reviewed,MOVO_ANDROID_VERSION_CODE:'212'})).version,212);
 });
@@ -78,42 +78,37 @@ test('configured protected history and edit mode cannot be overridden by manual 
   assert.equal((await check({...config,MOVO_PLAY_VERSION_VERIFIED_AT:String(now-86401)})).error,'play_version_baseline_stale');
 });
 
-test('run 200 can use a fresh independently signed store review without a second approval', async () => {
-  const signed = {
-    MOVO_ANDROID_VERSION_CODE: '34',
-    MOVO_REVIEWED_PLAY_FLOOR: '33',
-    MOVO_REVIEWED_PLAY_AT: String(now - 120),
-  };
-  const dispatch = { approvals: [] };
-  assert.deepEqual(await check(signed, dispatch), {
-    version: 34, floor: 33, verification: 'signed-store-review',
-  });
-  for (const change of [
-    { MOVO_REVIEWED_PLAY_AT: String(now - 86401) },
-    { MOVO_REVIEWED_PLAY_AT: String(now + 1) },
-    { MOVO_REVIEWED_PLAY_AT: '' },
-    { MOVO_REVIEWED_PLAY_FLOOR: '' },
-    { MOVO_REVIEWED_PLAY_FLOOR: '34' },
-    { MOVO_REVIEWED_PLAY_FLOOR: '033' },
-    { GITHUB_RUN_ATTEMPT: '2' },
-    { MOVO_EXPECTED_SOURCE_SHA: 'abc' },
-    { MOVO_BRANDING_SHA: 'abc' },
-    { MOVO_PLAY_VERIFY_MODE: 'edit' },
-    { MOVO_PLAY_VERSION_FLOOR: '34', MOVO_PLAY_VERSION_VERIFIED_AT: String(now - 60) },
-  ]) assert.ok((await check({ ...signed, ...change }, dispatch)).error, JSON.stringify(change));
-  const older = { MOVO_PLAY_VERSION_FLOOR: '31', MOVO_PLAY_VERSION_VERIFIED_AT: String(now - 60) };
-  assert.equal((await check({ ...signed, ...older, MOVO_ANDROID_VERSION_CODE: '33' })).error, 'play_requested_version_invalid');
-  assert.ok((await check(signed, { current: { created_at: iso(now - 86401) } })).error);
+test('legacy register values cannot replace protected history or independent dispatch approval', async () => {
+  const legacy = { MOVO_REVIEWED_PLAY_FLOOR: '33', MOVO_REVIEWED_PLAY_AT: String(now - 120) };
+  for (const extra of [{}, {MOVO_REVIEWED_PLAY_FLOOR:'0'}, {MOVO_REVIEWED_PLAY_AT:''}]) {
+    const rejected = await check({...legacy, ...extra}, {approvals:[]});
+    assert.equal(rejected.error, 'play_independent_review_required');
+  }
+  const config = {MOVO_PLAY_VERSION_FLOOR:'35', MOVO_PLAY_VERSION_VERIFIED_AT:String(now - 60)};
+  assert.equal((await check({...legacy,...config})).error,'play_requested_version_invalid');
+  assert.equal((await check({...legacy,MOVO_PLAY_VERIFY_MODE:'edit'})).error,'play_version_floor_missing');
+  assert.equal((await check({...legacy,MOVO_EXPECTED_SOURCE_SHA:'abc'})).error,'play_version_floor_missing');
+  assert.equal((await check({...legacy,MOVO_BRANDING_SHA:'abc'})).error,'play_version_floor_missing');
+  assert.ok((await check({...legacy,GITHUB_RUN_ATTEMPT:'2'})).error);
+  assert.ok((await check(legacy, {current:{created_at:iso(now-86401)}})).error);
+  for (const changed of [
+    {MOVO_PLAY_VERSION_VERIFIED_AT:String(now-86401)}, {MOVO_PLAY_VERSION_VERIFIED_AT:String(now+1)},
+    {MOVO_PLAY_VERSION_VERIFIED_AT:''}, {MOVO_PLAY_VERSION_FLOOR:''}, {MOVO_PLAY_VERSION_FLOOR:'033'},
+  ]) assert.ok((await check({...legacy, ...config, ...changed})).error);
+  assert.deepEqual(await check({...legacy,...config,MOVO_ANDROID_VERSION_CODE:'36'},{approvals:[]}),
+    {version:36, floor:35, verification:'manual'});
 });
 
-test('the signed job sources optional reviewed history only from the history verifier', () => {
+test('the Play job never imports a version from the evidence register', () => {
   const job = fs.readFileSync('.github/workflows/google-play-release.yml', 'utf8').split('  signed-play-bundle:')[1];
-  const gate = job.indexOf('node scripts/check-store-compliance.cjs google history');
+  const gate = job.indexOf('node scripts/check-store-compliance.cjs google build');
   const preflight = job.indexOf('node scripts/app-icons/play-version-preflight.cjs');
   assert.ok(gate > 0 && gate < preflight && preflight < job.indexOf('PLAY_UPLOAD_KEYSTORE_BASE64'));
-  assert.match(job.slice(0, gate), /id: compliance/);
-  assert.ok(job.includes('MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}'));
-  assert.ok(job.includes('MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}'));
+  assert.doesNotMatch(job, /google history|MOVO_REVIEWED_PLAY_|play_verified_at|play_floor|REVIEW_PUBLIC_KEY/);
+  for (const name of ['MOVO_PLAY_VERSION_FLOOR','MOVO_PLAY_VERSION_VERIFIED_AT','MOVO_PLAY_VERIFY_MODE','MOVO_PLAY_EDIT_ID']) {
+    assert.ok(job.includes(name+': ${{ vars.'+name+' }}'));
+  }
+  assert.ok(job.includes('MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON }}'));
 });
 
 test('a successful test AAB never reserves a Play code or hides a real release', async () => {

@@ -2,26 +2,29 @@
 
 // No installs, write token, private signing material or store API calls.
 const fs = require('node:fs');
-const path = require('node:path');
 const { missingSettings } = require('./store-settings.cjs');
-const { run, playHistory, BUILD_RECORDS } = require('./check-store-compliance.cjs');
+const { run, recordNote } = require('./check-store-compliance.cjs');
 const { manualBaseline } = require('../api/lib/play-version');
 const { checkRepository } = require('./check-ios-release-readiness.cjs');
 const { verifyLiveSupport } = require('./movo-release-evidence.cjs');
+const { normalizePin } = require('./play-upload-pin.cjs');
 const repo = 'https://github.com/nasrinaiv0/movo';
 
-function normalizePin(raw) {
-  const value = typeof raw === 'string' ? raw.trim() : '';
-  if (!/^(?:[0-9a-f]{64}|[0-9a-f]{2}(?::[0-9a-f]{2}){31})$/i.test(value)) return null;
-  return value.replaceAll(':', '').toUpperCase();
+function comparePin(configured, supplied) {
+  const expected = normalizePin(configured);
+  if (!expected) return 'bad-config';
+  if (supplied === '' || supplied === undefined) return 'uncompared';
+  const actual = normalizePin(supplied);
+  if (!actual) return 'invalid';
+  return actual === expected ? 'match' : 'mismatch';
 }
 
-function playSettings(env, signedHistory, now = Math.floor(Date.now() / 1000)) {
+function playSettings(env, now = Math.floor(Date.now() / 1000)) {
   const issues = [];
-  if (env.PIN_RESULT !== 'valid') {
-    issues.push('Run again with the public Upload key SHA-256 from Play Console. Colons are optional.');
-  } else if (env.PIN_MATCH !== 'true') {
-    issues.push('Check PLAY_UPLOAD_CERT_SHA256 against the Upload key. Save 64 hex digits without separators. Do not reset the key.');
+  if (env.PIN_RESULT === 'invalid') {
+    issues.push('Only enter the public Upload key SHA-256 from Play Console. Colons are optional.');
+  } else if (!['match','uncompared'].includes(env.PIN_RESULT)) {
+    issues.push('Check PLAY_UPLOAD_CERT_SHA256 against the Play Console Upload key. Do not reset the key.');
   }
   const edit = env.HAS_EDIT_ID === 'true';
   const verifier = env.HAS_PLAY_VERIFIER === 'true';
@@ -37,42 +40,18 @@ function playSettings(env, signedHistory, now = Math.floor(Date.now() / 1000)) {
     if (manualBaseline(env, now).error) {
       issues.push('Verify the highest Play upload or reservation across tracks and drafts. Refresh MOVO_PLAY_VERSION_FLOOR and MOVO_PLAY_VERSION_VERIFIED_AT in UTC seconds within 24 hours.');
     }
-  } else if (!signedHistory) {
-    issues.push('Verify Play history within 24 hours. Include it in the signed Google setup record or configure the protected version floor and timestamp. A separate independent dispatch approval is only possible on a real release.');
+  } else {
+    issues.push('Verify Play history within 24 hours. Set MOVO_PLAY_VERSION_FLOOR and MOVO_PLAY_VERSION_VERIFIED_AT in the protected environment. A separate independent dispatch approval is only possible on a real release.');
   }
   return issues;
 }
 
-// Only report fixed labels. Never copy exception text, file contents or inputs into Markdown.
-function review(root, store, env) {
-  const issues = [];
-  let signedHistory = false;
-  try {
-    run(root, [store, 'build'], {});
-  } catch (error) {
-    const gaps = Object.values(BUILD_RECORDS).filter(label=>error.gaps?.includes(label));
-    issues.push(gaps.length ? 'Missing or invalid — '+gaps.join(', ') : 'Verify metadata and build-records.json.');
-  }
-  if (store === 'google') {
-    try {
-      // Do not forward GITHUB_OUTPUT or credentials to the verifier.
-      run(root, ['google','history'], {
-        MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY,
-        MOVO_OWNER_REVIEW_PUBLIC_KEY: env.MOVO_OWNER_REVIEW_PUBLIC_KEY,
-      });
-      const manifest = JSON.parse(fs.readFileSync(path.join(root, 'docs/store-compliance/evidence.json'), 'utf8'));
-      signedHistory = Boolean(playHistory(manifest.reviews?.googleStoreSetup));
-    } catch {
-      issues.push('Check optional signed Play history, its freshness and the signature over the exact register.');
-    }
-  }
-  return { issues, signedHistory };
-}
-
 function inspect(store, env, root = process.cwd()) {
   if (!['apple', 'google'].includes(store)) throw Error('Unknown store');
-  const { issues, signedHistory } = review(root, store, env);
-  const notes = [];
+  const issues = [];
+  const notes = [recordNote(root,store)];
+  // Only report fixed labels. Never copy inputs or exception text into Markdown.
+  try { run(root,[store,'build']); } catch { issues.push('Check store metadata.'); }
   if (env.CI_RESULT !== 'success') {
     issues.unshift('Open the protected main and CI step. Resolve the branch, environment or exact commit check it identifies.');
   }
@@ -83,8 +62,9 @@ function inspect(store, env, root = process.cwd()) {
     notes.push('The build selects a number automatically and verifies the signing identity.');
     if (env.TESTFLIGHT_ENABLED === 'true') notes.push('TestFlight delivery is enabled. It requires its own approval.');
   } else {
-    issues.push(...playSettings(env, signedHistory));
-    if (env.PIN_MATCH === 'true' && env.PIN_RESULT === 'valid') notes.push('The configured fingerprint matches the supplied public Upload key fingerprint.');
+    issues.push(...playSettings(env));
+    if (env.PIN_RESULT === 'uncompared') notes.push('Fingerprint format checked. No Play Console comparison requested.');
+    if (env.PIN_RESULT === 'match') notes.push('The configured fingerprint matches the supplied public Upload key fingerprint.');
     notes.push('The protected build must still verify Play history, the keystore certificate and the signed AAB.');
   }
   return { issues, notes };
@@ -93,8 +73,8 @@ function inspect(store, env, root = process.cwd()) {
 async function main(action, env) {
   if (action === 'pin') {
     const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
-    const pin = normalizePin(event.inputs?.play_upload_sha256);
-    fs.appendFileSync(env.GITHUB_OUTPUT, pin ? 'result=valid\npin=' + pin + '\n' : 'result=invalid\n');
+    const result = comparePin(env.UPLOAD_CERT_SHA256, event.inputs?.play_upload_sha256);
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'result='+result+'\n');
     return;
   }
   let result;

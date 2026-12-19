@@ -72,6 +72,11 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   const verify = delivery.steps.findIndex(s=>s.run?.includes('check-store-compliance.cjs apple upload'));
   assert.ok(verify>delivery.steps.findIndex(s=>s.id==='permission') && verify<delivery.steps.findIndex(s=>s.id==='upload'));
   assert.match(delivery.steps[verify].run,/--delivery-rights/);
+  assert.equal(workflow.on.workflow_dispatch?.inputs,undefined);
+  assert.equal(delivery.steps[verify].env, undefined);
+  assert.equal(delivery.steps[verify].if, undefined);
+  assert.equal(delivery.steps[verify]['continue-on-error'], undefined);
+  assert.doesNotMatch(JSON.stringify(delivery),/REVIEW_PUBLIC_KEY|manifest\.sig|Ed25519/i);
   assert.deepEqual(steps.find(s => s.id === 'artifact').with.path.trim().split('\n').map(p => path.basename(p)),
     ['MOVO.ipa', 'MOVO.ipa.sha256', 'manifest.json']);
 });
@@ -86,10 +91,11 @@ test('refuses non-main dispatch, forks, tags, push events and stale checkout bef
   }
 });
 
-test('the two records gate building and separate Apple rights checks still gate delivery', () => {
-  assert.deepEqual(blockers({},(_,args)=>assert.deepEqual(args,['apple','build'])),[]);
-  const message='STORE RELEASE HELD: Store compliance records, Rights and licensing';
-  assert.deepEqual(blockers({},()=>{throw Error(message);}),[message]);
+test('no custom paperwork for the IPA, with metadata and Apple rights checks at the correct stages', () => {
+  assert.deepEqual(blockers((_,args)=>assert.deepEqual(args,['apple','build'])),[]);
+  assert.deepEqual(blockers(),[]);
+  const message='metadata invalid: identity';
+  assert.deepEqual(blockers(()=>{throw Error(message);}),[message]);
   assert.throws(()=>deliveryRights(process.cwd(),{bundleId,reviews:{}}),error =>
     /nameAndTrademark.*originalAssetsAndLicenses.*singleAppStoreRecord.*storeMetadataAndScreenshots/.test(error.message)
     && !/signedDeviceAndLiveBackend/.test(error.message));

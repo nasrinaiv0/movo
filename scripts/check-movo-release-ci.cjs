@@ -37,7 +37,7 @@ async function checkReleaseEnvironment(token, name) {
   const environment = await readGitHub(path, token);
   const policy = environment.deployment_branch_policy;
   const review = environment.protection_rules?.find(rule => rule.type === 'required_reviewers');
-  // Store workflows separately verify the signed evidence. GitHub reviewers
+  // Store workflows separately verify metadata and signing identities. GitHub reviewers
   // are optional, but an existing reviewer policy must prevent self-review.
   const solo = !review
     && environment.protection_rules?.some(rule => rule.type === 'branch_policy');

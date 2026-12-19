@@ -11,7 +11,7 @@ on:
         required: true
       play_upload_sha256:
         type: string
-        description: "Google or both — paste the public Upload key SHA-256 from Play Console. Never enter secrets."
+        description: "Optional — compare the public Upload key SHA-256 from Play Console. Never enter secrets."
         required: false
 
 permissions:
@@ -46,7 +46,7 @@ jobs:
         run: node scripts/production-readiness.cjs support
 
   apple:
-    name: Check Apple settings and review
+    name: Check Apple settings
     if: github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' && (inputs.store == 'both' || inputs.store == 'apple')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -74,7 +74,7 @@ jobs:
         run: node scripts/production-readiness.cjs apple
 
   google:
-    name: Check Play settings and review
+    name: Check Play settings
     if: github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' && (inputs.store == 'both' || inputs.store == 'google')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -82,8 +82,10 @@ jobs:
     steps:
       - *checkout
       - *node
-      - name: Normalize the public Play Console fingerprint
+      - name: Check the public upload fingerprint and optional comparison
         id: pin
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
         run: node scripts/production-readiness.cjs pin
       - name: Check protected main and current CI
         id: ci
@@ -102,12 +104,9 @@ jobs:
           HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
           HAS_PLAY_UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 != '' }}
           PIN_RESULT: ${{ steps.pin.outputs.result }}
-          PIN_MATCH: ${{ steps.pin.outputs.result == 'valid' && vars.PLAY_UPLOAD_CERT_SHA256 == steps.pin.outputs.pin }}
           MOVO_PLAY_VERSION_FLOOR: ${{ vars.MOVO_PLAY_VERSION_FLOOR }}
           MOVO_PLAY_VERSION_VERIFIED_AT: ${{ vars.MOVO_PLAY_VERSION_VERIFIED_AT }}
           MOVO_PLAY_VERIFY_MODE: ${{ vars.MOVO_PLAY_VERIFY_MODE }}
           HAS_EDIT_ID: ${{ vars.MOVO_PLAY_EDIT_ID != '' }}
           HAS_PLAY_VERIFIER: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON != '' }}
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/production-readiness.cjs google

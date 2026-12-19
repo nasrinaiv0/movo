@@ -13,6 +13,9 @@ function fixture(t) {
   t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
   const dir = path.join(root,'docs/store-compliance/evidence');
   fs.mkdirSync(dir,{recursive:true});
+  fs.writeFileSync(path.join(dir,'../build-records.json'), JSON.stringify({
+    schemaVersion:1,bundleId:'com.nasrinai.movo',apple:{},google:{},
+  }));
   return {root,dir};
 }
 
@@ -21,7 +24,7 @@ test('draft binds only mechanical facts, without inheriting a signature or revie
   const bytes = Buffer.from('redacted fixture\r\n');
   fs.writeFileSync(path.join(dir,'accountDeletion.md'),bytes);
   fs.writeFileSync(path.join(dir,'manifest.sig'),'old signature');
-  const data = draft(root,candidate,1);
+  const data = draft(root,candidate);
   assert.equal(data.candidate,candidate);
   assert.equal(data.reviews.accountDeletion.sha256,createHash('sha256').update(bytes).digest('hex'));
   assert.equal(data.reviews.accountDeletion.evidence,'docs/store-compliance/evidence/accountDeletion.md');
@@ -30,41 +33,42 @@ test('draft binds only mechanical facts, without inheriting a signature or revie
     assert.equal(entry.reviewer,null);
     assert.equal(entry.reviewedOn,null);
   }
-  assert.equal(Object.keys(data.reviews).length,18);
+  assert.equal(Object.keys(data.reviews).length,17);
   for(const platform of ['apple','google']){
     assert.deepEqual(evidenceGaps(root,data,platform,'submission',candidate),[...COMMON,...PLATFORM[platform],...FINAL[platform]]);
   }
-  assert.throws(()=>draft(root,'main',1),/fingerprint/);
+  assert.throws(()=>draft(root,'main'),/fingerprint/);
 });
 
 test('never hash empty, linked or ambiguous records into a draft', t=>{
   const {root,dir} = fixture(t);
   fs.writeFileSync(path.join(dir,'identityRights.txt'),'');
-  fs.writeFileSync(path.join(dir,'independentReview.pdf'),'document');
-  fs.writeFileSync(path.join(dir,'independentReview.md'),'duplicate');
-  fs.symlinkSync('independentReview.pdf',path.join(dir,'legalAndPrivacy.pdf'));
-  const data = draft(root,candidate,1);
-  for(const name of ['identityRights','independentReview','legalAndPrivacy']){
+  fs.writeFileSync(path.join(dir,'commercialAssetsAndMarketData.pdf'),'document');
+  fs.writeFileSync(path.join(dir,'commercialAssetsAndMarketData.md'),'duplicate');
+  fs.symlinkSync('commercialAssetsAndMarketData.pdf',path.join(dir,'legalAndPrivacy.pdf'));
+  const data = draft(root,candidate);
+  for(const name of ['identityRights','commercialAssetsAndMarketData','legalAndPrivacy']){
     assert.equal(data.reviews[name].sha256,null);
     assert.equal(data.reviews[name].evidence,null);
   }
 });
 
-test('report distinguishes missing Apple rights, both store checks, signature and the public key', t=>{
+test('report separates optional notes, Apple rights and upload checks without consuming Play history', t=>{
   const {root} = fixture(t);
-  const worksheet = draft(root,candidate,1);
+  const worksheet = draft(root,candidate);
   worksheet.reviews.googleStoreSetup.playHistory = {highestUploadedOrReserved:'31',verifiedAt:'1'};
   const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
-  for(const name of ['appleStoreSetup','googleStoreSetup','nameAndTrademark','manifest.sig','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY',candidate]){
+  assert.match(summary,/Optional notes/);
+  for(const name of ['appleStoreSetup','googleStoreSetup','nameAndTrademark','Store compliance records','Rights and licensing',candidate]){
     assert.ok(summary.includes(name),name);
   }
-  assert.match(summary,/play_version_baseline_stale/);
+  assert.doesNotMatch(summary,/play_version_baseline_stale|REVIEW_PUBLIC_KEY|manifest\.sig|Ed25519/);
   assert.doesNotMatch(summary,/signedDeviceAndLiveBackend|PurchaseLifecycle|androidBinaryAndWear/);
 });
 
 test('store summary separates platform gaps and never treats a signature file as approval', t => {
   const {root,dir} = fixture(t);
-  const manifest = draft(root,candidate,1);
+  const manifest = draft(root,candidate);
   for (const name of [...COMMON, ...PLATFORM.google]) {
     const bytes = Buffer.from('synthetic ' + name);
     fs.writeFileSync(path.join(dir,name+'.txt'),bytes);
@@ -72,11 +76,12 @@ test('store summary separates platform gaps and never treats a signature file as
       sha256:createHash('sha256').update(bytes).digest('hex'), evidence:'docs/store-compliance/evidence/'+name+'.txt'};
   }
   const summary = () => report(root,candidate,manifest,{bundleId:'com.nasrinai.movo',reviews:{}});
-  assert.match(summary(),/Google Play \| Incomplete/);
+  const before = summary();
   fs.writeFileSync(path.join(dir,'manifest.sig'),'unverified');
   const result = summary();
-  assert.match(result,/Apple \| Incomplete/);
-  assert.match(result,/Google Play \| Records present.*still need verification/);
+  assert.equal(result,before);
+  assert.match(result,/Apple \| .* \| Incomplete/);
+  assert.match(result,/Google Play \| .* \| Records present.*still need verification/);
   for (const workflow of ['ios-build.yml','android-test-aab.yml']) {
     assert.ok(result.includes('/actions/workflows/'+workflow));
     assert.ok(fs.existsSync(path.resolve(__dirname,'../.github/workflows',workflow)));
@@ -113,8 +118,9 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
   for(const file of ['apple-app-store-release','google-play-release']){
     const text=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/'+file+'.yml'),'utf8');
     for (const key of ['MOVO_OWNER_REVIEW_PUBLIC_KEY','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']) {
-      assert.ok(text.includes(' '+key+': ${{ secrets.'+key+' }}'));
+      assert.ok(!text.includes(key));
     }
+    assert.doesNotMatch(text, /manifest\.sig|Ed25519|MOVO_REVIEWED_PLAY_|google history/i);
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
     assert.equal(flags.length,file.startsWith('apple')?9:7);
     for(const line of flags){
@@ -125,17 +131,16 @@ test('workflow settings flags are booleans only, with no direct keystore or API 
   }
 });
 
-test('owner worksheet uses its own record and public key without granting approval', t => {
+test('the worksheet never imports a previous signer or requests a key', t => {
   const {root,dir} = fixture(t);
-  fs.writeFileSync(path.join(dir,'ownerReview.md'),'synthetic');
-  const worksheet = draft(root,candidate,2);
-  assert.equal(worksheet.schemaVersion,2);
-  assert.equal(worksheet.reviews.ownerReview.status,'pending');
-  assert.equal(worksheet.reviews.ownerReview.reviewer,null);
-  assert.match(worksheet.reviews.ownerReview.evidence,/ownerReview.md$/);
-  assert.equal(worksheet.reviews.independentReview,undefined);
+  for (const name of ['ownerReview','independentReview']) {
+    fs.writeFileSync(path.join(dir,name+'.md'),'synthetic');
+  }
+  const worksheet = draft(root,candidate);
+  assert.equal(worksheet.schemaVersion,3);
+  assert.deepEqual(Object.keys(worksheet.reviews).sort(),
+    [...COMMON,...PLATFORM.apple,...PLATFORM.google,...FINAL.apple,...FINAL.google].sort());
   const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
-  assert.match(summary,/MOVO_OWNER_REVIEW_PUBLIC_KEY/);
-  assert.doesNotMatch(summary,/MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
-  assert.throws(() => draft(root,candidate,3),/unsupported review schema/);
+  assert.doesNotMatch(JSON.stringify(worksheet)+summary,/ownerReview|independentReview|REVIEW_PUBLIC_KEY|manifest\.sig/);
+  for (const version of [1,2,4]) assert.throws(() => draft(root,candidate,version),/unsupported review schema/);
 });

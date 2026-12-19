@@ -70,25 +70,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Check store declarations and rights
-        id: review_inputs
+      - name: Check store metadata
+        id: metadata
         run: node scripts/check-store-compliance.cjs google build
       - name: Verify merged main, protected Play environment and exact CI
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         timeout-minutes: 65
         run: node scripts/check-movo-release-ci.cjs "$GITHUB_SHA" google-play-release --wait
-      - name: Verify optional signed Play version history
-        id: compliance
-        env:
-          MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
-          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
-        run: node scripts/check-store-compliance.cjs google history
       - name: Validate requested Play versionCode against reviewed Play history
         env: &play-history
           MOVO_ANDROID_VERSION_CODE: ${{ inputs.version_code || github.run_number }}
-          MOVO_REVIEWED_PLAY_FLOOR: ${{ steps.compliance.outputs.play_floor }}
-          MOVO_REVIEWED_PLAY_AT: ${{ steps.compliance.outputs.play_verified_at }}
           GH_TOKEN: ${{ github.token }}
           MOVO_EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
           MOVO_BRANDING_SHA: ${{ inputs.branding_sha }}
@@ -99,7 +91,7 @@ jobs:
           MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON: ${{ secrets.MOVO_PLAY_VERIFIER_SERVICE_ACCOUNT_JSON }}
         run: node scripts/app-icons/play-version-preflight.cjs
       - name: Check Play settings before dependency installation
-        if: success() || (failure() && (steps.review_inputs.outcome == 'failure' || steps.compliance.outcome == 'failure'))
+        if: success() || (failure() && steps.metadata.outcome == 'failure')
         env:
           HAS_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 != '' }}
           HAS_PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS != '' }}
@@ -109,6 +101,11 @@ jobs:
           HAS_REACT_APP_SUPABASE_URL: ${{ vars.REACT_APP_SUPABASE_URL != '' }}
           HAS_REACT_APP_SUPABASE_ANON_KEY: ${{ secrets.REACT_APP_SUPABASE_ANON_KEY != '' }}
         run: node scripts/store-settings.cjs google
+      - name: Check the protected Play upload certificate fingerprint
+        id: upload_pin
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+        run: node scripts/play-upload-pin.cjs
       - name: Install locked dependencies
         run: npx --yes npm@11.19.1 ci
       - name: Verify Android wrapper and toolchain pins
@@ -187,7 +184,18 @@ jobs:
       - name: Run Android release unit tests before key access
         working-directory: android
         run: bash ../scripts/android-unsigned-gradle.sh :app:testReleaseUnitTest
-      # A baseline, review or read-only Play edit can expire during preparation.
+      - name: Confirm release scripts and toolchain inputs still match the dispatch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --quiet "$GITHUB_SHA" -- scripts .github/workflows api/lib/play-version.js package.json package-lock.json capacitor.config.json docs/store-compliance/metadata.json android/app/build.gradle android/build.gradle android/gradle android/gradle.properties android/gradlew android/settings.gradle android/variables.gradle || {
+            echo "::error::Release inputs changed during preparation. Signing stopped."
+            exit 1
+          }
+      - name: Recheck store metadata before signing
+        run: node scripts/check-store-compliance.cjs google build
+      # A baseline, approval or read-only Play edit can expire during preparation.
       - name: Recheck Play history and verification age before signing
         env: *play-history
         run: node scripts/app-icons/play-version-preflight.cjs
@@ -198,7 +206,7 @@ jobs:
       - name: Verify signing configuration and materialize upload keystore
         shell: bash
         env:
-          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          UPLOAD_CERT_SHA256: ${{ steps.upload_pin.outputs.sha256 }}
           PLAY_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
@@ -228,7 +236,7 @@ jobs:
         working-directory: android
         shell: bash
         env:
-          UPLOAD_CERT_SHA256: ${{ vars.PLAY_UPLOAD_CERT_SHA256 }}
+          UPLOAD_CERT_SHA256: ${{ steps.upload_pin.outputs.sha256 }}
           ANDROID_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_STORE_PASSWORD }}
           ANDROID_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
@@ -269,4 +277,4 @@ jobs:
           DOWNLOAD: ${{ steps.bundle.outputs.artifact-url }}
         run: |
           echo "### [Download Google Play AAB]($DOWNLOAD)" >> "$GITHUB_STEP_SUMMARY"
-          echo 'Extract app-release.aab from the ZIP within seven days. Upload the AAB in [Google Play Console](https://play.google.com/console) when authorized. This run did not submit a release.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Extract app-release.aab from the ZIP within seven days. Review declarations and applicable rights before upload. Upload the AAB in [Google Play Console](https://play.google.com/console) when authorized. This run did not submit a release.' >> "$GITHUB_STEP_SUMMARY"
