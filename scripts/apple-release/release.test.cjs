@@ -232,13 +232,43 @@ test('validation precedes delivery, ambiguity fails closed and API files are del
       assert.equal(opts.env.APPLE_API_PRIVATE_KEY, undefined);
       assert.equal(fs.statSync(path.join(dir, 'private_keys/AuthKey_' + api.id + '.p8')).mode & 0o777, 0o600);
       modes.push(args[1]);
-      if (args[1] === '--validate-app') return { status: Number(scenario === 'validation'), stdout: 'VALIDATION SUCCEEDED' };
+      if (args[1] === '--validate-app') return { status: Number(scenario === 'validation'), stdout: JSON.stringify({ 'success-message': 'Validation complete', 'product-errors': [], warnings: ['Notice'] }) };
       return { status: Number(scenario === 'upload'), stdout: scenario === 'duplicate' ? 'Redundant Binary' :
         scenario === 'unknown' ? '' : 'UPLOAD SUCCEEDED' };
     }, true);
     if (scenario === 'accepted') call();
     else assert.throws(call, /failed|Duplicate/);
     assert.deepEqual(modes, scenario === 'validation' ? ['--validate-app'] : ['--validate-app', '--upload-app']);
+    assert(!fs.existsSync(path.join(dir, 'private_keys')));
+  }
+});
+
+test('Apple validation requires a clean result and keeps failure details private', t => {
+  const api = credentials(fixture);
+  const success = { 'success-message': 'Validation complete', 'product-errors': [] };
+  const ok = JSON.stringify(success);
+  const secret = 'private@example.invalid';
+  for (const [result, expected] of [
+    [{ stdout: JSON.stringify({ ...success, 'product-errors': [{ code: -19232, message: 'Missing app icon ' + secret }] }) },
+      /code -19232.*icon catalogs/],
+    [{ stdout: ok, stderr: 'ERROR: ITMS-90035 Invalid Signature ' + secret }, /ITMS-90035.*signing/],
+    [{ stdout: ok, error: { code: 'ETIMEDOUT' } }, /timed out/],
+    [{ stdout: ok, stderr: 'ERROR [ContentDelivery] ' + secret }, /failed/],
+    [{ stdout: JSON.stringify({ 'success-message': 'Failed to validate' }) }, /failed/],
+    [{ stdout: ok, status: 1 }, /exit 1/],
+    [{ stdout: JSON.stringify({ ...success, errors: [secret] }) }, /failed/],
+    [{ stdout: JSON.stringify({ ...success, 'product-errors': {} }) }, /failed/],
+    [{ stdout: 'VALIDATION SUCCEEDED ' + secret }, /invalid altool JSON/],
+    [{ stdout: JSON.stringify({ warnings: ['VALIDATION SUCCEEDED'] }) }, /missing success-message/],
+    [{ stdout: '{"success-message":"  "}' }, /missing success-message/],
+  ]) {
+    const dir = path.join(temp(t), 'delivery');
+    const modes = [];
+    assert.throws(() => deliver(api, 'fixture.ipa', dir, (_, args) => {
+      modes.push(args[1]);
+      return { status: 0, ...result };
+    }, true), error => expected.test(error.message) && !error.message.includes(secret));
+    assert.deepEqual(modes, ['--validate-app']);
     assert(!fs.existsSync(path.join(dir, 'private_keys')));
   }
 });

@@ -1,3 +1,7 @@
+## 2026-12-19 — Synchronize draft with PR 505
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include bf2b7e4 from main, preserving both progress histories and all existing release protections.
+
 ## 2026-12-19 — Connect protected profile slots to native authentication and billing
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 implementation, configuration instructions and tests accompany the preceding review note.
@@ -13,6 +17,10 @@ Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-c
 ## 2026-12-19 — Isolate planning responses and add companion power and precision controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+
+## 2026-12-19 — Read Apple's structured IPA validation result
+
+Codex · `fix/apple-validation-result-20261219` · [Run 50537085035](https://github.com/nasrinaiv0/movo/actions/runs/50537085035) obscured the validation outcome on merged #502. [Fix, verification and rollback](engineering/updates/2026-12-19-apple-validation-result.md). 86 Node and 29 Python tests passed locally, two require macOS. PR checks and authorized Apple verification pending. #503 and #493 remain separate.
 
 ## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
 

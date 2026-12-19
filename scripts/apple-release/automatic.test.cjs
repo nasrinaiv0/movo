@@ -222,7 +222,9 @@ test('validation alone cannot send an IPA and deletes API material', t=>{
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
   const modes=[];
   deliver({id:'SYNTHETIC1',pem:'fixture'},'fixture.ipa',path.join(dir,'temp'),(_,args)=>{
-    modes.push(args[1]);return {status:0,stdout:'VALIDATION SUCCEEDED',stderr:''};
+    modes.push(args[1]);
+    assert.equal(args[args.indexOf('--output-format')+1],'json');
+    return {status:0,stdout:JSON.stringify({'success-message':'No errors validating archive at "fixture.ipa"'}),stderr:''};
   },false);
   assert.deepEqual(modes,['--validate-app']);
   assert(!fs.existsSync(path.join(dir,'temp/private_keys')));

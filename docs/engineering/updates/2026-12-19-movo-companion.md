@@ -16,3 +16,7 @@ Focused overlapping suites passed 383 tests, 36 integration and selection tests 
 ## Connect protected profile slots to native authentication and billing
 
 The previous commit recorded the engineering note only. This increment includes the actual native adapter, Android biometric gate, account switcher, profile verification route, protected session state, purchase edition checks, transaction owner labels and test fixtures. The same validation and rollout limits apply. Authentication remains native-only for secondary slots, and no unrelated subscription or production access is granted.
+
+## Synchronize draft with PR 505
+
+Main advanced to bf2b7e474ecabf823a06459a86ac9fce9a3df641. Both sets of progress entries are retained. Release scripts match upstream. No store or signed build was requested or started. Review diff and the per-commit documentation check verify this integration.
