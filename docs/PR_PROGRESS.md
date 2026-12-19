@@ -1,3 +1,7 @@
+## 2026-12-19 — Run Apple identity checks without a terminal
+
+Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Error codes, correction and verification](engineering/updates/2026-12-19-production-build-records.md#non-interactive-apple-signing-on-macos). Both simulators on 71b8c02 reported an OpenSSL terminal probe failure. Disabled interactive input for conversions and verified encrypted file cleanup, wrong-password rejection and mismatched keys. Local Apple, release and packaging suites passed. The owner authorized merge after successful verification. Record final checks and disposition in the PR. Production signing and upload remain separate. [#493](https://github.com/nasrinaiv0/movo/pull/493) stays independent.
+
 ## 2026-12-19 — Isolate Apple certificate conversion failures
 
 Codex · [#497](https://github.com/nasrinaiv0/movo/pull/497) · [Reproduction, tests and rollback](engineering/updates/2026-12-19-production-build-records.md#apple-certificate-conversion-on-hosted-macos). Both Mac jobs still failed with OpenSSL 3 on 45ac7dc. Moved generated request and export passwords to standard input, limited diagnostics to fixed categories and public error codes, and tested rejection of incorrect credentials. Local Apple, Python and release tests passed. Verify both hosted simulator families. No protected credentials used. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a draft.

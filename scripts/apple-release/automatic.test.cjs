@@ -133,6 +133,26 @@ test('incorrect migration passwords are rejected without revealing credentials o
   assert.deepEqual(fs.readdirSync(fixture),['test.pem']);
 });
 
+test('non-interactive conversions leave no key files after success or failure',t=>{
+  const root = fs.mkdtempSync(path.join(fixture,'isolated-'));
+  const previous = process.env.RUNNER_TEMP;
+  process.env.RUNNER_TEMP = root;
+  t.after(()=>{
+    if (previous === undefined) delete process.env.RUNNER_TEMP;
+    else process.env.RUNNER_TEMP = previous;
+    fs.rmSync(root,{force:true,recursive:true});
+  });
+  const {p12,password}=packageIdentity(id,cert,root);
+  const fromArchive = secret=>identity({APPLE_TEAM_ID:team,
+    APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),
+    APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:secret});
+  assert.equal(fromArchive(password).digest,id.digest);
+  assert.throws(()=>fromArchive(password+'x'),/PKCS#12 import failed/);
+  const different=crypto.generateKeyPairSync('rsa',{modulusLength:2048}).privateKey;
+  assert.throws(()=>packageIdentity({...id,key:different},cert,root),/PKCS#12 export failed/);
+  assert.deepEqual(fs.readdirSync(root),[]);
+});
+
 test('automatic build numbering respects Apple history, pending builds and archived IPAs', async () => {
   const env={APPLE_HIGHEST:'0',VERSION:'1.0',GITHUB_RUN_NUMBER:'3'};
   const select = (overrides, lookup = async () => Response.json({total_count:0})) => allocate({...env,...overrides},lookup);
