@@ -1,3 +1,7 @@
+## 2026-12-20 — MOVO 2.0 shared implementation plan
+
+Codex · `docs/movo-2-shared-plan` · [Plan](MOVO_2_PLAN.md) and [scope, checks and rollback](engineering/updates/2026-12-20-movo-2-plan.md). Both agents share end-to-end responsibility. Documentation checks cover links, ownership, phase and inventory counts and whitespace. Review and CI pending. [#502](https://github.com/nasrinaiv0/movo/pull/502) merged as b613c03. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains separate and open.
+
 ## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
 
 Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) merged as [39aa553](https://github.com/nasrinaiv0/movo/commit/39aa553e1604a86a137f70386691569e9cf5aefb) after all four workflows passed on 2b614b0, including [both Mac jobs](https://github.com/nasrinaiv0/movo/actions/runs/50530651742). Retain #501 reporting, XML verification and the selector. [Resolution and tests](engineering/updates/2026-12-19-apple-build-targets.md#merge-main-after-500). Fresh branch checks pending. Draft #493 remains separate. No production run or delivery.

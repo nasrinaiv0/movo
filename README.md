@@ -112,8 +112,9 @@ Owner-preference isolation is being hardened in `fix/owner-preference-isolation`
 - Displayed balances and totals are calculated from available records and are not verified bank balances or proof that money moved.
 - CSV exports can contain sensitive financial information. Store and share exported files carefully; CSV import is parsed locally and reviewed before saving.
 
-### Working with Claude Code
-Project rules, commands, conventions and security boundaries for Claude Code live in [`CLAUDE.md`](CLAUDE.md).
+### Working with Codex or Claude
+
+Either agent can take any task from design through verification. Start with the [MOVO 2.0 implementation plan](docs/MOVO_2_PLAN.md), [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md).
 
 ### Local development
 ```sh
