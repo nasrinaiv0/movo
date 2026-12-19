@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const bundle = 'com.nasrinai.movo';
+const { combined, phone:bundle, watch, ipaBundles } = require('./targets.cjs');
 const origin = 'https://api.appstoreconnect.apple.com';
 
 function numeric(version) {
@@ -127,10 +127,22 @@ function requested(raw, highest) {
   return raw;
 }
 
+function checkBuildTarget(manifest,target=combined) {
+  const bundles = ipaBundles(target);
+  if (manifest.buildTarget !== target || manifest.bundleId !== bundle ||
+      manifest.watchBundleId !== (bundles.includes(watch) ? watch : undefined) ||
+      JSON.stringify(manifest.signing?.verified) !== JSON.stringify(bundles)) {
+    throw Error('Verified IPA does not match the selected build target.');
+  }
+}
+
 async function main(env, command) {
+  const {MOVO_BUILD_TARGET:target=combined} = env;
+  ipaBundles(target);
   const upload = command === 'upload';
   if (!['plan','validate','upload'].includes(command) ||
-      (upload && (env.UPLOAD_REQUESTED !== 'true' || env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
+      (upload && (target !== combined || env.UPLOAD_REQUESTED !== 'true' ||
+                  env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
     throw Error('TestFlight delivery is disabled.');
   }
   if (command !== 'plan') requested(env.BUILD_NUMBER, 0);
@@ -146,6 +158,7 @@ async function main(env, command) {
   const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
   const file = path.join(dir, 'MOVO.ipa');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  checkBuildTarget(manifest,target);
   if (manifest.sha256 !== crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') ||
       manifest.build !== number || manifest.version !== env.VERSION || manifest.commit !== env.GITHUB_SHA ||
       manifest.bundleId !== bundle || manifest.sha256 !== env.VERIFIED_SHA256) throw Error('IPA integrity mismatch. Rebuild.');
@@ -162,4 +175,4 @@ if (require.main === module) main(process.env, process.argv[2]).catch(error => {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '**Delivery blocked** — ' + reason + '\n');
   process.exitCode = 1;
 });
-module.exports = { jwt, requested, numeric, credentials, history, rows, main, deliver };
+module.exports = { jwt, requested, numeric, credentials, history, rows, main, deliver, checkBuildTarget };

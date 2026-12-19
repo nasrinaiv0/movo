@@ -1,3 +1,11 @@
+## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
+
+Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) merged as [39aa553](https://github.com/nasrinaiv0/movo/commit/39aa553e1604a86a137f70386691569e9cf5aefb) after all four workflows passed on 2b614b0, including [both Mac jobs](https://github.com/nasrinaiv0/movo/actions/runs/50530651742). Retain #501 reporting, XML verification and the selector. [Resolution and tests](engineering/updates/2026-12-19-apple-build-targets.md#merge-main-after-500). Fresh branch checks pending. Draft #493 remains separate. No production run or delivery.
+
+## 2026-12-19 — Choose the iPhone and Apple Watch build target
+
+Codex · `feat/apple-build-targets-20261219` · [Changes, verification and rollback](engineering/updates/2026-12-19-apple-build-targets.md). [#500](https://github.com/nasrinaiv0/movo/pull/500) passed [Mac CI](https://github.com/nasrinaiv0/movo/actions/runs/50526614806) and remains open. Reuse its exact 48f8ebd commit. Keep the combined IPA as default and both signing options. Limit iPhone-only provisioning and the verified payload to the iOS app. Test the dependent Watch companion separately without signing or delivery. Both local release suites, 2,515 application tests, the App Store web build, sync and both staged asset checks passed. Hosted compilation and review remain. No Apple settings, credentials or app uploads. [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#501](https://github.com/nasrinaiv0/movo/pull/501) stay separate.
+
 ## 2026-12-19 — Reconcile Apple signing verification with the release report
 
 Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) · [Resolution and checks](engineering/updates/2026-12-19-apple-xml-entitlements.md#reconcile-main-after-pr-501). [#501](https://github.com/nasrinaiv0/movo/pull/501) merged as 3d47df7. Retained both progress entries and all earlier history. The XML fix and the reviewed reporting code are unchanged. Local combined checks passed. The owner authorized merging #500 and [#502](https://github.com/nasrinaiv0/movo/pull/502) in order once each updated PR passes. No production signing or upload. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) remains separate.

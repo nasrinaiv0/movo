@@ -15,6 +15,8 @@ from xml.parsers.expat import ExpatError
 
 APP = 'com.nasrinai.movo'
 WATCH = APP + '.watchkitapp'
+COMBINED = 'iPhone + Apple Watch'
+PHONE_ONLY = 'iPhone only'
 ATTEST = 'com.apple.developer.devicecheck.appattest-environment'
 PUBLIC_ENTITLEMENTS = frozenset({'application-identifier', 'com.apple.developer.team-identifier',
                                  'get-task-allow', 'beta-reports-active', 'keychain-access-groups', ATTEST})
@@ -33,6 +35,11 @@ class Held(Exception):
 def require(ok, message):
     if not ok:
         raise Held(message)
+
+
+def ipa_bundles(target):
+    require(target in (COMBINED, PHONE_ONLY), 'Invalid IPA build target.')
+    return (APP, WATCH) if target == COMBINED else (APP,)
 
 
 def target_name(bundle):
@@ -64,12 +71,15 @@ def run(*command, error, data=None):
     return result.stdout
 
 
-def take_secrets(env):
+def take_secrets(env, target=COMBINED):
+    bundles = ipa_bundles(target)
     values = {k: env.pop(k, '') for k in SECRET_NAMES}
+    if WATCH not in bundles:
+        values.pop(PROFILE_KEYS[WATCH])
     missing = [k for k, value in values.items() if not value.strip()]
     require(not missing, 'Missing GitHub secrets: ' + ', '.join(missing))
     require(re.fullmatch('[A-Z0-9]{10}', values['APPLE_TEAM_ID']), 'Invalid APPLE_TEAM_ID. Use the 10-character developer Team ID.')
-    for key in [CERT, *PROFILE_KEYS.values()]:
+    for key in [CERT, *(PROFILE_KEYS[b] for b in bundles)]:
         try:
             values[key] = base64.b64decode(''.join(values[key].split()), validate=True)
         except ValueError:
@@ -168,22 +178,23 @@ def install_identity(work, values):
     return fingerprint
 
 
-def install(work):
-    values = take_secrets(os.environ)
+def install(work, target=COMBINED):
+    values = take_secrets(os.environ, target)
     work.mkdir(mode=0o700)
     team = values['APPLE_TEAM_ID']
     fingerprint = install_identity(work, values)
     profiles = {}
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
-    for bundle, key in PROFILE_KEYS.items():
+    for bundle in ipa_bundles(target):
+        key = PROFILE_KEYS[bundle]
         source = work / (bundle + '.mobileprovision')
         source.write_bytes(values[key])
         uuid = validate_profile(read_profile(source, bundle), bundle, team, fingerprint)
         destination = PROFILE_DIR / (uuid + '.mobileprovision')
         require(not destination.exists(), bundle + ': conflicting profile already installed.')
         (work / (uuid + '.installed')).touch()
-        with destination.open('xb') as target:
-            target.write(values[key])
+        with destination.open('xb') as installed:
+            installed.write(values[key])
         profiles[bundle] = uuid
     options = dict(method='app-store-connect', destination='export', signingStyle='manual',
                    teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,

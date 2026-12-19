@@ -27,6 +27,7 @@ on:
       - "api/**"
       - "public/**"
       - "scripts/**"
+      - ".github/workflows/apple-app-store-release.yml"
       - "capacitor.config.json"
       - "codemagic.yaml"
       - "package.json"
@@ -142,18 +143,14 @@ jobs:
         run: xcodebuild -version
       - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
         if: matrix.device == 'iPhone'
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project ios/App/App.xcodeproj \
-            -target MOVOWatch \
-            -configuration Debug \
-            -sdk watchsimulator \
-            -destination 'generic/platform=watchOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO \
-            build | tail -n 120
+        run: python3 scripts/apple-release/check_targets.py watch
       - name: Verify wearable privacy and manifest contracts
         run: python3 scripts/test-wearable-contract.py
+      - name: Verify selected unsigned Release products in a disposable project
+        if: github.event_name == 'pull_request' && matrix.variant == 'baseline'
+        env:
+          MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + Apple Watch' || 'iPhone only' }}
+        run: python3 scripts/apple-release/check_targets.py ios
       - name: Compile for the iOS simulator (unsigned)
         run: |
           set -o pipefail

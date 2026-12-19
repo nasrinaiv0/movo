@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { credentials, jwt, rows } = require('./connect.cjs');
-const bundles = ['com.nasrinai.movo', 'com.nasrinai.movo.watchkitapp'];
+const { combined, phone, watch, ipaBundles } = require('./targets.cjs');
 const origin = 'https://api.appstoreconnect.apple.com';
 class Blocked extends Error {}
 function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
@@ -110,10 +110,10 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   requireOK(matches(result,id,Date.now()),'Issued certificate does not match the approved key, team or validity period.');
   return result;
 }
-async function targets(api,list=rows,team) {
+async function targets(api,list=rows,team,buildTarget) {
   checkTeam(team);
   const result = [];
-  for (const identifier of bundles) {
+  for (const identifier of ipaBundles(buildTarget)) {
     const records = await list(api,'/v1/bundleIds',{
       'filter[identifier]':identifier, 'fields[bundleIds]':'identifier,platform,seedId', limit:200
     });
@@ -154,18 +154,31 @@ async function provisioning(api,target,cert,team,list=rows,post=create,check=com
   requireOK(check(profile,target,team,leaf),'Apple returned an incompatible profile for '+target.identifier);
   return profile.attributes.profileContent;
 }
+function profileEnvironment(inventory,buildTarget) {
+  const required = ipaBundles(buildTarget);
+  const profiles = inventory.profiles;
+  requireOK(inventory.buildTarget === buildTarget && profiles && Object.keys(profiles).length === required.length &&
+    required.every(bundle => typeof profiles[bundle] === 'string' && profiles[bundle].trim()),
+    'Signing inventory does not match the requested IPA target.');
+  const result = {APPLE_APP_PROVISIONING_PROFILE_BASE64:profiles[phone]};
+  if (required.includes(watch)) result.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 = profiles[watch];
+  return result;
+}
+
 async function run(env,mode) {
+  const {MOVO_BUILD_TARGET:buildTarget=combined} = env;
+  ipaBundles(buildTarget);
   const id = identity(env);
   const file = path.join(env.RUNNER_TEMP,'movo-provision.json');
   if (mode === 'prepare') {
     requireOK([undefined,'true','false'].includes(env.MOVO_REUSE_ONLY), 'Invalid signing reuse option.');
     const api = {...credentials(env),reuseOnly:env.MOVO_REUSE_ONLY === 'true'};
-    const apps = await targets(api,rows,id.team);
+    const apps = await targets(api,rows,id.team,buildTarget);
     const cert = await certificate(api,id,env.MOVO_ISSUE_FOR_SPKI,true);
-    const profiles = [];
-    for (const target of apps) profiles.push(await provisioning(api,target,cert,id.team));
+    const profiles = {};
+    for (const target of apps) profiles[target.identifier] = await provisioning(api,target,cert,id.team);
     // No private material crosses the dependency installation boundary.
-    const data = JSON.stringify({cert,profiles});
+    const data = JSON.stringify({buildTarget,cert,profiles});
     fs.writeFileSync(file,data,{mode:0o600,flag:'wx'});
     fs.appendFileSync(env.GITHUB_OUTPUT,'digest='+crypto.createHash('sha256').update(data).digest('hex')+'\n');
     return;
@@ -173,7 +186,9 @@ async function run(env,mode) {
   requireOK(mode === 'sign','Unknown operation.');
   const data = fs.readFileSync(file);
   requireOK(crypto.createHash('sha256').update(data).digest('hex')===env.PROVISION_DIGEST,'Signing inventory changed.');
-  const {cert,profiles} = JSON.parse(data);
+  const inventory = JSON.parse(data);
+  const {cert} = inventory;
+  const profiles = profileEnvironment(inventory,buildTarget);
   requireOK(matches(cert,id,Date.now()),'Certificate expired or no longer matches the private key.');
   const {p12,password} = packageIdentity(id,cert,env.RUNNER_TEMP);
   const child = Object.fromEntries(['HOME','PATH','LANG','DEVELOPER_DIR','RUNNER_TEMP','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY',
@@ -181,7 +196,7 @@ async function run(env,mode) {
     .map(k=>[k,env[k]]));
   const signed = spawnSync('python3',['scripts/apple-release/release.py','sign'],{stdio:'inherit',env:{
     ...child, APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password,
-    APPLE_APP_PROVISIONING_PROFILE_BASE64:profiles[0],APPLE_WATCH_PROVISIONING_PROFILE_BASE64:profiles[1]
+    MOVO_BUILD_TARGET:buildTarget,...profiles
   }});
   requireOK(signed.status===0,'Archive, signing or verification failed.');
 }
@@ -204,4 +219,4 @@ if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
     '**Apple signing stopped** — '+reason+'\n\n');
   process.exitCode=1;
 });
-module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL};
+module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL,profileEnvironment};

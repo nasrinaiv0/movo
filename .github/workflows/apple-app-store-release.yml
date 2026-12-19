@@ -3,6 +3,15 @@ name: Build Apple Production IPA
 on:
   workflow_dispatch:
     inputs:
+      build_target:
+        description: Build target
+        type: choice
+        required: false
+        default: iPhone + Apple Watch
+        options:
+          - iPhone + Apple Watch
+          - iPhone only
+          - Apple Watch only
       reuse_only:
         description: Reuse existing signing only. No certificate or profile creation or TestFlight delivery.
         type: boolean
@@ -20,17 +29,48 @@ permissions:
 
 jobs:
   reject:
-    if: github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo'
+    if: >-
+      github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
+      (inputs.build_target != 'iPhone + Apple Watch' && inputs.build_target != 'iPhone only' && inputs.build_target != 'Apple Watch only')
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Reject non-main releases without requesting credentials
+      - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo. No build, signing, compliance, artifact or upload." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
+  watch-test:
+    name: Apple Watch only (test-only companion for MOVO on iPhone)
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
+      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch only'
+    runs-on: macos-26
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Install locked dependencies referenced by the Xcode project
+        run: npx --yes npm@11.19.1 ci --ignore-scripts
+      - name: Select installed stable Xcode
+        run: python3 scripts/select-ios-toolchain.py
+      - name: Test companion privacy and build only MOVOWatch for watchOS Simulator
+        run: |
+          python3 scripts/test-wearable-contract.py
+          python3 scripts/apple-release/check_targets.py watch
+
   release:
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main'
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
+      (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only')
     runs-on: macos-26
     environment: apple-app-store-release
     timeout-minutes: 160
@@ -42,6 +82,7 @@ jobs:
       artifact: ${{ steps.artifact.outputs.artifact-id }}
       requested: ${{ steps.identity.outputs.requested }}
     env:
+      MOVO_BUILD_TARGET: ${{ inputs.build_target }}
       CI: 'true'
       REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
     defaults:
@@ -65,11 +106,12 @@ jobs:
       - name: Read native marketing version
         id: identity
         env:
-          ENABLED: ${{ !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}
+          ENABLED: ${{ inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}
         run: |
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
           const fs = require('node:fs');
+          require('./scripts/apple-release/targets.cjs').ipaBundles(process.env.MOVO_BUILD_TARGET);
           if (process.env.GITHUB_RUN_ATTEMPT !== '1') throw Error('Start a fresh production workflow.');
           const project = fs.readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
           const versions = [...project.matchAll(/MARKETING_VERSION = (\d+(?:\.\d+){1,2});/g)];
@@ -115,11 +157,11 @@ jobs:
       - name: Select installed stable Xcode
         run: python3 scripts/select-ios-toolchain.py
 
-      - name: Check Xcode and both device SDKs
+      - name: Check Xcode and selected device SDKs
         id: toolchain
         run: python3 scripts/apple-release/release.py tools
 
-      - name: Resolve approved Apple Distribution identity and both App Store profiles
+      - name: Resolve approved Apple Distribution identity and selected App Store profiles
         id: inventory
         env:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
@@ -178,7 +220,7 @@ jobs:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
         run: node scripts/apple-release/preflight.cjs --recheck
 
-      - name: Install credentials, archive App with MOVOWatch, export and verify IPA
+      - name: Archive selected targets, export and verify signed IPA
         id: sign
         env:
           BUILD_NUMBER: ${{ steps.allocate.outputs.number }}
@@ -242,11 +284,12 @@ jobs:
 
   testflight:
     needs: release
-    if: needs.release.outputs.requested == 'true' && !inputs.reuse_only && github.run_attempt == '1'
+    if: needs.release.outputs.requested == 'true' && inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-testflight
     runs-on: macos-26
     timeout-minutes: 60
     env:
+      MOVO_BUILD_TARGET: ${{ inputs.build_target }}
       VERSION: ${{ needs.release.outputs.version }}
       BUILD_NUMBER: ${{ needs.release.outputs.number }}
       APP_ID: ${{ needs.release.outputs.app }}
