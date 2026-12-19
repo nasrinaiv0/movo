@@ -4,6 +4,10 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
+import android.os.PowerManager;
+import androidx.core.content.ContextCompat;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import java.util.ArrayList;
@@ -56,6 +60,32 @@ public class MovoNativePlugin extends Plugin {
     private static final String STORE_NAME = "AndroidKeyStore";
     private static final int GCM_TAG_BITS = 128;
     private static final int IV_SIZE = 12;
+
+    private final BroadcastReceiver powerChanges = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent event) {
+            notifyListeners("powerMode", powerState());
+        }
+    };
+
+    private JSObject powerState() {
+        PowerManager manager = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+        JSObject result = new JSObject();
+        result.put("lowPower", manager != null && manager.isPowerSaveMode());
+        return result;
+    }
+
+    @Override public void load() {
+        super.load();
+        ContextCompat.registerReceiver(getContext(), powerChanges,
+                new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    @Override protected void handleOnDestroy() {
+        getContext().unregisterReceiver(powerChanges);
+        super.handleOnDestroy();
+    }
+
+    @PluginMethod public void getPowerMode(PluginCall call) { call.resolve(powerState()); }
 
     private String friendInviteUrl(PluginCall call) {
         String url = call.getString("url");

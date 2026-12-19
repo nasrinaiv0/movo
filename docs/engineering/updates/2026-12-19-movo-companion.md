@@ -1,0 +1,5 @@
+# MOVO 2.0 engineering record
+
+## Isolate planning responses and add companion power and precision controls
+
+Codex • Phase 1. src/companion introduces safe minor-unit simulation math and owner-scoped opt-in presentation settings. src/lib/usePlanning drops obsolete async results and masks changed scopes during render. Native plugins expose system power state without storing it. The application keeps its existing financial schema and purchase IDs. A/B/A, malformed preferences, date and precision checks passed in six suites. Local Node 26.14.0 baseline built with 549.42 kB initial gzip JS and 136.51 kB CSS. Headless Chromium with software rendering, one synthetic 412 × 890 Home trial, 120 requestAnimationFrame intervals, median 16.7 ms, p95 66.7 ms. This measures scheduling on a shared Linux host. No physical-device performance claims. The existing Three.js dependency allows a single lazy renderer without a second runtime. Keep current illustration fallbacks. Revert the source commit on the branch to roll back. Verify iOS/Android compilation, physical power transitions, full regression, release gates and independent approvals before rollout.

@@ -38,7 +38,8 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         super.load()
         NotificationCenter.default.addObserver(self, selector: #selector(shortcutReady),
                                                name: MOVOShortcutInbox.changed, object: nil)
-        for name in [UIContentSizeCategory.didChangeNotification,
+        for name in [Notification.Name.NSProcessInfoPowerStateDidChange,
+                     UIContentSizeCategory.didChangeNotification,
                      UIAccessibility.reduceMotionStatusDidChangeNotification,
                      UIAccessibility.reduceTransparencyStatusDidChangeNotification,
                      UIAccessibility.boldTextStatusDidChangeNotification,
@@ -116,6 +117,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "buttonHeight": Double(min(72, max(44, ceil(headline.lineHeight + 22)))),
             "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),
             "railWidth": Double(chrome?.railWidth ?? 0),
+            "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,
             "reduceMotion": UIAccessibility.isReduceMotionEnabled,
             "reduceTransparency": UIAccessibility.isReduceTransparencyEnabled,
             "boldText": UIAccessibility.isBoldTextEnabled,

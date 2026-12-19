@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { financialPosition, goalProgress } from './accounting';
 import { billsSummary } from './bills';
 import { listBillPayments, listOccurrences } from './billsRepository';
@@ -56,48 +56,63 @@ export function planningSummary({ accounts = [], loans = [], receivables = [], g
   };
 }
 
-export default function usePlanning(c) {
+const empty = { loans: [], receivables: [], goals: [], allocations: [], planAllocations: [], occurrences: [], payments: [] };
+export default function usePlanning(c, horizon = 62) {
   // A subscriber offline keeps their records (owner, 2026-11-12): the lists come from the last copy kept on this device
   // (lib/offlineReadCache.js) while the account's device copy is in use.
   const offline = !c.cloudMode && !!c.deviceCopyAccess;
   const cloud = !!c.cloudMode || offline;
-  const [data, setData] = useState({ loans: [], receivables: [], goals: [], allocations: [], planAllocations: [], occurrences: [], payments: [] });
-  const [loaded, setLoaded] = useState(!cloud);
-  const [error, setError] = useState('');
-
+  // Match the owner during render, before effects run, even when a previous
+  // request finishes after sign-out, reauthentication or an A → B → A switch.
+  const owner = c.session?.user?.id || null;
+  const epoch = c.workspaceEpoch;
+  const ready = c.workspaceReady !== false;
+  const scope = useMemo(() => ({ owner, epoch, cloud, offline, ready, horizon }),
+    [owner, epoch, cloud, offline, ready, horizon]);
+  const [snapshot, setSnapshot] = useState(null);
+  const current = snapshot?.scope === scope ? snapshot : null;
+  const data = current?.data || empty;
+  const loaded = ready && (!cloud || !!current);
+  const error = current?.error || '';
+  const generation = useRef(0);
+  const active = useRef(scope);
   const reload = useCallback(async () => {
-    if (!cloud) { setLoaded(true); return; }
+    if (!cloud || !ready || active.current !== scope) return;
+    const request = ++generation.current;
     const today = todayKey();
-    setError('');
     const requests = await Promise.allSettled([
       listLoans(), listReceivables(), listGoals(),
-      listOccurrences(shift(today, 62), shift(today, -62)),
+      listOccurrences(shift(today, horizon), shift(today, -62)),
       listBillPayments(`${shift(today, -62)}T00:00:00Z`), listPlanAllocations(),
     ]);
+    if (generation.current !== request) return;
     const values = requests.map(result => result.status === 'fulfilled' ? (result.value || []) : []);
     const [loans, receivables, goals, occurrences, payments, planAllocations] = values;
     const goalAllocationResults = await Promise.allSettled((goals || []).map(goal => listGoalAllocations(goal.id)));
     const allocations = goalAllocationResults.flatMap(result => result.status === 'fulfilled' ? (result.value || []) : []);
     const failed = requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
-    setData({ loans, receivables, goals, allocations, planAllocations, occurrences, payments });
-    setError(failed
+    if (generation.current !== request) return;
+    setSnapshot({ scope, data: { loans, receivables, goals, allocations, planAllocations, occurrences, payments },
+      error: failed
       ? (offline ? 'Some records have not been saved on this device yet. They appear once you are back online.'
         : 'Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.')
-      : '');
-    setLoaded(true);
-  }, [cloud, offline]);
+      : '' });
+  }, [cloud, offline, ready, scope, horizon]);
 
   useEffect(() => {
-    reload().catch(error => {
-      setError(error?.message || 'Financial data could not be loaded. Please refresh.');
-      setLoaded(true);
+    active.current = scope;
+    const promise = reload();
+    const request = generation.current;
+    promise.catch(() => {
+      if (generation.current === request) setSnapshot({ scope, data: empty, error: 'Financial data could not be loaded. Please refresh.' });
     });
-  }, [reload, c.accountsView]);
+    return () => { active.current = null; generation.current += 1; };
+  }, [reload, scope, c.accountsView]);
 
   const accounts = useMemo(() => planningAccounts(c.accountsView || []), [c.accountsView]);
   const toBase = c.toBase;
   const today = todayKey();
-  const subscriptionData = useMemo(() => subscriptionBillData(c.subscriptions || [], today, shift(today, 62)), [c.subscriptions, today]);
+  const subscriptionData = useMemo(() => subscriptionBillData(c.subscriptions || [], today, shift(today, horizon)), [c.subscriptions, today, horizon]);
   const integrations = useMemo(() => ({
     occurrences: [...data.occurrences, ...subscriptionData.occurrences],
     payments: [...data.payments, ...subscriptionData.payments],

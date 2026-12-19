@@ -1,3 +1,7 @@
+## 2026-12-19 — Isolate planning responses and add companion power and precision controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+
 ## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
 
 Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) merged as [39aa553](https://github.com/nasrinaiv0/movo/commit/39aa553e1604a86a137f70386691569e9cf5aefb) after all four workflows passed on 2b614b0, including [both Mac jobs](https://github.com/nasrinaiv0/movo/actions/runs/50530651742). Retain #501 reporting, XML verification and the selector. [Resolution and tests](engineering/updates/2026-12-19-apple-build-targets.md#merge-main-after-500). Fresh branch checks pending. Draft #493 remains separate. No production run or delivery.
