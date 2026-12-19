@@ -90,6 +90,8 @@ jobs:
           require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'MOVO_ANDROID_VERSION_CODE=' + code + '\n');
       - name: Verify release version and reservation contracts (fictional data)
         run: node --test scripts/app-icons/play-version.test.cjs scripts/app-icons/play-version-workflow.test.cjs scripts/app-icons/branding-dispatch.test.cjs scripts/check-store-compliance.test.cjs
+      - name: Exercise the production download metadata check without signing credentials
+        run: node scripts/check-store-compliance.cjs google build
       - name: Test native bundle compatibility checks
         run: |
           python3 scripts/check_android_toolchain.py

@@ -79,7 +79,7 @@ test('reject pending, unrelated and misleading documents before showing sign con
 });
 
 test('independent Ed25519 attestation rejects missing trust, modified manifest and wrong reviewer key',()=>{
-  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'movo-attestation-'));
+  const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-attestation-')));
   try{
     const base=path.join(tmp,'docs/store-compliance'),dir=path.join(base,'evidence');
     fs.mkdirSync(dir,{recursive:true});
