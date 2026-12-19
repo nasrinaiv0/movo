@@ -1,3 +1,7 @@
+## 2026-12-19 — Read Apple's structured IPA validation result
+
+Codex · `fix/apple-validation-result-20261219` · [Run 50537085035](https://github.com/nasrinaiv0/movo/actions/runs/50537085035) obscured the validation outcome on merged #502. [Fix, verification and rollback](engineering/updates/2026-12-19-apple-validation-result.md). 86 Node and 29 Python tests passed locally, two require macOS. PR checks and authorized Apple verification pending. #503 and #493 remain separate.
+
 ## 2026-12-19 — Reconcile [#502](https://github.com/nasrinaiv0/movo/pull/502) with merged Apple verification
 
 Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) merged as [39aa553](https://github.com/nasrinaiv0/movo/commit/39aa553e1604a86a137f70386691569e9cf5aefb) after all four workflows passed on 2b614b0, including [both Mac jobs](https://github.com/nasrinaiv0/movo/actions/runs/50530651742). Retain #501 reporting, XML verification and the selector. [Resolution and tests](engineering/updates/2026-12-19-apple-build-targets.md#merge-main-after-500). Fresh branch checks pending. Draft #493 remains separate. No production run or delivery.

@@ -87,6 +87,44 @@ async function history(api, version, list = rows) {
   return { id, highest: numbers.reduce((n, v) => Math.max(n, numeric(v)), 0) };
 }
 
+// altool can return status 0 with product-errors. Never print the response,
+// which can contain account identifiers, local paths and request details.
+function checkValidation(result, output) {
+  if (result.error || result.signal) {
+    throw Error(result.error?.code === 'ETIMEDOUT' ? 'Apple validation failed: altool timed out.'
+      : 'Apple validation failed: altool did not finish. Check the runner and Xcode installation.');
+  }
+  let report;
+  try { report = JSON.parse(result.stdout); } catch { /* classify non-JSON failures below */ }
+  const errors = report?.['product-errors'];
+  const message = report?.['success-message'];
+  const failed = result.status !== 0 || report?.success === false || report?.error != null ||
+    [errors, report?.errors].some(list => list !== undefined && (!Array.isArray(list) || list.length > 0)) ||
+    /\bERROR:|VALIDATION FAILED|VALIDATE FAILED|UPLOAD FAILED/i.test(output) ||
+    /(?:^|\s)ERROR\b/i.test(result.stderr) ||
+    (typeof message === 'string' && /\b(failed|unsuccessful|not validated)\b/i.test(message));
+  if (failed) {
+    const code = output.match(/\bITMS-\d{4,6}\b/)?.[0] || errors?.[0]?.code || report?.errors?.[0]?.code;
+    const category = [
+      [/app icon|appicon|icon file/i, 'Check the app icon catalogs.'],
+      [/privacy manifest|xcprivacy/i, 'Check privacy manifests for the app and bundled SDKs.'],
+      [/swift support|swiftsupport/i, 'Check the exported Swift runtime libraries.'],
+      [/watchkit|watchos|MOVOWatch/i, 'Check the embedded Watch companion.'],
+      [/provisioning|entitlement|code sign|signature/i, 'Check distribution signing and entitlements.'],
+      [/bundle identifier|CFBundle|Info\.plist/i, 'Check bundle identifiers, versions and Info.plist.'],
+      [/agreement|contract/i, 'Check App Store Connect agreements.'],
+      [/authentication|unauthorized|forbidden|api key/i, 'Check App Store Connect API access.'],
+      [/network|timed out|connection|service unavailable/i, 'Check connectivity and Apple service status.'],
+    ].find(([pattern]) => pattern.test(output))?.[1] || 'Check App Store Connect validation issues.';
+    const detail = ['number', 'string'].includes(typeof code) &&
+      /^(ITMS-\d{4,6}|-?\d{1,6})$/.test(code) ? ', code ' + code : '';
+    throw Error('Apple validation failed (exit ' + result.status + detail + '). ' + category);
+  }
+  if (typeof message !== 'string' || !message.trim()) {
+    throw Error('Apple validation unconfirmed: ' + (report ? 'missing success-message.' : 'invalid altool JSON.'));
+  }
+}
+
 function deliver(api, file, temp, execute = spawnSync, upload = false) {
   const keys = path.join(temp, 'private_keys');
   fs.mkdirSync(temp, { mode: 0o700 });
@@ -94,20 +132,24 @@ function deliver(api, file, temp, execute = spawnSync, upload = false) {
   try {
     fs.writeFileSync(path.join(keys, 'AuthKey_' + api.id + '.p8'), api.pem, { mode: 0o600, flag: 'wx' });
     for (const mode of upload ? ['--validate-app', '--upload-app'] : ['--validate-app']) {
+      const validate = mode === '--validate-app';
       const result = execute('xcrun', ['altool', mode, '--file', file, '--type', 'ios',
+        ...(validate ? ['--output-format', 'json'] : []),
         '--apiKey', api.id, '--apiIssuer', api.issuer], {
         cwd: temp, encoding: 'utf8', timeout: 1200000,
         env: { PATH: process.env.PATH, HOME: process.env.HOME, DEVELOPER_DIR: process.env.DEVELOPER_DIR,
           API_PRIVATE_KEYS_DIR: keys, LANG: 'en_US.UTF-8' },
       });
       // altool output can contain account details. Only emit classified failures.
-      const output = result.stdout + '\n' + result.stderr;
+      const output = (result.stdout || '') + '\n' + (result.stderr || '');
       if (/redundant binary|already been uploaded|previously used|higher than the previously/i.test(output)) {
         throw Error('Duplicate Apple build. Check concurrent deliveries and start a new run.');
       }
-      const confirmed = mode === '--validate-app'
-        ? /VALIDATION SUCCEEDED|No errors validating|successfully validated/i
-        : /UPLOAD SUCCEEDED|No errors uploading|successfully uploaded/i;
+      if (validate) {
+        checkValidation(result, output);
+        continue;
+      }
+      const confirmed = /UPLOAD SUCCEEDED|No errors uploading|successfully uploaded/i;
       if (result.status !== 0 || result.error || !confirmed.test(output) || /\bERROR:|UPLOAD FAILED|VALIDATION FAILED/i.test(output)) {
         const code = output.match(/\bITMS-\d{4,6}\b/)?.[0] || '';
         throw Error('Apple ' + mode + ' failed or unconfirmed. ' + code +
