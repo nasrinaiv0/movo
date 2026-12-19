@@ -21,6 +21,7 @@ export default function Menu({ c }) {
     { icon: 'cashback', tone: 'pink', title: 'Cashback', sub: tr('Rewards and cashback'), onClick: () => go('Cashback') },
     { icon: 'calendarClock', tone: 'orange', title: 'Scheduled', sub: tr('Upcoming payments'), onClick: () => go('ScheduledTransactions') },
     { icon: 'mic', tone: 'teal', title: 'Voice companion', sub: tr('Ask on this device'), onClick: () => c.openVoice?.() },
+    { icon: 'layout', tone: 'indigo', title: 'Widget gallery', sub: tr('Preview'), onClick: () => c.openGallery?.() },
     { icon: 'planning', tone: 'blue', title: 'Financial planning', sub: tr('Plans, limits, bills and debts'), onClick: () => go('FinancialPlanning') },
     { icon: 'limits', tone: 'teal', title: 'Plans & limits', sub: tr('Savings goals and spending limits'), onClick: () => c.openBudgets('plans') },
     { icon: 'exchange', tone: 'teal', title: 'Exchange rates', sub: tr('Convert currencies'), onClick: () => go('ExchangeRates') },

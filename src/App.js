@@ -1,3 +1,5 @@
+import { clearSurfaces, supportsWidgets } from './companion/widgets/bridge';
+import useWidgetLaunch from './companion/widgets/launch';
 import { useProfileGate } from './companion/accounts/protection';
 import ProfileGate from './companion/accounts/ProfileGate';
 import { maskEmail } from './lib/emailPrivacy';
@@ -188,6 +190,8 @@ const ExchangeRates = lazyScreen(() => import('./screens/ExchangeRates'));
 const CryptoMarket = lazyScreen(() => import('./screens/CryptoMarket'));
 const StocksMarket = lazyScreen(() => import('./screens/StocksMarket'));
 const Archive = lazyScreen(() => import('./screens/Archive'));
+const WidgetGallery = React.lazy(() => import('./companion/widgets/Gallery'));
+const WidgetPublisher = React.lazy(() => import('./companion/widgets/Publisher'));
 const VoiceRoom = React.lazy(() => import('./companion/voice/VoiceRoom'));
 const NasrinAIChat = lazyScreen(() => import('./components/NasrinAIChat'));
 const TermsOfService = lazyScreen(() => import('./screens/Legal'), { pick: 'TermsOfService' });
@@ -419,6 +423,7 @@ function App() {
   const openedFriendInvite = useRef('');
   const [inbox, setInbox] = useState([]); // phone automations that could not be logged (cloud only)
   const [pendingLog, setPendingLog] = useState(null);
+  const [widgetRequest,setWidgetRequest]=useState(null);
   const [wearLogRequested, setWearLogRequested] = useState(false); // no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
   const [toast, setToast] = useState('');
@@ -595,6 +600,7 @@ function App() {
         if (!replaceCustomStickers(restored.stickers)) throw new Error('sticker_restore_failed');
         preferenceBlockedRef.current.delete(owner);
         preferenceRecoveryRef.current.delete(owner);
+        clearSurfaces().catch(()=>{});
         ++preferenceEpochRef.current;
         prefsRef.current = restored.prefs;
         setPrefsState(restored.prefs);
@@ -1053,6 +1059,7 @@ function App() {
       });
     },
     onWear: () => setWearLogRequested(true),
+    onWidget: request => setWidgetRequest({...request,epoch:preferenceOwnerRef.current?preferenceEpochRef.current:null}),
   }), []);
 
   /* One-shot Apple Watch requests arrive only through the native iPhone bridge. */
@@ -1060,6 +1067,7 @@ function App() {
 
   const activatePreferenceOwner = useCallback((nextOwner) => {
       if (preferenceOwnerRef.current !== nextOwner) {
+        clearSurfaces().catch(()=>{});
         ++preferenceEpochRef.current;
         const previousOwner = preferenceOwnerRef.current;
         const previous = { prefs: prefsRef.current, stickers: getCustomStickers() };
@@ -2143,6 +2151,8 @@ function App() {
     setBusy(true); setError('');
     try {
       const files = collectDeviceFiles(ownerId, { accounts: [...localAccounts, ...cloudAccounts], transactions: rawTxs, prefs: prefsRef.current, workspace: ownerId ? loadOfflineWorkspace(ownerId) : null });
+      await clearSurfaces();
+      if(preferenceOwnerRef.current!==ownerId||preferenceEpochRef.current!==epoch)throw new Error('account_changed');
       if (cloudMode && session?.user) await deleteAllCloudData(ownerId);
       if (preferenceOwnerRef.current !== ownerId || preferenceEpochRef.current !== epoch) throw new Error('account_changed');
       await Promise.all([
@@ -2179,6 +2189,8 @@ function App() {
     let accountDeleted = false;
     try {
       const files = collectDeviceFiles(ownerId, { accounts: [...localAccounts, ...cloudAccounts], transactions: rawTxs, prefs: prefsRef.current, workspace: loadOfflineWorkspace(ownerId) });
+      await clearSurfaces();
+      if(!stillOwnsDeviceSession())return;
       await deleteMyAccount(ownerId);
       accountDeleted = true;
       if (!stillOwnsDeviceSession()) return;
@@ -2977,6 +2989,8 @@ function App() {
         throw Object.assign(new Error('offline_changes_not_saved'), { userMessage: tr('Your changes on this device could not be saved, so you are still logged in. Free some storage or export your records, then try again.') });
       pendingLocalDataRef.current = null;
     }
+    await clearSurfaces();
+    if(preferenceOwnerRef.current!==preferenceOwner||preferenceEpochRef.current!==preferenceEpoch)throw new Error('account_changed');
     const result = await signOut();
     nativeReferralAttempt.current = ''; referralSubmissionRef.current = ''; clearFriendInvite();
     setOfflineOwnerId(null);
@@ -3137,6 +3151,22 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
+    openGallery: (key='gallery') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      setSheet({name:'widgetGallery',key,epoch:preferenceEpoch});
+    },
+    blankEntry: (type,wallet) => {
+      if(!briefingScopeReady||!setupDone||preferenceEpochRef.current!==preferenceEpoch||busy||document.hidden)return;
+      if(wallet&&!accountsView.some(a=>a.id===wallet&&!a.is_archived)){notify(tr('Choose an account'));return;}
+      if(!['expense','income'].includes(type))return;
+      dupAck.current='';
+      setError('');
+      setForm({merchant:'',amount:'',transaction_type:type,category:type==='income'?'Income':'food:groceries',
+        account_id:wallet||'',transfer_to_account_id:'',occurred_at:today(),time:'',note:'',source:'',ref:'',
+        payment_reference:'',receipt_note:'',receipt_path:'',receipt_path_to_delete:'',receipt_file:null});
+      setSheet({name:'transaction',type});
+    },
     openVoice: (kind='voiceRoom', question='') => {
       if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
       if (!show) { notify(tr('Show balances to use this tool.')); return; }
@@ -3297,11 +3327,14 @@ function App() {
     if (manualReview) initial.source = 'Manual';
     setSheet({ name:'shortcutReview', initial, currency:draft.currency, epoch:preferenceEpoch, manualReview, recordId:newRecordId() });
   };
+  useWidgetLaunch(c,widgetRequest,setWidgetRequest,c.workspaceReady&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
+    !showRecoveryNotice&&!busy&&!sheet&&!pendingLog&&!logsCheck&&!confirmDialog&&!wearLogRequested&&view!=='Sign in'&&
+    (!session?.user||entitlementReady));
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
     ready: c.workspaceReady && setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
-      && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && view !== 'Sign in'
+      && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
       && (!session?.user || (entitlementReady && (safeCloudAccess || !cloudMode))),
     onRequest: request => {
@@ -3482,6 +3515,10 @@ function App() {
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
+      {supportsWidgets() && <React.Suspense fallback={null}><WidgetPublisher c={c} key={preferenceEpoch}/></React.Suspense>}
+      {sheet?.name==='widgetGallery' && c.workspaceReady && show && sheet.epoch===preferenceEpoch &&
+        <React.Suspense fallback={null}><WidgetGallery c={c} key={preferenceEpoch} actorLabel={actorLabel}
+          initial={sheet.key} onClose={()=>setSheet(null)}/></React.Suspense>}
       {sheet?.name === 'voiceRoom' && c.workspaceReady && show && sheet.epoch === preferenceEpoch &&
         <React.Suspense fallback={null}><VoiceRoom key={preferenceEpoch} c={c} initial={sheet} onClose={() => setSheet(null)}
           onReview={text => reviewInput({ kind:'voice', text, inApp:true })} /></React.Suspense>}
@@ -3584,7 +3621,8 @@ function App() {
         title: tr('Reset MOVO on this device?'), icon: 'trash', danger: true, verify: 'DELETE', confirmLabel: tr('Reset'),
         message: tr('This removes the lock and all MOVO data stored here. Data saved to your account returns after you sign in.'),
         detail: tr('This cannot be undone.'),
-        action: () => {
+        action: async () => {
+          await clearSurfaces();
           invalidateChatHistoryWrites();
           const wipe = (store) => { try { Object.keys(store).filter(k => k.startsWith('movo.')).forEach(k => store.removeItem(k)); } catch { /* storage unavailable */ } };
           wipe(localStorage); wipe(sessionStorage); signOut().catch(() => {}).finally(() => window.location.reload());

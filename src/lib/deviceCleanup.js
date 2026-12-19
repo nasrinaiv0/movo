@@ -5,6 +5,8 @@ const GUEST_WALLET = new Set(['movo.local.accounts.v1', 'movo.local.transactions
 /** Keep unrelated device copies when resetting one account. No persisted format changes. */
 export function preserveDeviceCopy(key, ownerId) {
   if (key === 'movo.finance.vault.initialized.v1' || key === 'movo-finance-cache-key-v1') return true;
+  const personal=/^(?:movo\.finance\.sealed\.v1:)?movo\.companion\.v1\.(guest|[0-9a-f-]{36})$/i.exec(key);
+  if (personal) return personal[1] !== (ownerId || 'guest');
   if (key.startsWith('movo.finance.sealed.v1:')) {
     const logical = key.slice('movo.finance.sealed.v1:'.length);
     return GUEST_WALLET.has(logical) || /^movo\.offline\.workspace\.v2\.[0-9a-f-]{36}$/i.test(logical)

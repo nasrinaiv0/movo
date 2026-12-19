@@ -49,7 +49,13 @@ describe('Android release deep-link routing', () => {
 
   test('neither source manifest nor Gradle declares a permissive or credential-bearing callback', () => {
     expect(manifest).toContain('android:exported="true"');
-    expect(filters).toHaveLength(9); // five fixed launcher aliases plus four VIEW routes
+    expect(filters).toHaveLength(11); // five launchers, four VIEW and two widget actions
+    for (const name of ['CONFIGURE','UPDATE']) {
+      const widget = filters.filter(f=>f.includes('android.appwidget.action.APPWIDGET_'+name));
+      expect(widget).toHaveLength(1);
+      expect(widget[0]).not.toMatch(/android.intent.action.VIEW|<data|BROWSABLE/);
+    }
+    expect(manifest).toMatch(/<receiver android:name="\.MovoWidgetProvider"[^>]*android:exported="false"/);
     const launchers = filters.filter(f => f.includes('android.intent.category.LAUNCHER'));
     expect(launchers).toHaveLength(5);
     for (const f of launchers) {

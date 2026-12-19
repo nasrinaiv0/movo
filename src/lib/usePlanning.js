@@ -28,7 +28,9 @@ export function planningSummary({ accounts = [], loans = [], receivables = [], g
   const live = allocations.filter(a => a.status === 'allocated');
   const activePlans = planGoalData(plans, planAllocations, toBase);
   const position = financialPosition({
-    accounts: accounts.map(a => ({ ...a, balance: toBase(Number(a.balance) || 0, a.currency), liability_balance: a.account_type === 'card' && a.cardKind === 'credit' ? toBase(creditCardOutstanding(a), a.currency) : a.liability_balance, card_kind: a.account_type === 'card' ? (a.cardKind === 'credit' ? 'credit' : a.cardKind === 'debit' ? 'debit' : 'unknown') : undefined })),
+    accounts: accounts.map(a => ({ ...a, balance: toBase(Number(a.balance) || 0, a.currency),
+      available_balance: a.available_balance == null ? undefined : toBase(Number(a.available_balance), a.currency),
+      liability_balance: a.account_type === 'card' && a.cardKind === 'credit' ? toBase(creditCardOutstanding(a), a.currency) : a.liability_balance, card_kind: a.account_type === 'card' ? (a.cardKind === 'credit' ? 'credit' : a.cardKind === 'debit' ? 'debit' : 'unknown') : undefined })),
     loans: loans.map(l => ({ ...l, outstanding_balance: toBase(Number(l.outstanding_principal) || 0, l.currency) })),
     receivables: receivables.map(r => ({ ...r, outstanding_balance: toBase(Number(r.outstanding_amount) || 0, r.currency) })),
     goalAllocations: [

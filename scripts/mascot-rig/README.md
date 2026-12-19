@@ -6,12 +6,13 @@ The active character patterns live in `src/companion/rig`. The older `rig.cjs` p
 node scripts/mascot-rig/export.mjs ../models
 blender -b --factory-startup --python-exit-code 1 -P scripts/mascot-rig/hero.py -- ../models/aries.glb ../posters 840 360
 python3 scripts/mascot-rig/poses.py ../poses --esbuild /path/to/esbuild
+python3 scripts/mascot-rig/poses.py ../atlas --esbuild /path/to/esbuild --widgets
 python3 scripts/mascot-rig/poses.py ../film --esbuild /path/to/esbuild --film
 ```
 
 The Blender 4.3 script reconstructs the skin, Cycles materials, armature, lighting, camera, action library and transparent render. For builds without OpenImageDenoise, append `--without-oidn` for the compositor's bilateral filter. The optional fifth argument after the GLB path, output directory, size and sample count is an action name such as `waving`. The poster and editable project are review artifacts. The application never downloads them.
 
-The last two commands need Python 3.10+, Playwright with Chromium, esbuild and ffmpeg with libwebp and libx264. Use `--chromium /path/to/chromium` to select an installed binary. The context runs offline. Inspect both poses and motion, then copy only the approved WebPs to `src/assets/companion/`. Each fallback wave is two seconds and plays once. The small still images are also suitable for native widget timelines. Widget code must never start WebGL.
+The last three commands need Python 3.10+, Playwright with Chromium, esbuild and ffmpeg with libwebp and libx264. Use `--chromium /path/to/chromium` to select an installed binary. The context runs offline. Inspect both poses and motion, then copy only the approved WebPs to `src/assets/companion/`. Each fallback wave is two seconds and plays once. The small still images are also suitable for native widget timelines. Fixed widget atlases go in `src/assets/widget/`. Run `python3 scripts/companion/widget_resources.py` after staging them. Widget code must never start WebGL.
 
 ## Rendering choices
 

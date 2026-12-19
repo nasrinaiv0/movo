@@ -54,32 +54,39 @@ const nameOf = text => typeof text==='string' ? text.trim().replace(/[\u0000-\u0
 /** This projection has no write interface. Keep it local, and never serialize it as an AI prompt. */
 export function financialFrame(c,p) {
   if (!c.workspaceReady || !c.show || !p?.loaded || p.error) return null;
+  let converted=false;
   const code=c.base, owner=c.session?.user?.id || null;
   const today=c.today;
   civilDay(today);
   const units = v => minor(real(v),code,true);
   const convert = (amount,currency) => {
     const value=real(amount);
+    if(currency && currency!==code)converted=true;
     return units(currency && currency!==code ? c.toBase(value,currency) : value);
   };
   const own = row => {
     if (row?.user_id != null && row.user_id!==owner) throw new RangeError('different_owner');
     return row;
   };
+  const linked=new Map((c.accountsView||[]).filter(a=>a.account_type==='card'&&a.cardKind==='debit'&&a.linkedAccountId)
+    .map(a=>[a.id,a.linkedAccountId]));
   const rows = postedTransactions(c.txs).flatMap(t=>{
     own(t);
     const type=t.type||t.transaction_type;
     if(!['expense','income'].includes(type)) return [];
+    if(t.origCurrency && t.origCurrency!==code) converted=true;
+    if(t.origAmount!=null) real(t.origAmount);
     const day=when(t.date||t.occurred_at);
     if(day>today) return [];
     if(t.unconvertible || t.currency && t.currency!==code) throw new RangeError('missing_rate');
     const amount=units(t.amount);
     if(amount<0) throw new RangeError('negative_amount');
     return [{id:t.id, day, type, amount, category:nameOf(t.category), categoryId:t.categoryId,
-      merchant:nameOf(t.merchant), wallet:t.account_id, source:t.source}];
+      merchant:nameOf(t.merchant), wallet:linked.get(t.account_id)||t.account_id, source:t.source}];
   }).sort((a,b)=>b.day.localeCompare(a.day));
   const accounts=(p.accounts||[]).map(a=>{
     own(a);
+    if(a.available_balance!=null)convert(a.available_balance,a.currency);
     return {id:a.id, name:nameOf(a.name), type:a.account_type, balance:convert(a.balance,a.currency)};
   });
   // The legacy Home summary intentionally counts a missing FX rate as zero.
@@ -122,9 +129,9 @@ export function financialFrame(c,p) {
     const category=b.categoryId||b.category;
     const spent=total(current.current.filter(t=>t.type==='expense' && categoryMatches(category,t.categoryId||t.category)).map(t=>t.amount));
     const limit=units(b.monthly_limit);
-    return {name:nameOf(b.category),limit,spent,left:safe(limit-spent)};
+    return {name:nameOf(b.category),category,limit,spent,left:safe(limit-spent)};
   });
-  const data={code, today, rows, accounts, cash, obligations, goals, plans, budgets, current,
+  const data={owner,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, budgets, current,
     worth:units(position.netWorth), assets:units(position.assets), debt:units(position.liabilities),
     reserved:units(position.reservedForGoals), offline:!!p.offline,
     money: value=>currencyText(value,code,c.lang?.locale||'en-PH')};

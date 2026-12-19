@@ -47,6 +47,20 @@ def bake(page, folder, target):
         ffmpeg("-i", folder / "029.png", "-vcodec", "libwebp", "-q:v", "91", target / f"atelier-{sign}-rest.webp")
 
 
+def widgets(page, folder, target):
+    """Six distinct fixed poses. One 3x2 atlas per sign, no animation decoder."""
+    poses = [("happy", 1.3, -.17), ("waving", .68, .18), ("celebrate", .78, -.11),
+             ("sleeping", .90, .07), ("umbrella", .75, .12), ("garden", .9, -.08)]
+    for sign in page.evaluate("window.signs"):
+        print(sign, flush=True)
+        page.evaluate("prepare", [sign, 176])
+        for idx, pose in enumerate(poses):
+            data = page.evaluate("sample", list(pose))
+            (folder / f"{idx:03d}.png").write_bytes(b64decode(data))
+        ffmpeg("-i", folder / "%03d.png", "-vf", "tile=3x2", "-frames:v", "1", "-vcodec",
+               "libwebp", "-q:v", "87", target / f"atlas_{sign}.webp")
+
+
 def film(page, folder, target):
     import math
     index = 0
@@ -69,7 +83,9 @@ def main():
     cli.add_argument("output", type=Path)
     cli.add_argument("--esbuild", default="esbuild")
     cli.add_argument("--chromium")
-    cli.add_argument("--film", action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--film", action="store_true")
+    mode.add_argument("--widgets", action="store_true")
     args = cli.parse_args()
     target = args.output.resolve()
     target.mkdir(exist_ok=False)
@@ -81,7 +97,7 @@ def main():
         try:
             page = browser.new_page(offline=True)
             page.add_script_tag(content=bundle)
-            (film if args.film else bake)(page, Path(temp), target)
+            (film if args.film else widgets if args.widgets else bake)(page, Path(temp), target)
         finally:
             browser.close()
 

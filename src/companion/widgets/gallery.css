@@ -1,0 +1,70 @@
+.movo-app .widget-gallery { --wg-gap:14px; overflow-y:auto; overscroll-behavior:contain; }
+.wg-body { display:grid; gap:var(--wg-gap); grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.wg-body p, .wg-tips, .wg-actor, .wg-nav, .wg-foot { color:var(--muted); line-height:1.45; font-size:.9rem; margin:0; }
+.wg-tips summary, .wg-nav button,.wg-foot button { color:var(--accent-ink); font-weight:650; font-size:.94rem; display:inline-flex; align-items:center; gap:5px; min-height:44px; cursor:pointer; border:0; background:none; padding:0 4px; }
+.wg-tips summary:after { content:'+'; margin-inline-start:4px; }
+.wg-tips[open] summary:after { content:'−'; }
+.wg-tips p+p { margin-top:7px; }
+.wg-actor,.wg-nav,.wg-foot,.wg-switch,.wg-more > div { display:flex; align-items:center; gap:9px; justify-content:space-between; }
+.wg-switch { min-height:44px; font-weight:600; }
+.wg-actor { margin:4px 0 -10px; }
+.wg-nav { margin:-6px 0; }
+.wg-tabs { display:flex; gap:5px; padding:4px; background:var(--field); border-radius:17px; scrollbar-width:thin; overflow-x:auto; }
+.wg-tabs button { border:0; color:var(--muted); background:none; border-radius:14px; min-height:44px; white-space:nowrap; flex:1 0 auto; font:inherit; font-weight:650; font-size:.875rem; padding:6px 11px; }
+.wg-tabs button[aria-pressed=true] { color:var(--accent-ink); background:var(--card-solid); box-shadow:0 2px 7px #1729320e; }
+.wg-grid, .wg-controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr)); gap:12px; }
+.wg-grid button { display:grid; text-align:start; min-width:0; background:none; color:inherit; padding:0; border:0; font:inherit; border-radius:25px; }
+.wg-grid button:active { filter:brightness(.94); }
+.wg-face { --wg-bg:var(--card-solid); --wg-text:var(--text); --wg-muted:var(--muted);
+  min-width:0; width:100%; display:flex; flex-direction:column; justify-content:space-between; position:relative;
+  padding:17px; gap:12px; border-radius:26px; color:var(--wg-text); background:var(--wg-bg);
+  background:linear-gradient(140deg, color-mix(in srgb,var(--wg) 6%,var(--wg-bg)),var(--wg-bg) 74%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wg-text) 10%,transparent),0 6px 15px #0c311f08;
+  overflow-wrap:anywhere; min-height:172px; text-align:start; }
+.wg-face.wg-dark { --wg-bg:#152421; --wg-text:#f6fbf8; --wg-muted:#c7d9cf; }
+.wg-face.wg-light { --wg-bg:#fff; --wg-text:#162d26; --wg-muted:#476056; }
+.wg-face.wg-tinted { --wg-text:white;--wg-muted:#ffffffec;--wg-bg:var(--wg); }
+.wg-face.wg-tinted .wg-pose { filter:grayscale(1); }
+.wg-face.wg-transparent { background:transparent; }
+.wg-face.wg-small { max-width:193px; justify-self:center; min-height:185px; }
+.wg-face.wg-lock { min-height:83px; padding:10px 17px; gap:0; max-width:245px; justify-self:center; }
+.wg-face.wg-large { min-height:276px; }
+.wg-face.wg-extra { min-height:325px; }
+.wg-face.wg-tile { padding:14px; gap:9px; max-width:none; min-height:159px; }
+.wg-face.wg-chosen { box-shadow:inset 0 0 0 1.5px var(--wg); }
+.wg-face small { font-size:.84rem; color:var(--wg-muted); line-height:1.32; }
+.wg-top { display:flex; justify-content:space-between; gap:3px; align-items:center; font-weight:650; font-size:.9rem; }
+.wg-top svg { flex:none; }
+.wg-center { display:flex; gap:5px; align-items:center; justify-content:space-between; flex-wrap:wrap-reverse; }
+.wg-number { display:grid; gap:5px; flex:1 1 min-content; font-variant-numeric:tabular-nums; min-width:0; }
+.wg-number strong { font-size:clamp(1.13rem,5.2vw,1.62rem); line-height:1.13; letter-spacing:-.034em; }
+.wg-center .wg-pose { width:min(36%,108px); aspect-ratio:1; background-size:300% 200%; background-repeat:no-repeat; }
+.wg-small .wg-center,.wg-lock .wg-center { flex-wrap:nowrap; }
+.wg-small .wg-center .wg-pose { width:40%; margin-inline-end:-6px; }
+.wg-small .wg-number strong, .wg-lock .wg-number strong { font-size:1.03rem; }
+.wg-lock .wg-center .wg-pose { width:40px; }
+.wg-tile .wg-center { display:grid; grid-template-columns:minmax(0,1fr); position:relative; flex:1; }
+.wg-tile .wg-number { align-self:end; margin-top:52px; }
+.wg-feature-icon { position:absolute; top:6px; inset-inline-start:0; display:grid; place-items:center; width:34px; height:34px; border-radius:12px;
+  color:color-mix(in srgb,var(--wg) 66%,var(--wg-text)); background:color-mix(in srgb,var(--wg) 12%,var(--wg-bg)); }
+.wg-tinted .wg-feature-icon { color:var(--wg-text); }
+.wg-tile .wg-center .wg-pose { width:58px; height:58px; position:absolute; top:-6px; inset-inline-end:0; margin:0; }
+.wg-bars,.wg-tiles,.wg-plot,.wg-meter { width:100%; height:35px; display:flex; gap:4px; align-items:flex-end; color:color-mix(in srgb,var(--wg) 55%,var(--wg-text)); }
+.wg-bars i,.wg-tiles i,.wg-meter i { display:block; flex:1; border-radius:5px; min-height:1px; background:currentColor; }
+.wg-bars i { max-width:32px; }
+.wg-tiles { display:grid; grid-template-columns:repeat(7,1fr); align-items:stretch; gap:3px; height:65px; }
+.wg-meter { display:block; height:9px; background:color-mix(in srgb,var(--wg-text) 13%,transparent); border-radius:9px; }
+.wg-meter i { height:100%; }
+.wg-plot { overflow:visible; }
+.wg-tile .wg-bars,.wg-tile .wg-tiles,.wg-tile .wg-plot { height:23px; gap:2px; }
+.wg-more { display:grid; gap:9px; font-size:.9rem; color:var(--muted); }
+.wg-more b { color:var(--text); font-variant-numeric:tabular-nums; text-align:end; }
+.wg-field { display:flex; flex-direction:column; justify-content:space-between; gap:6px; font-size:.86rem; font-weight:600; color:var(--muted); }
+.wg-field select,.wg-field input { font:inherit; font-size:1rem; font-weight:500; padding:10px; min-height:46px; border-radius:15px; background:var(--field); border:1px solid var(--line); color:var(--text); width:100%; min-width:0; }
+.wg-swatches,.wg-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.wg-swatches { gap:0; justify-content:space-between; }
+.wg-swatches button { flex:1; display:grid; place-items:center; border:0; color:white; background:radial-gradient(circle,var(--wg) 14px,transparent 15px); min-width:33px; height:46px; padding:0; }
+.wg-actions > button { flex:1 0 115px; min-height:46px; }
+.wg-body button:focus-visible,.wg-body select:focus-visible { outline:3px solid var(--accent); outline-offset:1px; }
+@media(max-width:370px){.wg-grid,.wg-controls{gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));}.wg-face.wg-tile{padding:12px;}}
+@media(prefers-contrast:more){.wg-face,.wg-tabs{border:1px solid currentColor;}.wg-tile .wg-pose{filter:none;}}

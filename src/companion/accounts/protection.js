@@ -9,8 +9,10 @@ function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function snapshot() { return protectedId && open !== protectedId ? protectedId : ''; }
 function change(id, unlocked) {
   const prior = snapshot();
+  const changed=protectedId!==id;
   protectedId = id;
   open = unlocked;
+  if (changed && typeof window!=='undefined') window.dispatchEvent(new Event('movo-privacy-change'));
   if (snapshot() !== prior) listeners.forEach(notify => notify());
 }
 export function observeProtection(raw, verified = false) {
@@ -19,6 +21,7 @@ export function observeProtection(raw, verified = false) {
   const id = selected?.biometric ? selected.id : '';
   change(id,verified ? id : protectedId === id ? open : '');
 }
+export const isProfileProtected = owner => !!owner && owner===protectedId;
 export function unlockProfile(owner) {
   if (owner && owner === protectedId && !document.hidden) change(owner,owner);
 }

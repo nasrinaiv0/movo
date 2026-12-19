@@ -10,6 +10,7 @@ import { canAnimate } from '../../lib/motion';
 import { editionOf } from '../access';
 import Companion from '../Companion';
 import { biometric, enroll, forgetOthers, listProfiles, removeProfile, sendLoginCode, switchProfile } from './sessions';
+import { clearSurfaces } from '../widgets/bridge';
 import './profiles.css';
 
 function failure(error) {
@@ -76,6 +77,8 @@ export default function ProfileSwitcher({c, close}) {
         await new Promise(resolve=>setTimeout(resolve,c.prefs.companionMode==='studio'?1050:160));
       }
       latest.current.prepareProfileSwitch();
+      await clearSurfaces();
+      latest.current.prepareProfileSwitch();
     },
     reload:()=>{ window.history.replaceState(null,'',window.location.pathname); window.location.reload(); },
   }));
@@ -101,6 +104,7 @@ export default function ProfileSwitcher({c, close}) {
     danger:true,confirmLabel:tr('Sign out'),icon:'logout',
     action:()=>run(async options=>{
       latest.current.prepareProfileSwitch();
+      await clearSurfaces();
       const revoked = await forgetOthers(options);
       if (!revoked) c.notify(tr('Logged out on this device. You were offline, so other devices were not signed out.'));
       await latest.current.endActiveProfile();

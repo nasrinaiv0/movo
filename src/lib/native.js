@@ -1,3 +1,4 @@
+import { widgetRoute } from '../companion/widgets/routes';
 import { registerPlugin } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
@@ -97,7 +98,9 @@ export function readAppUrl(url) {
   // exact callbacks we register, with no userinfo/port/path or ambiguous codes.
   if (typeof url !== 'string' || url.length > 4096 || /[\x00-\x1F\x7F]/.test(url)) return null;
   // Schemes are case-insensitive (iOS opens MOVO://… too); routes are not.
-  const match = APP_LINK.exec(url.replace(/^[A-Za-z-]+(?=:\/\/)/, scheme => scheme.toLowerCase()));
+  const normalized = url.replace(/^[A-Za-z-]+(?=:\/\/)/, scheme => scheme.toLowerCase());
+  if (normalized.startsWith('movo://widget/')) return widgetRoute(normalized);
+  const match = APP_LINK.exec(normalized);
   if (!match) return null;
   const parsed = { protocol: `${match[1]}:`, hostname: match[2], hash: match[4] || '' };
   const params = new URLSearchParams(match[3] || '');
@@ -125,10 +128,10 @@ export function readAppUrl(url) {
 }
 
 /** Listen for movo:// links. `onAuth({ code, error })` finishes sign-in; log links reuse the web #/log handler. */
-export function listenForAppUrls({ onAuth, onFriend, onWear } = {}) {
+export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
   if (!isNativeApp()) return () => {};
   let active = true;
-  let lastAuthCode = null;
+  let lastAuthCode = null, lastWidget = null;
   const handle = ({ url }) => {
     if (!active) return;
     const link = readAppUrl(url);
@@ -145,6 +148,12 @@ export function listenForAppUrls({ onAuth, onFriend, onWear } = {}) {
       onAuth?.(link);
     }
     if (link.kind === 'log') window.location.hash = link.hash;
+    if (link.kind === 'widget') {
+      const at=Date.now();
+      if (lastWidget?.key===link.key && at-lastWidget.at<2000) return;
+      lastWidget={key:link.key,at};
+      onWidget?.(lastWidget);
+    }
     if (link.kind === 'wear') onWear?.();
     if (link.kind === 'friend') onFriend?.(link.token);
   };

@@ -6,7 +6,8 @@ import {
 // Small stage pieces exist only during the corresponding gesture. No purchase
 // or save can be inferred from an action string: these are presentation only.
 const gold = 0xffbc3b, leaf = 0x287656, paper = 0xfff2d6, plum = 0x53365f, teal = 0x0f8796;
-export function accessories(scene) {
+export function accessories(scene, sign) {
+  const pair=sign==='gemini'||sign==='pisces';
   let previous, group, coin, pieces = [], update;
   const clear = () => {
     if (!group) return;
@@ -86,8 +87,10 @@ export function accessories(scene) {
         });
       };
     } else if (action === 'umbrella') {
-      put(new CylinderGeometry(2, 2, 126, 9), plum, -57, 111, 35);
-      const canopy = put(new SphereGeometry(52, 24, 12, 0, Math.PI*2, 0, Math.PI/2), teal,-57,178,36);
+      put(new CylinderGeometry(2, 2, 136, 9), plum, -57, 111, -52);
+      // Keep the shaft behind every face, including the lower twin.
+      put(new TorusGeometry(7,2,7,18,Math.PI), plum, -50, 43, 38).rotation.z=Math.PI;
+      const canopy = put(new SphereGeometry(52, 24, 12, 0, Math.PI*2, 0, Math.PI/2), teal,-57,178,-49);
       canopy.scale.y = .55;
       for(let i=0;i<6;i++) pieces.push(orb(0x77c8ee,0,0,0,2.5,5,2.5));
       update = t => pieces.forEach((piece,i) => piece.position.set((i%2 ? 1:-1)*(78+i*4),181-160*((i/6+t*1.3)%1),54));
@@ -103,6 +106,7 @@ export function accessories(scene) {
       for(const s of [-1,1]) orb(s<0?leaf:0x80c757,11*s,62+s*6,58,14,6,6).rotation.z = .55*s;
       put(new CylinderGeometry(12, 12, 20, 16),teal,-49,75,62).rotation.z = -.6;
       box(teal,-32,72,62,18,5,4).rotation.z = -.34;
+      if (pair) {group.scale.set(.67,.67,1);group.position.set(sign==='gemini'?14:-26,-3,0);}
       const drop = orb(0x64cdef,-22,62,65,2,4,2);
       update = t => { drop.position.y = 69 - (2*t%1)*23; };
     } else if (action === 'wallet') wallet(0, leaf);

@@ -1,3 +1,7 @@
+## 2026-12-19 — Build an account-scoped widget gallery and private Android provider
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added 24 card models, opt-in delivery, a configurable Android widget, 72 static poses and a mixed-currency planning correction. See the [widget contract](../../docs/COMPANION_WIDGETS.md).
+
 ## 2026-12-19 — Enforce a shared service-only budget for OpenRouter requests
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds a proposed US$10 UTC monthly maximum for three existing routes, an additive migration and isolated regression coverage. #493 remains independent.

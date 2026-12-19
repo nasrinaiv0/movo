@@ -1,0 +1,26 @@
+# MOVO widget delivery
+
+## How it works
+
+From Menu, open Widget gallery. Select a card, choose any filters and save. Saved cards work locally in the gallery. In a supported mobile build, switch on Home Screen after saving a card. Hold the Home Screen and choose MOVO in the widget picker. Choose a saved card for each widget instance. Reconfigure the card inside MOVO to change all copies for the current sign-in. To remove the local preference, open the card and tap Remove. To stop sharing, switch Home Screen off. Keep amounts hidden on shared devices.
+
+The five core cards are daily summary, recent transactions, quick add, upcoming bills and the companion. Gold and existing Platinum add money flow, net worth, spending graph, assets, savings, budget limits, plans, subscription renewals, debt and the calendar. Platinum 2.0 adds the emergency fund, payday countdown, daily allowance, portfolio, category breakdown, heatmap, no-spend challenge, spending comparison and balance forecast. A badge does not unlock a card. Each authenticated owner keeps separate encrypted preferences. A device widget follows the active account. It never combines logins. One configuration per card per sign-in is supported.
+
+The gallery uses actual records while unlocked. The preview inside a card reflects its privacy settings. Native layouts adapt to the system size, font, tint, contrast and launcher. The system may adjust the suggested layout. MOVO uses static poses from the same rig, with a miniature plant for Garden, a trophy for completed targets and an umbrella when known bills exceed spendable cash. No GPU runs in the widget. Personal photos never leave the app for this surface. Photo mascots use the Aries fallback.
+
+## Calculation boundaries
+
+- Only posted income and expenses contribute to flows. Transfers between wallets have no income or spending effect. Linked debit spending follows its bank. The current day and month follow device civil time. Weeks begin on Monday.
+- Spending, heatmap and comparison use booked records in the selected interval. No-spend counts full days after recorded activity through yesterday, capped at ten years. Missing transactions may affect all these views.
+- Bills include outstanding amounts and known arrears in the planning data. The 30-day calendar counts distinct due dates. The next seven days use cash after holds and existing reservations less known bills, divided by seven and rounded down to a nonnegative daily allowance. The 30-day balance subtracts those obligations for 30 days. Neither model assumes a paycheck. Variable costs, unrecorded bills and older arrears outside the loaded history can change outcomes.
+- The emergency card requires an explicitly selected goal or plan. Its months of coverage use the previous month's recorded spending. Payday requires a date. Spending comparison requires an explicit opt-in. The portfolio currently covers tracked crypto holdings only. It uses an already loaded market quote or shows cost basis if available. No card sends holdings to a quote provider.
+- Computation uses currency minor units for projections. Cross-currency views are estimates. The display currency selector needs a loaded rate. The app never silently substitutes another wallet if a saved wallet is absent. Incomplete or invalid data yields a hidden or unavailable state.
+- Every quick action opens an empty phone entry or an in-app review. No financial write, account switch or transfer can be authorized by a widget URL.
+
+## Privacy and operations
+
+- A card must be saved, the owner must enable delivery, and amounts must be enabled separately. App Lock, protected profiles and offline copies mask amounts. Disabling balance visibility, signing out or changing accounts clears the projection. Each bridge write rechecks identity and the workspace generation. Public links contain fixed destinations only.
+- The display packet contains no account ID, wallet name, merchant description, note, receipt, identifier for a record, login, photo or token. Hidden cards omit their progress and reaction. The packet expires at the earliest of local midnight, subscription expiry and one hour. Background refresh is controlled by the system. Cached previews can remain visible until the next system redraw. Do not rely on expiration alone for screen privacy.
+- Android stores the current display packet using AES-GCM with a dedicated Android Keystore key in credential-protected, backup-excluded storage. Only the card type is stored for each instance. The chooser lists public labels. The receiver is private. A fixed explicit intent opens the host. The OS can defer a non-waking alarm. Test lock, expiration, multiple sizes, TalkBack, light and dark themes, removal, reboot and switching on a physical launcher before rollout.
+- Regenerate compact poses with `python3 scripts/mascot-rig/poses.py --widgets NEW_DIRECTORY` and stage the reviewed 3×2 atlases in `src/assets/widget`. Run `npm run i18n`, then `python3 scripts/companion/widget_resources.py` and repeat with `--check`. No customer data or credentials are needed.
+- On rollback disable delivery first. Revert the web and native changes together. Existing transactions, purchases, account sessions and preferences do not require migration.

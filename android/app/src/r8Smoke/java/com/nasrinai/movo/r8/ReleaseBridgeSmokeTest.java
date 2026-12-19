@@ -282,12 +282,20 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
     private void assertBridgeContracts() throws Exception {
         JSONObject result = asyncJs("(async () => {const C=window.Capacitor; const required={" +
             "MovoNative:['secureSet','secureGet','secureRemove','installReferrer','requestReview','shareFriendInvite','copyFriendInvite']," +
-            "MovoWindow:['getWindowLayout'],MovoSpeech:['speak','stop']," +
+            "MovoWindow:['getWindowLayout'],MovoSpeech:['speak','stop'],MovoWidgets:['status','publish','clear']," +
             "LocalNotifications:['schedule','cancel','getPending','checkPermissions','requestPermissions','addListener']," +
             "App:['getLaunchUrl','addListener'],Preferences:['get','set','remove'],Browser:['open','close']," +
             "NativePurchases:['getProducts','getPurchases','purchaseProduct','restorePurchases']};" +
             "for(const [name,methods] of Object.entries(required)){const header=C.PluginHeaders?.find(p=>p.name===name);" +
             "if(!header || methods.some(m=>!header.methods.some(x=>x.name===m))) throw Error('Missing reflected contract: '+name);} " +
+            "const supported=await C.nativePromise('MovoWidgets','status',{});" +
+            "if(supported.widget!==true) throw Error('Missing widget bridge');" +
+            "const now=Date.now(), card={key:'quick',title:'Quick add',style:'bars',theme:'dark',accent:'leaf',sign:'aries',hidden:true};" +
+            "const snapshot={version:1,issued:now,expires:now+300000,rows:[card]};" +
+            "const publish=()=>C.nativePromise('MovoWidgets','publish',{packet:JSON.stringify(snapshot)});" +
+            "await publish(); card.primary='private'; let rejected=false;try{await publish()}catch(_){rejected=true}" +
+            "if(!rejected) throw Error('Unredacted data accepted');" +
+            "await C.nativePromise('MovoWidgets','clear',{});" +
             "const geometry=await C.nativePromise('MovoWindow','getWindowLayout',{});" +
             "if(!(geometry.width>0 && geometry.height>0) || !Array.isArray(geometry.folds) || " +
             "Object.keys(geometry).sort().join(',')!=='folds,height,width') throw Error('Invalid read-only window geometry');" +

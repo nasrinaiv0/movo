@@ -161,3 +161,14 @@ test('allocations into foreign-currency plans are converted exactly once', () =>
   });
   expect(s.plans).toEqual({ count: 1, target: 58000, saved: 8700 });
 });
+
+test('available funds convert pending holds in wallet currency before subtracting home-currency reserves',()=>{
+  const result=planningSummary({
+    accounts:[{id:'bank',account_type:'bank',balance:100,available_balance:75.25,currency:'USD'},
+      {id:'cash',account_type:'cash',balance:20,currency:'PHP'}],
+    allocations:[{status:'allocated',amount:150,currency:'PHP'}],
+    toBase:(amount,currency)=>currency==='USD'?amount*50:amount,today,
+  });
+  expect(result.position.assets).toBe(5020);
+  expect(result.position.availableMoney).toBe(3632.50);
+});

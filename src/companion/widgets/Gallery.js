@@ -1,0 +1,194 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Sheet, Toggle } from '../../components/ui';
+import Icon from '../../components/Icon';
+import { t as tr } from '../../lib/i18n';
+import { nativePlatform } from '../../lib/platform';
+import { KNOWN_CURRENCIES } from '../../lib/fx';
+import { allowances } from '../access';
+import { signFor } from '../Companion';
+import { useFrame } from '../finance/frame';
+import { storePersonal, usePersonal } from '../personal';
+import { accents, categories, cleanConfig, dated, destination, ids, patterns, periods, scoped, signs,
+  sizes, themes, widgetAccess } from './catalog';
+import { widgetModel } from './data';
+import { privacyRequired, supportsWidgets, getSurfaceStatus } from './bridge';
+import Preview from './Preview';
+import './gallery.css';
+
+const names=()=>({
+  system:tr('System'),light:tr('Light'),dark:tr('Dark'),tinted:tr('Tinted'),transparent:tr('Transparent'),
+  today:tr('Today'),week:tr('This week'),month:tr('This month'),lastMonth:tr('Last month'),year:tr('This year'),
+  bars:tr('Bars'),line:tr('Line'),tiles:tr('Tiles'),small:tr('Small'),medium:tr('Medium'),large:tr('Large'),
+  extra:tr('Extra large'),lock:tr('Lock Screen'),leaf:tr('Green'),sky:tr('Blue'),berry:tr('Purple'),clay:tr('Orange'),
+});
+const availableCards=(settings)=>settings?.cards&&typeof settings.cards==='object'&&!Array.isArray(settings.cards)?settings.cards:{};
+const makeTitle=s=>tr(s[0].toUpperCase()+s.slice(1));
+
+function Field({label,name,values,value,onChange}) {
+  const options=values.map(x=>Array.isArray(x)?x:[x,names()[x]||x]);
+  const missing=!options.some(([id])=>value===id);
+  return <label className="wg-field"><span>{label}</span>
+    <select value={value} onChange={e=>onChange({[name]:e.target.value})}>
+      {missing&&<option value={value} disabled>{tr('No data yet')}</option>}
+      {options.map(([key,title])=><option value={key} key={key}>{title}</option>)}
+    </select>
+  </label>;
+}
+function Switch({label,value,onChange,disabled=false}) {
+  return <div className="wg-switch"><span>{label}</span><Toggle label={label} checked={value} disabled={disabled} onChange={onChange}/></div>;
+}
+
+function Controls({id,f,c,x,update,protectedDevice}) {
+  const field=(name,label,values)=><Field name={name} label={label} values={values} value={x[name]} onChange={update}/>;
+  const goals=['goals','emergency','plans'].includes(id)?['goals','plans'].filter(area=>area===id||id==='emergency')
+    .flatMap(area=>(f?.[area]||[]).map(g=>[area+'/'+g.id,g.name])):[];
+  const groups=id==='limits'?f?.budgets.map(b=>b.category):f?.rows.filter(t=>t.type==='expense').map(t=>t.category);
+  const codes=KNOWN_CURRENCIES.filter(k=>c.fx?.live&&c.fx?.rates?.[k]>0&&k!==c.base);
+  const access=allowances(c.entitlement);
+  return <>
+    <section className="wg-controls">
+      {scoped.has(id)&&field('wallet',tr('Wallet'),[['',tr('All')],...(f?.accounts||[]).map(a=>[a.id,a.name])])}
+      {dated.has(id)&&field('period',tr('Period'),periods)}
+      {(categories.has(id)||id==='limits')&&field('category',tr('Category'),[['',tr('All')],...[...new Set(groups||[])].filter(Boolean).map(name=>[name,tr(name)])])}
+      {!['payday','challenge','quick','companion'].includes(id)&&
+        field('currency',tr('Currency'),[['',c.base],...codes.map(code=>[code,code])])}
+      {['goals','emergency','plans'].includes(id)&&field('goal',tr('Savings goal'),[['',id==='emergency'?tr('Choose a goal'):tr('Auto')],...goals])}
+      {id==='payday'&&<label className="wg-field"><span>{tr('Date')}</span>
+        <input type="date" min={c.today} value={x.payday} onChange={e=>update({payday:e.target.value})}/></label>}
+      {field('sign',tr('3D companion'),[['',tr('Current')],...signs.slice(0,access.signs).map(s=>[s,makeTitle(s)])])}
+      {field('theme',tr('Background'),themes)}
+      {['spending','assets','categories','challenge','insights','safe','forecast'].includes(id)&&field('style',tr('Graph style'),patterns)}
+      <div className="wg-field"><span>{tr('Accent color')}</span>
+        <div className="wg-swatches" role="group" aria-label={tr('Accent color')}>
+          {Object.entries(accents).map(([key,hex])=><button key={key} type="button" title={names()[key]} aria-label={names()[key]}
+              aria-pressed={x.accent===key} style={{'--wg':hex}} onClick={()=>update({accent:key})}>
+            {x.accent===key&&<Icon name="check" size={18}/>}</button>)}
+        </div>
+      </div>
+    </section>
+    {id==='companion'&&<Switch label={tr('Garden')} value={x.garden} onChange={garden=>update({garden})}/>}
+    {id==='insights'&&<Switch label={tr('Same days last week')} value={x.insights} onChange={insights=>update({insights})}/>}
+    <Switch label={tr('Show amounts')} value={!protectedDevice&&!x.privacy} disabled={protectedDevice}
+      onChange={show=>update({privacy:!show})}/>
+    <p>{protectedDevice?tr('Protected accounts always hide widget data.'):
+      tr('Anyone who sees this screen can read visible amounts. The system may keep a preview after you hide them.')}</p>
+  </>;
+}
+
+function Tips({active}) {
+  const platform=nativePlatform();
+  return <details className="wg-tips"><summary>{tr('Add widget')}</summary>
+    {active?<p>{platform==='ios'?tr('Hold the Home Screen, tap Edit, then Add Widget. Choose MOVO and edit the widget to select a card.'):
+      tr('Hold the Home Screen, choose Widgets, then drag MOVO into place and select a card.')}</p>:
+      <p>{tr('Preview here. Home Screen widgets need a supported MOVO app.')}</p>}
+    <p>{tr('Widgets show the active account. Open MOVO to refresh. Amounts expire within one hour.')}</p>
+  </details>;
+}
+
+export default function Gallery({c,initial,onClose,actorLabel}) {
+  const settings=usePersonal(c,'widgets');
+  const {data:f,reason,retry}=useFrame(c);
+  const cards=availableCards(settings);
+  const [id,setId]=useState(ids.includes(initial)?initial:'');
+  const [draft,setDraft]=useState(()=>cleanConfig(c,ids.includes(initial)?cards[initial]||{accent:Object.keys(accents)[ids.indexOf(initial)%4]}:{}));
+  const [size,setSize]=useState('medium');
+  const [tab,setTab]=useState('all');
+  const [device,setDevice]=useState({});
+  const [error,setError]=useState('');
+  const [saved,setSaved]=useState('');
+  const scroll=useRef(null);
+  const sign=signFor(c.prefs,c.can('premiumMascots'),c.plan);
+  const protectedDevice=privacyRequired(c)||!!f?.offline;
+  const active=supportsWidgets()&&device.widget===true;
+  const allowed=ids.filter(key=>widgetAccess(key,c.entitlement));
+  const keys=tab==='saved'?ids.filter(key=>cards[key]):tab==='available'?allowed:[...allowed,...ids.filter(k=>!allowed.includes(k))];
+  const x=cleanConfig(c,draft);
+  const model=id?widgetModel(id,c,f,x,sign):null;
+  const checked=!!(settings?.enabled&&active);
+  useEffect(()=>{
+    let running=true;
+    getSurfaceStatus().then(value=>{if(running)setDevice(value||{});});
+    return ()=>{running=false;};
+  },[]);
+  const focus=()=>requestAnimationFrame(()=>{
+    const region=scroll.current;
+    if(!region)return;
+    region.scrollTop=0;
+    region.closest('[role=dialog]').scrollTop=0;
+    region.querySelector('button')?.focus({preventScroll:true});
+  });
+  const pick=key=>{
+    setSaved('');setError('');setId(key);setDraft(cleanConfig(c,cards[key]||{accent:Object.keys(accents)[ids.indexOf(key)%4]}));focus();
+  };
+  const change=value=>{setDraft(old=>({...old,...value}));setSaved('');setError('');};
+  const save=patch=>{
+    if(!settings||!storePersonal(c,'widgets',{...settings,...patch})){
+      setError(tr('Could not save. Please try again.'));return false;
+    }
+    setError('');setSaved(tr('Saved on this device'));return true;
+  };
+  const update=()=>{if(widgetAccess(id,c.entitlement))save({cards:{...cards,[id]:{...x,privacy:protectedDevice||x.privacy}}});};
+  const remove=()=>{
+    const next={...cards}; delete next[id];
+    if(save({cards:next,enabled:settings?.enabled===true&&Object.keys(next).length>0}))pick('');
+  };
+  const go=(type)=>{onClose();destination(id,c,x,type);};
+  return <Sheet title={id?model.title:tr('Widget gallery')} className="widget-gallery" onClose={onClose}>
+    <div ref={scroll} className="wg-body">
+      {!id?<><div className="wg-actor"><span dir="auto">{actorLabel||tr('On this device')}</span>
+        {c.openProfiles&&<button className="link-button" type="button" onClick={c.openProfiles}>{tr('Switch account')}</button>}
+      </div>
+      {active&&<Switch label={tr('Home Screen')} value={checked} onChange={enabled=>save({enabled})}
+        disabled={!settings||!ids.some(key=>cards[key]&&allowed.includes(key))}/>}
+      {active&&!Object.keys(cards).length&&<p>{tr('Save a card before turning on widgets.')}</p>}
+      <Tips active={active}/>
+      <div className="wg-tabs" role="group" aria-label={tr('Widgets')}>
+        {[['all',tr('All'),ids.length],['available',tr('Current'),allowed.length],['saved',tr('Saved'),ids.filter(key=>cards[key]).length]]
+          .map(([key,title,n])=><button type="button" key={key} aria-pressed={key===tab} onClick={()=>setTab(key)}>{title} · {n}</button>)}
+      </div>
+      </>:<div className="wg-nav">
+        <button type="button" onClick={()=>pick('')}><Icon name="back" size={18}/>{tr('Widget gallery')}</button>
+        <span>{ids.indexOf(id)+1} / 24</span>
+      </div>}
+      {error&&<p role="alert">{error}</p>}
+      {saved&&<p role="status">{saved}</p>}
+      {reason==='loading'&&<p role="status">{tr('Please wait…')}</p>}
+      {reason==='incomplete'&&<button type="button" className="secondary-button" onClick={retry}>{tr('Retry')}</button>}
+      {!id?<div className="wg-grid">
+        {keys.map(key=>{
+          const preset=Object.keys(accents)[ids.indexOf(key)%4];
+          const m=widgetModel(key,c,f,cards[key]||{accent:preset},sign);
+          return <button key={key} type="button" onClick={()=>pick(key)}>
+            <Preview model={m} tile chosen={!!cards[key]}/>
+          </button>;
+        })}
+        {!keys.length&&<p>{tr('No data yet')}</p>}
+      </div>:<>
+        <div className="wg-tabs wg-size" role="group" aria-label={tr('Preview')}>
+          {sizes.map(key=><button type="button" key={key} aria-pressed={key===size} onClick={()=>setSize(key)}>{names()[key]}</button>)}
+        </div>
+        <Preview model={model} size={size} hide={(protectedDevice||x.privacy)&&model.state==='ready'}/>
+        {model.state==='locked'?<button className="secondary-button" type="button" onClick={c.openPlans}>{tr('View plans')}</button>:<>
+          {model.state==='ready'&&<div className="wg-more">
+            <div><span>{tr('Preview')} · {tr('On this device')}</span><b dir="auto">{model.primary}</b></div>
+            {model.local?.map(([name,n],i)=><div key={i}><span dir="auto">{name}</span><b dir="auto">{n}</b></div>)}
+            {model.estimate&&<small>{tr('Estimate')} · {tr('Exchange rates')} {model.asOf}</small>}
+          </div>}
+          <Controls id={id} f={f} c={c} x={x} update={change} protectedDevice={protectedDevice}/>
+          <div className="wg-actions">
+            <button className="primary-button" type="button" disabled={!settings} onClick={update}>{tr('Save')}</button>
+            {cards[id]&&<button type="button" className="secondary-button" onClick={remove}>{tr('Remove')}</button>}
+          </div>
+          {id==='quick'?<div className="wg-actions">
+            <button type="button" className="secondary-button" onClick={()=>go('expense')}>{tr('Expense')}</button>
+            <button type="button" className="secondary-button" onClick={()=>go('income')}>{tr('Income')}</button>
+          </div>:<button type="button" className="link-button" onClick={()=>go()}>{tr('View')} · {model.title}</button>}
+        </>}
+        <div className="wg-foot">
+          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+23)%24])}>{tr('Previous')}</button>
+          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+1)%24])}>{tr('Next')}</button>
+        </div>
+      </>}
+    </div>
+  </Sheet>;
+}
