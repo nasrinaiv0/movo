@@ -6,7 +6,7 @@ Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-p
 
 ## Only the app needs signing
 
-Both **Run workflow** forms are empty. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
+Neither build needs any required inputs. On Apple, **Reuse existing signing only** prevents certificate or profile creation and TestFlight delivery for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
 
 Before upload, review two topics with the people responsible for the release.
 

@@ -9,6 +9,8 @@ After the approved release PR merges, open a production build below. Select **Ru
 | [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | Signed `app-release.aab` |
 | [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | Signed `MOVO.ipa` |
 
+For an Apple download using only existing certificates and profiles, select **Reuse existing signing only**. This also disables TestFlight delivery for that run.
+
 After authorization, upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) can send that same IPA from GitHub with separate approval. Uploading a build leaves submission for review and publication separate.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).

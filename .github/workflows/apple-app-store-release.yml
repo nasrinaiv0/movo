@@ -2,6 +2,12 @@ name: Build Apple Production IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      reuse_only:
+        description: Reuse existing signing only. No certificate or profile creation or TestFlight delivery.
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: movo-apple-app-store-release-${{ github.ref }}
@@ -59,7 +65,7 @@ jobs:
       - name: Read native marketing version
         id: identity
         env:
-          ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED }}
+          ENABLED: ${{ !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}
         run: |
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
@@ -121,7 +127,8 @@ jobs:
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           MOVO_DISTRIBUTION_KEY: ${{ secrets.MOVO_DISTRIBUTION_KEY }}
-          MOVO_ISSUE_FOR_SPKI: ${{ vars.MOVO_ISSUE_FOR_SPKI }}
+          MOVO_REUSE_ONLY: ${{ inputs.reuse_only }}
+          MOVO_ISSUE_FOR_SPKI: ${{ !inputs.reuse_only && vars.MOVO_ISSUE_FOR_SPKI || '' }}
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
         run: node scripts/apple-release/provision.cjs prepare
@@ -235,7 +242,7 @@ jobs:
 
   testflight:
     needs: release
-    if: needs.release.outputs.requested == 'true' && github.run_attempt == '1'
+    if: needs.release.outputs.requested == 'true' && !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-testflight
     runs-on: macos-26
     timeout-minutes: 60
