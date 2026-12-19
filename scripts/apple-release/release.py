@@ -94,6 +94,15 @@ def verify_signature(folder, target, work, fingerprint, *, deep):
                 target + ': signing leaf certificate does not match the selected Apple Distribution identity.')
 
 
+def read_signed_entitlements(folder, target):
+    # The default display format on current macOS is a human-readable tree.
+    # Request the signed XML explicitly. Never substitute profile grants.
+    signed = run('codesign', '-d', '--entitlements', '-', '--xml', folder,
+                 error=target + ': signed entitlements extraction failed.')
+    require(signed.strip(), target + ': empty signed entitlements.')
+    return decode_dict(signed, target + ': invalid signed entitlements plist.')
+
+
 def verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, number):
     target = target_name(bundle)
     info = plistlib.loads((folder / 'Info.plist').read_bytes())
@@ -112,9 +121,7 @@ def verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, nu
     profile = read_profile(embedded, bundle)
     require(validate_profile(profile, bundle, team, fingerprint) == profiles.get(bundle),
             target + ': embedded profile UUID does not match the selected profile.')
-    signed = run('codesign', '-d', '--entitlements', '-', folder, error=target + ': signed entitlements extraction failed.')
-    require(signed.strip(), target + ': empty signed entitlements.')
-    claims = decode_dict(signed, target + ': invalid signed entitlements plist.')
+    claims = read_signed_entitlements(folder, target)
     validate_entitlements(claims, profile, bundle, team)
 
 
