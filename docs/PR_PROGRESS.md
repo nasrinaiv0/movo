@@ -1,6 +1,14 @@
+## 2026-12-19 — Reconcile Apple signing verification with the release report
+
+Codex · [#500](https://github.com/nasrinaiv0/movo/pull/500) · [Resolution and checks](engineering/updates/2026-12-19-apple-xml-entitlements.md#reconcile-main-after-pr-501). [#501](https://github.com/nasrinaiv0/movo/pull/501) merged as 3d47df7. Retained both progress entries and all earlier history. The XML fix and the reviewed reporting code are unchanged. Local combined checks passed. The owner authorized merging #500 and [#502](https://github.com/nasrinaiv0/movo/pull/502) in order once each updated PR passes. No production signing or upload. [Draft #493](https://github.com/nasrinaiv0/movo/pull/493) remains separate.
+
 ## 2026-12-19 — Extract machine-readable signed Apple entitlements
 
 Codex · `fix/apple-xml-entitlements-20261219` · [Investigation, tests and rollback](engineering/updates/2026-12-19-apple-xml-entitlements.md). [#499](https://github.com/nasrinaiv0/movo/pull/499) merged at 59bc473 after both Mac jobs reproduced the certificate extraction defect. All five merged-main checks passed. [Production run 14](https://github.com/nasrinaiv0/movo/actions/runs/50525218858/job/155899231403) passed Watch signature, leaf and profile verification and stopped on an invalid signed entitlements plist. Request XML explicitly for both targets and keep all grant checks. Local release and packaging checks passed. Hosted tests and a fresh reuse-only production build remain. No TestFlight or Apple account changes. [#493](https://github.com/nasrinaiv0/movo/pull/493) remains a separate draft.
+
+## 2026-12-19 — Consolidate Apple release reminders
+
+Codex · `cleanup/ios-review-duplication` · [Scope, tests and remaining controls](engineering/updates/2026-12-19-apple-review-report.md). Based on #499 at 59bc473. Draft #493 remains independent. Apple reports skip optional build notes and group related upload records. Both evidence checks remain in force. Local reporting and release tests passed. Hosted checks pending.
 
 ## 2026-12-19 — Identify the failed Apple distribution check before saving an IPA
 

@@ -48,6 +48,7 @@ test('pending custom records do not block a configured download or imply store a
     const {issues,notes} = inspect(store,env);
     assert.deepEqual(issues,[]);
     assert.match(notes.join(' '),/before upload/i);
+    if (store === 'apple') assert.doesNotMatch(notes.join(' '),/Store compliance records|Rights and licensing/);
     assert.doesNotMatch(notes.join(' '),/matches the supplied|approved|reviewer key/i);
   }
 });

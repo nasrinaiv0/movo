@@ -59,6 +59,14 @@ test('report separates optional notes, Apple rights and upload checks without co
   worksheet.reviews.googleStoreSetup.playHistory = {highestUploadedOrReserved:'31',verifiedAt:'1'};
   const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
   assert.match(summary,/Optional notes/);
+  assert.match(summary,/Apple [|] No worksheet needed/);
+  assert.match(summary,/cannot see App Store Connect/);
+  assert.match(summary,/Name and trademark — nameAndTrademark, identityRights [(]both stores[)]/);
+  for (const key of ['identityRights','commercialAssetsAndMarketData','metadataAndReviewAccess','appleStoreSetup']) {
+    assert.equal(summary.split(key).length, 2, key);
+  }
+  const wrong = report(root,candidate,worksheet,{bundleId:'wrong',reviews:{}});
+  assert.match(wrong,/Other Apple rights — canonical bundle ID/);
   for(const name of ['appleStoreSetup','googleStoreSetup','nameAndTrademark','Store compliance records','Rights and licensing',candidate]){
     assert.ok(summary.includes(name),name);
   }
@@ -77,6 +85,8 @@ test('store summary separates platform gaps and never treats a signature file as
   }
   const summary = () => report(root,candidate,manifest,{bundleId:'com.nasrinai.movo',reviews:{}});
   const before = summary();
+  assert.match(before,/Name and trademark — nameAndTrademark/);
+  assert.doesNotMatch(before,/identityRights/);
   fs.writeFileSync(path.join(dir,'manifest.sig'),'unverified');
   const result = summary();
   assert.equal(result,before);
