@@ -35,3 +35,9 @@ Codex · 19 December 2026. Follow-up to the owner's phone screenshots on #496.
 The production web build and 2,515 tests passed locally. Checked 210 Home layouts, eight bonnet profiles and all Galaxy expressions. Chromium and WebKit passed eight Friends profiles each, including a short viewport, privacy access, transaction display, draft retention, retry and enlarged text. Inspected local renders with synthetic records. After final spacing tweaks, 86 targeted tests passed. Repeat hosted checks on this commit. A physical device and live owner settings remain outside the tests.
 
 For rollout, confirm the app and owner console are on this revision before enabling the optional setting. Older clients ignore it. Revert by reviewed PR if needed. The existing API ignores the new request hint and still supports older clients. No change to the release holds.
+
+### Installed web app check
+
+Codex · 2026-12-19 · [CI run](https://github.com/nasrinaiv0/movo/actions/runs/50453641886). The installed web app fixture explicitly enables Christmas bonnets. Its Home assertion predated the owner request to keep the hat on classic Aries. The test now requires exactly one bonnet on classic Aries, one total costume and no glimmer or seasonal overlay. The Galaxy and Plush checks remain separate.
+
+The 1edcfd2 production web build, 2,515 tests, navigation drag, season launch and 210 Home layouts passed locally. Ran the corrected PWA lifecycle test against that build in Chromium with synthetic records. Both explicit Christmas campaign layouts, offline wallet recovery, focus restoration, cross-tab draft and pending sync protection passed. Inspected the phone update dialog. This follow-up changes only tests and documentation. Reverting it would restore the obsolete assertion.

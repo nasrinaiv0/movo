@@ -1,3 +1,7 @@
+## 2026-12-19 — Verify the classic Aries hat in the installed web app
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [test correction](engineering/updates/2026-12-19-store-records-and-navigation.md#installed-web-app-check). GitHub caught a stale expectation in the offline app test on 1edcfd2. Updated the test to require exactly one classic Aries hat and no scenery effects in the Home header. The full local lifecycle check passed, including offline access and draft protection. No runtime change. Hosted checks pending.
+
 ## 2026-12-19 — Classic Aries, holiday photo option and compact Friends
 
 Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, checks, privacy and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#classic-aries-profile-holidays-and-friends). The owner requested classic Aries hats only, optional holiday photo decorations, compact adaptive chat, neutral input focus and faster summaries. Verified the production web build, 2,515 app tests, 86 targeted checks after spacing changes, 210 Home layouts and real components with synthetic data in Chromium and WebKit. The earlier iPhone runner stalled, then both devices passed on d086757. New commit checks pending. No live toggle, merge, mobile signing or submission.
