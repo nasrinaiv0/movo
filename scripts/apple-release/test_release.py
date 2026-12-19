@@ -1,4 +1,4 @@
-"""Synthetic signing tests. A Mac also inspects a public system signature without signing."""
+"""Synthetic signing tests. Mac tests use a system signature and an ad hoc fixture only."""
 import base64
 import datetime
 import hashlib
@@ -268,7 +268,7 @@ class ExportVerification(unittest.TestCase):
                 self.assertEqual(command, ('codesign', '--verify', '--deep', '--strict', '--verbose=2', folder))
                 step, data = 'verify', b''
             elif '--entitlements' in command:
-                self.assertEqual(command, ('codesign', '-d', '--entitlements', '-', folder))
+                self.assertEqual(command, ('codesign', '-d', '--entitlements', '-', '--xml', folder))
                 step = 'entitlements'
                 data = plistlib.dumps(signed) if entitlement_bytes is None else entitlement_bytes
             else:
@@ -315,6 +315,7 @@ class ExportVerification(unittest.TestCase):
                 with self.subTest(bundle=bundle, failure=expected):
                     self.blocked(bundle, expected, leaf=leaf)
             for data, expected in [(b'', 'empty signed entitlements'), (b'<plist><dict>', 'invalid signed entitlements'),
+                                   (b'[Dict]\n  [Key] private-name\n  [Value] private-data', 'invalid signed entitlements'),
                                    (plistlib.dumps(['private-key']), 'invalid signed entitlements')]:
                 with self.subTest(bundle=bundle, failure=expected):
                     self.blocked(bundle, expected, entitlement_bytes=data)
@@ -403,6 +404,30 @@ class ExportVerification(unittest.TestCase):
                                 cwd=self.work, capture_output=True)
         accepted = not legacy.returncode and (self.work / 'old0').is_file()
         print('macOS certificate extraction verified. Separate prefix accepted:', accepted)
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Requires the Apple system codesign tool')
+    def test_macos_round_trips_signed_xml_entitlements_without_a_signing_identity(self):
+        # A throwaway local program exercises the real display format. Never run
+        # the program, consult Keychain, or change a system or production binary.
+        tool = self.work / 'fixture'
+        plist = self.work / 'fixture.plist'
+        claims = {'com.apple.security.app-sandbox': True, 'com.apple.security.network.client': False,
+                  'com.apple.security.application-groups': ['group.example.fixture']}
+        plist.write_bytes(plistlib.dumps(claims))
+        subprocess.run(['xcrun', '--sdk', 'macosx', 'clang', '-x', 'c', '-', '-o', tool],
+                       input=b'int main(void) { return 0; }', capture_output=True, check=True)
+        subprocess.run(['codesign', '--force', '--sign', '-', '--timestamp=none', '--entitlements', plist, tool],
+                       capture_output=True, check=True)
+        subprocess.run(['codesign', '--verify', '--strict', tool], capture_output=True, check=True)
+        self.assertEqual(release.read_signed_entitlements(tool, 'Ad hoc fixture'), claims)
+        default = subprocess.run(['codesign', '-d', '--entitlements', '-', tool],
+                                 capture_output=True, check=True).stdout
+        self.assertTrue(default.strip())
+        try:
+            matches = signing.decode_dict(default, 'Default display is not a plist.') == claims
+        except Held:
+            matches = False
+        print('macOS signed XML entitlements verified. Default display matched as plist:', matches)
 
 
 if __name__ == '__main__':
