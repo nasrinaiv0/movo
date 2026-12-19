@@ -42,7 +42,27 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
         assert.equal(await splash.locator('.mv-sk').isVisible(),true);
         assert.equal([...seen].some(name=>name.startsWith('/seasons/')),false);
       }
-      await page.screenshot({path:output+'/launch-'+width+'.png'});
+      for (const colorScheme of ['light','dark']) {
+        await page.emulateMedia({colorScheme});
+        const visibility=await splash.evaluate(el=>{
+          const card=el.querySelector('.mv-sk-card');
+          const ctx=document.createElement('canvas').getContext('2d');
+          const paint=color=>{
+            ctx.fillStyle=color;
+            ctx.fillRect(0,0,1,1);
+            return ctx.getImageData(0,0,1,1).data[0];
+          };
+          const base=paint(getComputedStyle(card).backgroundColor);
+          const line=paint(getComputedStyle(card,'::before').backgroundColor);
+          return {delta:line-base,instant:['.mv-sk','.mv-sk-nav'].every(selector=>{
+            const style=getComputedStyle(el.querySelector(selector));
+            return style.opacity==='1' && style.animationName==='none';
+          })};
+        });
+        assert.ok(visibility.instant);
+        assert.ok(colorScheme==='light' ? visibility.delta <= -40 : visibility.delta >= 40,JSON.stringify(visibility));
+        await page.screenshot({path:output+'/launch-'+width+'-'+colorScheme+'.png'});
+      }
     }
     await page.goto('http://localhost/owner?scene=winter');
     const colours = await splash.locator('.mv-wallet-palette path').first().evaluate(path => {

@@ -1,3 +1,7 @@
+## 2026-12-19 — More visible loading skeleton
+
+Codex · [#496](https://github.com/nasrinaiv0/movo/pull/496) · [scope, screenshots checked and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md#visible-loading-placeholders-on-496). The owner requested stronger placeholders. Updated both launch stages and added immediate light and dark visibility assertions. All 18 loading tests and Chromium and WebKit phone and tablet checks passed locally. Await CI for this revision and owner authorization to merge.
+
 ## 2026-12-19 — Store records, production checks and scenery
 
 Codex · [feat/store-requirements-20261219](https://github.com/nasrinaiv0/movo/tree/feat/store-requirements-20261219) · [scope, evidence, risks and rollback](engineering/updates/2026-12-19-store-records-and-navigation.md). From #495, separate two pending build records from signed delivery review, verify live main, handle development server startup resets, follow dock drags directly and keep landscapes clear of overlays and launch. Web build, 2,511 app tests, 154 release tests, development server, Python, wearable, signature, lint and Chromium checks passed locally. Hosted PR checks pending. Verified #495 on the live site. No store signing or approval.

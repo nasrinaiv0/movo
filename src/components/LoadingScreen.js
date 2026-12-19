@@ -7,7 +7,7 @@ import { DEFAULT_TAGLINE, DEFAULT_TITLE, splashStyle } from '../lib/loadingScree
 /*
  * The loading screen shown while a session opens. Matches the first-frame screen in index.html (styles live there):
  *  - Standard (owner, 2026-12-07): an instant app shell, a skeleton of Home in the person's theme and accent. Static
- *    blocks that fade in once, with nothing about the person (no names, numbers or records), so it can never show
+ *    blocks visible immediately, with nothing about the person (no names, numbers or records), so it can never show
  *    another owner's or a guest's copy while the opening sync runs.
  *  - The owner's loading screen (lib/loadingScreen.js), when switched on for today: its name line, tagline, colours
  *    and the live holiday decoration.

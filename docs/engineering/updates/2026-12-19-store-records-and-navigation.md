@@ -16,3 +16,9 @@ Codex · 19 December 2026 · Base bcd5bac after #495. The owner requested two re
 Local production web build, type checks and 2,511 app tests passed. Also passed 154 Node release tests, three development server checks, 19 Python tests, 12 wearable contract checks, disposable AAB signature tests and lint on four workflows. Chromium with fictitious guest data covered quick touch and mouse reversals, 440px English and 375px Arabic layouts, settlement on Transactions and landscape-only backgrounds. Inspected the rendered screens. Launch checks covered 390px and 1024px, four cached landscapes, fresh startup, owner mode, logo and reduced motion. A physical iPhone remains untested.
 
 Check hosted CI on the exact PR head before an owner-approved merge. Verify the new production check on main. No mobile signing, delivery, submission, evidence approval or key rotation performed. If needed, revert by reviewed PR, retain pending holds and restore earlier build gates before issuing more artifacts. For an urgent web rollback, obtain approval and select the previous verified deployment in Vercel. Recheck the public SHA and support page after restoring automatic assignment.
+
+## Visible loading placeholders on #496
+
+Codex · 19 December 2026. The owner requested a more visible Home skeleton. Removed its 320 ms entrance fade and strengthened light and dark bars, navigation dots and card edges in the shared launch and session styles. No extra delay, repeated animation, live user data or scenery. Branded campaigns retain their own styles.
+
+The 18 loading tests passed. Chromium and WebKit rendered and checked light and dark shells at 390 and 1024 pixels, including a contrast regression check on the card placeholder and full opacity at first paint. Inspected phone and tablet screenshots. The separate WebKit dock check also passed at 375 and 440 pixels. Await fresh CI. To undo only the visibility change, revert this follow-up through a reviewed PR.
