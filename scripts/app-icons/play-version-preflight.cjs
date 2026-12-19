@@ -104,7 +104,7 @@ async function main(){
   const result=await resolveWorkflowVersion();
   if(result.error){
     const hint=result.error==='play_independent_review_required'
-      ?'Include fresh playHistory in the independently signed googleStoreSetup review or obtain independent google-play-release approval on a fresh dispatch.'
+      ?'Include fresh playHistory in the signed googleStoreSetup review or obtain independent google-play-release approval on a fresh dispatch.'
       :'Check the requested code, successful builds and protected release configuration.';
     console.error('::error::Google Play version preflight blocked: '+result.error+'. '+hint);
     process.exitCode=1;

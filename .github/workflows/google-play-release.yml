@@ -74,6 +74,7 @@ jobs:
         id: review_inputs
         env:
           HAS_MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY != '' }}
+          HAS_MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY != '' }}
         run: node scripts/store-settings.cjs google-review
       - name: Verify merged main, protected Play environment and exact CI
         env:
@@ -84,6 +85,7 @@ jobs:
         id: compliance
         env:
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/check-store-compliance.cjs google upload
       - name: Validate requested Play versionCode against reviewed Play history
         env: &play-history

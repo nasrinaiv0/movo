@@ -14,7 +14,7 @@
 
 ### Production builds
 
-Run readiness first. Wait for all required checks on the merged commit and complete the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml). Independent review and a signed register remain mandatory. A green readiness run cannot authorize signing, deployment, TestFlight delivery or store submission.
+Run readiness first. Wait for all required checks on the merged commit and complete the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml). The [solo owner](docs/store-compliance/OWNER_RELEASE.md) can sign the evidence register for both stores. An independent review remains available. Every release still requires evidence and a valid signature. A green readiness run cannot authorize signing, deployment, TestFlight delivery or store submission.
 
 ## Project notes
 

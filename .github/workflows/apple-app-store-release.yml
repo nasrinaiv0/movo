@@ -96,6 +96,7 @@ jobs:
           HAS_APPLE_APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_APP_PROVISIONING_PROFILE_BASE64 != '' }}
           HAS_APPLE_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 != '' }}
           MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}
+          MOVO_OWNER_REVIEW_PUBLIC_KEY: ${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}
         run: node scripts/apple-release/preflight.cjs
 
       - name: Verify Apple account and unused build number

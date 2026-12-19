@@ -21,7 +21,7 @@ test('draft binds only mechanical facts, without inheriting a signature or revie
   const bytes = Buffer.from('redacted fixture\r\n');
   fs.writeFileSync(path.join(dir,'accountDeletion.md'),bytes);
   fs.writeFileSync(path.join(dir,'manifest.sig'),'old signature');
-  const data = draft(root,candidate);
+  const data = draft(root,candidate,1);
   assert.equal(data.candidate,candidate);
   assert.equal(data.reviews.accountDeletion.sha256,createHash('sha256').update(bytes).digest('hex'));
   assert.equal(data.reviews.accountDeletion.evidence,'docs/store-compliance/evidence/accountDeletion.md');
@@ -34,7 +34,7 @@ test('draft binds only mechanical facts, without inheriting a signature or revie
   for(const platform of ['apple','google']){
     assert.deepEqual(evidenceGaps(root,data,platform,'submission',candidate),[...COMMON,...PLATFORM[platform],...FINAL[platform]]);
   }
-  assert.throws(()=>draft(root,'main'),/fingerprint/);
+  assert.throws(()=>draft(root,'main',1),/fingerprint/);
 });
 
 test('never hash empty, linked or ambiguous records into a draft', t=>{
@@ -43,7 +43,7 @@ test('never hash empty, linked or ambiguous records into a draft', t=>{
   fs.writeFileSync(path.join(dir,'independentReview.pdf'),'document');
   fs.writeFileSync(path.join(dir,'independentReview.md'),'duplicate');
   fs.symlinkSync('independentReview.pdf',path.join(dir,'legalAndPrivacy.pdf'));
-  const data = draft(root,candidate);
+  const data = draft(root,candidate,1);
   for(const name of ['identityRights','independentReview','legalAndPrivacy']){
     assert.equal(data.reviews[name].sha256,null);
     assert.equal(data.reviews[name].evidence,null);
@@ -52,7 +52,7 @@ test('never hash empty, linked or ambiguous records into a draft', t=>{
 
 test('report distinguishes missing Apple rights, both store checks, signature and the public key', t=>{
   const {root} = fixture(t);
-  const worksheet = draft(root,candidate);
+  const worksheet = draft(root,candidate,1);
   worksheet.reviews.googleStoreSetup.playHistory = {highestUploadedOrReserved:'31',verifiedAt:'1'};
   const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
   for(const name of ['appleStoreSetup','googleStoreSetup','nameAndTrademark','manifest.sig','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY',candidate]){
@@ -64,7 +64,7 @@ test('report distinguishes missing Apple rights, both store checks, signature an
 
 test('store summary separates platform gaps and never treats a signature file as approval', t => {
   const {root,dir} = fixture(t);
-  const manifest = draft(root,candidate);
+  const manifest = draft(root,candidate,1);
   for (const name of [...COMMON, ...PLATFORM.google]) {
     const bytes = Buffer.from('synthetic ' + name);
     fs.writeFileSync(path.join(dir,name+'.txt'),bytes);
@@ -112,12 +112,30 @@ test('setting checks identify missing values without copying secrets to the repo
 test('workflow settings flags are booleans only, with no direct keystore or API key exposure',()=>{
   for(const file of ['apple-app-store-release','google-play-release']){
     const text=fs.readFileSync(path.resolve(__dirname,'../.github/workflows/'+file+'.yml'),'utf8');
+    for (const key of ['MOVO_OWNER_REVIEW_PUBLIC_KEY','MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY']) {
+      assert.ok(text.includes(' '+key+': ${{ secrets.'+key+' }}'));
+    }
     const flags=text.split('\n').map(line=>line.trim()).filter(line=>line.startsWith('HAS_'));
-    assert.equal(flags.length,file.startsWith('apple')?9:8);
+    assert.equal(flags.length,9);
     for(const line of flags){
       const name = line.split(':')[0].slice(4);
       const source = ['REACT_APP_SUPABASE_URL','PLAY_UPLOAD_CERT_SHA256'].includes(name) ? 'vars' : 'secrets';
       assert.equal(line, "HAS_"+name+": ${{ "+source+"."+name+" != '' }}");
     }
   }
+});
+
+test('owner worksheet uses its own record and public key without granting approval', t => {
+  const {root,dir} = fixture(t);
+  fs.writeFileSync(path.join(dir,'ownerReview.md'),'synthetic');
+  const worksheet = draft(root,candidate,2);
+  assert.equal(worksheet.schemaVersion,2);
+  assert.equal(worksheet.reviews.ownerReview.status,'pending');
+  assert.equal(worksheet.reviews.ownerReview.reviewer,null);
+  assert.match(worksheet.reviews.ownerReview.evidence,/ownerReview.md$/);
+  assert.equal(worksheet.reviews.independentReview,undefined);
+  const summary = report(root,candidate,worksheet,{bundleId:'com.nasrinai.movo',reviews:{}});
+  assert.match(summary,/MOVO_OWNER_REVIEW_PUBLIC_KEY/);
+  assert.doesNotMatch(summary,/MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
+  assert.throws(() => draft(root,candidate,3),/unsupported review schema/);
 });

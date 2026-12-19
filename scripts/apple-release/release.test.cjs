@@ -80,9 +80,10 @@ test('refuses non-main dispatch, forks, tags, push events and stale checkout bef
 test('aggregate pre-upload blockers without circular signed-device requirements', () => {
   const gaps = blockers({}, (_, args) => {
     assert.deepEqual(args, ['apple', 'upload']);
-    throw Error('STORE RELEASE HELD: identityRights, applePrivacyAndExport');
+    throw Error('STORE RELEASE HELD: identityRights, applePrivacyAndExport, missing MOVO_OWNER_REVIEW_PUBLIC_KEY');
   }, { bundleId, reviews: {} }).join(' ');
-  assert.match(gaps, /MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
+  assert.match(gaps, /MOVO_OWNER_REVIEW_PUBLIC_KEY/);
+  assert.doesNotMatch(gaps, /MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY/);
   assert.match(gaps, /applePrivacyAndExport/);
   assert.match(gaps, /singleAppStoreRecord/);
   assert.doesNotMatch(gaps, /signedDeviceAndLiveBackend|PurchaseLifecycle/);

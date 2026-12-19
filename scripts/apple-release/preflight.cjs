@@ -22,10 +22,7 @@ function blockers(env, check = run, evidence = require('../../docs/app-store/sub
     check(process.cwd(), ['apple', 'upload'], env);
   } catch (e) {
     errors.push(/^(STORE RELEASE HELD:|metadata invalid:)/.test(e.message)
-      ? e.message : 'Verify clean checkout, independent Ed25519 key, evidence.json and evidence/manifest.sig.');
-  }
-  if (!env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY?.trim() && !errors.some(e=>e.includes('MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY'))) {
-    errors.push('Missing MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY');
+      ? e.message : 'Verify clean checkout, review Ed25519 key, evidence.json and evidence/manifest.sig.');
   }
   const gaps = submissionGaps(process.cwd(), evidence).filter(key => key !== 'signedDeviceAndLiveBackend');
   if (gaps.length) errors.push('App Store pre-upload evidence required: ' + gaps.join(', '));
@@ -49,7 +46,7 @@ async function main() {
   if (initial) {
     const gaps = blockers(env);
     if (gaps.length) fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
-      'Check the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [independent review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
+      'Check the [Phase 1 checklist](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) for this commit. Complete Apple rights first, then [store review](https://github.com/nasrinaiv0/movo/blob/main/docs/store-compliance/IPHONE_REVIEW.md). Check the public key in **apple-app-store-release**.\n\n');
     const missing = require('../store-settings.cjs').missingSettings('apple',env);
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
     fs.appendFileSync(env.GITHUB_OUTPUT, 'evidence=' + (gaps.length ? 'blocked' : 'verified') + '\n');

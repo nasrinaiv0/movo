@@ -80,12 +80,13 @@ test('readiness is manual, read-only, isolated by environment and cannot dispatc
     const report = job.steps.at(-1);
     assert.equal(report.run, 'node scripts/production-readiness.cjs ' + store);
     assert.equal(report.env.CI_RESULT, '${{ steps.ci.outcome }}');
+    assert.equal(report.env.MOVO_OWNER_REVIEW_PUBLIC_KEY,'${{ secrets.MOVO_OWNER_REVIEW_PUBLIC_KEY }}');
     assert.equal(report.env.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY,'${{ secrets.MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY }}');
     for (const step of job.steps) {
       if (step.uses) assert.match(step.uses, /^actions\/(checkout|setup-node)@[a-f0-9]{40}$/);
       if (step.run) assert.match(step.run, /^node scripts\/(production-readiness|check-movo-release-ci)\.cjs [a-z"$A-Z_ -]+$/);
       for (const [name, value] of Object.entries(step.env || {})) {
-        if (value.includes('secrets.') && name !== 'MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY') {
+        if (value.includes('secrets.') && !['MOVO_COMPLIANCE_REVIEW_PUBLIC_KEY','MOVO_OWNER_REVIEW_PUBLIC_KEY'].includes(name)) {
           assert.match(value, /^\$\{\{ secrets\.[A-Z0-9_]+ != '' \}\}$/);
         }
       }
