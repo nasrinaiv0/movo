@@ -614,7 +614,7 @@ test('both workflows check release tests, signed payload, exact assets and versi
     /python3 scripts\/check_play_bundle.py.*GITHUB_SHA/);
 });
 
-test('production builds take no manual input and link to the signed artifact from this run', () => {
+test('production builds require no manual input and link to the signed artifact from this run', () => {
   for (const [file, job, id, variable] of [
     ['google-play-release.yml','signed-play-bundle','bundle','DOWNLOAD'],
     ['apple-app-store-release.yml','release','artifact','ARTIFACT'],
@@ -629,7 +629,13 @@ test('production builds take no manual input and link to the signed artifact fro
     assert.ok(steps.indexOf(link)>steps.indexOf(artifact));
     assert.equal(link.env[variable],'${{ steps.'+id+'.outputs.artifact-url }}');
     assert.match(link.run,/GITHUB_STEP_SUMMARY/);
-    assert.equal(workflow.on.workflow_dispatch,null);
-    if (id === 'bundle') assert.equal(link.if,"steps.bundle.outcome == 'success'");
+    if (id === 'bundle') {
+      assert.equal(workflow.on.workflow_dispatch,null);
+      assert.equal(link.if,"steps.bundle.outcome == 'success'");
+    } else {
+      const options = workflow.on.workflow_dispatch.inputs;
+      assert.deepEqual(Object.keys(options), ['reuse_only']);
+      assert.equal(options.reuse_only.required, false);
+    }
   }
 });

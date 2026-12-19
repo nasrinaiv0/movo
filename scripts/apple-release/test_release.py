@@ -1,10 +1,12 @@
-"""No Apple credentials, network calls, macOS tools or real signing in these tests."""
+"""Synthetic signing tests. A Mac also inspects a public system signature without signing."""
 import base64
 import datetime
 import hashlib
 import json
 import os
 import plistlib
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -108,12 +110,14 @@ class Contract(unittest.TestCase):
             with self.assertRaisesRegex(Held, 'provisioning'):
                 release.inspect_ipa(*args)
             extension.rmdir()
-            (phone / 'Info.plist').write_bytes(plistlib.dumps(info(APP)))
-            (phone / 'Assets.car').touch()
+            watch = phone / 'Watch/MOVOWatch.app'
+            (watch / 'Info.plist').write_bytes(plistlib.dumps(info(WATCH)))
+            (watch / 'Assets.car').touch()
             run.side_effect = [b'', Held('invalid code signature')]
             with self.assertRaisesRegex(Held, 'invalid code signature'):
                 release.inspect_ipa(*args)
             self.assertEqual(run.call_args.args[0:4], ('codesign', '--verify', '--deep', '--strict'))
+            self.assertEqual(run.call_args.args[-1], watch)
 
     def test_toolchain_floor_and_device_sdks(self):
         with patch.object(release, 'run', side_effect=[b'Xcode 26.6\nBuild version 17F113', b'26.5', b'26.5']):
@@ -168,19 +172,6 @@ class Contract(unittest.TestCase):
             self.assertEqual(len(list(directory.glob('*.mobileprovision'))), 2)
             signing.cleanup(self.temp)
             self.assertFalse(list(directory.iterdir()))
-
-    def test_reject_substituted_profile_and_signing_leaf(self):
-        folder = self.temp / 'App.app'
-        folder.mkdir()
-        (folder / 'Info.plist').write_bytes(plistlib.dumps(info(APP)))
-        (folder / 'Assets.car').touch()
-        (folder / 'embedded.mobileprovision').write_bytes(b'wrong')
-        (self.temp / (APP + '.mobileprovision')).write_bytes(b'correct')
-        cert = self.temp / (APP + '.cert0')
-        for leaf, error in [(b'other', 'invalid distribution'), (LEAF, 'substituted')]:
-            cert.write_bytes(leaf)
-            with patch.object(release, 'run'), self.assertRaisesRegex(Held, error):
-                release.verify_bundle(folder, APP, self.temp, TEAM, FINGERPRINT, {APP: UUID}, '1.0', '1000.1.1')
 
     def test_failure_cleanup_uses_only_owned_paths(self):
         work = self.temp / 'movo-signing'
@@ -244,6 +235,174 @@ class Contract(unittest.TestCase):
         self.assertIn('Review store declarations and applicable rights before upload', summary(env))
         self.assertNotIn('records — verified', summary({**env, 'EVIDENCE': 'verified'}))
         self.assertIn('Accepted by Apple', summary({**env, 'DELIVERY': 'success', 'ACCEPTED': 'true'}))
+
+
+class ExportVerification(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.work = Path(directory.name)
+        self.phone = self.work / 'unpacked/Payload/App.app'
+        self.watch = self.phone / 'Watch/MOVOWatch.app'
+        self.folders = {APP: self.phone, WATCH: self.watch}
+        for bundle, folder in self.folders.items():
+            folder.mkdir(parents=True)
+            (folder / 'Info.plist').write_bytes(plistlib.dumps(info(bundle)))
+            (folder / 'Assets.car').touch()
+            (folder / 'embedded.mobileprovision').write_bytes(b'private-profile')
+            (self.work / (bundle + '.mobileprovision')).write_bytes(b'private-profile')
+        self.profiles = {APP: UUID, WATCH: UUID}
+
+    def verify(self, bundle, *, fault=None, claims=None, embedded=None, leaf=LEAF, entitlement_bytes=None):
+        p = embedded if embedded is not None else profile(bundle)
+        signed = {**profile(bundle)['Entitlements'], 'keychain-access-groups': [TEAM + '.' + bundle]}
+        if bundle == APP:
+            signed[ATTEST] = 'production'
+        signed.update(claims or {})
+        folder = self.folders[bundle]
+
+        def tool(command, **kwargs):
+            if command[0] == 'security':
+                step, data = 'decode', plistlib.dumps(p)
+            elif '--verify' in command:
+                self.assertEqual(command, ('codesign', '--verify', '--deep', '--strict', '--verbose=2', folder))
+                step, data = 'verify', b''
+            elif '--entitlements' in command:
+                self.assertEqual(command, ('codesign', '-d', '--entitlements', '-', folder))
+                step = 'entitlements'
+                data = plistlib.dumps(signed) if entitlement_bytes is None else entitlement_bytes
+            else:
+                self.assertEqual(command[:2], ('codesign', '-d'))
+                self.assertEqual(command[3:], (folder,))
+                self.assertTrue(command[2].startswith('--extract-certificates='))
+                destination = Path(command[2].split('=', 1)[1] + '0')
+                self.assertTrue(destination.is_relative_to(self.work))
+                if leaf is not None:
+                    destination.write_bytes(leaf)
+                step, data = 'extract', b''
+            if fault == step + '-os':
+                raise OSError('private-tool-path')
+            if step == fault:
+                return subprocess.CompletedProcess(command, 1, b'private-output', b'private-stderr')
+            return subprocess.CompletedProcess(command, 0, data, b'')
+
+        with patch.object(signing.subprocess, 'run', side_effect=tool):
+            release.verify_bundle(folder, bundle, self.work, TEAM, FINGERPRINT, self.profiles, '1.0', '1000.1.1')
+
+    def blocked(self, bundle, expected, **kwargs):
+        with self.assertRaises(Held) as failure:
+            self.verify(bundle, **kwargs)
+        reason = str(failure.exception)
+        self.assertIn(bundle, reason)
+        self.assertIn('Watch' if bundle == WATCH else 'iPhone', reason)
+        self.assertIn(expected, reason)
+        for private in [TEAM, UUID, FINGERPRINT, 'private-', str(self.work), 'synthetic distribution']:
+            self.assertNotIn(private, reason)
+
+    def test_matching_iphone_and_watch_are_accepted(self):
+        for bundle in self.folders:
+            self.verify(bundle)
+
+    def test_signature_extraction_and_decode_failures_are_distinct_and_private(self):
+        for bundle in self.folders:
+            for fault, expected in [('verify', 'strict code signature'), ('extract', 'certificate extraction'),
+                                    ('extract-os', 'certificate extraction'), ('decode', 'signed provisioning profile'),
+                                    ('entitlements', 'entitlements extraction')]:
+                with self.subTest(bundle=bundle, fault=fault):
+                    self.blocked(bundle, expected, fault=fault)
+            for leaf, expected in [(None, 'missing signing leaf'), (b'', 'empty signing leaf'),
+                                   (b'private-certificate', 'leaf certificate does not match')]:
+                with self.subTest(bundle=bundle, failure=expected):
+                    self.blocked(bundle, expected, leaf=leaf)
+            for data, expected in [(b'', 'empty signed entitlements'), (b'<plist><dict>', 'invalid signed entitlements'),
+                                   (plistlib.dumps(['private-key']), 'invalid signed entitlements')]:
+                with self.subTest(bundle=bundle, failure=expected):
+                    self.blocked(bundle, expected, entitlement_bytes=data)
+
+    def test_embedded_profile_binding_and_certificate_membership(self):
+        for bundle, folder in self.folders.items():
+            self.blocked(bundle, 'profile UUID does not match', embedded={**profile(bundle), 'UUID': UUID.replace('1', '9')})
+            self.blocked(bundle, 'profile does not include the signing certificate',
+                         embedded={**profile(bundle), 'DeveloperCertificates': [b'private-certificate']})
+            file = folder / 'embedded.mobileprovision'
+            file.write_bytes(b'private-substitution')
+            self.blocked(bundle, 'embedded provisioning profile differs')
+            file.unlink()
+            self.blocked(bundle, 'missing embedded provisioning profile')
+
+    def test_malformed_and_overprivileged_profiles_name_the_failed_check(self):
+        for bundle in self.folders:
+            self.blocked(bundle, 'cannot decode provisioning profile plist', embedded=['private-profile'])
+            self.blocked(bundle, 'invalid profile certificate list', embedded={**profile(bundle), 'DeveloperCertificates': [0]})
+            for key, value, expected in [('application-identifier', 'private-app', 'profile application-identifier'),
+                                         ('com.apple.developer.team-identifier', 'private-team', 'profile team-identifier'),
+                                         ('get-task-allow', True, 'profile get-task-allow'),
+                                         ('beta-reports-active', False, 'profile beta-reports-active')]:
+                with self.subTest(bundle=bundle, key=key):
+                    p = profile(bundle)
+                    p['Entitlements'][key] = value
+                    self.blocked(bundle, expected, embedded=p)
+        p = profile(APP)
+        p['Entitlements'].pop(ATTEST)
+        self.blocked(APP, 'profile does not allow production App Attest', embedded=p)
+
+    def test_private_certificate_output_is_fresh_and_removed_even_on_failure(self):
+        stale = self.work / (APP + '.cert0')
+        stale.write_bytes(LEAF)
+        before = set(self.work.iterdir())
+        self.blocked(APP, 'missing signing leaf', leaf=None)
+        self.blocked(APP, 'leaf certificate does not match', leaf=b'private-other')
+        self.assertEqual(set(self.work.iterdir()), before)
+
+    def test_failed_inspection_cleans_up_and_produces_no_ipa_evidence(self):
+        with patch.dict(os.environ, BUILD_NUMBER='1000.1.1', VERSION='1.0'), \
+                patch.object(release, 'install', return_value=(TEAM, FINGERPRINT, self.profiles)), \
+                patch.object(release, 'tools'), patch.object(release, 'archive'), \
+                patch.object(release, 'inspect_ipa', side_effect=Held('Watch companion verification failed')), \
+                patch.object(release, 'evidence') as publish, patch.object(release, 'cleanup') as cleanup:
+            with self.assertRaisesRegex(Held, 'Watch companion'):
+                release.sign(self.work)
+            publish.assert_not_called()
+            cleanup.assert_called_once_with(self.work)
+
+    def test_entitlement_diagnostics_never_interpolate_untrusted_keys_or_values(self):
+        for bundle in self.folders:
+            for key, value, expected in [('application-identifier', 'private-app', 'application-identifier'),
+                                         ('com.apple.developer.team-identifier', 'private-team', 'team-identifier'),
+                                         ('get-task-allow', True, 'get-task-allow'),
+                                         ('beta-reports-active', False, 'beta-reports-active'),
+                                         ('keychain-access-groups', ['private-group'], 'keychain-access-groups'),
+                                         ('private-entitlement\n::error::', True, 'not granted by the profile')]:
+                with self.subTest(bundle=bundle, key=key):
+                    self.blocked(bundle, expected, claims={key: value})
+        self.blocked(APP, 'production App Attest', claims={ATTEST: 'development'})
+
+    def test_framework_errors_belong_to_the_right_app_and_hide_unknown_paths(self):
+        for parent, bundle in [(self.watch, WATCH), (self.phone, APP)]:
+            framework = parent / 'Frameworks/private-component.framework'
+            framework.mkdir(parents=True)
+            result = subprocess.CompletedProcess([], 1, b'private-output', b'private-stderr')
+            with patch.object(release, 'run', wraps=release.run) as run, \
+                    patch.object(signing.subprocess, 'run', side_effect=[subprocess.CompletedProcess([], 0, b'', b''), result]), \
+                    self.assertRaises(Held) as failure:
+                release.inspect_ipa('fixture', self.work, TEAM, FINGERPRINT, self.profiles, '1.0', '1000.1.1')
+            self.assertIn(bundle, str(failure.exception))
+            self.assertIn('framework', str(failure.exception))
+            self.assertNotIn('private-', str(failure.exception))
+            self.assertEqual(run.call_args.args, ('codesign', '--verify', '--strict', framework))
+            framework.rmdir()
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Requires the Apple system codesign tool')
+    def test_macos_reads_the_same_leaf_as_the_public_system_signature(self):
+        tool = Path('/usr/bin/codesign')
+        subprocess.run([tool, '-d', '--extract-certificates', tool], cwd=self.work, check=True, capture_output=True)
+        expected = hashlib.sha1((self.work / 'codesign0').read_bytes()).hexdigest().upper()
+        release.verify_signature(tool, 'Public system tool', self.work, expected, deep=False)
+        # Affected runners interpret a detached prefix as another code path.
+        legacy = subprocess.run([tool, '-d', '--extract-certificates', self.work / 'old', tool],
+                                cwd=self.work, capture_output=True)
+        accepted = not legacy.returncode and (self.work / 'old0').is_file()
+        print('macOS certificate extraction verified. Separate prefix accepted:', accepted)
 
 
 if __name__ == '__main__':

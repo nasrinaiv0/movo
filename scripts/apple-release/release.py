@@ -6,10 +6,11 @@ import plistlib
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
-from signing import (APP, WATCH, Held, cleanup, install, read_profile, require, run,
-                     validate_entitlements, validate_profile)
+from signing import (APP, WATCH, Held, cleanup, decode_dict, install, read_profile, require, run,
+                     target_name, validate_entitlements, validate_profile)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from verify_ios_web_bundle import verify
@@ -73,22 +74,48 @@ def check_info(info, bundle, version, number):
                 'MOVOWatch companion identity mismatch.')
 
 
+def verify_signature(folder, target, work, fingerprint, *, deep):
+    flags = ('--deep', '--strict', '--verbose=2') if deep else ('--strict',)
+    run('codesign', '--verify', *flags, folder, error=target + ': strict code signature verification failed.')
+    # codesign takes an optional prefix on the option itself. A separate
+    # argument can be interpreted as another code object to inspect.
+    with tempfile.TemporaryDirectory(dir=work) as private:
+        prefix = Path(private) / 'signer'
+        run('codesign', '-d', '--extract-certificates=' + str(prefix), folder,
+            error=target + ': signing certificate extraction failed.')
+        leaf = prefix.with_name('signer0')
+        require(not leaf.is_symlink() and leaf.is_file(), target + ': missing signing leaf certificate.')
+        try:
+            der = leaf.read_bytes()
+        except OSError:
+            raise Held(target + ': cannot read signing leaf certificate.') from None
+        require(der, target + ': empty signing leaf certificate.')
+        require(hashlib.sha1(der).hexdigest().upper() == fingerprint,
+                target + ': signing leaf certificate does not match the selected Apple Distribution identity.')
+
+
 def verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, number):
+    target = target_name(bundle)
     info = plistlib.loads((folder / 'Info.plist').read_bytes())
     check_info(info, bundle, version, number)
     require((folder / 'Assets.car').is_file(), bundle + ': missing compiled assets.')
-    error = bundle + ': invalid distribution code signature, certificate or entitlements.'
-    run('codesign', '--verify', '--deep', '--strict', '--verbose=2', folder, error=error)
-    cert = work / (bundle + '.cert')
-    run('codesign', '-d', '--extract-certificates', cert, folder, error=error)
-    require(hashlib.sha1(Path(str(cert) + '0').read_bytes()).hexdigest().upper() == fingerprint, error)
+    verify_signature(folder, target, work, fingerprint, deep=True)
     embedded = folder / 'embedded.mobileprovision'
-    require(embedded.is_file() and embedded.read_bytes() == (work / (bundle + '.mobileprovision')).read_bytes(),
-            bundle + ': missing or substituted provisioning profile.')
+    selected = work / (bundle + '.mobileprovision')
+    require(not embedded.is_symlink() and embedded.is_file(), target + ': missing embedded provisioning profile.')
+    require(not selected.is_symlink() and selected.is_file(), target + ': missing selected provisioning profile.')
+    try:
+        require(embedded.read_bytes() == selected.read_bytes(),
+                target + ': embedded provisioning profile differs from the selected profile.')
+    except OSError:
+        raise Held(target + ': cannot read provisioning profiles for comparison.') from None
     profile = read_profile(embedded, bundle)
-    require(validate_profile(profile, bundle, team, fingerprint) == profiles[bundle], error)
-    signed = run('codesign', '-d', '--entitlements', '-', folder, error=error)
-    validate_entitlements(plistlib.loads(signed), profile, bundle, team)
+    require(validate_profile(profile, bundle, team, fingerprint) == profiles.get(bundle),
+            target + ': embedded profile UUID does not match the selected profile.')
+    signed = run('codesign', '-d', '--entitlements', '-', folder, error=target + ': signed entitlements extraction failed.')
+    require(signed.strip(), target + ': empty signed entitlements.')
+    claims = decode_dict(signed, target + ': invalid signed entitlements plist.')
+    validate_entitlements(claims, profile, bundle, team)
 
 
 def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number):
@@ -99,14 +126,14 @@ def inspect_ipa(ipa, work, team, fingerprint, profiles, version, number):
     watch = phone / 'Watch/MOVOWatch.app'
     require({p for p in payload.rglob('*.app')} == {phone, watch} and not any(payload.rglob('*.appex')),
             'Require App.app and embedded MOVOWatch.app only. Review provisioning for any new target.')
-    for folder, bundle in [(phone, APP), (watch, WATCH)]:
+    # Check nested code first. Otherwise the phone's deep verification can
+    # hide a failure in its companion or a framework. Keep both deep checks.
+    for idx, framework in enumerate(sorted(payload.rglob('*.framework')), start=1):
+        owner = WATCH if watch in framework.parents else APP
+        name = framework.name if framework.name in {'Capacitor.framework', 'Cordova.framework'} else str(idx)
+        verify_signature(framework, target_name(owner) + ' embedded framework ' + name, work, fingerprint, deep=False)
+    for folder, bundle in [(watch, WATCH), (phone, APP)]:
         verify_bundle(folder, bundle, work, team, fingerprint, profiles, version, number)
-    for idx, framework in enumerate(payload.rglob('*.framework')):
-        error = 'Embedded framework has an invalid or different distribution signature.'
-        run('codesign', '--verify', '--strict', framework, error=error)
-        cert = work / ('framework-' + str(idx))
-        run('codesign', '-d', '--extract-certificates', cert, framework, error=error)
-        require(hashlib.sha1(Path(str(cert) + '0').read_bytes()).hexdigest().upper() == fingerprint, error)
     privacy = phone / 'PrivacyInfo.xcprivacy'
     require(plistlib.loads(privacy.read_bytes()) == plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()),
             'Exported privacy manifest changed.')

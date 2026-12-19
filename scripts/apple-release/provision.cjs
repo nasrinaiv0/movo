@@ -85,6 +85,7 @@ function matches(item, identity, now) {
     cert.validToDate.getTime() > now && Date.parse(a.expirationDate) > now;
 }
 async function create(api, data) {
+  requireOK(!api.reuseOnly, 'Apple resource creation disabled for this build.');
   requireOK(['certificates','profiles'].includes(data.type), 'Unexpected Apple resource.');
   const result = await fetch(origin+'/v1/'+data.type, {
     method:'POST', redirect:'error', signal:AbortSignal.timeout(30000),
@@ -100,6 +101,7 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   const usable = existing.filter(c=>matches(c,id,Date.now()))
     .sort((a,b)=>Date.parse(b.attributes.expirationDate)-Date.parse(a.attributes.expirationDate));
   if (usable.length) return usable[0];
+  requireOK(!api.reuseOnly, 'No valid existing Apple Distribution certificate matches the selected key. No issuance attempted.');
   requireOK(auth === id.digest, 'No valid matching Apple Distribution certificate. Authorize issuance for this key fingerprint.');
   if (!write) return null;
   const csrContent = withKey(id,(file,pass)=>openssl(['req','-new','-sha256','-key',file,
@@ -145,6 +147,7 @@ async function provisioning(api,target,cert,team,list=rows,post=create,check=com
   const leaf = crypto.createHash('sha1').update(Buffer.from(cert.attributes.certificateContent,'base64')).digest('hex').toUpperCase();
   const records = await list(api,'/v1/bundleIds/'+target.id+'/profiles',{limit:200});
   for (const profile of records) if (check(profile,target,team,leaf)) return profile.attributes.profileContent;
+  requireOK(!api.reuseOnly, 'No compatible existing App Store profile for '+target.identifier+'. No profile created.');
   const profile = await post(api,{type:'profiles',attributes:{
     profileType:'IOS_APP_STORE',name:'MOVO '+target.identifier+' '+cert.id+' '+Date.now()
   },relationships:{bundleId:{data:{type:'bundleIds',id:target.id}},certificates:{data:[{type:'certificates',id:cert.id}]}}});
@@ -155,7 +158,8 @@ async function run(env,mode) {
   const id = identity(env);
   const file = path.join(env.RUNNER_TEMP,'movo-provision.json');
   if (mode === 'prepare') {
-    const api = credentials(env);
+    requireOK([undefined,'true','false'].includes(env.MOVO_REUSE_ONLY), 'Invalid signing reuse option.');
+    const api = {...credentials(env),reuseOnly:env.MOVO_REUSE_ONLY === 'true'};
     const apps = await targets(api,rows,id.team);
     const cert = await certificate(api,id,env.MOVO_ISSUE_FOR_SPKI,true);
     const profiles = [];

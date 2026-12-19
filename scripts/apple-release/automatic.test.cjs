@@ -43,6 +43,17 @@ test('missing key, mismatched team, expired certificate and unapproved creation 
   assert.equal(await certificate({},id,id.digest,true,async()=>[cert],assert.fail),cert);
 });
 
+test('reuse-only downloads never create certificates or profiles, even with issuance preauthorized',async()=>{
+  const api={reuseOnly:true};
+  const target={identifier:'com.nasrinai.movo',id:'APP'};
+  const existing={attributes:{profileContent:'fixture'}};
+  assert.equal(await certificate(api,id,id.digest,true,async()=>[cert],assert.fail),cert);
+  assert.equal(await provisioning(api,target,cert,team,async()=>[existing],assert.fail,()=>true),'fixture');
+  await assert.rejects(certificate(api,id,id.digest,true,async()=>[],assert.fail),/existing Apple Distribution certificate/);
+  await assert.rejects(provisioning(api,target,cert,team,async()=>[existing],assert.fail,()=>false),
+    /existing App Store profile for com\.nasrinai\.movo/);
+});
+
 test('authorized creation uses one real CSR for the configured private key, without rotation',async()=>{
   let calls=0;
   const result=await certificate({},id,id.digest,true,async()=>[],async(_,data)=>{

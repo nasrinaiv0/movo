@@ -30,7 +30,16 @@ function temp(t) {
 
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
-  assert.equal(workflow.on.workflow_dispatch,null);
+  const inputs = workflow.on.workflow_dispatch.inputs;
+  assert.deepEqual(Object.keys(inputs), ['reuse_only']);
+  assert.equal(inputs.reuse_only.type, 'boolean');
+  assert.equal(inputs.reuse_only.required, false);
+  assert.equal(inputs.reuse_only.default, false);
+  assert.equal(steps.find(s=>s.id==='identity').env.ENABLED,
+    "${{ !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}");
+  const inventory = steps.find(s=>s.id==='inventory');
+  assert.equal(inventory.env.MOVO_REUSE_ONLY, '${{ inputs.reuse_only }}');
+  assert.equal(inventory.env.MOVO_ISSUE_FOR_SPKI, "${{ !inputs.reuse_only && vars.MOVO_ISSUE_FOR_SPKI || '' }}");
   assert.equal(release.env.BUILD_NUMBER,undefined);
   assert.equal(release.outputs.number,'${{ steps.allocate.outputs.number }}');
   assert.equal(steps.find(s=>s.id === 'allocate').env.APPLE_HIGHEST,'${{ steps.online.outputs.highest }}');
@@ -72,7 +81,7 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   const verify = delivery.steps.findIndex(s=>s.run?.includes('check-store-compliance.cjs apple upload'));
   assert.ok(verify>delivery.steps.findIndex(s=>s.id==='permission') && verify<delivery.steps.findIndex(s=>s.id==='upload'));
   assert.match(delivery.steps[verify].run,/--delivery-rights/);
-  assert.equal(workflow.on.workflow_dispatch?.inputs,undefined);
+  assert.match(delivery.if,/!inputs\.reuse_only &&/);
   assert.equal(delivery.steps[verify].env, undefined);
   assert.equal(delivery.steps[verify].if, undefined);
   assert.equal(delivery.steps[verify]['continue-on-error'], undefined);
