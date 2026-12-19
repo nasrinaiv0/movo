@@ -7,7 +7,7 @@ import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 
 /** A short, calm "saved" moment with the Movo wallet mark, shown when a transaction is logged. */
-export default function LoggedBurst({ id, label, badge, onDone, scene, prefs, premium, action = 'expense' }) {
+export default function LoggedBurst({ id, label, badge, onDone, scene, prefs, premium, plan, action = 'expense' }) {
   const studio = prefs?.companionMode === 'studio' && !badge;
   useEffect(() => {
     if (!id) return undefined;
@@ -20,7 +20,7 @@ export default function LoggedBurst({ id, label, badge, onDone, scene, prefs, pr
     <strong>{label}</strong>
   </div>;
   if (studio) return <div key={id} className="logged-burst studio-moment" role="status" aria-live="polite">
-    <Companion prefs={prefs} premium={premium} action={action} size={144} />
+    <Companion plan={plan} prefs={prefs} premium={premium} action={action} size={144} />
     <strong>{label || tr('Transaction logged')}</strong>
   </div>;
   const plush = scene && resolveHomeMascot(scene.style, true).plush;

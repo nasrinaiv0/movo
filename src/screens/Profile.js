@@ -59,11 +59,15 @@ export default function Profile({ c }) {
   return <>
     <SubHeader title={tr('Profile')} onBack={() => (c.goBack || go)('Menu')} right={<button type="button" className="round-button" aria-label={tr('Settings')} onClick={() => go('Settings')}><Icon name="gearSolid" size={19} /></button>} />
     <div className="card profile-card-wrap">
-      <button type="button" className="profile-card" onClick={() => go('EditProfile')} aria-label={tr('Edit profile')}>
+      <button type="button" className="profile-card" onClick={e => c.openProfiles && e.target.closest('.avatar') ? c.openProfiles() : go('EditProfile')} aria-label={tr('Edit profile')}>
         <ProfileAvatar user={user} size="big"><i><Icon name="camera" size={13} /></i></ProfileAvatar>
         <span className="profile-text"><strong>{user.name}</strong><small>{maskEmail(user.email)}</small>{(c.plan === 'pro' || c.plan === 'pro_plus') && <em className="plan-pill"><PlanBadge plan={c.plan} trial={c.entitlement?.source === 'trial'} size={18} label /></em>}</span>
         <span className="profile-edit-icon" aria-hidden="true"><Icon name="edit" size={17} /></span>
       </button>
+      {c.openProfiles && <button type="button" className="menu-row" onClick={c.openProfiles}>
+        {ic('user','teal')}<span className="menu-main"><strong>{tr('MOVO accounts')}</strong><small>{tr('Switch account')}</small></span>
+        <Icon name="chevron" size={16} />
+      </button>}
       {/* Only for someone not signed in: a signed-in person in local or offline mode is still signed in. */}
       {!session?.user && c.supabaseConfigured && <button type="button" className="primary-button profile-signin" onClick={() => go('Sign in')}><Icon name="user" size={18} /> {tr('Sign in')}</button>}
     </div>

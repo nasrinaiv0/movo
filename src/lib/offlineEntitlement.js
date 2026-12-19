@@ -24,5 +24,8 @@ export async function readOfflineEntitlement(owner, now = Date.now()) {
       !(Date.parse(value.entitlement.expiresAt) > now)) return null;
   // Keep only server response fields used by the interface. Never restore credentials.
   const { tier, active, expiresAt, source, trialEligible } = value.entitlement;
-  return { tier, active, expiresAt, source, trialEligible, owner };
+  const extension = value.entitlement.companion;
+  const companion = tier === 'pro_plus' && extension?.edition === 'platinum' && Date.parse(extension.expiresAt) > now
+    ? { edition: 'platinum', expiresAt: extension.expiresAt } : null;
+  return { tier, active, expiresAt, source, trialEligible, owner, ...(companion ? { companion } : {}) };
 }

@@ -29,7 +29,7 @@ export default function Menu({ c }) {
   ];
   return <>
     <RootHeader title={tr('Menu')} onSearch={c.openSearch} onBell={() => go('Notifications')} onSettings={() => go('Settings')} unread={c.unread} />
-    <button type="button" className="card menu-hero" onClick={() => go('Profile')}>
+    <button type="button" className="card menu-hero" onClick={e => c.openProfiles && e.target.closest('.avatar') ? c.openProfiles() : go('Profile')}>
       <ProfileAvatar user={user} />
       <span className="menu-main"><strong>{user.name}</strong><small>{tr('View profile')}</small></span>
       <PlanBadge plan={c.plan} trial={c.entitlement?.source === 'trial'} size={30} />

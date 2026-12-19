@@ -183,7 +183,7 @@ export default function PlanOffer({ onVerified, session, entitlement, onRefresh,
   const viewFor = (item) => {
     const name = planLabel(item.tier);
     const current = item.tier === plan && !(item.tier === 'pro' && onTrial);
-    const itemProduct = products.find(p => p.priceString && STORE_PRODUCT_BY_ID[p.productIdentifier]?.tier === item.tier && STORE_PRODUCT_BY_ID[p.productIdentifier]?.period === period);
+    const itemProduct = products.find(p => p.priceString && !STORE_PRODUCT_BY_ID[p.productIdentifier]?.edition && STORE_PRODUCT_BY_ID[p.productIdentifier]?.tier === item.tier && STORE_PRODUCT_BY_ID[p.productIdentifier]?.period === period);
     const itemCatalog = catalogAction({ native, loading: storeLoading, hasProduct: !!itemProduct });
     const trial = item.tier === 'pro' && !current && itemCatalog === 'purchase' && itemProduct?.freeMonth === true;
     let act;

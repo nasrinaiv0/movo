@@ -13,7 +13,7 @@ const ROUTES = Object.freeze({
   '/api/account/clear': 'account/clear.js', '/api/account/retention': 'account/retention.js',
   '/api/nasrinai/chat': 'nasrinai/chat.js', '/api/receipts/scan': 'receipts/scan.js',
   ...Object.fromEntries(['apple-notifications', 'google-notifications', 'config', 'entitlements',
-    'retry-acknowledgements', 'trial', 'verify'].map(name => ['/api/purchases/' + name, 'purchases/' + name + '.js'])),
+    'retry-acknowledgements', 'trial', 'verify', 'profiles'].map(name => ['/api/purchases/' + name, 'purchases/' + name + '.js'])),
   ...Object.fromEntries(['activate', 'challenge', 'claim', 'redeem', 'reward-code', 'status', 'withdrawal'].map(name => ['/api/referrals/' + name, 'referrals/' + name + '.js'])),
 });
 const REWRITES = { '/': 'index.html', '/index.html': 'index.html', '/friend': 'friend.html',

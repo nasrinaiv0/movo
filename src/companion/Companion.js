@@ -6,14 +6,14 @@ import { GalaxyPortrait } from '../components/GalaxyMascots';
 import { resolveGalaxy } from '../lib/mascotTheme';
 import { companionSettings } from './policy';
 
-export function signFor(prefs, premium) {
+export function signFor(prefs, premium, plan) {
   return resolveGalaxy(prefs?.mascotStyle, premium)?.id ||
-    resolveHomeMascot(prefs?.mascotStyle, premium).plush?.id || 'aries';
+    resolveHomeMascot(prefs?.mascotStyle, premium, plan).plush?.id || 'aries';
 }
-export default function Companion({ prefs, premium = false, action, size = 128, play, suspended, label }) {
+export default function Companion({ prefs, premium = false, plan, action, size = 128, play, suspended, label }) {
   const { name, enabled } = companionSettings(prefs);
   const galaxy = resolveGalaxy(prefs?.mascotStyle, premium);
-  const { plush, mode } = resolveHomeMascot(prefs?.mascotStyle, premium);
+  const { plush, mode } = resolveHomeMascot(prefs?.mascotStyle, premium, plan);
   const expression = ['angry','sad','duplicate','umbrella'].includes(action) ? 'concerned' :
     ['happy','challenge','saving','celebrate','income','upgrade'].includes(action) ? 'happy' : 'calm';
   const photo = mode === 'photo' && typeof prefs?.mascot === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(prefs.mascot);

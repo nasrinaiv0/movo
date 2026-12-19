@@ -1,3 +1,6 @@
+import { useProfileGate } from './companion/accounts/protection';
+import ProfileGate from './companion/accounts/ProfileGate';
+import { maskEmail } from './lib/emailPrivacy';
 import { watchWebAppUpdates } from './lib/webAppUpdate';
 import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
 import { useProfilePhoto } from './lib/useProfilePhoto';
@@ -166,7 +169,7 @@ import { activeMascotCostume } from './lib/christmasBonnet';
 import { loadingScreenFor } from './lib/loadingScreen';
 import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
-import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
+import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey, selectAutomationOwner } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { listBills, listOccurrences, createBill } from './lib/billsRepository';
 // Small and opened from the dock, so it ships with the shell and opens on the first frame.
@@ -176,6 +179,7 @@ import QuickAddSheet from './components/QuickAddSheet';
 const LAUNCH_SYNC_WAIT_MS = 4000;
 
 /* Loaded on demand (lib/lazyScreen.js): none of these is needed for the first screen; all are preloaded once idle. */
+const ProfileSwitcher = lazyScreen(() => import('./companion/accounts/ProfileSwitcher'));
 const FinancialPlanning = lazyScreen(() => import('./screens/FinancialPlanning'));
 const Cashback = lazyScreen(() => import('./screens/Cashback'));
 const ScheduledTransactions = lazyScreen(() => import('./screens/ScheduledTransactions'));
@@ -447,7 +451,7 @@ function App() {
     if (key === 'autoLogKey' && isNativeApp()) {
       // Never activate a new shortcut device key until Keychain/Keystore
       // confirms it is durably protected on this device.
-      saveNativeAutomationKey(value).then(apply).catch(() =>
+      saveNativeAutomationKey(value, capturedOwner).then(apply).catch(() =>
         setError(tr('Could not save. Please try again.')));
       return;
     }
@@ -1092,6 +1096,7 @@ function App() {
     if (!supabaseConfigured || !supabase) { setAuthReady(true); return undefined; }
     const applySession = async (nextSession) => {
       if (!mounted) return;
+      if (isNativeApp()) selectAutomationOwner(nextSession?.user?.id);
       activatePreferenceOwner(nextSession?.user?.id || null);
       setSession(nextSession);
       // Signing out invalidates any cloud load still in flight (#245).
@@ -1347,7 +1352,9 @@ function App() {
   const subSummary = useMemo(() => summarizeSubscriptions(subscriptions, new Date(`${todayKey}T12:00:00`), toBase), [subscriptions, toBase, todayKey]);
   const plans = useMemo(() => (prefs.plans || []).map(p => { const currency = p.currency || 'PHP'; const target = p.target ?? p.target_amount ?? p.amount; const saved = p.saved ?? p.saved_amount ?? 0; return { ...p, target: toBase(Number(target) || 0, currency), saved: toBase(Number(saved) || 0, currency), fundingAllocations: (Array.isArray(p.fundingAllocations) ? p.fundingAllocations : []).map(a => ({ ...a, amount: toBase(Number(a.amount) || 0, a.currency || currency), currency: base })), due: p.due || p.due_date || p.target_date || p.date || '', currency: base }; }), [prefs.plans, toBase, base]);
   const briefing = useMemo(() => buildBriefing({ txs, refDate, deltas, budgets: budgetList, plans, subs: subSummary }), [txs, refDate, deltas, budgetList, plans, subSummary]);
-  const [locked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
+  const profileLocked = useProfileGate(session?.user?.id);
+  const [deviceLocked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
+  const locked = deviceLocked || profileLocked;
   const briefingScopeReady = authReady && !locked && matchesWorkspace(session?.user?.id || null, preferenceOwner, offlineOwnerId, cloudMode);
   const briefingActions = useBriefingActions({
     owner: preferenceOwner, generation: preferenceEpoch, today: todayKey,
@@ -1563,6 +1570,8 @@ function App() {
   const saveTransaction = async (e, receiptDraft = null) => {
     const draft = receiptDraft || form;
     e.preventDefault(); setError('');
+    if (locked || !setupDone || busy || !briefingScopeReady || preferenceEpoch !== preferenceEpochRef.current ||
+        preferenceOwnerRef.current !== (session?.user?.id || null)) return false;
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
     const amount = positiveMoney(draft.amount); const type = draft.transaction_type;
     if (!draft.merchant.trim() || !Number.isFinite(amount)) { setError(tr('Enter a description and a valid positive amount.')); return false; }
@@ -2187,7 +2196,7 @@ function App() {
             if (!stillOwnsDeviceSession()) return;
             const nativeCleanup = await Promise.allSettled([
               ...keys.filter(key => key.startsWith('movo.') && !preserveDeviceCopy(key, ownerId)).map(key => Preferences.remove({ key })),
-              saveNativeAutomationKey(''),
+              saveNativeAutomationKey('', ownerId),
             ]);
             results.push(...nativeCleanup);
           } catch { results.push({ status: 'rejected' }); }
@@ -3092,6 +3101,16 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
+    openProfiles: isNativeApp() && !!session?.user && briefingScopeReady ? () => setSheet({name:'profiles',epoch:preferenceEpoch}) : null,
+    endActiveProfile: performSignOut,
+    profileCurrent: () => preferenceOwnerRef.current === preferenceOwner && preferenceEpochRef.current === preferenceEpoch,
+    prepareProfileSwitch: () => {
+      if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch ||
+          !briefingScopeReady || busy || localPersistenceWarning || preferencePersistenceWarning || syncActiveRef.current ||
+          cloudWritesInFlight.current || uploadsInFlightRef.current || pendingLocalDataRef.current ||
+          preferenceBlockedRef.current.has(preferenceOwner)) throw new Error('pending_changes');
+      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
+    },
     celebrate, workspaceReady: briefingScopeReady && setupDone, workspaceEpoch: preferenceEpoch, today: todayKey,
     openDeleteAccount, season, announcement, dismissAnnouncement,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
@@ -3247,6 +3266,10 @@ function App() {
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
     <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
+  if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
+    <ProfileGate owner={session.user.id} logout={performSignOut} />
+  </div>;
+  const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
@@ -3399,11 +3422,11 @@ function App() {
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview
+      {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview actorLabel={actorLabel}
         initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
         categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}
         cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { dupAck.current = ''; setSheet(null); setError(''); }} />}
-      {sheet?.name === 'transaction' && <TransactionSheet categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3477,6 +3500,8 @@ function App() {
         onPick={code => { setPref('language', code); setSheet(null); }} />}
       {sheet?.name === 'country' && <CountrySheet value={prefs.country} locale={lang.locale} onPick={([code, language, currency]) => { setPrefs(cur => ({ ...cur, country: code, language, currency })); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet?.name === 'profiles' && c.openProfiles && c.workspaceReady && sheet.epoch === preferenceEpoch &&
+        <ProfileSwitcher key={preferenceEpoch} c={c} close={() => setSheet(null)} />}
       {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer onVerified={tier => { if (prefs.companionMode === 'studio') celebrate(PLAN_LABELS[tier], null, 'upgrade'); }} session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
@@ -3624,7 +3649,7 @@ function App() {
         const replacement = newKey();
         // Persist the replacement BEFORE revoking the old automation device.
         if (isNativeApp()) {
-          try { await saveNativeAutomationKey(replacement); }
+          try { await saveNativeAutomationKey(replacement, preferenceOwner); }
           catch { notify(tr('Could not save. Please try again.')); return; }
         }
         if (oldKey) {
@@ -3637,7 +3662,7 @@ function App() {
             if (!response.ok) throw new Error('revoke_failed');
           } catch {
             if (isNativeApp()) {
-              try { await saveNativeAutomationKey(oldKey); }
+              try { await saveNativeAutomationKey(oldKey, preferenceOwner); }
               catch {
                 setAutomationStatus('error');
                 notify(tr('Could not register this device'));
@@ -3654,7 +3679,7 @@ function App() {
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
       {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
-      <LoggedBurst scene={scene} prefs={prefs} premium={premiumMascots} action={burst?.action} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
+      <LoggedBurst plan={plan} scene={scene} prefs={prefs} premium={premiumMascots} action={burst?.action} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}
           onSync={(always) => { if (always) setPref('autoSyncOnReconnect', true); syncNow(); }}

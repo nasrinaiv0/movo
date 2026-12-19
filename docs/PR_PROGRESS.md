@@ -1,3 +1,7 @@
+## 2026-12-19 — Connect protected profile slots to native authentication and billing
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 implementation, configuration instructions and tests accompany the preceding review note.
+
 ## 2026-12-19 — Authorize Platinum account switching and isolate native sign-in state
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 separates the proposed Platinum 2.0 edition from existing paid subscriptions. Native sign-ins, automation keys and the account transition are owner-scoped.

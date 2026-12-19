@@ -95,7 +95,7 @@ export default function Home({ c }) {
   </button>;
   const file = useRef(null);
   const mascotTrigger = useRef(null);
-  const { mode: mascotMode, plush } = galaxy ? { mode: 'galaxy' } : resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots);
+  const { mode: mascotMode, plush } = galaxy ? { mode: 'galaxy' } : resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots, plan);
   const openMascots = () => setMascotTab(mascotMode);
   const closeMascots = () => setMascotTab('');
   const chooseMascotTab = (mode) => {
@@ -103,7 +103,7 @@ export default function Home({ c }) {
     if (mode === 'ram' || mode === 'photo') setPref('mascotStyle', mode);
   };
   const equipMascot = style => {
-    if (style !== 'plush:aries' && !requireFeature('premiumMascots')) return;
+    if (!resolveHomeMascot(style, false, plan).plush && !requireFeature('premiumMascots')) return;
     setPref('mascotStyle', style);
     closeMascots();
     window.requestAnimationFrame(() => mascotTrigger.current?.focus({ preventScroll: true }));
@@ -249,7 +249,7 @@ export default function Home({ c }) {
         <Chips label={tr('Home mascot')} items={[{ key: 'ram', label: tr('Aries') }, { key: 'plush', label: tr('Plush Zodiac') }, { key: 'galaxy', label: tr('Galaxy') }, { key: 'photo', label: tr('Photo') }]} value={mascotTab} onChange={chooseMascotTab} />
         {(mascotTab === 'ram' || mascotTab === 'plush') && <CompanionControls prefs={prefs} setPref={setPref} />}
         {mascotTab === 'ram' && <AriesExpressions prefs={prefs} />}
-        {mascotTab === 'plush' && <PlushCollection prefs={prefs} equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
+        {mascotTab === 'plush' && <PlushCollection plan={plan} prefs={prefs} equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
         {mascotTab === 'galaxy' && <GalaxyCollection equipped={galaxy} paused={prefs.mascotPaused === true}
           onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature('premiumMascots'); }} />}
         {mascotTab === 'photo' && <>

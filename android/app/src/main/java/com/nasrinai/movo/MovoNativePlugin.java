@@ -355,6 +355,69 @@ public class MovoNativePlugin extends Plugin {
         });
     }
 
+    private final AtomicBoolean authenticating = new AtomicBoolean(false);
+
+    private boolean strongBiometrics() {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false;
+        android.hardware.biometrics.BiometricManager manager =
+            getContext().getSystemService(android.hardware.biometrics.BiometricManager.class);
+        return manager != null && manager.canAuthenticate(
+            android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS;
+    }
+
+    @PluginMethod
+    public void biometricStatus(PluginCall call) {
+        boolean ready;
+        try { ready = strongBiometrics(); } catch (RuntimeException e) { ready = false; }
+        JSObject result = new JSObject();
+        result.put("available", ready);
+        result.put("type", ready ? "biometric" : "none");
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void authenticate(PluginCall call) {
+        android.app.Activity host = getActivity();
+        if (android.os.Build.VERSION.SDK_INT < 30 || host == null || !authenticating.compareAndSet(false, true)) {
+            call.reject("authentication_unavailable");
+            return;
+        }
+        host.runOnUiThread(() -> {
+            AtomicBoolean answered = new AtomicBoolean();
+            java.util.function.Consumer<Boolean> finish = success -> {
+                if (!answered.compareAndSet(false, true)) return;
+                authenticating.set(false);
+                JSObject result = new JSObject();
+                result.put("success", success);
+                call.resolve(result);
+            };
+            try {
+                if (android.os.Build.VERSION.SDK_INT < 30 || !strongBiometrics() || host.isFinishing()) {
+                    finish.accept(false);
+                    return;
+                }
+                android.hardware.biometrics.BiometricPrompt prompt =
+                    new android.hardware.biometrics.BiometricPrompt.Builder(host)
+                        .setTitle("MOVO")
+                        .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                        .setNegativeButton(host.getString(android.R.string.cancel), host.getMainExecutor(),
+                            (dialog, which) -> finish.accept(false)).build();
+                prompt.authenticate(new android.os.CancellationSignal(), host.getMainExecutor(),
+                    new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                        @Override public void onAuthenticationError(int code, CharSequence message) {
+                            finish.accept(false);
+                        }
+                        @Override public void onAuthenticationSucceeded(
+                            android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                            finish.accept(result.getAuthenticationType() ==
+                                android.hardware.biometrics.BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC);
+                        }
+                    });
+            } catch (RuntimeException e) { finish.accept(false); }
+        });
+    }
+
     @PluginMethod
     public void secureGet(PluginCall call) {
         final String key = validateKey(call);

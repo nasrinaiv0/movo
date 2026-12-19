@@ -134,6 +134,10 @@ Production builds run the test suite before building. GitHub Actions also runs t
 ## iOS app
 The iOS app wraps this same code with Capacitor (`ios/`, `capacitor.config.json`, `src/lib/platform.js`); the website is unchanged. Builds run in the cloud, so no Mac is needed. See [docs/IOS_APP.md](docs/IOS_APP.md) for phases and prerequisites.
 
+## Native account switching
+
+[Account switching and store setup](docs/MOVO_ACCOUNT_SWITCHING.md) covers Platinum 2.0, the additional edition distinct from the existing Pro+ product labeled Platinum. The switcher is under Profile on iOS and Android. No extra subscription is sold without approved products and live store pricing.
+
 ## Production readiness
 
 Draft PR #347 now contains the dedicated Friends workspace candidate: chats, profiles, discovery, QR invitations and privacy/settings reuse the existing chat and financial-sharing contracts. See the [November 27 implementation, rendered evidence and release gates](docs/engineering/updates/2026-11-27-friends-workspace-execution.md). Local verification does not authorize production: exact-head native CI, moderation/legal review, migration/restore approval and signed-device/store acceptance remain required.
@@ -154,7 +158,7 @@ Tap Aries → Change mascot → **3D companion** to enable the optional real-tim
 
 Home shows Aries, MOVO’s soft cream ram with curled horns, fluffy wool, little arms and hooves, and a green scarf. The shared vector character (`src/components/AriesMascot.js`, artwork in `src/lib/ariesArt.js`) also welcomes people at sign-in, reacts to plan selection, accompanies bill reminders and savings goals, and guides the welcome tour and Help Center. Fourteen expressions are available in Home → tap Aries → Change mascot → Aries. The gallery is a preview: it never changes financial records or overrides spending moods. On Home, the existing spending thresholds (`src/lib/mascotMood.js`) still select happy, cheerful, disappointed or upset; the feet stay grounded on the balance card and tapping briefly waves and opens the existing message. Photo mascots and the saved `mascotStyle: 'ram'` preference remain compatible. Motion pauses off screen and in background tabs, respects live reduced-motion changes, and can be paused in the expression preview. Aries needs no WebGL, model download or external image service.
 
-Home → mascot → **Plush Zodiac** previews all 12 signs with Calm, Happy and Concerned expressions. Plush Aries is included on every plan. Equipping the other signs uses the existing Pro+ mascot entitlement. Once equipped, a plush portrait reacts to the same Home spending moods as classic Aries. Portraits are bundled with the app, and reduced motion keeps every expression visible without movement.
+Home → mascot → **Plush Zodiac** previews all 12 signs with Calm, Happy and Concerned expressions. Plush Aries is included on every plan. Gold subscribers can also use Taurus, Gemini, Cancer and Leo. Pro+ retains the full collection. Once equipped, a plush portrait reacts to the same Home spending moods as classic Aries. Portraits are bundled with the app, and reduced motion keeps every expression visible without movement.
 
 ## Motion
 

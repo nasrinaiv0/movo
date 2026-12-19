@@ -15,7 +15,7 @@ export function displayStoreProducts(current = []) {
   let cached = [];
   try { cached = JSON.parse(localStorage.getItem(PRICE_CACHE)) || []; } catch { /* use published PHP pricing */ }
   if (!Array.isArray(cached)) cached = [];
-  return STORE_PRODUCTS.map(item => {
+  return STORE_PRODUCTS.filter(item => !item.edition).map(item => {
     const fresh = current.find(p => p.productIdentifier === item.productIdentifier && p.priceString);
     if (fresh) return { ...item, ...fresh, priceSource: 'store' };
     const previous = cached.find(p => p.productIdentifier === item.productIdentifier && typeof p.priceString === 'string' && p.priceString.length < 120);

@@ -67,7 +67,7 @@ export function ReceiptField({ form, setForm, cloudMode }) {
 }
 
 /** Calculator-first add/edit transaction sheet: type the amount on the keypad, pick a category, save. */
-export default function TransactionSheet({ currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, categorySuggestions = [], showBalance = true }) {
+export default function TransactionSheet({ actorLabel, currency = 'PHP', form, setForm, editing, accounts, cloudMode, busy, error, onSave, onClose, onScan, autoCategory = false, categoryMemory = null, categorySuggestions = [], showBalance = true }) {
   // Auto categorization: suggest a category from the description until the person picks one themselves.
   const [expr, setExpr] = useState(form.amount ? String(form.amount) : '');
   const [typingCategory, setTypingCategory] = useState(false);
@@ -119,6 +119,7 @@ export default function TransactionSheet({ currency = 'PHP', form, setForm, edit
       {onScan ? <button type="button" className="tx-round" onClick={onScan} aria-label={tr('Scan a receipt')}><Icon name="scan" size={18} /></button> : <span className="tx-round ghost" />}
     </div>
 
+    {actorLabel && <small className="tx-owner" dir="auto">{actorLabel}</small>}
     <div className="tx-amount" aria-live="polite">
       <span className="tx-currency">{currencySymbol(currency)}</span>
       <div className="tx-figures">

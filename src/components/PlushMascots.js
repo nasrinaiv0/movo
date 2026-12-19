@@ -63,9 +63,11 @@ const collection = ZODIAC.map(({ id, name }) => ({
 }));
 const EXPRESSIONS = [['calm', 'Calm'], ['happy', 'Happy'], ['concerned', 'Concerned']];
 
-export function resolveHomeMascot(style, canUsePremium) {
+const standard = new Set(['aries','taurus','gemini','cancer','leo']);
+const eligible = (item, plus, plan) => !item.requiresPlus || plus === true || (plan === 'pro' && standard.has(item.id));
+export function resolveHomeMascot(style, canUsePremium, plan) {
   const plush = collection.find(item => item.style === style);
-  if (plush && (!plush.requiresPlus || canUsePremium)) return { mode: 'plush', plush };
+  if (plush && eligible(plush, canUsePremium, plan)) return { mode: 'plush', plush };
   return { mode: style === 'photo' ? 'photo' : 'ram', plush: undefined };
 }
 
@@ -90,11 +92,11 @@ export function PlushPortrait({ mascot, expression = 'calm', angry = false, lazy
   </span>;
 }
 
-export function PlushCollection({ prefs, equipped, canUsePremium, onApply, onCancel, onOpenPlans }) {
+export function PlushCollection({ prefs, equipped, canUsePremium, plan, onApply, onCancel, onOpenPlans }) {
   const [preview, setPreview] = useState(equipped || collection[0]);
   const [expression, setExpression] = useState('calm');
   const isCurrent = equipped?.id === preview.id;
-  const isLocked = preview.requiresPlus && !canUsePremium;
+  const isLocked = !eligible(preview, canUsePremium, plan);
 
   return <div className="plush-picker">
     <figure className="plush-stage" aria-live="polite" aria-atomic="true">
@@ -103,7 +105,7 @@ export function PlushCollection({ prefs, equipped, canUsePremium, onApply, onCan
       </Stage></div>
       <figcaption>
         <strong>{tr(preview.name)}</strong>
-        <span className="plush-stage-tier">{preview.requiresPlus ? PLAN_LABELS.pro_plus : tr('Free')}</span>
+        <span className="plush-stage-tier">{preview.requiresPlus ? (standard.has(preview.id) ? PLAN_LABELS.pro : PLAN_LABELS.pro_plus) : tr('Free')}</span>
       </figcaption>
     </figure>
     <div className="plush-expression-options" role="group" aria-label={tr('Expressions')}>
@@ -113,7 +115,7 @@ export function PlushCollection({ prefs, equipped, canUsePremium, onApply, onCan
       {collection.map(item => <button key={item.id} type="button" className="plush-option"
         data-plush-sign={item.id} aria-pressed={preview.id === item.id} onClick={() => setPreview(item)}>
         {item.id === equipped?.id && <Icon name="check" size={13} className="plush-option-marker" />}
-        {item.requiresPlus && !canUsePremium && <span className="plush-option-lock" aria-hidden="true"><Icon name="lock" size={11} /></span>}
+        {!eligible(item,canUsePremium,plan) && <span className="plush-option-lock" aria-hidden="true"><Icon name="lock" size={11} /></span>}
         <PlushPortrait mascot={item} lazy />
         <span>{tr(item.name)}</span>
       </button>)}

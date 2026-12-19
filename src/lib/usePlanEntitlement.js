@@ -64,16 +64,20 @@ export function usePlanEntitlement(session) {
     return () => { live = false; clearInterval(timer); document.removeEventListener('visibilitychange', resume); window.removeEventListener('online', refresh); };
   }, [refresh, session?.user?.id, session?.access_token]);
   useEffect(() => {
-    const expiry = Date.parse(state?.expiresAt);
+    const extensionEnd = Date.parse(state?.companion?.expiresAt);
+    const expiry = Math.min(Date.parse(state?.expiresAt), Number.isFinite(extensionEnd) ? extensionEnd : Infinity);
     if (!(expiry > Date.now())) return undefined;
     let timer;
     const schedule = () => {
       const remaining = expiry - Date.now();
-      if (remaining <= 0) { setState(null); refresh(); return; }
+      if (remaining <= 0) {
+        setState(current => Date.parse(current?.expiresAt) > Date.now() ? { ...current, companion: null } : null);
+        refresh(); return;
+      }
       timer = setTimeout(schedule, Math.min(remaining + 10, 2147483647));
     };
     schedule();
     return () => clearTimeout(timer);
-  }, [state?.expiresAt, refresh]);
+  }, [state?.expiresAt, state?.companion?.expiresAt, refresh]);
   return { entitlement: state?.owner === session?.user?.id ? state : null, refreshEntitlement: refresh, entitlementReady: !!session?.user?.id && checkedOwner === session.user.id };
 }
