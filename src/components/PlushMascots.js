@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Stage from '../companion/Stage';
 import Icon from './Icon';
 import PlushBlink from './PlushBlink';
 import { FestivePortrait } from './ChristmasBonnet';
@@ -89,7 +90,7 @@ export function PlushPortrait({ mascot, expression = 'calm', angry = false, lazy
   </span>;
 }
 
-export function PlushCollection({ equipped, canUsePremium, onApply, onCancel, onOpenPlans }) {
+export function PlushCollection({ prefs, equipped, canUsePremium, onApply, onCancel, onOpenPlans }) {
   const [preview, setPreview] = useState(equipped || collection[0]);
   const [expression, setExpression] = useState('calm');
   const isCurrent = equipped?.id === preview.id;
@@ -97,7 +98,9 @@ export function PlushCollection({ equipped, canUsePremium, onApply, onCancel, on
 
   return <div className="plush-picker">
     <figure className="plush-stage" aria-live="polite" aria-atomic="true">
-      <div className="plush-stage-art" key={preview.id}><PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink /></div>
+      <div className="plush-stage-art" key={preview.id}><Stage sign={preview.id} prefs={prefs} action={expression === 'concerned' ? 'sad' : expression === 'calm' ? 'welcome' : 'happy'}>
+        <PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink={prefs?.companionMode !== 'studio'} />
+      </Stage></div>
       <figcaption>
         <strong>{tr(preview.name)}</strong>
         <span className="plush-stage-tier">{preview.requiresPlus ? PLAN_LABELS.pro_plus : tr('Free')}</span>

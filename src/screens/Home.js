@@ -10,6 +10,8 @@ import { toDay } from '../lib/subscriptions';
 import MoneyFlow from '../components/MoneyFlow';
 import { BudgetsCard } from '../components/Budgets';
 import PlanningCard from '../components/PlanningCard';
+import Stage from '../companion/Stage';
+import CompanionControls from '../companion/CompanionControls';
 import RamMascot from '../components/RamMascot';
 import ProfileDecoration from '../components/ProfileDecoration';
 import { ChristmasBonnetContext, useChristmasBonnet } from '../components/ChristmasBonnet';
@@ -199,9 +201,12 @@ export default function Home({ c }) {
         {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
           onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
           paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
-          : ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
+          : ramOn ? <RamMascot prefs={prefs} suspended={!!mascotTab || periodSheet || editing || !!c.sheet || c.workspaceReady === false} mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
           : plush ? <button type="button" className="mascot plush-home-mascot" ref={mascotTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
-            <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
+            <Stage prefs={prefs} sign={plush.id} action={ram.mood === 'cute' ? 'welcome' : ram.mood === 'smile' ? 'happy' : ram.mood}
+              suspended={!!mascotTab || periodSheet || editing || !!c.sheet || c.workspaceReady === false}>
+              <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet && prefs.companionMode !== 'studio'} />
+            </Stage>
           </button>
           : <button type="button" className={`mascot${prefs.mascot ? ' has-photo' : ''}`} aria-label={prefs.mascot ? tr('Change your mascot photo') : tr('Add a mascot photo')} onClick={openMascots}>
             {prefs.mascot ? <><img src={prefs.mascot} alt="" /><ProfileDecoration id={c.profileHoliday} /></> : <span>{user.initial}</span>}
@@ -242,8 +247,9 @@ export default function Home({ c }) {
     {mascotTab && <Sheet title={tr('Your mascot')} subtitle={mascotTab === 'ram' ? tr('The MOVO ram watches your spending limits: it smiles when you are well under, looks disappointed near a limit and gets angry past one.') : mascotTab === 'photo' ? tr('Use your own photo as the Home mascot. It greets you and stays on this device.') : undefined} onClose={closeMascots} className="movo-mascot-sheet">
       {close => <>
         <Chips label={tr('Home mascot')} items={[{ key: 'ram', label: tr('Aries') }, { key: 'plush', label: tr('Plush Zodiac') }, { key: 'galaxy', label: tr('Galaxy') }, { key: 'photo', label: tr('Photo') }]} value={mascotTab} onChange={chooseMascotTab} />
-        {mascotTab === 'ram' && <AriesExpressions />}
-        {mascotTab === 'plush' && <PlushCollection equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
+        {(mascotTab === 'ram' || mascotTab === 'plush') && <CompanionControls prefs={prefs} setPref={setPref} />}
+        {mascotTab === 'ram' && <AriesExpressions prefs={prefs} />}
+        {mascotTab === 'plush' && <PlushCollection prefs={prefs} equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
         {mascotTab === 'galaxy' && <GalaxyCollection equipped={galaxy} paused={prefs.mascotPaused === true}
           onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature('premiumMascots'); }} />}
         {mascotTab === 'photo' && <>

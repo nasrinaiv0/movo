@@ -79,7 +79,7 @@ function PlanTable({ selected }) {
  * One compact panel shows the billing period, plan features, and one action. Live store prices take priority over
  * cached prices and the PHP reference prices.
  */
-export default function PlanOffer({ session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, onOpenPrivacy, cloudMode = true, feature, currency = 'PHP' }) {
+export default function PlanOffer({ onVerified, session, entitlement, onRefresh, onClose, onSignIn, onPlans, onOpenCloudSettings, onOpenTerms, onOpenPrivacy, cloudMode = true, feature, currency = 'PHP' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('monthly');
@@ -157,7 +157,10 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       }
       if (!product) { setShowStores(open => !open); return; }
       await purchaseStoreProduct(product, session);
-      await onRefresh(); onClose();
+      const verified = await onRefresh();
+      const purchased = STORE_PRODUCT_BY_ID[product.productIdentifier]?.tier;
+      if (purchased && effectivePlan(verified) === purchased) onVerified?.(purchased);
+      onClose();
     }
     catch (cause) {
       if (cause?.code === STORE_OFFER_CHANGED) {

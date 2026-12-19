@@ -111,6 +111,12 @@ export default function FinancialPlanning({ c }) {
     setBusy(true); setError(''); setNotice('');
     try {
       await fn(); setSheet(null); await p.reload(); if (c.refreshFinance) await c.refreshFinance();
+      if (c.prefs?.companionMode === 'studio' && ['allocate','allocatePlan'].includes(sheet?.kind)) {
+        const progress = sheet.kind === 'allocate' ? goalProgress(form.goal, live) : form.plan;
+        const finishes = progress?.target > progress?.saved && Math.round(progress.saved * 100) +
+          Math.round(Number(form.amount) * 100) >= Math.round(progress.target * 100);
+        c.celebrate?.(tr(success), null, finishes ? 'celebrate' : 'saving');
+      }
       setNotice(tr(success)); c.notify?.(tr(success)); return true;
     } catch (e) { setError(e?.message || tr('Could not save. Please try again.')); return false; }
     finally { setBusy(false); }

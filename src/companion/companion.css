@@ -1,0 +1,28 @@
+.companion-stage { position: relative; display: inline-block; aspect-ratio: 1; max-width: 100%; vertical-align: middle; isolation: isolate; user-select: none; }
+.companion-stage .companion-view, .companion-stage .companion-fallback, .companion-view canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.companion-fallback > :is(svg,img,span) { width: 100%; height: 100%; object-fit: contain; }
+.movo-app .companion-controls { padding: 6px 14px; border-radius: var(--r-card,22px); margin-block: 12px; background: var(--field); }
+.companion-controls > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; min-height: 48px; font-size: 14px; }
+.movo-app .companion-controls input { padding: 8px 12px; flex: 1 1 100px; font: inherit; min-height: 44px; min-width: 0; background: var(--card); border-radius: 14px; }
+.companion-swatches { display: flex; flex-wrap: wrap; }
+.companion-swatches button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: transparent; padding: 0; }
+.companion-swatches button::after { content: ''; display: block; width: 25px; height: 25px; border-radius: 50%; background: var(--swatch); }
+.companion-swatches button[aria-pressed="true"]::after { outline: 2px solid var(--text); outline-offset: 3px; }
+.swatch-leaf { --swatch: #196a46; }
+.swatch-sea { --swatch: #17749d; }
+.swatch-clay { --swatch: #b44727; }
+.swatch-plum { --swatch: #894479; }
+.movo-app .ram-aries.has-studio .ram-stage { animation: none !important; }
+.movo-app .screen:not(.is-scrolled) .home-header .ram-aries.has-studio .companion-stage { transform: translateY(15%); }
+.movo-app .aries-expression-preview:has(.companion-stage) { height: auto; min-height: 228px; gap: 7px; }
+.companion-stage[data-render="still"] *, .companion-stage[data-render="suspended"] *, .companion-stage[data-render="fallback"] * { animation: none !important; transition: none !important; }
+.movo-app .ram-aries .companion-stage .aries-home { width: 100%; }
+.movo-app .plush-stage-art .companion-stage { width: 100%; height: 100%; }
+.movo-app .mascot .companion-stage { flex: none; }
+
+.companion-portrait { display: inline-grid; place-items: center; max-width: 100%; aspect-ratio: 1; vertical-align: middle; }
+.companion-portrait > img, .companion-fallback > img { width: 100%; height: 100%; object-fit: contain; }
+.companion-portrait > img { border-radius: 50%; object-fit: cover; }
+.movo-app .logged-burst.studio-moment { max-width: min(86vw, 19rem); animation: burst-in .3s ease-out both, burst-out .3s ease-in 2.3s forwards; }
+.movo-app.mascot-paused .studio-moment, .movo-low-power .movo-app .studio-moment, .ios-reduce-motion .movo-app .studio-moment { animation: none; }
+@media (prefers-reduced-motion: reduce) { .movo-app .logged-burst.studio-moment { animation: none; } }

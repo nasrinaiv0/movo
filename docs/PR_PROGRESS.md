@@ -1,3 +1,7 @@
+## 2026-12-19 — Animate the Aries and Zodiac rigs with opt-in companion controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phases 2 and 3 add 12 original skinned characters, animation controls and exportable assets. Existing photo, illustrated and paid selections remain available.
+
 ## 2026-12-19 — Isolate planning responses and add companion power and precision controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.

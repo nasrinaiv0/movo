@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Stage from '../companion/Stage';
+import { companionSettings } from '../companion/policy';
 import AriesMascot from './AriesMascot';
 import { t as tr } from '../lib/i18n';
 import { canAnimate } from '../lib/motion';
@@ -14,7 +16,8 @@ const MOOD_STATE = { smile: 'happy', cute: 'welcome', sad: 'sad', angry: 'angry'
  * Aries uses the same lightweight vector artwork as sign-in, plans and the guide. Its feet stay on
  * the balance card; only the face, arms and head move. Spending mood remains driven by real records.
  */
-export default function RamMascot({ mood = 'cute', message = '', onChangeMascot }) {
+export default function RamMascot({ mood = 'cute', message = '', onChangeMascot, prefs, suspended }) {
+  const settings = companionSettings(prefs);
   const timer = useRef(0);
   const reactionTimer = useRef(0);
   const [heroIn] = useState(() => { const first = !greeted && canAnimate(); greeted = true; return first; });
@@ -33,11 +36,13 @@ export default function RamMascot({ mood = 'cute', message = '', onChangeMascot 
     reactionTimer.current = setTimeout(() => setReacting(false), 1800);
     showBubble();
   };
-  const label = `${tr('MOVO ram')}: ${tr(MOOD_LABEL[mood] || 'cheerful')}. ${message}`;
+  const label = `${settings.enabled && settings.name ? settings.name : tr('MOVO ram')}: ${tr(MOOD_LABEL[mood] || 'cheerful')}. ${message}`;
 
-  return <div className={`ram-mascot ram-aries mood-${mood} is-still${heroIn ? ' is-hero-in' : ''}`}>
+  return <div className={`ram-mascot ram-aries${settings.enabled ? ' has-studio' : ''} mood-${mood} is-still${heroIn ? ' is-hero-in' : ''}`}>
     <button type="button" className="ram-stage" aria-label={label} onClick={poke}>
-      <AriesMascot state={reacting ? 'waving' : MOOD_STATE[mood] || 'welcome'} size="100%" className="aries-home" />
+      <Stage prefs={prefs} classic suspended={suspended} action={reacting ? 'waving' : MOOD_STATE[mood] || 'welcome'}>
+        <AriesMascot state={reacting ? 'waving' : MOOD_STATE[mood] || 'welcome'} size="100%" animated={!settings.enabled && !settings.paused} className="aries-home" />
+      </Stage>
     </button>
     <div className={`ram-bubble${bubble ? ' is-open' : ''}`} aria-hidden={!bubble}>
       <p>{message}</p>

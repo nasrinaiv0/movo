@@ -49,6 +49,7 @@ import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
 import { Sheet, SubHeader, BellActivity } from './components/ui';
 import ReconnectSyncPrompt from './components/ReconnectSyncPrompt';
+import { PLAN_LABELS } from './lib/planAccess';
 import { startAndroidPower } from './companion/androidPower';
 import Home from './screens/Home';
 import Wallet from './screens/Wallet';
@@ -483,7 +484,10 @@ function App() {
   const keepPremiumStyles = can('premiumStickers');
   useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
   const [burst, setBurst] = useState(null);
-  const celebrate = useCallback((label, badge) => setBurst({ id: Date.now(), label, badge }), []);
+  const celebrate = useCallback((label, badge, action) => {
+    if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch) return;
+    setBurst({ id: Date.now(), label, badge, action, epoch: preferenceEpoch });
+  }, [preferenceOwner, preferenceEpoch]);
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
   const reviewGateRef = useRef({ ready: false, sheet: false });
@@ -1590,7 +1594,7 @@ function App() {
     const dup = editingId ? null : findDuplicate({ merchant: draft.merchant, amount, type, date: occurred_at, account_id: draft.account_id, currency: txCurrency, transfer_to_account_id: draft.transfer_to_account_id, ref: draft.ref || '' }, rawTxs);
     const sig = JSON.stringify([type, amount, draft.merchant.trim().toLowerCase(), draft.occurred_at,
       draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
-    if (dup && dupAck.current !== sig) { dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
+    if (dup && dupAck.current !== sig) { if (prefs.companionMode === 'studio') celebrate(tr('Save again to log it anyway.'), null, 'duplicate'); dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
     setBusy(true);
     let uploadedReceiptPath = '';
@@ -1665,7 +1669,7 @@ function App() {
           setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
           notify(written.local ? (editingId ? tr('Transaction updated.') : tr('Transaction saved.'))
             : editingId ? 'Transaction updated in your MOVO account.' : 'Transaction saved to your MOVO account.');
-          if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
+          if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
           if (written.local) {
             const recordId = transactionRow.id;
             const ownerId = session.user.id;
@@ -1702,7 +1706,7 @@ function App() {
         if (!editingId) markFresh(row.id);
         setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Transaction updated on this device.' : 'Saved on this device only.');
-        if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
+        if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
       }
       if (paidSub && subscriptionNextDue) {
         if (online && session?.user?.id && savedTransaction?.id) {
@@ -3088,7 +3092,7 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
-    workspaceReady: briefingScopeReady && setupDone, workspaceEpoch: preferenceEpoch, today: todayKey,
+    celebrate, workspaceReady: briefingScopeReady && setupDone, workspaceEpoch: preferenceEpoch, today: todayKey,
     openDeleteAccount, season, announcement, dismissAnnouncement,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
     openFriends: () => go('Friends'),
@@ -3473,7 +3477,7 @@ function App() {
         onPick={code => { setPref('language', code); setSheet(null); }} />}
       {sheet?.name === 'country' && <CountrySheet value={prefs.country} locale={lang.locale} onPick={([code, language, currency]) => { setPrefs(cur => ({ ...cur, country: code, language, currency })); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
-      {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
+      {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer onVerified={tier => { if (prefs.companionMode === 'studio') celebrate(PLAN_LABELS[tier], null, 'upgrade'); }} session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !locked && !guideOpen && <Walkthrough onGuide={() => setGuideOpen(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
@@ -3650,7 +3654,7 @@ function App() {
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
       {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
-      <LoggedBurst scene={scene} id={burst?.id} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
+      <LoggedBurst scene={scene} prefs={prefs} premium={premiumMascots} action={burst?.action} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}
           onSync={(always) => { if (always) setPref('autoSyncOnReconnect', true); syncNow(); }}
