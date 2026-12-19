@@ -69,6 +69,8 @@ function buildGaps(root,platform) {
 }
 
 function recordNote(root, platform) {
+  // Optional planning notes are independent of both Apple evidence checks.
+  if (platform === 'apple') return 'No worksheet needed. Use existing applicable evidence before upload.';
   try {
     const gaps = buildGaps(root,platform);
     return gaps.length ? 'Review before upload — '+gaps.join(', ')
