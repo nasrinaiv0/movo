@@ -15,12 +15,12 @@ async function provenance(env, head, { waitForCI = false } = {}) {
   return checkReleaseCI(sha, token, 'apple-app-store-release', waitForCI ? INITIAL_CI_WAIT : {});
 }
 
-function blockers(check = run) {
+function blockers(check = run, internal = false) {
   try {
-    check(process.cwd(), ['apple', 'build']);
+    check(process.cwd(), ['apple', internal ? 'testflight' : 'build']);
     return [];
   } catch (e) {
-    return [/^metadata invalid:/.test(e.message)
+    return [/^(metadata invalid:|STORE RELEASE HELD: missing internal disclosure |candidate has uncommitted)/.test(e.message)
       ? e.message : 'Check the store metadata.'];
   }
 }
@@ -35,8 +35,8 @@ function deliveryRights(root, evidence) {
   if (gaps.length) throw Error('App Store pre-upload evidence required: '+gaps.join(', '));
 }
 
-// Inspect the clean checkout before the build writes generated files. This
-// decides whether to schedule delivery, never whether Apple accepted the IPA.
+// Public distribution readiness only. TestFlight Internal Only uses the
+// signed artifact checks and cannot produce an App Store eligible build.
 function deliveryReadiness(root) {
   run(root, ['--lint']);
   const {candidate, gaps} = reviewStatus(root, 'apple', 'upload');
@@ -46,9 +46,9 @@ function deliveryReadiness(root) {
   const sha = execFileSync('git', ['rev-parse','HEAD'], {cwd:root, encoding:'utf8'}).trim();
   const docs = 'https://github.com/nasrinaiv0/movo/blob/'+sha+'/docs';
   return {ready:false, summary: [
-    '### App Store Connect upload held',
+    '### Public App Store upload held',
     '',
-    'The workflow can build a downloadable IPA. It will skip TestFlight while these records are missing or invalid.',
+    'These records apply to public distribution. Internal-only TestFlight builds have a separate check.',
     '',
     ...(rights.length ? ['- [Apple rights and listing records]('+docs+'/app-store/submission-evidence.json) — '+rights.join(', ')] : []),
     ...(gaps.length ? ['- [Candidate and store records]('+docs+'/store-compliance/evidence.json) — '+gaps.join(', ')] : []),
@@ -106,7 +106,7 @@ async function main() {
       return;
     }
     if (!ready) {
-      console.log('::warning::App Store Connect upload held. Download only. See the missing reviews in the run summary.');
+      console.log('::warning::Public App Store upload held. See the missing reviews in the run summary.');
       fs.appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
     }
     fs.appendFileSync(env.GITHUB_OUTPUT, 'ready='+ready+'\n');
@@ -124,7 +124,7 @@ async function main() {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   const initial = process.argv[2] !== '--recheck';
   if (initial) {
-    errors.push(...blockers());
+    errors.push(...blockers(run, env.UPLOAD_REQUESTED === 'true'));
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
   }

@@ -10,7 +10,39 @@ const { draft } = require('../prepare-store-review.cjs');
 const { sourceFingerprint, COMMON, PLATFORM, run } = require('../check-store-compliance.cjs');
 const { deliveryReadiness, deliveryRights } = require('./preflight.cjs');
 
-test('a held upload reports both reviews and the source fingerprint, then requires both checks on the exact candidate', t => {
+test('internal TestFlight validates clean source and required disclosures independently of public approval', t => {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-internal-')));
+  t.after(() => fs.rmSync(root, {recursive:true,force:true}));
+  const git = (...args) => execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+  const save = () => {
+    git('add','.');
+    git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','-qm','fixture');
+  };
+  git('init','-q');
+  for (const file of ['docs/store-compliance/metadata.json','docs/store-compliance/evidence.json',
+    'docs/app-store/submission-evidence.json','public/privacy.html','public/terms.html',
+    'public/account-deletion.html','public/support.html','public/third-party-notices.txt']) {
+    fs.mkdirSync(path.join(root,path.dirname(file)), {recursive:true});
+    fs.copyFileSync(path.resolve(__dirname,'../..',file),path.join(root,file));
+  }
+  save();
+  const check = () => run(root,['apple','testflight']);
+  assert.match(check(),/TestFlight Internal Only/);
+  for (const stage of ['upload','submission']) assert.throws(()=>run(root,['apple',stage]),/STORE RELEASE HELD/);
+  assert.throws(()=>run(root,['google','testflight']),/invalid stage/);
+  const file = path.join(root,'docs/store-compliance/metadata.json');
+  const metadata = JSON.parse(fs.readFileSync(file));
+  fs.writeFileSync(file, JSON.stringify({...metadata, privacyUrl:'http://invalid.example'}));
+  assert.throws(check,/metadata invalid: privacyUrl/);
+  fs.writeFileSync(file,JSON.stringify(metadata));
+  assert.throws(check,/uncommitted/);
+  save();
+  fs.writeFileSync(path.join(root,'public/third-party-notices.txt'),'');
+  save();
+  assert.throws(check,/third-party-notices/);
+});
+
+test('a held public upload reports both reviews and the source fingerprint, then requires both checks on the exact candidate', t => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'movo-apple-records-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();

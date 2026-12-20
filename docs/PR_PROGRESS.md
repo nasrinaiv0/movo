@@ -1,3 +1,7 @@
+## 2026-12-20 — Internal TestFlight for either iPhone target
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Scope, checks, limits and rollback](engineering/updates/2026-12-20-internal-testflight.md). [Run 21](https://github.com/nasrinaiv0/movo/actions/runs/50598874352) saved 1.0.20 and stopped before upload. A new internal-only export feeds the protected delivery job. Retain public evidence checks separately. Local validation passed 102 Node tests, 32 Python tests and 12 Watch checks. Three macOS tests and hosted checks pending. #493 and #504 remain drafts. No signing, upload, public approval or production change.
+
 ## 2026-12-20 — Keep search available under iOS Settings
 
 Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [iPhone failure and follow-up](engineering/updates/2026-12-20-apple-upload-readiness.md#settings-on-iphone). The iPhone simulator opened Connected Accounts when targeting Theme. Restored search during the UIKit handoff and guarded the initial tap. Local build, 52 focused tests, 68 simulator tooling checks and six browser scenarios passed. Hosted recheck pending. Drafts #493 and #504 remain separate. No production changes.

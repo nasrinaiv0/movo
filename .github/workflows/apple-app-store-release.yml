@@ -13,7 +13,7 @@ on:
           - iPhone only
           - Apple Watch only
       upload_to_app_store_connect:
-        description: Upload to App Store Connect
+        description: Upload to App Store Connect (TestFlight Internal Only)
         type: boolean
         required: false
         default: false
@@ -36,14 +36,14 @@ jobs:
   reject:
     if: >-
       github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
-      (inputs.upload_to_app_store_connect && (inputs.build_target != 'iPhone + Apple Watch' || inputs.reuse_only)) ||
+      (inputs.upload_to_app_store_connect && (inputs.build_target == 'Apple Watch only' || inputs.reuse_only)) ||
       (inputs.build_target != 'iPhone + Apple Watch' && inputs.build_target != 'iPhone only' && inputs.build_target != 'Apple Watch only')
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Upload requires iPhone + Apple Watch with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Internal TestFlight requires an iPhone target with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   watch-test:
@@ -76,7 +76,7 @@ jobs:
   release:
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
-      (!inputs.upload_to_app_store_connect || (inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only)) &&
+      (!inputs.upload_to_app_store_connect || !inputs.reuse_only) &&
       (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only')
     runs-on: macos-26
     environment: apple-app-store-release
@@ -88,7 +88,6 @@ jobs:
       digest: ${{ steps.sign.outputs.sha256 }}
       artifact: ${{ steps.artifact.outputs.artifact-id }}
       requested: ${{ steps.identity.outputs.requested }}
-      ready: ${{ steps.records.outputs.ready }}
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
       CI: 'true'
@@ -150,11 +149,6 @@ jobs:
           HAS_APPLE_APP_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_APP_PROVISIONING_PROFILE_BASE64 != '' }}
           HAS_APPLE_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 != '' }}
         run: node scripts/apple-release/preflight.cjs
-
-      - name: Check whether this candidate is ready for the requested upload
-        id: records
-        if: steps.identity.outputs.requested == 'true'
-        run: node scripts/apple-release/preflight.cjs --delivery-readiness
 
       - name: Read Apple builds and pending uploads
         id: online
@@ -288,7 +282,7 @@ jobs:
           SIGNING: ${{ steps.sign.outcome }}
           ASSETS: ${{ steps.assets.outcome }}
           ARTIFACT: ${{ steps.artifact.outputs.artifact-url }}
-          DELIVERY: ${{ steps.records.outputs.ready == 'true' && 'pending' || 'held' }}
+          DELIVERY: pending
           ACCEPTED: 'false'
           APP_ID: ${{ steps.online.outputs.app }}
           STEPS_JSON: ${{ toJSON(steps) }}
@@ -301,7 +295,11 @@ jobs:
 
   testflight:
     needs: release
-    if: inputs.upload_to_app_store_connect && needs.release.outputs.requested == 'true' && needs.release.outputs.ready == 'true' && inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && github.run_attempt == '1'
+    if: >-
+      inputs.upload_to_app_store_connect && needs.release.outputs.requested == 'true' &&
+      needs.release.outputs.artifact != '' && needs.release.outputs.digest != '' &&
+      (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only') &&
+      !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
     runs-on: macos-26
     timeout-minutes: 60
@@ -339,10 +337,10 @@ jobs:
         run: |
           node scripts/apple-release/preflight.cjs --recheck
           node scripts/apple-release/authorize.cjs
-      - name: Verify store records and rights before TestFlight delivery
+      - name: Verify internal TestFlight scope, privacy, licenses and export declarations
         run: |
-          node scripts/check-store-compliance.cjs apple upload
-          node scripts/apple-release/preflight.cjs --delivery-rights
+          node scripts/check-store-compliance.cjs apple testflight
+          python3 scripts/apple-release/release.py verify-internal
       - name: Recheck build history and validate the original bytes before delivery
         id: upload
         env:
@@ -358,7 +356,7 @@ jobs:
           UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
         run: |
           if [[ "$ACCEPTED" == true ]]; then
-            echo "Apple accepted build $BUILD_NUMBER. [Check processing in TestFlight](https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios)." >> "$GITHUB_STEP_SUMMARY"
+            echo "Apple accepted build $BUILD_NUMBER for internal testing. [Check processing, the Internal indicator and any encryption questions in TestFlight](https://appstoreconnect.apple.com/apps/$APP_ID/testflight/ios). No public submission or tester groups were requested." >> "$GITHUB_STEP_SUMMARY"
           elif [[ "$UPLOAD_OUTCOME" == skipped ]]; then
             echo "No upload was attempted. Check the failed step before starting a fresh run." >> "$GITHUB_STEP_SUMMARY"
           else

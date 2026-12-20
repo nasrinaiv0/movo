@@ -99,15 +99,32 @@ function reviewStatus(root, platform, stage) {
   return {candidate, gaps: evidenceGaps(root, manifest, platform, stage, candidate)};
 }
 
+// This checks the reviewed source for an internal-only export. The protected
+// workflow also checks the signed IPA, its audience and Apple's validation.
+// No internal check grants permission for an App Store eligible upload.
+function internalTestFlight(root) {
+  const candidate = sourceFingerprint(root);
+  for (const file of ['privacy.html','terms.html','account-deletion.html','support.html','third-party-notices.txt']) {
+    const location = path.resolve(root,'public',file);
+    const stat = fs.lstatSync(location, {throwIfNoEntry:false});
+    if (!stat?.isFile() || fs.realpathSync(location) !== location ||
+        stat.size < (file === 'third-party-notices.txt' ? 1000 : 1)) {
+      throw Error('STORE RELEASE HELD: missing internal disclosure '+file);
+    }
+  }
+  return 'TestFlight Internal Only — clean source '+candidate+' and disclosures verified. Check the exported IPA before delivery.';
+}
+
 function run(root, args) {
   const m = readRegister(root, BASE+'/metadata.json');
   const errors = metadataGaps(m);
   if (errors.length) throw Error('metadata invalid: '+errors.join(', '));
   if (args.length === 1 && args[0] === '--fingerprint') return sourceFingerprint(root);
   if (args.length === 1 && args[0] === '--lint') return 'Metadata structure PASS; no release approval.';
-  if (args.length !== 2) throw Error('usage: --lint OR apple|google build|upload|submission OR --fingerprint');
+  if (args.length !== 2) throw Error('usage: --lint OR apple testflight OR apple|google build|upload|submission OR --fingerprint');
   const [platform,stage] = args;
   if (!Object.hasOwn(PLATFORM,platform)) throw Error('invalid platform');
+  if (platform === 'apple' && stage === 'testflight') return internalTestFlight(root);
   if (stage === 'build') {
     // Do not access the optional records, approval files or signing environment here.
     return 'Store metadata checked. Review declarations and applicable rights before upload. No upload or submission approval.';

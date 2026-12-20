@@ -2,6 +2,12 @@
   "schemaVersion": 1,
   "bundleId": "com.nasrinai.movo",
   "apple": {
+    "internalTestFlight": {
+      "distributionChoice": "confirmed",
+      "confirmedOn": "2026-12-20",
+      "scope": "TestFlight Internal Only for either signed iPhone target",
+      "authorization": "Requires a fresh protected dispatch by the configured owner. This choice grants no upload or public review approval."
+    },
     "storeDeclarations": {
       "status": "pending",
       "reviewer": null,

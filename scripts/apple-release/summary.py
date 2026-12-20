@@ -21,21 +21,15 @@ def summary(env):
     failed = [name for name, step in json.loads(env['STEPS_JSON']).items()
               if step.get('outcome') in ('failure', 'cancelled')]
     success = env['STATUS'] == 'success' and artifact and (accepted or not requested)
-    held = requested and env.get('DELIVERY') == 'held' and artifact and env['STATUS'] == 'success'
     heading = f"## MOVO Apple release · {env['STATUS']}"
     blockers = ', '.join(failed) or 'incomplete run'
-    if held:
-        heading = '## MOVO Apple release · IPA ready · Upload held'
-        delivery = 'Upload held. No upload was attempted. The signed IPA is available for download.'
-        blockers = 'store reviews for upload'
-        action = 'Resolve the store records in this summary before requesting upload on a fresh run.'
-    elif requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
+    if requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
         success = True
-        delivery = 'Prepared. Upload requested. See the TestFlight job for the final outcome.'
+        delivery = 'Prepared for TestFlight Internal Only. Upload requested. See the TestFlight job for the final outcome.'
         action = 'Check the TestFlight job for Apple acceptance before starting another upload.'
     elif success:
         action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
-                  else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. When authorized, deliver the IPA with [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784).')
+                  else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. For internal testing, select TestFlight Internal Only in a fresh run.')
     else:
         action = 'Review the failed step and blockers above, correct the issue and dispatch reviewed main again.'
         if requested and env.get('DELIVERY') in ('failure', 'cancelled'):

@@ -5,8 +5,10 @@ import os
 import plistlib
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 from signing import (APP, WATCH, COMBINED, Held, cleanup, decode_dict, install, ipa_bundles, read_profile,
@@ -31,6 +33,22 @@ def tools(target=COMBINED):
                 for v in versions.values()), error)
     versions['xcodeBuild'] = xcode.splitlines()[-1].removeprefix('Build version ')
     return versions
+
+
+def require_internal_export_tool():
+    # Unknown export plist keys can be ignored. Confirm this Xcode knows the
+    # audience restriction before creating an internal-only archive.
+    help_text = subprocess.run(['xcodebuild', '-help'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               timeout=60, text=True)
+    require(help_text.returncode == 0 and 'testFlightInternalTestingOnly' in help_text.stdout,
+            'Selected Xcode must support TestFlight Internal Only exports.')
+
+
+def verify_export(options, internal_only):
+    require(options.get('method') == 'app-store-connect' and options.get('destination') == 'export'
+            and options.get('testFlightInternalTestingOnly', False) is internal_only,
+            'Xcode distribution or TestFlight audience mismatch.')
+    return internal_only
 
 
 def resolve(temp):
@@ -198,7 +216,62 @@ def verify_resources(phone):
     return len(assets)
 
 
-def evidence(ipa, out, env, versions, count):
+def check_internal_payload(ipa, target, version, number):
+    """Read the signed ZIP in place. Never unpack, re-sign or rewrite it during delivery."""
+    phone = 'Payload/App.app/'
+    watch = phone + 'Watch/MOVOWatch.app/'
+    with zipfile.ZipFile(ipa) as archive:
+        members = archive.namelist()
+        require(len(members) == len(set(members)), 'Ambiguous IPA entries.')
+        bundled = set(members)
+
+        def read(name):
+            require(name in bundled and archive.getinfo(name).file_size <= 4 * 1024 * 1024,
+                    'Missing or invalid signed disclosure or metadata.')
+            return archive.read(name)
+
+        info = decode_dict(read(phone + 'Info.plist'), 'Invalid iPhone Info.plist.')
+        check_info(info, APP, version, number)
+        if WATCH in ipa_bundles(target):
+            check_info(decode_dict(read(watch + 'Info.plist'), 'Invalid Watch Info.plist.'), WATCH, version, number)
+        else:
+            require(not any(name.startswith(phone+'Watch/') for name in bundled), 'Unexpected Watch payload.')
+        source = plistlib.loads(Path('ios/App/App/Info.plist').read_bytes())
+        for key in ('NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSFaceIDUsageDescription',
+                    'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
+            require(info.get(key) and info[key] == source.get(key), 'Check privacy usage key ' + key + '.')
+        # No automatic exemption or export answer. Match the reviewed source
+        # exactly and defer unresolved questions to App Store Connect.
+        for key in ('NSAppTransportSecurity', 'ITSAppUsesNonExemptEncryption', 'ITSEncryptionExportComplianceCode'):
+            require(info.get(key) == source.get(key), 'Unexpected security or encryption declaration: ' + key)
+        require(not info.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads'),
+                'Transport security must remain enabled.')
+        require(decode_dict(read(phone+'PrivacyInfo.xcprivacy'), 'Invalid signed privacy manifest.') ==
+                plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()), 'Changed privacy manifest.')
+        policy = json.loads(read(phone+'public/app-store-assets.json'))
+        require(policy.get('policy') == 'original-only' and policy.get('approvedByApple') is False,
+                'Expected original-only assets.')
+        for name in ('privacy.html', 'terms.html', 'account-deletion.html', 'support.html', 'third-party-notices.txt'):
+            require(read(phone+'public/'+name) == Path('public',name).read_bytes(),
+                    'Changed packaged policy or license notices: ' + name)
+        if 'ITSAppUsesNonExemptEncryption' not in info:
+            print('No bundled export declaration. Check for encryption questions in App Store Connect after processing.')
+
+
+def verify_internal(temp):
+    env = os.environ
+    ipa = temp / 'movo-ipa/MOVO.ipa'
+    require(env.get('UPLOAD_REQUESTED') == 'true' and ipa.is_file() and not ipa.is_symlink(),
+            'Expected the original internal TestFlight artifact.')
+    with ipa.open('rb') as binary:
+        require(hashlib.file_digest(binary, 'sha256').hexdigest() == env.get('VERIFIED_SHA256'),
+                'Downloaded IPA differs from the verified build.')
+    check_internal_payload(ipa, env['MOVO_BUILD_TARGET'], env['VERSION'], env['BUILD_NUMBER'])
+
+
+def evidence(ipa, out, env, versions, count, *, internal_only=False):
+    require(env.get('UPLOAD_REQUESTED') == ('true' if internal_only else 'false'),
+            'Export audience does not match delivery request.')
     build_target = env.get('MOVO_BUILD_TARGET', COMBINED)
     bundles = ipa_bundles(build_target)
     out.mkdir(mode=0o700)
@@ -215,9 +288,10 @@ def evidence(ipa, out, env, versions, count):
         **({'watchBundleId': WATCH} if WATCH in bundles else {}),
         'build': env['BUILD_NUMBER'], 'commit': env['GITHUB_SHA'], 'sha256': digest,
         'run': env['GITHUB_RUN_ID'], 'attempt': env['GITHUB_RUN_ATTEMPT'], 'toolchain': versions,
-        'distribution': 'app-store-connect', 'signing': {
+        'distribution': 'app-store-connect', 'testFlightInternalTestingOnly': internal_only, 'signing': {
             'verified': list(bundles), 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
         'compliance': {'stage': 'apple build', 'records': 'not evaluated',
+                       'internalOnlyExport': 'confirmed' if internal_only else 'not requested',
                        'assets': 'original-only passed', 'upload': 'not evaluated',
                        'privacyManifests': ['App', 'Capacitor', 'Cordova'], 'wearableContract': 'passed',
                        'submission': 'not evaluated'},
@@ -238,9 +312,15 @@ def sign(temp):
         target = env.get('MOVO_BUILD_TARGET', COMBINED)
         team, fingerprint, profiles = install(work, target)
         versions = tools(target)
+        internal_only = env['UPLOAD_REQUESTED'] == 'true'
+        verify_export(plistlib.loads((work / 'ExportOptions.plist').read_bytes()), internal_only)
         ipa = archive(temp / 'movo-native', work, team, profiles, number, target)
+        receipt = work / 'export/ExportOptions.plist'
+        if internal_only and receipt.exists():
+            require(plistlib.loads(receipt.read_bytes()).get('testFlightInternalTestingOnly') is True,
+                    'Xcode did not confirm TestFlight Internal Only in the export receipt.')
         count = inspect_ipa(ipa, work, team, fingerprint, profiles, version, number, target)
-        digest = evidence(ipa, temp / 'movo-ipa', env, versions, count)
+        digest = evidence(ipa, temp / 'movo-ipa', env, versions, count, internal_only=internal_only)
         with open(env['GITHUB_OUTPUT'], 'a') as output:
             print('sha256=' + digest, file=output)
     finally:
@@ -252,9 +332,11 @@ if __name__ == '__main__':
     try:
         command = sys.argv[1]
         if command == 'tools':
+            if os.getenv('UPLOAD_REQUESTED') == 'true':
+                require_internal_export_tool()
             print(json.dumps(tools(os.environ.get('MOVO_BUILD_TARGET', COMBINED))))
         else:
-            {'resolve': resolve, 'sign': sign, 'cleanup': cleanup}[command](Path(os.environ['RUNNER_TEMP']))
+            {'resolve': resolve, 'sign': sign, 'verify-internal': verify_internal, 'cleanup': cleanup}[command](Path(os.environ['RUNNER_TEMP']))
     except Held as exc:
         if os.getenv('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
