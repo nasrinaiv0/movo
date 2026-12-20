@@ -107,11 +107,14 @@ final class ControlGlass: UIView {
 /// centre. Loading placeholders have no foreground content and take full glass.
 private final class ControlMaterial: UIVisualEffectView {
     private var shape: String?
+    private let rim = CAShapeLayer()
 
     init() {
         super.init(effect: Self.material())
         clipsToBounds = true
         layer.cornerCurve = .continuous
+        rim.fillColor = nil
+        rim.strokeColor = UIColor.black.cgColor
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -128,28 +131,27 @@ private final class ControlMaterial: UIVisualEffectView {
     }
 
     func apply(frame rect: CGRect, radius: CGFloat, kind: String, pressed: Bool) {
-        let rebuild = rect.size != bounds.size || layer.cornerRadius != radius || shape != kind
+        let corner = min(radius, min(rect.width, rect.height) / 2)
+        let rebuild = rect.size != bounds.size || layer.cornerRadius != corner || shape != kind
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         frame = rect
         contentView.backgroundColor = pressed ? UIColor.label.withAlphaComponent(0.12) : .clear
         guard rebuild else { return }
         shape = kind
-        layer.cornerRadius = min(radius, min(rect.width, rect.height) / 2)
-        if kind == "placeholder" { mask = nil; return }
+        layer.cornerRadius = corner
+        if kind == "placeholder" { layer.mask = nil; return }
 
-        // A small alpha mask contains no app pixels. Rebuild only on a size or shape change.
-        let edge = min(kind == "switch" ? 2 : 6, min(rect.width, rect.height) * 0.16)
-        let image = UIGraphicsImageRenderer(size: bounds.size).image { renderer in
-            let context = renderer.cgContext
-            context.setBlendMode(.copy)
-            for step in 0...4 {
-                let fraction = CGFloat(step) / 4
-                let inset = edge * fraction
-                context.setFillColor(UIColor(white: 1, alpha: 1 - fraction).cgColor)
-                context.addPath(UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset),
-                                             cornerRadius: max(0, layer.cornerRadius - inset)).cgPath)
-                context.fillPath()
-            }
-        }
-        mask = UIImageView(image: image)
+        // UIKit's image mask can leave the glass backdrop covering the title.
+        // Clip the composited effect at the layer, as in the dock's fading blur.
+        // The stroked path has no fill anywhere over live WebKit content.
+        let edge = min(kind == "switch" ? 1.5 : 2.5, min(rect.width, rect.height) * 0.12)
+        let inset = edge / 2
+        rim.frame = bounds
+        rim.lineWidth = edge
+        rim.path = UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset),
+                                cornerRadius: max(0, corner - inset)).cgPath
+        layer.mask = rim
     }
 }

@@ -1,5 +1,6 @@
 import XCTest
 import Foundation
+import UIKit
 
 // Disposable CI simulator, no sign-in, no real user records or financial writes.
 final class MOVOAcceptance: XCTestCase {
@@ -9,6 +10,27 @@ final class MOVOAcceptance: XCTestCase {
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+    }
+
+    /// Hit testing alone cannot detect glass blurring a title. The middle of
+    /// each monochrome button must contain both ink and background, in either
+    /// theme. Exclude the rounded outline and tolerate font antialiasing.
+    @MainActor
+    private func checkWelcomeTitle(_ button: XCUIElement) throws {
+        let title = button.label
+        let image = try XCTUnwrap(button.screenshot().image.cgImage)
+        let frame = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
+        let center = try XCTUnwrap(image.cropping(to: frame.insetBy(dx: frame.width * 0.30, dy: frame.height * 0.25)))
+        var pixels = [UInt8](repeating: 0, count: 128 * 24)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: 128, height: 24,
+                                                 bitsPerComponent: 8, bytesPerRow: 128,
+                                                 space: CGColorSpaceCreateDeviceGray(),
+                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(center, in: CGRect(x: 0, y: 0, width: 128, height: 24))
+        }
+        XCTAssertGreaterThan(pixels.filter { $0 < 64 }.count, 12, "Missing dark pixels in \(title)")
+        XCTAssertGreaterThan(pixels.filter { $0 > 191 }.count, 12, "Missing light pixels in \(title)")
     }
 
     @MainActor
@@ -261,6 +283,8 @@ final class MOVOAcceptance: XCTestCase {
                 let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
                 waitForSteadyFrame(skip)
                 attach("MOVO-welcome")
+                try checkWelcomeTitle(web.buttons["Sign up"])
+                try checkWelcomeTitle(web.buttons["Sign in"])
                 let dismissed = dismissWelcome(tapSkip: {
                     self.waitForSteadyFrame(skip)
                     return self.tapIfVisible(skip, timeout: 10, whileCurrent: current)
