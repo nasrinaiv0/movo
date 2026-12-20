@@ -166,9 +166,13 @@ class IosSimulatorSmokeTests(unittest.TestCase):
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
-        self.assertIn("min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)", polling)
-        self.assertIn("while ProcessInfo.processInfo.systemUptime < deadline", polling)
-        self.assertIn("guard ProcessInfo.processInfo.systemUptime < deadline", polling.split("try app.snapshot()", 1)[1])
+        self.assertIn("testColdWebViewDoesNotConsumeGuestTransition", source)
+        self.assertIn("GuestWait(firstScreen: completed.isEmpty", polling)
+        self.assertIn("wait.observeButtons", polling)
+        self.assertIn("min(overallDeadline, now + (firstScreen ? 120 : 45))", source)
+        self.assertIn("min(deadline, now + 45)", source)
+        self.assertIn("while ProcessInfo.processInfo.systemUptime < wait.deadline", polling)
+        self.assertIn("guard ProcessInfo.processInfo.systemUptime < wait.deadline", polling.split("try app.snapshot()", 1)[1])
         self.assertNotIn("Date()", polling)
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)
