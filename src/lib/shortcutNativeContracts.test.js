@@ -17,6 +17,13 @@ test('the six local examples refer to actual Shortcuts names and source options'
   expect(swift).toContain('case scanner, scheduled, setup');
 });
 
+test('the wallet action retains its installed identity and uses the reviewed intent description', () => {
+  const wallet = swift.split('struct ReviewMOVOApplePayIntent: AppIntent {')[1].split('\n}')[0];
+  expect(wallet).toContain('IntentDescription("Use the transaction’s amount, merchant and card to prepare a payment record for review.")');
+  expect(wallet).toContain('"kind": "applepay"');
+  expect(wallet).toContain('"account": optionalField(card)');
+});
+
 test('all nine actions authenticate locally, open MOVO and use the expiring in-process inbox', () => {
   const actions = swift.split(/struct \w+: AppIntent \{/).slice(1);
   expect(actions).toHaveLength(9);

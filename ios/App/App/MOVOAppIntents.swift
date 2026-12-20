@@ -178,8 +178,8 @@ struct ReviewMOVOTransferIntent: AppIntent {
 
 @available(iOS 16.0, *)
 struct ReviewMOVOApplePayIntent: AppIntent {
-    static var title: LocalizedStringResource = "Review an Apple Pay purchase in MOVO"
-    static var description = IntentDescription("Use the Transaction trigger’s amount, merchant and card to prepare an Apple Pay record for review.")
+    static var title: LocalizedStringResource = "Review a wallet payment in MOVO"
+    static var description = IntentDescription("Use the transaction’s amount, merchant and card to prepare a payment record for review.")
     static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
     static var openAppWhenRun: Bool = true
     @available(iOS 26.0, *) static var supportedModes: IntentModes { .foreground }
@@ -210,7 +210,7 @@ enum MOVOAlertSource: String, AppEnum {
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Payment alert source")
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .notifications: "Bank or wallet app", .sms: "Bank SMS", .wallet: "Apple Wallet", .issuer: "Apple Pay issuer"
+        .notifications: "Bank or wallet app", .sms: "Bank SMS", .wallet: "Wallet", .issuer: "Card issuer"
     ]
 }
 

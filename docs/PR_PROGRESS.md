@@ -1,3 +1,7 @@
+## 2026-12-20 — Keep the reviewed Siri metadata and cold launch checks in MOVO 2.0
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Integrated [#510](https://github.com/nasrinaiv0/movo/pull/510) and [#511](https://github.com/nasrinaiv0/movo/pull/511) into the [#504](https://github.com/nasrinaiv0/movo/pull/504) draft. The prior Android print fix passed all 16 workflows. Both intent count and reviewed copy are tested. Release controls remain intact.
+
 ## 2026-12-20 — Close Android print documents explicitly and honor selected page ranges
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reproduced the Android print adapter compile failure. Switched to public page bounds and explicit document cleanup. Passed javac against public API 35. The simulator companion build passed on 14b2032.
@@ -69,6 +73,14 @@ Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-c
 ## 2026-12-19 — Isolate planning responses and add companion power and precision controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
+
+Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.
+
+## 2026-12-20 — Wait for controls on cold iPhone startup
+
+Codex · [fix/ios-guest-readiness-20261220](engineering/updates/2026-12-20-ios-guest-readiness.md). [Main run 50653258718](https://github.com/nasrinaiv0/movo/actions/runs/50653258718) timed out on a blank WebView before Welcome appeared. Bound initial startup separately and preserve subsequent waits, consent and entitlement checks. Passed 93 local Python checks. Hosted iPhone and iPad verification pending. #493, #504 and #508 remain separate.
+
 ## 2026-12-20 — Validate the internal IPA once after the final Apple build number check
 
 Codex · [fix/apple-recheck-build-20261220](engineering/updates/2026-12-20-apple-recheck-build.md). [Run 22](https://github.com/nasrinaiv0/movo/actions/runs/50642267421) signed 1.0.21 and then stopped at the last history check. Keep all duplicate checks, verify the archive twice and defer the internal Apple binary validation to delivery. 103 Node and 33 Python tests passed. Three macOS checks and hosted validation remain. #493, #504 and #508 are separate. No release started.

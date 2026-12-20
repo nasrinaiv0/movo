@@ -48,24 +48,24 @@ test('only Copy key includes the authorization value in all six generated recipe
   expect(text).toContain('source = notification');
   expect(text).toContain('Key notice');
   expect(text).not.toContain('Choose from Menu');
-  await act(async () => { button('Apple Pay').click(); });
+  await act(async () => { button('Wallet payment').click(); });
   expect(el.textContent).toContain('Format Date');
   text = await copyPrompt();
-  expect(text).toContain('source = applepay');
-  await act(async () => { button('Apple Pay issuer alerts').click(); });
+  expect(text).toContain('source = wallet_payment');
+  await act(async () => { button('Card issuer alerts').click(); });
   expect(el.textContent).toContain('including online and in-app purchases when the issuer reports them');
   expect(el.textContent).toContain('source = notification');
-  await act(async () => { button('Apple Wallet alerts').click(); });
+  await act(async () => { button('Wallet alerts').click(); });
   expect(el.textContent).toContain('App: Wallet');
   text = await copyPrompt();
   expect(text).toContain('app = Wallet, source = notification');
-  await act(async () => { button('Siri voice').click(); });
+  await act(async () => { button('Voice shortcut').click(); });
   expect(el.textContent).toContain('Dictate Text');
   text = await copyPrompt();
-  expect(text).toContain('source = siri_shortcut');
+  expect(text).toContain('source = voice_shortcut');
   render(false);
   expect(await copyPrompt()).toContain('Under Skip');
-  await act(async () => button('Apple Pay').click());
+  await act(async () => button('Wallet payment').click());
   expect(await copyPrompt()).toContain('occurredAt');
   await act(async () => { button('Bank notifications').click(); });
   text = await copyPrompt();
@@ -190,8 +190,8 @@ test('all iPhone sources support local reviews without a key, network or stale i
   try {
     await render(true, false);
     for (const [name, expected] of [
-      ['Bank notifications', 'Expense'], ['Apple Pay', 'Expense'], ['Apple Wallet alerts', 'Expense'],
-      ['Apple Pay issuer alerts', 'Expense'], ['Bank SMS', 'Income'], ['Siri voice', 'Expense'],
+      ['Bank notifications', 'Expense'], ['Wallet payment', 'Expense'], ['Wallet alerts', 'Expense'],
+      ['Card issuer alerts', 'Expense'], ['Bank SMS', 'Income'], ['Voice shortcut', 'Expense'],
     ]) {
       await click(name, '.al-mode strong');
       const details = el.querySelector('.al-test');
@@ -200,6 +200,8 @@ test('all iPhone sources support local reviews without a key, network or stale i
       expect(result()).toBe('');
       await click('Preview', '.al-example button');
       expect(result()).toContain(expected);
+      expect(el.textContent).not.toMatch(/apple|siri/i);
+      expect(el.querySelector('.al-example textarea')?.value || '').not.toMatch(/apple|siri/i);
       expect(result()).toContain(name === 'Bank SMS' ? '1,500.00' : '150.00');
       expect(el.querySelector('.al-example').textContent).toContain('Confirm each record in MOVO.');
       expect(fetcher).not.toHaveBeenCalled();

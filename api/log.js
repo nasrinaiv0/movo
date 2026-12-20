@@ -4,12 +4,12 @@ const { createClient } = require('@supabase/supabase-js');
 
 const MAX_BODY_BYTES = 8192;
 const KEY_RE = /^[a-f0-9]{32,128}$/i;
-const { cleanText, amountValue, accountFor } = require('./_lib/payment');
+const { cleanText, amountValue, accountFor, automationSource } = require('./_lib/payment');
 const { parseVoice, guessCategory } = require('./_lib/voice');
 const { parseMessage, excludedAlert } = require('./_lib/messageText');
 // Every channel that may post here; stored as transactions.source (see migration 20261102010000).
 const SOURCES = new Set(['applepay', 'googlepay', 'bank', 'notification', 'siri_shortcut', 'android_assistant']);
-const SOURCE_LABELS = { applepay: 'Apple Pay', googlepay: 'Google Pay', bank: 'bank notification', notification: 'notification', siri_shortcut: 'Siri', android_assistant: 'Android assistant' };
+const SOURCE_LABELS = { applepay: 'Wallet payment', googlepay: 'Google Pay', bank: 'bank notification', notification: 'notification', siri_shortcut: 'Voice shortcut', android_assistant: 'Android assistant' };
 const VOICE_SOURCES = new Set(['siri_shortcut', 'android_assistant']);
 // Every reply carries a short human sentence in `message`, so a Shortcut can show it as-is and never claims success
 // for a request that failed.
@@ -34,7 +34,7 @@ const ERROR_MESSAGES = {
   transfer_account_match_required: 'MOVO could not tell which of your accounts you meant. Use the account names shown in MOVO.',
   transfer_same_account: 'A transfer needs two different accounts.',
   transfer_currency_mismatch: 'Both accounts need the same currency for a transfer. Log this one in the app.',
-  transfer_unavailable: 'Transfers from Siri are not switched on for MOVO yet. Log this transfer in the app.',
+  transfer_unavailable: 'Voice transfers are not switched on for MOVO yet. Log this transfer in the app.',
   rate_limited: 'Too many payments in a short time. MOVO will accept more in a minute.',
   automation_request_failed: 'MOVO could not log this payment. Open MOVO to add it.',
   unconfirmed_result: 'MOVO could not confirm the result. Check your records before trying again.',
@@ -72,7 +72,7 @@ async function saveForReview(api, review, error) {
   if (!review) return false;
   const reason = REVIEW_REASONS[error] ? error : error === 'invalid_transaction_date' ? 'invalid_transaction' : 'server_error';
   const minute = String(Math.floor(Date.now() / 60000));
-  const requestId = sha256(['review', review.source, review.type, review.amount || 0, (review.merchant || '').toLowerCase(), (review.card || '').toLowerCase(), review.text || '', review.reference || '', review.reference ? '' : minute].join('|'));
+  const requestId = sha256(['review', review.source, review.type, review.amount || 0, (review.retryMerchant || review.merchant || '').toLowerCase(), (review.card || '').toLowerCase(), review.text || '', review.reference || '', review.reference ? '' : minute].join('|'));
   try {
     const { data, error: rpcError } = await api.admin.rpc('record_automation_failure', {
       p_token_hash: review.tokenHash, p_request_id: requestId, p_user_id: review.userId, p_source: review.source, p_reason: reason,
@@ -166,7 +166,8 @@ module.exports = async function handler(req, res) {
     stage = 'authenticate_device';
     if (!KEY_RE.test(token)) return json(res, 401, { error: 'invalid_device_key' });
     const tokenHash = sha256(token);
-    const source = SOURCES.has(body.source) ? body.source : 'notification';
+    const channel = automationSource(body.source);
+    const source = SOURCES.has(channel) ? channel : 'notification';
     const fields = source === 'googlepay' ? 'user_id,active,default_account_id,google_pay_enabled' : 'user_id,active,default_account_id';
     const { data: registered, error: tokenError } = await api.admin.from('movo_automation_tokens').select(fields).eq('token_hash', tokenHash).maybeSingle();
     if (tokenError) throw tokenError;
@@ -204,15 +205,22 @@ module.exports = async function handler(req, res) {
     }
     // Apple Wallet alerts arrive as `notification` (a separate channel from the tap trigger, so a tap reported by both
     // is caught by the cross-source checks) but are labelled by where they came from.
-    const label = message && /^(?:apple\s+)?wallet$/i.test(cleanText(body.app, 60)) ? 'Apple Wallet' : SOURCE_LABELS[source];
+    const label = message && /^(?:apple\s+)?wallet$/i.test(cleanText(body.app, 60)) ? 'Wallet' : SOURCE_LABELS[source];
     const amount = voice ? voice.amount : amountValue(body.amount);
     // Wallet sometimes reports a payment without a merchant name; keep the payment rather than dropping it.
-    const merchant = voice ? cleanText(voice.merchant, 160) : (cleanText(body.merchant, 160) || (amountValue(body.amount) ? `${SOURCE_LABELS[source].replace(/^./, c => c.toUpperCase())} purchase` : ''));
+    const fallback = source === 'applepay' ? 'Wallet purchase' : `${SOURCE_LABELS[source].replace(/^./, c => c.toUpperCase())} purchase`;
+    const supplied = cleanText(body.merchant, 160);
+    const merchant = voice ? cleanText(voice.merchant, 160) : (supplied || (amount ? fallback : ''));
+    // Keep pre-rename retry keys for generated placeholders only. Never rewrite a supplied merchant.
+    let retryMerchant = merchant;
+    if (message?.walletFallback) retryMerchant = message.type === 'income' ? 'Apple Pay refund' : 'Apple Pay purchase';
+    if (!voice && !supplied && amount && source === 'applepay') retryMerchant = 'Apple Pay purchase';
+    if (!voice && !supplied && amount && source === 'siri_shortcut') retryMerchant = 'Siri purchase';
     const card = cleanText(voice ? (body.card || body.account || voice.accountHint) : (body.card || body.account), 100);
     const reference = cleanText(body.reference || (message && message.reference), 120);
     const type = (voice && voice.type) || (body.type === 'income' ? 'income' : 'expense');
     const requestedCurrency = typeof body.currency === 'string' && /^[A-Z]{3}$/.test(body.currency.trim().toUpperCase()) ? body.currency.trim().toUpperCase() : (voice && voice.currency) || '';
-    Object.assign(review, { type, amount, merchant, card, currency: requestedCurrency });
+    Object.assign(review, { type, amount, merchant, retryMerchant, card, currency: requestedCurrency });
     if (!amount || !merchant) return fail(400, 'invalid_transaction');
     const parsedDate = body.occurredAt ? Date.parse(body.occurredAt) : voice ? Date.parse(voice.occurredAt) : Date.now();
     if (!Number.isFinite(parsedDate) || parsedDate < Date.now() - 366 * 86400000 || parsedDate > Date.now() + 86400000) return fail(400, 'invalid_transaction_date');
@@ -251,7 +259,7 @@ module.exports = async function handler(req, res) {
     }
     const account = accountFor(accounts || [], card) || (registered.default_account_id && (accounts || []).find(a => a.id === registered.default_account_id)) || null;
     if (!account) return fail(409, accounts?.length ? 'account_match_required' : 'account_required');
-    const requestId = idempotencyKey({ source, amount, merchant, card, occurredAt, reference, type });
+    const requestId = idempotencyKey({ source, amount, merchant: retryMerchant, card, occurredAt, reference, type });
     const note = [`Logged from ${label}`, card ? `Account hint: ${card}` : '', reference ? `Ref ${reference}` : '', message ? message.text : ''].filter(Boolean).join(' · ').slice(0, 1000);
     const category = cleanText(body.category, 40) || (message && message.transfer ? 'transfer' : guessCategory(`${merchant} ${voice ? body.text : ''}`, type));
     stage = 'persist_transaction';

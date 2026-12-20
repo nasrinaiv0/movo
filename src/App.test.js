@@ -1205,7 +1205,7 @@ test('Apple Pay payment prompt Log button opens a prefilled expense form', async
     window.location.hash = '#log?src=applepay&k=untrusted&amount=109&merchant=Gadc&card=BPI%20Visa';
     act(() => window.dispatchEvent(new HashChangeEvent('hashchange')));
     expect(container.querySelector('[role="alertdialog"][aria-label="Log this payment?"]')).not.toBeNull();
-    expect(container.textContent).toContain('Apple Pay: ₱109.00');
+    expect(container.textContent).toContain('Wallet payment: ₱109.00');
     clickButton(container, 'Log');
     const dialog = container.querySelector('[role="dialog"][aria-label="Add transaction"]');
     expect(dialog).not.toBeNull();
@@ -1228,7 +1228,7 @@ test('Apple Pay payment prompt Log button opens a prefilled expense form', async
     expect(dialog()).not.toBeNull();
     expect(dialog().textContent).toContain('While you were away');
     expect(dialog().textContent).toContain('Away Cafe');
-    expect(dialog().textContent).toContain('Apple Pay');
+    expect(dialog().textContent).toContain('Wallet payment');
     expect(dialog().textContent).not.toContain('Not logged'); // nothing failed on this device
     act(() => Array.from(dialog().querySelectorAll('button')).find(b => b.textContent.trim() === 'Done').click());
     expect(dialog()).toBeNull();

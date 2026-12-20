@@ -10,7 +10,7 @@ import { apiOrigin, apiUrl, appOrigin, nativePlatform } from '../lib/platform';
 /*
  * Automatic logging: registration status, the default account for unmatched card names, and the exact iPhone
  * Shortcuts recipe for the chosen setup: bank and e-wallet app notifications (the default; iOS 27 Notification
- * trigger), Apple Pay, or Siri voice, each fully automatic or with Log / Skip. The recipe on
+ * trigger), Wallet payment, or Voice shortcut, each fully automatic or with Log / Skip. The recipe on
  * screen and the copied prompt come from the same source (lib/autoLog.js); generated setup uses a placeholder. Copy key is a
  * separate local action, available only after registration.
  */
@@ -18,11 +18,11 @@ const BANK_NOTIFICATIONS = ['notifications', 'bell', 'Bank notifications', 'GCas
 const BANK_SMS = ['sms', 'message', 'Bank SMS', 'Payment messages from selected senders'];
 const MODES = [
   BANK_NOTIFICATIONS,
-  ['applepay', 'card', 'Apple Pay', 'Wallet transaction trigger'],
-  ['wallet', 'card', 'Apple Wallet alerts', 'Online and in-app Apple Pay from Wallet notifications'],
-  ['applepay-alerts', 'card', 'Apple Pay issuer alerts', 'Online and in-app payments reported by your card issuer'],
+  ['applepay', 'card', 'Wallet payment', 'Wallet transaction trigger'],
+  ['wallet', 'card', 'Wallet alerts', 'Online and in-app payments from wallet notifications'],
+  ['applepay-alerts', 'card', 'Card issuer alerts', 'Online and in-app payments reported by your card issuer'],
   BANK_SMS,
-  ['voice', 'mic', 'Siri voice', '“Hey Siri, Log to MOVO”'],
+  ['voice', 'mic', 'Voice shortcut', 'Say “Log to MOVO”'],
 ];
 const ANDROID_MODES = [BANK_NOTIFICATIONS, ['googlepay', 'card', 'Google Pay', 'Google Wallet notification connector'], BANK_SMS];
 // A reopened sheet waits for the preceding sheet's write before reading the device state.
@@ -147,7 +147,7 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
           : copy(shortcutPrompt(backendOrigin, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
-      <small className="al-hint" dir="auto">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut (Apple Intelligence), or add the steps above yourself. Test with one small payment first.')}</small>
+      <small className="al-hint" dir="auto">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut, or add the steps above yourself. Test with one small payment first.')}</small>
     </section>
 
     <details className="al-more">

@@ -311,7 +311,7 @@
         },
         {
           "at": 241.2,
-          "text": "Choose Apple Pay. Bank alerts, SMS and Siri have their own instructions."
+          "text": "Choose Wallet payment. Bank alerts, SMS and voice shortcuts have their own instructions."
         },
         {
           "at": 245.4,
@@ -319,7 +319,7 @@
         },
         {
           "at": 251.4,
-          "text": "Select Transaction as the trigger. Choose the Apple Pay cards you want to track."
+          "text": "Select Transaction as the trigger. Choose the cards you want to track."
         },
         {
           "at": 256.2,
@@ -343,7 +343,7 @@
         },
         {
           "at": 281.1,
-          "text": "For JSON, map amount, merchant and card from Shortcut Input. Set source to applepay and occurredAt to Formatted Date."
+          "text": "For JSON, map amount, merchant and card from Shortcut Input. Set source to wallet_payment and occurredAt to Formatted Date."
         },
         {
           "at": 287.4,

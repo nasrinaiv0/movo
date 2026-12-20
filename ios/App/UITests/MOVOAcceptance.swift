@@ -211,22 +211,54 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertFalse(dismissStalePrompt(isPresent: { true }, cancel: { false }, waitForDismissal: { true }))
     }
 
+    // A WebView can exist well before WebKit renders the first controls.
+    // Only the initial blank view gets startup time. Once buttons appear,
+    // even a transient or disabled control must never restart the clock.
+    private struct GuestWait {
+        private(set) var deadline: TimeInterval
+
+        init(firstScreen: Bool, now: TimeInterval, overallDeadline: TimeInterval) {
+            deadline = min(overallDeadline, now + (firstScreen ? 120 : 45))
+        }
+
+        mutating func observeButtons(_ buttons: Set<String>, now: TimeInterval) {
+            if !buttons.isEmpty { deadline = min(deadline, now + 45) }
+        }
+    }
+
+    func testColdWebViewDoesNotConsumeGuestTransition() {
+        // Main run 50653258718 had a WebView at 36s, a blank screen at
+        // 82s and Welcome by 121s. No first-run action had been taken.
+        var cold = GuestWait(firstScreen: true, now: 36, overallDeadline: 456)
+        cold.observeButtons([], now: 82)
+        XCTAssertGreaterThan(cold.deadline, 121)
+        cold.observeButtons(["Skip"], now: 121)
+        XCTAssertEqual(cold.deadline, 156)
+
+        var warm = GuestWait(firstScreen: true, now: 0, overallDeadline: 420)
+        warm.observeButtons(["Menu"], now: 2)
+        warm.observeButtons([], now: 30)
+        warm.observeButtons(["Skip"], now: 46)
+        XCTAssertEqual(warm.deadline, 47)
+        XCTAssertEqual(GuestWait(firstScreen: false, now: 150, overallDeadline: 420).deadline, 195)
+        XCTAssertEqual(GuestWait(firstScreen: true, now: 400, overallDeadline: 420).deadline, 420)
+    }
+
     @MainActor
     private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
-        // Split the existing 180 seconds of readiness waits across at most
-        // four screens. A slow successful tap cannot exhaust the next wait.
-        let deadline = min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)
-        while ProcessInfo.processInfo.systemUptime < deadline {
+        var wait = GuestWait(firstScreen: completed.isEmpty, now: ProcessInfo.processInfo.systemUptime,
+                             overallDeadline: overallDeadline)
+        while ProcessInfo.processInfo.systemUptime < wait.deadline {
             if prompt.exists {
                 attach("MOVO-stale-smoke-url-prompt")
                 guard clearSmokePrompt(prompt) else { return nil }
             }
             // One fresh hierarchy per poll. On a cold iPad, issuing a separate
             // existence query for each absent control can take 10s per query.
-            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
+            guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             var elements = [try app.snapshot()]
             // A blocked XCTest call may return after its readiness budget.
-            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
+            guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             var buttons = Set<String>()
             var menuEnabled = false
             while let item = elements.popLast() {
@@ -235,11 +267,12 @@ final class MOVOAcceptance: XCTestCase {
                 buttons.insert(item.label)
                 if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
             }
-            guard ProcessInfo.processInfo.systemUptime < deadline else { return nil }
+            guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
+            wait.observeButtons(buttons, now: ProcessInfo.processInfo.systemUptime)
             if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
                 return step
             }
-            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            let remaining = wait.deadline - ProcessInfo.processInfo.systemUptime
             if remaining > 0 { Thread.sleep(forTimeInterval: min(0.5, remaining)) }
         }
         return nil

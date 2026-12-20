@@ -6,6 +6,7 @@
  * Runs before both unsigned macOS CI and signed Codemagic archives.
  */
 const fs = require('node:fs');
+const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 const BUNDLE_ID = 'com.nasrinai.movo';
@@ -145,6 +146,7 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
     icon: JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')),
     codemagic: read('codemagic.yaml'),
   });
+  execFileSync('python3', [path.join(__dirname, 'apple-release/intent_metadata.py'), path.join(root, 'ios')]);
   const privacy = read('ios/App/App/PrivacyInfo.xcprivacy');
   assert(privacy.includes('<string>NSPrivacyAccessedAPICategoryUserDefaults</string>')
     && privacy.includes('<string>CA92.1</string>'), 'PrivacyInfo.xcprivacy must declare the app’s UserDefaults use');

@@ -14,7 +14,7 @@ const PINNED_MEDIA = Object.freeze({
   'fonts/nunito-vietnamese.woff2': '61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b',
   // MOVO's narrated first-party screen recording with synthetic examples.
   // Matching the release artifact does not establish rights or submission approval.
-  'movo-guide-v3.mp4': '003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d',
+  'movo-guide-v3.mp4': 'd22ecdc6f0db210e57d370f545373f98cc051eaff289109162f83afed513f2ff',
   // Default tiles and marks never change during a seasonal launcher override.
   ...Object.fromEntries(Object.entries(require('./app-icons/shadow-web.json')).filter(([name]) => name.startsWith('shadow/'))),
   // Original generated landscapes and hand-coded weather and festival details.
