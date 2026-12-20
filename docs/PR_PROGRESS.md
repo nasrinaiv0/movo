@@ -1,3 +1,7 @@
+## 2026-12-20 — Enforce live Supabase sessions and track account changes for Build 1.0.25
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). Use explicit device sign-out, require an active user session at protected API routes and verify deletions and changes per owner.
+
 ## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
 
 Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.

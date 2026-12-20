@@ -1,4 +1,6 @@
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 // MOVO Owner Command Center. This endpoint is never authorized by client-supplied
 // role, email, plan, query string, or public REACT_APP configuration.
 const ownerWithdrawals = require('../lib/ownerWithdrawals');
@@ -84,7 +86,7 @@ async function handler(req,res) {
       return await buildRead(req,res,admin,reply);
     }
     const token=bearer[1];
-    const {data:authData,error:authError}=await auth.auth.getUser(token);
+    const {data:authData,error:authError}=await activeSession(auth, token);
     const actor=authData?.user?.id;
     if(authError||!UUID.test(actor||''))return reply(res,401,{error:'invalid_session'});
     if(!owners.has(actor.toLowerCase()))return reply(res,403,{error:'not_owner'});

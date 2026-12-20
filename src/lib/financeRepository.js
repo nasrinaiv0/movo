@@ -87,14 +87,16 @@ export async function signInWithApple() { return signInWithProvider('apple'); }
  * removed from this device, so logging out never depends on the network; the result then says `{ localOnly: true }`.
  * Throws only when this device is still signed in afterwards.
  */
-export async function signOut() {
+export async function signOut({ scope = 'local' } = {}) {
+  if (!['local', 'global'].includes(scope)) throw Error('invalid_sign_out_scope');
   const auth = requireClient().auth;
   const attempt = async options => { try { return (await auth.signOut(options))?.error || null; } catch (cause) { return cause || new Error('sign_out_failed'); } };
-  const error = await attempt();
+  const error = await attempt({ scope });
   if (!error) return { localOnly: false };
-  await attempt({ scope: 'local' });
+  // Do not retry against a session which may already have been replaced.
+  if (scope === 'global') throw error;
   let stillSignedIn = true;
-  try { stillSignedIn = Boolean((await auth.getSession())?.data?.session); } catch { stillSignedIn = true; }
+  try { const result = await auth.getSession(); stillSignedIn = !!result?.error || result?.data?.session !== null; } catch { stillSignedIn = true; }
   if (stillSignedIn) throw error;
   return { localOnly: true };
 }

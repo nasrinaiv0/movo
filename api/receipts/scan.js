@@ -1,4 +1,6 @@
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 const {createClient}=require('@supabase/supabase-js');
 const {hasPlan}=require('../lib/planAccess');
 const {openRouterConfigured,OPENROUTER_URL}=require('../nasrinai/openrouter-fallback.cjs');
@@ -49,7 +51,7 @@ async function scan(req,res,{env=process.env,fetchImpl=globalThis.fetch,clientFa
   try{
     const db=clientFactory(url,pub,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
       global:{headers:{Authorization:'Bearer '+token}}});
-    const {data,error}=await db.auth.getUser(token);
+    const {data,error}=await activeSession(db, token);
     if(error||!data?.user?.id)return reply(res,401,{error:'invalid_session'});
     if(!(await planChecker(db,data.user.id)))return reply(res,403,{error:'pro_required'});
     // No account names, balances or existing user financial records are sent to the AI provider.

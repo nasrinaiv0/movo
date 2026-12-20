@@ -1,3 +1,7 @@
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 const { _test } = require('../../api/log');
 
 describe('background automation API input helpers', () => {
@@ -152,6 +156,13 @@ describe('POST /api/log handler', () => {
   afterEach(() => { jest.restoreAllMocks(); jest.dontMock('@supabase/supabase-js'); });
 
   const register = () => call(load(), { action: 'register', deviceKey: KEY }, 'session');
+  test('a device whose linked session ended cannot post using a retained device key', async () => {
+    tokenRow.session_handle = 'a'.repeat(64);
+    rpcResult = {data:false,error:null};
+    const res = await call(load(), {amount: 100, merchant: 'Synthetic', source: 'applepay'});
+    expect(res.statusCode).toBe(401);
+    expect(calls.map(c=>c.name)).toEqual(['movo_automation_session_active']);
+  });
   test('first registration inserts an active device without replacing another owner', async () => {
     tokenRow = null;
     expect((await register()).statusCode).toBe(200);
@@ -162,7 +173,7 @@ describe('POST /api/log handler', () => {
   test('registration retries change metadata only for the same active device', async () => {
     expect((await register()).statusCode).toBe(200);
     expect(settingsQuery.filters).toEqual({ user_id: 'user-1', active: true, token_hash: expect.stringMatching(/^[a-f0-9]{64}$/) });
-    expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+    expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null, session_handle: 'a'.repeat(64) });
   });
 
   test.each([['revoked', { user_id: 'user-1', active: false }], ['foreign', { user_id: 'user-2', active: true }], ['concurrently claimed', null]])(
@@ -170,7 +181,7 @@ describe('POST /api/log handler', () => {
       tokenRow = row;
       settingsQuery.conflict = true;
       expect((await register()).statusCode).toBe(409);
-      expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null });
+      expect(settingsQuery.update).toEqual({ label: 'iOS Shortcuts', default_account_id: null, session_handle: 'a'.repeat(64) });
       expect(settingsQuery.filters).toMatchObject({ user_id: 'user-1', active: true });
     });
 
