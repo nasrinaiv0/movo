@@ -374,7 +374,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'refresh', title: tr('Auto Categorization'), sub: tr('Picks a category from the description as you type; you can always change it.'), toggle: 'autocat' },
     ] },
     { title: tr('Automatic Logging'), rows: [
-      { icon: 'refresh', title: tr('Auto-log Apple Pay & Google Pay'), sub: tr('When on, payments from your phone automation are logged instantly; when off, MOVO asks you to confirm each one.'), toggle: 'autoLog' },
+      { icon: 'refresh', title: tr('Auto-log wallet payments'), sub: tr('When on, payments from your phone automation are logged instantly; when off, MOVO asks you to confirm each one.'), toggle: 'autoLog' },
       { icon: 'link', title: tr('Set Up Phone Automation'), sub: tr('Connect an iPhone Shortcuts or Android automation to MOVO'), onClick: () => c.openAutoLog?.() },
       { icon: 'scan', title: tr('Receipt Scanner'), sub: tr('Scan receipts and payment screenshots; see your scan log'), onClick: () => c.openScanner?.() },
     ] },

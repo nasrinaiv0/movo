@@ -6,13 +6,13 @@ import { money } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 
 /*
- * "While you were away": what was logged since MOVO was last open (Apple Pay, Google Pay, other automations, manual
+ * "While you were away": what was logged since MOVO was last open (Wallet payment, Google Pay, other automations, manual
  * entries) and phone automations that could not be logged. A failed one is logged here as an expense, income or transfer
  * to the account(s) the person chooses, or dismissed. Nothing here is bank-verified; it lists the person's own records.
  */
 export const SOURCE_LABEL = {
-  applepay: 'Apple Pay', apple_pay_export: 'Apple Pay', googlepay: 'Google Pay', bank: 'Bank alert', bank_sync: 'Bank alert',
-  notification: 'Notification', siri_shortcut: 'Siri', android_assistant: 'Android assistant', csv_import: 'Imported', manual: 'Manual', other: 'Manual',
+  applepay: 'Wallet payment', apple_pay_export: 'Wallet payment', googlepay: 'Google Pay', bank: 'Bank alert', bank_sync: 'Bank alert',
+  notification: 'Notification', siri_shortcut: 'Voice shortcut', android_assistant: 'Android assistant', csv_import: 'Imported', manual: 'Manual', other: 'Manual',
 };
 const REASON = {
   account_match_required: 'Could not tell which account', account_required: 'No account to log it to', account_invalid: 'That account is archived',
@@ -21,11 +21,11 @@ const REASON = {
 export const kindOf = (source) => (source === 'applepay' || source === 'apple_pay_export' ? 'applepay'
   : source === 'googlepay' ? 'googlepay'
     : ['bank', 'bank_sync', 'notification', 'siri_shortcut', 'android_assistant'].includes(source) ? 'auto' : 'manual');
-/** Logged by a phone automation (Apple Pay, Google Pay, Siri, bank notifications), not typed in by the person. */
+/** Logged by a phone automation (Wallet payment, Google Pay, voice shortcuts, bank notifications), not typed in by the person. */
 export const isAuto = (source) => kindOf(source) !== 'manual';
-// "Auto" (owner, 2026-11-17) gathers every automatic log: Siri, Apple Pay, bank notifications and the other automations.
+// "Auto" (owner, 2026-11-17) gathers every automatic log: voice shortcuts, Wallet payment, bank notifications and the other automations.
 const TYPES = [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']];
-const FILTERS = [['all', 'All'], ['auto', 'Auto'], ['applepay', 'Apple Pay'], ['googlepay', 'Google Pay'], ['manual', 'Manual'], ['failed', 'Not logged']];
+const FILTERS = [['all', 'All'], ['auto', 'Auto'], ['applepay', 'Wallet payment'], ['googlepay', 'Google Pay'], ['manual', 'Manual'], ['failed', 'Not logged']];
 
 function FailedRow({ item, accounts, show, onLog, onDismiss }) {
   const [open, setOpen] = useState(false);

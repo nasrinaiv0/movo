@@ -13,7 +13,7 @@ const STEPS = [
   { id: 'add', image: 'add', focus: ['[role="dialog"]'], title: 'Log in seconds', text: 'Tap plus, enter the amount and pick a category. You can add a receipt too.' },
   { id: 'scan', image: 'scan', focus: ['.scan-thumb', '.scan-ai-summary'], title: 'Scan receipts with AI', text: 'With your permission, AI reads the store, total and items from a photo. Check them, choose the account and log it. Included in Gold.' },
   { id: 'chat', image: 'chat', focus: ['@chat'], title: 'Or tell NasrinAI', text: 'Type “Mang Inasal 250” and it is logged for you. Ask about your spending any time.' },
-  { id: 'automation', image: 'autolog', focus: ['.al-status', '.al-modes'], title: 'Automatic logging', text: 'Phone automations can log your Apple Pay and Google Pay payments, bank app messages and voice entries. Included in Platinum.' },
+  { id: 'automation', image: 'autolog', focus: ['.al-status', '.al-modes'], title: 'Automatic logging', text: 'Phone automations can log your wallet payments, bank app messages and voice entries. Included in Platinum.' },
   { id: 'transactions', image: 'transactions', focus: ['@rows'], title: 'Every record in one list', text: 'Search and filter your transactions. Each row shows the balance after it.' },
   { id: 'subscriptions', image: 'subscriptions', focus: ['.sub-list'], title: 'Never miss a renewal', text: 'Track your subscriptions and see what renews next.' },
   { id: 'menu', image: 'menu', focus: ['@menu'], title: 'More tools in Menu', text: 'Cashback, scheduled payments, exchange rates, crypto and stock watchlists, spending limits and your archive.' },

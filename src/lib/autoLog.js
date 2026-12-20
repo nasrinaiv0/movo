@@ -1,13 +1,14 @@
+import { automationSource } from './automationInputs/payment';
 import { findReference } from './ocr';
 
 /*
- * Payment links from phone automations, e.g. an iOS Shortcuts "Transaction" automation (Apple Pay) or an Android
+ * Payment links from phone automations, e.g. an iOS Shortcuts "Transaction" automation or an Android
  * automation reading Google Wallet / bank notifications. They open:
- *   https://movo.nasrinai.com/#log?src=applepay&k=<device key>&amount=<Amount>&merchant=<Merchant>&card=<Card>
+ *   https://movo.nasrinai.com/#log?src=wallet_payment&k=<device key>&amount=<Amount>&merchant=<Merchant>&card=<Card>
  * A link only logs automatically when its key matches the secret generated on this device and auto-log is on;
  * anything else is shown as a prompt, so a link from a website or message can never add records by itself.
  */
-const SOURCES = { applepay: 'Apple Pay', googlepay: 'Google Pay', notification: 'Notification', bank: 'Bank alert', siri_shortcut: 'Siri' };
+const SOURCES = { applepay: 'Wallet payment', googlepay: 'Google Pay', notification: 'Notification', bank: 'Bank alert', siri_shortcut: 'Voice shortcut' };
 let recentLinks = [];
 
 export const newKey = () => {
@@ -18,12 +19,12 @@ export const newKey = () => {
 // Review links must always ask, even if the recipient enabled automatic logging.
 // Continue accepting existing keyed automations in readLogLink.
 export const linkTemplate = (origin, mode) => {
-  const source = { applepay: 'applepay', googlepay: 'googlepay', voice: 'siri_shortcut', sms: 'bank' }[mode] || 'notification';
+  const source = { applepay: 'wallet_payment', googlepay: 'googlepay', voice: 'voice_shortcut', sms: 'bank' }[mode] || 'notification';
   return `${origin}/#log?src=${source}&amount=AMOUNT&merchant=MERCHANT&card=CARD`;
 };
 
 /*
- * iPhone Shortcuts setup. One recipe drives both the prompt copied for “Describe a shortcut” (Apple Intelligence) and
+ * iPhone Shortcuts setup. One recipe drives both the prompt copied for “Describe a shortcut” and
  * the step-by-step list shown in MOVO, so the two never drift apart. Each step names the exact Shortcuts action and its
  * settings. Recipes never receive a credential. MOVO returns `message` for interactive replies and omits
  * `notice` for duplicates and ignored non-payments, so a
@@ -31,7 +32,7 @@ export const linkTemplate = (origin, mode) => {
  * The text is English on purpose: it is read by Shortcuts, not shown as interface text.
  *
  * Modes: notifications-automatic / notifications (bank and e-wallet app notifications, iOS 27+), automatic /
- * interactive (Apple Pay Transaction trigger), voice / voice-interactive (Siri).
+ * interactive (Transaction trigger), voice / voice-interactive (dictation).
  */
 export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wallet-automatic', 'wallet', 'sms-automatic', 'sms', 'applepay-alerts-automatic', 'applepay-alerts', 'automatic', 'interactive', 'voice', 'voice-interactive'];
 
@@ -65,8 +66,8 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
   const bankAlert = /^(notifications|sms|applepay-alerts|wallet)(?:-automatic)?$/.test(mode);
   if (bankAlert) {
     const sms = mode.startsWith('sms');
-    const applePayAlert = mode.startsWith('applepay-alerts');
-    // Apple Wallet's own payment notifications cover online and in-app Apple Pay, which the Transaction trigger misses.
+    const issuerAlert = mode.startsWith('applepay-alerts');
+    // Wallet notifications cover online and in-app payments, which the Transaction trigger misses.
     const wallet = mode.startsWith('wallet');
     const interactive = !mode.endsWith('-automatic');
     const notification = sms
@@ -75,17 +76,17 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
     const source = sms ? 'bank' : 'notification';
     const filter = wallet
       ? `If — Stop This Shortcut locally unless Text contains an amount for a completed payment. Exclude sign-in alerts and verification codes. Wallet notices without a payment (card added, order updates, passes, declined or pending payments) send nothing. End If.`
-      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender${applePayAlert ? ` and explicitly mentions Apple Pay` : ""}. End If.`;
+      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender${issuerAlert ? ` and explicitly identifies a wallet payment` : ""}. End If.`;
     const send = post(`text = Text, app = ${wallet ? `Wallet` : `the selected institution’s name as plain text`}, source = ${source}`);
     return {
-      name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Apple Wallet` : applePayAlert ? `MOVO Apple Pay issuer alerts` : `MOVO Bank Notifications`,
+      name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Wallet alerts` : issuerAlert ? `MOVO Card issuer alerts` : `MOVO Bank Notifications`,
       trigger: sms
         ? `Shortcuts → Automation → + → Message → Sender: choose the verified bank sender → Run Immediately. Use an iOS version that passes the message content to the shortcut.`
         : wallet
-          ? `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: Wallet → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Wallet reports online and in-app Apple Pay as well as taps; a tap that the Apple Pay automation already logged is recognised and not added twice.`
-          : applePayAlert
-          ? `If Shortcuts offers a Notification trigger, select the card issuer and filter the message for Apple Pay. Forward completed payment alerts, including online and in-app purchases when the issuer reports them. For issuer texts, use Bank SMS.`
-          : `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: choose a single bank or wallet app → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field. If unavailable, use Bank SMS or Siri.`,
+          ? `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: Wallet → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Wallet reports online and in-app payments as well as taps; a tap that the transaction automation already logged is recognised and not added twice.`
+          : issuerAlert
+          ? `If Shortcuts offers a Notification trigger, select the card issuer and filter for messages that name your wallet service. Forward completed payment alerts, including online and in-app purchases when the issuer reports them. For issuer texts, use Bank SMS.`
+          : `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: choose a single bank or wallet app → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field. If unavailable, use Bank SMS or a voice shortcut.`,
       steps: interactive ? [
         notification, filter,
         `Choose from Menu — Prompt: Text · Options: Log and Skip.`,
@@ -99,10 +100,10 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
 
   if (mode === `voice` || mode === `voice-interactive`) {
     const interactive = mode === `voice-interactive`;
-    const send = post(`text = Dictated Text, source = siri_shortcut`);
+    const send = post(`text = Dictated Text, source = voice_shortcut`);
     return {
       name: `Log to MOVO`,
-      trigger: `Shortcuts → + (new shortcut) → name it “Log to MOVO”. Say “Hey Siri, Log to MOVO” to run it.`,
+      trigger: `Shortcuts → + (new shortcut) → name it “Log to MOVO”. Ask your voice assistant to “Log to MOVO” to run it.`,
       steps: [
         `Dictate Text — Language: the language you speak · Stop Listening: After Pause.`,
         `If — If Dictated Text is empty, Stop This Shortcut. End If.`,
@@ -119,11 +120,11 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
 
   const date = `Format Date — Date: Current Date · Date Format: ISO 8601 · Include ISO 8601 Time: on.`;
   const requireAmount = `If — If Shortcut Input › Amount is missing or zero, Stop This Shortcut. End If.`;
-  const payment = post(`amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = applepay, occurredAt = Formatted Date`);
-  const trigger = `Shortcuts → Automation → + → Transaction → choose the Apple Pay cards to track → Run Immediately → turn off Notify When Run → Next → New Blank Automation.`;
-  if (mode === `automatic`) return { name: `MOVO Apple Pay`, trigger, steps: [date, requireAmount, payment, getKey(`notice`), showIfAny] };
+  const payment = post(`amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = wallet_payment, occurredAt = Formatted Date`);
+  const trigger = `Shortcuts → Automation → + → Transaction → choose the cards to track → Run Immediately → turn off Notify When Run → Next → New Blank Automation.`;
+  if (mode === `automatic`) return { name: `MOVO Wallet payment`, trigger, steps: [date, requireAmount, payment, getKey(`notice`), showIfAny] };
   return {
-    name: `MOVO Apple Pay`,
+    name: `MOVO Wallet payment`,
     trigger,
     steps: [
       `Choose from Menu — Prompt: Log Shortcut Input › Amount at Shortcut Input › Merchant in MOVO? · Options: Log and Skip.`,
@@ -183,7 +184,8 @@ export function readLogLink(hash = '') {
   const amount = parseAmount(p.get('amount'));
   const merchant = (p.get('merchant') || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 160);
   if (!amount) return { invalid: true };
-  const src = SOURCES[p.get('src')] ? p.get('src') : 'notification';
+  const channel = automationSource(p.get('src'));
+  const src = Object.hasOwn(SOURCES, channel) ? channel : 'notification';
   const text = (p.get('text') || '').slice(0, 1000);
   const ref = ((p.get('ref') || '').replace(/[^\w-]/g, '') || findReference(text)).toUpperCase().slice(0, 40);
   const when = Date.parse(p.get('date') || '');

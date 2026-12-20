@@ -495,7 +495,7 @@ test('a signed IPA passes every history gate before its one Apple validation', a
   }
 });
 
-test('the CLI allocates above run 22 and rejects a new collision without leaking input', t => {
+test('the CLI skips rejected and archived builds, then blocks a new collision without leaking input', t => {
   const dir = temp(t);
   const mock = path.join(dir,'offline.cjs');
   // Run the real entry points in child processes. No network or Apple tools.
@@ -504,7 +504,7 @@ test('the CLI allocates above run 22 and rejects a new collision without leaking
     globalThis.fetch = async input => {
       const url = new URL(input);
       if (url.hostname === 'api.github.com') {
-        return Response.json({total_count:Number(url.searchParams.get('name').endsWith('-10022'))});
+        return Response.json({total_count:Number(url.searchParams.get('name').endsWith('-10025'))});
       }
       if (url.hostname !== 'api.appstoreconnect.apple.com') throw Error('unknown host');
       if (url.pathname === '/v1/apps') return Response.json({data:[{id:'42',attributes:{bundleId:'com.nasrinai.movo'}}]});
@@ -525,11 +525,11 @@ test('the CLI allocates above run 22 and rejects a new collision without leaking
   const result = path.join(dir,'allocated');
   const next = invoke('preflight','--allocate',{GITHUB_OUTPUT:result,APPLE_HIGHEST:planned.split('\n')[0].slice(8)});
   assert.equal(next.status,0,next.stderr);
-  assert.equal(fs.readFileSync(result,'utf8'),'number=1.0.23\nfilename=MOVO-iOS-Signed-IPA-1.0-10023\n');
+  assert.equal(fs.readFileSync(result,'utf8'),'number=1.0.26\nfilename=MOVO-iOS-Signed-IPA-1.0-10026\n');
   const summary = path.join(dir,'summary');
-  const duplicate = invoke('connect','prepare',{...fixture,BUILD_NUMBER:'1.0.23',PENDING:'1.0.24',GITHUB_STEP_SUMMARY:summary});
+  const duplicate = invoke('connect','prepare',{...fixture,BUILD_NUMBER:'1.0.26',PENDING:'1.0.27',GITHUB_STEP_SUMMARY:summary});
   assert.equal(duplicate.status,1);
-  assert.match(duplicate.stderr,/duplicate.*1\.0\.23.*1\.0\.24.*fresh/);
+  assert.match(duplicate.stderr,/duplicate.*1\.0\.26.*1\.0\.27.*fresh/);
   assert.equal(fs.readFileSync(summary,'utf8'),'**Delivery blocked** — ' + duplicate.stderr);
   const invalid = invoke('connect','prepare',{...fixture,BUILD_NUMBER:'untrusted-input'});
   assert.equal(invalid.status,1);

@@ -138,7 +138,7 @@ export function PlanMix({ plans, trials }) {
 
 const CHANNEL_LABEL = {
   manual: 'Typed in MOVO', csv_import: 'File import', notification: 'Bank & e-wallet alerts', bank: 'Bank alerts',
-  ewallet: 'E-wallet alerts', applepay: 'Apple Pay', googlepay: 'Google Pay', apple_pay_export: 'Apple Pay export',
+  ewallet: 'E-wallet alerts', applepay: 'Wallet payment', googlepay: 'Google Pay', apple_pay_export: 'Wallet payment export',
   bank_sync: 'Bank sync', other: 'Other',
 };
 export function CaptureChannels({ sources, activity }) {

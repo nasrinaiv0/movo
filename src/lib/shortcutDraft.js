@@ -23,7 +23,7 @@ export function readShortcutDraft(request, now = new Date()) {
     parsed = parseVoice(request.text, now);
   } else if (ALERTS.includes(kind)) {
     if (typeof request.text !== 'string' || request.text.length > 600) return invalid;
-    if (kind === 'applepay-alerts' && !/\bapple\s+pay\b/i.test(request.text)) return invalid;
+    if (kind === 'applepay-alerts' && !/\b(?:apple\s+pay|wallet payment)\b/i.test(request.text)) return invalid;
     const app = field(request.app, 60);
     if (kind !== 'wallet' && /^(?:apple\s+)?wallet$/i.test(app)) return invalid;
     parsed = parseMessage(request.text, { app: kind === 'wallet' ? 'Wallet' : app, now });

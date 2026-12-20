@@ -1,11 +1,17 @@
-import { readLogLink, parseAmount, sameKey, matchAccount } from './autoLog';
+import { linkTemplate, readLogLink, parseAmount, sameKey, matchAccount } from './autoLog';
 
 test('parses automation links and rejects bad amounts', () => {
-  expect(readLogLink('#log?src=applepay&k=abc&amount=%E2%82%B11%2C234.50&merchant=Jollibee%20QC&card=BPI%20Visa')).toEqual({ amount: 1234.5, merchant: 'Jollibee QC', card: 'BPI Visa', src: 'applepay', source: 'Apple Pay', key: 'abc', ref: '', at: '' });
+  expect(readLogLink('#log?src=applepay&k=abc&amount=%E2%82%B11%2C234.50&merchant=Jollibee%20QC&card=BPI%20Visa')).toEqual({ amount: 1234.5, merchant: 'Jollibee QC', card: 'BPI Visa', src: 'applepay', source: 'Wallet payment', key: 'abc', ref: '', at: '' });
   expect(readLogLink('#log?amount=0&merchant=x')).toEqual({ invalid: true });
   expect(readLogLink('#settings')).toBeNull();
   expect(readLogLink('#log?amount=99&merchant=%3Cscript%3E&src=evil').src).toBe('notification');
   expect(readLogLink('#log?amount=99&merchant=%3Cb%3Ehi').merchant).toBe('bhi');
+});
+
+test.each([['applepay', 'applepay'], ['voice', 'siri_shortcut']])('%s review links keep their channel', (mode, src) => {
+  const link = linkTemplate('', mode).slice(1).replace('AMOUNT', '12');
+  expect(link).not.toMatch(/apple|siri/i);
+  expect(readLogLink(link)).toMatchObject({ src, amount: 12, key: '' });
 });
 
 test('amount formats and key comparison', () => {
@@ -49,6 +55,7 @@ describe('iPhone Shortcuts recipes and prompts', () => {
 
   test.each(SHORTCUT_MODES)('%s: secure POST to MOVO, placeholder only in the header, MOVO\'s own reply', (mode) => {
     const text = prompt(ORIGIN, mode);
+    expect(text).not.toMatch(/apple|siri/i);
     expect(text).toContain(`${ORIGIN}/api/log`);
     expect(text).toContain('Method: POST');
     expect(text).toContain('Authorization = [MOVO AUTHORIZATION]');
@@ -63,11 +70,11 @@ describe('iPhone Shortcuts recipes and prompts', () => {
     recipe(ORIGIN, mode).steps.forEach((step, i) => expect(text).toContain(`${i + 1}. ${step}`));
   });
 
-  test('Apple Wallet alerts: Notification trigger for Wallet, app = Wallet, online and in-app Apple Pay, taps not doubled', () => {
+  test('Apple Wallet alerts: Notification trigger for Wallet, app = Wallet, online and in-app payments, taps not doubled', () => {
     const r = recipe(ORIGIN, 'wallet-automatic');
-    expect(r.name).toBe('MOVO Apple Wallet');
+    expect(r.name).toBe('MOVO Wallet alerts');
     expect(r.trigger).toMatch(/Notification → App: Wallet → Run Immediately/);
-    expect(r.trigger).toMatch(/online and in-app Apple Pay/);
+    expect(r.trigger).toMatch(/online and in-app payments/);
     expect(r.trigger).toMatch(/not added twice/);
     const text = prompt(ORIGIN, 'wallet-automatic');
     expect(text).toContain('app = Wallet, source = notification');
@@ -106,7 +113,7 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   test('Apple Pay: the Transaction trigger\'s own values and an ISO date; automatic is quiet for duplicates', () => {
     const auto = recipe(ORIGIN, 'automatic');
     expect(auto.trigger).toMatch(/Automation → \+ → Transaction/);
-    expect(auto.steps.join(' ')).toMatch(/amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = applepay, occurredAt = Formatted Date/);
+    expect(auto.steps.join(' ')).toMatch(/amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = wallet_payment, occurredAt = Formatted Date/);
     expect(auto.steps[0]).toMatch(/Format Date — .*ISO 8601/);
     expect(auto.steps.join(' ')).toMatch(/Key notice/);
     expect(prompt(ORIGIN, 'automatic')).not.toContain('Choose from Menu');
@@ -118,7 +125,7 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   test('Siri: dictated sentence with the Siri source, spoken reply, no extra fields', () => {
     const steps = recipe(ORIGIN, 'voice').steps.join(' ');
     expect(steps).toMatch(/Dictate Text/);
-    expect(steps).toMatch(/text = Dictated Text, source = siri_shortcut\./);
+    expect(steps).toMatch(/text = Dictated Text, source = voice_shortcut\./);
     expect(steps).toMatch(/Speak Text — Dictionary Value/);
     expect(prompt(ORIGIN, 'voice')).toMatch(/Do not add amount or merchant fields/);
     expect(recipe(ORIGIN, 'voice-interactive').steps.join(' ')).toMatch(/Under Skip: no actions/);
@@ -133,7 +140,7 @@ describe('iPhone Shortcuts recipes and prompts', () => {
 
 test('Siri App Intent links create a reviewable, untrusted expense', () => {
   const entry = readLogLink('#/log?src=siri_shortcut&amount=250.50&merchant=Groceries');
-  expect(entry).toMatchObject({ amount: 250.5, merchant: 'Groceries', src: 'siri_shortcut', source: 'Siri', key: '' });
+  expect(entry).toMatchObject({ amount: 250.5, merchant: 'Groceries', src: 'siri_shortcut', source: 'Voice shortcut', key: '' });
   expect(sameKey(entry.key, '')).toBe(false);
   expect(readLogLink('#/log?src=siri_shortcut&amount=0&merchant=Groceries')).toEqual({ invalid: true });
 });
@@ -143,7 +150,7 @@ test.each(['sms', 'applepay-alerts'])('%s prompts keep the selected source and c
   expect(new Set(SHORTCUT_MODES).size).toBe(12);
   for (const mode of [source, source + '-automatic']) {
     const prompt = shortcutPrompt('https://movo.example', mode);
-    expect(prompt).toContain(source === 'sms' ? 'source = bank' : 'explicitly mentions Apple Pay');
+    expect(prompt).toContain(source === 'sms' ? 'source = bank' : 'explicitly identifies a wallet payment');
     expect(prompt).toContain('Use the original Text');
     expect(prompt.includes('Only Log may send')).toBe(mode === source);
     expect(prompt.includes('Choose from Menu')).toBe(mode === source);

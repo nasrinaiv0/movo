@@ -3,6 +3,7 @@ import base64
 import datetime
 import hashlib
 import json
+import json
 import os
 import plistlib
 import subprocess
@@ -14,6 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import check_targets
+from intent_metadata import check_intents
 import release
 import signing
 from signing import APP, WATCH, ATTEST, Held
@@ -130,8 +132,51 @@ class Contract(unittest.TestCase):
             with patch.object(release, 'run', side_effect=versions), self.assertRaises(Held):
                 release.tools()
 
+    def intent_fixture(self, work, description='Review a payment.'):
+        path = work / 'MOVO.xcarchive/Products/Applications/App.app/Metadata.appintents/extract.actionsdata'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'actions': [{'identifier': 'ReviewMOVOApplePayIntent',
+            'descriptionMetadata': {'descriptionText': {'key': description}}}]}))
+        return path
+
+    def test_intent_sources_and_translations(self):
+        source = self.temp / 'Another.swift'
+        for declaration in ('IntentDescription(\n  "Review APPLE payments")',
+                            'IntentDescription("Use Siri")', 'IntentDescription("applepay")',
+                            'IntentDescription(someVariable)', 'shortTitle: "Apple wallet"',
+                            'phrases: ["Hey Siri"]', '@Parameter(title: "Card", description: " Pay")'):
+            source.write_text('import AppIntents\n' + declaration)
+            with self.subTest(declaration=declaration), self.assertRaisesRegex(Held, 'ITMS-90626'):
+                check_intents(self.temp)
+        source.write_text('import AppIntents\nstatic var description = IntentDescription("Review payment")')
+        table = self.temp / 'Localizable.xcstrings'
+        def entry(value):
+            return {'localizations': {'fr': {'stringUnit': {'value': value}}}}
+        table.write_text(json.dumps({'strings': {'Login': entry('Apple'), 'Review payment': entry('Paiement')}}))
+        check_intents(self.temp)
+        table.write_text(json.dumps({'strings': {'Review payment': entry('Paiement Apple')}}))
+        with self.assertRaisesRegex(Held, 'ITMS-90626'):
+            check_intents(self.temp)
+        table.unlink()
+        for data in ['"Review payment" = "SIRI";'.encode('utf-16'),
+                     plistlib.dumps({'Review payment': 'Apple'}, fmt=plistlib.FMT_BINARY)]:
+            (self.temp / 'Localizable.strings').write_bytes(data)
+            with self.assertRaisesRegex(Held, 'ITMS-90626'):
+                check_intents(self.temp)
+
+    def test_generated_intent_metadata_stops_export(self):
+        with patch.object(release, 'run') as run:
+            self.intent_fixture(self.temp, 'Review Apple payments')
+            with self.assertRaisesRegex(Held, 'ITMS-90626'):
+                release.archive(self.temp, self.temp, TEAM, {APP: 'A', WATCH: 'B'}, '1.0.25')
+            run.assert_called_once()
+            self.assertIn('archive', run.call_args.args)
+        with self.assertRaisesRegex(Held, 'ITMS-90626'):
+            check_intents(self.temp / 'missing', compiled=True)
+
     def test_archive_export_commands_are_device_only(self):
         work = self.temp
+        self.intent_fixture(work)
         (work / 'export').mkdir()
         with patch.object(release, 'run') as run:
             with self.assertRaisesRegex(Held, 'exactly one'):
@@ -298,6 +343,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(options['method'], 'app-store-connect')
             self.assertFalse(options['manageAppVersionAndBuildNumber'])
             self.assertFalse((work / (WATCH + '.mobileprovision')).exists())
+            self.intent_fixture(work)
             (work / 'export').mkdir()
             (work / 'export/test.ipa').write_bytes(b'fixture')
             with patch.object(release, 'run') as run:

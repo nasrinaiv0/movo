@@ -76,14 +76,15 @@ async function unusedArtifact(env, request=fetch) {
 // serializes main releases. Check normalized archive names even for IPAs that
 // have not been delivered to Apple. Stop on any ambiguous API response.
 async function allocate(env, request=fetch) {
-  const {requested} = require('./connect.cjs');
+  const {requested, numeric} = require('./connect.cjs');
   const highest = Number(env.APPLE_HIGHEST);
   const run = Number(env.GITHUB_RUN_NUMBER);
   if (!/^(0|[1-9][0-9]{0,7})$/.test(env.APPLE_HIGHEST) ||
       !/^[1-9][0-9]{0,7}$/.test(env.GITHUB_RUN_NUMBER)) throw Error('Missing or invalid build history.');
   // Apple's dotted components have widths 4, 2 and 2. Carry into the next
   // component rather than producing an invalid .100 suffix.
-  const start = Math.max(10000 + run - 1, highest + 1);
+  // Rejected builds can disappear from both histories. Never reuse 1.0.24.
+  const start = Math.max(numeric('1.0.25'), 10000 + run - 1, highest + 1);
   for (let n = start; n < start + 50 && n <= 99999999; n++) {
     const number = requested([Math.floor(n/10000), Math.floor(n/100)%100, n%100].join('.'), highest);
     try {
