@@ -242,7 +242,7 @@ jobs:
           APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
         run: node scripts/apple-release/provision.cjs sign
 
-      - name: Validate verified IPA with Apple without uploading
+      - name: Recheck IPA and Apple history, validate download-only builds
         id: validation
         env:
           BUILD_NUMBER: ${{ steps.allocate.outputs.number }}
@@ -251,7 +251,7 @@ jobs:
           APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
           APP_ID: ${{ steps.online.outputs.app }}
           VERIFIED_SHA256: ${{ steps.sign.outputs.sha256 }}
-        run: node scripts/apple-release/connect.cjs validate
+        run: node scripts/apple-release/connect.cjs prepare
 
       - name: Save verified signed IPA
         id: artifact

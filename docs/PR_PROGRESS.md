@@ -1,3 +1,7 @@
+## 2026-12-20 — Retain the merged Apple build-number safeguards in the companion draft
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Synchronized [#509](https://github.com/nasrinaiv0/movo/pull/509), merged on 2026-12-20 as [bd78421](https://github.com/nasrinaiv0/movo/commit/bd784213c38703e2c6c8f9cda407e3c173736c4d). 104 Node, 33 Python and 12 wearable checks passed. No live release was started.
+
 ## 2026-12-20 — Grow the financial garden and add rescue, goal timelines and private monthly reports
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added four Money lab tools with encrypted on-device preferences, audio and print controls. All 2,775 local tests passed. Inspected four languages on a tablet and narrow screens. Native print dialogs require devices.
@@ -61,6 +65,10 @@ Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-c
 ## 2026-12-19 — Isolate planning responses and add companion power and precision controls
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
+## 2026-12-20 — Validate the internal IPA once after the final Apple build number check
+
+Codex · [fix/apple-recheck-build-20261220](engineering/updates/2026-12-20-apple-recheck-build.md). [Run 22](https://github.com/nasrinaiv0/movo/actions/runs/50642267421) signed 1.0.21 and then stopped at the last history check. Keep all duplicate checks, verify the archive twice and defer the internal Apple binary validation to delivery. 103 Node and 33 Python tests passed. Three macOS checks and hosted validation remain. #493, #504 and #508 are separate. No release started.
+
 ## 2026-12-20 — Preserve the signing Mac's license notices
 
 Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Reproduction, checks and rollback](engineering/updates/2026-12-20-testflight-notices.md). Fixed a cross-platform notice mismatch before protected delivery. Added unsigned device product checks on both iPhone targets. Passed 103 Node, 33 local Python and 12 wearable checks. Three Python checks need macOS. No changes to the environment, credentials, build targets or approval scope.

@@ -422,3 +422,117 @@ test('actual project roundtrip configures only distribution targets and leaves s
   assert.equal(targets[1].SKIP_INSTALL, 'YES');
   assert(fs.existsSync(path.join(base, 'MOVOWatch/Release.xcassets/AppIcon.appiconset/MOVO.png')));
 });
+
+test('a signed IPA passes every history gate before its one Apple validation', async t => {
+  const app = { id:'42', attributes:{ bundleId } };
+  const stage = steps.find(s => s.id === 'validation').run.split(' ').at(-1);
+  const send = workflow.jobs.testflight.steps.find(s => s.id === 'upload').run.split(' ').at(-1);
+  const cases = ['internal', 'download', 'build race', 'pending race', 'higher race', 'invalid', 'changed bytes'];
+  for (const scenario of cases) {
+    const tmp = temp(t);
+    const dir = path.join(tmp, 'movo-ipa');
+    fs.mkdirSync(dir);
+    const file = path.join(dir,'MOVO.ipa');
+    fs.writeFileSync(file, 'synthetic 1.0.21');
+    const digest = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+    const internal = scenario !== 'download';
+    const env = { ...fixture, RUNNER_TEMP:tmp, GITHUB_OUTPUT:path.join(tmp,'output'),
+      GITHUB_RUN_ID:'22', APPROVED_RUN:'22', GITHUB_RUN_ATTEMPT:'1', GITHUB_SHA:'b'.repeat(40),
+      GITHUB_REPOSITORY:'nasrinaiv0/movo', GITHUB_EVENT_NAME:'workflow_dispatch', GITHUB_REF:'refs/heads/main',
+      APP_ID:'42', MOVO_BUILD_TARGET:'iPhone only', VERIFIED_SHA256:digest,
+      VERSION:'1.0', BUILD_NUMBER:'1.0.21', UPLOAD_REQUESTED:String(internal) };
+    fs.writeFileSync(path.join(dir,'manifest.json'),JSON.stringify({
+      buildTarget:env.MOVO_BUILD_TARGET, bundleId, signing:{verified:[bundleId]},
+      distribution:'app-store-connect', testFlightInternalTestingOnly:internal, uploadRequested:internal,
+      sha256:digest, commit:env.GITHUB_SHA, run:'22', attempt:'1', version:'1.0', build:'1.0.21',
+    }));
+    fs.writeFileSync(path.join(dir,'MOVO.ipa.sha256'),digest+'  MOVO.ipa\n');
+    const events = [];
+    let pending, build = '1.0.20';
+    const mock = t.mock.method(globalThis, 'fetch', async url => {
+      const endpoint = url.pathname.split('/').at(-1);
+      events.push(endpoint);
+      if (endpoint === 'apps') return Response.json({data:[app]});
+      if (endpoint === 'builds') return Response.json({data:[{attributes:{version:build}}]});
+      assert.equal(endpoint,'buildUploads');
+      return Response.json({data:pending ? [{attributes:{cfBundleVersion:pending}}] : []});
+    });
+    const xcrun = (cmd,args) => {
+      assert.equal(cmd,'xcrun');
+      assert.equal(args[args.indexOf('--file')+1],file);
+      events.push(args[1]);
+      if (args[1] === '--validate-app') {
+        // Model a validation record becoming visible in buildUploads immediately.
+        pending = env.BUILD_NUMBER;
+        return { status:scenario === 'invalid' ? 1 : 0, stdout:'{"success-message":"Validated"}' };
+      }
+      return {status:0,stdout:'UPLOAD SUCCEEDED'};
+    };
+    const inventory = ['apps','builds','buildUploads'];
+    await main(env,stage,xcrun);
+    if (!internal) {
+      assert.deepEqual(events,[...inventory,'--validate-app']);
+      await assert.rejects(main(env,send,xcrun),/disabled/);
+    } else {
+      assert.deepEqual(events,inventory,'the release job must leave Apple validation to delivery');
+      if (scenario === 'build race') build = '1.00.21';
+      if (scenario === 'pending race') pending = '1.0.21';
+      if (scenario === 'higher race') pending = '1.1';
+      if (scenario === 'changed bytes') fs.appendFileSync(file,'x');
+      const attempt = main(env,send,xcrun);
+      if (scenario === 'internal') {
+        await attempt;
+        assert.deepEqual(events,[...inventory,...inventory,'--validate-app','--upload-app']);
+        assert.equal(fs.readFileSync(env.GITHUB_OUTPUT,'utf8'),'accepted=true\n');
+      } else {
+        await assert.rejects(attempt, scenario === 'invalid' ? /validation failed/ :
+          scenario === 'changed bytes' ? /integrity/ : /duplicate.*1\.0\.21.*fresh/i);
+        assert.deepEqual(events,[...inventory,...inventory,...(scenario === 'invalid' ? ['--validate-app'] : [])]);
+        assert(!fs.existsSync(env.GITHUB_OUTPUT));
+      }
+    }
+    mock.mock.restore();
+  }
+});
+
+test('the CLI allocates above run 22 and rejects a new collision without leaking input', t => {
+  const dir = temp(t);
+  const mock = path.join(dir,'offline.cjs');
+  // Run the real entry points in child processes. No network or Apple tools.
+  fs.writeFileSync(mock,`
+    require('node:child_process').spawnSync = () => { throw Error('unexpected Apple tool'); };
+    globalThis.fetch = async input => {
+      const url = new URL(input);
+      if (url.hostname === 'api.github.com') {
+        return Response.json({total_count:Number(url.searchParams.get('name').endsWith('-10022'))});
+      }
+      if (url.hostname !== 'api.appstoreconnect.apple.com') throw Error('unknown host');
+      if (url.pathname === '/v1/apps') return Response.json({data:[{id:'42',attributes:{bundleId:'com.nasrinai.movo'}}]});
+      if (url.pathname === '/v1/builds') return Response.json({data:[{attributes:{version:'1.0.20'}}]});
+      if (url.pathname !== '/v1/apps/42/buildUploads') throw Error('unknown endpoint');
+      return Response.json({data:[{attributes:{cfBundleVersion:process.env.PENDING}}]});
+    };
+  `);
+  const invoke = (entry,command,extra={}) => spawnSync(process.execPath,[
+    '--require',mock,path.join(__dirname,entry + '.cjs'),command],{encoding:'utf8',env:{
+    VERSION:'1.0',PENDING:'1.0.21',GITHUB_RUN_NUMBER:'23',...extra,
+  }});
+  const output = path.join(dir,'plan');
+  const plan = invoke('connect','plan',{...fixture,GITHUB_OUTPUT:output});
+  assert.equal(plan.status,0,plan.stderr);
+  const planned = fs.readFileSync(output,'utf8');
+  assert.equal(planned,'highest=10021\napp=42\n');
+  const result = path.join(dir,'allocated');
+  const next = invoke('preflight','--allocate',{GITHUB_OUTPUT:result,APPLE_HIGHEST:planned.split('\n')[0].slice(8)});
+  assert.equal(next.status,0,next.stderr);
+  assert.equal(fs.readFileSync(result,'utf8'),'number=1.0.23\nfilename=MOVO-iOS-Signed-IPA-1.0-10023\n');
+  const summary = path.join(dir,'summary');
+  const duplicate = invoke('connect','prepare',{...fixture,BUILD_NUMBER:'1.0.23',PENDING:'1.0.24',GITHUB_STEP_SUMMARY:summary});
+  assert.equal(duplicate.status,1);
+  assert.match(duplicate.stderr,/duplicate.*1\.0\.23.*1\.0\.24.*fresh/);
+  assert.equal(fs.readFileSync(summary,'utf8'),'**Delivery blocked** — ' + duplicate.stderr);
+  const invalid = invoke('connect','prepare',{...fixture,BUILD_NUMBER:'untrusted-input'});
+  assert.equal(invalid.status,1);
+  assert.match(invalid.stderr,/Invalid Apple build number/);
+  assert.doesNotMatch(invalid.stderr + duplicate.stderr,/untrusted-input|SYNTHETIC1|PRIVATE KEY|unexpected Apple tool/);
+});
