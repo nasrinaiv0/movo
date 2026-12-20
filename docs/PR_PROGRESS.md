@@ -1,3 +1,11 @@
+## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
+
+Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.
+
+## 2026-12-20 — Use apple-app-store-release for signing and delivery
+
+Codex · `fix/shared-apple-release` · [Scope, approvals, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md). 59 Node and 29 Python tests passed locally, two macOS tests skipped. CI and live delivery unverified. [#503](https://github.com/nasrinaiv0/movo/pull/503) merged as 364ebe8. [#504](https://github.com/nasrinaiv0/movo/pull/504) and [#493](https://github.com/nasrinaiv0/movo/pull/493) remain separate. No deployment.
+
 ## 2026-12-20 — Reconcile [#503](https://github.com/nasrinaiv0/movo/pull/503) after the Apple validation fix
 
 Codex · [#505](https://github.com/nasrinaiv0/movo/pull/505) merged as [bf2b7e4](https://github.com/nasrinaiv0/movo/commit/bf2b7e474ecabf823a06459a86ac9fce9a3df641) after all four workflows passed, including [iPhone and iPad](https://github.com/nasrinaiv0/movo/actions/runs/50539931527). Preserved both entries and verified the register against both parents. [Resolution](engineering/updates/2026-12-20-movo-2-plan.md#merge-main-after-505). Fresh checks pending. #504 and #493 remain drafts. No signed release run.

@@ -327,7 +327,7 @@ class Contract(unittest.TestCase):
                    SIGNING='success', ASSETS='success', STEPS_JSON='{"upload":{"outcome":"failure"}}',
                    UPLOAD_REQUESTED='true', DELIVERY='failure')
         waiting = summary({**env, 'STATUS': 'success', 'DELIVERY': 'pending', 'STEPS_JSON': '{}'})
-        self.assertIn('Separate approval required', waiting)
+        self.assertIn('Upload requested', waiting)
         self.assertNotIn('dispatch reviewed main again', waiting)
         text = summary(env)
         self.assertIn('Download', text)

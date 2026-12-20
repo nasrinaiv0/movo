@@ -23,8 +23,8 @@ def summary(env):
     success = env['STATUS'] == 'success' and artifact and (accepted or not requested)
     if requested and env.get('DELIVERY') == 'pending' and artifact and env['STATUS'] == 'success':
         success = True
-        delivery = 'Prepared. Separate approval required. See the TestFlight job for the final outcome.'
-        action = 'Review the artifact and approve or reject the apple-testflight deployment.'
+        delivery = 'Prepared. Upload requested. See the TestFlight job for the final outcome.'
+        action = 'Check the TestFlight job for Apple acceptance before starting another upload.'
     elif success:
         action = ('Check processing, encryption questions and internal testers in TestFlight.' if accepted
                   else 'Extract MOVO.ipa within seven days and verify MOVO.ipa.sha256. When authorized, deliver the IPA with [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784).')
