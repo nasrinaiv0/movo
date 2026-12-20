@@ -1,3 +1,7 @@
+## 2026-12-20 — Explain protected TestFlight holds without disclosing reviewer data
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Diagnosed the owner variable missing from run 19 and verified the remaining candidate checks offline. The upload was skipped.
+
 ## 2026-12-20 — Connect six temporary budget sessions to the gallery and iOS Live Activities
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added explicit spending and savings session controls, an encrypted baseline, a Home reminder and separate privacy-aware Live Activity delivery.

@@ -60,6 +60,12 @@ Create **apple-testflight** in Environments first. Restrict it to the single bra
 
 After verifying the first IPA, an administrator may set **MOVO_TESTFLIGHT_ENABLED** to **true** in **apple-app-store-release** environment variables for future combined builds. Leave unset for build only. Every delivery still requires approval for that exact run. A GitHub plan without required reviewers cannot enable this path safely.
 
+### When approval verification stops delivery
+
+If the job reports an empty MOVO_TESTFLIGHT_OWNER_ID, check Settings → Environments → apple-testflight → Environment variables. This value is the GitHub numeric user ID. The job reads a variable, so a name, an Apple team ID or a GitHub secret cannot supply it. Confirm that the same individual is a required reviewer, that only the main branch is allowed and that administrators cannot bypass protections. A message about GitHub read access means the policy could not be verified. Do not remove the protection to retry.
+
+The approval check runs before delivery. A hold there means the upload step never started. Review the exact candidate with `node scripts/check-store-compliance.cjs apple upload` and `node scripts/apple-release/preflight.cjs --delivery-rights` from a clean checkout. These commands only check local evidence. Resolve any missing evidence and confirm delivery history before a fresh, separately authorized dispatch. Re-run attempts cannot authorize delivery.
+
 ## Delivery review
 
 The IPA build checks store metadata, original-only packaging and real Apple signing requirements. It needs no custom paperwork. The IPA manifest reports the build checks only. Neither the build nor delivery uses a separate reviewer signing key. Use the [iPhone record instructions](../store-compliance/IPHONE_REVIEW.md) for the applicable checks. The GitHub deployment approval remains mandatory for TestFlight.
