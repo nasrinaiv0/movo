@@ -7,7 +7,7 @@ const blink = (time, at) => Math.max(0, 1 - Math.abs(time - at) / .105);
 export const clips = ['welcome', 'happy', 'thinking', 'celebrate', 'reminder', 'sleeping', 'shy', 'love', 'focused',
   'surprised', 'cheering', 'waving', 'sad', 'angry', 'listening', 'speaking', 'calculating', 'saving',
   'reading', 'calendar', 'garden', 'umbrella', 'shopping', 'wallet', 'dancing', 'relaxing', 'armor',
-  'challenge', 'income', 'expense', 'transfer', 'duplicate', 'upgrade', 'goodbye', 'curious', 'excited', 'encouraging'];
+  'challenge', 'income', 'expense', 'transfer', 'duplicate', 'upgrade', 'goodbye', 'curious', 'excited', 'encouraging', 'sunny', 'raincoat', 'telescope'];
 
 export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true) {
   const enter = entrance ? 1 - smooth(t / .6) : 0;
@@ -33,7 +33,7 @@ export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true
     const lift = cheer ? smooth((t - .12) / .31) * (1 - smooth((t - 1.45) / .55)) : 0;
     const settle = Math.exp(-t * 5) * wave(12 * t);
     const base = bone('Base'), chest = bone('Chest'), head = bone('Head');
-    const lean = (sleep ? -.15 : thought ? .1 : attention ? .16 : action === 'shy' ? -.11 : 0);
+    const lean = action === 'telescope' ? .09 * wave(time * 1.47) : (sleep ? -.15 : thought ? .1 : attention ? .16 : action === 'shy' ? -.11 : 0);
     const dance = action === 'dancing';
     const closed = sleep ? 1 : Math.max(blink(cycle, 2.1), blink(cycle, 5.6), blink(cycle, 5.93), blink(cycle, 9.4));
     const target = clamp(x, -1, 1) * .18;
@@ -54,7 +54,7 @@ export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true
       + clamp(y, -1, 1) * .13 + nod + .1 * receive - .09 * lift,
     target + looks + .17 * entering, lean + .044 * wave(time * 1.37) + .064 * settle - (cheer ? swing * .12 : 0));
     const gape = talk ? .16 + .83 * Math.abs(wave(t * 14) * wave(t * 5.9)) :
-      action === 'surprised' ? 1 : cheer || action === 'happy' || action === 'income' ? .72 : sleep ? .18 : 0;
+      action === 'surprised' ? 1 : cheer || action === 'happy' || action === 'sunny' || action === 'income' ? .72 : sleep ? .18 : 0;
     bone('Mouth').scale.set(gape ? .001 : 1, gape ? .001 : warn ? -.52 : 1, 1);
     bone('Voice').scale.set(gape ? (sleep ? .27 : .92) : .001, gape || .001, 1);
     for (const s of [-1, 1]) {
@@ -62,7 +62,7 @@ export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true
       const eye = bone('Eye' + side);
       const lid = bone('Lid' + side);
       const brow = bone('Brow' + side);
-      const squint = action === 'focused' ? .75 : action === 'surprised' ? 1.15 : 1;
+      const squint = action === 'telescope' && s === -1 ? .22 : action === 'focused' ? .75 : action === 'surprised' ? 1.15 : 1;
       eye.scale.set(1, Math.max(.001, squint * (1 - closed)), Math.max(.001, 1 - closed));
       eye.rotation.set(clamp(y, -1, 1) * .26, clamp(x, -1, 1) * .24 + looks, 0);
       lid.scale.setScalar(closed > .45 ? closed : .001);

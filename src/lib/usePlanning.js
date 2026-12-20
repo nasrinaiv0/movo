@@ -59,7 +59,7 @@ export function planningSummary({ accounts = [], loans = [], receivables = [], g
 }
 
 const empty = { loans: [], receivables: [], goals: [], allocations: [], planAllocations: [], occurrences: [], payments: [] };
-export default function usePlanning(c, horizon = 62) {
+export default function usePlanning(c, horizon = 62, readOnlyBills = null) {
   // A subscriber offline keeps their records (owner, 2026-11-12): the lists come from the last copy kept on this device
   // (lib/offlineReadCache.js) while the account's device copy is in use.
   const offline = !c.cloudMode && !!c.deviceCopyAccess;
@@ -69,8 +69,9 @@ export default function usePlanning(c, horizon = 62) {
   const owner = c.session?.user?.id || null;
   const epoch = c.workspaceEpoch;
   const ready = c.workspaceReady !== false;
-  const scope = useMemo(() => ({ owner, epoch, cloud, offline, ready, horizon }),
-    [owner, epoch, cloud, offline, ready, horizon]);
+  const requestedDay = readOnlyBills ? c.today : null;
+  const scope = useMemo(() => ({ owner, epoch, cloud, offline, ready, horizon, readOnlyBills, requestedDay }),
+    [owner, epoch, cloud, offline, ready, horizon, readOnlyBills, requestedDay]);
   const [snapshot, setSnapshot] = useState(null);
   const current = snapshot?.scope === scope ? snapshot : null;
   const data = current?.data || empty;
@@ -81,25 +82,27 @@ export default function usePlanning(c, horizon = 62) {
   const reload = useCallback(async () => {
     if (!cloud || !ready || active.current !== scope) return;
     const request = ++generation.current;
-    const today = todayKey();
+    const today = requestedDay || todayKey();
     const requests = await Promise.allSettled([
       listLoans(), listReceivables(), listGoals(),
-      listOccurrences(shift(today, horizon), shift(today, -62)),
+      readOnlyBills ? readOnlyBills(owner,today,shift(today,horizon)) : listOccurrences(shift(today, horizon), shift(today, -62)),
       listBillPayments(`${shift(today, -62)}T00:00:00Z`), listPlanAllocations(),
     ]);
     if (generation.current !== request) return;
     const values = requests.map(result => result.status === 'fulfilled' ? (result.value || []) : []);
-    const [loans, receivables, goals, occurrences, payments, planAllocations] = values;
+    const [loans, receivables, goals, billResult, payments, planAllocations] = values;
+    const occurrences = readOnlyBills ? billResult.rows || [] : billResult;
+    const cachedBills = !!readOnlyBills && !!billResult.offline;
     const goalAllocationResults = await Promise.allSettled((goals || []).map(goal => listGoalAllocations(goal.id)));
     const allocations = goalAllocationResults.flatMap(result => result.status === 'fulfilled' ? (result.value || []) : []);
-    const failed = requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
+    const failed = (readOnlyBills && !Array.isArray(billResult?.rows)) || requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
     if (generation.current !== request) return;
-    setSnapshot({ scope, data: { loans, receivables, goals, allocations, planAllocations, occurrences, payments },
+    setSnapshot({ scope, data: { loans, receivables, goals, allocations, planAllocations, occurrences, payments, cachedBills },
       error: failed
       ? (offline ? 'Some records have not been saved on this device yet. They appear once you are back online.'
         : 'Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.')
       : '' });
-  }, [cloud, offline, ready, scope, horizon]);
+  }, [cloud, offline, ready, scope, horizon, owner, requestedDay, readOnlyBills]);
 
   useEffect(() => {
     active.current = scope;
@@ -113,7 +116,7 @@ export default function usePlanning(c, horizon = 62) {
 
   const accounts = useMemo(() => planningAccounts(c.accountsView || []), [c.accountsView]);
   const toBase = c.toBase;
-  const today = todayKey();
+  const today = requestedDay || todayKey();
   const subscriptionData = useMemo(() => subscriptionBillData(c.subscriptions || [], today, shift(today, horizon)), [c.subscriptions, today, horizon]);
   const integrations = useMemo(() => ({
     occurrences: [...data.occurrences, ...subscriptionData.occurrences],

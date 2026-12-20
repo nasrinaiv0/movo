@@ -6,11 +6,16 @@ import {
 // Small stage pieces exist only during the corresponding gesture. No purchase
 // or save can be inferred from an action string: these are presentation only.
 const gold = 0xffbc3b, leaf = 0x287656, paper = 0xfff2d6, plum = 0x53365f, teal = 0x0f8796;
-export function accessories(scene, sign) {
+export function accessories(scene, sign, rig) {
+  const mounts=[];
   const pair=sign==='gemini'||sign==='pisces';
   let previous, group, coin, pieces = [], update;
   const clear = () => {
     if (!group) return;
+    for (const node of mounts.splice(0)) {
+      node.removeFromParent();
+      node.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
+    }
     scene.remove(group);
     group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
     group = null;
@@ -24,12 +29,30 @@ export function accessories(scene, sign) {
     parent.add(mesh);
     return mesh;
   };
-  const orb = (tint, x, y, z, w, h, d) => {
-    const o = put(new SphereGeometry(1, 14, 10), tint, x, y, z);
+  const orb = (tint, x, y, z, w, h, d, parent = group) => {
+    const o = put(new SphereGeometry(1, 14, 10), tint, x, y, z, parent);
     o.scale.set(w, h, d);
     return o;
   };
   const box = (color, x, y, z, w, h, d) => put(new BoxGeometry(w, h, d), color, x, y, z);
+  // Express all dimensions in one actor's coordinates. Each twin owns its
+  // own attachment and each prop follows skinning through the actual joint.
+  const wear = (part,draw) => {
+    for (const {prefix,size} of rig?.actors || [{prefix:'', size:1}]) {
+      const parent=rig?.bones?.[prefix+part];
+      const node=new Group();
+      node.name='wear-'+part;
+      if (parent) {
+        node.scale.setScalar(size);
+        parent.add(node);
+        mounts.push(node);
+      } else {
+        node.position.y=part==='Head'?86:23;
+        group.add(node);
+      }
+      draw(node);
+    }
+  };
   const wallet = (x, color) => {
     box(color, x, 38, 53, 46, 33, 13).rotation.z = -.04;
     box(paper, x, 54, 53, 35, 6, 5);
@@ -95,11 +118,41 @@ export function accessories(scene, sign) {
       for(let i=0;i<6;i++) pieces.push(orb(0x77c8ee,0,0,0,2.5,5,2.5));
       update = t => pieces.forEach((piece,i) => piece.position.set((i%2 ? 1:-1)*(78+i*4),181-160*((i/6+t*1.3)%1),54));
     } else if (action === 'sunny') {
-      for (const s of [-1,1]) {
-        orb(0x203447, 21*s, 123, 70, 18, 14, 5);
-        orb(0x8bcdd1, 21*s-5, 128, 74, 6, 2, 1).rotation.z = .37;
-      }
-      box(gold, 0, 124, 69, 16, 3, 3);
+      wear('Head',node=>{
+        for (const s of [-1,1]) {
+          orb(0xb67632,21*s,37,68.5,19,15.5,5.1,node);
+          orb(0x203447,21*s,37,70,17.7,14,5,node);
+          orb(0x8bcdd1,21*s-5,42,74.6,6,2,1,node).rotation.z = .37;
+          put(new BoxGeometry(3,3,29),gold,s*39,40,54,node).rotation.y=-s*.21;
+        }
+        put(new BoxGeometry(15,3,3),gold,0,38,69,node);
+      });
+    } else if (action === 'raincoat') {
+      wear('Chest',node=>{
+        const coat=put(new CylinderGeometry(34,54,52,28),0xe59c29,0,23,0,node);
+        coat.scale.z=.95;
+        const hem=put(new TorusGeometry(53,2.6,6,28),0xffd782,0,-3,0,node);
+        hem.rotation.x=Math.PI/2;
+        hem.scale.y=.95;
+        for (const s of [-1,1]) {
+          orb(0xffba40,20*s,41,32,21,9,13,node).rotation.z=.36*s;
+          orb(0xffc450,28*s,13,38,11,10,4,node).rotation.y=.4*s;
+        }
+        for(let i=0;i<3;i++)orb(0x865236,0,6+i*11,49-i*3.8,3.5,3.5,2.5,node);
+      });
+    } else if (action === 'telescope') {
+      wear('Head',node=>{
+        const barrel=new Group();
+        barrel.position.set(21,37,68);
+        barrel.rotation.z=-.18;
+        barrel.rotation.y=.98;
+        node.add(barrel);
+        for(const [r,z,h,color] of [[9,5,15,plum],[11,17,16,gold],[14,33,21,teal],[17,44,6,gold]]){
+          put(new CylinderGeometry(r,r,h,22),color,0,0,z,barrel).rotation.x=Math.PI/2;
+        }
+        orb(0x214366,0,0,47,14,14,3,barrel);
+        orb(0x8ad2e8,-3,5,50,5,3,.8,barrel);
+      });
     } else if (action === 'garden') {
       put(new CylinderGeometry(21, 15, 29, 16),0xd07549,0,29,58);
       box(leaf,0,58,58,3,30,3);

@@ -1,3 +1,7 @@
+## 2026-12-20 — Connect Money lab simulations to read-only bills and account-scoped projections
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added local Money weather, Purchase impact, Time machine and Digital twin with guarded opt-in and confirmed photo prices. All 2,764 local tests passed.
+
 ## 2026-12-20 — Explain protected TestFlight holds without disclosing reviewer data
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Diagnosed the owner variable missing from run 19 and verified the remaining candidate checks offline. The upload was skipped.

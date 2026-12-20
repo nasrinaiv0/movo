@@ -1,0 +1,22 @@
+.lab-hero.lab-sun { --sky-color:#f2c354; }
+.lab-hero.lab-rainbow { --sky-color:#77cd99; }
+.lab-hero.lab-clouds { --sky-color:#78c9eb; }
+.lab-hero.lab-rain { --sky-color:#7ba4bd; }
+.lab-hero.lab-storm { --sky-color:#958ed4; }
+.lab-hero:has(.lab-sky) { background:linear-gradient(188deg,color-mix(in srgb,var(--sky-color) 31%,var(--card-solid)),color-mix(in srgb,var(--sky-color) 7%,var(--card-solid))); }
+.lab-sky { position:absolute; z-index:-1; inset-block-start:0; inset-inline-end:0; width:136px; height:130px; overflow:hidden; pointer-events:none; mask-image:linear-gradient(black 70%,transparent); }
+.lab-sky i,.lab-sky b { position:absolute; border-radius:50%; display:block; }
+.lab-sky i:first-child { width:52px; height:52px; top:11px; inset-inline-end:18px; background:#ffc253; box-shadow:0 0 0 7px #ffc45c5e,0 0 0 15px #ffc45c3b; }
+.lab-sky i:nth-child(n+2) { width:45px; height:14px; border-radius:20px; background:currentColor; color:#ffffffc4; top:31px; inset-inline-end:65px; box-shadow:8px -8px 0 -2px,15px -4px 0 -1px; }
+.lab-sky i:last-of-type { top:51px; inset-inline-end:13px; scale:.68; }
+.lab-rainbow .lab-sky i:first-child { background:none; top:35px; inset-inline-end:36px; width:57px; height:60px; box-shadow:0 0 0 5px #7572c0,0 0 0 10px #74b6cd,0 0 0 15px #95c76c,0 0 0 20px #f8d16c,0 0 0 25px #e68b73; clip-path:inset(-27px -27px 47% -27px); }
+.lab-sun .lab-sky i:nth-child(n+2) { display:none; }
+:is(.lab-rain,.lab-storm) .lab-sky i:first-child { display:none; }
+:is(.lab-rain,.lab-storm) .lab-sky i:nth-child(n+2) { color:color-mix(in srgb,#59709b 48%,var(--card-solid)); }
+.lab-sky b { width:2px; height:8px; top:calc(24px + var(--n)*7px); left:calc(26px + var(--n)*14px); transform:rotate(14deg); background:#669abeaa; }
+.lab-motion-live .lab-sky i:nth-child(n+2) { animation:labDrift 8s ease-in-out infinite alternate; }
+.lab-motion-live .lab-sky i:last-of-type { animation-delay:-3s; }
+.lab-motion-live .lab-sky b { animation:labDrops 1.6s ease-in infinite; animation-delay:calc(var(--n)*-.31s); }
+@keyframes labDrift { to { transform:translateX(-14px); } }
+@keyframes labDrops { from { opacity:0; transform:rotate(14deg) translateY(-14px); } 40% { opacity:1; } to { opacity:0; transform:rotate(14deg) translateY(53px); } }
+@media (prefers-reduced-motion:reduce) { .lab-hero .lab-sky * { animation:none; } }

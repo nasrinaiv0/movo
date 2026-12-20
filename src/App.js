@@ -190,6 +190,7 @@ const ExchangeRates = lazyScreen(() => import('./screens/ExchangeRates'));
 const CryptoMarket = lazyScreen(() => import('./screens/CryptoMarket'));
 const StocksMarket = lazyScreen(() => import('./screens/StocksMarket'));
 const Archive = lazyScreen(() => import('./screens/Archive'));
+const MoneyLab = React.lazy(() => import('./companion/lab/Lab'));
 const WidgetGallery = React.lazy(() => import('./companion/widgets/Gallery'));
 const WidgetPublisher = React.lazy(() => import('./companion/widgets/Publisher'));
 const VoiceRoom = React.lazy(() => import('./companion/voice/VoiceRoom'));
@@ -3152,6 +3153,11 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
+    openLab: (key='index') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch || busy || document.hidden) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      setSheet({name:'moneyLab',key,epoch:preferenceEpoch});
+    },
     openGallery: (key='gallery') => {
       if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
       if (!show) { notify(tr('Show balances to use this tool.')); return; }
@@ -3531,6 +3537,9 @@ function App() {
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
       {supportsWidgets() && <React.Suspense fallback={null}><WidgetPublisher c={c} key={preferenceEpoch}/></React.Suspense>}
+      {sheet?.name==='moneyLab' && c.workspaceReady && show && sheet.epoch===preferenceEpoch &&
+        <React.Suspense fallback={null}><MoneyLab c={c} key={preferenceEpoch+'/'+base} actorLabel={actorLabel}
+          initial={sheet.key} onClose={()=>setSheet(null)}/></React.Suspense>}
       {sheet?.name==='widgetGallery' && c.workspaceReady && show && sheet.epoch===preferenceEpoch &&
         <React.Suspense fallback={null}><WidgetGallery c={c} key={preferenceEpoch} actorLabel={actorLabel}
           initial={sheet.key} onClose={()=>setSheet(null)}/></React.Suspense>}

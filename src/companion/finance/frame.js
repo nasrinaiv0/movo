@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import usePlanning from '../../lib/usePlanning';
+import { readBillForecast, renewalsForProjection } from './readBills';
 import { postedTransactions } from '../../lib/financeCalculations';
 import { amountRemaining } from '../../lib/bills';
 import { goalProgress } from '../../lib/accounting';
@@ -100,15 +101,21 @@ export function financialFrame(c,p) {
   }
   const {position}=p.summary;
   const cash=units(position.availableMoney);
-  const seen=new Set();
-  const obligations=[...(p.occurrences||[]),...(p.subscriptionData?.occurrences||[])].flatMap(o=>{
+  (c.subscriptions||[]).forEach(own);
+  const renewals=renewalsForProjection(c.subscriptions,today,shiftDay(today,90),p.subscriptionData?.occurrences||[]);
+  const seen=new Map();
+  const obligations=[...(p.occurrences||[]),...renewals].flatMap(o=>{
     own(o);
     if (['paid','cancelled','canceled','void','skipped'].includes(o.status)) return [];
     const day=when(o.due_date);
     const sub=o.source==='subscription';
     const id=(sub?'subscription':'bill')+'_'+(o.id||o.bill_id+'_'+day);
-    if (seen.has(id)) return [];
-    seen.add(id);
+    const signature=[day,o.expected_amount,o.actual_amount,o.paid_amount,o.late_fee,o.currency].join('/');
+    if(seen.has(id)){
+      if(seen.get(id)!==signature)throw new RangeError('conflicting_due');
+      return [];
+    }
+    seen.set(id,signature);
     real(o.actual_amount ?? o.expected_amount);
     if (o.late_fee!=null) real(o.late_fee);
     if (o.paid_amount!=null) real(o.paid_amount);
@@ -122,7 +129,7 @@ export function financialFrame(c,p) {
     return { id:g.id, name:nameOf(g.name), target:convert(progress.target,g.currency),
       saved:convert(progress.saved,g.currency), due:g.target_date||'', type:g.goal_type };
   });
-  const plans=(p.plans||[]).map(g=>({id:g.id,name:nameOf(g.name),target:convert(g.target,g.currency),saved:convert(g.saved,g.currency),due:g.due}));
+  const plans=(p.plans||[]).map(own).map(g=>({id:g.id,name:nameOf(g.name),target:convert(g.target,g.currency),saved:convert(g.saved,g.currency),due:g.due}));
   const current=flow(rows,...windowFor(today,'month'));
   const budgets=(c.budgetList||[]).filter(b=>b.is_active!==false).map(b=>{
     own(b);
@@ -133,12 +140,12 @@ export function financialFrame(c,p) {
   });
   const data={owner,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, budgets, current,
     worth:units(position.netWorth), assets:units(position.assets), debt:units(position.liabilities),
-    reserved:units(position.reservedForGoals), offline:!!p.offline,
+    reserved:units(position.reservedForGoals), offline:!!p.offline||!!p.cachedBills,
     money: value=>currencyText(value,code,c.lang?.locale||'en-PH')};
   return data;
 }
 export function useFrame(c) {
-  const p=usePlanning(c,90);
+  const p=usePlanning(c,90,readBillForecast);
   const snapshot=useMemo(()=>{
     if(!c.workspaceReady||!c.show) return {reason:'hidden'};
     if(!p.loaded) return {reason:'loading'};
