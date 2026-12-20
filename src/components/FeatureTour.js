@@ -37,7 +37,7 @@ export const TOUR_STEPS = [
   { id: 'add', title: 'Log in seconds', text: 'Tap plus, enter the amount and pick a category. You can add a receipt too.' },
   { id: 'scan', title: 'Scan receipts with AI', text: 'With your permission, AI reads the store, total and items from a photo. Check them, choose the account and log it. Included in Gold.' },
   { id: 'chat', title: 'Or tell NasrinAI', text: 'Type “Mang Inasal 250” and it is logged for you. Ask about your spending any time.' },
-  { id: 'automation', title: 'Automatic logging', text: 'Phone automations can log your Apple Pay and Google Pay payments, bank app messages and voice entries. Included in Platinum.' },
+  { id: 'automation', title: 'Automatic logging', text: 'Phone automations can log your wallet payments, bank app messages and voice entries. Included in Platinum.' },
   { id: 'transactions', title: 'Every record in one list', text: 'Search and filter your transactions. Each row shows the balance after it.' },
   { id: 'subscriptions', title: 'Never miss a renewal', text: 'Track your subscriptions and see what renews next.' },
   { id: 'menu', title: 'More tools in Menu', text: 'Cashback, scheduled payments, exchange rates, crypto and stock watchlists, spending limits and your archive.' },

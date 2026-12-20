@@ -1,12 +1,12 @@
 'use strict';
 const fs = require('node:fs');
-const { combined } = require('./targets.cjs');
+const { combined, phoneOnly } = require('./targets.cjs');
 
 // GitHub supplies GITHUB_ACTOR_ID. An environment variable alone cannot request an upload.
 // The delivery step runs preflight --recheck for current main, CI and environment protections.
 function authorize(env) {
   return env.UPLOAD_SELECTED === 'true' && env.ENABLED === 'true' &&
-    env.MOVO_BUILD_TARGET === combined && env.MOVO_REUSE_ONLY === 'false' &&
+    [combined, phoneOnly].includes(env.MOVO_BUILD_TARGET) && env.MOVO_REUSE_ONLY === 'false' &&
     /^[1-9][0-9]*$/.test(env.GITHUB_RUN_ID) && env.GITHUB_RUN_ATTEMPT === '1' &&
     env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_REPOSITORY === 'nasrinaiv0/movo' &&
     env.GITHUB_EVENT_NAME === 'workflow_dispatch' &&
@@ -14,8 +14,8 @@ function authorize(env) {
 }
 
 function checkUpload(env) {
-  if (env.MOVO_BUILD_TARGET !== combined || env.MOVO_REUSE_ONLY !== 'false')
-    throw Error('For upload, choose iPhone + Apple Watch and uncheck Reuse existing signing only.');
+  if (![combined, phoneOnly].includes(env.MOVO_BUILD_TARGET) || env.MOVO_REUSE_ONLY !== 'false')
+    throw Error('For internal TestFlight, choose an iPhone target and uncheck Reuse existing signing only.');
   if (env.ENABLED !== 'true')
     throw Error('Set MOVO_TESTFLIGHT_ENABLED to true in apple-app-store-release or uncheck Upload to App Store Connect.');
   if (!authorize(env))

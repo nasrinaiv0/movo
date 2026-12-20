@@ -163,12 +163,29 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("XCTAssertTrue(dismissed", welcome)
         self.assertNotIn("dismissWelcome(", other_steps)
 
+    def test_welcome_inspects_real_buttons_without_sending_any_credentials(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
+        self.assertIn("try checkWelcomeTitle", welcome)
+        self.assertIn('attach("MOVO-welcome")', welcome)
+        self.assertIn('attach("MOVO-sign-in")', welcome)
+        for name in ("Email me a code", "Continue with Apple", "Continue with Google"):
+            self.assertIn('web.buttons["' + name + '"]', welcome)
+            self.assertNotIn('tapIfVisible(web.buttons["' + name + '"]', welcome)
+        self.assertNotIn("typeText", welcome)
+        self.assertIn('web.buttons["Back"]', welcome)
+        self.assertIn('attach("MOVO-appearance")', source)
+
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
-        self.assertIn("min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)", polling)
-        self.assertIn("while ProcessInfo.processInfo.systemUptime < deadline", polling)
-        self.assertIn("guard ProcessInfo.processInfo.systemUptime < deadline", polling.split("try app.snapshot()", 1)[1])
+        self.assertIn("testColdWebViewDoesNotConsumeGuestTransition", source)
+        self.assertIn("GuestWait(firstScreen: completed.isEmpty", polling)
+        self.assertIn("wait.observeButtons", polling)
+        self.assertIn("min(overallDeadline, now + (firstScreen ? 120 : 45))", source)
+        self.assertIn("min(deadline, now + 45)", source)
+        self.assertIn("while ProcessInfo.processInfo.systemUptime < wait.deadline", polling)
+        self.assertIn("guard ProcessInfo.processInfo.systemUptime < wait.deadline", polling.split("try app.snapshot()", 1)[1])
         self.assertNotIn("Date()", polling)
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)

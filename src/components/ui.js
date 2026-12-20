@@ -60,20 +60,11 @@ export function IconButton({ icon, label, onClick, dot, size = 20, className = '
   return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
 }
 
-/**
- * The header's utility capsule (search, notifications, settings). With Liquid Glass on the web and Android it is a
- * clear lens with no fill and no rim: the scenery and the list scrolling beneath bend at its rounded edge.
- */
+/** Group the bare utility icons for assistive technology. Add stays separate. */
 export function UtilityGroup({ className = '', children }) {
-  const group = useRef(null);
-  const lens = useLiquidLens(group);
-  return <>
-    <div className={`header-utility-group ${className}`.trim()} role="group" aria-label={tr('Utilities')} ref={group}>{children}</div>
-    {lens}
-  </>;
+  return <div className={`header-utility-group ${className}`.trim()} role="group" aria-label={tr('Utilities')}>{children}</div>;
 }
 
-/** Shared utility capsule; creation actions stay outside the group. */
 export function HeaderActions({ items }) {
   const utilities = items.filter(item => item && item.icon !== 'plus');
   const additions = items.filter(item => item && item.icon === 'plus');

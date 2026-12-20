@@ -2,6 +2,9 @@ import { Capacitor } from '@capacitor/core';
 import { isNativeApp } from './platform';
 import { MovoNative } from './native';
 import { applyIosInterface } from './iosInterface';
+import { iconPng, ICON_TIMEOUT_MS } from './nativeIcon';
+
+export { ICON_TIMEOUT_MS, ORB_PX, iconMarkup } from './nativeIcon';
 
 /*
  * iOS app: the native Liquid Glass top bar and dock mirror the web app's own header and dock.
@@ -10,14 +13,10 @@ import { applyIosInterface } from './iosInterface';
  * taps back into clicks on the same web buttons. While a sheet or dialog is open, both bars step aside.
  */
 
-const ICON_PX = 72; // 24pt at 3x
 // Each new screen is mirrored once more after it appears, even when its payload looks unchanged. iOS acceptance
 // (main, 2026-12-04) caught the web view on Appearance while the native bar still showed Menu (no Back): whichever
 // update was missed or lost, this resend restores the bar within a moment.
 export const CONFIRM_MS = 700;
-// WKWebView can leave a data-URL image without load or error. The bars must never wait on artwork:
-// after this deadline the native side draws its fallback (chevron for Back, label-only actions) and a later sync retries.
-export const ICON_TIMEOUT_MS = 1200;
 // The longest one update may hold the next: icon deadline plus a generous native round trip.
 export const SYNC_DEADLINE_MS = ICON_TIMEOUT_MS + 3000;
 let nextBackTarget = 0;
@@ -46,8 +45,7 @@ export function readChrome(doc = document) {
       backLabel: back?.getAttribute('aria-label') || 'Back',
       backDisabled: !!back && (back.disabled || back.getAttribute('aria-disabled') === 'true'),
       backSvg: back?.querySelector('svg') || null,
-      // primary: drawn by the native bar as a filled circle. No header action is filled since 2026-12-14 (owner): the
-      // Plus ("add") is a bare glyph like the other icons.
+      // Older native bars interpret primary as a filled circle. Keep every action plain.
       actions: actions.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.textContent.trim(), dot: !!b.querySelector('.red-dot'), pulse: b.dataset.bellPulse, primary: false, svg: b.querySelector('svg') })),
     },
     dock: {
@@ -64,69 +62,14 @@ export function readChrome(doc = document) {
 
 /** Normalise any CSS colour (rgb(), named, #abc) to #rrggbb for the native side. */
 function toHex(color) {
+  if (!color) return undefined;
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color;
   try {
     const ctx = document.createElement('canvas').getContext('2d');
     if (!ctx) return undefined;
     ctx.fillStyle = '#000000'; ctx.fillStyle = color;
     return /^#[0-9a-f]{6}$/i.test(ctx.fillStyle) ? ctx.fillStyle : undefined;
   } catch { return undefined; }
-}
-
-// Keep 40pt transparent artwork for Quick Add (27pt glyph); the wide NasrinAI rail retains its original orb.
-export const ORB_PX = 120; // 40pt at 3x
-const ORB_VIEW = 40;
-const ORB_MARK = 27;
-const ORB_PAINT = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
-
-/** SVG markup for a native bar icon. Monochrome icons are template images; custom-painted artwork may omit the circle fill. */
-export function iconMarkup(svg, { original = false, orb } = {}) {
-  const clone = svg.cloneNode(true);
-  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  if (orb) {
-    const inset = (ORB_VIEW - ORB_MARK) / 2;
-    const viewBox = clone.getAttribute('viewBox') || '0 0 24 24';
-    const inner = Array.from(clone.childNodes).map(node => new XMLSerializer().serializeToString(node)).join('').replace(/currentColor/g, orb.ink);
-    // Keep the icon's own paint (a stroked Plus or a filled mark), in the orb's ink colour.
-    const paint = ORB_PAINT.map(name => [name, clone.getAttribute(name)]).filter(([, value]) => value)
-      .map(([name, value]) => ` ${name}="${value === 'currentColor' ? orb.ink : value}"`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${ORB_PX}" height="${ORB_PX}" viewBox="0 0 ${ORB_VIEW} ${ORB_VIEW}">`
-      + (orb.fill ? `<circle cx="${ORB_VIEW / 2}" cy="${ORB_VIEW / 2}" r="${ORB_VIEW / 2}" fill="${orb.fill}"/>` : '')
-      + `<svg x="${inset}" y="${inset}" width="${ORB_MARK}" height="${ORB_MARK}" viewBox="${viewBox}" color="${orb.ink}"${paint || ` fill="${orb.ink}"`}>${inner}</svg></svg>`;
-  }
-  clone.setAttribute('width', String(ICON_PX)); clone.setAttribute('height', String(ICON_PX));
-  if (!original) clone.setAttribute('color', '#000000');
-  return new XMLSerializer().serializeToString(clone).replace(/currentColor/g, original ? 'currentColor' : '#000000');
-}
-
-const iconCache = new Map();
-/** Render a web icon (an <svg>) to a PNG for the native bars. Monochrome icons become template images. */
-function iconPng(svg, original = false, orb) {
-  if (!svg) return Promise.resolve(undefined);
-  const px = orb ? ORB_PX : ICON_PX;
-  const markup = iconMarkup(svg, { original, orb });
-  if (iconCache.has(markup)) return iconCache.get(markup);
-  const job = new Promise((resolve) => {
-    const img = new Image();
-    let settled = false;
-    const finish = (png, keep = true) => {
-      if (settled) return;
-      settled = true; clearTimeout(deadline);
-      if (!keep && iconCache.get(markup) === job) iconCache.delete(markup);
-      resolve(png);
-    };
-    const deadline = setTimeout(() => finish(undefined, false), ICON_TIMEOUT_MS);
-    img.onload = () => {
-      try {
-        const canvas = document.createElement('canvas'); canvas.width = px; canvas.height = px;
-        canvas.getContext('2d').drawImage(img, 0, 0, px, px);
-        finish(canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
-      } catch { finish(undefined); }
-    };
-    img.onerror = () => finish(undefined);
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
-  });
-  iconCache.set(markup, job);
-  return job;
 }
 
 /** Start mirroring. Returns a stop function. Does nothing outside the iOS app. */
@@ -186,13 +129,20 @@ export function startNativeChrome() {
     const state = readChrome(document);
     const backTarget = state.top.back && screen ? backTargets.get(screen) ?? String(++nextBackTarget) : undefined;
     if (backTarget) backTargets.set(screen, backTarget);
-    const styles = getComputedStyle(document.querySelector('.movo-app') || document.body);
+    const app = document.querySelector('.movo-app');
+    if (app !== accentSource) {
+      accentObserver.disconnect();
+      accentSource = app;
+      if (app) accentObserver.observe(app, { attributeFilter: ['style'] });
+    }
+    const styles = getComputedStyle(app || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
     // The Plus mirrors the web dock's colour for it: grey like the other icons, the accent while it is selected.
     const quickAddButton = state.buttons.tabs.find(b => b.classList.contains('nav-center'));
     const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
-    const quickAddPaint = { ink: quickAddInk || toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill };
+    const ink = toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill;
+    const quickAddPaint = { ink: quickAddInk || ink };
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
@@ -205,7 +155,7 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { glass: !!document.querySelector('.movo-app.glass-on') && !root.classList.contains('ios-reduce-transparency'), ink: toHex(styles.getPropertyValue('--accent-ink').trim()), fill: toHex(styles.getPropertyValue('--accent').trim()), onFill: toHex(styles.getPropertyValue('--on-accent').trim()), hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      top: { ink, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
       dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
@@ -256,6 +206,9 @@ export function startNativeChrome() {
     shown = main; last = ''; schedule();
   }, CONFIRM_MS);
 
+  // Accent changes update inline tokens. Ignore the animated styles of descendants.
+  let accentSource;
+  const accentObserver = new MutationObserver(() => schedule());
   const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance', 'data-bell-pulse'] });
   const tap = MovoNative.addListener('chromeTap', ({ kind, index, label, backTarget }) => {
@@ -283,7 +236,7 @@ export function startNativeChrome() {
 
   return () => {
     stopped = true; ++generation;
-    clearTimeout(timer); clearInterval(confirm); observer.disconnect();
+    clearTimeout(timer); clearInterval(confirm); observer.disconnect(); accentObserver.disconnect();
     Promise.resolve(tap).then(h => h?.remove()).catch(() => {});
     root.classList.remove('native-chrome');
     MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});

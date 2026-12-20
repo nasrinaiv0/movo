@@ -32,7 +32,7 @@ private func chromeImage(_ base64: String?, template: Bool = true) -> UIImage? {
     return image.withRenderingMode(template ? .alwaysTemplate : .alwaysOriginal)
 }
 
-private extension UIColor {
+extension UIColor {
     convenience init?(hex: String?) {
         guard var text = hex?.trimmingCharacters(in: .whitespaces), text.hasPrefix("#") else { return nil }
         text.removeFirst()
@@ -44,12 +44,9 @@ private extension UIColor {
 /// A glass surface that reports layout changes (used to keep the dock's selection capsule in place).
 private final class GlassSurface: UIVisualEffectView {
     var onLayout: (() -> Void)?
-    private let clearSurface: Bool
 
-    /// `clear` gives a plain, transparent container (no glass, no border): used for the top bar's buttons.
-    init(radius: CGFloat, clear: Bool = false) {
-        clearSurface = clear
-        super.init(effect: clear ? nil : chromeGlassEffect())
+    init(radius: CGFloat) {
+        super.init(effect: chromeGlassEffect())
         translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
@@ -61,7 +58,6 @@ private final class GlassSurface: UIVisualEffectView {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc private func refreshMaterial() {
-        guard !clearSurface else { return }
         effect = UIAccessibility.isReduceTransparencyEnabled ? nil : chromeGlassEffect()
         backgroundColor = UIAccessibility.isReduceTransparencyEnabled ? .secondarySystemBackground : .clear
     }
@@ -155,15 +151,17 @@ private final class ChromeButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, fill: UIColor? = nil, glass: Bool = false) {
-        var style = movoButtonStyle(prominent: fill != nil, glass: glass)
-        style.cornerStyle = .capsule
+    // The bars supply their own material. Keep the glyphs directly on it.
+    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, textAction: Bool = false) {
+        var style = UIButton.Configuration.plain()
+        style.background = .clear()
         style.contentInsets = .zero
         style.image = image
-        style.baseForegroundColor = fill == nil ? tint : .white
-        if let fill = fill { style.baseBackgroundColor = fill }
+        if textAction && image == nil { style.title = label }
+        style.baseForegroundColor = tint
         configuration = style
-        tintColor = style.baseForegroundColor
+        titleLabel?.adjustsFontSizeToFitWidth = true
+        tintColor = tint
         accessibilityLabel = label
         dot.isHidden = !showDot
     }
@@ -196,11 +194,8 @@ final class GlassChrome: NSObject {
 
     private let topBar = ChromeTopBar()
     private let topBlur = FadingBlur()
-    // Header buttons own their glass. The containers stay transparent.
-    private let backGlass = GlassSurface(radius: 22, clear: true)
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
-    private let actionsGlass = GlassSurface(radius: 22, clear: true)
     private let actionsStack = UIStackView()
     private var actionButtons: [ChromeButton] = []
     private var contentHeight: NSLayoutConstraint!
@@ -257,11 +252,9 @@ final class GlassChrome: NSObject {
         topBar.alpha = 0
         host.addSubview(topBar)
         topBar.addSubview(topBlur)
-        topBar.addSubview(backGlass)
+        topBar.addSubview(backButton)
         topBar.addSubview(titleLabel)
-        topBar.addSubview(actionsGlass)
-        backGlass.contentView.addSubview(backButton)
-        actionsGlass.contentView.addSubview(actionsStack)
+        topBar.addSubview(actionsStack)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.adjustsFontForContentSizeCategory = true
@@ -280,7 +273,7 @@ final class GlassChrome: NSObject {
         contentHeight = content.heightAnchor.constraint(equalToConstant: 56)
         topLeft = topBar.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor)
         topRight = topBar.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor)
-        titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backGlass.trailingAnchor, constant: 12)
+        titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 12)
         titleAtEdge = titleLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 20)
         NSLayoutConstraint.activate([
             topBar.topAnchor.constraint(equalTo: host.topAnchor),
@@ -296,23 +289,15 @@ final class GlassChrome: NSObject {
             topBlur.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
             topBlur.bottomAnchor.constraint(equalTo: topBar.bottomAnchor),
 
-            backGlass.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
-            backGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            backButton.topAnchor.constraint(equalTo: backGlass.contentView.topAnchor),
-            backButton.bottomAnchor.constraint(equalTo: backGlass.contentView.bottomAnchor),
-            backButton.leadingAnchor.constraint(equalTo: backGlass.contentView.leadingAnchor),
-            backButton.trailingAnchor.constraint(equalTo: backGlass.contentView.trailingAnchor),
+            backButton.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
+            backButton.centerYAnchor.constraint(equalTo: content.centerYAnchor),
 
             titleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsGlass.leadingAnchor, constant: -10),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsStack.leadingAnchor, constant: -10),
             titleAtEdge,
 
-            actionsGlass.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
-            actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            actionsStack.topAnchor.constraint(equalTo: actionsGlass.contentView.topAnchor, constant: 2),
-            actionsStack.bottomAnchor.constraint(equalTo: actionsGlass.contentView.bottomAnchor, constant: -2),
-            actionsStack.leadingAnchor.constraint(equalTo: actionsGlass.contentView.leadingAnchor),
-            actionsStack.trailingAnchor.constraint(equalTo: actionsGlass.contentView.trailingAnchor)
+            actionsStack.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
+            actionsStack.centerYAnchor.constraint(equalTo: content.centerYAnchor)
         ])
     }
 
@@ -429,20 +414,22 @@ final class GlassChrome: NSObject {
         setVisible(topBar, !flag(top["hidden"]))
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
-        let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? .label
-        let fill = (top["fill"] as? String).flatMap { UIColor(hex: $0) } ?? accent
-        let onFill = (top["onFill"] as? String).flatMap { UIColor(hex: $0) } ?? .white
+        let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
         let hasBack = flag(top["back"])
-        let glass = flag(top["glass"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
-        backGlass.isHidden = !hasBack
-        titleAtEdge.isActive = !hasBack
-        titleAfterBack.isActive = hasBack
-        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink, glass: glass)
+        backButton.isHidden = !hasBack
+        if titleAfterBack.isActive != hasBack {
+            titleAfterBack.isActive = false
+            titleAtEdge.isActive = !hasBack
+            titleAfterBack.isActive = hasBack
+        }
+        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
         backButton.isEnabled = !flag(top["backDisabled"])
 
         let actions = (top["actions"] as? JSArray ?? []).compactMap { $0 as? JSObject }
+        // Remove spare fixed-width cells so the stack never tries to collapse a 44pt target.
+        while actionButtons.count > actions.count { actionButtons.removeLast().removeFromSuperview() }
         while actionButtons.count < actions.count {
             let button = ChromeButton(size: 44)
             button.tag = actionButtons.count
@@ -451,19 +438,14 @@ final class GlassChrome: NSObject {
             actionsStack.addArrangedSubview(button)
         }
         for (index, button) in actionButtons.enumerated() {
-            guard index < actions.count else { button.updateBell(nil); button.isHidden = true; continue }
             let action = actions[index]
-            button.isHidden = false
             button.isEnabled = !flag(action["disabled"])
-            let primary = flag(action["primary"])
-            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: ink, fill: primary ? fill : nil, glass: glass)
-            if primary { button.tintColor = onFill }
+            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String,
+                             showDot: flag(action["dot"]), tint: ink, textAction: true)
             button.updateBell(action["pulse"] as? String)
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
-            // A little room before the filled Plus; the plain icons sit edge to edge.
-            if index > 0 { actionsStack.setCustomSpacing(primary ? 6 : 0, after: actionButtons[index - 1]) }
         }
-        actionsGlass.isHidden = actions.isEmpty
+        actionsStack.isHidden = actions.isEmpty
     }
 
     private func applyDock(_ dock: JSObject) {

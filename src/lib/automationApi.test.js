@@ -244,12 +244,12 @@ describe('POST /api/log handler', () => {
     expect((await call(load(), { action: 'google_pay', deviceKey: KEY }, 'user-session')).statusCode).toBe(404);
   });
 
-  test('Apple Wallet alerts log online and in-app Apple Pay on the card account, labelled Apple Wallet', async () => {
+  test('Apple Wallet alerts log online and in-app Apple Pay on the card account, labelled Wallet', async () => {
     const handler = load();
     const res = await call(handler, { text: 'BPI Amore Cashback Card\n₱1,250.00 at SM Supermarket', app: 'Wallet', source: 'notification' });
     expect(res.statusCode).toBe(200);
     expect(calls[0].params).toMatchObject({ p_source: 'notification', p_transaction_type: 'expense', p_amount: 1250, p_merchant: 'SM Supermarket', p_account_id: 'acct-bpi' });
-    expect(calls[0].params.p_note).toMatch(/^Logged from Apple Wallet/);
+    expect(calls[0].params.p_note).toMatch(/^Logged from Wallet/);
     const notice = await call(handler, { text: 'BPI Amore Cashback Card\nYour card is ready to use with Apple Pay.', app: 'Wallet', source: 'notification' });
     expect(notice.body).toMatchObject({ ignored: true, reason: 'not_a_transaction' });
     expect(calls).toHaveLength(1);
@@ -269,6 +269,21 @@ describe('POST /api/log handler', () => {
     expect(unclear.body.success).toBe(false);
     expect(unclear.body.notice).toBe(unclear.body.message);
     expect(unclear.body.notice).not.toBe('');
+  });
+
+  test.each([
+    ['wallet_payment', 'applepay', { amount: 80, merchant: 'Cafe', card: 'BPI Visa' }],
+    ['voice_shortcut', 'siri_shortcut', { text: 'I spent 80 pesos on a tricycle using my cash' }],
+  ])('%s and existing shortcuts share the same channel and retry key', async (alias, source, data) => {
+    const handler = load();
+    for (const name of [alias, source]) {
+      const res = await call(handler, { ...data, source: name, reference: 'SAMPLE-123' });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.source).toBe(source);
+    }
+    expect(calls[0].params.p_request_id).toMatch(/^[a-f0-9]{64}$/);
+    expect(calls[1].params.p_request_id).toBe(calls[0].params.p_request_id);
+    expect(calls[0].params.p_note).not.toMatch(/apple|siri/i);
   });
 
   test('unknown sources are stored as generic notifications, never trusted as given', async () => {
@@ -430,7 +445,11 @@ describe('POST /api/log handler', () => {
     const handler = load();
     const res = await call(handler, { amount: '₱99.00', merchant: '', card: 'BPI Visa', source: 'applepay' });
     expect(res.statusCode).toBe(200);
-    expect(calls[0].params.p_merchant).toBe('Apple Pay purchase');
+    expect(calls[0].params.p_merchant).toBe('Wallet purchase');
+    expect(calls[0].params.p_request_id).toBe(_test.idempotencyKey({
+      source: 'applepay', amount: 99, merchant: 'Apple Pay purchase', card: 'BPI Visa',
+      occurredAt: calls[0].params.p_occurred_at,
+    }));
   });
 
   test('an unmatched card name falls back to the device default account', async () => {

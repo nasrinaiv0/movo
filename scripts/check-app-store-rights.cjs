@@ -14,7 +14,7 @@ const PINNED_MEDIA = Object.freeze({
   'fonts/nunito-vietnamese.woff2': '61e5958cf3c731423456b31739aa454317ea3bdcb205dd87090e94f632c3642b',
   // MOVO's narrated first-party screen recording with synthetic examples.
   // Matching the release artifact does not establish rights or submission approval.
-  'movo-guide-v3.mp4': '003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d',
+  'movo-guide-v3.mp4': 'd22ecdc6f0db210e57d370f545373f98cc051eaff289109162f83afed513f2ff',
   // Cropped, silent MOVO screen montage supplied for Welcome and its still frame.
   'movo-welcome-v1.mp4': '7d8bc892e8cc222c6244d581cc6fcfb264a81330b40b9d0e777829c38f20bde0',
   'movo-welcome-v1.webp': '16d86603ca86fc05a7e80dfbe2682ebc53061d6bac68a90795cd9ce2c0b540c4',
@@ -100,7 +100,7 @@ function submissionGaps(root, evidence) {
   if (evidence.bundleId !== 'com.nasrinai.movo') gaps.push('canonical bundle ID');
   for (const key of REQUIRED) {
     const item = evidence.reviews?.[key];
-    if (item?.status !== 'reviewed' || !hasEvidenceFile(root, item.evidence)) gaps.push(key);
+    if (item?.status !== 'reviewed' || item.scope === 'apple-owner-approval' || !hasEvidenceFile(root, item.evidence)) gaps.push(key);
   }
   return gaps;
 }

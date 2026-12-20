@@ -46,4 +46,12 @@ function accountFor(accounts, hint) {
   return byWord || null;
 }
 
-module.exports = { cleanText, amountValue, accountFor };
+// Public recipe names and installed shortcuts must share the same stored
+// channels, including for duplicate detection and account history.
+function automationSource(source) {
+  if (source === 'wallet_payment') return 'applepay';
+  if (source === 'voice_shortcut') return 'siri_shortcut';
+  return source;
+}
+
+module.exports = { cleanText, amountValue, accountFor, automationSource };

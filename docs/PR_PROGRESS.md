@@ -1,3 +1,45 @@
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) accent headers and selective iOS glass
+
+Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-20-first-open-and-ios.md#accent-icons-and-selective-ios-button-glass). Integrated main 13ec4c0, kept bare accent icons and plain links, and confined native button glass to five account actions and the Wallet filter row. Removed the generic overlays implicated by [the contrast failure](https://github.com/nasrinaiv0/movo/actions/runs/50638318774). Passed 118 focused tests, 105 release checks, 70 smoke harness tests, 12 Watch checks and App Store web packaging. Reviewed the two browser renderings. Require fresh simulator and branch checks. Drafts #493 and #504 remain separate.
+
+On main, [run 50674368336](https://github.com/nasrinaiv0/movo/actions/runs/50674368336) built the iPhone + Apple Watch IPA and Apple accepted internal TestFlight upload 1.0.25 in the separate delivery job. Processing and availability remain unverified. This upload predates the new UI.
+
+## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
+
+Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.
+
+## 2026-12-20 — Wait for controls on cold iPhone startup
+
+Codex · [fix/ios-guest-readiness-20261220](engineering/updates/2026-12-20-ios-guest-readiness.md). [Main run 50653258718](https://github.com/nasrinaiv0/movo/actions/runs/50653258718) timed out on a blank WebView before Welcome appeared. Bound initial startup separately and preserve subsequent waits, consent and entitlement checks. Passed 93 local Python checks. Hosted iPhone and iPad verification pending. #493, #504 and #508 remain separate.
+
+## 2026-12-20 — Validate the internal IPA once after the final Apple build number check
+
+Codex · [fix/apple-recheck-build-20261220](engineering/updates/2026-12-20-apple-recheck-build.md). [Run 22](https://github.com/nasrinaiv0/movo/actions/runs/50642267421) signed 1.0.21 and then stopped at the last history check. Keep all duplicate checks, verify the archive twice and defer the internal Apple binary validation to delivery. 103 Node and 33 Python tests passed. Three macOS checks and hosted validation remain. #493, #504 and #508 are separate. No release started.
+
+## 2026-12-20 — Preserve the signing Mac's license notices
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Reproduction, checks and rollback](engineering/updates/2026-12-20-testflight-notices.md). Fixed a cross-platform notice mismatch before protected delivery. Added unsigned device product checks on both iPhone targets. Passed 103 Node, 33 local Python and 12 wearable checks. Three Python checks need macOS. No changes to the environment, credentials, build targets or approval scope.
+
+## 2026-12-20 — Record the seven iOS owner decisions
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Decision, tests, scope and rollback](engineering/updates/2026-12-20-apple-owner-decision.md). The MOVO project owner confirmed all seven topics for [1.0.20](https://github.com/nasrinaiv0/movo/actions/runs/50598874352). The two registers identify the source and owner-only scope. Checked dated references and hashes, 103 Node and 32 Linux Python tests. Three tests require macOS. Apple processing and public release evidence remain separate. Related drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain independent.
+
+## 2026-12-20 — Internal TestFlight for either iPhone target
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Scope, checks, limits and rollback](engineering/updates/2026-12-20-internal-testflight.md). [Run 21](https://github.com/nasrinaiv0/movo/actions/runs/50598874352) saved 1.0.20 and stopped before upload. A new internal-only export feeds the protected delivery job. Retain public evidence checks separately. Local validation passed 102 Node tests, 32 Python tests and 12 Watch checks. Three macOS tests and hosted checks pending. #493 and #504 remain drafts. No signing, upload, public approval or production change.
+
+## 2026-12-20 — Keep search available under iOS Settings
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [iPhone failure and follow-up](engineering/updates/2026-12-20-apple-upload-readiness.md#settings-on-iphone). The iPhone simulator opened Connected Accounts when targeting Theme. Restored search during the UIKit handoff and guarded the initial tap. Local build, 52 focused tests, 68 simulator tooling checks and six browser scenarios passed. Hosted recheck pending. Drafts #493 and #504 remain separate. No production changes.
+
+## 2026-12-20 — Record the store compliance playbook and its limits
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Local installation, audit and review checklist](engineering/updates/2026-12-20-store-playbook.md). The owner requested the playbook in working memory. Checked both app platforms and the repository listing drafts. Four expired rule entries interrupted the playbook's combined audit. The separate checks and their limitations are recorded. No store approval or production change. #493 and #504 remain independent.
+
+## 2026-12-20 — Separate a ready IPA from a held TestFlight upload
+
+Codex · `fix/apple-upload-readiness-20261220` · [Failure, change, verification and rollback](engineering/updates/2026-12-20-apple-upload-readiness.md). [#506](https://github.com/nasrinaiv0/movo/pull/506) merged as cf7a082. [Run 20](https://github.com/nasrinaiv0/movo/actions/runs/50581332114) saved 1.0.19 and stopped before upload. Check both review lists early and keep delivery gated. 100 Node and 29 Python tests passed locally, two macOS checks skipped. Hosted checks pending. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain separate. No production changes.
+
 ## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
 
 Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.

@@ -8,7 +8,9 @@ import subprocess
 import sys
 import tempfile
 
-from release import PROJECT, app_paths, check_companion, check_info, verify_resources
+from release import (NOTICE_SOURCE, PROJECT, app_paths, check_companion, check_disclosures, check_info,
+                     file_sha256, verify_resources)
+from intent_metadata import check_intents
 from signing import WATCH, Held, ipa_bundles, require
 
 
@@ -72,7 +74,10 @@ def check_ios_project(temp, target):
     for folder, bundle in app_paths(phone, target):
         check_info(plistlib.loads((folder / 'Info.plist').read_bytes()), bundle, version, '1')
         require((folder / 'Assets.car').is_file(), 'Missing compiled release artwork.')
+    check_intents(phone, compiled=True)
     count = verify_resources(phone)
+    check_disclosures(plistlib.loads((phone / 'Info.plist').read_bytes()),
+                      lambda name: (phone / name).read_bytes(), file_sha256(NOTICE_SOURCE))
     return (target + ' · unsigned Release verified for ' + ', '.join(bundles)
             + f' with privacy manifests and {count} web assets. No distribution signing.')
 

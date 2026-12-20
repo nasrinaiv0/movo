@@ -287,6 +287,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func setControlGlass(_ call: CAPPluginCall) {
         let controls = call.getArray("controls", JSObject.self) ?? []
         let dark = call.getBool("dark") ?? false
+        let rtl = call.getBool("rtl") ?? false
         DispatchQueue.main.async { [weak self] in
             guard let self = self, let web = self.bridge?.webView, !controls.isEmpty else {
                 self?.controlGlass?.clear()
@@ -295,7 +296,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             let host = self.controlGlass ?? ControlGlass(webView: web)
             self.controlGlass = host
-            call.resolve(["shown": host.apply(controls, dark: dark)])
+            call.resolve(["shown": host.apply(controls, dark: dark, rtl: rtl)])
         }
     }
 

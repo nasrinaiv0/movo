@@ -154,7 +154,7 @@
 
 .auth-head .auth-back {
   position: absolute; inset-inline-start: -6px; top: -6px; display: grid; place-items: center;
-  width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--field); color: var(--text);
+  width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--accent-ink, var(--accent));
 }
 .auth-head:dir(rtl) .auth-back svg { transform: scaleX(-1); }
 .auth-card .setup-legal-links { margin-block: -8px -6px; }

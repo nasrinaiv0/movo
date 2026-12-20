@@ -8178,10 +8178,8 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 /* Back shows the page at once (App.js finishes nested entrance animations before paint as well). */
 .screen.enter-back, .screen.enter-back > * { animation: none; }
 
-/* ===== Top header buttons (owner, 2026-11-12) =====
-   Icons stand on the page: no capsule, border, ring or fill around the utility icons or the back button, and they
-   sit closer together (44px minimum touch areas). Only the Plus ("add") button keeps its filled circle.
-   Applies on the web and Android; the iPhone app's native top bar does the same in GlassChrome.swift. */
+/* Header actions share the chosen readable accent, including Back and Add.
+   Keep the full touch areas and keyboard outline without a button surface. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons) {
   background: none !important;
   border: 0 !important;
@@ -8199,15 +8197,17 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::before,
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::after { display: none !important; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action) {
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  outline: 0;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  color: var(--accent-ink, var(--accent)) !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action)::after { display: none !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) > svg { color: inherit !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::after { display: none !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill) > :is(.round-button, .home-header-action) {
   --header-target: clamp(44px, 11vw, 48px);
   flex: 0 0 var(--header-target) !important;
@@ -8219,8 +8219,11 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
   max-height: var(--header-target) !important;
   border-radius: 50% !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):active { opacity: .8; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):active {
+  opacity: .8;
+  transform: none;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .screen-header .header-actions { gap: 6px !important; column-gap: 6px !important; }
 
 /* Light mode with no scenery: an off-white ("milk white") page instead of cool grey. Tinted themes keep theirs. */
@@ -9977,24 +9980,17 @@ html:has(.web-update[open]) { overflow: hidden; }
 }
 
 /* Keep the glyphs optically centered while the hit areas grow with the viewport. */
-.movo-app .screen-header .round-button::before { border-radius: inherit; }
 .movo-app .screen-header .notification-bell .red-dot { top: 6px; right: 7px; pointer-events: none; }
 .movo-app .screen-header .notification-bell > svg { transform-origin: 50% 20%; }
 .movo-app .screen-header .notification-bell:has(.red-dot) > svg path:first-child { fill: currentColor; fill-opacity: .14; }
-.movo-app .screen-header .round-button:is(:focus-visible, :active)::before { background: rgba(var(--accent-rgb), .1); }
 .movo-app .screen-header .header-utility-group .round-button > svg { stroke-width: 1.9; }
-.movo-app .screen-header .header-add-action { color: var(--on-accent); box-shadow: 0 3px 10px rgba(var(--accent-rgb), .2); }
-@media (hover: hover) {
-  .movo-app .screen-header .header-utility-group .round-button:hover::before { background: rgba(var(--accent-rgb), .09); }
-}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.ios-reduce-motion) .screen-header .notification-bell[data-bell-pulse] > svg {
     animation: movo-notification-ring .68s ease-in-out;
   }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) {
-    transition: transform .18s var(--spring), background-color .18s, box-shadow .18s;
-  }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active { transform: scale(.92); }
+  /* Scale just the icon. The hit area stays fixed under the finger. */
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) > svg { transition: scale .18s var(--spring); }
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active > svg { scale: .92; }
 }
 @keyframes movo-notification-ring {
   0%, 100% { transform: rotate(0); }
@@ -10022,8 +10018,9 @@ html:has(.web-update[open]) { overflow: hidden; }
    page is hidden and only the sheet's own content is drawn, on a transparent background. Everything else, including
    the sheet's sticky footers and fields, keeps its normal colours so text stays at its usual contrast. */
 .movo-app .sheet-backdrop[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
-/* Only the five Wallet filter titles have UIKit counterparts. Keep the DOM
-   buttons in the focus order and leave VoiceOver and hit testing in WebKit. */
+/* Show native button labels only after UIKit confirms they are drawn.
+   WebKit retains the buttons, focus, VoiceOver, form actions and hit testing. */
+.ios-control-glass .movo-app.movo-app :is(.intro-options, .auth-card) button[data-native-action],
 .ios-control-glass .movo-app.movo-app .wallet-chip-bar > .chip-row > button[data-chip][data-native-filter] {
   color: transparent !important;
   -webkit-text-fill-color: transparent;
@@ -10035,6 +10032,8 @@ html:has(.web-update[open]) { overflow: hidden; }
   -webkit-backdrop-filter: none !important;
   transition: none !important;
 }
+.ios-control-glass .movo-app button[data-native-action] > svg { opacity: 0; }
+.ios-control-glass .movo-app button[data-native-action]:active { transform: none !important; }
 .ios-control-glass .wallet-chip-bar .chip-row:has([data-native-filter][aria-pressed="true"]) .chip-ind { opacity: 0; }
 html.native-sheet-glass, html.native-sheet-glass body, html.native-sheet-glass #root { background: transparent !important; }
 html.native-sheet-glass .movo-app.movo-app { visibility: hidden; }
@@ -10384,8 +10383,6 @@ html.ios-interface .movo-app .quick-add-sheet {
 /* ---------- The bottom bar's lens across MOVO, with no rim (owner, 2026-12-15) ----------
    The same Clarity lens (components/DockRefraction.js `useLiquidLens`, 100% refraction, 63 dispersion) on the
    floating controls that sit over moving content, and nowhere else:
-   - the header utility capsule (search, notifications, settings) on Home, Wallet, Transactions and Menu: a clear
-     capsule with no fill, no shadow and no rim; the scenery and the list scrolling beneath bend at its edge;
    - the selection in chip rows (ranges, filters, sort): while it moves it stretches, lifts over the labels as a clear
      lens and settles behind the new chip, like the bottom bar's highlight (lib/dockGlide.js `glideHighlight`).
    Not on cards, sheets, dialogs, fields, the chat composer or short messages: their text needs a solid or frosted
@@ -10394,12 +10391,6 @@ html.ios-interface .movo-app .quick-add-sheet {
    Safari keep their surfaces unchanged. Reduced motion skips the glide; reduced transparency or more contrast drops
    the lens (the map is never built). */
 @supports (backdrop-filter: url("#movo-lens")) {
-  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header, .sub-header) .header-utility-group[data-lens] {
-    backdrop-filter: var(--lens-filter) !important;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
   /* The lens is on the unscaled core beside the stretching selection (`.chip-ind-core`, lib/dockGlide.js). Chromium
      does not round an SVG backdrop filter to the border radius, so the core is clipped to the pill. */
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind-core.is-on[data-lens] {

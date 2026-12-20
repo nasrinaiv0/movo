@@ -147,12 +147,13 @@ function parseMessage(input, { app = '', now = new Date(), offset = '+08:00' } =
   if (appleWallet) merchant = merchant.replace(/\s+(?:was|is|has been)\s+(?:approved|successful|completed|processed)\b.*$/i, '');
   // With the card named after "with", the title is the store.
   if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && paidWith) merchant = walletTitle(input);
-  if ((!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) && appleWallet && !transfer) merchant = type === 'income' ? 'Apple Pay refund' : 'Apple Pay purchase';
+  const walletFallback = appleWallet && !transfer && (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant));
+  if (walletFallback) merchant = type === 'income' ? 'Wallet refund' : 'Wallet purchase';
   if (!merchant || /^(php|p|₱)?\s?[\d.,]+$/i.test(merchant)) merchant = transfer ? `${institution || 'Account'} transfer` : `${institution || 'Bank'} ${type === 'income' ? 'credit' : 'payment'}`;
 
   const reference = clean((text.match(/\b(?:ref(?:erence)?\.?\s*(?:no\.?|number|#|id)?|(?:txn|transaction)\s+(?:id|no\.?|number))\s*[:#.]?\s*([A-Z0-9][A-Z0-9-]{4,40})/i) || [])[1], 120);
   return {
-    ok: true, type, transfer, amount, currency, merchant, reference,
+    ok: true, type, transfer, amount, currency, merchant, reference, walletFallback,
     accountHint: [institution, last4].filter(Boolean).join(' '),
     occurredAt: readDate(text, now, offset),
     text,

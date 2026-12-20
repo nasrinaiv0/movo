@@ -99,6 +99,12 @@ test('Apple evidence must be a nonempty regular file inside the review directory
   }).includes('nameAndTrademark');
 
   assert.equal(missing('review/summary.md'), false);
+  for (const status of ['complete','reviewed']) {
+    assert.ok(submissionGaps(root, {
+      bundleId: 'com.nasrinai.movo',
+      reviews: { nameAndTrademark: { status, scope:'apple-owner-approval', evidence:'docs/app-store/evidence/review/summary.md' } },
+    }).includes('nameAndTrademark'));
+  }
   for (const name of ['', 'review', 'empty.md', 'alias.md', 'alias-dir/summary.md', 'review/../empty.md']) {
     assert.equal(missing(name), true, 'reject ' + JSON.stringify(name));
   }

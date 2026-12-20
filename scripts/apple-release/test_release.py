@@ -3,16 +3,19 @@ import base64
 import datetime
 import hashlib
 import json
+import json
 import os
 import plistlib
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
 import check_targets
+from intent_metadata import check_intents
 import release
 import signing
 from signing import APP, WATCH, ATTEST, Held
@@ -129,8 +132,51 @@ class Contract(unittest.TestCase):
             with patch.object(release, 'run', side_effect=versions), self.assertRaises(Held):
                 release.tools()
 
+    def intent_fixture(self, work, description='Review a payment.'):
+        path = work / 'MOVO.xcarchive/Products/Applications/App.app/Metadata.appintents/extract.actionsdata'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'actions': [{'identifier': 'ReviewMOVOApplePayIntent',
+            'descriptionMetadata': {'descriptionText': {'key': description}}}]}))
+        return path
+
+    def test_intent_sources_and_translations(self):
+        source = self.temp / 'Another.swift'
+        for declaration in ('IntentDescription(\n  "Review APPLE payments")',
+                            'IntentDescription("Use Siri")', 'IntentDescription("applepay")',
+                            'IntentDescription(someVariable)', 'shortTitle: "Apple wallet"',
+                            'phrases: ["Hey Siri"]', '@Parameter(title: "Card", description: " Pay")'):
+            source.write_text('import AppIntents\n' + declaration)
+            with self.subTest(declaration=declaration), self.assertRaisesRegex(Held, 'ITMS-90626'):
+                check_intents(self.temp)
+        source.write_text('import AppIntents\nstatic var description = IntentDescription("Review payment")')
+        table = self.temp / 'Localizable.xcstrings'
+        def entry(value):
+            return {'localizations': {'fr': {'stringUnit': {'value': value}}}}
+        table.write_text(json.dumps({'strings': {'Login': entry('Apple'), 'Review payment': entry('Paiement')}}))
+        check_intents(self.temp)
+        table.write_text(json.dumps({'strings': {'Review payment': entry('Paiement Apple')}}))
+        with self.assertRaisesRegex(Held, 'ITMS-90626'):
+            check_intents(self.temp)
+        table.unlink()
+        for data in ['"Review payment" = "SIRI";'.encode('utf-16'),
+                     plistlib.dumps({'Review payment': 'Apple'}, fmt=plistlib.FMT_BINARY)]:
+            (self.temp / 'Localizable.strings').write_bytes(data)
+            with self.assertRaisesRegex(Held, 'ITMS-90626'):
+                check_intents(self.temp)
+
+    def test_generated_intent_metadata_stops_export(self):
+        with patch.object(release, 'run') as run:
+            self.intent_fixture(self.temp, 'Review Apple payments')
+            with self.assertRaisesRegex(Held, 'ITMS-90626'):
+                release.archive(self.temp, self.temp, TEAM, {APP: 'A', WATCH: 'B'}, '1.0.25')
+            run.assert_called_once()
+            self.assertIn('archive', run.call_args.args)
+        with self.assertRaisesRegex(Held, 'ITMS-90626'):
+            check_intents(self.temp / 'missing', compiled=True)
+
     def test_archive_export_commands_are_device_only(self):
         work = self.temp
+        self.intent_fixture(work)
         (work / 'export').mkdir()
         with patch.object(release, 'run') as run:
             with self.assertRaisesRegex(Held, 'exactly one'):
@@ -141,6 +187,104 @@ class Contract(unittest.TestCase):
             self.assertIn('MOVO_WATCH_PROFILE=B', archive.args)
             self.assertNotIn('-allowProvisioningUpdates', archive.args)
             self.assertIn('-exportArchive', export.args)
+
+    @unittest.skipUnless(sys.platform == 'darwin', 'Xcode advertises the internal-only export option on macOS')
+    def test_installed_xcode_supports_internal_testing_only(self):
+        release.require_internal_export_tool()
+
+    def test_export_options_are_manual_and_internal_only_for_a_requested_delivery(self):
+        for target in (signing.PHONE_ONLY, signing.COMBINED):
+            profiles = dict.fromkeys(signing.ipa_bundles(target), UUID)
+            for requested in ('false', 'true'):
+                options = signing.export_options(TEAM, FINGERPRINT, profiles, requested)
+                self.assertIs(options.get('testFlightInternalTestingOnly', False), requested == 'true')
+                self.assertEqual(options['method'], 'app-store-connect')
+                self.assertEqual(options['destination'], 'export')
+                self.assertEqual(options['provisioningProfiles'], profiles)
+                self.assertEqual(options['signingStyle'], 'manual')
+                self.assertIs(options['manageAppVersionAndBuildNumber'], False)
+                self.assertIs(options['uploadSymbols'], False)
+            for bad in ('yes', 'True', None):
+                with self.assertRaises(Held):
+                    signing.export_options(TEAM, FINGERPRINT, profiles, bad)
+
+    def test_internal_export_cannot_downgrade_to_app_store_eligible(self):
+        self.assertTrue(release.verify_export({'testFlightInternalTestingOnly': True,
+                                              'method':'app-store-connect','destination':'export'}, True))
+        for value in (False, 'true', None, 1):
+            with self.assertRaises(Held):
+                release.verify_export({'testFlightInternalTestingOnly':value,
+                                       'method':'app-store-connect','destination':'export'}, True)
+        with self.assertRaises(Held):
+            release.verify_export({'testFlightInternalTestingOnly':True,
+                                   'method':'app-store-connect','destination':'upload'}, True)
+
+    def test_delivery_rechecks_the_packaged_disclosures_and_keeps_encryption_answers_unchanged(self):
+        ipa = self.temp / 'MOVO.ipa'
+        phone = 'Payload/App.app/'
+        metadata = {**plistlib.loads(Path('ios/App/App/Info.plist').read_bytes()), **info(APP)}
+        files = {phone+'Info.plist':plistlib.dumps(metadata),
+                 phone+'PrivacyInfo.xcprivacy':Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes(),
+                 phone+'public/app-store-assets.json':b'{"policy":"original-only","approvedByApple":false}'}
+        for name in ['terms.html','privacy.html','third-party-notices.txt','support.html','account-deletion.html']:
+            files[phone+'public/'+name] = Path('public',name).read_bytes()
+
+        def check(changes=None, target=signing.PHONE_ONLY):
+            with zipfile.ZipFile(ipa, 'w') as archive:
+                for key, value in {**files, **(changes or {})}.items():
+                    archive.writestr(key,value)
+            notices = hashlib.sha256(files[phone+'public/third-party-notices.txt']).hexdigest()
+            release.check_internal_payload(ipa, target, '1.0', '1000.1.1', notices)
+
+        check()
+        watch = {phone+'Watch/MOVOWatch.app/Info.plist':plistlib.dumps(info(WATCH))}
+        check(watch, signing.COMBINED)
+        for changes in (watch, {phone+'public/privacy.html':b'changed'},
+                        {phone+'public/third-party-notices.txt':b'unlicensed'},
+                        {phone+'PrivacyInfo.xcprivacy':plistlib.dumps({})},
+                        {phone+'public/app-store-assets.json':b'{"policy":"unreviewed"}'},
+                        {phone+'Info.plist':plistlib.dumps({**metadata,'NSCameraUsageDescription':''})},
+                        {phone+'Info.plist':plistlib.dumps({**metadata,'ITSAppUsesNonExemptEncryption':False})},
+                        {phone+'Info.plist':plistlib.dumps({**metadata,'NSAppTransportSecurity':{'NSAllowsArbitraryLoads':True}})}):
+            with self.assertRaises(Held):
+                check(changes)
+        with self.assertRaises(Held):
+            check(target=signing.COMBINED)
+
+    def test_delivery_uses_the_producer_notices_across_runners_and_rejects_tampering(self):
+        # npm installs a platform-specific canvas package on the signing Mac.
+        # The delivery checkout has no node_modules and carries a different notice.
+        local = Path('public/third-party-notices.txt').read_bytes()
+        generated = self.temp / 'generated.txt'
+        generated.write_bytes(local + b'\nSynthetic optional darwin-arm64 notice\n')
+        source = self.temp / 'export.ipa'
+        phone = 'Payload/App.app/'
+        metadata = {**plistlib.loads(Path('ios/App/App/Info.plist').read_bytes()), **info(APP)}
+        with zipfile.ZipFile(source, 'w') as archive:
+            archive.writestr(phone+'Info.plist', plistlib.dumps(metadata))
+            archive.write('ios/App/App/PrivacyInfo.xcprivacy', phone+'PrivacyInfo.xcprivacy')
+            archive.writestr(phone+'public/app-store-assets.json', b'{"policy":"original-only","approvedByApple":false}')
+            for name in ['terms.html','privacy.html','support.html','account-deletion.html']:
+                archive.write(Path('public',name), phone+'public/'+name)
+            archive.write(generated, phone+'public/third-party-notices.txt')
+        out = self.temp / 'movo-ipa'
+        env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a'*40, GITHUB_RUN_ID='1',
+                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='true', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
+        with patch.object(release, 'NOTICE_SOURCE', generated):
+            digest = release.evidence(source, out, env, {}, 1, internal_only=True)
+        receipt = out / 'manifest.json'
+        with patch.dict(os.environ, **env, VERIFIED_SHA256=digest):
+            release.verify_internal(self.temp)
+            self.assertEqual((out/'MOVO.ipa').read_bytes(), source.read_bytes())
+            manifest = json.loads(receipt.read_text())
+            for bad in (hashlib.sha256(local).hexdigest(), None, ''):
+                manifest['compliance']['licenseNoticesSha256'] = bad
+                receipt.write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(Held, 'license notices'):
+                    release.verify_internal(self.temp)
+            (out/'MOVO.ipa').write_bytes(b'tampered')
+            with self.assertRaisesRegex(Held, 'differs from the verified build'):
+                release.verify_internal(self.temp)
 
     def test_certificate_team_expiry_and_empty_identity(self):
         values = {signing.CERT: b'synthetic', signing.PASSWORD: 'synthetic', 'APPLE_TEAM_ID': TEAM}
@@ -157,6 +301,7 @@ class Contract(unittest.TestCase):
         work = self.temp / 'movo-signing'
         env = dict.fromkeys(signing.SECRET_NAMES, base64.b64encode(b'fictional').decode())
         env['APPLE_TEAM_ID'] = TEAM
+        env['UPLOAD_REQUESTED'] = 'true'
         identifiers = {APP: UUID, WATCH: UUID.replace('1234', '5678')}
 
         def decode(_, bundle):
@@ -171,6 +316,7 @@ class Contract(unittest.TestCase):
             self.assertEqual(options['method'], 'app-store-connect')
             self.assertEqual(options['destination'], 'export')
             self.assertEqual(options['provisioningProfiles'], identifiers)
+            self.assertIs(options['testFlightInternalTestingOnly'], True)
             self.assertFalse(options['manageAppVersionAndBuildNumber'])
             self.assertEqual(len(list(directory.glob('*.mobileprovision'))), 2)
             signing.cleanup(self.temp)
@@ -192,10 +338,12 @@ class Contract(unittest.TestCase):
             self.assertEqual(installed, {APP: UUID})
             options = plistlib.loads((work / 'ExportOptions.plist').read_bytes())
             self.assertEqual(options['provisioningProfiles'], {APP: UUID})
+            self.assertFalse(options.get('testFlightInternalTestingOnly'))
             self.assertEqual(options['signingCertificate'], FINGERPRINT)
             self.assertEqual(options['method'], 'app-store-connect')
             self.assertFalse(options['manageAppVersionAndBuildNumber'])
             self.assertFalse((work / (WATCH + '.mobileprovision')).exists())
+            self.intent_fixture(work)
             (work / 'export').mkdir()
             (work / 'export/test.ipa').write_bytes(b'fixture')
             with patch.object(release, 'run') as run:
@@ -311,6 +459,16 @@ class Contract(unittest.TestCase):
         self.assertEqual(manifest['compliance']['submission'], 'not evaluated')
         self.assertEqual(manifest['commit'], env['GITHUB_SHA'])
         self.assertFalse(manifest['uploadRequested'])
+        self.assertIs(manifest['testFlightInternalTestingOnly'], False)
+        self.assertEqual(manifest['compliance']['internalOnlyExport'], 'not requested')
+        internal = self.temp / 'internal'
+        release.evidence(source, internal, {**env, 'UPLOAD_REQUESTED':'true'}, {'xcode':'26.6'}, 3, internal_only=True)
+        internal_receipt = json.loads((internal / 'manifest.json').read_text())
+        self.assertIs(internal_receipt['testFlightInternalTestingOnly'], True)
+        self.assertEqual(internal_receipt['compliance']['internalOnlyExport'], 'confirmed')
+        self.assertEqual(internal_receipt['sha256'], digest)
+        with self.assertRaises(Held):
+            release.evidence(source, self.temp / 'unconfirmed', {**env, 'UPLOAD_REQUESTED':'true'}, {}, 3)
         self.assertNotIn('do-not-print', json.dumps(manifest))
         phone = self.temp / 'phone'
         release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone only'}, {'xcode':'26.6'}, 3)
@@ -328,7 +486,11 @@ class Contract(unittest.TestCase):
                    UPLOAD_REQUESTED='true', DELIVERY='failure')
         waiting = summary({**env, 'STATUS': 'success', 'DELIVERY': 'pending', 'STEPS_JSON': '{}'})
         self.assertIn('Upload requested', waiting)
+        self.assertIn('TestFlight Internal Only', waiting)
         self.assertNotIn('dispatch reviewed main again', waiting)
+        self.assertNotIn('Accepted by Apple', waiting)
+        self.assertNotIn('store reviews for upload', waiting)
+        self.assertIn('Public submission remains separate', waiting)
         text = summary(env)
         self.assertIn('Download', text)
         self.assertIn('unconfirmed', text)
@@ -507,7 +669,11 @@ class ExportVerification(unittest.TestCase):
         self.assertEqual(set(self.work.iterdir()), before)
 
     def test_failed_inspection_cleans_up_and_produces_no_ipa_evidence(self):
-        with patch.dict(os.environ, BUILD_NUMBER='1000.1.1', VERSION='1.0'), \
+        signing_dir = self.work / 'movo-signing'
+        signing_dir.mkdir()
+        options = signing.export_options(TEAM, FINGERPRINT, self.profiles, 'true')
+        (signing_dir / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
+        with patch.dict(os.environ, BUILD_NUMBER='1000.1.1', VERSION='1.0', UPLOAD_REQUESTED='true'), \
                 patch.object(release, 'install', return_value=(TEAM, FINGERPRINT, self.profiles)), \
                 patch.object(release, 'tools'), patch.object(release, 'archive'), \
                 patch.object(release, 'inspect_ipa', side_effect=Held('Watch companion verification failed')), \

@@ -230,19 +230,22 @@ test('validation alone cannot send an IPA and deletes API material', t=>{
   assert(!fs.existsSync(path.join(dir,'temp/private_keys')));
 });
 
-test('only an explicit first-attempt owner upload on main may deliver the combined IPA',()=>{
+test('only an explicit first-attempt owner upload on main may deliver either signed iPhone target',()=>{
   const env={GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1',OWNER_ID:'9',GITHUB_ACTOR_ID:'9',
     GITHUB_REF:'refs/heads/main',GITHUB_REPOSITORY:'nasrinaiv0/movo',GITHUB_EVENT_NAME:'workflow_dispatch',
     UPLOAD_SELECTED:'true',ENABLED:'true',MOVO_REUSE_ONLY:'false',MOVO_BUILD_TARGET:'iPhone + Apple Watch'};
-  assert.equal(authorize(env),true);
-  assert.doesNotThrow(()=>checkUpload(env));
-  for (const mismatch of [{UPLOAD_SELECTED:'false'},{ENABLED:'false'},{GITHUB_ACTOR_ID:'10'},
-    {GITHUB_RUN_ATTEMPT:'2'},{GITHUB_REF:'refs/heads/dev'},{GITHUB_REPOSITORY:'fork/movo'},
-    {GITHUB_EVENT_NAME:'push'},{MOVO_REUSE_ONLY:'true'},{MOVO_BUILD_TARGET:'iPhone only'},
-    {MOVO_BUILD_TARGET:'Apple Watch only'},{GITHUB_RUN_ID:'0'},{OWNER_ID:'0',GITHUB_ACTOR_ID:'0'},
-    ...Object.keys(env).map(k=>({[k]:undefined}))]) {
-    assert.equal(authorize({...env,...mismatch}),false);
-    assert.throws(()=>checkUpload({...env,...mismatch}));
+  for (const MOVO_BUILD_TARGET of ['iPhone + Apple Watch','iPhone only']) {
+    const selected = {...env, MOVO_BUILD_TARGET};
+    assert.equal(authorize(selected),true);
+    assert.doesNotThrow(()=>checkUpload(selected));
+    for (const mismatch of [{UPLOAD_SELECTED:'false'},{ENABLED:'false'},{GITHUB_ACTOR_ID:'10'},
+      {GITHUB_RUN_ATTEMPT:'2'},{GITHUB_REF:'refs/heads/dev'},{GITHUB_REPOSITORY:'fork/movo'},
+      {GITHUB_EVENT_NAME:'push'},{MOVO_REUSE_ONLY:'true'},{MOVO_BUILD_TARGET:'iPhone'},
+      {MOVO_BUILD_TARGET:'Apple Watch only'},{GITHUB_RUN_ID:'0'},{OWNER_ID:'0',GITHUB_ACTOR_ID:'0'},
+      ...Object.keys(env).map(k=>({[k]:undefined}))]) {
+      assert.equal(authorize({...selected,...mismatch}),false);
+      assert.throws(()=>checkUpload({...selected,...mismatch}));
+    }
   }
 });
 
@@ -290,7 +293,10 @@ test('non-interactive conversions leave no key files after success or failure',t
 test('automatic build numbering respects Apple history, pending builds and archived IPAs', async () => {
   const env={APPLE_HIGHEST:'0',VERSION:'1.0',GITHUB_RUN_NUMBER:'3'};
   const select = (overrides, lookup = async () => Response.json({total_count:0})) => allocate({...env,...overrides},lookup);
-  assert.deepEqual(await select({}),{number:'1.0.2',filename:'MOVO-iOS-Signed-IPA-1.0-10002'});
+  // The rejected build may be absent from Apple's history and expired on GitHub.
+  assert.deepEqual(await select({}),{number:'1.0.25',filename:'MOVO-iOS-Signed-IPA-1.0-10025'});
+  assert.equal((await select({APPLE_HIGHEST:'10025'})).number,'1.0.26');
+  assert.equal((await select({GITHUB_RUN_NUMBER:'30'})).number,'1.0.29');
   const names = [];
   const chosen = await select({APPLE_HIGHEST:String(numeric('42.99.98'))}, async url => {
     names.push(new URL(url).searchParams.get('name'));

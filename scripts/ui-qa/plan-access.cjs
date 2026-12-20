@@ -42,6 +42,27 @@ const assert=require('node:assert/strict'),fs=require('fs');
     await filters.getByRole('button',{name:'All',exact:true}).click();
    }
    await page.waitForTimeout(500);
+   const icons=await page.locator('main .screen-header :is(.round-button, .back-button)').evaluateAll(buttons=>{
+    const probe=document.createElement('span');
+    probe.style.color='var(--accent-ink)';
+    document.querySelector('.movo-app').append(probe);
+    const ink=getComputedStyle(probe).color;
+    probe.remove();
+    return buttons.map(button=>{
+     const style=getComputedStyle(button), rect=button.getBoundingClientRect();
+     return {label:button.ariaLabel,ink,color:getComputedStyle(button.querySelector('svg')).color,
+      width:rect.width,height:rect.height,background:style.backgroundColor,image:style.backgroundImage,shadow:style.boxShadow};
+    });
+   });
+   assert.ok(icons.length>0,name);
+   for(const icon of icons){
+    const which=JSON.stringify({name,width,theme,icon});
+    assert.equal(icon.color,icon.ink,which);
+    assert.equal(icon.background,'rgba(0, 0, 0, 0)',which);
+    assert.equal(icon.image,'none',which);
+    assert.equal(icon.shadow,'none',which);
+    assert.ok(icon.width>=44 && icon.height>=44,which);
+   }
    const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,wide:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.right>innerWidth+1).slice(0,12)}));
    assert.equal(overflow.scroll>width,false,JSON.stringify({name,width,theme,overflow}));
   }

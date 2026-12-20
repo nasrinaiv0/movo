@@ -2,25 +2,10 @@ import Capacitor
 import UIKit
 import WebKit
 
-/// Shared by Wallet and native header actions. The tab bar already has one material.
-func movoButtonStyle(prominent: Bool, glass: Bool) -> UIButton.Configuration {
-    if glass && !UIAccessibility.isReduceTransparencyEnabled {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *) {
-            return prominent ? .prominentGlass() : .glass()
-        }
-        #endif
-        var material: UIButton.Configuration = prominent ? .filled() : .plain()
-        material.background.visualEffect = UIBlurEffect(style: .systemThinMaterial)
-        return material
-    }
-    return prominent ? .filled() : .plain()
-}
-
-/// A passive UIKit surface above the web view, below native navigation.
-/// The underlying HTML controls remain the only tap and accessibility targets.
+/// Passive native button faces for the Wallet filters and five account actions.
+/// WebKit remains the sole tap, focus, form and VoiceOver target.
 final class ControlGlass: UIView {
-    private var surfaces: [UIView] = []
+    private var buttons: [GlassButton] = []
 
     init(webView: WKWebView) {
         super.init(frame: webView.bounds)
@@ -35,123 +20,138 @@ final class ControlGlass: UIView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func clear() {
-        surfaces.forEach { $0.removeFromSuperview() }
-        surfaces.removeAll()
+        buttons.forEach { $0.removeFromSuperview() }
+        buttons.removeAll()
     }
 
-    func apply(_ items: [JSObject], dark: Bool) -> Bool {
+    func apply(_ items: [JSObject], dark: Bool, rtl: Bool) -> Bool {
         guard window != nil, !UIAccessibility.isReduceTransparencyEnabled,
-              !items.isEmpty, items.count <= 64 else { clear(); return false }
+              (1...5).contains(items.count) else { clear(); return false }
         overrideUserInterfaceStyle = dark ? .dark : .light
         for (index, item) in items.enumerated() {
-            guard let kind = item["kind"] as? String,
-                  let x = item["x"] as? Double, let y = item["y"] as? Double,
+            guard let x = item["x"] as? Double, let y = item["y"] as? Double,
                   let width = item["width"] as? Double, let height = item["height"] as? Double,
-                  let radius = item["radius"] as? Double,
-                  [x, y, width, height, radius].allSatisfy({ $0.isFinite }),
-                  width >= 8, height >= 6, radius >= 0 else { clear(); return false }
+                  [x, y, width, height].allSatisfy({ $0.isFinite }),
+                  width >= 8, height >= 6 else { clear(); return false }
             let frame = CGRect(x: x, y: y, width: width, height: height)
             guard bounds.insetBy(dx: -1, dy: -1).contains(frame) else { clear(); return false }
-            let pressed = item["pressed"] as? Bool == true
-            if kind == "filter" {
-                guard let title = item["title"] as? String, !title.isEmpty, title.count <= 80,
-                      let font = item["font"] as? Double, font.isFinite else { clear(); return false }
-                let button = surface(at: index) { UIButton(type: .system) }
-                button.frame = frame
-                let selected = item["selected"] as? Bool == true
-                let size = CGFloat(min(40, max(10, font)))
-                var style = movoButtonStyle(prominent: selected, glass: true)
-                style.cornerStyle = .capsule
-                style.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2)
-                style.title = title
-                style.baseForegroundColor = selected ? .systemBackground : .label
-                if selected { style.baseBackgroundColor = .label }
-                style.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-                    var attributes = incoming
-                    attributes.font = .systemFont(ofSize: size, weight: selected ? .bold : .semibold)
-                    return attributes
-                }
-                button.configuration = style
-                button.titleLabel?.numberOfLines = 1
-                button.titleLabel?.adjustsFontSizeToFitWidth = true
-                button.titleLabel?.minimumScaleFactor = 0.8
-                button.isHighlighted = pressed
-            } else {
-                guard ["button", "field", "switch", "placeholder", "dialog"].contains(kind) else {
-                    clear(); return false
-                }
-                let material = surface(at: index) { ControlMaterial() }
-                material.apply(frame: frame, radius: CGFloat(radius), kind: kind, pressed: pressed)
+            if index == buttons.count {
+                let button = GlassButton(frame: frame)
+                addSubview(button)
+                buttons.append(button)
             }
+            buttons[index].frame = frame
+            guard buttons[index].configure(item, dark: dark, rtl: rtl) else { clear(); return false }
         }
-        while surfaces.count > items.count { surfaces.removeLast().removeFromSuperview() }
+        while buttons.count > items.count { buttons.removeLast().removeFromSuperview() }
         return true
-    }
-
-    private func surface<T: UIView>(at index: Int, make: () -> T) -> T {
-        if index < surfaces.count, let existing = surfaces[index] as? T { return existing }
-        let view = make()
-        if index < surfaces.count {
-            surfaces[index].removeFromSuperview()
-            surfaces[index] = view
-        } else {
-            surfaces.append(view)
-        }
-        insertSubview(view, at: index)
-        return view
     }
 }
 
-/// Keep WebKit's live text, cursor, selection, icons and switch state sharp.
-/// Apply the system effect directly to the outside of controls with an open
-/// centre. Loading placeholders have no foreground content and take full glass.
-private final class ControlMaterial: UIVisualEffectView {
-    private var shape: String?
-    private let rim = CAShapeLayer()
+/// Keep the label and mark above the native material. A backdrop over a WebKit
+/// label can blur it even when the effect view has a transparent centre mask.
+private final class GlassButton: UIView {
+    private let button = UIButton(type: .system)
+    private let label = UILabel()
 
-    init() {
-        super.init(effect: Self.material())
-        clipsToBounds = true
-        layer.cornerCurve = .continuous
-        rim.fillColor = nil
-        rim.strokeColor = UIColor.black.cgColor
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        button.isUserInteractionEnabled = false
+        addSubview(button)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.85
+        addSubview(label)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    private static func material() -> UIVisualEffect {
+    private func buttonStyle(prominent: Bool) -> UIButton.Configuration {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            let glass = UIGlassEffect(style: .clear)
-            glass.isInteractive = true
-            return glass
+            return prominent ? .prominentGlass() : .glass()
         }
         #endif
-        return UIBlurEffect(style: .systemThinMaterial)
+        var style: UIButton.Configuration = prominent ? .filled() : .plain()
+        style.background.visualEffect = UIBlurEffect(style: .systemThinMaterial)
+        return style
     }
 
-    func apply(frame rect: CGRect, radius: CGFloat, kind: String, pressed: Bool) {
-        let corner = min(radius, min(rect.width, rect.height) / 2)
-        let rebuild = rect.size != bounds.size || layer.cornerRadius != corner || shape != kind
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
-        frame = rect
-        contentView.backgroundColor = pressed ? UIColor.label.withAlphaComponent(0.12) : .clear
-        guard rebuild else { return }
-        shape = kind
-        layer.cornerRadius = corner
-        if kind == "placeholder" { layer.mask = nil; return }
+    func configure(_ item: JSObject, dark: Bool, rtl: Bool) -> Bool {
+        guard let kind = item["kind"] as? String,
+              let title = item["title"] as? String, !title.isEmpty, title.count <= 80,
+              let size = item["font"] as? Double, size.isFinite, (10...40).contains(size) else { return false }
+        let filter = kind == "filter"
+        let welcome = kind == "signup" || kind == "signin"
+        let selected = item["selected"] as? Bool == true
+        let pressed = item["pressed"] as? Bool == true
+        let primary: UIColor = dark ? .white : .black
+        let inverse: UIColor = dark ? .black : .white
+        let fill: UIColor?
+        let ink: UIColor
+        switch kind {
+        case "filter":
+            fill = selected ? primary : nil
+            ink = selected ? inverse : primary
+        case "signup", "apple", "google":
+            fill = primary
+            ink = inverse
+        case "signin":
+            fill = inverse
+            ink = primary
+        case "email":
+            guard let accent = UIColor(hex: item["fill"] as? String),
+                  let foreground = UIColor(hex: item["ink"] as? String) else { return false }
+            fill = accent
+            ink = foreground
+        default:
+            return false
+        }
+        let font = UIFont.systemFont(ofSize: CGFloat(size), weight: welcome || selected ? .bold : .semibold)
+        let text = NSMutableAttributedString(string: title, attributes: [.font: font, .foregroundColor: ink])
+        if welcome || kind == "apple" || kind == "google" {
+            guard let png = item["icon"] as? String, png.count <= 32768,
+                  let data = Data(base64Encoded: png), let image = UIImage(data: data, scale: 3) else { return false }
+            let mark = NSTextAttachment()
+            mark.image = kind == "google" ? image : image.withTintColor(ink, renderingMode: .alwaysOriginal)
+            let side: CGFloat = welcome ? 22 : 20
+            mark.bounds = CGRect(x: 0, y: (font.capHeight - side) / 2, width: side, height: side)
+            let spacer = NSAttributedString(string: "  ", attributes: [.font: font])
+            let icon = NSMutableAttributedString(attributedString: NSAttributedString(attachment: mark))
+            if welcome {
+                icon.append(spacer)
+                text.insert(icon, at: 0)
+            } else {
+                let range = (title as NSString).range(of: "{brand}")
+                guard range.location != NSNotFound else { return false }
+                if range.location > 0 { icon.insert(spacer, at: 0) }
+                if NSMaxRange(range) < text.length { icon.append(spacer) }
+                text.replaceCharacters(in: range, with: icon)
+            }
+        }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
+        text.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: text.length))
 
-        // UIKit's image mask can leave the glass backdrop covering the title.
-        // Clip the composited effect at the layer, as in the dock's fading blur.
-        // The stroked path has no fill anywhere over live WebKit content.
-        let edge = min(kind == "switch" ? 1.5 : 2.5, min(rect.width, rect.height) * 0.12)
-        let inset = edge / 2
-        rim.frame = bounds
-        rim.lineWidth = edge
-        rim.path = UIBezierPath(roundedRect: bounds.insetBy(dx: inset, dy: inset),
-                                cornerRadius: max(0, corner - inset)).cgPath
-        layer.mask = rim
+        var style = buttonStyle(prominent: fill != nil)
+        if filter || welcome {
+            style.cornerStyle = .capsule
+        } else {
+            style.cornerStyle = .fixed
+            style.background.cornerRadius = 14
+        }
+        style.contentInsets = .zero
+        if let fill = fill { style.baseBackgroundColor = fill }
+        button.frame = bounds
+        button.tintColor = fill
+        button.configuration = style
+        button.isHighlighted = pressed
+        label.frame = bounds.insetBy(dx: filter ? 2 : 10, dy: 0)
+        label.attributedText = text
+        label.alpha = pressed ? 0.74 : 1
+        // Use the wrapping WebKit button at accessibility sizes that cannot fit.
+        let natural = label.intrinsicContentSize
+        return natural.height <= bounds.height && natural.width * label.minimumScaleFactor <= label.bounds.width
     }
 }

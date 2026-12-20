@@ -2,13 +2,15 @@
 
 [Prepare store records on an iPhone](IPHONE_REVIEW.md)
 
+**20 December 2026** · The [seven owner decisions](evidence/apple-owner-1-0-20.md) are complete for iOS 1.0.20. The earlier planning notes below describe the baseline at the time. Public release evidence, store processing and approval by Apple are tracked separately.
+
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or signed approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
 ## Solo GitHub releases
 
 Start with the [owner guide](OWNER_RELEASE.md). Both protected release environments allow only the main branch with administrator bypass disabled. Retain existing required reviewers and self-review prevention. The checks accept an environment with a main-only policy and no GitHub reviewer rule. Preserve existing pull request and strict CI rules. The merged main SHA must pass Phase 1, both PostgreSQL versions, iPhone and iPad, and Android.
 
-A signed download needs no custom paperwork. [build-records.json](build-records.json) is an optional tracker for applicable store declarations and rights and licensing. For delivery and submission, use [evidence.json](evidence.json) for the exact candidate. Both stages check the integrity of the applicable files. No separate reviewer signature is required. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
+A signed download needs no custom paperwork. [build-records.json](build-records.json) is an optional tracker for applicable store declarations and rights and licensing. For public delivery and submission, use [evidence.json](evidence.json) for the exact candidate. Both stages check the integrity of the applicable files. No separate reviewer signature is required. GitHub release jobs do not approve a store listing. Only supply redacted evidence for this public repository. Keep signing secrets in the applicable protected environment. The [Apple instructions](../app-store/GITHUB_IPA_RELEASE.md) cover the additional rights record and TestFlight setup.
 
 ## P0 — safety and legal
 Correct canonical Terms sticker sync and Friends chat/card/avatar disclosures. Require counsel/owner review, actual locale reconciliation and renewed legal acceptance. Verify existing message report capability (currently flag-gated), block/report scope, harmful-content prevention including nonconsensual intimate imagery, moderation queue and response operations. Implement in-app AI response reporting and restricted-content prevention where absent; verify explicit third-party consent, provider retention, voice/receipt processing and revocation. No flag activation. Prove complete disposable-account deletion, including Friends, receipts, cloud/local, billing exceptions, retention, retries and backup lifecycle. No customer data.
@@ -34,10 +36,11 @@ Run `node --test scripts/check-store-compliance.test.cjs` and `node scripts/chec
 | Stage | Command, replacing STORE with apple or google | Evidence |
 | --- | --- | --- |
 | Download | `node scripts/check-store-compliance.cjs STORE build` | Automatic identity and metadata validation. The optional notes are separate. Review store declarations and applicable rights before uploading. |
-| Upload | `node scripts/check-store-compliance.cjs STORE upload` | Exact candidate, eight common topics and two platform topics. TestFlight also checks the four Apple rights records and run-specific GitHub approval. |
+| Internal TestFlight | `node scripts/check-store-compliance.cjs apple testflight` | Clean candidate and disclosure files. The [protected workflow](../app-store/GITHUB_IPA_RELEASE.md#delivery-review) separately verifies the internal-only export, authorization, privacy, licensing, security and original signed artifact. |
+| Public upload | `node scripts/check-store-compliance.cjs STORE upload` | Exact candidate, eight common topics and two platform topics. Apple also requires the four pre-upload rights records. |
 | Submission | `node scripts/check-store-compliance.cjs STORE submission` | Upload requirements plus signed device, live backend and purchase lifecycle evidence. Google also requires Android binary and Wear evidence. Preserve the separate Apple rights and submission requirements. |
 
-The delivery register uses schema 3. All 17 substantive rows start pending. Recheck earlier worksheets against the current candidate. Use actual dated reviews and nonempty, redacted files with matching SHA-256 hashes. A passing command cannot certify their accuracy or authorize dispatch, delivery or store approval.
+The public delivery register uses schema 3. All 17 substantive rows start pending. Recheck earlier worksheets against the current candidate. Use actual dated reviews and nonempty, redacted files with matching SHA-256 hashes. A passing command cannot certify their accuracy or authorize dispatch, delivery or store approval.
 
 Independent Claude/Codex reviewer: inspect exact source diff and source fingerprint, canonical legal regeneration, localization, eligibility re-ack, Friends/AI safety and data disclosure, account erasure, provider contracts, release scripts and all original CI and financial regressions. Review actual signed screenshots, accessible responsive UI, compact padding/typography, reduced motion and privacy controls, without duplicate financial/auth architecture. Report unresolved findings, document before changes, do not self-approve or merge.
 

@@ -105,17 +105,35 @@ describe('native bridge startup and fallback', () => {
   });
   afterEach(() => { stop?.(); stop = null; document.documentElement.classList.remove('ios-system-appearance'); platform.mockRestore(); native.mockRestore(); canvas.mockRestore(); jest.clearAllMocks(); });
 
-  test('header actions follow the MOVO glass preference and Reduce Transparency', async () => {
+  test.each([false, true])('header icons stay plain with glass enabled and Reduce Transparency %s', async reduced => {
     document.querySelector('.movo-app').classList.add('glass-on');
+    document.documentElement.classList.toggle('ios-reduce-transparency', reduced);
     stop = startNativeChrome(); await flush();
-    expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.glass).toBe(true);
-    stop();
-    document.documentElement.classList.add('ios-reduce-transparency');
     try {
-      stop = startNativeChrome(); await flush();
-      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.glass).toBe(false);
+      const { top } = MovoNative.setChrome.mock.calls.at(-1)[0];
+      expect(top.glass).toBeFalsy();
+      expect(top.actions).toMatchObject([{ primary: false, label: 'Save' }]);
+      expect(top.fill).toBeUndefined();
     } finally {
       document.documentElement.classList.remove('ios-reduce-transparency');
+    }
+  });
+
+  test('Back and all actions use the live readable accent, independent of the dock colour', async () => {
+    jest.useFakeTimers();
+    try {
+      const app = document.querySelector('.movo-app');
+      app.style.cssText = '--accent-ink:#a8c5f2; --nav-tier:#d1a55e';
+      app.querySelector('header').insertAdjacentHTML('afterbegin', '<button class="back-button">Back</button>');
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0]).toMatchObject({
+        accent: '#d1a55e', top: { back: true, ink: '#a8c5f2' },
+      });
+      app.style.setProperty('--accent-ink', '#f5cee1');
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.ink).toBe('#f5cee1');
+    } finally {
+      stop?.(); stop = null; jest.useRealTimers();
     }
   });
 

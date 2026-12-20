@@ -1,41 +1,72 @@
-// WKWebView owns interaction, focus and accessibility. UIKit gets visible frames,
-// never field contents, placeholders, account names, button text or screen captures.
-// Only the five fixed Wallet filter titles are mirrored as native button titles.
+// The glass bridge accepts only Wallet filters and the five account actions.
+// It never reads an input value, a form, a notice, or arbitrary button text.
+import { WALLET_FILTERS } from './walletAccountFilters';
+import { t as tr } from './i18n';
+import { iconPng } from './nativeIcon';
+
 const FILTER = '.wallet-chip-bar > .chip-row > button[data-chip]';
-const FIELD = 'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), textarea, select, [contenteditable="true"], [role="textbox"]';
-const PLACEHOLDER = '.skeleton-line, .skeleton-figure';
-const SELECTOR = [FILTER, FIELD, PLACEHOLDER, 'button', '[role="button"]', '.confirm-dialog'].join(',');
-const SKIP = '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"], .bottom-nav, .native-chrome .screen-header, .native-chrome .home-header';
-const LIMIT = 64;
-const ATTR = 'data-native-filter';
+const ACCOUNT = [
+  ['.movo-intro .intro-options > button.intro-signup', 'signup'],
+  ['.movo-intro .intro-options > button.intro-signin', 'signin'],
+  ['.auth-card .auth-providers > button.auth-apple', 'apple'],
+  ['.auth-card .auth-providers > button.auth-google', 'google'],
+  ['.auth-card .auth-form:not(.auth-code-form) > button.auth-submit', 'email'],
+];
+const SELECTOR = [FILTER, ...ACCOUNT.map(([selector]) => selector)].join(',');
+const SKIP = '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]';
+const FILTER_ATTR = 'data-native-filter';
+const ACTION_ATTR = 'data-native-action';
+
+// Wait for the screen, form and button row to finish entering. The looping
+// Welcome artwork is a sibling, so it never delays the buttons.
+function entering(nodes, app) {
+  const parents = new Set();
+  for (const node of nodes) {
+    for (let parent = node.parentElement; parent && parent !== app && !parents.has(parent); parent = parent.parentElement) {
+      parents.add(parent);
+      if (parent.getAnimations?.().some(animation => animation.playState === 'running' &&
+          animation.effect?.getTiming().iterations !== Infinity)) return true;
+    }
+  }
+  return false;
+}
 
 function measure(node, pressed, view) {
   if (node.disabled || node.closest(SKIP)) return null;
-  const track = node.matches('.toggle') && node.querySelector('.toggle-track');
-  const target = track || node;
-  const box = target.getBoundingClientRect();
+  const box = node.getBoundingClientRect();
   const viewport = view.visualViewport;
   const x = box.left - (viewport?.offsetLeft || 0);
   const y = box.top - (viewport?.offsetTop || 0);
   const { width, height } = box;
   if (![x, y, width, height].every(Number.isFinite) || width < 8 || height < 6 || x < 0 || y < 0 ||
       x + width > (viewport?.width || view.innerWidth) || y + height > (viewport?.height || view.innerHeight)) return null;
-  const style = view.getComputedStyle(target);
+  const style = view.getComputedStyle(node);
   if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return null;
   // A fixed toolbar, popover, or a clipped scroll container can cover a control.
   const doc = node.ownerDocument;
   if (doc.elementFromPoint) {
     const hit = doc.elementFromPoint(x + width / 2, y + height / 2);
-    if (!node.contains(hit) && !(node.matches(PLACEHOLDER) && hit?.contains(node))) return null;
+    if (!node.contains(hit)) return null;
   }
-  const radius = Math.min(width / 2, height / 2, parseFloat(style.borderTopLeftRadius) || 10);
-  const rect = { x, y, width, height, radius, pressed: pressed === node };
-  if (node.matches(FILTER) && !node.childElementCount && node.textContent.trim()) {
-    return { ...rect, kind:'filter', title:node.textContent.trim(), font:parseFloat(style.fontSize) || 12, selected:node.getAttribute('aria-pressed') === 'true' };
+  const frame = { x, y, width, height, font:parseFloat(style.fontSize) || 14, pressed: pressed === node };
+  if (node.matches(FILTER)) {
+    if (node.childElementCount) return null;
+    const title = node.textContent.trim();
+    if (!title || title.length > 80) return null;
+    return { ...frame, kind:'filter', title, selected:node.getAttribute('aria-pressed') === 'true' };
   }
-  const kind = track ? 'switch' : node.matches(FIELD) ? 'field' : node.matches(PLACEHOLDER) ? 'placeholder'
-    : node.matches('.confirm-dialog') ? 'dialog' : 'button';
-  return { ...rect, kind };
+  const kind = ACCOUNT.find(([selector]) => node.matches(selector))?.[1];
+  if (!kind) return null;
+  const title = kind === 'email' ? tr('Email me a code') : kind === 'signup' ? tr('Sign up')
+    : kind === 'signin' ? tr('Sign in') : tr('Continue with {brand}');
+  // Leave loading, wrapping, or differently labelled actions wholly in WebKit.
+  if (node.textContent.trim() !== title.replace('{brand}', '').trim() || height > 2 * frame.font + 30) return null;
+  if (kind === 'email') {
+    const palette = view.getComputedStyle(node.closest('.movo-app'));
+    return { ...frame, kind, title, fill:palette.getPropertyValue('--accent').trim(), ink:palette.getPropertyValue('--on-accent').trim() };
+  }
+  const svg = node.querySelector('svg');
+  return svg ? { ...frame, kind, title } : null;
 }
 
 export function startControlGlass(bridge) {
@@ -43,48 +74,65 @@ export function startControlGlass(bridge) {
   const root = doc.documentElement;
   const view = doc.defaultView;
   let frame = 0, timer = 0, revision = 0, last = '', stopped = false, pressed = null;
-  let filters = [];
+  let mirrored = [];
   const restore = () => {
-    for (const el of filters) el.removeAttribute(ATTR);
-    filters = [];
+    for (const el of mirrored) {
+      el.removeAttribute(FILTER_ATTR);
+      el.removeAttribute(ACTION_ATTR);
+    }
+    mirrored = [];
   };
   function clear() {
+    revision++;
     restore();
     if (!last) return;
     last = '';
-    revision++;
     Promise.resolve(bridge.setControlGlass({ controls:[] })).catch(() => {});
   }
-  function render() {
+  async function render() {
     frame = 0;
     if (stopped || timer) return;
     const app = doc.querySelector('.movo-app.glass-on');
     if (!app || !root.classList.contains('ios-control-glass') || root.classList.contains('ios-reduce-transparency') ||
-        doc.hidden || (view.visualViewport?.scale || 1) !== 1) { clear(); return; }
-    const layers = app.querySelectorAll('.sheet-backdrop, .confirm-layer');
-    const scope = layers[layers.length - 1] || app;
-    if (scope.matches('[data-glass-capture], .closing') || scope.querySelector('.sheet.dragging')) { clear(); return; }
+        doc.hidden || (view.visualViewport?.scale || 1) !== 1 ||
+        app.querySelector('.sheet-backdrop, .confirm-layer, [aria-modal="true"]:not(.movo-intro), .search-overlay, .log-prompt')) {
+      clear(); return;
+    }
+    const scope = app.querySelector('.movo-intro, .auth-card') || app;
+    const nodes = scope.querySelectorAll(SELECTOR);
+    if (!nodes.length || nodes.length > WALLET_FILTERS.length || entering(nodes, app)) { clear(); return; }
     const controls = [], next = [];
-    for (const node of scope.querySelectorAll(SELECTOR)) {
+    for (const node of nodes) {
       const item = measure(node, pressed, view);
       if (!item) continue;
-      if (item.kind === 'filter') next.push(node);
+      next.push(node);
       controls.push(item);
-      if (controls.length === LIMIT) break;
     }
     if (!controls.length) { clear(); return; }
-    const payload = { dark:app.classList.contains('theme-dark'), controls };
+    const payload = { dark:app.classList.contains('theme-dark'), rtl:app.dir === 'rtl', controls };
     const key = JSON.stringify(payload);
-    if (key === last && next.every((el,i) => el === filters[i])) return;
-    if (next.length !== filters.length || next.some((el,i) => el !== filters[i])) restore();
-    last = key;
+    const sameNodes = next.length === mirrored.length && next.every((el,i) => el === mirrored[i]);
+    if (key === last && sameNodes) return;
+    if (!sameNodes) restore();
     const request = ++revision;
-    Promise.resolve(bridge.setControlGlass(payload)).then(result => {
-      if (stopped || request !== revision) return;
+    try {
+      // Reuse the existing MOVO glyphs and original full-colour Google mark.
+      // Leave the web buttons alone until every icon and title is ready.
+      const artwork = [];
+      controls.forEach((item, i) => {
+        if (item.kind === 'filter' || item.kind === 'email') return;
+        artwork.push(iconPng(next[i].querySelector('svg'), item.kind === 'google').then(icon => { item.icon = icon; }));
+      });
+      if (artwork.length) await Promise.all(artwork);
+      if (request !== revision || stopped) return;
+      if (controls.some(item => 'icon' in item && !item.icon) || next.some(el => !el.isConnected)) { clear(); return; }
+      last = key;
+      const result = await bridge.setControlGlass(payload);
+      if (request !== revision || stopped) return;
       if (!result?.shown) { restore(); return; }
-      filters = next;
-      for (const el of filters) el.setAttribute(ATTR, '');
-    }).catch(() => { if (request === revision) restore(); });
+      mirrored = next;
+      mirrored.forEach((el, i) => el.setAttribute(controls[i].kind === 'filter' ? FILTER_ATTR : ACTION_ATTR, ''));
+    } catch { if (request === revision) clear(); }
   }
   function schedule() {
     if (!stopped && !timer && !frame) frame = view.requestAnimationFrame(render);
@@ -95,20 +143,23 @@ export function startControlGlass(bridge) {
     timer = view.setTimeout(() => { timer = 0; schedule(); }, 90);
   }
   function press(event) {
-    pressed = event.type === 'pointerdown' ? event.target.closest?.(SELECTOR) : null;
+    const next = event.type === 'pointerdown' ? event.target.closest?.(SELECTOR) : null;
+    if (next === pressed) return;
+    pressed = next;
     schedule();
   }
   function visibility() { if (doc.hidden) clear(); else schedule(); }
   const observer = new view.MutationObserver(schedule);
   observer.observe(root, { subtree:true, childList:true, characterData:true, attributes:true,
-    attributeFilter:['class','aria-pressed','aria-disabled','aria-hidden','disabled','hidden','inert','data-glass-capture','data-glass-active'] });
+    attributeFilter:['class','aria-pressed','aria-disabled','aria-hidden','disabled','hidden','inert','aria-modal','dir'] });
   const resize = view.ResizeObserver ? new view.ResizeObserver(schedule) : null;
   resize?.observe(doc.body);
   const events = [
     [doc, 'scroll', moving], [view, 'resize', moving], [view.visualViewport, 'resize', moving],
     [view.visualViewport, 'scroll', moving], [doc, 'pointerdown', press], [doc, 'pointerup', press],
     [doc, 'pointercancel', press], [doc, 'visibilitychange', visibility], [doc, 'transitionend', schedule],
-    [doc, 'animationend', schedule], [doc, 'focusin', schedule], [doc, 'focusout', schedule],
+    [doc, 'transitioncancel', schedule], [doc, 'animationend', schedule], [doc, 'animationcancel', schedule],
+    [doc, 'focusin', schedule], [doc, 'focusout', schedule],
   ];
   for (const [target, name, listener] of events) target?.addEventListener(name, listener, { capture:true, passive:true });
   schedule();

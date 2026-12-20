@@ -162,9 +162,16 @@ function deliver(api, file, temp, execute = spawnSync, upload = false) {
 }
 
 function requested(raw, highest) {
-  if (!/^[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}$/.test(raw || '') ||
-      !Number.isSafeInteger(highest) || highest < 0 || numeric(raw) <= highest) {
-    throw Error('Use a higher, non-duplicate build number, such as 42 or 1001.1.2.');
+  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}$/.test(raw)) {
+    throw Error('Invalid Apple build number. Start a fresh workflow to allocate it automatically.');
+  }
+  if (!Number.isSafeInteger(highest) || highest < 0 || highest > 99999999) {
+    throw Error('Invalid Apple build history. Check the version and App Store Connect records.');
+  }
+  if (numeric(raw) <= highest) {
+    const latest = [Math.floor(highest / 10000), Math.floor(highest / 100) % 100, highest % 100].join('.');
+    throw Error('Stopped duplicate or superseded Apple build ' + raw + '. The highest build or upload is ' +
+      latest + '. Check Apple delivery history and start a fresh workflow for an unused number.');
   }
   return raw;
 }
@@ -178,12 +185,36 @@ function checkBuildTarget(manifest,target=combined) {
   }
 }
 
-async function main(env, command) {
+function verifyArtifact(env, target, number) {
+  const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
+  const file = path.join(dir, 'MOVO.ipa');
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  checkBuildTarget(manifest, target);
+  const internal = env.UPLOAD_REQUESTED === 'true';
+  if (!['true','false'].includes(env.UPLOAD_REQUESTED) ||
+      manifest.distribution !== 'app-store-connect' || manifest.uploadRequested !== internal ||
+      manifest.testFlightInternalTestingOnly !== internal) {
+    throw Error('IPA export scope mismatch. Start a new run for TestFlight Internal Only.');
+  }
+  const digest = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+  if (manifest.sha256 !== digest || digest !== env.VERIFIED_SHA256 ||
+      fs.readFileSync(path.join(dir,'MOVO.ipa.sha256'), 'utf8') !== digest+'  MOVO.ipa\n' ||
+      manifest.build !== number || manifest.version !== env.VERSION || manifest.commit !== env.GITHUB_SHA ||
+      manifest.run !== env.GITHUB_RUN_ID || manifest.attempt !== env.GITHUB_RUN_ATTEMPT ||
+      !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA) || !/^[1-9]\d*$/.test(env.GITHUB_RUN_ID)) {
+    throw Error('IPA integrity mismatch. Rebuild.');
+  }
+  return file;
+}
+
+async function main(env, command, execute = spawnSync) {
   const {MOVO_BUILD_TARGET:target=combined} = env;
   ipaBundles(target);
   const upload = command === 'upload';
-  if (!['plan','validate','upload'].includes(command) ||
-      (upload && (target !== combined || env.UPLOAD_REQUESTED !== 'true' ||
+  if (!['plan','prepare','validate','upload'].includes(command) ||
+      (upload && (!env.MOVO_BUILD_TARGET || env.UPLOAD_REQUESTED !== 'true' ||
+                  env.GITHUB_RUN_ATTEMPT !== '1' || env.GITHUB_REF !== 'refs/heads/main' ||
+                  env.GITHUB_REPOSITORY !== 'nasrinaiv0/movo' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
                   env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
     throw Error('TestFlight delivery is disabled.');
   }
@@ -197,17 +228,18 @@ async function main(env, command) {
   // Never renumber a signed binary during validation or TestFlight delivery.
   const number = requested(env.BUILD_NUMBER, highest);
   if (id !== env.APP_ID) throw Error('App Store record changed.');
-  const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
-  const file = path.join(dir, 'MOVO.ipa');
-  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-  checkBuildTarget(manifest,target);
-  if (manifest.sha256 !== crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') ||
-      manifest.build !== number || manifest.version !== env.VERSION || manifest.commit !== env.GITHUB_SHA ||
-      manifest.bundleId !== bundle || manifest.sha256 !== env.VERIFIED_SHA256) throw Error('IPA integrity mismatch. Rebuild.');
-  deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'), spawnSync, upload);
+  const file = verifyArtifact(env, target, number);
+  // A validation can become visible in buildUploads. Keep all history and
+  // byte checks, then validate once after the last read for this candidate.
+  // Never exempt a matching upload, even when its number equals our own.
+  if (command === 'prepare' && env.UPLOAD_REQUESTED === 'true') {
+    console.log('Internal IPA verified. Apple validation will run in the protected TestFlight job before upload.');
+    return;
+  }
+  deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'), execute, upload);
   if (!upload) return;
   fs.appendFileSync(env.GITHUB_OUTPUT, 'accepted=true\n');
-  console.log('Apple accepted the delivery. Processing, testing and review are separate.');
+  console.log('Apple accepted the internal TestFlight upload. Check processing and export compliance in App Store Connect.');
 }
 
 if (require.main === module) main(process.env, process.argv[2]).catch(error => {
