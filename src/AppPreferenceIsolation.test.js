@@ -12,6 +12,7 @@ Object.defineProperty(globalThis,'crypto',{value:webcrypto,configurable:true});
 const OWNER = '123e4567-e89b-42d3-a456-426614174000';
 const ACCOUNT = '123e4567-e89b-42d3-a456-426614174001';
 let mockAuthCallback;
+const mockLedger=jest.fn(),mockDeletions=jest.fn(),mockReadPulse=jest.fn(),mockEndSession=jest.fn();
 let mockContext;
 let mockTier = 'pro';
 jest.mock('./screens/Home', () => {
@@ -19,7 +20,7 @@ jest.mock('./screens/Home', () => {
   const Home = jest.requireActual('./screens/Home').default;
   return { __esModule: true, default: props => { mockContext = props.c; return React.createElement(Home, props); } };
 });
-jest.mock('./lib/offlineSyncCloudAdapter', () => ({ ...jest.requireActual('./lib/offlineSyncCloudAdapter'), fetchOfflineSyncCloud: async () => ({ financial_accounts: [], transactions: [] }) }));
+jest.mock('./lib/offlineSyncCloudAdapter', () => ({ ...jest.requireActual('./lib/offlineSyncCloudAdapter'), fetchOfflineSyncCloud: (...args)=>mockLedger(...args) }));
 const mockLoadPreferences = jest.fn();
 const mockSavePreferences = jest.fn();
 const mockClearCloud = jest.fn();
@@ -34,6 +35,11 @@ jest.mock('./lib/nativePurchases', () => ({
 jest.mock('./lib/hybridWorkspaceRecovery', () => ({
   recoverHybridWorkspace: jest.fn(async () => null),
 }));
+jest.mock('./lib/liveSessions',()=>({
+  ...jest.requireActual('./lib/liveSessions'),
+  deviceList:async()=>[],confirmedRemovals:(...args)=>mockDeletions(...args),
+  readPulse:(...args)=>mockReadPulse(...args),
+}));
 jest.mock('./lib/supabaseClient', () => ({
   supabaseConfigured: true,
   supabase: {
@@ -42,7 +48,7 @@ jest.mock('./lib/supabaseClient', () => ({
   },
 }));
 jest.mock('./lib/financeRepository', () => ({
-  getCurrentSession: async () => null,
+  getCurrentSession: async () => null,signOut:(...args)=>mockEndSession(...args),
   listAccounts: async () => [], listTransactions: async () => [],
   listBudgets: async () => [], listAutomationInbox: async () => [],
   loadPreferences: (...args) => mockLoadPreferences(...args), savePreferences: (...args) => mockSavePreferences(...args),
@@ -101,6 +107,10 @@ describe('account preference isolation through real App auth transitions', () =>
   };
   beforeEach(async () => {
     mockTier = 'pro';
+    mockReadPulse.mockReset().mockImplementation(async owner=>({owner,session:'a'.repeat(64),version:null}));
+    mockLedger.mockReset().mockResolvedValue({financial_accounts:[],transactions:[]});
+    mockDeletions.mockReset().mockResolvedValue(true);
+    mockEndSession.mockReset().mockResolvedValue({localOnly:false});
     localStorage.clear();
     await Promise.all([clearHybridOwner(A), clearHybridOwner(B)]);
     savePreferenceScope(null, { ...setup, profileName: 'Gwen', subscriptions: [{ id: 'guest', name: 'Guest private' }] }, []);
@@ -117,9 +127,146 @@ describe('account preference isolation through real App auth transitions', () =>
   });
   afterEach(() => { act(() => root.unmount()); container.remove(); localStorage.clear(); });
 
+  const ledger=owner=>({
+    financial_accounts:[{id:ACCOUNT,user_id:owner,name:'Verified wallet',account_type:'cash',
+      opening_balance:429.35,currency:'PHP',is_archived:false,display_order:0}],
+    transactions:[],
+  });
+  const visibleNav=()=>container.querySelector('.bottom-nav, .side-nav, .fold-nav');
+  const settle=()=>act(async()=>{await new Promise(resolve=>setTimeout(resolve,90));});
+  const stored=id=>require('./lib/offlineWorkspaceStore').loadOfflineWorkspace(id);
+
+  test('a failed first read never creates a fake zero workspace and retry restores the ledger',async()=>{
+    mockReadPulse.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await auth(A);
+    expect(visibleNav()).toBeNull();
+    expect(container.querySelector('.movo-restore')).not.toBeNull();
+    expect(container.querySelector('.home-hero')).toBeNull();
+    expect(stored(A)).toBeNull();
+    mockLedger.mockResolvedValue(ledger(A));
+    await click(container,'Try again');await settle();
+    expect(visibleNav()).not.toBeNull();
+    expect(stored(A).working.financial_accounts[0].opening_balance).toBe(429.35);
+  });
+  test('bill creation during hydration retries a full snapshot only for the same session',async()=>{
+    const changed={owner:A,session:'a'.repeat(64),version:ACCOUNT};
+    mockReadPulse.mockResolvedValueOnce({...changed,version:null}).mockResolvedValue(changed);
+    mockLedger.mockResolvedValueOnce({financial_accounts:[],transactions:[]}).mockResolvedValue(ledger(A));
+    await auth(A);await settle();
+    expect(visibleNav()).not.toBeNull();
+    expect(mockLedger).toHaveBeenCalledTimes(2);
+    expect(stored(A).working.financial_accounts[0].opening_balance).toBe(429.35);
+  });
+  test('a changed session during the first cloud read never commits even for the same owner',async()=>{
+    mockReadPulse.mockResolvedValueOnce({owner:A,session:'a'.repeat(64),version:null})
+      .mockResolvedValue({owner:A,session:'b'.repeat(64),version:null});
+    mockLedger.mockResolvedValue(ledger(A));
+    await auth(A);
+    expect(visibleNav()).toBeNull();expect(stored(A)).toBeNull();
+    expect(mockLedger).toHaveBeenCalledTimes(1);
+  });
+  test('a fresh installation rejects duplicate transaction identifiers before opening the dashboard',async()=>{
+    const copy=ledger(A);
+    copy.transactions=[{id:ACCOUNT,user_id:A},{id:ACCOUNT,user_id:A}];
+    mockLedger.mockResolvedValue(copy);
+    await auth(A);
+    expect(visibleNav()).toBeNull();expect(stored(A)).toBeNull();
+  });
+  test.each(['local','global'])('sign-out requires confirmation and sends only the requested %s scope',async scope=>{
+    mockLedger.mockResolvedValue(ledger(A));
+    await auth(A);await settle();
+    let finish;
+    mockEndSession.mockImplementation(()=>new Promise(done=>{finish=done;}));
+    await act(async()=>{mockContext.signOutNow(scope);});
+    expect(mockEndSession).not.toHaveBeenCalled();
+    await act(async()=>document.querySelector('.confirm-accept').click());
+    expect(mockEndSession).toHaveBeenCalledWith({scope});
+    expect(visibleNav()).toBeNull();
+    await act(async()=>finish({localOnly:false}));
+    expect(visibleNav()).toBeNull();
+    expect(stored(A).working.financial_accounts).toEqual(ledger(A).financial_accounts);
+  });
+  test('a pending session or preference read cannot expose the previous dashboard',async()=>{
+    let release;
+    mockLoadPreferences.mockImplementationOnce(()=>new Promise(done=>{release=done;}));
+    await auth(A);
+    expect(visibleNav()).toBeNull();
+    expect(container.textContent).not.toContain('Gwen');
+    await auth(B);
+    expect(container.textContent).toContain('Bob');
+    await act(async()=>release({prefs:{profileName:'Private A'}}));
+    expect(container.textContent).not.toContain('Private A');
+    expect(stored(A)).toBeNull();
+    expect(stored(B).owner).toBe(B);
+  });
+  test('repeated sign-in restores the exact owner and refuses an unproved empty result',async()=>{
+    mockLedger.mockResolvedValueOnce(ledger(A));
+    await auth(A);await auth(null);
+    expect(visibleNav()).toBeNull();
+    expect(stored(A).working.financial_accounts[0].opening_balance).toBe(429.35);
+    mockDeletions.mockResolvedValue(false);
+    await auth(A);
+    expect(mockDeletions).toHaveBeenCalledWith(A,[expect.objectContaining({group:'financial_accounts',id:ACCOUNT})]);
+    expect(stored(A).working.financial_accounts[0].opening_balance).toBe(429.35);
+    expect(mockContext.accountsView[0].name).toBe('Verified wallet');
+    expect(mockContext.cloudMode).toBe(false);
+  });
+  test('a server revocation closes the sheet and navigation and stops protected work without deleting data',async()=>{
+    mockLedger.mockResolvedValue(ledger(A));
+    await auth(A);await settle();
+    expect(visibleNav()).not.toBeNull();
+    await act(async()=>mockContext.setSheet({name:'quickAdd'}));
+    expect(document.querySelector('.quick-add-option')).not.toBeNull();
+    mockReadPulse.mockRejectedValue({code:'PT401'});
+    await act(async()=>window.dispatchEvent(new Event('online')));await settle();
+    expect(visibleNav()).toBeNull();
+    expect(container.querySelector('.auth-card')).not.toBeNull();
+    expect(document.querySelector('.quick-add-option')).toBeNull();
+    expect(container.textContent).not.toContain('Alice');
+    expect(mockEndSession).toHaveBeenCalledTimes(1);
+    expect(stored(A).working.financial_accounts).toEqual(ledger(A).financial_accounts);
+    const before=mockReadPulse.mock.calls.length;
+    await act(async()=>window.dispatchEvent(new Event('focus')));await settle();
+    expect(mockReadPulse).toHaveBeenCalledTimes(before);
+  });
+  test('foreground sync checks an unchanged marker without downloading the ledger, then pulls a newer one once',async()=>{
+    mockLedger.mockResolvedValue(ledger(A));
+    await auth(A);await settle();
+    const before=mockLedger.mock.calls.length;
+    await act(async()=>window.dispatchEvent(new Event('focus')));await settle();
+    expect(mockLedger).toHaveBeenCalledTimes(before);
+    mockReadPulse.mockResolvedValue({owner:A,session:'a'.repeat(64),version:ACCOUNT});
+    const newer=ledger(A);newer.financial_accounts[0].opening_balance=500;
+    mockLedger.mockResolvedValue(newer);
+    await act(async()=>{window.dispatchEvent(new Event('online'));window.dispatchEvent(new Event('focus'));});
+    await settle();await settle();
+    expect(mockLedger).toHaveBeenCalledTimes(before+1);
+    expect(stored(A).working.financial_accounts[0].opening_balance).toBe(500);
+  });
+  test('a session with owner A cannot commit the results of an in-flight replacement after B logs in',async()=>{
+    let release;
+    mockLedger.mockImplementationOnce(()=>new Promise(done=>{release=done;}));
+    await auth(A);
+    expect(visibleNav()).toBeNull();
+    await auth(B);await settle();
+    await act(async()=>release(ledger(A)));
+    expect(stored(A)).toBeNull();
+    expect(stored(B).working.financial_accounts).toEqual([]);
+    expect(mockContext.session.user.id).toBe(B);
+    expect(visibleNav()).not.toBeNull();
+  });
+
   test('guest and owner lists stay isolated across A to B to signed-out to A', async () => {
     for (const owner of [A, B, null, A]) {
       await auth(owner);
+      if(!owner){
+        expect(container.querySelector('.auth-card')).not.toBeNull();
+        expect(container.querySelector('.bottom-nav, .side-nav')).toBeNull();
+        expect(container.textContent).not.toContain('Bob');
+        const checkbox=container.querySelector('.auth-card input[type=checkbox]');
+        if(checkbox&&!checkbox.checked)await act(async()=>checkbox.click());
+        await click(container,'Continue with this device only');
+      }
       expect(container.textContent).toContain(owner === A ? 'Alice' : owner === B ? 'Bob' : 'Gwen');
       const saved = readPreferenceScope({}, owner);
       expect(saved.prefs.subscriptions.map(item => item.id)).toEqual([owner === A ? 'a' : owner === B ? 'b' : 'guest']);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { saveSplashSnapshot, splashSnapshot } from './loadingScreen';
 
 // Match the three local CSS backgrounds. Never load a URL supplied by settings.
@@ -14,6 +14,7 @@ function artworkReady(start) {
 export function useLaunchSplash(config, today, decor, ready) {
   const snapshot = useMemo(() => splashSnapshot(config, today, { decor }), [config, today, decor]);
   const frame = useRef(null);
+  const [visible,setVisible]=useState(()=>Boolean(document.getElementById('movo-splash')));
   useEffect(() => { saveSplashSnapshot(snapshot); }, [snapshot]);
   useLayoutEffect(() => {
     const el = document.getElementById('movo-splash');
@@ -38,7 +39,7 @@ export function useLaunchSplash(config, today, decor, ready) {
       timer = window.setTimeout(() => {
         cancelled = true;
         el.classList.add('leaving');
-        window.setTimeout(() => el.remove(), 400);
+        window.setTimeout(() => { el.remove(); setVisible(false); }, 400);
       }, Math.max(0, end - performance.now()));
     }
     const current = frame.current;
@@ -50,4 +51,5 @@ export function useLaunchSplash(config, today, decor, ready) {
     }
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [ready, snapshot]);
+  return visible;
 }

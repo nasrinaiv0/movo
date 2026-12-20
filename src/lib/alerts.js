@@ -102,7 +102,7 @@ export function buildSystemNotices({ txs = [], now = new Date(), subs = null, bu
     const week = startOfWeek(now);
     out.push({ id: `tip-${week.toISOString().slice(0, 10)}`, kind: 'System', cat: 'catPromo', icon: 'spark', tone: 'green', at: week.toISOString(), title: 'Money tip', body: tip.key, vars: { ...(tip.vars || {}), ...Object.fromEntries(Object.entries(tip.money || {}).map(([k, v]) => [k, fmt(v)])) }, category: tip.category });
   }
-  // Sign-ins on other devices (the device list follows the account through preference sync).
+  // Sign-ins on other devices (the list comes from active provider sessions).
   devices.filter(d => d && d.id !== deviceId).slice(-10).forEach(d => {
     out.push({ id: `signin-${d.id}`, kind: 'Account', cat: 'catAccount', icon: 'shield', tone: 'orange', at: d.at, title: 'New sign-in', body: 'Your account was signed in on {device}.', vars: { device: d.label } });
   });

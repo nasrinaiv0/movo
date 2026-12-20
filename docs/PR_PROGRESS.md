@@ -1,3 +1,7 @@
+## 2026-12-20 — Gate startup on account hydration and reconnect the device sign-out controls
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). The app checks the live session and version before accepting cloud data. Device controls verify targeted sign-out with the provider.
+
 ## 2026-12-20 — Enforce live Supabase sessions and track account changes for Build 1.0.25
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). Use explicit device sign-out, require an active user session at protected API routes and verify deletions and changes per owner.

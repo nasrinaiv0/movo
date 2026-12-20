@@ -85,7 +85,7 @@ export function useConfirmController() {
     current.resolve(result);
   }, []);
   const element = request ? <ConfirmDialog key={request.key} options={request.options} onFinish={finish} /> : null;
-  return { confirm, element };
+  return { confirm, cancel:finish, element };
 }
 
 export function ConfirmProvider({ value, children }) {

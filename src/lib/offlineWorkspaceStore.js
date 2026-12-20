@@ -34,6 +34,8 @@ export function saveOfflineWorkspace(ownerId, snapshot){
  const value={version:2,owner:ownerId,baseline:copy(snapshot.baseline),
   working:copy(snapshot.working), dirty:snapshot.dirty===true,
   requiresManualSync:snapshot.requiresManualSync===true,
+  deviceOnly:snapshot.deviceOnly===true,
+  preferenceBase:snapshot.preferenceBase||null,
   lastConfirmedAt:String(snapshot.lastConfirmedAt||''),pendingDeletions:snapshot.pendingDeletions||{},
   deletedRows:snapshot.deletedRows||{},
   syncError:snapshot.syncError?String(snapshot.syncError).slice(0,220):''};

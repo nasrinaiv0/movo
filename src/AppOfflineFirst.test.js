@@ -53,6 +53,11 @@ jest.mock('./lib/usePlanEntitlement', () => {
   const platinum = { ...entitlement, tier: 'pro_plus' };
   return { usePlanEntitlement: () => ({ entitlement: mockShortcut.tier === 'pro_plus' ? platinum : entitlement, refreshEntitlement, entitlementReady: true }) };
 });
+jest.mock('./lib/liveSessions',()=>({
+  ...jest.requireActual('./lib/liveSessions'),
+  deviceList:async()=>[],confirmedRemovals:async()=>true,
+  readPulse:async owner=>{if(mockNet.down)throw mockOffline();return {owner,session:'a'.repeat(64),version:null};},
+}));
 jest.mock('./lib/supabaseClient', () => ({
   supabaseConfigured: true,
   supabase: {
@@ -176,7 +181,7 @@ describe('offline-first with Cloud Sync on', () => {
     mockServer.accounts = [{ id: ACCOUNT, user_id: OWNER, name: 'BPI', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', opening_balance: 5000, is_archived: false, display_order: 0, created_at: mockFixtureDate.toISOString(), updated_at: mockFixtureDate.toISOString() }];
     mockServer.transactions = [{ id: EXISTING, user_id: OWNER, account_id: ACCOUNT, transfer_to_account_id: null, transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Bakery', category: 'Food', note: null, occurred_at: mockFixtureDate.toISOString(), source: 'manual', external_reference: null, is_pending: false, created_at: mockFixtureDate.toISOString(), updated_at: mockStamp(), payment_reference: null, receipt_note: null, receipt_path: null, schedule_id: null }];
     window.localStorage.clear();
-    seedPreferenceFixture(OWNER, JSON.stringify({ planWelcomeSeen: true, onboarded: true, tutorialSeen: true }));
+    seedPreferenceFixture(OWNER, JSON.stringify({ planWelcomeSeen: true, onboarded: true, tutorialSeen: true, autoSyncOnReconnect:false }));
     container = document.createElement('div'); document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => { root.render(<App />); });
@@ -461,7 +466,8 @@ describe('offline-first with Cloud Sync on', () => {
     const kept = loadOfflineWorkspace(OWNER);
     expect(kept.dirty).toBe(true);
     expect(kept.working.transactions.some(t => t.merchant === 'Grab')).toBe(true);
-    expect(container.textContent).toContain('Logged out on this device. You were offline, so other devices were not signed out.');
+    expect(container.textContent).toContain('Signed out on this device.');
+    expect(container.querySelector('.bottom-nav, .side-nav')).toBeNull();
     expect(container.querySelector('.auth-card')).not.toBeNull();
     expect(container.textContent).not.toContain('Log out');
   });

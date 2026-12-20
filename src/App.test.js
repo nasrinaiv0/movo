@@ -785,17 +785,14 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).not.toContain('Expense Recorded');
   });
 
-  test('choosing a live search result opens its transaction', () => {
+  test('choosing a live search result opens its transaction', async () => {
     nav(container, 'Transactions');
     clickButton(container, 'Search');
     const input = container.querySelector('[aria-label="Filter transactions"]');
     act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, 'Netflix'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     const row = Array.from(container.querySelectorAll('.search-row')).find(b => b.textContent.includes('Netflix'));
     expect(container.querySelector('.search-results').textContent).not.toContain('Puregold');
-    jest.useFakeTimers();
-    act(() => { row.click(); });
-    act(() => { jest.advanceTimersByTime(250); });
-    jest.useRealTimers();
+    await act(async () => { row.click(); await new Promise(resolve=>setTimeout(resolve,250)); });
     expect(container.querySelector('.search-overlay')).toBeNull();
     const details = container.querySelector('[aria-label="Transaction details"], .sheet');
     expect(details.textContent).toContain('Netflix');
@@ -1326,13 +1323,11 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
   beforeEach(() => { window.__MOVO_SETUP_GATE__ = true; });
   afterEach(() => { act(() => root.unmount()); container.remove(); window.localStorage.clear(); delete window.__MOVO_SETUP_GATE__; });
 
-  test('without an acceptance the dashboard is covered and the bottom navigation is locked', async () => {
+  test('without an acceptance the dashboard is covered and navigation is absent', async () => {
     await start({ legalAccepted: '' });
     expect(agreement()).not.toBeNull();
-    expect(container.querySelector('.bottom-nav').classList.contains('is-locked')).toBe(true);
-    expect(navButtons().every(b => b.disabled)).toBe(true);
-    act(() => navButtons().find(b => b.getAttribute('aria-label') === 'Wallet').click());
-    expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Home');
+    expect(container.querySelector('.bottom-nav, .side-nav, .fold-nav')).toBeNull();
+    expect(navButtons()).toHaveLength(0);
     ['never connects to your bank', 'logos', 'delete your account'].forEach(text => expect(agreement().textContent).toContain(text));
   });
 
@@ -1363,7 +1358,7 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     act(() => Array.from(container.querySelectorAll('.setup-agreement-links button')).find(b => b.textContent.includes('Terms of Service')).click());
     expect(agreement()).toBeNull();
     expect(container.textContent).toContain('17. Accepting these terms during setup');
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(navButtons()).toHaveLength(0);
     act(() => container.querySelector('main .back-button').click());
     expect(agreement()).not.toBeNull();
   });
@@ -1372,7 +1367,7 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     await start({ legalAccepted: '', planWelcomeSeen: false });
     expect(agreement()).toBeNull();
     expect(container.querySelector('.plan-panel, [aria-label*="MOVO plans"], .plan-offer')).not.toBeNull();
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(navButtons()).toHaveLength(0);
     await act(async () => { container.querySelector('.plan-panel .sheet-close, .sheet-close, [aria-label="Close"]').click(); });
     expect(prefs().planWelcomeSeen).toBe(true);
     expect(agreement()).not.toBeNull();
