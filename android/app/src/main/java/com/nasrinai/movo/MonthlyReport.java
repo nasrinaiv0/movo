@@ -22,7 +22,6 @@ import android.text.TextDirectionHeuristics;
 import android.text.TextPaint;
 
 import org.json.JSONArray;
-import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -85,7 +84,9 @@ final class MonthlyReport extends PrintDocumentAdapter {
             CancellationSignal cancel, LayoutResultCallback callback, Bundle extras) {
         pages.clear();
         attributes = next;
-        try (PrintedPdfDocument doc = new PrintedPdfDocument(context, attributes)) {
+        PrintedPdfDocument doc = null;
+        try {
+            doc = new PrintedPdfDocument(context, attributes);
             Rect rect = doc.getPageContentRect();
             int width = rect.width() - INSET * 2, height = rect.height() - INSET * 2;
             if (width < 80 || height < 80) { callback.onLayoutFailed(null); return; }
@@ -109,18 +110,24 @@ final class MonthlyReport extends PrintDocumentAdapter {
             callback.onLayoutFinished(info, true);
         } catch (RuntimeException failure) {
             callback.onLayoutFailed(null);
+        } finally {
+            if (doc != null) doc.close();
         }
     }
 
     @Override public void onWrite(PageRange[] ranges, ParcelFileDescriptor destination,
             CancellationSignal cancel, WriteResultCallback callback) {
         List<PageRange> written = new ArrayList<>();
-        try (PrintedPdfDocument doc = new PrintedPdfDocument(context, attributes);
-             FileOutputStream out = new FileOutputStream(destination.getFileDescriptor())) {
+        PrintedPdfDocument doc = null;
+        try (ParcelFileDescriptor.AutoCloseOutputStream out =
+                new ParcelFileDescriptor.AutoCloseOutputStream(destination)) {
+            doc = new PrintedPdfDocument(context, attributes);
             for (int i = 0; i < pages.size(); i++) {
                 if (cancel.isCanceled()) { callback.onWriteCancelled(); return; }
                 boolean selected = false;
-                for (PageRange range : ranges) if (range.contains(i)) selected = true;
+                for (PageRange range : ranges) {
+                    if (i >= range.getStart() && i <= range.getEnd()) { selected = true; break; }
+                }
                 if (!selected) continue;
                 PdfDocument.Page page = doc.startPage(i);
                 try {
@@ -138,6 +145,8 @@ final class MonthlyReport extends PrintDocumentAdapter {
         } catch (java.io.IOException | RuntimeException failure) {
             callback.onWriteFailed(null);
             return;
+        } finally {
+            if (doc != null) doc.close();
         }
         callback.onWriteFinished(written.toArray(new PageRange[0]));
     }

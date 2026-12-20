@@ -1,3 +1,7 @@
+## 2026-12-20 — Close Android print documents explicitly and honor selected page ranges
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reproduced the Android print adapter compile failure. Switched to public page bounds and explicit document cleanup. Passed javac against public API 35. The simulator companion build passed on 14b2032.
+
 ## 2026-12-20 — Retain the merged Apple build-number safeguards in the companion draft
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Synchronized [#509](https://github.com/nasrinaiv0/movo/pull/509), merged on 2026-12-20 as [bd78421](https://github.com/nasrinaiv0/movo/commit/bd784213c38703e2c6c8f9cda407e3c173736c4d). 104 Node, 33 Python and 12 wearable checks passed. No live release was started.
