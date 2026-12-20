@@ -31,6 +31,16 @@ const assert=require('node:assert/strict'),fs=require('fs');
   await sheet.waitFor({state:'detached'});
   for(const name of ['Wallet','Transactions','Menu','Home']){
    await page.locator('.bottom-nav button[aria-label="'+name+'"]').click();
+   if(name==='Wallet'){
+    const filters=page.getByRole('group',{name:'Filter wallet accounts',exact:true});
+    const banks=filters.getByRole('button',{name:'Banks',exact:true});
+    await banks.waitFor();
+    assert.equal(await banks.getAttribute('aria-pressed'),'false');
+    await banks.click();
+    await page.getByRole('heading',{name:'Bank Accounts',exact:true}).waitFor();
+    assert.equal(await banks.getAttribute('aria-pressed'),'true');
+    await filters.getByRole('button',{name:'All',exact:true}).click();
+   }
    await page.waitForTimeout(500);
    const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,wide:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.right>innerWidth+1).slice(0,12)}));
    assert.equal(overflow.scroll>width,false,JSON.stringify({name,width,theme,overflow}));

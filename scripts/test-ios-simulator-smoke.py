@@ -173,6 +173,21 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)
 
+    def test_wallet_checks_the_pressed_filter_row_and_destination(self):
+        # The Wallet chips use aria-pressed. WebKit may export toggle controls
+        # outside XCUIElementQuery.buttons. Never tap a balance tile as a fallback.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        wallet = source.split('let wallet = app.buttons', 1)[1].split('let planning = web.buttons', 1)[0]
+        self.assertIn('web.descendants(matching: .any)', wallet)
+        self.assertIn('label == %@', wallet)
+        for title in ('"Cards"', '"Banks"', '"E-Wallets"'):
+            self.assertIn(title, wallet)
+        self.assertLess(wallet.index('XCTAssertLessThanOrEqual'), wallet.index('tapIfVisible(banks'))
+        self.assertLess(wallet.index('tapIfVisible(banks'), wallet.index('web.staticTexts["Bank Accounts"]'))
+        self.assertIn('attach("MOVO-wallet-filters")', wallet)
+        self.assertIn('attach("MOVO-wallet-banks")', wallet)
+        self.assertNotIn('coordinate(', wallet)
+
     def test_theme_navigation_checks_the_destination_before_the_icon_picker(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         entry = source.split("let settingsTheme =", 1)[1].split('attach("MOVO-app-icon-picker-guest")', 1)[0]

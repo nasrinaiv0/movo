@@ -453,10 +453,30 @@ final class MOVOAcceptance: XCTestCase {
         // real control exactly once, with the overlay out of the hit-test path.
         let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
         XCTAssertTrue(tapIfVisible(wallet, timeout: 15), "Wallet tab not reachable")
-        let banks = web.buttons.matching(NSPredicate(format: "label == %@", "Banks")).firstMatch
-        XCTAssertTrue(banks.waitForExistence(timeout: 15), "Wallet filter missing")
+        // WebKit can map an aria-pressed button to a toggle in XCTest.
+        // Match inside the WebView and verify the row before tapping. The
+        // balance breakdown further down the page also contains "Banks".
+        func filterNamed(_ title: String) -> XCUIElement {
+            web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        let banks = filterNamed("Banks")
+        let filterReady = banks.waitForExistence(timeout: 15)
+        if !filterReady {
+            attach("MOVO-wallet-filter-missing")
+            print("MOVO Wallet accessibility tree:\n\(web.debugDescription)")
+        }
+        XCTAssertTrue(filterReady, "Wallet filter missing")
         waitForSteadyFrame(banks)
         attach("MOVO-wallet-filters")
+        let cardsFrame = filterNamed("Cards").frame
+        let bankFrame = banks.frame
+        let eWalletFrame = filterNamed("E-Wallets").frame
+        print("MOVO Banks type \(banks.elementType), row \(cardsFrame) \(bankFrame) \(eWalletFrame)")
+        XCTAssertGreaterThan(bankFrame.height, 0)
+        XCTAssertEqual(cardsFrame.midY, bankFrame.midY, accuracy: 1)
+        XCTAssertEqual(eWalletFrame.midY, bankFrame.midY, accuracy: 1)
+        XCTAssertLessThanOrEqual(cardsFrame.maxX, bankFrame.minX)
+        XCTAssertLessThanOrEqual(bankFrame.maxX, eWalletFrame.minX)
         XCTAssertTrue(tapIfVisible(banks, timeout: 10), "Banks filter covered")
         XCTAssertTrue(web.staticTexts["Bank Accounts"].firstMatch.waitForExistence(timeout: 15),
                       "Banks filter did not change the Wallet contents")

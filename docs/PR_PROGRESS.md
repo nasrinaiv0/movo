@@ -2,7 +2,9 @@
 
 Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.
 
-## 2026-12-20 — First launch, welcome cards and mobile controls
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) first launch, welcome cards and mobile controls
+
+Codex · [Wallet test follow-up](engineering/updates/2026-12-20-first-open-and-ios.md#wallet-accessibility-on-the-simulator). [iPad XCTest on ad6b67f](https://github.com/nasrinaiv0/movo/actions/runs/50634848403/job/156241643073) could not find the Banks filter through the ordinary button query. Check the real row by name, position and effect. All 69 harness tests and six browser filter cases passed. The ad6b67f production build passed all 2,541 tests. Recheck both simulators on this follow-up.
 
 Codex · `feat/first-open-guide-20261219` · [Changes, checks, boundaries and rollback](engineering/updates/2026-12-20-first-open-and-ios.md). Muted first-run guide, monochrome Sign up and Sign in, profile-specific agreement, silent montage and three original MOVO card designs. Shared mobile switches, a lower iPhone dock and UIKit glass for iOS. App Store asset packaging, 28 local Node checks, 68 simulator harness tests, 15 card tests and browser setup checks passed. Hosted simulator checks, independent review and owner authorization remain separate. [#507](https://github.com/nasrinaiv0/movo/pull/507) passed all five workflows for internal TestFlight delivery. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) stay separate.
 
