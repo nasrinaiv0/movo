@@ -180,6 +180,8 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('web.staticTexts["App icon"]', entry)
         self.assertIn("settingsTheme.exists && !allThemes.exists && !iconHeading.exists", entry)
         self.assertEqual(entry.count("tapIfVisible(settingsTheme,"), 2)
+        self.assertLess(entry.index("waitForSteadyFrame(settingsTheme)"), entry.index("tapIfVisible(settingsTheme,"))
+        self.assertIn("whileCurrent: stillInSettings", entry.split("if !themeTapped", 1)[0])
         retry = entry.split("if !appearanceOpened {", 1)[1].split("XCTAssertTrue(appearanceOpened", 1)[0]
         self.assertIn("whileCurrent: stillInSettings", retry)
         self.assertLess(retry.index("whileCurrent: stillInSettings"), retry.index("allThemes.waitForExistence"))

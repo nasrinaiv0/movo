@@ -1,3 +1,7 @@
+## 2026-12-20 — Keep search available under iOS Settings
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [iPhone failure and follow-up](engineering/updates/2026-12-20-apple-upload-readiness.md#settings-on-iphone). The iPhone simulator opened Connected Accounts when targeting Theme. Restored search during the UIKit handoff and guarded the initial tap. Local build, 52 focused tests, 68 simulator tooling checks and six browser scenarios passed. Hosted recheck pending. Drafts #493 and #504 remain separate. No production changes.
+
 ## 2026-12-20 — Record the store compliance playbook and its limits
 
 Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Local installation, audit and review checklist](engineering/updates/2026-12-20-store-playbook.md). The owner requested the playbook in working memory. Checked both app platforms and the repository listing drafts. Four expired rule entries interrupted the playbook's combined audit. The separate checks and their limitations are recorded. No store approval or production change. #493 and #504 remain independent.

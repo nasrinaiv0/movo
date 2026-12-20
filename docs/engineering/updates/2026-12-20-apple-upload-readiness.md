@@ -19,3 +19,15 @@ Changed `.github/workflows/apple-app-store-release.yml`, `scripts/check-store-co
 No record was approved or replaced. No credentials, financial data, live settings, schema, signing, delivery or publication changed. Hosted CI and real owner review remain required. Complete the rights records first, review the resulting source fingerprint and supply the dated evidence on that candidate. Only the owner can initiate a fresh protected upload.
 
 To roll back, leave the upload option off and revert this change through a reviewed PR. The old workflow checks pending records during the delivery job and fails there.
+
+## Settings on iPhone
+
+2026-12-20 · Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507)
+
+The [iPhone smoke run](https://github.com/nasrinaiv0/movo/actions/runs/50585679386/job/156089607294) failed at Appearance on 2ee379c. The recording shows search disappearing as UIKit takes over the header. The tap logged at y=316.5 opened Connected Accounts, which routes to Wallet. The iPad check passed. Review showed that the native header mirrors the title and Back but has no search field.
+
+In `src/screens/Settings.css` keep the search control in the web view during that handoff. Only hide the duplicated title and Back. In `ios/App/UITests/MOVOAcceptance.swift` wait for stable geometry before the initial tap and check the current screen for both attempts. Retain the requirement to actually reach Appearance. Added a regression check in `scripts/test-ios-simulator-smoke.py`.
+
+The production build passed. All 52 Settings, native chrome and iOS interface tests and 68 runnable simulator tooling tests passed. In a local synthetic guest session the old CSS lost search. On the rebuilt bundle, toggling the native chrome class in Chromium and WebKit at 390, 402 and 834 points preserved search and opened Appearance in all six cases. Checked screenshots for duplicated controls and inspected the phone row positions. Browser checks exercise only the web side of the transition. A broader local compatibility run exposed an unrelated iOS rail keyboard offset, tracked with the separate navigation work. Fresh hosted iPhone and iPad checks are pending.
+
+No account, permissions, finance, logging or delivery behavior changed. Revert this follow-up to restore the previous header handoff and first tap. Owner evidence and existing release protections remain required.
