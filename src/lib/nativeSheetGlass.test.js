@@ -4,7 +4,7 @@ const flush = async () => { for (let i = 0; i < 20; i += 1) await Promise.resolv
 
 function makeSheet() {
   const app = document.createElement('div');
-  app.className = 'movo-app'; app.setAttribute('data-appearance', 'light');
+  app.className = 'movo-app glass-on'; app.setAttribute('data-appearance', 'light');
   const backdrop = document.createElement('div');
   backdrop.className = 'sheet-backdrop'; backdrop.style.backgroundColor = 'rgba(15, 18, 30, 0.4)';
   const sheet = document.createElement('section');
@@ -43,6 +43,28 @@ test('does nothing outside the iOS app: the sheet is revealed at once and no nat
   glass.setSuspended(true); glass.release();
   expect(native.captureSheetBackdrop).not.toHaveBeenCalled();
   expect(native.showSheetGlass).not.toHaveBeenCalled();
+});
+
+test('app and iOS transparency preferences prevent capture and retire an active sheet', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const { sheet, backdrop, app } = makeSheet();
+  app.classList.remove('glass-on');
+  expect(sheetGlassSupported()).toBe(false);
+  app.classList.add('glass-on');
+  document.documentElement.classList.add('ios-reduce-transparency');
+  expect(sheetGlassSupported()).toBe(false);
+  document.documentElement.classList.remove('ios-reduce-transparency');
+  const glass = openSheetGlass({ sheet, backdrop });
+  await flush();
+  sheet.dispatchEvent(new Event('animationend'));
+  await flush();
+  expect(backdrop.hasAttribute('data-glass-active')).toBe(true);
+  document.documentElement.classList.add('ios-reduce-transparency');
+  await flush();
+  expect(backdrop.hasAttribute('data-glass-active')).toBe(false);
+  expect(native.hideSheetGlass).toHaveBeenCalled();
+  glass.release();
 });
 
 test('captures the page, reveals the sheet, then puts the glass behind it with the sheet colours', async () => {

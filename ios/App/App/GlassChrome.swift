@@ -155,11 +155,8 @@ private final class ChromeButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// `fill` draws the button as a filled circle (the Plus action); other buttons have no background.
-    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, fill: UIColor? = nil) {
-        // The containing bar supplies the material. Let UIButton own highlight,
-        // disabled appearance and the capsule instead of painting another layer.
-        var style: UIButton.Configuration = fill == nil ? .plain() : .filled()
+    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, fill: UIColor? = nil, glass: Bool = false) {
+        var style = movoButtonStyle(prominent: fill != nil, glass: glass)
         style.cornerStyle = .capsule
         style.contentInsets = .zero
         style.image = image
@@ -199,8 +196,7 @@ final class GlassChrome: NSObject {
 
     private let topBar = ChromeTopBar()
     private let topBlur = FadingBlur()
-    // Top bar buttons stand on the page with no capsule or border (owner, 2026-11-12); the soft blur behind the bar
-    // keeps them readable over content.
+    // Header buttons own their glass. The containers stay transparent.
     private let backGlass = GlassSurface(radius: 22, clear: true)
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
@@ -217,7 +213,7 @@ final class GlassChrome: NSObject {
     private var railOnRight = false
 
     private let bottomBlur = FadingBlur(bottom: true)
-    private let dockGlass = GlassSurface(radius: 31)
+    private let dockGlass = GlassSurface(radius: 27)
     private let dockStack = UIStackView()
     private let dockScroll = UIScrollView()
     private var bottomConstraints: [NSLayoutConstraint] = []
@@ -323,16 +319,15 @@ final class GlassChrome: NSObject {
     private func buildDock(in host: UIView) {
         bottomBlur.isHidden = true
         host.addSubview(bottomBlur)
+        dockGlass.alpha = 0
+        host.addSubview(dockGlass)
         NSLayoutConstraint.activate([
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            // The WKWebView composer ends 76pt above the safe bottom. Fade
-            // through the 6pt gap and reach full material at the dock edge.
-            bottomBlur.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -76),
+            // Fade through the last 6pt before the bottom dock.
+            bottomBlur.topAnchor.constraint(equalTo: dockGlass.topAnchor, constant: -6),
             bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
-        dockGlass.alpha = 0
-        host.addSubview(dockGlass)
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
         dockScroll.showsHorizontalScrollIndicator = false
         dockScroll.showsVerticalScrollIndicator = false
@@ -347,21 +342,38 @@ final class GlassChrome: NSObject {
         selection.isUserInteractionEnabled = false
         // A neutral glass lens under the active tab (owner reference, 2026-12-14): a soft grey fill, a bright rim and a
         // faint shadow, with the accent kept for the filled icon itself.
-        selection.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 0.45, alpha: 0.13) }
+        updateDockShape()
         selection.layer.borderWidth = 1
         selection.layer.shadowColor = UIColor.black.cgColor
         selection.layer.shadowOffset = CGSize(width: 0, height: 2)
         selection.layer.shadowRadius = 6
         refreshSelectionRim()
-        dockGlass.onLayout = { [weak self] in self?.placeSelection(animated: false) }
-
         let fittingWidth = dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)
         fittingWidth.priority = .defaultHigh
+        let safe = host.safeAreaLayoutGuide
+        let leading = dockGlass.leadingAnchor.constraint(equalTo: safe.leadingAnchor)
+        let trailing = dockGlass.trailingAnchor.constraint(equalTo: safe.trailingAnchor)
+        let bottom = dockGlass.bottomAnchor.constraint(equalTo: safe.bottomAnchor)
+        // Match the horizontal glass to the lower display corners. Leave 16pt
+        // over the Home indicator, 6pt on a home-button phone, and preserve
+        // extra system insets. Quick Add mirrors these metrics in App.css.
+        let position = { [weak host] in
+            let inset = host?.safeAreaInsets.bottom ?? 0
+            let gap = max(6, min(16, inset), inset - 18)
+            let margin = min(16, max(12, gap))
+            if leading.constant != margin {
+                leading.constant = margin
+                trailing.constant = -margin
+            }
+            if bottom.constant != inset - gap { bottom.constant = inset - gap }
+        }
+        position()
+        dockGlass.onLayout = { [weak self] in
+            if self?.railPlacement == false { position() }
+            self?.placeSelection(animated: false)
+        }
         bottomConstraints = [
-            dockGlass.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            dockGlass.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-            dockGlass.heightAnchor.constraint(equalToConstant: 62),
-            dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            leading, trailing, bottom, dockGlass.heightAnchor.constraint(equalToConstant: 54)
         ]
         railLeft = dockGlass.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor, constant: 6)
         railRight = dockGlass.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor, constant: -6)
@@ -376,11 +388,18 @@ final class GlassChrome: NSObject {
             dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8),
             fittingRail
         ]
-        bottomStackConstraints = [fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor)]
-        railStackConstraints = [dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)]
-        NSLayoutConstraint.activate([
+        // 54pt shell, 46pt targets and a 44pt selection. Preserve the rail insets.
+        bottomStackConstraints = [
+            fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor),
+            dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 4),
+            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -4)
+        ]
+        railStackConstraints = [
+            dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor),
             dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 6),
-            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -6),
+            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -6)
+        ]
+        NSLayoutConstraint.activate([
             dockScroll.leadingAnchor.constraint(equalTo: dockGlass.contentView.leadingAnchor, constant: 6),
             dockScroll.trailingAnchor.constraint(equalTo: dockGlass.contentView.trailingAnchor, constant: -6),
             dockStack.topAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.topAnchor),
@@ -414,11 +433,12 @@ final class GlassChrome: NSObject {
         let fill = (top["fill"] as? String).flatMap { UIColor(hex: $0) } ?? accent
         let onFill = (top["onFill"] as? String).flatMap { UIColor(hex: $0) } ?? .white
         let hasBack = flag(top["back"])
+        let glass = flag(top["glass"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
         backGlass.isHidden = !hasBack
         titleAtEdge.isActive = !hasBack
         titleAfterBack.isActive = hasBack
-        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
+        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink, glass: glass)
 
         backButton.isEnabled = !flag(top["backDisabled"])
 
@@ -436,7 +456,7 @@ final class GlassChrome: NSObject {
             button.isHidden = false
             button.isEnabled = !flag(action["disabled"])
             let primary = flag(action["primary"])
-            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: ink, fill: primary ? fill : nil)
+            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: ink, fill: primary ? fill : nil, glass: glass)
             if primary { button.tintColor = onFill }
             button.updateBell(action["pulse"] as? String)
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
@@ -458,6 +478,7 @@ final class GlassChrome: NSObject {
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
+            updateDockShape()
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
             dockStack.distribution = vertical ? .fill : .fillEqually
@@ -501,15 +522,31 @@ final class GlassChrome: NSObject {
         placeSelection(animated: moved)
     }
 
+    private func updateDockShape() {
+        let rail = railPlacement
+        dockGlass.layer.cornerRadius = rail ? 31 : 27
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            dockGlass.cornerConfiguration = rail
+                ? .uniformCorners(radius: .fixed(31))
+                : .uniformCorners(radius: .containerConcentric(minimum: 24))
+        }
+        #endif
+        selection.backgroundColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(white: 1, alpha: rail ? 0.14 : 0.18)
+                : UIColor(white: 0.45, alpha: rail ? 0.13 : 0.17)
+        }
+    }
+
     private func placeSelection(animated: Bool) {
         guard showSelection, activeTab >= 0, activeTab < tabButtons.count else {
             selection.alpha = 0
             return
         }
         let button = tabButtons[activeTab]
-        // Concentric with the dock: the same gap on every side, and a true capsule (radius = half the shorter side).
-        // A fixed 25pt radius on a 42pt-tall highlight drew a pointed lens (owner screenshot, 2026-12-13).
-        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: 4, dy: 4)
+        let frame = dockStack.convert(button.frame, to: dockScroll)
+            .insetBy(dx: railPlacement ? 4 : 2, dy: railPlacement ? 4 : 1)
         let update = {
             self.selection.frame = frame
             self.selection.layer.cornerRadius = min(frame.width, frame.height) / 2

@@ -25,9 +25,11 @@ export default function QuickAddSheet({ onLog, onChat, onClose }) {
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(align) : null;
     observer?.observe(dock);
     window.addEventListener('resize', align);
+    window.visualViewport?.addEventListener('resize', align);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', align);
+      window.visualViewport?.removeEventListener('resize', align);
     };
   }, []);
 

@@ -105,6 +105,20 @@ describe('native bridge startup and fallback', () => {
   });
   afterEach(() => { stop?.(); stop = null; document.documentElement.classList.remove('ios-system-appearance'); platform.mockRestore(); native.mockRestore(); canvas.mockRestore(); jest.clearAllMocks(); });
 
+  test('header actions follow the MOVO glass preference and Reduce Transparency', async () => {
+    document.querySelector('.movo-app').classList.add('glass-on');
+    stop = startNativeChrome(); await flush();
+    expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.glass).toBe(true);
+    stop();
+    document.documentElement.classList.add('ios-reduce-transparency');
+    try {
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.glass).toBe(false);
+    } finally {
+      document.documentElement.classList.remove('ios-reduce-transparency');
+    }
+  });
+
   test('web navigation stays available until native bars actually succeed, and System remains unspecified', async () => {
     let resolve;
     MovoNative.setChrome.mockReturnValueOnce(new Promise(done => { resolve = done; }));

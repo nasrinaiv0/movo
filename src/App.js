@@ -1418,7 +1418,10 @@ function App() {
    */
   const setupGateOn = process.env.NODE_ENV !== 'test' || (typeof window !== 'undefined' && window.__MOVO_SETUP_GATE__ === true);
   const legalAccepted = hasAcceptedLegal(prefs);
-  const setupDone = !setupGateOn || (!!prefs.onboarded && legalAccepted);
+  // A restored session or successful sign-in is itself a workspace choice.
+  // Consent still has to come from this account's own preferences.
+  const workspaceChosen = Boolean(session?.user?.id || prefs.onboarded);
+  const setupDone = !setupGateOn || (workspaceChosen && legalAccepted);
   const setupDoneRef = useRef(setupDone);
   // Counts the days MOVO is used (device only) for the Rate MOVO timing.
   useEffect(() => { if (setupDone) writeReviewState(noteActiveDay(readReviewState(), todayKey)); }, [setupDone, todayKey]);
@@ -2372,6 +2375,7 @@ function App() {
      result is saved back; after that every change is saved back, debounced. If the cloud table
      is unavailable MOVO keeps working with this device's preferences only. */
   const prefsSync = useRef({ user: '', ready: false, timer: 0 });
+  const [checkedSetupEpoch, setCheckedSetupEpoch] = useState(null);
   const qrMigrationRef = useRef(new Set());
   const [stickerTick, setStickerTick] = useState(0);
   useEffect(() => {
@@ -2422,6 +2426,12 @@ function App() {
     sync.user = userId; sync.ready = false;
     if (!userId || !cloudMode || preferenceBlockedRef.current.has(userId)) return undefined;
     let live = true;
+    // On a new device, the account may already have accepted on another device.
+    // Bound the wait and fall back to this owner's local record if offline.
+    const finishLookup = () => {
+      if (live && preferenceEpochRef.current === epoch) setCheckedSetupEpoch(epoch);
+    };
+    const timeout = window.setTimeout(finishLookup, LAUNCH_SYNC_WAIT_MS);
     loadPreferences(userId).then(row => {
       if (!live || preferenceEpochRef.current !== epoch || preferenceOwnerRef.current !== userId || cloudAuthUserRef.current !== userId) return;
       if (row?.prefs && typeof row.prefs === 'object' && !Array.isArray(row.prefs)) {
@@ -2433,8 +2443,11 @@ function App() {
       sync.updatedAt = row?.updated_at || null;
       sync.ready = true;
       setStickerTick(t => t + 1); // upload the merged copy (or this device's on a first sign-in)
-    }).catch(() => { /* table unavailable: stay device-only */ });
-    return () => { live = false; };
+    }).catch(() => { /* table unavailable: stay device-only */ }).finally(() => {
+      window.clearTimeout(timeout);
+      finishLookup();
+    });
+    return () => { live = false; window.clearTimeout(timeout); };
   }, [userId, cloudMode, preferenceEpoch, setPrefs]);
   useEffect(() => {
     if (!userId || !cloudMode || !can('cloudWrite') || !prefsSync.current.ready || !prefs.accountQrCodes) return;
@@ -2767,19 +2780,34 @@ function App() {
     const id = idle ? window.requestIdleCallback(() => { preloadScreens(); }, { timeout: 4000 }) : window.setTimeout(() => { preloadScreens(); }, 2500);
     return () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
   }, [authReady]);
-  /* First-run tour: only for people with no saved preferences, on Home, and never in tests. */
-  const showTour = authReady && !prefs.onboarded && view === 'Home' && !sheet && process.env.NODE_ENV !== 'test';
-  // The daily briefing waits until tomorrow, so a new person is not shown two popups in a row.
+  // Showing the guide is separate from choosing a workspace and accepting the terms.
+  // Remember presentation even when the first launch is interrupted during playback.
+  const setupVisible = setupGateOn && authReady && !locked && !SETUP_READING.has(view) &&
+    !preferenceBlockedRef.current.has(preferenceOwner);
+  const showTour = setupVisible && !workspaceChosen && !sheet;
+  const [firstLaunch, setFirstLaunch] = useState(() => !prefs.onboarded && !prefs.tutorialSeen);
+  const [replayGuide, setReplayGuide] = useState(false);
+  const firstGuide = showTour && firstLaunch;
+  const guideOpen = firstGuide || replayGuide;
+  useEffect(() => {
+    if (firstGuide && !launchPending && !prefs.tutorialSeen) setPref('tutorialSeen', true);
+  }, [firstGuide, launchPending, prefs.tutorialSeen, setPref]);
+  const closeGuide = useCallback(() => {
+    setFirstLaunch(false);
+    setReplayGuide(false);
+  }, []);
   const finishTour = useCallback(() => {
-    setPrefs(cur => ({ ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey }));
+    setPrefs(cur => cur.onboarded ? cur : { ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey });
   }, [todayKey, setPrefs]);
-  /* Welcome choices: sign in or sign up skips the tour and opens the account page in that mode. */
   const [authMode, setAuthMode] = useState('signin');
-  const [guideOpen, setGuideOpen] = useState(false);
-  const startAccount = useCallback((mode) => {
-    setPrefs(cur => ({ ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey }));
-    setAuthMode(mode); go('Sign in');
-  }, [todayKey, go, setPrefs]);
+  const startAccount = useCallback(mode => {
+    // Back from sign-in returns to the welcome choices until an identity is known.
+    setAuthMode(mode);
+    go('Sign in');
+  }, [go]);
+  useEffect(() => {
+    if (!SETUP_READING.has(view)) setAuthMode('signin');
+  }, [view]);
   /* Reads a CSV or JSON file on this device and adds what is new; nothing already saved is overwritten. */
   const importDataFile = useCallback(async (file) => {
     const importEpoch = preferenceEpochRef.current;
@@ -3092,7 +3120,7 @@ function App() {
     saveProfilePhoto: profilePhoto.savePhoto,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
     recordCardPayment, rawTxs, subscriptionPlan,
-    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setGuideOpen(true), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
+    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setReplayGuide(true), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
     setCloudSyncEnabled,
     syncState,
     deviceCopyAccess,
@@ -3205,8 +3233,12 @@ function App() {
     preferenceBlockedRef.current.has(preferenceOwnerRef.current) ||
     !!document.querySelector(OTHER_DIALOG), setWebUpdate), []);
 
-  const showSetupAgreement = setupGateOn && authReady && !locked && prefs.onboarded &&
-    prefs.planWelcomeSeen && !legalAccepted && !SETUP_READING.has(view) && sheet?.name !== 'deleteAccount';
+  const waitingForAgreement = setupGateOn && userId && cloudMode && !legalAccepted &&
+    !preferenceBlockedRef.current.has(userId) && checkedSetupEpoch !== preferenceEpoch;
+  const showSetupAgreement = setupVisible && workspaceChosen && !guideOpen &&
+    !legalAccepted && !waitingForAgreement && sheet?.name !== 'deleteAccount';
+  const welcomePlans = authReady && setupDone && workspaceChosen && !prefs.planWelcomeSeen &&
+    !sheet && !locked && !SETUP_READING.has(view) && !guideOpen;
   const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
@@ -3214,7 +3246,7 @@ function App() {
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
-    ready: setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
+    ready: setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
       && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
       && (!session?.user || (entitlementReady && safeCloudAccess)),
@@ -3237,7 +3269,7 @@ function App() {
     },
   });
 
-  if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
+  if (!authReady || (waitingForAgreement && !locked)) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
     <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
   </div>;
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
@@ -3253,6 +3285,9 @@ function App() {
   const accountChoice = sheet?.name === 'cardDetails' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
 
   const screen = (() => {
+    // Keep Home unmounted during setup, including a blocked preference read.
+    // The storage alert and Retry action remain available outside this screen.
+    if (!setupDone && !SETUP_READING.has(view)) return null;
     switch (view) {
       case 'Wallet': return <Wallet c={c} />;
       case 'FinancialPlanning': return <FinancialPlanning c={c} />;
@@ -3288,7 +3323,7 @@ function App() {
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
       case 'NasrinAI': return <NasrinAIChat session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
-      case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onOpenLegal={openLegal} onAuthenticated={() => { go('Home'); }} onContinueLocally={() => { go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
+      case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} />;
     }
   })();
@@ -3309,7 +3344,7 @@ function App() {
         {can('automation') && setupDone && <ScheduledDuePrompt showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
-      {!fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
+      {setupDone && !fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
       {layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         {webGlass && prefs.glass && <DockRefraction />}
@@ -3470,19 +3505,18 @@ function App() {
         onPick={code => { setPref('language', code); setSheet(null); }} />}
       {sheet?.name === 'country' && <CountrySheet value={prefs.country} locale={lang.locale} onPick={([code, language, currency]) => { setPrefs(cur => ({ ...cur, country: code, language, currency })); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
-      {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
+      {(sheet?.name === 'planOffer' || welcomePlans) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
-      {showTour && !locked && !guideOpen && <Walkthrough onGuide={() => setGuideOpen(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
-      {guideOpen && !locked && <MovoGuide onDone={() => setGuideOpen(false)} />}
-      {cloudPlanNotice && setupDone && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
+      {showTour && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
+      {guideOpen && !locked && <MovoGuide firstLaunch={firstGuide} onDone={closeGuide} />}
+      {cloudPlanNotice && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
-      {/* Last setup step, after the free-month panel above: accept the Terms and Privacy Policy, then the dashboard
-          opens. Reading either one returns here. */}
-      {showSetupAgreement && <SetupAgreement onOpenLegal={openLegal}
+      {/* A new scope starts with an unchecked agreement, before any automatic plan offer. */}
+      {showSetupAgreement && <SetupAgreement key={preferenceEpoch} onOpenLegal={openLegal}
         onDeleteAccount={session?.user ? openDeleteAccount : undefined}
-        onAccept={() => { setPrefs(cur => ({ ...cur, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() })); go('Home'); }} />}
+        onAccept={() => { setPrefs(cur => ({ ...cur, onboarded: true, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() })); go('Home'); }} />}
       {locked && <LockScreen account={session?.user} onUnlock={unlock} onForgot={() => confirm({
         // Only offered for guest or legacy locks with no account to verify. Email recovery does not erase data.
         // Erases every MOVO record on this device, so the person types DELETE first.

@@ -48,7 +48,7 @@ function ControlLabel({ children }) {
 
 // The recording and the offline transcript use a single timeline. A chapter choice
 // belongs to this visit only and never advances onboarding or writes financial data.
-export default function MovoGuide({ onDone }) {
+export default function MovoGuide({ onDone, firstLaunch = false }) {
   const dialog = useRef(null);
   const done = useRef(null);
   const selector = useRef(null);
@@ -62,7 +62,7 @@ export default function MovoGuide({ onDone }) {
   const [seconds, setSeconds] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(firstLaunch);
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(false);
   const [autoplay, setAutoplay] = useState(canAnimate);
@@ -139,7 +139,7 @@ export default function MovoGuide({ onDone }) {
     return () => {
       // Welcome is remounted after closing. Help and Settings keep their trigger in place.
       window.requestAnimationFrame(() => {
-        if (document.querySelector('.movo-film')) return;
+        if (firstLaunch || document.querySelector('.movo-film')) return;
         const active = document.activeElement;
         if (active !== document.body && !active?.matches('.movo-intro')) return;
         const target = previous?.isConnected && previous !== document.body
@@ -147,7 +147,7 @@ export default function MovoGuide({ onDone }) {
         if (target && !target.closest('[inert], [aria-hidden="true"]')) target.focus();
       });
     };
-  }, []);
+  }, [firstLaunch]);
 
   useLayoutEffect(() => {
     if (reader && steps.current) {
@@ -227,7 +227,9 @@ export default function MovoGuide({ onDone }) {
           aria-label={sizeLabel} title={sizeLabel}>
           <Icon name={expanded ? 'shrink' : 'enlarge'} size={19} />
         </button>}
-        <button type="button" className="link-button" ref={done} onClick={onDone}>{tr('Done')}</button>
+        <button type="button" className={firstLaunch ? 'film-start' : 'link-button'} ref={done} onClick={onDone}>
+          {firstLaunch ? <span>{tr('Get started')}</span> : tr('Done')}
+        </button>
       </header>
       <div className="film-screen" aria-busy={!failed && buffering}>
         {failed ? <div role="status">

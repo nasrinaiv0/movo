@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { MovoNative } from './native';
 import { enableFontScaling } from './fontPrefs';
+import { startControlGlass } from './nativeControlGlass';
 
 const generations = new WeakMap();
 
@@ -17,6 +18,7 @@ export function applyIosInterface(settings, root = document.documentElement) {
     delete root.dataset.iosWindow;
   }
   root.classList.toggle('ios-system-appearance', settings?.supportsSystemAppearance === true);
+  root.classList.toggle('ios-control-glass', settings?.supportsControlGlass === true);
   for (const [key, name] of Object.entries({ panel: '--ios-panel-bg', field: '--ios-field-bg', separator: '--ios-separator' })) {
     const color = settings?.colors?.[key];
     if (typeof color === 'string' && /^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, (?:0(?:\.\d+)?|1(?:\.0+)?)\)$/.test(color)) root.style.setProperty(name, color);
@@ -41,6 +43,7 @@ export function startIosInterface() {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') return () => {};
   const root = document.documentElement;
   root.classList.add('ios-interface');
+  const stopGlass = startControlGlass(MovoNative);
   enableFontScaling();
   let stopped = false;
   const requested = generations.get(root) || 0;
@@ -60,6 +63,8 @@ export function startIosInterface() {
   resize();
   return () => {
     stopped = true;
+    stopGlass();
+    root.classList.remove('ios-control-glass');
     Promise.resolve(listener).then(handle => handle?.remove()).catch(() => {});
     viewport?.removeEventListener('resize', resize);
     viewport?.removeEventListener('scroll', resize);

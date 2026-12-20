@@ -28,7 +28,7 @@ const setValue = (input, value) => act(() => {
 const submit = () => act(() => { host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
 const hasMood = (scope, mood) => !!host.querySelector(`${scope} .aries--${mood}, ${scope}.aries--${mood}`);
 
-test('sign-in Aries walks on welcome and follows pending, code and validation states without bypassing consent', async () => {
+test('sign-in Aries walks on welcome and follows email, pending and code validation states', async () => {
   let sent;
   sendEmailCode.mockImplementation(() => new Promise(resolve => { sent = resolve; }));
   act(() => root.render(<AuthPanel />));
@@ -38,7 +38,8 @@ test('sign-in Aries walks on welcome and follows pending, code and validation st
   submit();
   expect(hasMood('.auth-aries', 'reminder')).toBe(true);
   expect(sendEmailCode).not.toHaveBeenCalled();
-  act(() => host.querySelector('input[type="checkbox"]').click());
+  expect(host.textContent).toContain('Enter a valid email address.');
+  expect(host.querySelector('input[type="checkbox"]')).toBeNull();
   setValue(host.querySelector('input[type="email"]'), 'aries@example.com');
   submit();
   expect(hasMood('.auth-aries', 'thinking')).toBe(true);

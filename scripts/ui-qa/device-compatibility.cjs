@@ -33,6 +33,11 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     page.on('pageerror', error => errors.push(error.message));
     const record = async (step, capture = false) => {
       await page.waitForTimeout(180);
+      // A rotation can switch the sheet between centered and bottom layouts.
+      // Measure after WebKit/Chromium commit the new layout and entry transform.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog]')].every(dialog =>
+        !dialog.getAnimations().some(a => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity)));
       const geometry = await page.evaluate(() => {
         const rect = element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
         return { window: { width: innerWidth, height: innerHeight }, bodyWidth: document.documentElement.scrollWidth, view: document.querySelector('main')?.dataset.view,
@@ -123,6 +128,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
     await page.setViewportSize({ width: 674, height: 898 });
     await page.locator('[data-nav-target="NasrinAI"]').first().click();
+    await page.locator('.quick-add-option').filter({ hasText: 'NasrinAI' }).click();
+    await page.locator('main[data-view="NasrinAI"]').waitFor();
     await record('expanded-chat', true);
     const dockFrost = await page.evaluate(() => {
       const nav = document.querySelector('nav.bottom-nav');
@@ -246,6 +253,58 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
+    // The native dock yields to the web dock only while Quick Add is open.
+    const phoneDock = page.locator('nav.bottom-nav');
+    const center = phoneDock.locator('[data-nav-target="NasrinAI"]');
+    await phoneDock.waitFor();
+    assert.equal((await phoneDock.boundingBox()).height, 56, 'Keep web and Android bar sizing');
+    await page.evaluate(() => {
+      document.documentElement.classList.add('ios-interface');
+      document.documentElement.style.setProperty('--ios-home-inset', '34px');
+    });
+    await center.click();
+    await page.evaluate(() => document.documentElement.classList.add('native-chrome'));
+    const close = page.locator('.quick-add-toggle');
+    await close.waitFor();
+    await record('ios-quick-add', true);
+    const bar = await phoneDock.boundingBox();
+    const active = await phoneDock.locator('.nav-pill').boundingBox();
+    const anchor = await center.boundingBox();
+    const toggle = await close.boundingBox();
+    assert.equal(bar.height, 54);
+    assert.equal(bar.y + bar.height, 844 - 16, 'The glass must clear the Home indicator without the old double padding');
+    assert.equal(bar.x, 16);
+    assert.equal(390 - bar.x - bar.width, 16);
+    assert.equal(active.height, 44);
+    assert.equal(anchor.height, 46);
+    assert.ok(Math.abs(toggle.y + toggle.height / 2 - anchor.y - anchor.height / 2) <= 1);
+    for (const [inset, expectedGap, side] of [[21,16,16], [0,6,12], [54,36,16], [34,16,16]]) {
+      await page.evaluate(value => {
+        document.documentElement.style.setProperty('--ios-home-inset', value+'px');
+        window.dispatchEvent(new Event('resize'));
+      }, inset);
+      const nav = await phoneDock.boundingBox();
+      assert.equal(nav.y + nav.height, 844 - expectedGap);
+      assert.equal(nav.x, side);
+      const plus = await close.boundingBox();
+      assert.ok(Math.abs(plus.y + plus.height / 2 - nav.y - nav.height / 2) <= 1);
+    }
+    await close.click();
+    await close.waitFor({ state: 'detached' });
+    await page.evaluate(() => document.documentElement.style.removeProperty('--ios-home-inset'));
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'native-chrome'));
+    // Native chrome mirrors the title and Back button, but cannot mirror a search input.
+    await page.getByRole('button', { name: label('Settings'), exact: true }).first().click();
+    const search = page.getByRole('searchbox', { name: label('Search settings') });
+    await search.waitFor();
+    await page.evaluate(() => document.documentElement.classList.add('ios-interface', 'native-chrome'));
+    assert.ok(await search.isVisible(), 'Native Settings must retain search');
+    assert.equal(await page.locator('.settings-toolbar .back-button').isVisible(), false);
+    await search.fill(label('Theme'));
+    await record('native-settings-search', true);
+    await page.locator('.settings-group button.menu-row').filter({ hasText: label('Theme') }).first().click();
+    await page.locator('main[data-view="Appearance"]').waitFor();
+    await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'native-chrome'));
     await page.reload({ waitUntil: 'networkidle' });
     await dismissLogs();
     await page.getByTitle(label('Wallet'), { exact: true }).first().click();

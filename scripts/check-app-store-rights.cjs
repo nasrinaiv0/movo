@@ -15,6 +15,9 @@ const PINNED_MEDIA = Object.freeze({
   // MOVO's narrated first-party screen recording with synthetic examples.
   // Matching the release artifact does not establish rights or submission approval.
   'movo-guide-v3.mp4': '003305e91fe7551068d5771594851dfd193c806e9c80b499256cf4f03bcdd13d',
+  // Cropped, silent MOVO screen montage supplied for Welcome and its still frame.
+  'movo-welcome-v1.mp4': '7d8bc892e8cc222c6244d581cc6fcfb264a81330b40b9d0e777829c38f20bde0',
+  'movo-welcome-v1.webp': '16d86603ca86fc05a7e80dfbe2682ebc53061d6bac68a90795cd9ce2c0b540c4',
   // Default tiles and marks never change during a seasonal launcher override.
   ...Object.fromEntries(Object.entries(require('./app-icons/shadow-web.json')).filter(([name]) => name.startsWith('shadow/'))),
   // Original generated landscapes and hand-coded weather and festival details.

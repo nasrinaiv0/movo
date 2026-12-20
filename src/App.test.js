@@ -881,7 +881,7 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Logging works on this device. Sign in to ask NasrinAI about your money.');
     expect(container.querySelector('textarea#movo-ai-prompt')).not.toBeNull();
     clickButton(container, 'Sign in to MOVO');
-    expect(container.querySelector('h2').textContent).toBe('Sign in to MOVO');
+    expect(container.querySelector('h2').textContent).toBe('Sign in');
   });
 
   test('logs transactions typed in the chat, renders a card, and can undo without contacting NasrinAI', async () => {
@@ -1368,14 +1368,80 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     expect(agreement()).not.toBeNull();
   });
 
-  test('the free-month panel comes first, then the agreement', async () => {
-    await start({ legalAccepted: '', planWelcomeSeen: false });
-    expect(agreement()).toBeNull();
-    expect(container.querySelector('.plan-panel, [aria-label*="MOVO plans"], .plan-offer')).not.toBeNull();
+  test('new guests see a muted, skippable guide once, independently of setup and acceptance', async () => {
+    await start({ onboarded: false, tutorialSeen: false, legalAccepted: '', planWelcomeSeen: false });
+    const guide = container.querySelector('.movo-film');
+    expect(guide).not.toBeNull();
+    expect(guide.querySelector('video').muted).toBe(true);
+    expect(container.querySelector('.movo-intro, .setup-agreement, .plan-panel')).toBeNull();
+    expect(prefs().tutorialSeen).toBe(true);
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+    act(() => Array.from(guide.querySelectorAll('button')).find(b => b.textContent === 'Get started').click());
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(container.querySelector('.movo-film')).toBeNull();
+    act(() => container.querySelector('.intro-play').click());
+    expect(container.querySelector('.movo-film')).not.toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })));
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+  });
+
+  test('an interrupted first launch resumes at welcome and reading the footer never accepts', async () => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '' });
+    expect(container.querySelector('.movo-film')).toBeNull();
+    for (const name of ['Terms of Service', 'Privacy Policy']) {
+      const link = Array.from(container.querySelectorAll('.movo-intro button')).find(b => b.textContent === name);
+      expect(link).toBeTruthy();
+      act(() => link.click());
+      expect(container.querySelector('.movo-intro, .setup-agreement')).toBeNull();
+      expect(container.querySelector('.legal-nav [aria-current="page"]').textContent).toBe(name);
+      act(() => container.querySelector('main .back-button').click());
+      expect(container.querySelector('.movo-intro')).not.toBeNull();
+      expect(prefs().onboarded).toBe(false);
+      expect(prefs().legalAccepted).toBe('');
+    }
+  });
+
+  test.each(['Sign up', 'Sign in'])('the %s choice keeps its title and Back returns to Welcome', async name => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '' });
+    const choice = [...container.querySelectorAll('.intro-options button')].find(b => b.textContent === name);
+    act(() => choice.click());
+    expect(container.querySelector('#auth-title').textContent).toBe(name);
+    expect(container.querySelector('.auth-card input[type=checkbox], .setup-agreement, .movo-film')).toBeNull();
+    expect(container.querySelector('.bottom-fade')).toBeNull();
+    act(() => container.querySelector('.auth-card .setup-legal-links button').click());
+    expect(container.querySelector('.legal-nav [aria-current=page]').textContent).toBe('Terms of Service');
+    act(() => container.querySelector('main .back-button').click());
+    expect(container.querySelector('#auth-title').textContent).toBe(name);
+    act(() => container.querySelector('.auth-card button[aria-label="Back"]').click());
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+  });
+
+  test('Skip skips optional setup only. Agreement comes before plans and is recorded only once', async () => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '', planWelcomeSeen: false });
+    act(() => container.querySelector('.intro-skip').click());
+    expect(agreement()).not.toBeNull();
+    expect(container.querySelector('.plan-panel')).toBeNull();
     expect(navButtons().every(b => b.disabled)).toBe(true);
+    act(() => container.querySelector('.setup-agreement-check input').click());
+    act(() => container.querySelector('.setup-agreement-accept').click());
+    expect(agreement()).toBeNull();
+    expect(prefs().legalAcceptedRevision).toBe(LEGAL_VERSION);
+    const acceptedAt = prefs().legalAcceptedAt;
+    expect(container.querySelector('.plan-panel')).not.toBeNull();
     await act(async () => { container.querySelector('.plan-panel .sheet-close, .sheet-close, [aria-label="Close"]').click(); });
     expect(prefs().planWelcomeSeen).toBe(true);
-    expect(agreement()).not.toBeNull();
+    expect(agreement()).toBeNull();
+    expect(prefs().legalAcceptedAt).toBe(acceptedAt);
+  });
+
+  test('completed setup never reopens the guide for an older device missing tutorialSeen', async () => {
+    await start({ tutorialSeen: false, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
+    expect(container.querySelector('.movo-film, .movo-intro, .setup-agreement')).toBeNull();
   });
 
   test('an older acceptance asks again; the current one opens straight to the dashboard', async () => {

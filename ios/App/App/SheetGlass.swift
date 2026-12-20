@@ -12,6 +12,8 @@ import WebKit
 final class SheetGlass {
     private weak var webView: WKWebView?
     private var captures: [String: UIImage] = [:]
+    private var pending: [String: UUID] = [:]
+    private var displayedID: String?
     private var order: [String] = []
     private var backdrop: UIView?
     private var glass: UIVisualEffectView?
@@ -23,13 +25,18 @@ final class SheetGlass {
     init(webView: WKWebView) { self.webView = webView }
 
     func capture(id: String, completion: @escaping (Bool) -> Void) {
-        guard let web = webView, web.window != nil, !web.bounds.isEmpty else { completion(false); return }
+        guard let web = webView, web.window != nil, !web.bounds.isEmpty,
+              !UIAccessibility.isReduceTransparencyEnabled, pending.count < Self.maxCaptures else { completion(false); return }
+        let token = UUID()
+        pending[id] = token
         let config = WKSnapshotConfiguration()
         config.rect = web.bounds
         // Wait for the frame in which the new sheet is still invisible.
         config.afterScreenUpdates = true
         web.takeSnapshot(with: config) { [weak self] image, _ in
-            guard let self = self, let image = image else { completion(false); return }
+            guard let self = self, self.pending[id] == token else { completion(false); return }
+            self.pending.removeValue(forKey: id)
+            guard let image = image, !UIAccessibility.isReduceTransparencyEnabled else { completion(false); return }
             self.order.removeAll { $0 == id }
             while self.order.count >= Self.maxCaptures { self.captures.removeValue(forKey: self.order.removeFirst()) }
             self.order.append(id)
@@ -39,8 +46,17 @@ final class SheetGlass {
     }
 
     func release(id: String) {
+        pending.removeValue(forKey: id)
+        hide(id: id)
         captures.removeValue(forKey: id)
         order.removeAll { $0 == id }
+    }
+
+    func discardAll() {
+        pending.removeAll()
+        captures.removeAll()
+        order.removeAll()
+        hide()
     }
 
     /// Returns false (and changes nothing) when the glass cannot be shown.
@@ -90,18 +106,21 @@ final class SheetGlass {
         web.insertSubview(container, belowSubview: web.scrollView)
         backdrop = container
         glass = panel
+        displayedID = id
         return true
     }
 
-    func update(frame: CGRect) {
-        guard let panel = glass, !frame.isEmpty else { return }
+    func update(id: String?, frame: CGRect) {
+        guard id == nil || id == displayedID, let panel = glass, !frame.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         panel.frame = frame
         CATransaction.commit()
     }
 
-    func hide() {
+    func hide(id: String? = nil) {
+        guard id == nil || id == displayedID else { return }
+        displayedID = nil
         backdrop?.removeFromSuperview()
         backdrop = nil
         glass = nil

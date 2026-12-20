@@ -32,7 +32,9 @@ export function configureSheetGlass(next) { deps = next ? { ...defaults(), ...ne
 
 export function sheetGlassSupported() {
   const { platform, bridge, doc } = env();
-  return platform === 'ios' && !!bridge && !!doc;
+  if (platform !== 'ios' || !bridge || !doc || doc.documentElement.classList.contains('ios-reduce-transparency')) return false;
+  const app = doc.querySelector('.movo-app');
+  return !app || app.classList.contains('glass-on');
 }
 
 const stack = []; // open sheets, oldest first
@@ -83,7 +85,7 @@ function hide(entry) {
   if (shown !== entry) return;
   shown = null;
   setActive(entry, false); // the page and the opaque sheet come back first, over an identical snapshot
-  Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {});
+  Promise.resolve().then(() => env().bridge.hideSheetGlass?.({ id:entry.id })).catch(() => {});
 }
 
 /** Puts the glass behind the topmost settled sheet, and takes it away from every other one. */
@@ -97,7 +99,7 @@ function sync() {
     want.pending = false;
     if (!result?.shown) { want.retired = true; return; }
     const still = stack[stack.length - 1] === want && want.settled && !want.suspended && !want.retired;
-    if (!still) { Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {}); sync(); return; }
+    if (!still) { Promise.resolve().then(() => env().bridge.hideSheetGlass?.({ id:want.id })).catch(() => {}); sync(); return; }
     shown = want;
     setActive(want, true);
   }).catch(() => { want.pending = false; want.retired = true; });
@@ -109,12 +111,23 @@ function track(entry) {
   const update = () => {
     frame = 0;
     if (shown !== entry) return;
-    Promise.resolve().then(() => env().bridge.updateSheetGlass?.(rectOf(entry.sheet))).catch(() => {});
+    Promise.resolve().then(() => env().bridge.updateSheetGlass?.({ id:entry.id, ...rectOf(entry.sheet) })).catch(() => {});
   };
   const schedule = () => { if (!frame) frame = view.requestAnimationFrame(update); };
   const width = view.innerWidth;
   // The snapshot shows the page at the size it was taken; after a rotation or window resize it no longer matches.
-  const resized = () => { if (view.innerWidth !== width) { entry.retired = true; sync(); } else schedule(); };
+  const retire = () => {
+    if (entry.retired || entry.released) return;
+    entry.retired = true;
+    sync();
+    Promise.resolve().then(() => env().bridge.releaseSheetBackdrop?.({ id:entry.id })).catch(() => {});
+  };
+  const resized = () => { if (view.innerWidth !== width) retire(); else schedule(); };
+  const preference = new view.MutationObserver(() => { if (!sheetGlassSupported()) retire(); });
+  const app = entry.sheet.closest('.movo-app');
+  for (const node of [app, entry.doc.documentElement]) {
+    if (node) preference.observe(node, { attributes:true, attributeFilter:['class'] });
+  }
   const ro = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
   ro?.observe(entry.sheet);
   view.addEventListener('resize', resized);
@@ -122,6 +135,7 @@ function track(entry) {
   return () => {
     if (frame) view.cancelAnimationFrame(frame);
     ro?.disconnect();
+    preference.disconnect();
     view.removeEventListener('resize', resized);
     view.visualViewport?.removeEventListener('resize', schedule);
   };

@@ -78,12 +78,13 @@ final class MOVOAcceptance: XCTestCase {
         """
     }
 
-    // The onboarding sheet, plan offer and agreement are separate screens. Menu
+    // The guide, welcome, agreement and plan offer are separate screens. Menu
     // may already be in the tree behind a sheet. Never tap through a closing one.
     private enum GuestStep: String, CaseIterable {
-        case plans = "Close MOVO plans"
+        case guide = "Get started"
         case walkthrough = "Skip"
         case agreement = "Accept and continue"
+        case plans = "Close MOVO plans"
         case menu = "Menu"
 
         static func visible(buttons: Set<String>, menuEnabled: Bool, completed: Set<GuestStep>) -> GuestStep? {
@@ -122,21 +123,24 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     func testFirstRunTransitionsOnSlowIPad() {
-        // The iPad trace closed plans at t=219s. Its next query must still
-        // inspect the agreement, even with an underlying navigation control.
+        // Detect each foreground step even when underlying navigation remains
+        // in the accessibility tree during a delayed WebKit transition.
         var completed: Set<GuestStep> = []
         func current(_ labels: [String], enabled: Bool = true) -> GuestStep? {
             GuestStep.visible(buttons: Set(labels), menuEnabled: enabled, completed: completed)
         }
+        XCTAssertEqual(current(["Get started", "Menu"]), .guide)
+        completed.insert(.guide)
+        XCTAssertNil(current(["Get started", "Menu"]))
         XCTAssertEqual(current(["Skip", "Menu"]), .walkthrough)
         completed.insert(.walkthrough)
         XCTAssertNil(current(["Skip", "Menu"]))
-        XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
-        completed.insert(.plans)
-        XCTAssertNil(current(["Close MOVO plans", "Menu"]))
         XCTAssertEqual(current(["Accept and continue", "Menu"]), .agreement)
         completed.insert(.agreement)
         XCTAssertNil(current(["Accept and continue", "Menu"]))
+        XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
+        completed.insert(.plans)
+        XCTAssertNil(current(["Close MOVO plans", "Menu"]))
         XCTAssertNil(current(["Menu"], enabled: false))
         XCTAssertEqual(current(["Menu"]), .menu)
         XCTAssertNil(current([]))
@@ -185,8 +189,8 @@ final class MOVOAcceptance: XCTestCase {
 
     @MainActor
     private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
-        // Split the existing 180 seconds of readiness waits across at most
-        // four screens. A slow successful tap cannot exhaust the next wait.
+        // Each screen gets a bounded wait within the overall deadline.
+        // A slow successful tap cannot exhaust the next wait.
         let deadline = min(overallDeadline, ProcessInfo.processInfo.systemUptime + 45)
         while ProcessInfo.processInfo.systemUptime < deadline {
             if prompt.exists {
@@ -246,9 +250,17 @@ final class MOVOAcceptance: XCTestCase {
             guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
+            case .guide:
+                let start = web.buttons[step.rawValue]
+                waitForSteadyFrame(start)
+                attach("MOVO-first-launch-guide")
+                XCTAssertTrue(tapIfVisible(start, timeout: 10), "Could not leave the first-launch guide")
+                XCTAssertTrue(start.waitForNonExistence(timeout: 10), "Guide remained open")
             case .walkthrough:
                 let skip = web.buttons[step.rawValue]
                 let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
+                waitForSteadyFrame(skip)
+                attach("MOVO-welcome")
                 let dismissed = dismissWelcome(tapSkip: {
                     self.waitForSteadyFrame(skip)
                     return self.tapIfVisible(skip, timeout: 10, whileCurrent: current)
@@ -263,6 +275,7 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
             case .agreement:
                 XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
+                attach("MOVO-first-acceptance")
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
                 XCTAssertTrue(age.waitForExistence(timeout: 10), "Legal acknowledgement not accessible")
                 let accept = web.buttons["Accept and continue"]
@@ -325,6 +338,22 @@ final class MOVOAcceptance: XCTestCase {
                 }
             }
             attach("MOVO-expanded-right-menu")
+        } else if nativeMenu.exists && nativeMenu.isHittable {
+            let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+                .allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
+            XCTAssertEqual(tabs.count, 5, "The bottom dock must keep all five actions reachable")
+            for tab in tabs {
+                XCTAssertGreaterThanOrEqual(tab.width, 44)
+                XCTAssertEqual(tab.height, 46, accuracy: 1, "The compact dock must keep full touch targets")
+                // 16pt to the glass plus its 4pt internal inset on the CI iPhone.
+                let bottomGap = appFrame.maxY - tab.maxY
+                XCTAssertGreaterThanOrEqual(bottomGap, 10)
+                XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
+            }
+            if let left = tabs.map({ $0.minX }).min(), let right = tabs.map({ $0.maxX }).max() {
+                XCTAssertEqual(left - appFrame.minX, appFrame.maxX - right, accuracy: 1)
+            }
+            attach("MOVO-compact-bottom-dock")
         }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
@@ -332,12 +361,16 @@ final class MOVOAcceptance: XCTestCase {
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
         let allThemes = web.buttons["All themes"].firstMatch
         let iconHeading = web.staticTexts["App icon"].firstMatch
-        let themeTapped = tapIfVisible(settingsTheme, timeout: 20)
+        // When Settings first becomes accessible the native header can still be
+        // taking over. Don't send the first tap to a stale WebKit row position.
+        let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
+        let themeReady = settingsTheme.waitForExistence(timeout: 20)
+        if themeReady { waitForSteadyFrame(settingsTheme) }
+        let themeTapped = themeReady && tapIfVisible(settingsTheme, timeout: 5, whileCurrent: stillInSettings)
         if !themeTapped { attach("MOVO-appearance-action-not-ready") }
         XCTAssertTrue(themeTapped, "Appearance action missing")
         // A dispatched tap does not prove the WebView navigated. Only press Theme again
         // while Settings is still present, rechecking immediately before the tap.
-        let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
         var appearanceOpened = allThemes.waitForExistence(timeout: 15) || iconHeading.exists
         if !appearanceOpened {
             if stillInSettings() {
@@ -415,6 +448,20 @@ final class MOVOAcceptance: XCTestCase {
             print(chromeSummary(app, title: "Settings"))
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
+        XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
+        // The glass button is visual only. WebKit must expose and activate the
+        // real control exactly once, with the overlay out of the hit-test path.
+        let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
+        XCTAssertTrue(tapIfVisible(wallet, timeout: 15), "Wallet tab not reachable")
+        let banks = web.buttons.matching(NSPredicate(format: "label == %@", "Banks")).firstMatch
+        XCTAssertTrue(banks.waitForExistence(timeout: 15), "Wallet filter missing")
+        waitForSteadyFrame(banks)
+        attach("MOVO-wallet-filters")
+        XCTAssertTrue(tapIfVisible(banks, timeout: 10), "Banks filter covered")
+        XCTAssertTrue(web.staticTexts["Bank Accounts"].firstMatch.waitForExistence(timeout: 15),
+                      "Banks filter did not change the Wallet contents")
+        attach("MOVO-wallet-banks")
+        XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))

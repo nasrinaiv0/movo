@@ -33,7 +33,12 @@ async function check(browser, origin, width, height, theme) {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin);
   await page.locator('#movo-splash').waitFor({ state: 'detached' });
+  if (!baseline) await page.locator('.film-start').click();
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  if (!baseline) {
+    await page.locator('.setup-agreement-check input').check();
+    await page.locator('.setup-agreement-accept').click();
+  }
   const active = page.locator('.plan-view.is-active');
   await active.waitFor();
   for (const tier of ['pro', 'pro_plus']) {

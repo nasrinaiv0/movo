@@ -17,6 +17,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setControlGlass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getInterfacePreferences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
@@ -106,6 +107,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         ]
         return [
             "supportsSystemAppearance": true,
+            "supportsControlGlass": true,
             "supportsRightRail": true,
             "verticalBars": verticalBars,
             "windowLayout": windowLayout,
@@ -126,6 +128,10 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc private func interfacePreferencesChanged() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            if UIAccessibility.isReduceTransparencyEnabled {
+                self.controlGlass?.clear()
+                self.sheetGlass?.discardAll()
+            }
             self.notifyListeners("interfacePreferencesChanged", data: self.interfacePreferences())
         }
     }
@@ -276,6 +282,22 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var chrome: GlassChrome?
     private var sheetGlass: SheetGlass?
+    private weak var controlGlass: ControlGlass?
+
+    @objc func setControlGlass(_ call: CAPPluginCall) {
+        let controls = call.getArray("controls", JSObject.self) ?? []
+        let dark = call.getBool("dark") ?? false
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let web = self.bridge?.webView, !controls.isEmpty else {
+                self?.controlGlass?.clear()
+                call.resolve(["shown": false])
+                return
+            }
+            let host = self.controlGlass ?? ControlGlass(webView: web)
+            self.controlGlass = host
+            call.resolve(["shown": host.apply(controls, dark: dark)])
+        }
+    }
 
     private func sheetGlassHost() -> SheetGlass? {
         if let existing = sheetGlass { return existing }
@@ -318,15 +340,17 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func updateSheetGlass(_ call: CAPPluginCall) {
         guard let frame = sheetFrame(call) else { call.resolve(); return }
+        let id = call.getString("id")
         DispatchQueue.main.async { [weak self] in
-            self?.sheetGlass?.update(frame: frame)
+            self?.sheetGlass?.update(id: id, frame: frame)
             call.resolve()
         }
     }
 
     @objc func hideSheetGlass(_ call: CAPPluginCall) {
+        let id = call.getString("id")
         DispatchQueue.main.async { [weak self] in
-            self?.sheetGlass?.hide()
+            self?.sheetGlass?.hide(id: id)
             call.resolve()
         }
     }

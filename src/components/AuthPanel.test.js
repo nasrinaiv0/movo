@@ -43,7 +43,7 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('shows the original Aries and twelve new guardians in one decorative sign-in row', () => {
     const row = container.querySelector('.auth-zodiac-row');
-    expect(row).toBe(container.querySelector('.auth-card').lastElementChild);
+    expect(row.parentElement).toBe(container.querySelector('.auth-card'));
     expect(row.getAttribute('aria-hidden')).toBe('true');
     expect([...row.querySelectorAll('[data-zodiac]')].map(mascot => mascot.dataset.zodiac)).toEqual([
       'aries', 'aries-guardian', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
@@ -70,46 +70,47 @@ describe('MOVO Google OAuth sign-in', () => {
     expect(button.disabled).toBe(false);
   });
 
-  test('requires explicit legal acknowledgement before starting Google OAuth', async () => {
-    const button = Array.from(container.querySelectorAll('button'))
-      .find((item) => item.getAttribute('aria-label') === 'Continue with Google');
-    await act(async () => {
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      await Promise.resolve();
-    });
-    expect(signInWithGoogle).not.toHaveBeenCalled();
-    expect(container.textContent).toContain('Please review and accept the Terms of Service');
-    const consent = container.querySelector('input[aria-label="Accept MOVO Terms of Service and Privacy Policy"]');
-    act(() => consent.click());
-    await act(async () => {
-      button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      await Promise.resolve();
-    });
+  test('Google sign-in works without a second agreement on the login screen', async () => {
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+    await act(async () => container.querySelector('.auth-google').click());
     expect(signInWithGoogle).toHaveBeenCalledTimes(1);
   });
 
-  test('onboarding links open the correct legal documents', () => {
-    const terms = Array.from(container.querySelectorAll('button')).find(item => item.textContent.trim() === 'Terms of Service');
-    const privacy = Array.from(container.querySelectorAll('button')).find(item => item.textContent.trim() === 'Privacy Policy');
-    act(() => { terms.click(); privacy.click(); });
+  test.each(['signin', 'signup'])('%s ends with links to both documents, without claiming acceptance', mode => {
+    const local = jest.fn();
+    act(() => root.render(<AuthPanel initialMode={mode} onOpenLegal={onOpenLegal} onContinueLocally={local} />));
+    expect(container.querySelector('#auth-title').textContent).toBe(mode === 'signup' ? 'Sign up' : 'Sign in');
+    expect(container.querySelector('input[type="checkbox"]')).toBeNull();
+    const footer = container.querySelector('.auth-card').lastElementChild;
+    const links = [...footer.querySelectorAll('button')];
+    expect(links.map(button => button.textContent)).toEqual(['Terms of Service', 'Privacy Policy']);
+    act(() => { links[0].click(); links[1].click(); });
     expect(onOpenLegal).toHaveBeenNthCalledWith(1, 'TermsOfService');
     expect(onOpenLegal).toHaveBeenNthCalledWith(2, 'PrivacyPolicy');
+    expect(local).not.toHaveBeenCalled();
+    act(() => container.querySelector('.auth-local').click());
+    expect(local).toHaveBeenCalledTimes(1);
   });
-  const accept = () => act(() => container.querySelector('input[aria-label="Accept MOVO Terms of Service and Privacy Policy"]').click());
+
   const setValue = (el, value) => act(() => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(el, value);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const submit = async () => { await act(async () => { container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await Promise.resolve(); }); };
 
+  test.each([['signup', 'Sign up'], ['signin', 'Sign in']])('the email code action keeps the %s label', async (mode, label) => {
+    act(() => root.render(<AuthPanel initialMode={mode} onOpenLegal={onOpenLegal} />));
+    setValue(container.querySelector('input[type=email]'), 'test@example.com');
+    await submit();
+    expect(container.querySelector('.auth-code-form .auth-submit').textContent).toBe(label);
+  });
+
   test('has no password: email gets a one-time code, then the code signs in', async () => {
     expect(container.querySelector('input[type="password"]')).toBeNull();
     expect(container.textContent).not.toMatch(/Create an account/);
     setValue(container.querySelector('input[type="email"]'), 'nasrin@example.com');
     await submit();
-    expect(sendEmailCode).not.toHaveBeenCalled(); // consent first
-    accept();
-    await submit();
+    expect(sendEmailCode).toHaveBeenCalledTimes(1);
     expect(sendEmailCode).toHaveBeenCalledWith('nasrin@example.com');
     expect(container.textContent).toContain('We sent a sign-in code to nasrin@example.com.');
     const codeInput = container.querySelector('input[autocomplete="one-time-code"]');
@@ -126,7 +127,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('a wrong code shows a clear error and resend waits for the cooldown', async () => {
     verifyEmailCode.mockRejectedValueOnce(new Error('expired'));
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'a@b.co');
     await submit();
     const resend = Array.from(container.querySelectorAll('button')).find(b => /Resend/.test(b.textContent));
@@ -139,7 +139,6 @@ describe('MOVO Google OAuth sign-in', () => {
   });
 
   test('automatically verifies a complete six-digit OTP without a submit click', async () => {
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'auto@example.com');
     await submit();
     setValue(container.querySelector('input[autocomplete="one-time-code"]'), '123456');
@@ -153,7 +152,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('a wrong auto-submitted OTP is not repeatedly retried without editing', async () => {
     verifyEmailCode.mockRejectedValue(new Error('expired'));
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'expired@example.com');
     await submit();
     setValue(container.querySelector('input[autocomplete="one-time-code"]'), '654321');
@@ -164,18 +162,14 @@ describe('MOVO Google OAuth sign-in', () => {
     expect(verifyEmailCode).toHaveBeenCalledTimes(1);
   });
 
-  test('Apple sign-in starts only after consent', async () => {
+  test('Apple sign-in starts without another agreement', async () => {
     const apple = container.querySelector('.auth-apple');
-    await act(async () => { apple.click(); await Promise.resolve(); });
-    expect(signInWithApple).not.toHaveBeenCalled();
-    accept();
     await act(async () => { apple.click(); await Promise.resolve(); });
     expect(signInWithApple).toHaveBeenCalledTimes(1);
   });
 
   test('Google provider-not-configured errors explain server setup instead of exposing details', async () => {
     signInWithGoogle.mockRejectedValueOnce({ code: 'oauth_provider_not_supported', message: 'private provider diagnostics' });
-    accept();
     const google = container.querySelector('.auth-google');
     await act(async () => { google.click(); await Promise.resolve(); });
     expect(container.textContent).toContain('Google sign-in isn’t available right now.');
@@ -185,7 +179,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('invalid cloud credentials are explained without showing the key', async () => {
     signInWithGoogle.mockRejectedValueOnce({ code: 'invalid_api_key', message: 'a-private-key-value' });
-    accept();
     await act(async () => { container.querySelector('.auth-google').click(); await Promise.resolve(); });
     expect(container.textContent).toContain('invalid cloud configuration');
     expect(container.textContent).not.toContain('a-private-key-value');
@@ -193,7 +186,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('email delivery errors identify server delivery without incorrectly prompting for a code', async () => {
     sendEmailCode.mockRejectedValueOnce({ code: 'email_send_failed', message: 'smtp-internal-secret' });
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'test@example.com');
     await submit();
     expect(container.textContent).toContain('could not deliver email codes');
@@ -203,7 +195,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('rate-limited email requests do not claim that a code was sent', async () => {
     sendEmailCode.mockRejectedValueOnce({ status: 429, code: 'over_email_send_rate_limit' });
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'test@example.com');
     await submit();
     expect(container.textContent).toContain('Too many code requests');
@@ -215,7 +206,6 @@ describe('MOVO Google OAuth sign-in', () => {
     jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
     jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
     signInWithGoogle.mockRejectedValueOnce({ code: 'oauth_provider_not_supported', message: 'private OAuth diagnostics' });
-    accept();
     await act(async () => { container.querySelector('.auth-google').click(); await Promise.resolve(); });
     expect(container.textContent).toContain('Google sign-in could not start in the Android app');
     expect(container.textContent).not.toContain('Google sign-in isn’t available right now.');
@@ -224,7 +214,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('Android Chrome Custom Tabs errors show device-specific guidance without leaking OAuth state', async () => {
     signInWithGoogle.mockRejectedValueOnce({ code: 'android_auth_browser_unavailable', message: 'android_auth_browser_unavailable' });
-    accept();
     await act(async () => { container.querySelector('.auth-google').click(); await Promise.resolve(); });
     expect(container.textContent).toContain('Android could not open secure sign-in');
     expect(container.querySelector('.auth-google').disabled).toBe(false);
@@ -232,7 +221,6 @@ describe('MOVO Google OAuth sign-in', () => {
 
   test('Android encrypted auth-storage failures do not claim an OTP email was sent', async () => {
     sendEmailCode.mockRejectedValueOnce({ code: 'secure_auth_write_failed' });
-    accept();
     setValue(container.querySelector('input[type="email"]'), 'android@example.com');
     await submit();
     expect(container.textContent).toContain('Secure sign-in storage is unavailable');
