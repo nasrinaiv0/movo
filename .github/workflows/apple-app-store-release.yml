@@ -285,7 +285,7 @@ jobs:
   testflight:
     needs: release
     if: needs.release.outputs.requested == 'true' && inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && github.run_attempt == '1'
-    environment: apple-testflight
+    environment: apple-app-store-release
     runs-on: macos-26
     timeout-minutes: 60
     env:

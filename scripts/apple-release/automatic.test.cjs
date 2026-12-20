@@ -234,14 +234,21 @@ test('TestFlight requires the named owner on this run and the exact protected en
   const env={GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1',OWNER_ID:'9',GITHUB_REF:'refs/heads/main',
     GITHUB_REPOSITORY:'nasrinaiv0/movo',GITHUB_EVENT_NAME:'workflow_dispatch'};
   const gate={id:8,can_admins_bypass:false,deployment_branch_policy:{custom_branch_policies:true,protected_branches:false},
-    protection_rules:[{type:'required_reviewers',reviewers:[{type:'User',reviewer:{id:9}}]}]};
-  const approval={state:'approved',user:{id:9},environments:[{id:8,name:'apple-testflight'}]};
+    protection_rules:[{type:'required_reviewers',prevent_self_review:true,reviewers:[{type:'User',reviewer:{id:9}}]}]};
+  const approval={state:'approved',user:{id:9},environments:[{id:8,name:'apple-app-store-release'}]};
   const verify=(policy,records)=>authorize(env,async url=>Response.json(url.endsWith('42/approvals')?records:
     url.endsWith('/deployment-branch-policies')?{total_count:1,branch_policies:[{name:'main',type:'branch'}]}:policy));
-  assert(await verify(gate,[approval]));
-  for (const records of [[],[{...approval,user:{id:10}}],[{...approval,state:'rejected'}],[{...approval,environments:[]}]])
+  const both=[approval,{...approval}];
+  assert(await verify(gate,both));
+  for (const second of [{...approval,user:{id:10}},{...approval,state:'rejected'},{...approval,environments:[]},
+    {...approval,environments:[{id:8,name:'apple-testflight'}]},{...approval,environments:[{id:7,name:'apple-app-store-release'}]}])
+    assert.equal(await verify(gate,[approval,second]),false);
+  for (const records of [[],[approval]])
     assert.equal(await verify(gate,records),false);
-  assert.equal(await verify({...gate,can_admins_bypass:true},[approval]),false);
+  assert.equal(await verify({...gate,can_admins_bypass:true},both),false);
+  assert.equal(await verify({...gate,protection_rules:[]},both),false);
+  assert.equal(await verify({...gate,protection_rules:[{...gate.protection_rules[0],prevent_self_review:false}]},both),false);
+  assert.equal(await authorize({...env,OWNER_ID:''},assert.fail),false);
   assert.equal(await authorize({...env,GITHUB_RUN_ATTEMPT:'2'},assert.fail),false);
 });
 

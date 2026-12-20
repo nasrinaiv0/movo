@@ -73,7 +73,8 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','online','allocate','toolchain',
     'inventory','dependencies','tests','assets','review_before_signing','sign','validation','artifact','cleanup']);
   const delivery = workflow.jobs.testflight;
-  assert.equal(delivery.environment,'apple-testflight');
+  assert.equal(delivery.environment,release.environment);
+  assert.equal(delivery.steps.find(s=>s.id==='permission').env.OWNER_ID,'${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}');
   assert.equal(delivery.needs,'release');
   assert.match(delivery.if,/requested == 'true'/);
   assert.deepEqual(delivery.steps.filter(s=>s.id).map(s=>s.id),['permission','upload']);
