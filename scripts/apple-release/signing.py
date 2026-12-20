@@ -178,6 +178,18 @@ def install_identity(work, values):
     return fingerprint
 
 
+def export_options(team, fingerprint, profiles, requested):
+    require(requested in ('true', 'false'), 'Unknown Apple distribution audience.')
+    # Xcode marks the build during export. The next job can only transport the
+    # verified bytes, so setting a tester group at upload time would be too late.
+    options = dict(method='app-store-connect', destination='export', signingStyle='manual',
+                   teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
+                   manageAppVersionAndBuildNumber=False, uploadSymbols=False)
+    if requested == 'true':
+        options['testFlightInternalTestingOnly'] = True
+    return options
+
+
 def install(work, target=COMBINED):
     values = take_secrets(os.environ, target)
     work.mkdir(mode=0o700)
@@ -196,9 +208,7 @@ def install(work, target=COMBINED):
         with destination.open('xb') as installed:
             installed.write(values[key])
         profiles[bundle] = uuid
-    options = dict(method='app-store-connect', destination='export', signingStyle='manual',
-                   teamID=team, signingCertificate=fingerprint, provisioningProfiles=profiles,
-                   manageAppVersionAndBuildNumber=False, uploadSymbols=False)
+    options = export_options(team, fingerprint, profiles, os.environ.get('UPLOAD_REQUESTED', 'false'))
     (work / 'ExportOptions.plist').write_bytes(plistlib.dumps(options))
     return team, fingerprint, profiles
 

@@ -13,7 +13,9 @@ On Apple, **Build target** defaults to **iPhone + Apple Watch**. Select **iPhone
 
 For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), **Reuse existing signing only** prevents certificate or profile creation and disables TestFlight delivery for that run.
 
-After authorization, upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) is available when the owner selects **Upload to App Store Connect** on a fresh combined build. Leave it unchecked for download only. Uploading a build leaves submission for review and publication separate.
+For [internal TestFlight](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review), select either iPhone target on a fresh run. The configured owner checks **Upload to App Store Connect (TestFlight Internal Only)** and leaves **Reuse existing signing only** unchecked. GitHub signs once. The delivery job downloads the same verified artifact, checks the hash and sends it to Apple. Check processing and encryption questions in App Store Connect.
+
+For public distribution, leave the Apple upload checkbox off. Complete the [public release checks](docs/app-store/GITHUB_IPA_RELEASE.md#public-distribution) before an authorized delivery with [Transporter](https://apps.apple.com/app/transporter/id1450874784). Internal-only builds cannot be promoted to the App Store. Upload the Android AAB in [Play Console](https://play.google.com/console) after authorization.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).
 

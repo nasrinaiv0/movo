@@ -4,7 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { COMMON, REVIEW_SCHEMA, PLATFORM, FINAL, recordNote, evidenceGaps, readRegister, sourceFingerprint } = require('./check-store-compliance.cjs');
+const { COMMON, REVIEW_SCHEMA, PLATFORM, FINAL, recordNote, ownerApprovalNote, evidenceGaps, readRegister, sourceFingerprint } = require('./check-store-compliance.cjs');
 const { submissionGaps } = require('./check-app-store-rights.cjs');
 const folder = 'docs/store-compliance/evidence';
 
@@ -31,6 +31,7 @@ function draft(root, candidate, schemaVersion = REVIEW_SCHEMA) {
 
 function report(root, candidate, manifest, rights) {
   const gaps = platform => evidenceGaps(root,manifest,platform,'upload',candidate);
+  const owner = ownerApprovalNote(root,manifest,candidate);
   const apple = gaps('apple');
   const google = gaps('google');
   const appleRights = submissionGaps(root,rights).filter(k => k !== 'signedDeviceAndLiveBackend');
@@ -52,6 +53,7 @@ function report(root, candidate, manifest, rights) {
   return [
     '<details><summary>Store review details</summary>',
     '',
+    ...(owner ? [owner,''] : []),
     '| Store | Optional notes before upload | Repository evidence for upload |',
     '| --- | --- | --- |',
     '| Apple | ' + recordNote(root,'apple') + ' | ' + status(appleRights.length || apple.length) + ' |',
