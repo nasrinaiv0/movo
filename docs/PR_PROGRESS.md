@@ -1,3 +1,7 @@
+## 2026-12-20 — Record the store compliance playbook and its limits
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Local installation, audit and review checklist](engineering/updates/2026-12-20-store-playbook.md). The owner requested the playbook in working memory. Checked both app platforms and the repository listing drafts. Four expired rule entries interrupted the playbook's combined audit. The separate checks and their limitations are recorded. No store approval or production change. #493 and #504 remain independent.
+
 ## 2026-12-20 — Separate a ready IPA from a held TestFlight upload
 
 Codex · `fix/apple-upload-readiness-20261220` · [Failure, change, verification and rollback](engineering/updates/2026-12-20-apple-upload-readiness.md). [#506](https://github.com/nasrinaiv0/movo/pull/506) merged as cf7a082. [Run 20](https://github.com/nasrinaiv0/movo/actions/runs/50581332114) saved 1.0.19 and stopped before upload. Check both review lists early and keep delivery gated. 100 Node and 29 Python tests passed locally, two macOS checks skipped. Hosted checks pending. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain separate. No production changes.
