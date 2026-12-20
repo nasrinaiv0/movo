@@ -46,8 +46,22 @@ function validReviewDate(value) {
   return date.getTime() <= Date.now() && date.toISOString().slice(0, 10) === value;
 }
 function verifiedRecord(root,r) {
+  return r?.status === 'reviewed' && r.scope !== 'apple-owner-approval' && validEvidence(root,r);
+}
+
+// Owner confirmation is report-only. It never satisfies a public review check.
+function ownerApprovalNote(root, manifest, candidate) {
+  const row = manifest?.ownerApproval;
+  if (manifest?.bundleId !== 'com.nasrinai.movo' || !/^[a-f0-9]{64}$/.test(manifest.candidate || '') ||
+      row?.status !== 'complete' || row.scope !== 'apple-owner-approval' ||
+      typeof row.build !== 'string' || !/^\d{1,4}(?:\.\d{1,2}){0,2}$/.test(row.build) || !validEvidence(root,row)) return '';
+  const match = candidate === manifest.candidate ? 'same source' : 'different source';
+  return 'Apple owner approval complete for build '+row.build+' ('+row.reviewedOn+', '+match+'). Public release evidence is checked separately.';
+}
+
+function validEvidence(root,r) {
   try {
-    if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
+    if (typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
     const file = path.resolve(root,r.evidence);
     const dir = path.resolve(root,BASE,'evidence');
     if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
@@ -151,4 +165,4 @@ if (require.main === module) {
     process.exitCode=1;
   }
 }
-module.exports = { buildGaps, recordNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };
+module.exports = { buildGaps, recordNote, ownerApprovalNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };

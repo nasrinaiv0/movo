@@ -1,3 +1,7 @@
+## 2026-12-20 — Record the seven iOS owner decisions
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Decision, tests, scope and rollback](engineering/updates/2026-12-20-apple-owner-decision.md). The MOVO project owner confirmed all seven topics for [1.0.20](https://github.com/nasrinaiv0/movo/actions/runs/50598874352). The two registers identify the source and owner-only scope. Checked dated references and hashes, 103 Node and 32 Linux Python tests. Three tests require macOS. Apple processing and public release evidence remain separate. Related drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain independent.
+
 ## 2026-12-20 — Internal TestFlight for either iPhone target
 
 Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Scope, checks, limits and rollback](engineering/updates/2026-12-20-internal-testflight.md). [Run 21](https://github.com/nasrinaiv0/movo/actions/runs/50598874352) saved 1.0.20 and stopped before upload. A new internal-only export feeds the protected delivery job. Retain public evidence checks separately. Local validation passed 102 Node tests, 32 Python tests and 12 Watch checks. Three macOS tests and hosted checks pending. #493 and #504 remain drafts. No signing, upload, public approval or production change.

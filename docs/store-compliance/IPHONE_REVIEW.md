@@ -14,6 +14,8 @@ For [TestFlight Internal Only](../app-store/GITHUB_IPA_RELEASE.md#delivery-revie
 
 ## Prepare delivery or submission separately
 
+The [iOS 1.0.20 owner record](evidence/apple-owner-1-0-20.md) lists the seven completed decisions for that build. In the two public registers, `complete` with scope `apple-owner-approval` records that confirmation. Phase 1 reports the build and whether its source matches. The optional build notes use their existing `reviewed` format. The public validators still require independent evidence for the exact candidate. When supplying those records, replace the applicable owner-only rows with the full dated evidence and keep the historical owner record. Changing just the status cannot grant public distribution.
+
 For public distribution, Phase 1 groups related Apple and candidate records by topic. A missing reference describes repository coverage only. It does not establish the status of an Apple review. Reuse an existing review when it covers the same candidate and facts. Check any uncovered details separately. The Apple register needs a redacted reference under `docs/app-store/evidence/`. The candidate register needs a dated, hashed record under `docs/store-compliance/evidence/`. Keep confidential originals private. Neither record grants delivery permission.
 
 1. Finish source changes, any optional notes and the [Apple rights register](../app-store/submission-evidence.json) first. In [Phase 1](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) select the exact reviewed revision. Check its commit and source fingerprint. Download **MOVO-store-review-draft** if useful. This blank worksheet grants no approvals.

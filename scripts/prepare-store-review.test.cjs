@@ -40,6 +40,37 @@ test('draft binds only mechanical facts, without inheriting a signature or revie
   assert.throws(()=>draft(root,'main'),/fingerprint/);
 });
 
+test('a complete owner decision is visible for its build and cannot authorize public delivery', t => {
+  const {root,dir} = fixture(t);
+  const manifest = draft(root,candidate);
+  const bytes = Buffer.from('owner decision fixture');
+  const evidence = 'docs/store-compliance/evidence/owner.md';
+  fs.writeFileSync(path.join(dir,'owner.md'),bytes);
+  const decision = {
+    status:'complete', scope:'apple-owner-approval', reviewer:'fixture', reviewedOn:'2026-01-01',
+    evidence, sha256:createHash('sha256').update(bytes).digest('hex'),
+  };
+  manifest.ownerApproval = {...decision, build:'1.0.20'};
+  for (const key of [...COMMON, ...PLATFORM.apple, ...FINAL.apple]) manifest.reviews[key] = {...decision};
+  const rights = {bundleId:manifest.bundleId, reviews:{nameAndTrademark:{...decision}}};
+  const summary = (hash=candidate) => report(root,hash,manifest,rights);
+  assert.match(summary(), /Apple owner approval complete for build 1\.0\.20 .*same source/);
+  assert.match(summary('b'.repeat(64)), /different source/);
+  assert.match(summary(), /nameAndTrademark, identityRights/);
+  for (const platform of Object.keys(PLATFORM)) {
+    assert.deepEqual(evidenceGaps(root,manifest,platform,'submission',candidate),
+      [...COMMON, ...PLATFORM[platform], ...FINAL[platform]]);
+  }
+  assert.equal(draft(root,candidate).ownerApproval,undefined);
+  manifest.reviews.identityRights.status = 'reviewed';
+  assert.ok(evidenceGaps(root,manifest,'apple','upload',candidate).includes('identityRights'));
+  manifest.ownerApproval.build = 'bad\\nvalue';
+  assert.doesNotMatch(summary(), /owner approval complete|bad/);
+  manifest.ownerApproval.build = '1.0.20';
+  fs.appendFileSync(path.join(dir,'owner.md'),'tamper');
+  assert.doesNotMatch(summary(), /owner approval complete/);
+});
+
 test('never hash empty, linked or ambiguous records into a draft', t=>{
   const {root,dir} = fixture(t);
   fs.writeFileSync(path.join(dir,'identityRights.txt'),'');

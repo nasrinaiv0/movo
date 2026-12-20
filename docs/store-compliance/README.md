@@ -2,6 +2,8 @@
 
 [Prepare store records on an iPhone](IPHONE_REVIEW.md)
 
+**20 December 2026** · The [seven owner decisions](evidence/apple-owner-1-0-20.md) are complete for iOS 1.0.20. The earlier planning notes below describe the baseline at the time. Public release evidence, store processing and approval by Apple are tracked separately.
+
 Baseline: a9688176401aef0fbb3495241f4e7201b0e86c57. The canonical app ID remains com.nasrinai.movo. HOLD: no store submission or signed approval. No production changes. The legal revision date is a proposed staging date, to be confirmed or updated at actual approved publication.
 
 ## Solo GitHub releases
