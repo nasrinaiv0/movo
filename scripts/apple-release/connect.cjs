@@ -162,9 +162,16 @@ function deliver(api, file, temp, execute = spawnSync, upload = false) {
 }
 
 function requested(raw, highest) {
-  if (!/^[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}$/.test(raw || '') ||
-      !Number.isSafeInteger(highest) || highest < 0 || numeric(raw) <= highest) {
-    throw Error('Use a higher, non-duplicate build number, such as 42 or 1001.1.2.');
+  if (typeof raw !== 'string' || !/^[1-9][0-9]{0,3}(?:\.(?:0|[1-9][0-9]?)){0,2}$/.test(raw)) {
+    throw Error('Invalid Apple build number. Start a fresh workflow to allocate it automatically.');
+  }
+  if (!Number.isSafeInteger(highest) || highest < 0 || highest > 99999999) {
+    throw Error('Invalid Apple build history. Check the version and App Store Connect records.');
+  }
+  if (numeric(raw) <= highest) {
+    const latest = [Math.floor(highest / 10000), Math.floor(highest / 100) % 100, highest % 100].join('.');
+    throw Error('Stopped duplicate or superseded Apple build ' + raw + '. The highest build or upload is ' +
+      latest + '. Check Apple delivery history and start a fresh workflow for an unused number.');
   }
   return raw;
 }
@@ -204,7 +211,7 @@ async function main(env, command, execute = spawnSync) {
   const {MOVO_BUILD_TARGET:target=combined} = env;
   ipaBundles(target);
   const upload = command === 'upload';
-  if (!['plan','validate','upload'].includes(command) ||
+  if (!['plan','prepare','validate','upload'].includes(command) ||
       (upload && (!env.MOVO_BUILD_TARGET || env.UPLOAD_REQUESTED !== 'true' ||
                   env.GITHUB_RUN_ATTEMPT !== '1' || env.GITHUB_REF !== 'refs/heads/main' ||
                   env.GITHUB_REPOSITORY !== 'nasrinaiv0/movo' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
@@ -222,6 +229,13 @@ async function main(env, command, execute = spawnSync) {
   const number = requested(env.BUILD_NUMBER, highest);
   if (id !== env.APP_ID) throw Error('App Store record changed.');
   const file = verifyArtifact(env, target, number);
+  // A validation can become visible in buildUploads. Keep all history and
+  // byte checks, then validate once after the last read for this candidate.
+  // Never exempt a matching upload, even when its number equals our own.
+  if (command === 'prepare' && env.UPLOAD_REQUESTED === 'true') {
+    console.log('Internal IPA verified. Apple validation will run in the protected TestFlight job before upload.');
+    return;
+  }
   deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'), execute, upload);
   if (!upload) return;
   fs.appendFileSync(env.GITHUB_OUTPUT, 'accepted=true\n');
