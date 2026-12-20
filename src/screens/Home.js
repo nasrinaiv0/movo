@@ -1,3 +1,4 @@
+import { usePersonal } from '../companion/personal';
 import BalanceEngraving from '../components/BalanceEngraving';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
@@ -63,7 +64,9 @@ function toMascot(file) {
   });
 }
 
+const SessionHome = React.lazy(()=>import('../companion/widgets/SessionHome'));
 export default function Home({ c }) {
+  const activity=usePersonal(c,'activities');
   const { announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
@@ -228,6 +231,7 @@ export default function Home({ c }) {
         {header}
         <div className={`box-slot size-${sizeOf(firstBox, homeLayout)}`}>{firstBox.node({ size: sizeOf(firstBox, homeLayout), style: styleOf(firstBox, homeLayout) })}</div>
       </div> : header}
+      {!editing && show && !!activity?.id && <React.Suspense fallback={null}><SessionHome c={c}/></React.Suspense>}
       {announcement && !editing && <section className={`card home-announcement tone-${announcement.tone}`} aria-label={announcement.title || tr('Announcement')}>
         <span className="home-announcement-icon" aria-hidden="true"><Icon name={announcement.tone === 'celebrate' ? 'gift' : announcement.tone === 'notice' ? 'info' : 'spark'} size={20} /></span>
         <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>

@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { signFor } from '../Companion';
 import { usePersonal } from '../personal';
 import { useFrame } from '../finance/frame';
-import { clearSurfaces, openPublisher, privacyRequired } from './bridge';
+import { clearWidgetCards, openPublisher, privacyRequired, supportsActivity } from './bridge';
+import SessionPublisher from './SessionPublisher';
 import { widgetPacket } from './packet';
 
 function Publish({c,settings}) {
@@ -44,7 +45,7 @@ function Publish({c,settings}) {
     const deliver=()=>{
       const sign=signFor(c.prefs,c.can('premiumMascots'),c.plan);
       lane.current?.send(()=>widgetPacket(c,data,settings,sign,masked||privacyRequired(c)),active)
-        .catch(()=>{if(active())clearSurfaces().catch(()=>{});});
+        .catch(()=>{if(active())clearWidgetCards().catch(()=>{});});
     };
     if(masked||!data)deliver();
     else if(!document.hidden) {
@@ -61,7 +62,10 @@ export default function Publisher({c}) {
   const settings=usePersonal(c,'widgets');
   const active=c.workspaceReady&&c.show&&settings?.enabled===true&&!!Object.keys(settings.cards||{}).length;
   useLayoutEffect(()=>{
-    if(!active)clearSurfaces().catch(()=>{});
+    if(!active)clearWidgetCards().catch(()=>{});
   },[active,c.workspaceEpoch]);
-  return active?<Publish c={c} settings={settings}/>:null;
+  return <>
+    {active&&<Publish c={c} settings={settings}/>}
+    {supportsActivity()&&<SessionPublisher c={c}/>}
+  </>;
 }

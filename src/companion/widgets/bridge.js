@@ -47,5 +47,43 @@ export function delivery(plugin) {
 }
 const shared=delivery(native);
 export const openPublisher=shared.open;
-export const clearSurfaces=()=>supportsWidgets()?shared.reset():Promise.resolve(true);
+export const clearWidgetCards=()=>supportsWidgets()?shared.reset():Promise.resolve(true);
 export const getSurfaceStatus=()=>supportsWidgets()?native.status().catch(()=>({})):Promise.resolve({});
+
+// Only an explicit foreground tap creates a Live Activity. Refreshes cannot
+// recreate a dismissed activity. Revoke queued work before ending a session.
+export function activityDelivery(plugin) {
+  let generation=0,tail=Promise.resolve(),last='';
+  const queue=job=>{
+    const work=tail.then(job);
+    tail=work.catch(()=>{last='';});
+    return work;
+  };
+  const end=()=>{
+    ++generation;
+    last='';
+    return queue(async()=>{await plugin.endSession();return true;});
+  };
+  const deliver=(start,make,valid)=>{
+    const token=start ? ++generation : generation;
+    if(start)last='';
+    return queue(async()=>{
+      if(token!==generation||!valid())return null;
+      const data=make();
+      if(!data){last='';await plugin.endSession();return false;}
+      const packet=JSON.stringify(data);
+      if(!start&&last===packet)return true;
+      const result=await (start?plugin.beginSession({packet}):plugin.refreshSession({packet}));
+      if(token!==generation||!valid())return null;
+      last=result.active?packet:'';
+      return !!result.active;
+    });
+  };
+  return {begin:(make,valid)=>deliver(true,make,valid),refresh:(make,valid)=>deliver(false,make,valid),end};
+}
+const activities=activityDelivery(native);
+export const supportsActivity=()=>supportsWidgets()&&Capacitor.getPlatform()==='ios';
+export const beginActivity=(make,valid)=>supportsActivity()?activities.begin(make,valid):Promise.resolve(false);
+export const refreshActivity=(make,valid)=>supportsActivity()?activities.refresh(make,valid):Promise.resolve(false);
+export const endActivity=()=>supportsActivity()?activities.end():Promise.resolve(true);
+export const clearSurfaces=()=>Promise.all([clearWidgetCards(),endActivity()]).then(()=>true);

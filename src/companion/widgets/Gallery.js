@@ -13,6 +13,8 @@ import { accents, categories, cleanConfig, dated, destination, ids, patterns, pe
 import { widgetModel } from './data';
 import { privacyRequired, supportsWidgets, getSurfaceStatus } from './bridge';
 import Preview from './Preview';
+import SessionForm from './SessionForm';
+import { useSession, endTime } from './useSession';
 import './gallery.css';
 
 const names=()=>({
@@ -87,6 +89,8 @@ function Tips({active}) {
 
 export default function Gallery({c,initial,onClose,actorLabel}) {
   const settings=usePersonal(c,'widgets');
+  const [session,setSession]=useState(initial==='session');
+  const current=useSession(c);
   const {data:f,reason,retry}=useFrame(c);
   const cards=availableCards(settings);
   const [id,setId]=useState(ids.includes(initial)?initial:'');
@@ -133,6 +137,12 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
     if(save({cards:next,enabled:settings?.enabled===true&&Object.keys(next).length>0}))pick('');
   };
   const go=(type)=>{onClose();destination(id,c,x,type);};
+  if(session)return <Sheet title={tr('Spending session')} className="widget-gallery" onClose={onClose}>
+    <div ref={scroll} className="wg-body">
+      <SessionForm c={c} f={f} s={current} reason={reason} retry={retry} supported={device.live===true} actorLabel={actorLabel}
+        onClose={onClose} back={()=>{setSession(false);focus();}}/>
+    </div>
+  </Sheet>;
   return <Sheet title={id?model.title:tr('Widget gallery')} className="widget-gallery" onClose={onClose}>
     <div ref={scroll} className="wg-body">
       {!id?<><div className="wg-actor"><span dir="auto">{actorLabel||tr('On this device')}</span>
@@ -141,7 +151,11 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
       {active&&<Switch label={tr('Home Screen')} value={checked} onChange={enabled=>save({enabled})}
         disabled={!settings||!ids.some(key=>cards[key]&&allowed.includes(key))}/>}
       {active&&!Object.keys(cards).length&&<p>{tr('Save a card before turning on widgets.')}</p>}
-      <Tips active={active}/>
+      <div className="wg-nav wg-gallery-links"><Tips active={active}/>
+        <button type="button" onClick={()=>{setSession(true);focus();}}>
+          {tr('Spending session')}{current?' · '+endTime(c,current.expires):''}<Icon name="chevron" size={16}/>
+        </button>
+      </div>
       <div className="wg-tabs" role="group" aria-label={tr('Widgets')}>
         {[['all',tr('All'),ids.length],['available',tr('Current'),allowed.length],['saved',tr('Saved'),ids.filter(key=>cards[key]).length]]
           .map(([key,title,n])=><button type="button" key={key} aria-pressed={key===tab} onClick={()=>setTab(key)}>{title} · {n}</button>)}

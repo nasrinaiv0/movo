@@ -66,3 +66,31 @@ test.each(signs)('%s fixed poses have their own coordinates, masked data cannot 
   expect(poseFor({key:'companion',garden:true,pose:'umbrella'},true)).toBe('umbrella');
   expect(poseFor({key:'goals',points:[100]},true)).toBe('celebrate');
 });
+
+test('enter, resume and end a private spending session without any financial write',async()=>{
+  const c={...ctx,blankEntry:jest.fn()};
+  await draw(c);
+  await click(node.querySelector('.wg-gallery-links > button'));
+  await click(button('Travel'));
+  const amount=node.querySelector('input');
+  const type=async value=>act(async()=>{
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(amount,value);
+    amount.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  await type('1.993');
+  await click(button('Start'));
+  expect(node.querySelector('[role=alert]')).toBeTruthy();
+  expect(personal(c,'activities')).toEqual({});
+  await type('32.19');
+  await click(button('Start'));
+  expect(personal(c,'activities')).toMatchObject({kind:'travel',limit:3219,live:false,hidden:true});
+  expect(node.querySelector('progress').value).toBe(0);
+  expect(c.blankEntry).not.toHaveBeenCalled();
+  await act(async()=>root.render(null));
+  await act(async()=>root.render(<Gallery c={c} initial="session" onClose={()=>{}}/>));
+  await click(button('Add transaction'));
+  expect(c.blankEntry).toHaveBeenCalledWith('expense');
+  await click(button('End session'));
+  expect(personal(c,'activities')).toEqual({});
+  expect(node.querySelector('progress')).toBeNull();
+});

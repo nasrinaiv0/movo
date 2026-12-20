@@ -23,3 +23,6 @@
   min-height: 44px;
   margin-block: -5px;
 }
+
+.home-activity.secondary-button { display:flex; align-items:center; flex-wrap:wrap; gap:9px; padding:10px 14px; justify-content:flex-start; min-height:46px; width:100%; font-size:.9rem; }
+.home-activity span { margin-inline-start:auto; font-variant-numeric:tabular-nums; }
