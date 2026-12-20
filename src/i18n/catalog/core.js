@@ -2117,17 +2117,17 @@ export default [
   ],
   [
     "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel",
-    "Travel"
+    "Paglalakbay",
+    "السفر",
+    "旅行",
+    "Viajes",
+    "Viaggi",
+    "Reisen",
+    "Voyages",
+    "Viagens",
+    "旅行",
+    "여행",
+    "यात्रा"
   ],
   [
     "Sign in to MOVO",

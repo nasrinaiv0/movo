@@ -30,17 +30,17 @@ export default [
   ],
   [
     "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt",
-    "Debt"
+    "Utang",
+    "الديون",
+    "债务",
+    "Deuda",
+    "Debito",
+    "Schulden",
+    "Dette",
+    "Dívida",
+    "負債",
+    "부채",
+    "कर्ज़"
   ],
   [
     "Delete loan or debt",

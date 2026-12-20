@@ -7,11 +7,11 @@
     <string-array name="companion_titles">
         <item>오늘의 요약</item>
         <item>현금 흐름</item>
-        <item>Net worth</item>
+        <item>순자산</item>
         <item>지출 그래프</item>
         <item>최근 거래</item>
         <item>빠른 추가</item>
-        <item>Assets</item>
+        <item>자산</item>
         <item>저축 목표</item>
         <item>예산 한도</item>
         <item>재무 계획</item>

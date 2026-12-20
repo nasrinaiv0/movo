@@ -61,6 +61,45 @@ async function test(){
       await dialog.locator('.lab-rainbow').waitFor();
       await dialog.evaluate(e=>e.scrollTop=0);
       await snap('rainbow');
+      await open('garden');
+      await dialog.locator('.garden-actor').click();
+      await snap('garden');
+      await dialog.locator('select').first().selectOption('goals/trip');
+      await dialog.locator('.garden-goal').first().click();
+      await dialog.locator('.lab-road button[aria-expanded=true]').waitFor();
+      await snap('goals');
+      await open('rescue');
+      await dialog.locator('.lab-grid input').first().fill('800');
+      await snap('rescue');
+      await open('review');
+      await dialog.locator('.lab-story').waitFor();
+      await snap('review');
+      await dialog.locator('.lab-story .lab-segments button').nth(1).click();
+      await snap('spending');
+      await page.evaluate(()=>{
+        window.print=()=>{throw Error('attempted to print the application');};
+        const getter=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow').get;
+        Object.defineProperty(HTMLIFrameElement.prototype,'contentWindow',{get(){
+          const win=getter.call(this);
+          win.print=()=>{window.qaPrint=true;};
+          return win;
+        }});
+      });
+      await dialog.locator('.lab-actions .secondary-button').first().click();
+      await dialog.locator('.lab-actions .primary-button').click();
+      assert(await page.evaluate(()=>window.qaPrint));
+      const pdf=path.join(output,'review-'+lang+'.pdf');
+      // Playwright exports a top-level page. Mirror only the print document.
+      const copy=page.locator('.movo-month-print');
+      const markup=await copy.evaluate(e=>e.contentDocument.documentElement.outerHTML);
+      assert(!markup.includes('Sample data')&&markup.includes('Test rail'));
+      const preview=await browser.newPage({javaScriptEnabled:false});
+      await preview.route('**/*',r=>r.abort());
+      await preview.setContent('<!doctype html>'+markup);
+      await preview.pdf({path:pdf,format:'A4',tagged:true});
+      await preview.close();
+      await copy.evaluate(e=>e.contentWindow.dispatchEvent(new e.contentWindow.Event('afterprint')));
+      await page.locator('.movo-month-print').waitFor({state:'detached'});
       assert.deepEqual(errors,[]);
       console.log('Passed',lang,width,theme);
       await page.close();

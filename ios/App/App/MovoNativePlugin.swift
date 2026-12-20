@@ -16,6 +16,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "MovoNativePlugin"
     public let jsName = "MovoNative"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "printMonthlyReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startLocalSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopLocalSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
@@ -312,6 +313,72 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 else { call.resolve(["completed": completed]) }
             }
             presenter.present(share, animated: !UIAccessibility.isReduceMotionEnabled)
+        }
+    }
+
+    // The user confirms export before calling this bridge, then chooses a
+    // destination in the system dialog. No HTML, URL, account ID or disk cache.
+    @objc func printMonthlyReview(_ call: CAPPluginCall) {
+        guard let rows = call.getArray("rows", [String].self), !rows.isEmpty, rows.count <= 3000,
+              rows.first?.first == "title" else { call.reject("invalid_report"); return }
+        var units = 0
+        for row in rows {
+            guard let kind = row.first, ["title", "heading", "note", "row"].contains(kind),
+                  row.count == (kind == "row" ? 3 : 2),
+                  row.allSatisfy({ $0.utf16.count <= 800 && !$0.unicodeScalars.contains(where: { $0.value < 32 || (127...159).contains($0.value) }) })
+            else { call.reject("invalid_report"); return }
+            units += row.reduce(0) { $0 + $1.utf16.count }
+        }
+        guard units <= 240_000 else { call.reject("report_size"); return }
+        let rtl = call.getBool("rtl") == true
+        DispatchQueue.main.async { [weak self] in
+            guard UIApplication.shared.applicationState == .active, UIPrintInteractionController.isPrintingAvailable,
+                  let host = self?.bridge?.viewController, host.presentedViewController == nil else {
+                call.reject("print_unavailable")
+                return
+            }
+            let result = NSMutableAttributedString(string: "")
+            for row in rows {
+                let kind = row[0]
+                let text = (kind == "title" ? "MOVO · " : "") + row[1] +
+                    (kind == "row" ? "    \u{2068}" + row[2] + "\u{2069}" : "") + "\n"
+                let section = kind == "heading" || kind == "title"
+                let style = NSMutableParagraphStyle()
+                style.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
+                style.alignment = rtl ? .right : .left
+                style.paragraphSpacingBefore = section ? 10 : 2
+                style.paragraphSpacing = 3
+                let size: CGFloat = kind == "title" ? 20 : section ? 14 : 11
+                result.append(NSAttributedString(string: text, attributes: [
+                    .paragraphStyle: style, .foregroundColor: UIColor.black,
+                    .font: UIFont.systemFont(ofSize: size, weight: section ? .bold : .regular)
+                ]))
+            }
+            let formatter = UISimpleTextPrintFormatter(attributedText: result)
+            formatter.perPageContentInsets = UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36)
+            let controller = UIPrintInteractionController.shared
+            let info = UIPrintInfo(dictionary: nil)
+            info.jobName = "MOVO"
+            info.outputType = .general
+            controller.printInfo = info
+            controller.printFormatter = formatter
+            let done: (UIPrintInteractionController, Bool, Error?) -> Void = { printer, completed, error in
+                printer.printFormatter = nil
+                if error != nil { call.reject("print_unavailable") }
+                else { call.resolve(["completed": completed]) }
+            }
+            let animated = !UIAccessibility.isReduceMotionEnabled
+            let shown: Bool
+            if host.traitCollection.userInterfaceIdiom == .pad {
+                let rect = CGRect(x: host.view.bounds.midX, y: host.view.bounds.midY, width: 1, height: 1)
+                shown = controller.present(from: rect, in: host.view, animated: animated, completionHandler: done)
+            } else {
+                shown = controller.present(animated: animated, completionHandler: done)
+            }
+            if !shown {
+                controller.printFormatter = nil
+                call.reject("print_unavailable")
+            }
         }
     }
 

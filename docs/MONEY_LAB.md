@@ -22,6 +22,30 @@ A negative balance takes priority over weather milestones. Rain indicates a cush
 
 The twin compares the last two active spending months with earlier active months. Recurring patterns need at least three distinct dates and an 80% interval match. These are possible patterns, never payment instructions. The profile contains opt-in, currency and optional user overrides under the encrypted per-account preferences key. Erasing it leaves the ledger and every other account intact.
 
+## Garden, goals, rescue and review
+
+These tools are available to free accounts and work in the guest workspace. Private settings use the existing encrypted, owner-scoped device vault. Switching to a different account, changing the reporting currency or locking the app invalidates the current sheet. A new device cannot reconstruct local check-ins, milestone assumptions or the garden's highest score from a ledger alone.
+
+### Garden
+
+Trees reflect funded goals and positive net income in up to twelve closed months. Completed targets add up to three houses. Pick an emergency savings goal to grow the shelter. A recorded reduction from a loan's initial principal restores part of the landscape. A flower requires spending in a budgeted category and no breached current limits in that closed month. The current limits are applied retrospectively. The high-water counts recorded when you visit protect earlier achievements on that device. Six decorations can be shown or hidden as they unlock. Garden day and night follow local time and seasons use northern calendar months. Platinum adds season and light controls. The brook runs locally after a tap and stops when the scene becomes inactive.
+
+### Life goals map
+
+Select an existing goal or plan to add a milestone type, a dependency and a monthly contribution range. The amount saved and target for a linked record are always read from MOVO. A custom milestone is a private illustration with its own amounts. Twelve milestone types are supported. The earliest finish uses the maximum monthly contribution along each dependency. The latest finish and required monthly amount use the minimum. Deposits begin on the next monthly anniversary, or one month after the preceding goal is complete. No return is assumed. Missing dependencies, empty contributions, passed deadlines and dates beyond the 100-year limit can leave a result unavailable. Circular dependencies are rejected.
+
+### Rescue mode
+
+The weather screen can suggest this free tool when commitments threaten the available balance. Pin essential payments, add a daily essentials amount, set a reserve, or include a dated payday. Compare a possible extra debt payment today. Only future, unpinned renewals can be excluded in a scenario. Nothing is paid, cancelled, reordered in the ledger or withdrawn. A selected emergency goal illustrates how much of a reserve gap it could cover. The separate debt calculator uses the supplied principal, nominal APR divided by twelve and a monthly payment. It rounds each month's interest to currency precision, assumes no fees and stops after 600 months.
+
+### Monthly review
+
+Pick this month or any of the last twelve. A partial month compares with the same number of days in the previous month, capped at its end. A completed month compares with the full preceding month. Net cash flow is posted income less expenses. The savings rate divides that difference by income and stays unavailable without income. Weekends are Saturday and Sunday in the active calendar. The review groups expenses by merchant and category, flags expenses at least three times their category's median from at least four earlier expenses in the six previous months, and estimates recurring merchant intervals. Only linked MOVO subscription payment references contribute to the subscription comparison. The report uses current budget limits.
+
+A net worth comparison needs dated check-ins in the same currency. Today's net worth is the live planning figure. Save or replace a dated check-in while online, or erase that currency's check-ins. The device retains up to 120 aggregated check-ins per workspace. Optional local narration covers only the period and summary totals. If no local voice is available, narration stops.
+
+After confirmation, export uses a separate text-only browser document or the iOS or Android print dialog. The destination may see sensitive merchant names and amounts. Choose a private destination. The OS owns any print spool and saved PDF. The app never stores the exported file. Long reports fail as a whole above 3,000 rows, 800 UTF-16 units per field or 240,000 units total. Verify pagination, accessibility and cancellation on target devices before release.
+
 ## Verification
 
 Use a clean synthetic data set. The test edition below exists only in a component fixture, with no entitlement endpoint or authenticated account. Layer the QA tooling outside the app's dependencies.

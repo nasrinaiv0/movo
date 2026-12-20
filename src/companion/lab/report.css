@@ -1,0 +1,8 @@
+.lab-readout { min-width:0; }
+.lab-readout .lab-data dd { max-width:60%; }
+.lab-readout .lab-data > div { align-items:flex-start; }
+.lab-reading { color:var(--accent-ink); font-size:.84rem; font-weight:600; }
+.lab-story .lab-segments { margin-bottom:12px; }
+@media (prefers-reduced-motion:no-preference) {
+  .world-live .lab-readout { animation:movo-road .26s ease-out both; }
+}

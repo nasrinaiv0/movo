@@ -87,6 +87,30 @@ public class MovoNativePlugin extends Plugin {
 
     @PluginMethod public void getPowerMode(PluginCall call) { call.resolve(powerState()); }
 
+    @PluginMethod
+    public void printMonthlyReview(PluginCall call) {
+        final MonthlyReport document;
+        try {
+            document = new MonthlyReport(getContext(), call.getArray("rows"), Boolean.TRUE.equals(call.getBoolean("rtl")));
+        } catch (RuntimeException invalid) {
+            call.reject("invalid_report");
+            return;
+        }
+        android.app.Activity activity = getActivity();
+        if (activity == null) { call.reject("print_unavailable"); return; }
+        activity.runOnUiThread(() -> {
+            try {
+                if (activity.hasWindowFocus() && document.show(activity)) {
+                    call.resolve();
+                } else {
+                    call.reject("print_unavailable");
+                }
+            } catch (RuntimeException failure) {
+                call.reject("print_unavailable");
+            }
+        });
+    }
+
     private String friendInviteUrl(PluginCall call) {
         String url = call.getString("url");
         if (url == null || !url.matches("https://movo\\.nasrinai\\.com/friend#invite=[A-Za-z0-9_-]{43}")) {

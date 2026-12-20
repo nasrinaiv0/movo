@@ -15,7 +15,7 @@ function outlook(){
   };
 }
 
-export default function Weather({c,f}){
+export default function Weather({c,f,go}){
   const [days,setDays]=useState(30);
   const [day,select]=useState(30);
   const {values:v,bind}=useFields({});
@@ -34,6 +34,8 @@ export default function Weather({c,f}){
       <Plot lines={[result.timeline.map(p=>p.cash)]} selected={day-1} labels={[dateText(f.today,locale),dateText(end,locale)]}/>
       <Range label={tr('Date')} value={day} max={days} onChange={select} output={dateText(point.day,locale,true)}/>
     </Hero>:<Invalid/>}
+    {point&&result.room<0&&<button type="button" className="secondary-button" onClick={()=>go('rescue',
+      {days,perDay:v.perDay,payday:v.payday,incoming:v.incoming,reserve:v.reserve})}>{tr('Rescue mode')}</button>}
     {point&&<Data rows={[
       [tr('Available balance'),cash(f.cash)],
       [tr('Upcoming bills'),cash(result.due)],

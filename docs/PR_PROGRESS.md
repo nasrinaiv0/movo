@@ -1,3 +1,7 @@
+## 2026-12-20 — Grow the financial garden and add rescue, goal timelines and private monthly reports
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added four Money lab tools with encrypted on-device preferences, audio and print controls. All 2,775 local tests passed. Inspected four languages on a tablet and narrow screens. Native print dialogs require devices.
+
 ## 2026-12-20 — Bring the shared Apple environment and internal release checks into the companion draft
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reconciled #506 and #507 with #504. The previous companion head passed all 16 workflows. Current main’s release behavior remains intact. Owner and dispatch tests passed locally. Build-number work stays in #509, separate from #493 and #508.

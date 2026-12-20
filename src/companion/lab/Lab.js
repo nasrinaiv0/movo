@@ -10,11 +10,21 @@ import Weather from './Weather';
 import Machine from './Machine';
 import Purchase from './Purchase';
 import Twin from './Twin';
+import Rescue from './Rescue';
+import Goals from './Goals';
+import Review from './Review';
+import Garden from './Garden';
+import useActivity from '../useActivity';
 import './lab.css';
+import './world.css';
 
 function areas(){
   return [
     ['weather',tr('Money weather'),'sun',Weather],
+    ['garden',tr('Garden'),'spark',Garden],
+    ['review',tr('Monthly review'),'book',Review],
+    ['rescue',tr('Rescue mode'),'shield',Rescue],
+    ['goals',tr('Life goals map'),'target',Goals],
     ['purchase',tr('Purchase impact'),'cart',Purchase],
     ['machine',tr('Time machine'),'clock',Machine,'simulations'],
     ['twin',tr('Digital twin'),'layers',Twin,'twin'],
@@ -35,11 +45,18 @@ function Index({c,f,go,access}){
 }
 
 export function Tools({c,f,initial,onClose,actorLabel,reason,retry}){
-  const [area,go]=useState(initial==='retire'?'machine':initial);
+  const [area,setArea]=useState(initial==='retire'?'machine':initial);
+  const [transfer,setTransfer]=useState(null);
+  const go=(name,values)=>{
+    setTransfer(values&&f?{values,owner:f.owner,epoch:f.epoch,code:f.code,today:f.today}:null);
+    setArea(name);
+  };
+  const handoff=currentFrame(c,transfer)?transfer.values:undefined;
   const access=allowances(c.entitlement);
   const index=areas().find(row=>row[0]===area);
   const [key,title,,Screen,grant]=index||['index',tr('Money lab')];
   const host=useRef(null);
+  const mode=useActivity(host,c.prefs?.mascotPaused===true);
   const previous=useRef(key);
   useLayoutEffect(()=>{
     if(previous.current===key)return;
@@ -50,7 +67,7 @@ export function Tools({c,f,initial,onClose,actorLabel,reason,retry}){
   },[key]);
   const valid=currentFrame(c,f);
   return <Sheet title={title} className="money-lab" onClose={onClose}>
-    <div className="lab-body" ref={host} tabIndex={-1} role="group" aria-label={title}>
+    <div className={'lab-body world-'+mode} ref={host} tabIndex={-1} role="group" aria-label={title}>
       <div className="lab-nav">
         {index&&<button type="button" onClick={()=>go('index')}><Icon name="back" size={18}/>{tr('Money lab')}</button>}
         <span dir="auto">{actorLabel||tr('On this device')} · {c.base}</span>
@@ -63,7 +80,7 @@ export function Tools({c,f,initial,onClose,actorLabel,reason,retry}){
           {!index?<Index c={c} f={f} go={go} access={access}/>:
             grant&&!access[grant]&&area!=='twin'?<Premium c={c}/>:
               <Screen key={[key,f.epoch,f.owner,f.code,f.today,access.edition].join('/')}
-                c={c} f={f} go={go} access={access} initial={initial}/>}
+                c={c} f={f} go={go} access={access} initial={initial} handoff={handoff}/>}
           <small>{tr('Projections never change your records.')}</small>
         </>}
     </div>

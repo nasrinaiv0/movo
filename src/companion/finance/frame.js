@@ -41,6 +41,12 @@ export function groupSpending(rows, key) {
   }
   return Array.from(groups,([name,amount])=>({name,amount})).sort((a,b)=>b.amount-a.amount);
 }
+// Preserve just the flag. Reference IDs and payment state never enter a report.
+const linkedPayment = value => {
+  const match = typeof value==='string' && /^movo-subscription:[^:]{1,120}:(\d{4}-\d\d-\d\d):(\d{4}-\d\d-\d\d)$/.exec(value);
+  if(!match)return false;
+  try { return civilDay(match[2])>civilDay(match[1]); } catch { return false; }
+};
 const real = value => {
   if (value === '' || value == null || typeof value === 'boolean' || !Number.isFinite(Number(value))) throw new RangeError('missing_amount');
   return Number(value);
@@ -82,7 +88,8 @@ export function financialFrame(c,p) {
     if(t.unconvertible || t.currency && t.currency!==code) throw new RangeError('missing_rate');
     const amount=units(t.amount);
     if(amount<0) throw new RangeError('negative_amount');
-    return [{id:t.id, day, type, amount, category:nameOf(t.category), categoryId:t.categoryId,
+    return [{id:t.id, day, type, amount, category:nameOf(t.category), categoryId:t.categoryId||t.category_id,
+      subscription:type==='expense' && linkedPayment(t.external_reference),
       merchant:nameOf(t.merchant), wallet:linked.get(t.account_id)||t.account_id, source:t.source}];
   }).sort((a,b)=>b.day.localeCompare(a.day));
   const accounts=(p.accounts||[]).map(a=>{
@@ -99,6 +106,11 @@ export function financialFrame(c,p) {
       if(row.status==='active'||row.status==='allocated') convert(row[field],row.currency);
     }
   }
+  const loans=(p.loans||[]).filter(l=>['active','paid_off'].includes(l.status)).map(l=>{
+    const original=l.principal_amount ?? l.opening_principal;
+    return {id:l.id,name:nameOf(l.name||l.lender||l.title),original:original==null?null:convert(original,l.currency),
+      remaining:convert(l.outstanding_principal,l.currency)};
+  });
   const {position}=p.summary;
   const cash=units(position.availableMoney);
   (c.subscriptions||[]).forEach(own);
@@ -138,7 +150,7 @@ export function financialFrame(c,p) {
     const limit=units(b.monthly_limit);
     return {name:nameOf(b.category),category,limit,spent,left:safe(limit-spent)};
   });
-  const data={owner,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, budgets, current,
+  const data={owner,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, loans, budgets, current,
     worth:units(position.netWorth), assets:units(position.assets), debt:units(position.liabilities),
     reserved:units(position.reservedForGoals), offline:!!p.offline||!!p.cachedBills,
     money: value=>currencyText(value,code,c.lang?.locale||'en-PH')};

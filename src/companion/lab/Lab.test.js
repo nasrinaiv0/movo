@@ -137,3 +137,77 @@ test('OCR needs a separate review. Old callbacks cannot apply a price after a sw
   expect(button('Use amount')).toBeUndefined();
   expect(node.textContent).not.toContain('18.99');
 });
+
+test('free rescue carries weather assumptions and makes no ledger or subscription edits',async()=>{
+  const before=JSON.stringify(frame);
+  await draw('weather',{...ctx,entitlement:null});
+  await change('Other spending · Per day','100');
+  await click('Rescue mode');
+  expect(node.textContent).toContain('Reserve gap');
+  expect(node.querySelector('.lab-grid input').value).toBe('100');
+  await change('Daily essentials','1');
+  expect(node.textContent).toContain('Flexible spending per day');
+  expect(JSON.stringify(frame)).toBe(before);
+});
+test('garden achievements persist and a goal drill-down edits only the private timeline',async()=>{
+  const complete={...frame,goals:[{...frame.goals[0],saved:40000}]};
+  const free={...ctx,entitlement:null};
+  await draw('garden',free,complete);
+  expect(personal(free,'garden').earned.houses).toBe(1);
+  expect(node.textContent).not.toContain('Scenery');
+  await draw('garden',free,frame);
+  expect(personal(free,'garden').earned.houses).toBe(1);
+  await act(async()=>node.querySelector('.garden-goal').click());
+  await click('Edit');
+  await change('Monthly minimum','22.50');
+  await change('Monthly maximum','60');
+  await click('Save');
+  expect(personal(free,'milestones').items[0]).toEqual({
+    key:'goals/a',kind:'custom',slow:2250,fast:6000,after:'',code:'PHP'});
+  await click('Add milestone');
+  await change('Name','Move');
+  await change('Target amount','150');
+  await change('Start after','goals/a');
+  await click('Save');
+  expect(personal(free,'milestones').items[1]).toMatchObject({name:'Move',target:15000,after:'goals/a'});
+  expect(node.textContent).toContain('Move');
+  expect(frame.goals[0].saved).toBe(20000);
+});
+test('print is explicitly confirmed, text-only, scoped to the selected month and cleared after printing',async()=>{
+  const top=jest.spyOn(window,'print').mockImplementation(()=>{});
+  const getter=Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype,'contentWindow').get;
+  const print=jest.fn();
+  const frames=jest.spyOn(HTMLIFrameElement.prototype,'contentWindow','get').mockImplementation(function(){
+    const win=getter.call(this);
+    win.print=print;
+    return win;
+  });
+  const hostile='<img src=x onerror=alert(1)>';
+  try {
+    await draw('review',ctx,{...frame,rows:[...frame.rows,
+      {day:ctx.today,type:'expense',category:'Food',amount:23,merchant:hostile}]});
+    await click('Export PDF');
+    expect(print).not.toHaveBeenCalled();
+    await click('Cancel');
+    expect(document.querySelector('.movo-month-print')).toBeNull();
+    await click('Export PDF');await click('Print or save PDF');
+    const copy=document.querySelector('.movo-month-print');
+    const report=copy.contentDocument.body;
+    expect(copy.getAttribute('sandbox')).toBe('allow-same-origin allow-modals');
+    expect(top).not.toHaveBeenCalled();
+    expect(print).toHaveBeenCalledTimes(1);
+    expect(report.querySelector('img')).toBeNull();
+    expect(report.textContent).toContain(hostile);
+    expect(report.textContent).not.toContain('Trip');
+    expect(report.textContent).toContain('0.23');
+    await act(async()=>copy.contentWindow.dispatchEvent(new copy.contentWindow.Event('afterprint')));
+    expect(document.querySelector('.movo-month-print')).toBeNull();
+    await click('Save');
+    expect(personal(ctx,'review').records).toEqual([{day:ctx.today,code:'PHP',worth:frame.worth}]);
+    await change('Month','1');
+    await click('Export PDF');await click('Print or save PDF');
+    expect(document.querySelector('.movo-month-print').contentDocument.body.textContent).not.toContain(hostile);
+    await draw('review',{...ctx,show:false},frame);
+    expect(document.querySelector('.movo-month-print')).toBeNull();
+  }finally{frames.mockRestore();top.mockRestore();}
+});
