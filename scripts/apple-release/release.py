@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from verify_ios_web_bundle import verify
 
 PROJECT = Path('ios/App/App.xcodeproj')
+NOTICE_SOURCE = Path('public/third-party-notices.txt')
 XCODE = ['xcodebuild', '-project', PROJECT, '-scheme', 'App', '-configuration', 'Release',
          '-destination', 'generic/platform=iOS', '-onlyUsePackageVersionsFromResolvedFile']
 
@@ -216,7 +217,34 @@ def verify_resources(phone):
     return len(assets)
 
 
-def check_internal_payload(ipa, target, version, number):
+def check_disclosures(info, read, notices_sha256):
+    """Run the same checks on the unsigned Release product, signed export and downloaded IPA."""
+    source = plistlib.loads(Path('ios/App/App/Info.plist').read_bytes())
+    for key in ('NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSFaceIDUsageDescription',
+                'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
+        require(info.get(key) and info[key] == source.get(key), 'Check privacy usage key ' + key + '.')
+    # No automatic exemption or export answer. Match the reviewed source
+    # exactly and defer unresolved questions to App Store Connect.
+    for key in ('NSAppTransportSecurity', 'ITSAppUsesNonExemptEncryption', 'ITSEncryptionExportComplianceCode'):
+        require(info.get(key) == source.get(key), 'Unexpected security or encryption declaration: ' + key)
+    require(not info.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads'),
+            'Transport security must remain enabled.')
+    require(decode_dict(read('PrivacyInfo.xcprivacy'), 'Invalid signed privacy manifest.') ==
+            plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()), 'Changed privacy manifest.')
+    policy = json.loads(read('public/app-store-assets.json'))
+    require(policy.get('policy') == 'original-only' and policy.get('approvedByApple') is False,
+            'Expected original-only assets.')
+    for name in ('privacy.html', 'terms.html', 'account-deletion.html', 'support.html'):
+        require(read('public/'+name) == Path('public',name).read_bytes(),
+                'Changed packaged policy: ' + name)
+    # The locked optional packages installed on macOS differ from those
+    # used to generate the example in Git. Compare to the signing job.
+    notices = read('public/third-party-notices.txt')
+    require(len(notices) >= 1000 and hashlib.sha256(notices).hexdigest() == notices_sha256,
+            'Missing or changed license notices in the verified build.')
+
+
+def check_internal_payload(ipa, target, version, number, notices_sha256):
     """Read the signed ZIP in place. Never unpack, re-sign or rewrite it during delivery."""
     phone = 'Payload/App.app/'
     watch = phone + 'Watch/MOVOWatch.app/'
@@ -236,26 +264,17 @@ def check_internal_payload(ipa, target, version, number):
             check_info(decode_dict(read(watch + 'Info.plist'), 'Invalid Watch Info.plist.'), WATCH, version, number)
         else:
             require(not any(name.startswith(phone+'Watch/') for name in bundled), 'Unexpected Watch payload.')
-        source = plistlib.loads(Path('ios/App/App/Info.plist').read_bytes())
-        for key in ('NSCameraUsageDescription', 'NSMicrophoneUsageDescription', 'NSFaceIDUsageDescription',
-                    'NSPhotoLibraryUsageDescription', 'NSPhotoLibraryAddUsageDescription'):
-            require(info.get(key) and info[key] == source.get(key), 'Check privacy usage key ' + key + '.')
-        # No automatic exemption or export answer. Match the reviewed source
-        # exactly and defer unresolved questions to App Store Connect.
-        for key in ('NSAppTransportSecurity', 'ITSAppUsesNonExemptEncryption', 'ITSEncryptionExportComplianceCode'):
-            require(info.get(key) == source.get(key), 'Unexpected security or encryption declaration: ' + key)
-        require(not info.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads'),
-                'Transport security must remain enabled.')
-        require(decode_dict(read(phone+'PrivacyInfo.xcprivacy'), 'Invalid signed privacy manifest.') ==
-                plistlib.loads(Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes()), 'Changed privacy manifest.')
-        policy = json.loads(read(phone+'public/app-store-assets.json'))
-        require(policy.get('policy') == 'original-only' and policy.get('approvedByApple') is False,
-                'Expected original-only assets.')
-        for name in ('privacy.html', 'terms.html', 'account-deletion.html', 'support.html', 'third-party-notices.txt'):
-            require(read(phone+'public/'+name) == Path('public',name).read_bytes(),
-                    'Changed packaged policy or license notices: ' + name)
+        check_disclosures(info, lambda name: read(phone + name), notices_sha256)
         if 'ITSAppUsesNonExemptEncryption' not in info:
             print('No bundled export declaration. Check for encryption questions in App Store Connect after processing.')
+
+
+def file_sha256(path):
+    checksum = hashlib.sha256()
+    with path.open('rb') as binary:
+        for chunk in iter(lambda: binary.read(1024 * 1024), b''):
+            checksum.update(chunk)
+    return checksum.hexdigest()
 
 
 def verify_internal(temp):
@@ -263,10 +282,14 @@ def verify_internal(temp):
     ipa = temp / 'movo-ipa/MOVO.ipa'
     require(env.get('UPLOAD_REQUESTED') == 'true' and ipa.is_file() and not ipa.is_symlink(),
             'Expected the original internal TestFlight artifact.')
-    with ipa.open('rb') as binary:
-        require(hashlib.file_digest(binary, 'sha256').hexdigest() == env.get('VERIFIED_SHA256'),
-                'Downloaded IPA differs from the verified build.')
-    check_internal_payload(ipa, env['MOVO_BUILD_TARGET'], env['VERSION'], env['BUILD_NUMBER'])
+    require(file_sha256(ipa) == env.get('VERIFIED_SHA256'), 'Downloaded IPA differs from the verified build.')
+    receipt = ipa.with_name('manifest.json')
+    require(receipt.is_file() and not receipt.is_symlink(), 'Missing build manifest.')
+    manifest = json.loads(receipt.read_bytes())
+    require(manifest.get('sha256') == env['VERIFIED_SHA256'] and manifest.get('testFlightInternalTestingOnly') is True,
+            'Expected the verified internal TestFlight export.')
+    check_internal_payload(ipa, env['MOVO_BUILD_TARGET'], env['VERSION'], env['BUILD_NUMBER'],
+                           manifest.get('compliance', {}).get('licenseNoticesSha256'))
 
 
 def evidence(ipa, out, env, versions, count, *, internal_only=False):
@@ -277,11 +300,7 @@ def evidence(ipa, out, env, versions, count, *, internal_only=False):
     out.mkdir(mode=0o700)
     target = out / 'MOVO.ipa'
     shutil.copyfile(ipa, target)
-    with target.open('rb') as binary:
-        checksum = hashlib.sha256()
-        for chunk in iter(lambda: binary.read(1024 * 1024), b''):
-            checksum.update(chunk)
-        digest = checksum.hexdigest()
+    digest = file_sha256(target)
     (out / 'MOVO.ipa.sha256').write_text(digest + '  MOVO.ipa\n')
     manifest = {
         'application': 'MOVO', 'bundleId': APP, 'buildTarget': build_target, 'version': env['VERSION'],
@@ -292,6 +311,7 @@ def evidence(ipa, out, env, versions, count, *, internal_only=False):
             'verified': list(bundles), 'profiles': 'matched', 'entitlements': 'verified', 'appAttest': 'production'},
         'compliance': {'stage': 'apple build', 'records': 'not evaluated',
                        'internalOnlyExport': 'confirmed' if internal_only else 'not requested',
+                       'licenseNoticesSha256': file_sha256(NOTICE_SOURCE),
                        'assets': 'original-only passed', 'upload': 'not evaluated',
                        'privacyManifests': ['App', 'Capacitor', 'Cordova'], 'wearableContract': 'passed',
                        'submission': 'not evaluated'},
@@ -320,6 +340,8 @@ def sign(temp):
             require(plistlib.loads(receipt.read_bytes()).get('testFlightInternalTestingOnly') is True,
                     'Xcode did not confirm TestFlight Internal Only in the export receipt.')
         count = inspect_ipa(ipa, work, team, fingerprint, profiles, version, number, target)
+        if internal_only:
+            check_internal_payload(ipa, target, version, number, file_sha256(NOTICE_SOURCE))
         digest = evidence(ipa, temp / 'movo-ipa', env, versions, count, internal_only=internal_only)
         with open(env['GITHUB_OUTPUT'], 'a') as output:
             print('sha256=' + digest, file=output)

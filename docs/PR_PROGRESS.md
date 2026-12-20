@@ -1,3 +1,7 @@
+## 2026-12-20 — Preserve the signing Mac's license notices
+
+Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Reproduction, checks and rollback](engineering/updates/2026-12-20-testflight-notices.md). Fixed a cross-platform notice mismatch before protected delivery. Added unsigned device product checks on both iPhone targets. Passed 103 Node, 33 local Python and 12 wearable checks. Three Python checks need macOS. No changes to the environment, credentials, build targets or approval scope.
+
 ## 2026-12-20 — Record the seven iOS owner decisions
 
 Codex · [#507](https://github.com/nasrinaiv0/movo/pull/507) · [Decision, tests, scope and rollback](engineering/updates/2026-12-20-apple-owner-decision.md). The MOVO project owner confirmed all seven topics for [1.0.20](https://github.com/nasrinaiv0/movo/actions/runs/50598874352). The two registers identify the source and owner-only scope. Checked dated references and hashes, 103 Node and 32 Linux Python tests. Three tests require macOS. Apple processing and public release evidence remain separate. Related drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain independent.

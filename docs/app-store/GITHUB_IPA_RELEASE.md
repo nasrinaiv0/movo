@@ -74,6 +74,8 @@ The separate delivery job fetches the artifact ID from the successful build. It 
 
 Confirm applicable licenses, privacy and security obligations for internal use. MOVO uses an encrypted vault and deliberately leaves `ITSAppUsesNonExemptEncryption` unset. The owner must determine the appropriate classification, provide any [required export documentation](https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/) and complete outstanding Apple questions. Only [internal tester groups](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) can use this build.
 
+The signing job records the SHA-256 of the license notices generated from the locked packages on its Mac. The signed export must contain those exact notices. Delivery checks the original IPA digest and compares its bundled notices with that build record. The checked-in example may list optional packages for another platform. No dependency installation or regeneration occurs in delivery.
+
 ## Public distribution
 
 Export a separate App Store eligible build by leaving the upload option unchecked. The public release requirements remain in force. Check both public evidence lists on a clean checkout with `node scripts/apple-release/preflight.cjs --delivery-readiness`. This reports the source fingerprint and exits nonzero for missing reviews.

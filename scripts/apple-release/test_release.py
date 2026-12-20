@@ -188,7 +188,8 @@ class Contract(unittest.TestCase):
             with zipfile.ZipFile(ipa, 'w') as archive:
                 for key, value in {**files, **(changes or {})}.items():
                     archive.writestr(key,value)
-            release.check_internal_payload(ipa, target, '1.0', '1000.1.1')
+            notices = hashlib.sha256(files[phone+'public/third-party-notices.txt']).hexdigest()
+            release.check_internal_payload(ipa, target, '1.0', '1000.1.1', notices)
 
         check()
         watch = {phone+'Watch/MOVOWatch.app/Info.plist':plistlib.dumps(info(WATCH))}
@@ -204,6 +205,41 @@ class Contract(unittest.TestCase):
                 check(changes)
         with self.assertRaises(Held):
             check(target=signing.COMBINED)
+
+    def test_delivery_uses_the_producer_notices_across_runners_and_rejects_tampering(self):
+        # npm installs a platform-specific canvas package on the signing Mac.
+        # The delivery checkout has no node_modules and carries a different notice.
+        local = Path('public/third-party-notices.txt').read_bytes()
+        generated = self.temp / 'generated.txt'
+        generated.write_bytes(local + b'\nSynthetic optional darwin-arm64 notice\n')
+        source = self.temp / 'export.ipa'
+        phone = 'Payload/App.app/'
+        metadata = {**plistlib.loads(Path('ios/App/App/Info.plist').read_bytes()), **info(APP)}
+        with zipfile.ZipFile(source, 'w') as archive:
+            archive.writestr(phone+'Info.plist', plistlib.dumps(metadata))
+            archive.write('ios/App/App/PrivacyInfo.xcprivacy', phone+'PrivacyInfo.xcprivacy')
+            archive.writestr(phone+'public/app-store-assets.json', b'{"policy":"original-only","approvedByApple":false}')
+            for name in ['terms.html','privacy.html','support.html','account-deletion.html']:
+                archive.write(Path('public',name), phone+'public/'+name)
+            archive.write(generated, phone+'public/third-party-notices.txt')
+        out = self.temp / 'movo-ipa'
+        env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a'*40, GITHUB_RUN_ID='1',
+                   GITHUB_RUN_ATTEMPT='1', UPLOAD_REQUESTED='true', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
+        with patch.object(release, 'NOTICE_SOURCE', generated):
+            digest = release.evidence(source, out, env, {}, 1, internal_only=True)
+        receipt = out / 'manifest.json'
+        with patch.dict(os.environ, **env, VERIFIED_SHA256=digest):
+            release.verify_internal(self.temp)
+            self.assertEqual((out/'MOVO.ipa').read_bytes(), source.read_bytes())
+            manifest = json.loads(receipt.read_text())
+            for bad in (hashlib.sha256(local).hexdigest(), None, ''):
+                manifest['compliance']['licenseNoticesSha256'] = bad
+                receipt.write_text(json.dumps(manifest))
+                with self.assertRaisesRegex(Held, 'license notices'):
+                    release.verify_internal(self.temp)
+            (out/'MOVO.ipa').write_bytes(b'tampered')
+            with self.assertRaisesRegex(Held, 'differs from the verified build'):
+                release.verify_internal(self.temp)
 
     def test_certificate_team_expiry_and_empty_identity(self):
         values = {signing.CERT: b'synthetic', signing.PASSWORD: 'synthetic', 'APPLE_TEAM_ID': TEAM}
