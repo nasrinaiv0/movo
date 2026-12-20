@@ -1,3 +1,7 @@
+## 2026-12-20 — Wait for controls on cold iPhone startup
+
+Codex · [fix/ios-guest-readiness-20261220](engineering/updates/2026-12-20-ios-guest-readiness.md). [Main run 50653258718](https://github.com/nasrinaiv0/movo/actions/runs/50653258718) timed out on a blank WebView before Welcome appeared. Bound initial startup separately and preserve subsequent waits, consent and entitlement checks. Passed 93 local Python checks. Hosted iPhone and iPad verification pending. #493, #504 and #508 remain separate.
+
 ## 2026-12-20 — Validate the internal IPA once after the final Apple build number check
 
 Codex · [fix/apple-recheck-build-20261220](engineering/updates/2026-12-20-apple-recheck-build.md). [Run 22](https://github.com/nasrinaiv0/movo/actions/runs/50642267421) signed 1.0.21 and then stopped at the last history check. Keep all duplicate checks, verify the archive twice and defer the internal Apple binary validation to delivery. 103 Node and 33 Python tests passed. Three macOS checks and hosted validation remain. #493, #504 and #508 are separate. No release started.
