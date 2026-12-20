@@ -28,10 +28,30 @@ function temp(t) {
   return dir;
 }
 
+test('the release step outputs the owner selection and does not auto-upload when enabled', t => {
+  const dir = temp(t);
+  for (const [selection,actor,expected] of [['false','10','false'],['true','9','true'],['true','10',null]]) {
+    const output = path.join(dir,selection+actor);
+    const env = {...process.env,GITHUB_ENV:path.join(dir,'env'),GITHUB_OUTPUT:output,
+      GITHUB_RUN_ATTEMPT:'1',GITHUB_RUN_ID:'77',GITHUB_ACTOR_ID:actor,OWNER_ID:'9',
+      GITHUB_REPOSITORY:'nasrinaiv0/movo',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',
+      MOVO_BUILD_TARGET:'iPhone + Apple Watch',MOVO_REUSE_ONLY:'false',ENABLED:'true',UPLOAD_SELECTED:selection};
+    const result = spawnSync('bash',['-e'],{input:steps.find(s=>s.id==='identity').run,env,encoding:'utf8'});
+    if (expected === null) {
+      assert.notEqual(result.status,0);
+      assert.match(result.stderr,/MOVO_TESTFLIGHT_OWNER_ID/);
+      assert(!fs.existsSync(output));
+    } else {
+      assert.equal(result.status,0,result.stderr);
+      assert(fs.readFileSync(output,'utf8').split('\n').includes('requested='+expected));
+    }
+  }
+});
+
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   const inputs = workflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['build_target', 'reuse_only']);
+  assert.deepEqual(Object.keys(inputs), ['build_target', 'upload_to_app_store_connect', 'reuse_only']);
   assert.equal(inputs.build_target.description, 'Build target');
   assert.equal(inputs.build_target.type, 'choice');
   assert.equal(inputs.build_target.default, 'iPhone + Apple Watch');
@@ -40,8 +60,18 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.equal(inputs.reuse_only.type, 'boolean');
   assert.equal(inputs.reuse_only.required, false);
   assert.equal(inputs.reuse_only.default, false);
-  assert.equal(steps.find(s=>s.id==='identity').env.ENABLED,
-    "${{ inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}");
+  const option = inputs.upload_to_app_store_connect;
+  assert.deepEqual(option,{description:'Upload to App Store Connect',type:'boolean',required:false,default:false});
+  for (const step of [steps.find(s=>s.id==='identity'),workflow.jobs.testflight.steps.find(s=>s.id==='permission')]) {
+    assert.equal(step.env.UPLOAD_SELECTED, '${{ inputs.upload_to_app_store_connect }}');
+    assert.equal(step.env.ENABLED, '${{ vars.MOVO_TESTFLIGHT_ENABLED }}');
+    assert.equal(step.env.MOVO_REUSE_ONLY, '${{ inputs.reuse_only }}');
+    assert.equal(step.env.OWNER_ID, '${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}');
+  }
+  assert.match(workflow.jobs.testflight.if,/^inputs\.upload_to_app_store_connect &&/);
+  assert.match(workflow.jobs.reject.if,/inputs\.upload_to_app_store_connect &&/);
+  assert.match(workflow.jobs['watch-test'].if,/!inputs\.upload_to_app_store_connect/);
+  assert.match(workflow.jobs.testflight.steps.find(s=>s.id==='permission').run,/preflight\.cjs --recheck[\s\S]*authorize\.cjs/);
   assert.equal(release.env.MOVO_BUILD_TARGET, '${{ inputs.build_target }}');
   assert.match(release.if,/inputs\.build_target == 'iPhone \+ Apple Watch' \|\| inputs\.build_target == 'iPhone only'/);
   assert.doesNotMatch(release.if,/Apple Watch only/);

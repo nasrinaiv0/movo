@@ -16,10 +16,10 @@ For **Apple Watch only**, tap **Run workflow** and read the test result in **Sum
 
 Follow these steps for either signed IPA.
 
-1. Choose **Reuse existing signing only** to prevent profile or certificate creation and disable TestFlight delivery for this run. Tap **Run workflow**. All fields have defaults.
+1. Leave **Upload to App Store Connect** unchecked for a download only. To send the build to TestFlight, first check the commit, intended recipients and [delivery requirements](#delivery-review). Select **iPhone + Apple Watch**, check **Upload to App Store Connect**, leave **Reuse existing signing only** unchecked and tap **Run workflow**. This authorizes delivery for this run. There is no second MOVO approval prompt.
 2. The workflow checks CI on the selected main commit and store metadata. It reads existing builds and pending uploads for this marketing version and checks GitHub for retained IPAs before choosing a number.
 3. Check **Summary**. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. Tap the ZIP in Files for MOVO.ipa, MOVO.ipa.sha256 and manifest.json. Confirm the selected `buildTarget` and the exact bundle IDs in `signing.verified`. The filename uses a normalized counter so 42 and 42.0 collide. Compare the IPA with its checksum using Shortcuts → Select File → Generate Hash (SHA-256) → Show Result. Install processed builds through TestFlight.
-4. Delivery is off by default. Only **iPhone + Apple Watch** with reuse-only unchecked can request the optional protected TestFlight job. After the first approval for the build, review the commit, build, IPA and recipients, then choose **Review deployments → apple-app-store-release → Approve and deploy** only if authorized. Reject to stop delivery. Check the delivery job summary and [App Store Connect → Apps → MOVO → TestFlight](https://appstoreconnect.apple.com/apps). Confirm the exact version and build finish processing. Check Apple's email and answer encryption questions accurately. A green build alone proves no delivery. Check existing automatic tester groups before approving. This workflow never submits for public review.
+4. For uploads, check the TestFlight job and confirm the exact version and build in [App Store Connect](https://appstoreconnect.apple.com/apps) after Apple processes it. The signed IPA alone does not prove delivery. Check email and answer encryption questions accurately. Uploading does not submit for public review.
 
 **Visibility.** Signed-in readers of this public repository can download retained artifacts. An IPA includes public signing certificates and embedded profiles. Confirm this policy before dispatch. Never include confidential data in the app.
 
@@ -58,15 +58,15 @@ Confirm the existing MOVO store record and iOS identifier `com.nasrinai.movo` in
 
 Use [apple-app-store-release](https://github.com/nasrinaiv0/movo/settings/environments/31181914152/edit) for both jobs. No second environment or duplicate Apple credentials are needed.
 
-1. Keep only the branch rule `main` and disable administrator bypass. Require the owner as an individual reviewer and enable **Prevent self-review**. This also gates build-only runs. Confirm another authorized operator can dispatch before enabling this rule.
+1. Keep only the branch rule `main` and disable administrator bypass. No required deployment reviewer is needed. GitHub still enforces any configured protections.
 2. In **Environment variables**, set `MOVO_TESTFLIGHT_OWNER_ID` to the owner's numeric GitHub user ID. In **Environment secrets**, keep the existing `APPLE_API_ISSUER_ID`, `APPLE_API_KEY_ID` and `APPLE_API_PRIVATE_KEY`. Ensure that key also permits delivery.
-3. Have a different authorized operator start a **new** workflow on main. The owner approves the release job first. After checking the signed artifact, approve the pending TestFlight job separately under the same environment name. The run must record both owner approvals. If either is missing, stop and check the run history. A retry cannot authorize delivery.
+3. Set **MOVO_TESTFLIGHT_ENABLED** to **true** in the same environment variables. This allows the checkbox to work. It never requests delivery by itself. Leave unset to disable uploads.
 
-After verifying the first IPA, an administrator may set **MOVO_TESTFLIGHT_ENABLED** to **true** in **apple-app-store-release** environment variables for future combined builds. Leave unset for build only. Every delivery still requires approval for that exact run. A GitHub plan without required reviewers cannot enable this path safely.
+Only the configured owner can request delivery. Start a new workflow on main. Reruns and incompatible target or signing selections cannot upload.
 
 ## Delivery review
 
-The IPA build checks store metadata, original-only packaging and real Apple signing requirements. It needs no custom paperwork. The IPA manifest reports the build checks only. Neither the build nor delivery uses a separate reviewer signing key. Use the [iPhone record instructions](../store-compliance/IPHONE_REVIEW.md) for the applicable checks. The GitHub deployment approval remains mandatory for TestFlight.
+The IPA build checks store metadata, original-only packaging and real Apple signing requirements. It needs no custom paperwork. The IPA manifest reports the build checks only. Neither the build nor delivery uses a separate reviewer signing key. Use the [iPhone record instructions](../store-compliance/IPHONE_REVIEW.md) for the applicable checks. The owner authorizes this upload by selecting the checkbox at dispatch.
 
 Delivery is **held** until the following genuine reviews are complete. A successful build, metadata lint or API login cannot establish rights or approval.
 
@@ -79,7 +79,7 @@ Delivery is **held** until the following genuine reviews are complete. A success
 
 - **Queued or no runner** — Check GitHub macOS capacity. If no steps started, signing was never attempted.
 - **Main held** — Open the failed step. Wait for exact-main CI and verify branch rules.
-- **TestFlight delivery held** — Check the separate authorization, candidate fingerprint, rights and file hashes. Downloading an IPA does not require these records. Never substitute sample evidence.
+- **TestFlight delivery held** — Check the owner ID, upload selection, candidate fingerprint, rights and file hashes. Downloading an IPA does not require these records. Never substitute sample evidence.
 - **Apple 401/403** — Check team key, issuer, original multiline .p8, Apple roles, access and agreements. Confirm the right environment. Never print the token.
 - **Apple signing stopped** — Read the reason in **Summary**. If a registration is missing or appears more than once, open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) on the same Apple team. Look for the exact name shown in the error. The iPhone ID is `com.nasrinai.movo` and the Watch ID is `com.nasrinai.movo.watchkitapp`. Check the API key's access if you can see both in the portal. For a prefix mismatch, compare the existing App ID prefix and the team under **Membership details** with the team used for GitHub signing. Stop if they differ. Preserve both registrations and the signing key. A second run with the same settings will not resolve a mismatch.
 - **Certificate conversion failed** — Check the operation and category in the job log. The simulator workflow runs the certificate request, export and import with a temporary identity. Resolve any failing fixture on that runner before checking the protected identity. Never paste a password, private key or raw conversion output into an issue.

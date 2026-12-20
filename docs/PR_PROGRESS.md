@@ -1,3 +1,7 @@
+## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
+
+Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.
+
 ## 2026-12-20 — Use apple-app-store-release for signing and delivery
 
 Codex · `fix/shared-apple-release` · [Scope, approvals, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md). 59 Node and 29 Python tests passed locally, two macOS tests skipped. CI and live delivery unverified. [#503](https://github.com/nasrinaiv0/movo/pull/503) merged as 364ebe8. [#504](https://github.com/nasrinaiv0/movo/pull/504) and [#493](https://github.com/nasrinaiv0/movo/pull/493) remain separate. No deployment.

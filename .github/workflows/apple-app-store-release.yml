@@ -12,6 +12,11 @@ on:
           - iPhone + Apple Watch
           - iPhone only
           - Apple Watch only
+      upload_to_app_store_connect:
+        description: Upload to App Store Connect
+        type: boolean
+        required: false
+        default: false
       reuse_only:
         description: Reuse existing signing only. No certificate or profile creation or TestFlight delivery.
         type: boolean
@@ -31,20 +36,21 @@ jobs:
   reject:
     if: >-
       github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
+      (inputs.upload_to_app_store_connect && (inputs.build_target != 'iPhone + Apple Watch' || inputs.reuse_only)) ||
       (inputs.build_target != 'iPhone + Apple Watch' && inputs.build_target != 'iPhone only' && inputs.build_target != 'Apple Watch only')
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Upload requires iPhone + Apple Watch with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   watch-test:
     name: Apple Watch only (test-only companion for MOVO on iPhone)
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch only'
+      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch only' && !inputs.upload_to_app_store_connect
     runs-on: macos-26
     permissions:
       contents: read
@@ -70,6 +76,7 @@ jobs:
   release:
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
+      (!inputs.upload_to_app_store_connect || (inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only)) &&
       (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only')
     runs-on: macos-26
     environment: apple-app-store-release
@@ -106,7 +113,10 @@ jobs:
       - name: Read native marketing version
         id: identity
         env:
-          ENABLED: ${{ inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && vars.MOVO_TESTFLIGHT_ENABLED || '' }}
+          ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED }}
+          UPLOAD_SELECTED: ${{ inputs.upload_to_app_store_connect }}
+          MOVO_REUSE_ONLY: ${{ inputs.reuse_only }}
+          OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
         run: |
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
@@ -117,7 +127,8 @@ jobs:
           const versions = [...project.matchAll(/MARKETING_VERSION = (\d+(?:\.\d+){1,2});/g)];
           if (versions.length !== 4 || new Set(versions.map(m => m[1])).size !== 1) throw Error('Check phone and Watch versions');
           fs.appendFileSync(process.env.GITHUB_ENV, 'VERSION=' + versions[0][1] + '\n');
-          const enabled = process.env.ENABLED === 'true';
+          const enabled = process.env.UPLOAD_SELECTED === 'true';
+          if (enabled) require('./scripts/apple-release/authorize.cjs').checkUpload(process.env);
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + versions[0][1] + '\nrequested=' + enabled + '\n');
           fs.appendFileSync(process.env.GITHUB_ENV, 'UPLOAD_REQUESTED=' + enabled + '\n');
           JS
@@ -284,7 +295,7 @@ jobs:
 
   testflight:
     needs: release
-    if: needs.release.outputs.requested == 'true' && inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && github.run_attempt == '1'
+    if: inputs.upload_to_app_store_connect && needs.release.outputs.requested == 'true' && inputs.build_target == 'iPhone + Apple Watch' && !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
     runs-on: macos-26
     timeout-minutes: 60
@@ -311,10 +322,13 @@ jobs:
           path: ${{ runner.temp }}/movo-ipa
       - name: Select installed stable Xcode
         run: python3 scripts/select-ios-toolchain.py
-      - name: Verify protected deployment, owner approval and current main
+      - name: Verify protected deployment, owner upload selection and current main
         id: permission
         env:
           MOVO_GITHUB_RELEASE_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.MOVO_TESTFLIGHT_ENABLED }}
+          UPLOAD_SELECTED: ${{ inputs.upload_to_app_store_connect }}
+          MOVO_REUSE_ONLY: ${{ inputs.reuse_only }}
           OWNER_ID: ${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}
         run: |
           node scripts/apple-release/preflight.cjs --recheck
