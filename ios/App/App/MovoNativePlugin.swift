@@ -244,6 +244,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             // Shared guide and form actions resize with the system. Larger
             // accessibility labels can still wrap beyond this minimum.
             "buttonHeight": Double(min(72, max(44, ceil(headline.lineHeight + 22)))),
+            "dockClearance": Double(GlassChrome.dockClearance),
             "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),
             "railWidth": Double(chrome?.railWidth ?? 0),
             "lowPower": ProcessInfo.processInfo.isLowPowerModeEnabled,

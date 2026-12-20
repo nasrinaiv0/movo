@@ -1782,7 +1782,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .movo-ai-chat { min-height: 0; padding-bottom: calc(var(--composer-h, 108px) + 10px); }
 /* Opacity-only entrance: a transform here would stop the composer from pinning to the screen. */
 .movo-app .screen > .movo-ai-chat { animation-name: fade; }
-.movo-app .movo-ai-chat .movo-ai-composer { position: fixed; z-index: 36; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(402px, calc(100vw - 28px)); display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-height: 104px; padding: 10px 10px 8px; border-radius: 24px; }
+.movo-app .movo-ai-chat .movo-ai-composer { position: fixed; z-index: 36; left: 50%; bottom: calc(var(--dock-clearance, 76px) + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(402px, calc(100vw - 28px)); display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-height: 104px; padding: 10px 10px 8px; border-radius: 24px; }
 .movo-app .movo-ai-chat .movo-ai-composer textarea { flex: none; min-height: 44px; max-height: 140px; padding: 4px 6px; font-size: 14px; line-height: 20px; resize: none; overflow-y: auto; }
 /* Each 30px circle has a 7px hit inset. Keep the full 44px clear of adjacent controls and text. */
 .movo-ai-composer-bar { display: flex; align-items: center; gap: 14px; margin-top: 5px; }
@@ -9037,7 +9037,7 @@ html:not(.native-chrome) .movo-app.movo-app.movo-app.movo-app:not(.layout-tablet
    - The shortcut chips fade at the right edge, so a chip running off the end reads as "scroll for more". */
 .movo-app .movo-ai-chat::after {
   content: ''; position: fixed; z-index: 34; left: 0; right: 0; bottom: 0; pointer-events: none;
-  height: calc(var(--composer-h, 108px) + 76px + 24px + env(safe-area-inset-bottom));
+  height: calc(var(--composer-h, 108px) + var(--dock-clearance, 76px) + 24px + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--bg) 24px);
 }
 .movo-app .movo-ai-chat::before {
@@ -10523,3 +10523,29 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 @media (forced-colors:active) {
   .movo-app :is(input,textarea):focus { outline:2px solid Highlight !important; }
 }
+
+/* Android tab switches start with legible content. Slide each visible
+   section together, without dimming the whole page or its rows. */
+.movo-app.platform-android.layout-phone .screen:is(.enter-tab-left,.enter-tab-right) > *,
+.movo-app.platform-android.layout-phone .screen:is(.enter-tab-left,.enter-tab-right) :is(
+  .list-card > .tx-row,.list-card > .menu-row,.account-list > .account-row,.tx-groups section,.money
+) { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion):not(.movo-low-power) .movo-app.platform-android.layout-phone .screen:is(.enter-tab-left,.enter-tab-right) > * {
+    animation: movo-tab-arrive 125ms var(--ease-out) backwards;
+  }
+}
+@keyframes movo-tab-arrive { from { transform: translateX(calc(.4 * var(--dx, 0px))); } }
+
+/* Mirror the safe-area dock during the native handoff and Quick add.
+   The side rail, top bar and non-Apple layouts keep their own geometry. */
+.ios-interface .movo-app.layout-phone:not(.layout-right-rail) { --dock-clearance: var(--native-dock-clearance, 76px); }
+.ios-interface.native-chrome .movo-app.layout-phone:not(.layout-right-rail) main.screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--dock-clearance) + 20px);
+}
+.ios-interface .movo-app.layout-phone nav.bottom-nav {
+  --nav-pad: 4px;
+  height: 52px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.ios-interface .movo-app.layout-phone nav.bottom-nav .nav-item { min-height: 44px; height: 44px; }

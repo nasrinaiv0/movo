@@ -365,6 +365,20 @@ final class MOVOAcceptance: XCTestCase {
                 }
             }
             attach("MOVO-expanded-right-menu")
+        } else {
+            XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native phone dock")
+            let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+                .allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
+            XCTAssertEqual(tabs.count, 5, "All phone tabs must remain reachable")
+            for (index, tab) in tabs.enumerated() {
+                XCTAssertGreaterThanOrEqual(tab.width, 44)
+                XCTAssertEqual(tab.height, 44, accuracy: 0.5, "Compact dock must retain its 44pt target")
+                XCTAssertLessThanOrEqual(tab.maxY, appFrame.maxY - 12)
+                for other in tabs.dropFirst(index + 1) {
+                    XCTAssertFalse(tab.intersects(other), "Phone tabs overlap")
+                }
+            }
+            attach("MOVO-compact-phone-dock")
         }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }

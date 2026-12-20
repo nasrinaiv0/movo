@@ -217,7 +217,13 @@ final class GlassChrome: NSObject {
     private var railOnRight = false
 
     private let bottomBlur = FadingBlur(bottom: true)
-    private let dockGlass = GlassSurface(radius: 31)
+    // A 44pt minimum hit area, 4pt of glass on each side and the same
+    // 8pt gap above the home indicator. The iPad side rail is independent.
+    private static let dockInset: CGFloat = 4
+    private static let dockHeight: CGFloat = 44 + 2 * dockInset
+    private static let safeGap: CGFloat = 8
+    static let dockClearance: CGFloat = dockHeight + safeGap + 6
+    private let dockGlass = GlassSurface(radius: GlassChrome.dockHeight / 2)
     private let dockStack = UIStackView()
     private let dockScroll = UIScrollView()
     private var bottomConstraints: [NSLayoutConstraint] = []
@@ -326,9 +332,8 @@ final class GlassChrome: NSObject {
         NSLayoutConstraint.activate([
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            // The WKWebView composer ends 76pt above the safe bottom. Fade
-            // through the 6pt gap and reach full material at the dock edge.
-            bottomBlur.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -76),
+            // Share the 6pt gap between the dock and the WKWebView composer.
+            bottomBlur.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.dockClearance),
             bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
         dockGlass.alpha = 0
@@ -360,8 +365,8 @@ final class GlassChrome: NSObject {
         bottomConstraints = [
             dockGlass.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor, constant: 12),
             dockGlass.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-            dockGlass.heightAnchor.constraint(equalToConstant: 62),
-            dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+            dockGlass.heightAnchor.constraint(equalToConstant: Self.dockHeight),
+            dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.safeGap)
         ]
         railLeft = dockGlass.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor, constant: 6)
         railRight = dockGlass.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor, constant: -6)
@@ -378,11 +383,17 @@ final class GlassChrome: NSObject {
         ]
         bottomStackConstraints = [fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor)]
         railStackConstraints = [dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)]
+        func insets(_ amount: CGFloat) -> [NSLayoutConstraint] {
+            [
+                dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: amount),
+                dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -amount),
+                dockScroll.leadingAnchor.constraint(equalTo: dockGlass.contentView.leadingAnchor, constant: amount),
+                dockScroll.trailingAnchor.constraint(equalTo: dockGlass.contentView.trailingAnchor, constant: -amount)
+            ]
+        }
+        bottomStackConstraints += insets(Self.dockInset)
+        railStackConstraints += insets(6)
         NSLayoutConstraint.activate([
-            dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 6),
-            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -6),
-            dockScroll.leadingAnchor.constraint(equalTo: dockGlass.contentView.leadingAnchor, constant: 6),
-            dockScroll.trailingAnchor.constraint(equalTo: dockGlass.contentView.trailingAnchor, constant: -6),
             dockStack.topAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.topAnchor),
             dockStack.bottomAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.bottomAnchor),
             dockStack.leadingAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.leadingAnchor),
@@ -458,6 +469,7 @@ final class GlassChrome: NSObject {
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
+            dockGlass.layer.cornerRadius = vertical ? 31 : Self.dockHeight / 2
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
             dockStack.distribution = vertical ? .fill : .fillEqually
@@ -509,7 +521,8 @@ final class GlassChrome: NSObject {
         let button = tabButtons[activeTab]
         // Concentric with the dock: the same gap on every side, and a true capsule (radius = half the shorter side).
         // A fixed 25pt radius on a 42pt-tall highlight drew a pointed lens (owner screenshot, 2026-12-13).
-        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: 4, dy: 4)
+        let inset: CGFloat = railPlacement ? 4 : 2
+        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: inset, dy: inset)
         let update = {
             self.selection.frame = frame
             self.selection.layer.cornerRadius = min(frame.width, frame.height) / 2

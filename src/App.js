@@ -348,10 +348,10 @@ function App() {
     if (pill) { glideDockPill(pill, lastTab.current); pill.classList.toggle('hidden', root === 'NasrinAI'); }
   }, []);
   useLayoutEffect(() => { syncNavToView(); }, [view, syncNavToView]);
-  // Hold and slide on the bottom bar (owner, 2026-12-15): the finger held on the bar, and when a slide was released
-  // (its click is then not a second tap).
+  // Keep the current contact and the last release that already selected a
+  // destination. A compatibility click must not activate that tab twice.
   const navHoldRef = useRef(null);
-  const navSlidAtRef = useRef(null);
+  const navReleaseRef = useRef(null);
   const viewRef = useRef('Home');
   const [motion, setMotion] = useState('fade');
   const [scrolled, setScrolled] = useState(false);
@@ -1456,8 +1456,9 @@ function App() {
     const prev = viewRef.current; const dPrev = DEPTH[prev] ?? 0; const dNext = DEPTH[next] ?? 0;
     // A return to the page below (device Back, swipe, or an on-screen back arrow to the previous page).
     const isBack = prev !== next && (backMoveRef.current || swipeBackRef.current || screenTrailRef.current.peek() === next);
+    const priorScroll = appScrollTop();
     if (prev !== next) {
-      const memo = scrollMemoRef.current; memo.delete(prev); memo.set(prev, appScrollTop());
+      const memo = scrollMemoRef.current; memo.delete(prev); memo.set(prev, priorScroll);
       while (memo.size > 20) memo.delete(memo.keys().next().value);
     }
     setMotion(dNext > dPrev ? 'push' : dNext < dPrev ? 'pop' : (ORDER[next] ?? 0) > (ORDER[prev] ?? 0) ? 'tab-right' : (ORDER[next] ?? 0) < (ORDER[prev] ?? 0) ? 'tab-left' : 'fade');
@@ -1466,7 +1467,7 @@ function App() {
       const snaps = pageSnapsRef.current; const main = document.querySelector('main.screen');
       if (main) {
         snaps.delete(prev);
-        snaps.set(prev, { node: main.cloneNode(true), className: main.className.replace(/\benter-\S+/g, '').trim(), scroll: appScrollTop() });
+        snaps.set(prev, { node: main.cloneNode(true), className: main.className.replace(/\benter-\S+/g, '').trim(), scroll: priorScroll });
         while (snaps.size > 6) snaps.delete(snaps.keys().next().value);
       }
     }
@@ -1478,7 +1479,7 @@ function App() {
     viewRef.current = next;
     setSheet(null); setError(''); setView(next);
     if (next !== 'Settings') setQuery('');
-    scrollAppTo(0);
+    if (priorScroll) scrollAppTo(0);
   }, []);
   // An on-screen back arrow that returns to the screen the person came from (e.g. Profile opened from Settings goes back
   // to Settings), or to `fallback` when there is no earlier screen. go() treats the trail's top as a return.
@@ -3262,13 +3263,14 @@ function App() {
     mq?.addEventListener?.('change', onChange);
     return () => mq?.removeEventListener?.('change', onChange);
   }, [fontScale, fontStack, prefs.fontStyle]);
-  // Bottom navigation (owner, 2026-11-12): the tapped tab is marked active on touch-down without a React render (see
-  // pressNav) and painted before the new screen renders, so a heavy screen (Home, Wallet) never freezes the bar on
-  // slower phones. Measured on a 4x-throttled mobile Chromium: the bar answered in 90-220 ms, now 11-23 ms, and the
-  // screen still appears about as fast. Tests and reduced motion switch at once.
+  // Press feedback starts on pointerdown. Commit Android's selection in the
+  // release event, without queuing a frame and timer behind the WebView.
   const goTab = (target) => {
-    if (!setupDoneRef.current || ROOT_FOR[viewRef.current] === target || !canAnimate()) { go(target); return; }
-    // Let the touch-down marking paint first, then render the screen in one go (no slower concurrent render).
+    if (nativePlatform() === 'android' || !setupDoneRef.current || ROOT_FOR[viewRef.current] === target || !canAnimate()) {
+      go(target);
+      return;
+    }
+    // Preserve the browser's paint opportunity for the web glass effect.
     requestAnimationFrame(() => setTimeout(() => go(target), 0));
   };
   // Keep the same form and page mounted. Older browsers without modal-aware CSS use one pane.
@@ -3449,13 +3451,16 @@ function App() {
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.
           const pressNav = (e) => {
-            if (center || e.button > 0 || navHoldRef.current) return;
+            if (e.button > 0 || e.isPrimary === false || navHoldRef.current) return;
+            // A fresh contact is never the compatibility click from the last slide.
+            navReleaseRef.current = null;
+            if (center) return;
             const button = e.currentTarget; const bar = button.parentElement; const pill = bar?.querySelector('.nav-pill');
             const items = Array.from(bar?.querySelectorAll('.nav-item') || []); const idx = items.indexOf(button);
             // Hold and slide (owner, 2026-12-15): the drop lifts under the finger and follows it while it stays down.
             if (pill && holdDockPill(pill, items, e.clientX)) {
               try { button.setPointerCapture?.(e.pointerId); } catch { /* the drop still follows within the tab */ }
-              navHoldRef.current = { id: e.pointerId, x: e.clientX, over: idx, moved: false, pill, items };
+              navHoldRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, over: idx, moved: false, pill, items };
             } else if (pill && idx >= 0) { glideDockPill(pill, idx); pill.classList.remove('hidden'); }
             items.forEach(item => item.classList.toggle('nav-active', item === button));
           };
@@ -3480,8 +3485,13 @@ function App() {
             const plus = dest === 'NasrinAI';
             // Released over the Plus: Quick add opens and the drop goes back to the tab it came from.
             releaseDockPill(hold.pill, plus ? undefined : hold.over);
-            if (!hold.moved) return; // a tap: its click opens the tab as before
-            navSlidAtRef.current = performance.now();
+            const touchTap = e.pointerType === 'touch' && nativePlatform() === 'android';
+            if (!hold.moved && !touchTap) return;
+            navReleaseRef.current = performance.now();
+            if (touchTap && !hold.moved && Math.abs(e.clientY - hold.y) > 14) {
+              syncNavToView();
+              return;
+            }
             if (plus) { syncNavToView(); setSheet({ name: 'quickAdd' }); } else if (dest) goTab(dest);
           };
           const cancelNav = (e) => {
@@ -3489,13 +3499,17 @@ function App() {
             if (hold && hold.id === e.pointerId) { navHoldRef.current = null; releaseDockPill(hold.pill); }
             syncNavToView();
           };
-          const clickNav = () => {
-            if (clickEndsSlide(performance.now(), navSlidAtRef.current)) return; // the slide already chose
+          const clickNav = (e) => {
+            // Keyboard and assistive activation have no pointer press. Consume
+            // only the mouse-compatible click paired with this release.
+            const released = navReleaseRef.current;
+            navReleaseRef.current = null;
+            if (e.detail > 0 && clickEndsSlide(performance.now(), released)) return;
             if (center) setSheet({ name: 'quickAdd' }); else goTab(target);
           };
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
           const name = center ? tr('Quick add') : tr(label);
-          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-expanded={center ? sheet?.name === 'quickAdd' : undefined} aria-label={name} title={name}>
+          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onLostPointerCapture={e => { if (navHoldRef.current?.id === e.pointerId) cancelNav(e); }} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-expanded={center ? sheet?.name === 'quickAdd' : undefined} aria-label={name} title={name}>
             <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
             {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
           </button>;

@@ -1,3 +1,7 @@
+## 2026-12-20 — Respond to Android tab releases immediately and shorten the iOS dock
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Fixed a dropped tap after sliding. Removed the Android animation frame and timer wait and reduced the native iPhone dock from 62 to 52 pt with 44 pt hit targets.
+
 ## 2026-12-19 — Stage WidgetKit, Live Activities and Control Center in an unsigned companion project
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added a separate Apple extension build, strict display packet validation, simulator CI and targeted plan dismissal confirmation in guest acceptance. Standard signed targets are unchanged.

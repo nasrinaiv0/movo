@@ -48,6 +48,20 @@ describe('dock glide', () => {
     expect(glidePivot(0, 3, false, { x: 10, width: 0 })).toBe('right center');
   });
 
+  test('synchronizing an already selected tab does not force layout of the new screen', () => {
+    const pill = document.createElement('span');
+    pill.dataset.glideAt = '3';
+    pill.style.setProperty('--idx', '0');
+    const measure = jest.spyOn(window, 'getComputedStyle');
+    try {
+      glideDockPill(pill, 3);
+      expect(pill.style.getPropertyValue('--idx')).toBe('3');
+      expect(measure).not.toHaveBeenCalled();
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   test('moves the highlight but does not animate in tests', () => {
     const pill = document.createElement('span');
     pill.animate = jest.fn();
