@@ -11,6 +11,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
+from intent_metadata import check_intents
 from signing import (APP, WATCH, COMBINED, Held, cleanup, decode_dict, install, ipa_bundles, read_profile,
                      require, run, target_name, validate_entitlements, validate_profile)
 
@@ -75,6 +76,7 @@ def archive(native, work, team, profiles, number, target=COMBINED):
     run(*args, '-derivedDataPath', native / 'DerivedData', '-archivePath', archive_path,
         'MOVO_TEAM=' + team, 'MOVO_BUILD=' + number, *profile_args, 'archive',
         error='Archive failed. Check exact-main native compilation, distribution signing and App Attest.')
+    check_intents(archive_path / 'Products/Applications/App.app', compiled=True)
     run('xcodebuild', '-exportArchive', '-archivePath', archive_path, '-exportPath', work / 'export',
         '-exportOptionsPlist', work / 'ExportOptions.plist',
         error='App Store export failed for ' + target + '. Check profiles, certificate, icons and entitlements.')

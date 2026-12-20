@@ -32,7 +32,7 @@ function Example({ mode, accounts, showBalance }) {
       <label>{tr('Account')}<input {...input('account')} maxLength={100} /></label>
     </> : <>
       {values.app !== undefined && <label>{tr('Bank or wallet name')}<input {...input('app')} maxLength={60} /></label>}
-      <label>{tr(mode === 'voice' ? 'Siri voice' : 'Alert text')}<textarea {...input('text')} maxLength={mode === 'voice' ? 300 : 600} rows={3} /></label>
+      <label>{tr(mode === 'voice' ? 'Voice shortcut' : 'Alert text')}<textarea {...input('text')} maxLength={mode === 'voice' ? 300 : 600} rows={3} /></label>
     </>}
     <button className="secondary-button" type="button" onClick={() => setResult(readShortcutDraft({ kind: mode, ...values }))}>{tr('Preview')}</button>
     <div role="status" aria-live="polite">
