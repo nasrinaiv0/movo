@@ -19,6 +19,8 @@ import { loanPaymentMethods, loanPaymentLedger } from '../lib/loanAccounts';
 import BillsPanel from '../components/BillsPanel';
 import AriesMascot from '../components/AriesMascot';
 import '../components/AriesPlanning.css';
+import { ProofPicker, ProofRetry, useReceivableSave } from '../components/ReceivableSave';
+import Receipts from '../components/ReceivableReceipts';
 
 /*
  * Financial planning: bills, loans and debts, money owed to you, and savings goals, with the overall position
@@ -30,10 +32,15 @@ const blankReceivable = (cur) => ({ name: '', counterparty: '', reason: '', open
 const blankGoal = (cur) => ({ name: '', target_amount: '', currency: cur, target_date: '', notes: '' });
 const LOAN_EVENTS = [['principal_payment', 'Principal repayment'], ['interest_payment', 'Interest payment'], ['fee', 'Fee'], ['principal_increase', 'Increase principal']];
 const RECEIVABLE_EVENTS = [['collected', 'Collection'], ['amount_increased', 'Increase amount owed'], ['written_off', 'Write off']];
-const STATUS = { active: 'Active', paid_off: 'Paid off', closed: 'Closed', collected: 'Collected', written_off: 'Written off', cancelled: 'Cancelled', completed: 'Completed', archived: 'Archived' };
+const STATUS = { active: 'Active', paid_off: 'Paid off', closed: 'Closed', collected: 'Collected', settled: 'Collected', written_off: 'Written off', cancelled: 'Cancelled', completed: 'Completed', archived: 'Archived' };
 const pct = (part, whole) => (whole > 0 ? Math.max(0, Math.min(100, (part / whole) * 100)) : 0);
 
 export default function FinancialPlanning({ c }) {
+  // Drop every in-memory file synchronously on account or authentication changes.
+  return <PlanningWorkspace key={[c.session?.user?.id,c.workspaceEpoch,c.workspaceReady===false].join('/')} c={c}/>;
+}
+
+function PlanningWorkspace({ c }) {
   const base = c.base || 'PHP';
   const { show } = c;
   const p = usePlanning(c);
@@ -121,6 +128,8 @@ export default function FinancialPlanning({ c }) {
     } catch (e) { setError(e?.message || tr('Could not save. Please try again.')); return false; }
     finally { setBusy(false); }
   };
+  const saveOwed = useReceivableSave({c,p,form,busy,setBusy,setSheet,setForm,setError,setNotice,run});
+  const dismissOwed = () => { if(!busy){setForm({});setSheet(null);} };
   const refreshPendingLoan = async () => {
     if (!validLoanOwner(loanOwner)) return;
     try { setPendingLoan(await readPendingLoan(loanOwner)); setPendingReadError(null); }
@@ -313,6 +322,9 @@ export default function FinancialPlanning({ c }) {
             <button type="button" className="secondary-button" disabled={busy} onClick={() => open('edit-receivable', { ...r, due_date: r.due_date || '' })}><Icon name="edit" size={16}/>{tr('Edit')}</button>
             <button type="button" className="secondary-button" disabled={busy} onClick={() => removeObligation('receivable', r)}><Icon name="trash" size={16}/>{tr('Delete')}</button>
           </div>
+          <button className="owed-history" type="button" disabled={busy} onClick={()=>open('receipts',{record:r.id})}>
+            <Icon name="receipt" size={18}/>{tr('Receipts')}<Icon name="chevron" size={16}/>
+          </button>
         </article>;
       })}</div>
         : <button type="button" className="budget-empty" onClick={() => open('receivable', blankReceivable(base))}><Icon name="plus" size={20} /><span><strong>{tr('Record money owed to you')}</strong><small>{tr('No one currently owes you money in MOVO.')}</small></span></button>}
@@ -453,8 +465,13 @@ export default function FinancialPlanning({ c }) {
       </form>
     </Sheet>}
 
-    {sheet?.kind === 'receivable' && <Sheet title={tr('Record money owed to you')} onClose={() => setSheet(null)} label={tr('Record money owed to you')}>
-      <form className="sheet-form" onSubmit={e => { e.preventDefault(); run(() => createReceivable(form, c.session?.user?.id), 'Receivable added.'); }}>
+    {sheet?.kind === 'receipts' && <Receipts key={form.record} c={c} offline={p.offline} record={form.record} close={dismissOwed}/>}
+    {sheet?.kind === 'proof-retry' && <ProofRetry c={c} offline={p.offline} saving={busy} sheet={sheet} close={dismissOwed}/>}
+    {sheet?.kind === 'receivable' && <Sheet title={tr('Record money owed to you')} onClose={dismissOwed} label={tr('Record money owed to you')}>
+      <form className="sheet-form" onSubmit={e => { e.preventDefault();
+        const input = {...form};
+        delete input.receipt_file; delete input.receipt_path; delete input.receipt_path_to_delete;
+        saveOwed(() => createReceivable(input, c.session?.user?.id), 'Receivable added.'); }}>
         {error && <p className="app-alert" role="alert">{error}</p>}
         <label>{tr('Description')}<input required maxLength="120" value={form.name} onChange={e => set({ name: e.target.value })} /></label>
         <label>{tr('Person / organization')}<input maxLength="120" value={form.counterparty} onChange={e => set({ counterparty: e.target.value })} /></label>
@@ -462,7 +479,8 @@ export default function FinancialPlanning({ c }) {
         <label>{tr('Amount owed')}<input required type="number" inputMode="decimal" min="0.01" step="0.01" value={form.opening_amount} onChange={e => set({ opening_amount: e.target.value })} /></label>
         <label>{tr('Due date')}<input type="date" value={form.due_date} onChange={e => set({ due_date: e.target.value })} /></label>
         <label className="legal-disclosure-check"><input type="checkbox" checked={form.new_lending} onChange={e => set({ new_lending: e.target.checked })} /><span>{tr('This is money I am lending now; subtract it from my account')}</span></label>
-        <AccountPicker id="receivable-account" label={tr('Deposit / collection account')} accounts={inCurrency(form.currency)} value={form.account_id} onChange={v => set({ account_id: v })} showBalance={show} required={form.new_lending} placeholder={tr('Choose account (optional)')} />
+        <AccountPicker id="receivable-account" label={tr('Deposit / collection account')} accounts={inCurrency(form.currency)} value={form.account_id} onChange={v => set({ account_id: v })} showBalance={show} required={form.new_lending} placeholder={form.new_lending?tr('Choose account'):tr('Choose account (optional)')} />
+        <ProofPicker c={c} offline={p.offline} form={form} setForm={setForm} busy={busy} sent/>
         <button className="primary-button" disabled={busy}>{tr('Save receivable')}</button>
       </form>
     </Sheet>}
@@ -520,17 +538,22 @@ export default function FinancialPlanning({ c }) {
       </form>
     </Sheet>}
 
-    {sheet?.kind === 'event' && <Sheet title={tr(form.target === 'loan' ? 'Record loan event' : 'Record collection')} subtitle={`${form.item.name} · ${cash(form.target === 'loan' ? form.item.outstanding_principal : form.item.outstanding_amount, form.item.currency)}`} onClose={() => setSheet(null)} label={tr(form.target === 'loan' ? 'Record loan event' : 'Record collection')}>
+    {sheet?.kind === 'event' && <Sheet title={tr(form.target === 'loan' ? 'Record loan event' : 'Record collection')} subtitle={`${form.item.name} · ${cash(form.target === 'loan' ? form.item.outstanding_principal : form.item.outstanding_amount, form.item.currency)}`} onClose={dismissOwed} label={tr(form.target === 'loan' ? 'Record loan event' : 'Record collection')}>
       <form className="sheet-form" onSubmit={e => {
         e.preventDefault();
         const input = { event_type: form.event_type, amount: Number(form.amount), currency: form.item.currency, account_id: form.target === 'loan' ? loanPaymentLedger(c.accountsView || [], form.account_id, form.item.currency) : form.account_id, note: form.note };
-        run(() => (form.target === 'loan' ? recordLoanEvent({ ...input, loan_id: form.item.id }) : recordReceivableEvent({ ...input, receivable_id: form.item.id })), 'Payment or adjustment recorded.');
+        if (form.target === 'loan') run(() => recordLoanEvent({ ...input, loan_id: form.item.id }), 'Payment or adjustment recorded.');
+        else saveOwed(() => recordReceivableEvent({ ...input, receivable_id: form.item.id }), 'Payment or adjustment recorded.',
+          {record:form.item.id,type:form.event_type});
       }}>
         {error && <p className="app-alert" role="alert">{error}</p>}
-        <label>{tr('Event type')}<select value={form.event_type} onChange={e => { const event = e.target.value; const methods = form.target === 'loan' ? loanEventMethods(form.item, event) : inCurrency(form.item.currency); set({ event_type: event, account_id: methods.some(a => a.id === form.account_id) ? form.account_id : methods[0]?.id || '' }); }}>{(form.target === 'loan' ? LOAN_EVENTS : RECEIVABLE_EVENTS).map(([v, l]) => <option value={v} key={v}>{tr(l)}</option>)}</select></label>
+        <label>{tr('Event type')}<select disabled={busy} value={form.event_type} onChange={e => { const event = e.target.value; const methods = form.target === 'loan' ? loanEventMethods(form.item, event) : inCurrency(form.item.currency); set({ event_type: event, receipt_file: null, account_id: methods.some(a => a.id === form.account_id) ? form.account_id : methods[0]?.id || '' }); }}>{(form.target === 'loan' ? LOAN_EVENTS : RECEIVABLE_EVENTS).map(([v, l]) => <option value={v} key={v}>{tr(l)}</option>)}</select></label>
         <label>{tr('Amount')}<input required type="number" inputMode="decimal" min="0.01" step="0.01" value={form.amount} onChange={e => set({ amount: e.target.value })} /></label>
         <AccountPicker id="obligation-event-account" label={tr(form.target === 'loan' && ['principal_payment', 'interest_payment', 'fee'].includes(form.event_type) ? 'Pay from card or account' : 'Account')} accounts={form.target === 'loan' ? loanEventMethods(form.item, form.event_type) : inCurrency(form.item.currency)} value={form.account_id} onChange={v => set({ account_id: v })} showBalance={show} required={!(form.target === 'receivable' && form.event_type === 'written_off')} placeholder={tr('No cash account')} />
         <label>{tr('Note')}<input maxLength="1000" value={form.note} onChange={e => set({ note: e.target.value })} /></label>
+        {form.target==='receivable'&&form.event_type!=='written_off'&&
+          <ProofPicker key={form.event_type} c={c} offline={p.offline} form={form} setForm={setForm}
+            busy={busy} sent={form.event_type!=='collected'}/>}
         <button className="primary-button" disabled={busy}>{tr('Save event')}</button>
       </form>
     </Sheet>}

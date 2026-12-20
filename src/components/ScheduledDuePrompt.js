@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Sheet } from './ui';
 import AccountPicker from './AccountPicker';
+import { postWithReceipt, ProofPicker, ProofRetry, useProofAccess } from './ReceivableSave';
 import { t as tr } from '../lib/i18n';
 import { listScheduledTransactions, logScheduledTransaction } from '../lib/scheduledTransactions';
 import { listBills, listOccurrences, recordBillPayment } from '../lib/billsRepository';
@@ -15,8 +16,11 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const shift = (date, days) => { const value=new Date(`${date}T12:00:00Z`); value.setUTCDate(value.getUTCDate()+days); return value.toISOString().slice(0,10); };
 const nonce = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export default function ScheduledDuePrompt({ session, accountsView = [], subscriptions = [], cardStyles = {}, cardPayments = {}, onSubscriptionLog, onCreditCardLog, onLogged, showBalance = true }) {
+export default function ScheduledDuePrompt({ session, receiptContext, accountsView = [], subscriptions = [], cardStyles = {}, cardPayments = {}, onSubscriptionLog, onCreditCardLog, onLogged, showBalance = true }) {
   const [entry,setEntry]=useState(null);
+  const [attachment,setAttachment]=useState({});
+  const [retry,setRetry]=useState(null);
+  const access=useProofAccess(receiptContext||{},!receiptContext?.cloudMode);
   const [account,setAccount]=useState('');
   const [destination,setDestination]=useState('');
   const [amount,setAmount]=useState('');
@@ -90,6 +94,7 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
   },[session?.user?.id,subscriptions,accountsView,cardStyles,cardPayments,localSnoozes,localActions]);
   const setActive = useCallback(next => {
     setEntry(next||null);
+    setAttachment({});
     const item=next?.item;
     const billAccount=next?.kind==='bill'?next.bill?.account_id:'';
     const preferred=next?.kind==='scheduled'?item?.account_id:billAccount;
@@ -103,7 +108,7 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
   },[]);
   useEffect(() => {
     let live=true;
-    const refresh=()=>{if(entry)return;return loadDue().then(queue=>{if(live)setActive(queue[0]||null);})
+    const refresh=()=>{if(entry||retry)return;return loadDue().then(queue=>{if(live&&queue.length)setActive(queue[0]);})
       .catch(err=>{if(live)setError(err.message||tr('Could not load due reminders.'));});};
     const onVisible=()=>{if(document.visibilityState==='hidden'){dismissedThisSession.current.clear();return;}refresh();};
     refresh();
@@ -111,8 +116,8 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
     document.addEventListener('visibilitychange',onVisible);
     const interval=window.setInterval(refresh,60000);
     return()=>{live=false;window.clearInterval(interval);window.removeEventListener('movo:payment-reminders-updated',refresh);document.removeEventListener('visibilitychange',onVisible);};
-  },[loadDue,setActive,entry]);
-  const close=()=>{if(entry)dismissedThisSession.current.add(reminderActionKey(entry));setActive(null);};
+  },[loadDue,setActive,entry,retry]);
+  const close=()=>{if(submitting.current)return;if(entry)dismissedThisSession.current.add(reminderActionKey(entry));setActive(null);};
   const skip=async()=>{
     if(!entry)return;
     const current=entry;const key=reminderActionKey(current);
@@ -146,6 +151,7 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
     event.preventDefault();if(!entry||submitting.current)return;
     if(entry.kind==='subscription'){dismissedThisSession.current.add(reminderActionKey(entry));onSubscriptionLog?.(entry.item);setActive(null);return;}
     submitting.current=true;setBusy(true);setError('');
+    let collectionSaved=false;
     let loggedAmount=Number(amount||item.amount||0);
     let loggedAccountId=account||null;
     let attemptNoteForLog='Payment recorded in MOVO';
@@ -173,7 +179,27 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
         if(total<startingBalance-0.005){const until=new Date(Date.now()+86400000).toISOString();await snoozeObligation(session.user.id,{source_type:'bill',source_id:String(item.id),occurrence_date:entry.date,reminder_offset:entry.reminderOffset||0},until);}
       }
       else if(entry.kind==='loan') await recordLoanEvent({loan_id:item.id,event_type:'principal_payment',amount,currency:billCurrency,account_id:account,occurred_at:new Date().toISOString(),note:'Payment recorded from MOVO reminder'});
-      else if(entry.kind==='receivable') await recordReceivableEvent({receivable_id:item.id,event_type:'collected',amount,currency:billCurrency,account_id:account,occurred_at:new Date().toISOString(),note:'Collection recorded from MOVO reminder'});
+      else if(entry.kind==='receivable'){
+        const post=()=>recordReceivableEvent({receivable_id:item.id,event_type:'collected',amount,currency:billCurrency,
+          account_id:account,occurred_at:new Date().toISOString(),note:'Collection recorded from MOVO reminder'});
+        if(attachment.receipt_file){
+          const result=await postWithReceipt(access,attachment.receipt_file,post,{record:item.id,type:'collected'});
+          if(!result||!access.current())return;
+          if(result.error){
+            if(result.uncertain){
+              dismissedThisSession.current.add(reminderActionKey(entry));
+              setActive(null);
+              receiptContext.notify?.(result.error);
+              await Promise.resolve(onLogged?.()).catch(()=>{});
+            }else setError(result.error);
+            return;
+          }
+          if(result.retry)setRetry(result.retry);
+        }else await post();
+        collectionSaved=true;
+        dismissedThisSession.current.add(reminderActionKey(entry));
+        setAttachment({});
+      }
       else if(entry.kind==='credit_card') {
         await onCreditCardLog?.(item,Number(amount));
         if(!session?.user?.id) {const key=reminderActionKey(entry);dismissedThisSession.current.add(key);const next={...localActions,[key]:{status:'logged',at:new Date().toISOString()}};window.localStorage.setItem('movo.localPaymentReminderActions.v1',JSON.stringify(next));setLocalActions(next);}
@@ -186,9 +212,16 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
       await onLogged?.();
       const queue=await loadDue();
       setActive(queue[0]||null);
-    }catch(err){setError(err.message||tr('Could not log this transaction.'));}
+    }catch(err){
+      if(collectionSaved){
+        setActive(null);
+        receiptContext?.notify?.(tr('Saved. Refresh to see the latest balance.'));
+      }else setError(err.message||tr('Could not log this transaction.'));
+    }
     finally{submitting.current=false;setBusy(false);}
   };
+  if(retry)return <ProofRetry c={receiptContext} sheet={retry} saving={busy}
+    offline={!receiptContext?.cloudMode} close={()=>{if(!busy)setRetry(null);}}/>;
   if(!entry)return null;
   const item=entry.item;
   const billCurrency=item.currency||entry.bill?.currency||'PHP';
@@ -224,7 +257,9 @@ export default function ScheduledDuePrompt({ session, accountsView = [], subscri
           <button type="button" className="secondary-button reminder-add" disabled={splits.length>=choices.length} onClick={()=>setSplits(current=>[...current,{id:nonce(),key:paymentKey(item.id,nonce()),account_id:'',amount:''}])}>{tr('Add another account')}</button>
           <p className="form-note">{tr('Split total')}: {billCurrency} {splitTotal.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} · {tr('Partial payments are allowed.')}</p>
         </section>}
-        {entry.kind!=='scheduled'&&entry.kind!=='bill'&&<label>{tr(entry.kind==='credit_card'?'Amount to record':'Amount paid')}<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
+        {entry.kind!=='scheduled'&&entry.kind!=='bill'&&<label>{tr(entry.kind==='credit_card'?'Amount to record':entry.kind==='receivable'?'Amount received':'Amount paid')}<input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label>}
+        {entry.kind==='receivable'&&receiptContext&&<ProofPicker c={receiptContext} offline={!receiptContext.cloudMode}
+          busy={busy} form={attachment} setForm={setAttachment} sent={false}/>}
         <button className="primary-button" disabled={busy||((entry.kind!=='credit_card'&&entry.kind!=='bill')&&!account)||(entry.kind==='bill'&&!splitCheck.valid)||(entry.kind==='scheduled'&&item.transaction_type==='transfer'&&!destination)}>{tr(entry.kind==='credit_card'?'Record card payment':entry.kind==='receivable'?'Record collection':'Confirm & log transaction')}</button>
       </>}
       <details className="reminder-issue"><summary>{tr('Record payment issue')}</summary><div className="reminder-issue-fields">

@@ -1,3 +1,7 @@
+## 2026-12-20 — Attach sent and received receipts to Owed to you
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Bind private receipts to new or existing advances and collections. Keep file retry separate from posting money.
+
 ## 2026-12-20 — Keep the reviewed Siri metadata and cold launch checks in MOVO 2.0
 
 Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Integrated [#510](https://github.com/nasrinaiv0/movo/pull/510) and [#511](https://github.com/nasrinaiv0/movo/pull/511) into the [#504](https://github.com/nasrinaiv0/movo/pull/504) draft. The prior Android print fix passed all 16 workflows. Both intent count and reviewed copy are tested. Release controls remain intact.

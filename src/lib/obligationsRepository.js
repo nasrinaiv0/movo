@@ -181,10 +181,20 @@ export async function createReceivable(input, userId) {
   }).select().single());
   if (!newLending) return receivable;
   try {
-    await recordReceivableEvent({ receivable_id: receivable.id, event_type: 'lent', amount, currency: receivable.currency, account_id: input.account_id, note: 'Initial amount lent' });
-    return receivable;
+    const initialEvent = await recordReceivableEvent({ receivable_id: receivable.id, event_type: 'lent', amount, currency: receivable.currency, account_id: input.account_id, note: 'Initial amount lent' });
+    return { ...receivable, initialEvent };
   } catch (error) {
-    await client.from('financial_receivables').delete().eq('id', receivable.id);
+    // A lost RPC response does not tell us whether the account was debited.
+    // Never cascade-delete its events. Only archive an unchanged, empty
+    // placeholder, scoped to the original owner, timestamp and zero balance.
+    if (receivable.updated_at) {
+      try {
+        await client.from('financial_receivables').update({ status: 'archived' })
+          .eq('id', receivable.id).eq('user_id', userId).eq('status', 'active')
+          .eq('opening_outstanding_amount', 0).eq('outstanding_amount', 0)
+          .eq('updated_at', receivable.updated_at);
+      } catch { /* Keep the row for reconciliation if still offline. */ }
+    }
     throw error;
   }
 }
