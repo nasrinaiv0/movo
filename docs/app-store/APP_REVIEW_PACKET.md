@@ -71,7 +71,8 @@ No title change, bundle-ID change, legal-entity claim or copyright-owner claim i
 `docs/app-store/submission-evidence.json` remains pending. Complete each item only with real supporting files under `docs/app-store/evidence/`; do not commit credentials or confidential legal documents. Use a redacted evidence summary/reference where needed.
 
 - `npm run build:app-store`: technical artifact build/audit; does **not** mean ownership or Apple approval.
-- `node scripts/check-app-store-rights.cjs --upload`: requires identity/rights/single-record/metadata evidence before signed TestFlight publishing. The signed workflow uses this gate.
+- `node scripts/check-store-compliance.cjs apple testflight` checks clean source and disclosures for a protected internal-only run. See [internal delivery checks](GITHUB_IPA_RELEASE.md#delivery-review) for signed IPA verification, asset, license, privacy and export checks.
+- `node scripts/check-app-store-rights.cjs --upload` requires rights, single-record and metadata evidence before public distribution. Pair it with the exact public candidate checks.
 - `npm run ios:submission-check`: additionally requires signed-device/live-backend evidence for public submission readiness. Apple remains the final reviewer.
 
 No evidence status is set to reviewed merely because a test passed. Outstanding evidence makes the submission check fail intentionally. Source CI and unsigned builds can still establish technical correctness without fabricating legal approval.

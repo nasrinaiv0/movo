@@ -634,7 +634,7 @@ test('production builds require no manual input and link to the signed artifact 
       assert.equal(link.if,"steps.bundle.outcome == 'success'");
     } else {
       const options = workflow.on.workflow_dispatch.inputs;
-      assert.deepEqual(Object.keys(options), ['build_target', 'reuse_only']);
+      assert.deepEqual(Object.keys(options), ['build_target', 'upload_to_app_store_connect', 'reuse_only']);
       assert.equal(options.build_target.default, 'iPhone + Apple Watch');
       assert.equal(options.build_target.required, false);
       assert.equal(options.reuse_only.required, false);

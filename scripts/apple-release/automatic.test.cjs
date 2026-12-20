@@ -10,7 +10,7 @@ const {identity, matches, certificate, targets, provisioning, compatible, packag
   profileEnvironment} = require('./provision.cjs');
 const {requested, numeric, deliver, checkBuildTarget, main} = require('./connect.cjs');
 const {unusedArtifact,allocate} = require('./preflight.cjs');
-const {authorize} = require('./authorize.cjs');
+const {authorize,checkUpload} = require('./authorize.cjs');
 
 const team = 'FICTITIOUS';
 const key = crypto.generateKeyPairSync('rsa',{modulusLength:2048}).privateKey;
@@ -230,19 +230,23 @@ test('validation alone cannot send an IPA and deletes API material', t=>{
   assert(!fs.existsSync(path.join(dir,'temp/private_keys')));
 });
 
-test('TestFlight requires the named owner on this run and the exact protected environment',async()=>{
-  const env={GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1',OWNER_ID:'9',GITHUB_REF:'refs/heads/main',
-    GITHUB_REPOSITORY:'nasrinaiv0/movo',GITHUB_EVENT_NAME:'workflow_dispatch'};
-  const gate={id:8,can_admins_bypass:false,deployment_branch_policy:{custom_branch_policies:true,protected_branches:false},
-    protection_rules:[{type:'required_reviewers',reviewers:[{type:'User',reviewer:{id:9}}]}]};
-  const approval={state:'approved',user:{id:9},environments:[{id:8,name:'apple-testflight'}]};
-  const verify=(policy,records)=>authorize(env,async url=>Response.json(url.endsWith('42/approvals')?records:
-    url.endsWith('/deployment-branch-policies')?{total_count:1,branch_policies:[{name:'main',type:'branch'}]}:policy));
-  assert(await verify(gate,[approval]));
-  for (const records of [[],[{...approval,user:{id:10}}],[{...approval,state:'rejected'}],[{...approval,environments:[]}]])
-    assert.equal(await verify(gate,records),false);
-  assert.equal(await verify({...gate,can_admins_bypass:true},[approval]),false);
-  assert.equal(await authorize({...env,GITHUB_RUN_ATTEMPT:'2'},assert.fail),false);
+test('only an explicit first-attempt owner upload on main may deliver either signed iPhone target',()=>{
+  const env={GITHUB_RUN_ID:'42',GITHUB_RUN_ATTEMPT:'1',OWNER_ID:'9',GITHUB_ACTOR_ID:'9',
+    GITHUB_REF:'refs/heads/main',GITHUB_REPOSITORY:'nasrinaiv0/movo',GITHUB_EVENT_NAME:'workflow_dispatch',
+    UPLOAD_SELECTED:'true',ENABLED:'true',MOVO_REUSE_ONLY:'false',MOVO_BUILD_TARGET:'iPhone + Apple Watch'};
+  for (const MOVO_BUILD_TARGET of ['iPhone + Apple Watch','iPhone only']) {
+    const selected = {...env, MOVO_BUILD_TARGET};
+    assert.equal(authorize(selected),true);
+    assert.doesNotThrow(()=>checkUpload(selected));
+    for (const mismatch of [{UPLOAD_SELECTED:'false'},{ENABLED:'false'},{GITHUB_ACTOR_ID:'10'},
+      {GITHUB_RUN_ATTEMPT:'2'},{GITHUB_REF:'refs/heads/dev'},{GITHUB_REPOSITORY:'fork/movo'},
+      {GITHUB_EVENT_NAME:'push'},{MOVO_REUSE_ONLY:'true'},{MOVO_BUILD_TARGET:'iPhone'},
+      {MOVO_BUILD_TARGET:'Apple Watch only'},{GITHUB_RUN_ID:'0'},{OWNER_ID:'0',GITHUB_ACTOR_ID:'0'},
+      ...Object.keys(env).map(k=>({[k]:undefined}))]) {
+      assert.equal(authorize({...selected,...mismatch}),false);
+      assert.throws(()=>checkUpload({...selected,...mismatch}));
+    }
+  }
 });
 
 test('temporary distribution identity round-trips through the migration reader',()=>{

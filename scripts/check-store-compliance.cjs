@@ -46,8 +46,22 @@ function validReviewDate(value) {
   return date.getTime() <= Date.now() && date.toISOString().slice(0, 10) === value;
 }
 function verifiedRecord(root,r) {
+  return r?.status === 'reviewed' && r.scope !== 'apple-owner-approval' && validEvidence(root,r);
+}
+
+// Owner confirmation is report-only. It never satisfies a public review check.
+function ownerApprovalNote(root, manifest, candidate) {
+  const row = manifest?.ownerApproval;
+  if (manifest?.bundleId !== 'com.nasrinai.movo' || !/^[a-f0-9]{64}$/.test(manifest.candidate || '') ||
+      row?.status !== 'complete' || row.scope !== 'apple-owner-approval' ||
+      typeof row.build !== 'string' || !/^\d{1,4}(?:\.\d{1,2}){0,2}$/.test(row.build) || !validEvidence(root,row)) return '';
+  const match = candidate === manifest.candidate ? 'same source' : 'different source';
+  return 'Apple owner approval complete for build '+row.build+' ('+row.reviewedOn+', '+match+'). Public release evidence is checked separately.';
+}
+
+function validEvidence(root,r) {
   try {
-    if (r?.status !== 'reviewed' || typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
+    if (typeof r.reviewer !== 'string' || !r.reviewer.trim() || !validReviewDate(r.reviewedOn) || typeof r.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(r.sha256 || '') || typeof r.evidence !== 'string' || !/^docs\/store-compliance\/evidence\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(r.evidence)) throw Error();
     const file = path.resolve(root,r.evidence);
     const dir = path.resolve(root,BASE,'evidence');
     if (fs.realpathSync(dir) !== dir || fs.realpathSync(file) !== file || !fs.lstatSync(file).isFile()) throw Error();
@@ -93,22 +107,44 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   return gaps;
 }
 
+function reviewStatus(root, platform, stage) {
+  const manifest = readRegister(root, BASE+'/evidence.json');
+  const candidate = sourceFingerprint(root);
+  return {candidate, gaps: evidenceGaps(root, manifest, platform, stage, candidate)};
+}
+
+// This checks the reviewed source for an internal-only export. The protected
+// workflow also checks the signed IPA, its audience and Apple's validation.
+// No internal check grants permission for an App Store eligible upload.
+function internalTestFlight(root) {
+  const candidate = sourceFingerprint(root);
+  for (const file of ['privacy.html','terms.html','account-deletion.html','support.html','third-party-notices.txt']) {
+    const location = path.resolve(root,'public',file);
+    const stat = fs.lstatSync(location, {throwIfNoEntry:false});
+    if (!stat?.isFile() || fs.realpathSync(location) !== location ||
+        stat.size < (file === 'third-party-notices.txt' ? 1000 : 1)) {
+      throw Error('STORE RELEASE HELD: missing internal disclosure '+file);
+    }
+  }
+  return 'TestFlight Internal Only — clean source '+candidate+' and disclosures verified. Check the exported IPA before delivery.';
+}
+
 function run(root, args) {
   const m = readRegister(root, BASE+'/metadata.json');
   const errors = metadataGaps(m);
   if (errors.length) throw Error('metadata invalid: '+errors.join(', '));
   if (args.length === 1 && args[0] === '--fingerprint') return sourceFingerprint(root);
   if (args.length === 1 && args[0] === '--lint') return 'Metadata structure PASS; no release approval.';
-  if (args.length !== 2) throw Error('usage: --lint OR apple|google build|upload|submission OR --fingerprint');
+  if (args.length !== 2) throw Error('usage: --lint OR apple testflight OR apple|google build|upload|submission OR --fingerprint');
   const [platform,stage] = args;
   if (!Object.hasOwn(PLATFORM,platform)) throw Error('invalid platform');
+  if (platform === 'apple' && stage === 'testflight') return internalTestFlight(root);
   if (stage === 'build') {
     // Do not access the optional records, approval files or signing environment here.
     return 'Store metadata checked. Review declarations and applicable rights before upload. No upload or submission approval.';
   }
   if (!['upload','submission'].includes(stage)) throw Error('invalid stage');
-  const manifest = readRegister(root, BASE+'/evidence.json');
-  const gaps = evidenceGaps(root, manifest, platform, stage, sourceFingerprint(root));
+  const {gaps} = reviewStatus(root, platform, stage);
   if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')), { gaps });
   return 'Candidate and '+stage+' records verified. Separate authorization and store review still required.';
 }
@@ -129,4 +165,4 @@ if (require.main === module) {
     process.exitCode=1;
   }
 }
-module.exports = { buildGaps, recordNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, run };
+module.exports = { buildGaps, recordNote, ownerApprovalNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };

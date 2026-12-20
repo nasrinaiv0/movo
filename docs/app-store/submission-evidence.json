@@ -2,10 +2,45 @@
   "bundleId": "com.nasrinai.movo",
   "appleApproval": "not-submitted",
   "reviews": {
-    "nameAndTrademark": { "status": "pending", "evidence": null },
-    "originalAssetsAndLicenses": { "status": "pending", "evidence": null },
-    "singleAppStoreRecord": { "status": "pending", "evidence": null },
-    "storeMetadataAndScreenshots": { "status": "pending", "evidence": null },
-    "signedDeviceAndLiveBackend": { "status": "pending", "evidence": null }
+    "nameAndTrademark": {
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/app-store/evidence/owner-1-0-20.md",
+      "sha256": "0f2fdf7c3d2c908d4d0926a4a488c7aaf686dfa6c8e42d451546e21483961b34"
+    },
+    "originalAssetsAndLicenses": {
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/app-store/evidence/owner-1-0-20.md",
+      "sha256": "0f2fdf7c3d2c908d4d0926a4a488c7aaf686dfa6c8e42d451546e21483961b34"
+    },
+    "singleAppStoreRecord": {
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/app-store/evidence/owner-1-0-20.md",
+      "sha256": "0f2fdf7c3d2c908d4d0926a4a488c7aaf686dfa6c8e42d451546e21483961b34"
+    },
+    "storeMetadataAndScreenshots": {
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/app-store/evidence/owner-1-0-20.md",
+      "sha256": "0f2fdf7c3d2c908d4d0926a4a488c7aaf686dfa6c8e42d451546e21483961b34"
+    },
+    "signedDeviceAndLiveBackend": {
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/app-store/evidence/owner-1-0-20.md",
+      "sha256": "0f2fdf7c3d2c908d4d0926a4a488c7aaf686dfa6c8e42d451546e21483961b34"
+    }
   }
 }

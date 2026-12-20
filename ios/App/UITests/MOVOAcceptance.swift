@@ -386,12 +386,16 @@ final class MOVOAcceptance: XCTestCase {
         let settingsTheme = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
         let allThemes = web.buttons["All themes"].firstMatch
         let iconHeading = web.staticTexts["App icon"].firstMatch
-        let themeTapped = tapIfVisible(settingsTheme, timeout: 20)
+        // When Settings first becomes accessible the native header can still be
+        // taking over. Don't send the first tap to a stale WebKit row position.
+        let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
+        let themeReady = settingsTheme.waitForExistence(timeout: 20)
+        if themeReady { waitForSteadyFrame(settingsTheme) }
+        let themeTapped = themeReady && tapIfVisible(settingsTheme, timeout: 5, whileCurrent: stillInSettings)
         if !themeTapped { attach("MOVO-appearance-action-not-ready") }
         XCTAssertTrue(themeTapped, "Appearance action missing")
         // A dispatched tap does not prove the WebView navigated. Only press Theme again
         // while Settings is still present, rechecking immediately before the tap.
-        let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
         var appearanceOpened = allThemes.waitForExistence(timeout: 15) || iconHeading.exists
         if !appearanceOpened {
             if stillInSettings() {

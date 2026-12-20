@@ -97,7 +97,7 @@ function submissionGaps(root, evidence) {
   if (evidence.bundleId !== 'com.nasrinai.movo') gaps.push('canonical bundle ID');
   for (const key of REQUIRED) {
     const item = evidence.reviews?.[key];
-    if (item?.status !== 'reviewed' || !hasEvidenceFile(root, item.evidence)) gaps.push(key);
+    if (item?.status !== 'reviewed' || item.scope === 'apple-owner-approval' || !hasEvidenceFile(root, item.evidence)) gaps.push(key);
   }
   return gaps;
 }

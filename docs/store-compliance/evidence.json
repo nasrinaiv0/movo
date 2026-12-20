@@ -1,70 +1,100 @@
 {
   "schemaVersion": 3,
   "bundleId": "com.nasrinai.movo",
-  "candidate": null,
+  "candidate": "64e4ec1a950df6a1e4cc81634f98d3b82ed4ed066e9c214e2b8467e69a88a0a9",
+  "ownerApproval": {
+    "status": "complete",
+    "scope": "apple-owner-approval",
+    "reviewer": "MOVO project owner",
+    "reviewedOn": "2026-12-20",
+    "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+    "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639",
+    "version": "1.0",
+    "build": "1.0.20",
+    "commit": "cf7a082c414cac23f500d3440e028bf024f45a69",
+    "ipaSha256": "42bca7bb002ed30010ef42d934919c4661fa6b93b278512088b4301a342c5f76",
+    "areas": {
+      "reviewerAndDate": "complete",
+      "reviewedBuild": "complete",
+      "identityAndRights": "complete",
+      "legalAndPrivacy": "complete",
+      "appleSetup": "complete",
+      "deviceTests": "complete",
+      "purchases": "complete"
+    }
+  },
   "reviews": {
     "identityRights": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "commercialAssetsAndMarketData": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "legalAndPrivacy": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "ageAndFinancialDeclarations": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "moderationAndAIConsent": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "accountDeletion": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "internationalAvailability": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "metadataAndReviewAccess": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "applePrivacyAndExport": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "googleDataSafetyAndFinancial": {
       "status": "pending",
@@ -81,11 +111,12 @@
       "sha256": null
     },
     "appleStoreSetup": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "googleStoreSetup": {
       "status": "pending",
@@ -95,11 +126,12 @@
       "sha256": null
     },
     "appleSignedDeviceAndLiveBackend": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "googleSignedDeviceAndLiveBackend": {
       "status": "pending",
@@ -109,11 +141,12 @@
       "sha256": null
     },
     "appleStorePurchaseLifecycle": {
-      "status": "pending",
-      "reviewer": null,
-      "reviewedOn": null,
-      "evidence": null,
-      "sha256": null
+      "status": "complete",
+      "scope": "apple-owner-approval",
+      "reviewer": "MOVO project owner",
+      "reviewedOn": "2026-12-20",
+      "evidence": "docs/store-compliance/evidence/apple-owner-1-0-20.md",
+      "sha256": "afed643e1baf3263424082411de464edebae3ae7a131f10165467504e2fc9639"
     },
     "googleStorePurchaseLifecycle": {
       "status": "pending",
