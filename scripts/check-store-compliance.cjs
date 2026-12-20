@@ -93,6 +93,12 @@ function evidenceGaps(root, e, platform, stage, candidate) {
   return gaps;
 }
 
+function reviewStatus(root, platform, stage) {
+  const manifest = readRegister(root, BASE+'/evidence.json');
+  const candidate = sourceFingerprint(root);
+  return {candidate, gaps: evidenceGaps(root, manifest, platform, stage, candidate)};
+}
+
 function run(root, args) {
   const m = readRegister(root, BASE+'/metadata.json');
   const errors = metadataGaps(m);
@@ -107,8 +113,7 @@ function run(root, args) {
     return 'Store metadata checked. Review declarations and applicable rights before upload. No upload or submission approval.';
   }
   if (!['upload','submission'].includes(stage)) throw Error('invalid stage');
-  const manifest = readRegister(root, BASE+'/evidence.json');
-  const gaps = evidenceGaps(root, manifest, platform, stage, sourceFingerprint(root));
+  const {gaps} = reviewStatus(root, platform, stage);
   if (gaps.length) throw Object.assign(Error('STORE RELEASE HELD: '+gaps.join(', ')), { gaps });
   return 'Candidate and '+stage+' records verified. Separate authorization and store review still required.';
 }
@@ -129,4 +134,4 @@ if (require.main === module) {
     process.exitCode=1;
   }
 }
-module.exports = { buildGaps, recordNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, run };
+module.exports = { buildGaps, recordNote, REVIEW_SCHEMA, COMMON, PLATFORM, FINAL, sourceFingerprint, readRegister, metadataGaps, evidenceGaps, reviewStatus, run };

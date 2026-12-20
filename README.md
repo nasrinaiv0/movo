@@ -13,6 +13,8 @@ On Apple, **Build target** defaults to **iPhone + Apple Watch**. Select **iPhone
 
 For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), **Reuse existing signing only** prevents certificate or profile creation and disables TestFlight delivery for that run.
 
+If the run says **IPA ready · Upload held**, download the signed IPA from the summary. GitHub skipped TestFlight. Complete the [listed reviews](docs/app-store/GITHUB_IPA_RELEASE.md#delivery-review) before requesting upload on a fresh run.
+
 After authorization, upload the extracted AAB in [Play Console](https://play.google.com/console). For Apple, use [Transporter on a Mac](https://apps.apple.com/app/transporter/id1450874784) to deliver the IPA to [App Store Connect](https://appstoreconnect.apple.com/). From an iPhone, [protected TestFlight delivery](docs/app-store/GITHUB_IPA_RELEASE.md#optional-testflight-setup) is available when the owner selects **Upload to App Store Connect** on a fresh combined build. Leave it unchecked for download only. Uploading a build leaves submission for review and publication separate.
 
 For tests only, use [Build Android Test AAB](https://github.com/nasrinaiv0/movo/actions/workflows/android-test-aab.yml) or [Build iOS Simulator](https://github.com/nasrinaiv0/movo/actions/workflows/ios-build.yml).

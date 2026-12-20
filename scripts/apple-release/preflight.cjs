@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
-const { run } = require('../check-store-compliance.cjs');
+const { run, readRegister, reviewStatus } = require('../check-store-compliance.cjs');
 
 async function provenance(env, head, { waitForCI = false } = {}) {
   const sha = env.GITHUB_SHA;
@@ -25,10 +25,40 @@ function blockers(check = run) {
   }
 }
 
-function deliveryRights(root, evidence) {
+function rightsGaps(root, evidence) {
   const {submissionGaps} = require('../check-app-store-rights.cjs');
-  const gaps = submissionGaps(root,evidence).filter(name=>name !== 'signedDeviceAndLiveBackend');
+  return submissionGaps(root,evidence).filter(name=>name !== 'signedDeviceAndLiveBackend');
+}
+
+function deliveryRights(root, evidence) {
+  const gaps = rightsGaps(root, evidence);
   if (gaps.length) throw Error('App Store pre-upload evidence required: '+gaps.join(', '));
+}
+
+// Inspect the clean checkout before the build writes generated files. This
+// decides whether to schedule delivery, never whether Apple accepted the IPA.
+function deliveryReadiness(root) {
+  run(root, ['--lint']);
+  const {candidate, gaps} = reviewStatus(root, 'apple', 'upload');
+  const rights = rightsGaps(root, readRegister(root, 'docs/app-store/submission-evidence.json'));
+  if (!gaps.length && !rights.length) return {ready:true};
+
+  const sha = execFileSync('git', ['rev-parse','HEAD'], {cwd:root, encoding:'utf8'}).trim();
+  const docs = 'https://github.com/nasrinaiv0/movo/blob/'+sha+'/docs';
+  return {ready:false, summary: [
+    '### App Store Connect upload held',
+    '',
+    'The workflow can build a downloadable IPA. It will skip TestFlight while these records are missing or invalid.',
+    '',
+    ...(rights.length ? ['- [Apple rights and listing records]('+docs+'/app-store/submission-evidence.json) — '+rights.join(', ')] : []),
+    ...(gaps.length ? ['- [Candidate and store records]('+docs+'/store-compliance/evidence.json) — '+gaps.join(', ')] : []),
+    '- Source fingerprint for this revision — `'+candidate+'`',
+    '',
+    'Finish the Apple rights records first. Changes there affect the source fingerprint. '+
+    'Use [the review instructions]('+docs+'/store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) '+
+    'to check the final source fingerprint and record verified reviews. Start a fresh run on reviewed main.',
+    ''
+  ].join('\n')};
 }
 
 async function unusedArtifact(env, request=fetch) {
@@ -68,8 +98,22 @@ async function allocate(env, request=fetch) {
 
 async function main() {
   const env = process.env;
+  if (process.argv[2] === '--delivery-readiness') {
+    const {ready, summary} = deliveryReadiness(process.cwd());
+    if (!env.GITHUB_OUTPUT && !env.GITHUB_STEP_SUMMARY) {
+      console.log(summary || 'Both upload record checks passed. Separate owner authorization is required.');
+      if (!ready) process.exitCode = 1;
+      return;
+    }
+    if (!ready) {
+      console.log('::warning::App Store Connect upload held. Download only. See the missing reviews in the run summary.');
+      fs.appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
+    }
+    fs.appendFileSync(env.GITHUB_OUTPUT, 'ready='+ready+'\n');
+    return;
+  }
   if (process.argv[2] === '--delivery-rights') {
-    return deliveryRights(process.cwd(),require('../../docs/app-store/submission-evidence.json'));
+    return deliveryRights(process.cwd(),readRegister(process.cwd(),'docs/app-store/submission-evidence.json'));
   }
   if (process.argv[2] === '--allocate') {
     const {number,filename} = await allocate(env);
@@ -98,5 +142,9 @@ async function main() {
   }
 }
 
-if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { provenance, blockers, unusedArtifact, allocate, deliveryRights };
+if (require.main === module) main().catch(error => {
+  // JSON parser errors can quote the register's contents.
+  console.error(error instanceof SyntaxError ? 'Cannot read the Apple upload records. Check the JSON files.' : error.message);
+  process.exitCode = 1;
+});
+module.exports = { provenance, blockers, unusedArtifact, allocate, deliveryRights, deliveryReadiness };

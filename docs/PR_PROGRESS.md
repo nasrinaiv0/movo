@@ -1,3 +1,7 @@
+## 2026-12-20 — Separate a ready IPA from a held TestFlight upload
+
+Codex · `fix/apple-upload-readiness-20261220` · [Failure, change, verification and rollback](engineering/updates/2026-12-20-apple-upload-readiness.md). [#506](https://github.com/nasrinaiv0/movo/pull/506) merged as cf7a082. [Run 20](https://github.com/nasrinaiv0/movo/actions/runs/50581332114) saved 1.0.19 and stopped before upload. Check both review lists early and keep delivery gated. 100 Node and 29 Python tests passed locally, two macOS checks skipped. Hosted checks pending. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) remain separate. No production changes.
+
 ## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
 
 Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.

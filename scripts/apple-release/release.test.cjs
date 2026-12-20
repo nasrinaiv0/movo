@@ -100,13 +100,20 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
     if (step.env?.MOVO_DISTRIBUTION_KEY) assert(['inventory','sign'].includes(step.id));
     assert(!step['continue-on-error']);
   }
-  assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','online','allocate','toolchain',
+  assert.deepEqual(steps.filter(s=>s.id).map(s=>s.id), ['checkout','node','identity','gate','records','online','allocate','toolchain',
     'inventory','dependencies','tests','assets','review_before_signing','sign','validation','artifact','cleanup']);
   const delivery = workflow.jobs.testflight;
   assert.equal(delivery.environment,release.environment);
   assert.equal(delivery.steps.find(s=>s.id==='permission').env.OWNER_ID,'${{ vars.MOVO_TESTFLIGHT_OWNER_ID }}');
   assert.equal(delivery.needs,'release');
   assert.match(delivery.if,/requested == 'true'/);
+  const records = steps.find(s=>s.id === 'records');
+  assert.equal(records.if, "steps.identity.outputs.requested == 'true'");
+  assert.equal(records.env, undefined);
+  assert.equal(records.run, 'node scripts/apple-release/preflight.cjs --delivery-readiness');
+  assert.equal(release.outputs.ready, '${{ steps.records.outputs.ready }}');
+  assert.match(delivery.if, /&& needs\.release\.outputs\.ready == 'true' &&/);
+  assert.match(steps.at(-1).env.DELIVERY, /steps\.records\.outputs\.ready == 'true' && 'pending' \|\| 'held'/);
   assert.deepEqual(delivery.steps.filter(s=>s.id).map(s=>s.id),['permission','upload']);
   for (const step of delivery.steps) {
     if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
@@ -126,6 +133,8 @@ test('manual, opt-in, serialized and scoped to protected main, with pinned actio
   assert.equal(delivery.steps[verify].env, undefined);
   assert.equal(delivery.steps[verify].if, undefined);
   assert.equal(delivery.steps[verify]['continue-on-error'], undefined);
+  assert.equal(delivery.steps.at(-1).env.UPLOAD_OUTCOME, '${{ steps.upload.outcome }}');
+  assert.match(delivery.steps.at(-1).run, /skipped[\s\S]*No upload was attempted/);
   assert.doesNotMatch(JSON.stringify(delivery),/REVIEW_PUBLIC_KEY|manifest\.sig|Ed25519/i);
   assert.deepEqual(steps.find(s => s.id === 'artifact').with.path.trim().split('\n').map(p => path.basename(p)),
     ['MOVO.ipa', 'MOVO.ipa.sha256', 'manifest.json']);
