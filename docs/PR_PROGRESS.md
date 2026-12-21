@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover
+
+Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Lists today's completed increments and the open device, visual and release checks. Documentation only. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Stop the iPhone bars blinking with transaction details
 
 Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#native-bars-no-longer-blink-with-transaction-details). Ordinary sheets fade the native header and dock instead of hiding them instantly, and the bars return as the sheet closes; full dialogs and launch keep the instant hide, and taps leave the bars at once. Simulator and device confirmation pending. Draft only.
