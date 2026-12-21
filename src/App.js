@@ -43,6 +43,7 @@ import './DeviceLayout.css';
 import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
+import './Responsive.css';
 import './LiquidGlass.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
 import AuthPanel from './components/AuthPanel';
@@ -61,6 +62,7 @@ import { useDocumentVisible } from './lib/useDocumentVisible';
 import { canOfferBriefing, matchesWorkspace } from './lib/habitInsights';
 import { BriefingSheet } from './components/Briefing';
 import MovoGuide from './components/MovoGuide';
+import LiveGuide from './components/LiveGuide';
 import Walkthrough from './components/Walkthrough';
 import SetupAgreement from './components/SetupAgreement';
 import CloudPlanNotice from './components/CloudPlanNotice';
@@ -353,6 +355,11 @@ function App() {
   const preferenceErasureRef = useRef(false);
   const preferenceEpochRef = useRef(0);
   const preferenceEpoch = preferenceEpochRef.current;
+  // The walkthrough belongs to this visit and this owner. No progress, form
+  // values or identifiers are saved or synchronized.
+  const [tourEpoch, setTourEpoch] = useState(null);
+  const touring = tourEpoch === preferenceEpoch;
+  const closeLiveGuide = useCallback(() => setTourEpoch(null), []);
   const [preferencePersistenceWarning, setPreferencePersistenceWarning] = useState(() => preferenceBlockedRef.current.has(null));
   const setPrefs = useCallback(update => {
     const owner = preferenceOwner;
@@ -1021,7 +1028,9 @@ function App() {
 
   /* iOS app: the native Liquid Glass top bar and dock mirror the web header and dock (no-op on the web). */
   useEffect(() => startIosInterface(), []);
-  useEffect(() => startNativeChrome(), []);
+  // The coach highlights the actual DOM buttons. Temporarily use the web
+  // controls where iOS would otherwise replace them with native ones.
+  useEffect(() => touring ? undefined : startNativeChrome(), [touring]);
 
   /* iOS app: movo://auth-callback finishes Google/Apple sign-in (the auth listener below picks up the session);
      movo://log links become the same #/log links the web app already handles. No-op on the web. */
@@ -2776,6 +2785,7 @@ function App() {
   /* Welcome choices: sign in or sign up skips the tour and opens the account page in that mode. */
   const [authMode, setAuthMode] = useState('signin');
   const [guideOpen, setGuideOpen] = useState(false);
+  useEffect(() => { if (locked) closeLiveGuide(); }, [locked, closeLiveGuide]);
   const startAccount = useCallback((mode) => {
     setPrefs(cur => ({ ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey }));
     setAuthMode(mode); go('Sign in');
@@ -3088,6 +3098,7 @@ function App() {
   const c = {
     openDeleteAccount, season, announcement, dismissAnnouncement,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
+    openLiveGuide: () => setTourEpoch(preferenceEpoch),
     openFriends: () => go('Friends'),
     saveProfilePhoto: profilePhoto.savePhoto,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
@@ -3198,7 +3209,7 @@ function App() {
   const [deferredWebUpdate, setDeferredWebUpdate] = useState(null);
   const updateBlocked = useRef(true);
   const canShowWebUpdate = setupDone && !locked && ['Home', 'Settings'].includes(view);
-  updateBlocked.current = !canShowWebUpdate || !!sheet || !!pendingLog || !!guideOpen ||
+  updateBlocked.current = !canShowWebUpdate || touring || !!sheet || !!pendingLog || !!guideOpen ||
     busy || localPersistenceWarning || preferencePersistenceWarning;
   useEffect(() => watchWebAppUpdates(() => updateBlocked.current || syncActiveRef.current ||
     cloudWritesInFlight.current > 0 || uploadsInFlightRef.current > 0 || !!pendingLocalDataRef.current ||
@@ -3289,7 +3300,7 @@ function App() {
       case 'HelpCenter': return <HelpCenter c={c} />;
       case 'NasrinAI': return <NasrinAIChat session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onOpenLegal={openLegal} onAuthenticated={() => { go('Home'); }} onContinueLocally={() => { go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
-      default: return <Home c={c} />;
+      default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }
   })();
 
@@ -3299,7 +3310,7 @@ function App() {
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
-        inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
+        inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || !!guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
@@ -3474,7 +3485,7 @@ function App() {
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !locked && !guideOpen && <Walkthrough onGuide={() => setGuideOpen(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
-      {guideOpen && !locked && <MovoGuide onDone={() => setGuideOpen(false)} />}
+      {guideOpen && !locked && <MovoGuide initialChapter={typeof guideOpen === 'string' ? guideOpen : undefined} onDone={() => setGuideOpen(false)} />}
       {cloudPlanNotice && setupDone && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
@@ -3482,7 +3493,11 @@ function App() {
           opens. Reading either one returns here. */}
       {showSetupAgreement && <SetupAgreement onOpenLegal={openLegal}
         onDeleteAccount={session?.user ? openDeleteAccount : undefined}
-        onAccept={() => { setPrefs(cur => ({ ...cur, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() })); go('Home'); }} />}
+        onAccept={() => {
+          if (!prefs.legalAccepted && !prefs.legalAcceptedRevision && !prefs.legalAcceptedAt) setTourEpoch(preferenceEpoch);
+          setPrefs(cur => ({ ...cur, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() }));
+          go('Home');
+        }} />}
       {locked && <LockScreen account={session?.user} onUnlock={unlock} onForgot={() => confirm({
         // Only offered for guest or legacy locks with no account to verify. Email recovery does not erase data.
         // Erases every MOVO record on this device, so the person types DELETE first.
@@ -3668,6 +3683,13 @@ function App() {
       {toast && <div className={`toast${busy ? ' raised' : ''}${view === 'NasrinAI' ? ' over-composer' : ''}`} role="status" aria-live="polite">{toast}</div>}
       {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
     </div>
+    {/* Sheets are portaled outside the shell. Keep their coach in the same stacking context. */}
+    {touring && authReady && setupDone && !locked && <LiveGuide view={view} sheet={sheet}
+      paused={!!guideOpen || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || (webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet)}
+      hasAccounts={cloudMode || formAccounts.length > 0} hasBank={formAccounts.some(a => a.account_type === 'bank')}
+      accountType={accountForm.account_type} credit={accountForm.cardKind === 'credit'} transactionType={form.transaction_type}
+      canAutomate={automationAvailable && cloudMode} cloud={cloudMode}
+      onWatch={setGuideOpen} onClose={closeLiveGuide} />}
     {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
       <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />
     )}

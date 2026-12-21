@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import Icon from '../components/Icon';
-import { RootHeader, SectionTitle, Sheet } from '../components/ui';
+import { RootHeader, SectionTitle, Sheet, Toggle } from '../components/ui';
 import { money, shown } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { deleteRecord, useConfirm } from '../components/ConfirmDialog';
@@ -164,9 +164,9 @@ export default function Cashback({ c }) {
             <span className="fp-main"><strong>{account.institution_name || account.name}</strong><small>{tr(account.account_type === 'e_wallet' ? 'Digital wallet' : 'Bank account')}</small></span>
             <Icon name="chevron-down" size={17} className="reward-chevron"/>
           </button>
-          <label className="legal-disclosure-check"><input type="checkbox" checked={!!rule.enabled}
+          <label className="reward-auto"><Toggle label={tr('Auto') + ' · ' + (account.name || account.institution_name)} checked={!!rule.enabled}
             disabled={!!rule.manualOnly || (!!rule.presetId && !rule.verified)}
-            onChange={event => saveRules({ ...rules, [account.id]: { ...rule, enabled: event.target.checked } })} /><span>{tr('Auto')}</span></label>
+            onChange={enabled => saveRules({ ...rules, [account.id]: { ...rule, enabled } })} /><span>{tr('Auto')}</span></label>
         </div>
         {expandedAccounts['cash-'+account.id] && <>
         {!!rule.presetId && <div className="reward-rule-reference">
@@ -217,9 +217,9 @@ export default function Cashback({ c }) {
               <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString()} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString() + ' ' + tr('estimated') : ''}</small></span>
               <Icon name="chevron-down" size={17} className="reward-chevron"/>
             </button>
-            <label className="legal-disclosure-check"><input type="checkbox" aria-label={tr('Automatically estimate rewards for {name}', { name: card.name })}
+            <label className="reward-auto"><Toggle label={tr('Auto') + ' · ' + tr('Automatically estimate rewards for {name}', { name: card.name })}
               checked={!!rule.enabled} disabled={!!rule.manualOnly || (!!rule.presetId && !rule.verified)}
-              onChange={event => updateRewardRule(card.id, { enabled: event.target.checked, merchantContains: rule.merchantContains ?? card.name })} /><span>{tr('Auto')}</span></label>
+              onChange={enabled => updateRewardRule(card.id, { enabled, merchantContains: rule.merchantContains ?? card.name })} /><span>{tr('Auto')}</span></label>
           </div>
           {expandedAccounts['points-'+card.id] && <>
           {!!rule.presetId && <div className="reward-rule-reference">

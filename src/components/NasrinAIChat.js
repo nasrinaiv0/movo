@@ -1,5 +1,6 @@
 import useChatReading from './useChatReading';
 import { hasDeviceSpeech, startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
+import { canAnimate } from '../lib/motion';
 import { usePlan } from '../lib/PlanContext';
 import Icon, { NasrinMark } from './Icon';
 import NasrinAIMessage from './NasrinAIMessage';
@@ -133,11 +134,28 @@ export function AIReportControl({ session, messageId }) {
 
 function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
   const [draft, setDraft] = useState('');
+  const hasDraft = Boolean(draft);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setPlaceholderIndex((index) => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length), 2600);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (hasDraft) return undefined;
+    let timer;
+    const media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const sync = () => {
+      window.clearInterval(timer);
+      if (document.hidden || !canAnimate()) return;
+      timer = window.setInterval(() => {
+        if (canAnimate() && document.activeElement !== inputRef.current) setPlaceholderIndex(index => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length);
+      }, 5200);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    media?.addEventListener?.('change', sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      media?.removeEventListener?.('change', sync);
+    };
+  }, [hasDraft]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const pendingVoiceTextsRef = useRef([]);

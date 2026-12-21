@@ -1,3 +1,7 @@
+## 2026-12-21 — Finish the seven requested MOVO interface updates
+
+Codex · [feat/finish-movo-ui-guide](engineering/updates/2026-12-21-movo-ui-guide.md) · [Base 13ec4c04](https://github.com/nasrinaiv0/movo/commit/13ec4c0451f14254b151173aeb6d534269b14c19). Reconciled the December 16 audit with main. Added the live tour alongside the compact video, Friends animation, glass, responsive Home, wider switches, store QR codes and localized copy. Local production build, typecheck, 2,550 Jest tests, 68 smoke harness tests, 74 layout checks, four live walkthroughs and 136 QR decodes passed. The linked update includes screenshots, security, paths and rollback. Reviewed #493, #504, #508 and #512. Coordinate first use and switches with #508. Remote checks and physical devices remain separate gates.
+
 ## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
 
 Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.
