@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) patched plist for the iOS tooling
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#plist-advisory-in-the-ios-tooling). A new `plist` advisory (GHSA-rwwr-mcmf-whxp) from the Capacitor CLI fails the dependency audit on every branch. Same override as #512: plist 5.2.2. Development tooling only; no app change.
+
 ## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture fits its time budget
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-time-budget). On `d2ce4bd9` everything passed, including both iOS simulator jobs, except the Mobile Safari header capture, which exceeded 45 minutes (3–4 minutes per simulator command). Ported #512's fix: each simulator call retries once and the job may run 75 minutes. No app change.

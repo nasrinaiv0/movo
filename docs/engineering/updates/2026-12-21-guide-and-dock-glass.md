@@ -83,3 +83,12 @@ All ten workflows and both Vercel checks passed on [2ab1739](https://github.com/
 - **Change:** the same fix as #512 (`fa01c6d8`): `scripts/ui-qa/frost-header-simulator.sh` retries each `openurl` and screenshot once after 20 seconds (a second failure still fails the job), and `.github/workflows/frosted-header-simulator.yml` allows 75 minutes. Captures, pages and comparison are unchanged. Whichever PR merges first carries it; the other then merges cleanly.
 - **Verification:** `bash -n`, `scripts/test-ios-toolchain.py` and `check-movo-release-ci.test.cjs`. The hosted run is the real check.
 - **Rollback:** revert this commit.
+
+## plist advisory in the iOS tooling
+
+2026-12-21 UTC · Claude · #508
+
+- **Finding:** a new advisory, GHSA-rwwr-mcmf-whxp (`plist` < 5.0.1), reaches the development-only iOS tooling through `@capacitor/cli` 8.6.0 (`plist`, `native-run`, `xcode` → `simple-plist`). The dependency audit in *Automated verification* now fails on `main` and every open PR with 5 high advisories (production: 0). The latest Capacitor CLI still depends on `plist` ^3.
+- **Change:** the same pin as #512 (`d936c146`): `overrides.plist` = 5.2.2, lockfile regenerated (identical to #512's). Whichever PR merges first carries it.
+- **Verification:** `npm audit` 0 and `check-advisory-regression.cjs` pass. On #512, after a clean `npm ci`: `simple-plist` round-trips `Info.plist`, the Capacitor, Cordova and native-run modules load, `xcode` parses the project, security script tests, TypeScript, Jest and the strict build pass. The hosted iOS jobs (`cap sync`) are the real check.
+- **Rollback:** revert this commit.
