@@ -309,6 +309,24 @@ final class MOVOAcceptance: XCTestCase {
                 let start = web.buttons[step.rawValue]
                 waitForSteadyFrame(start)
                 attach("MOVO-first-launch-guide")
+                // Resize the live playback panel without advancing the tutorial.
+                let enlarge = web.buttons["Enlarge video"]
+                let restore = web.buttons["Restore video size"]
+                let read = web.buttons["Read the steps"]
+                let watch = web.buttons["Watch the video tutorial"]
+                XCTAssertTrue(tapIfVisible(enlarge, timeout: 10), "Guide could not enlarge")
+                XCTAssertTrue(restore.waitForExistence(timeout: 10))
+                waitForSteadyFrame(restore)
+                attach("MOVO-guide-expanded")
+                XCTAssertTrue(tapIfVisible(restore, timeout: 10), "Guide could not restore")
+                XCTAssertTrue(tapIfVisible(read, timeout: 10), "Guide steps did not open")
+                XCTAssertTrue(watch.waitForExistence(timeout: 10))
+                waitForSteadyFrame(watch)
+                attach("MOVO-guide-steps")
+                XCTAssertTrue(tapIfVisible(watch, timeout: 10), "Guide could not return to playback")
+                XCTAssertTrue(read.waitForExistence(timeout: 10))
+                waitForSteadyFrame(read)
+                attach("MOVO-guide-playback")
                 XCTAssertTrue(tapIfVisible(start, timeout: 10), "Could not leave the first-launch guide")
                 XCTAssertTrue(start.waitForNonExistence(timeout: 10), "Guide remained open")
             case .walkthrough:

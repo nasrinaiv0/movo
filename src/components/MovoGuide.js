@@ -3,6 +3,7 @@ import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import { openGuideGlass } from '../lib/nativeSheetGlass';
 import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
 
@@ -50,6 +51,7 @@ function ControlLabel({ children }) {
 // belongs to this visit only and never advances onboarding or writes financial data.
 export default function MovoGuide({ onDone, firstLaunch = false }) {
   const dialog = useRef(null);
+  const panel = useRef(null);
   const done = useRef(null);
   const selector = useRef(null);
   const sizeButton = useRef(null);
@@ -73,6 +75,8 @@ export default function MovoGuide({ onDone, firstLaunch = false }) {
   const cue = chapter.steps.reduce((current, step) => step.at <= seconds ? step : current);
   const ended = seconds >= duration;
   const reader = reading || failed;
+
+  useLayoutEffect(() => openGuideGlass({ guide: dialog.current, controls: panel.current }), []);
 
   function seek(time) {
     const next = Math.min(duration, Math.max(0, time));
@@ -258,7 +262,7 @@ export default function MovoGuide({ onDone, firstLaunch = false }) {
             setBuffering(false);
           }} />}
       </div>
-      <section className="film-controls" aria-label={tr('Chapters')}>
+      <section className="film-controls" ref={panel} aria-label={tr('Chapters')}>
         {!expanded && <label className="film-chapters">
           <span className="film-number" aria-hidden="true" dir="ltr">{index + 1} / {chapters.length}</span>
           <span aria-hidden="true">{tr(chapter.title)}</span>

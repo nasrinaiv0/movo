@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) native guide sheet and larger dock selection
+
+Codex · [Files, validation, risks and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md). Added iOS material behind live guide controls and a larger native selection within the existing compact bar. The [previous revision](https://github.com/nasrinaiv0/movo/actions/runs/50675813618) passed all ten workflows. This follow-up passed 124 focused UI tests, 127 Node checks, 71 simulator harness tests, App Store web packaging and 81 layout measurements. The new iPhone and iPad renders and hosted results belong to the next revision. No signing, release workflow or production changes. Main remains `13ec4c0`. Drafts #493, #504 and #512 remain separate.
+
 ## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) accent headers and selective iOS glass
 
 Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-20-first-open-and-ios.md#accent-icons-and-selective-ios-button-glass). Integrated main 13ec4c0, kept bare accent icons and plain links, and confined native button glass to five account actions and the Wallet filter row. Removed the generic overlays implicated by [the contrast failure](https://github.com/nasrinaiv0/movo/actions/runs/50638318774). Passed 118 focused tests, 105 release checks, 70 smoke harness tests, 12 Watch checks and App Store web packaging. Reviewed the two browser renderings. Require fresh simulator and branch checks. Drafts #493 and #504 remain separate.

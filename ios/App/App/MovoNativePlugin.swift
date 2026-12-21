@@ -31,6 +31,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "copyFriendInvite", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "captureSheetBackdrop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showSheetGlass", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "showGuideGlass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateSheetGlass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "hideSheetGlass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "releaseSheetBackdrop", returnType: CAPPluginReturnPromise)
@@ -335,6 +336,21 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         DispatchQueue.main.async { [weak self] in
             let shown = self?.sheetGlassHost()?.show(id: id, frame: frame, radius: radius, bottomRadius: bottomRadius,
                                                      tint: tint, dim: dim, dark: dark) ?? false
+            call.resolve(["shown": shown])
+        }
+    }
+
+    @objc func showGuideGlass(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), id.hasPrefix("guide-"), id.count <= 64,
+              let frame = sheetFrame(call), frame.width >= 44, frame.height >= 44,
+              let base = UIColor(hex: call.getString("base")), let accent = UIColor(hex: call.getString("accent")),
+              let radius = call.getDouble("radius"), radius.isFinite else {
+            call.resolve(["shown": false]); return
+        }
+        let dark = call.getBool("dark") ?? false
+        DispatchQueue.main.async { [weak self] in
+            let shown = self?.sheetGlassHost()?.showGuide(id: id, frame: frame, radius: CGFloat(max(0, min(60, radius))),
+                                                          base: base, accent: accent, dark: dark) ?? false
             call.resolve(["shown": shown])
         }
     }

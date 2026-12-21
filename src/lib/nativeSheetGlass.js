@@ -57,6 +57,96 @@ function rectOf(el) {
   return { x: r.left, y: r.top, width: r.width, height: r.height };
 }
 
+// The full-screen guide has its own opaque backdrop. Leave video, captions
+// and controls live in WebKit. UIKit needs only the palette and panel bounds.
+export function openGuideGlass({ guide, controls }) {
+  const { platform, bridge, doc } = env();
+  const app = guide?.closest('.movo-app');
+  const layout = controls?.parentElement;
+  if (platform !== 'ios' || !app || !layout || !doc || !bridge?.showGuideGlass || !bridge.hideSheetGlass) return () => {};
+  const view = doc.defaultView;
+  const root = doc.documentElement;
+  const id = 'guide-' + (++serial);
+  let released = false, revision = 0, last = '', timer = 0;
+  const deactivate = () => {
+    if (!guide.hasAttribute('data-guide-glass')) return;
+    guide.removeAttribute('data-guide-glass');
+    root.classList.remove('native-guide-glass');
+  };
+  const hide = () => {
+    deactivate();
+    if (!last) return;
+    last = '';
+    revision++;
+    Promise.resolve(bridge.hideSheetGlass({ id })).catch(() => {});
+  };
+  async function syncGuide() {
+    if (released) return;
+    if (!sheetGlassSupported() || timer || doc.hidden || !guide.isConnected ||
+        (view.visualViewport?.scale || 1) !== 1 || root.classList.contains(ROOT_CLASS) ||
+        layout.getAnimations?.().some(a => a.animationName === 'intro-arrive' && a.playState === 'running') ||
+        app.querySelector('.sheet-backdrop, .confirm-layer, [aria-modal="true"]:not(.movo-film)')) {
+      hide(); return;
+    }
+    const frame = rectOf(controls);
+    if (!Object.values(frame).every(Number.isFinite) || frame.width < 44 || frame.height < 44) {
+      hide(); return;
+    }
+    const style = view.getComputedStyle(controls);
+    const palette = view.getComputedStyle(app);
+    const data = {
+      id, ...frame, radius: parseFloat(style.borderTopLeftRadius || style.borderRadius) || 0,
+      dark: app.classList.contains('theme-dark'),
+      base: palette.getPropertyValue('--bg').trim(), accent: palette.getPropertyValue('--accent').trim(),
+    };
+    const key = JSON.stringify(data);
+    if (key === last) return;
+    last = key;
+    const request = ++revision;
+    try {
+      const result = await bridge.showGuideGlass(data);
+      if (request !== revision || released) return;
+      if (!result?.shown || !guide.isConnected) { hide(); return; }
+      if (!guide.hasAttribute('data-guide-glass')) {
+        guide.setAttribute('data-guide-glass', '');
+        root.classList.add('native-guide-glass');
+      }
+    } catch { if (request === revision) hide(); }
+  }
+  // During a scroll or rotation keep the solid panel attached to its contents.
+  function moving() {
+    hide();
+    view.clearTimeout(timer);
+    timer = view.setTimeout(() => { timer = 0; syncGuide(); }, 90);
+  }
+  const observer = new view.MutationObserver(syncGuide);
+  for (const node of new Set([root, app, guide.parentElement, guide])) {
+    observer.observe(node, { childList:true, attributes:true, attributeFilter:['class', 'dir', 'data-mode', 'data-expanded'] });
+  }
+  // Changing the video size also changes the panel's padding. WebKit can
+  // settle that padding one frame after the content box has stopped moving.
+  const resize = view.ResizeObserver ? new view.ResizeObserver(syncGuide) : null;
+  for (const node of [guide, layout, controls]) resize?.observe(node, { box:'border-box' });
+  const arrived = event => { if (event.target === layout) syncGuide(); };
+  layout.addEventListener('animationend', arrived);
+  layout.addEventListener('animationcancel', arrived);
+  const events = [[guide, 'scroll'], [view, 'resize'], [view.visualViewport, 'resize'], [view.visualViewport, 'scroll']];
+  for (const [target, name] of events) target?.addEventListener(name, moving, { passive:true });
+  doc.addEventListener('visibilitychange', syncGuide);
+  syncGuide();
+  return () => {
+    released = true;
+    observer.disconnect();
+    resize?.disconnect();
+    layout.removeEventListener('animationend', arrived);
+    layout.removeEventListener('animationcancel', arrived);
+    view.clearTimeout(timer);
+    for (const [target, name] of events) target?.removeEventListener(name, moving);
+    doc.removeEventListener('visibilitychange', syncGuide);
+    hide();
+  };
+}
+
 function payload(entry) {
   const view = entry.doc.defaultView;
   const sheet = view.getComputedStyle(entry.sheet);

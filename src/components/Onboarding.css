@@ -147,6 +147,9 @@
 .movo-app .film-header :is(.film-sound, .film-size) {
   flex: 0 0 44px; width: 44px; background: var(--card-solid); color: var(--text);
 }
+.ios-interface .movo-app .film-header :is(.film-sound, .film-size) {
+  background: transparent; color: var(--accent-ink); box-shadow: none;
+}
 .movo-app .film-header button.film-start {
   background: var(--accent); color: var(--on-accent); max-width: 36%;
   font-weight: 700; overflow-wrap: anywhere;
@@ -173,6 +176,17 @@
   min-width: 0; padding: 2px 14px 10px; background: var(--card-solid); border-radius: 22px; overflow-wrap: anywhere;
   box-shadow: 0 6px 25px rgba(15, 35, 30, .06);
 }
+/* Only expose the opaque native guide backdrop after UIKit has installed
+   its material. The recording and all interactive elements stay above it. */
+html.native-guide-glass, html.native-guide-glass body, html.native-guide-glass #root { background: transparent !important; }
+html.native-guide-glass .movo-app { visibility: hidden; }
+html.native-guide-glass .movo-film[data-guide-glass] {
+  visibility: visible; background-color: transparent;
+}
+html.native-guide-glass .movo-film[data-guide-glass] .film-controls {
+  background: transparent !important; box-shadow: none !important;
+}
+html.native-guide-glass .movo-app :is(.toast, .confirm-layer) { visibility: visible; }
 .movo-app .film-chapters, .movo-app .film-speed {
   position: relative; display: flex; align-items: center; min-height: 44px; gap: 9px; border-radius: 12px;
 }

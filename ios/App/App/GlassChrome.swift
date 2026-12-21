@@ -2,15 +2,18 @@ import UIKit
 import Capacitor
 
 /// Liquid Glass on iOS 26 (UIGlassEffect); a system blur material on earlier iOS versions.
-private func chromeGlassEffect() -> UIVisualEffect {
+private func chromeGlassEffect(selection: Bool) -> UIVisualEffect {
     #if compiler(>=6.2)
     if #available(iOS 26.0, *) {
-        let glass = UIGlassEffect(style: .regular)
-        glass.isInteractive = true
+        // The clear selection keeps the bar visible through the moving lens.
+        // UIKit supplies its tint, highlights and edge treatment in both themes.
+        let glass = UIGlassEffect(style: selection ? .clear : .regular)
+        glass.isInteractive = !selection
+        if selection { glass.tintColor = .systemFill }
         return glass
     }
     #endif
-    return UIBlurEffect(style: .systemThinMaterial)
+    return UIBlurEffect(style: selection ? .systemUltraThinMaterial : .systemThinMaterial)
 }
 
 private func flag(_ value: JSValue?) -> Bool {
@@ -44,10 +47,13 @@ extension UIColor {
 /// A glass surface that reports layout changes (used to keep the dock's selection capsule in place).
 private final class GlassSurface: UIVisualEffectView {
     var onLayout: (() -> Void)?
+    private let selection: Bool
 
-    init(radius: CGFloat) {
-        super.init(effect: chromeGlassEffect())
-        translatesAutoresizingMaskIntoConstraints = false
+    init(radius: CGFloat, selection: Bool = false) {
+        self.selection = selection
+        super.init(effect: nil)
+        // The tab stack supplies the moving lens frame. Only the outer bar uses constraints.
+        translatesAutoresizingMaskIntoConstraints = selection
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
         clipsToBounds = true
@@ -58,8 +64,13 @@ private final class GlassSurface: UIVisualEffectView {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc private func refreshMaterial() {
-        effect = UIAccessibility.isReduceTransparencyEnabled ? nil : chromeGlassEffect()
-        backgroundColor = UIAccessibility.isReduceTransparencyEnabled ? .secondarySystemBackground : .clear
+        let reduced = UIAccessibility.isReduceTransparencyEnabled
+        effect = reduced ? nil : chromeGlassEffect(selection: selection)
+        backgroundColor = reduced ? (selection ? .systemGray4 : .secondarySystemBackground) : .clear
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { return }
+        #endif
+        contentView.backgroundColor = selection && !reduced ? .systemFill : .clear
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -216,7 +227,7 @@ final class GlassChrome: NSObject {
     private var bottomStackConstraints: [NSLayoutConstraint] = []
     private var railStackConstraints: [NSLayoutConstraint] = []
     private var railPlacement = false
-    private let selection = UIView()
+    private let selection = GlassSurface(radius: 24, selection: true)
     private var tabButtons: [ChromeButton] = []
     private var activeTab = -1
     private var showSelection = false
@@ -309,14 +320,17 @@ final class GlassChrome: NSObject {
         NSLayoutConstraint.activate([
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            // Fade through the last 6pt before the bottom dock.
-            bottomBlur.topAnchor.constraint(equalTo: dockGlass.topAnchor, constant: -6),
+            // Fade only the home indicator area. Let the bar sample the page directly.
+            bottomBlur.topAnchor.constraint(equalTo: dockGlass.bottomAnchor),
             bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
         dockScroll.showsHorizontalScrollIndicator = false
         dockScroll.showsVerticalScrollIndicator = false
         dockScroll.contentInsetAdjustmentBehavior = .never
+        // The horizontal lens extends three points beyond a tab. The outer
+        // glass capsule still clips it. The scrolling side rail clips normally.
+        dockScroll.clipsToBounds = false
         dockGlass.contentView.addSubview(dockScroll)
         dockScroll.addSubview(selection)
         dockScroll.addSubview(dockStack)
@@ -325,14 +339,8 @@ final class GlassChrome: NSObject {
         dockStack.distribution = .fillEqually
         selection.layer.cornerCurve = .circular
         selection.isUserInteractionEnabled = false
-        // A neutral glass lens under the active tab (owner reference, 2026-12-14): a soft grey fill, a bright rim and a
-        // faint shadow, with the accent kept for the filled icon itself.
+        selection.accessibilityElementsHidden = true
         updateDockShape()
-        selection.layer.borderWidth = 1
-        selection.layer.shadowColor = UIColor.black.cgColor
-        selection.layer.shadowOffset = CGSize(width: 0, height: 2)
-        selection.layer.shadowRadius = 6
-        refreshSelectionRim()
         let fittingWidth = dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)
         fittingWidth.priority = .defaultHigh
         let safe = host.safeAreaLayoutGuide
@@ -373,7 +381,7 @@ final class GlassChrome: NSObject {
             dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8),
             fittingRail
         ]
-        // 54pt shell, 46pt targets and a 44pt selection. Preserve the rail insets.
+        // 54pt shell, 46pt targets and a 48pt selection. Preserve the rail insets.
         bottomStackConstraints = [
             fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor),
             dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 4),
@@ -460,6 +468,7 @@ final class GlassChrome: NSObject {
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
+            dockScroll.clipsToBounds = vertical
             updateDockShape()
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
@@ -514,38 +523,27 @@ final class GlassChrome: NSObject {
                 : .uniformCorners(radius: .containerConcentric(minimum: 24))
         }
         #endif
-        selection.backgroundColor = UIColor { traits in
-            traits.userInterfaceStyle == .dark
-                ? UIColor(white: 1, alpha: rail ? 0.14 : 0.18)
-                : UIColor(white: 0.45, alpha: rail ? 0.13 : 0.17)
-        }
     }
 
     private func placeSelection(animated: Bool) {
         guard showSelection, activeTab >= 0, activeTab < tabButtons.count else {
-            selection.alpha = 0
+            selection.isHidden = true
             return
         }
         let button = tabButtons[activeTab]
         let frame = dockStack.convert(button.frame, to: dockScroll)
-            .insetBy(dx: railPlacement ? 4 : 2, dy: railPlacement ? 4 : 1)
+            .insetBy(dx: railPlacement ? 4 : -3, dy: railPlacement ? 4 : -1)
+        let glide = animated && !selection.isHidden && !selection.frame.isEmpty && !UIAccessibility.isReduceMotionEnabled
+        selection.isHidden = false
         let update = {
             self.selection.frame = frame
             self.selection.layer.cornerRadius = min(frame.width, frame.height) / 2
-            self.refreshSelectionRim()
-            self.selection.alpha = 1
         }
-        if animated && !UIAccessibility.isReduceMotionEnabled {
+        if glide {
             UIView.animate(withDuration: 0.32, delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: update)
         } else {
             update()
         }
-    }
-
-    private func refreshSelectionRim() {
-        let dark = selection.traitCollection.userInterfaceStyle == .dark
-        selection.layer.borderColor = UIColor(white: 1, alpha: dark ? 0.16 : 0.85).cgColor
-        selection.layer.shadowOpacity = dark ? 0 : 0.10
     }
 
     private func setVisible(_ view: UIView, _ visible: Bool) {

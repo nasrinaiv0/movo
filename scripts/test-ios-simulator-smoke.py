@@ -163,6 +163,14 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("XCTAssertTrue(dismissed", welcome)
         self.assertNotIn("dismissWelcome(", other_steps)
 
+    def test_guide_controls_are_checked_in_both_sizes_and_reading_mode(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        guide = source.split("case .guide:", 1)[1].split("case .walkthrough:", 1)[0]
+        for label in ("Enlarge video", "Restore video size", "Read the steps", "Watch the video tutorial"):
+            self.assertIn('web.buttons["' + label + '"]', guide)
+        self.assertLess(guide.index('attach("MOVO-guide-expanded")'), guide.index('attach("MOVO-guide-steps")'))
+        self.assertLess(guide.index('attach("MOVO-guide-steps")'), guide.index("tapIfVisible(start"))
+
     def test_welcome_inspects_real_buttons_without_sending_any_credentials(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]

@@ -1,4 +1,4 @@
-import { configureSheetGlass, openSheetGlass, parseColor, sheetGlassSupported, CAPTURE_TIMEOUT_MS } from './nativeSheetGlass';
+import { configureSheetGlass, openGuideGlass, openSheetGlass, parseColor, sheetGlassSupported, CAPTURE_TIMEOUT_MS } from './nativeSheetGlass';
 
 const flush = async () => { for (let i = 0; i < 20; i += 1) await Promise.resolve(); };
 
@@ -16,6 +16,7 @@ function makeSheet() {
 
 function bridge(overrides = {}) {
   return {
+    showGuideGlass: jest.fn(async () => ({ shown: true })),
     captureSheetBackdrop: jest.fn(async () => ({ captured: true })),
     showSheetGlass: jest.fn(async () => ({ shown: true })),
     updateSheetGlass: jest.fn(async () => {}),
@@ -24,6 +25,139 @@ function bridge(overrides = {}) {
     ...overrides,
   };
 }
+
+function makeGuide() {
+  const app = document.createElement('div');
+  app.className = 'movo-app glass-on theme-dark';
+  app.style.cssText = '--bg: #0f0f0f; --accent: #086b3a';
+  app.innerHTML = '<div class="app-shell"><div class="movo-film" data-mode="watch"><div class="film-layout"><header></header><video></video><section class="film-controls"><button>Play</button></section></div></div></div>';
+  document.body.appendChild(app);
+  const guide = app.querySelector('.movo-film');
+  const controls = guide.querySelector('.film-controls');
+  controls.style.borderRadius = '24px';
+  controls.getBoundingClientRect = () => ({ left: 14, top: 450, width: 365, height: 206 });
+  return { app, guide, controls };
+}
+
+test('guide frosts only the measured controls, without capturing or hiding the recording', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const ui = makeGuide();
+  const release = openGuideGlass(ui);
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(false);
+  await flush();
+  const payload = native.showGuideGlass.mock.calls[0][0];
+  expect(payload).toEqual({
+    id: expect.stringMatching(/^guide-\d+$/), x: 14, y: 450, width: 365, height: 206,
+    dark: true, radius: 24, base: '#0f0f0f', accent: '#086b3a',
+  });
+  expect(native.captureSheetBackdrop).not.toHaveBeenCalled();
+  expect(document.documentElement.classList.contains('native-sheet-glass')).toBe(false);
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(true);
+  // Time and cue changes must not rebuild the native view.
+  ui.controls.querySelector('button').textContent = 'Pause';
+  await flush();
+  expect(native.showGuideGlass).toHaveBeenCalledTimes(1);
+  release();
+  expect(native.hideSheetGlass).toHaveBeenCalledWith({ id: payload.id });
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(false);
+  expect(document.documentElement.classList.contains('native-guide-glass')).toBe(false);
+});
+
+test.each(['web', 'android'])('%s leaves the guide and all its controls in the browser', async platform => {
+  const native = bridge();
+  configureSheetGlass({ platform, bridge: native });
+  const release = openGuideGlass(makeGuide());
+  await flush();
+  release();
+  expect(native.showGuideGlass).not.toHaveBeenCalled();
+  expect(native.hideSheetGlass).not.toHaveBeenCalled();
+});
+
+test('guide waits for the entrance and tracks padding-only changes at the outer edge', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform:'ios', bridge:native });
+  const ui = makeGuide();
+  const layout = ui.controls.parentElement;
+  const original = window.ResizeObserver;
+  const observe = jest.fn();
+  let resize;
+  window.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe = observe;
+    disconnect() {}
+  };
+  layout.getAnimations = () => [{ playState:'running', animationName:'intro-arrive' }];
+  const release = openGuideGlass(ui);
+  try {
+    await flush();
+    expect(native.showGuideGlass).not.toHaveBeenCalled();
+    layout.getAnimations = () => [];
+    layout.dispatchEvent(new Event('animationend'));
+    await flush();
+    expect(native.showGuideGlass).toHaveBeenCalledTimes(1);
+    expect(observe).toHaveBeenCalledWith(ui.controls, { box:'border-box' });
+    ui.controls.getBoundingClientRect = () => ({ left:14, top:448, width:365, height:208 });
+    resize();
+    await flush();
+    expect(native.showGuideGlass.mock.calls.at(-1)[0]).toMatchObject({ y:448, height:208 });
+  } finally {
+    release();
+    window.ResizeObserver = original;
+  }
+});
+
+test('guide follows expansion, reading, user glass settings, and Reduce Transparency', async () => {
+  const native = bridge();
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const ui = makeGuide();
+  const root = document.documentElement;
+  const release = openGuideGlass(ui);
+  await flush();
+  ui.controls.getBoundingClientRect = () => ({ left: 14, top: 611, width: 365, height: 103 });
+  ui.guide.setAttribute('data-expanded', 'true');
+  await flush();
+  expect(native.showGuideGlass.mock.calls.at(-1)[0]).toMatchObject({ y: 611, height: 103 });
+  ui.guide.removeAttribute('data-expanded');
+  ui.guide.dataset.mode = 'read';
+  ui.controls.getBoundingClientRect = () => ({ left: 14, top: 100, width: 365, height: 460 });
+  await flush();
+  expect(native.showGuideGlass.mock.calls.at(-1)[0]).toMatchObject({ y: 100, height: 460 });
+  root.classList.add('ios-reduce-transparency');
+  await flush();
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(false);
+  root.classList.remove('ios-reduce-transparency');
+  await flush();
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(true);
+  ui.app.classList.remove('glass-on');
+  await flush();
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(false);
+  release();
+});
+
+test('guide stays solid after refusal, while another sheet is open, and after a late success', async () => {
+  let finish;
+  const native = bridge();
+  native.showGuideGlass.mockResolvedValueOnce({ shown: false }).mockImplementationOnce(() => new Promise(done => { finish = done; }));
+  configureSheetGlass({ platform: 'ios', bridge: native });
+  const ui = makeGuide();
+  const release = openGuideGlass(ui);
+  await flush();
+  expect(ui.guide.hasAttribute('data-guide-glass')).toBe(false);
+  const overlay = document.createElement('div');
+  overlay.className = 'sheet-backdrop';
+  ui.app.appendChild(overlay);
+  await flush();
+  expect(native.showGuideGlass).toHaveBeenCalledTimes(1);
+  overlay.remove();
+  await flush();
+  release();
+  finish({ shown:true });
+  await flush();
+  expect(document.documentElement.classList.contains('native-guide-glass')).toBe(false);
+  expect(native.hideSheetGlass).toHaveBeenCalled();
+  expect(native.releaseSheetBackdrop).not.toHaveBeenCalled();
+});
 
 afterEach(() => {
   configureSheetGlass(null);
