@@ -10823,3 +10823,18 @@ html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bot
 html.ios-interface.native-chrome .movo-app .app-shell > main.screen:has(> .friends-workspace) {
   padding-top: calc(env(safe-area-inset-top) + 8px);
 }
+
+/* ===== Balance engraving in right-to-left, 2026-12-21 =====
+   The older .balance-art mirrors in RTL (see the [dir="rtl"] .balance-art rule); the engraving that replaced it did not,
+   so in Arabic its rising line ran under the "vs last month" chip, which sits on that side. Mirror it like the Money
+   Flow chart. `scale` leaves the movo-etch entrance, which animates `transform`, untouched. */
+.movo-app[dir="rtl"] .balance-card .balance-engraving,
+[dir="rtl"] .movo-app .balance-card .balance-engraving {
+  right: auto; left: 0; scale: -1 1;
+}
+
+/* ===== Add transaction "View all" hit area, 2026-12-21 =====
+   The text link beside Category measured 63×22pt (77×22 at the largest text size). Extend its touch area by 11pt
+   above and below without moving the row; below, it meets the category chips (about 39pt tall in a 402pt sheet). */
+.movo-app .tx-cats-head > button { position: relative; }
+.movo-app .tx-cats-head > button::after { content: ''; position: absolute; inset: -11px -8px; }

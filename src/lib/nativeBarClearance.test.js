@@ -31,3 +31,25 @@ describe('native bar clearance', () => {
     expect(source).not.toMatch(/screen-header/);
   });
 });
+
+describe('balance engraving direction', () => {
+  it('mirrors in right-to-left without touching the transform-based entrance', () => {
+    const rules = [];
+    postcss.parse(fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8')).walkRules(rule => rules.push(rule));
+    const rtl = rules.filter(rule => rule.selector.includes('rtl') && rule.selector.includes('.balance-engraving')).pop();
+    expect(rtl).toBeDefined();
+    const decl = prop => rtl.nodes.filter(d => d.prop === prop).pop()?.value;
+    expect(decl('scale')).toBe('-1 1');
+    expect(decl('left')).toBe('0');
+    expect(decl('transform')).toBeUndefined();
+  });
+});
+
+describe('category "View all" touch area', () => {
+  it('extends 11pt above and below the 22pt link', () => {
+    const rules = [];
+    postcss.parse(fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8')).walkRules(rule => rules.push(rule));
+    const after = rules.filter(rule => rule.selector.includes('.tx-cats-head > button::after')).pop();
+    expect(after.nodes.find(d => d.prop === 'inset').value).toBe('-11px -8px');
+  });
+});

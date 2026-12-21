@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone audit second pass: Home, chat, Arabic balance card
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-second-pass-home-chat-arabic-balance-card-touch-area). The first pass had measured Home under an open sheet and missed the NasrinAI chat; both are now covered in light, dark, Arabic and 130% text. In Arabic the balance engraving now mirrors so its line no longer runs under the trend chip, and the "View all" link in Add transaction gets a taller touch area. The 58 untranslated `tr()` strings are the same on `main`.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone screen audit: tab bar clearance, Friends header
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-tab-bar-clearance-and-friends-header). Audited 27 screens and sheets at iPhone size with the native bars emulated, in light, dark, Arabic and 130% text. Pages now end 12pt above the native tab bar instead of against it, and Friends no longer leaves an empty band where the hidden native header was. No overflow or clipped text found. Untranslated strings (420 English-only rows, 58 missing rows) are reported for a separate localisation change. Passed TypeScript, the strict build and 2,739 tests in 359 suites.
