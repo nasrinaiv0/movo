@@ -11,7 +11,7 @@ export default function PlanGate({ plan, planId, title, body, action, onAction, 
   return <section className="plan-gate" aria-labelledby="plan-gate-title">
     <span className="plan-gate-art" aria-hidden="true"><i /><i /><i /></span>
     <AriesMascot state={mascot} size={120} className="plan-gate-aries" />
-    {planId ? <span className="plan-gate-pill has-badge"><PlanBadge plan={planId} size={20} label /></span> : plan && <span className="plan-gate-pill">{tr(plan)}</span>}
+    {planId ? <span className="plan-gate-pill has-badge"><PlanBadge plan={planId} size={28} label /></span> : plan && <span className="plan-gate-pill">{tr(plan)}</span>}
     <h2 id="plan-gate-title">{tr(title)}</h2>
     {body && <p>{tr(body)}</p>}
     {action && onAction && <button type="button" className="primary-button plan-gate-action" onClick={onAction}>{tr(action)}</button>}

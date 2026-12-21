@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Platinum badge without fill on the plan gate
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#plan-gate-badge-without-fill). The Scheduled gate shows the bare Platinum mark beside the word, with no capsule or tile. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Centred plan gate and empty states with Aries
 
 Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#locked-features-empty-states-and-reminder-settings). Scheduled's Platinum gate gains a header with Back, Aries and the Platinum badge, centred with one action; Transactions, Notifications, Wallet and Membership empty states share the same design; reminder time fields are 16px so iOS no longer zooms. Draft only.

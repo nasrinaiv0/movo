@@ -10682,3 +10682,10 @@ html.ios-interface .movo-app .quick-add-sheet {
 .movo-app.movo-app .plan-gate-pill.has-badge { min-height: 30px; padding: 0 12px 0 5px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
 .movo-app.movo-app .plan-gate-pill.has-badge .plan-badge { display: inline-flex; align-items: center; gap: 6px; }
 .movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-text { font-size: 12.5px; font-weight: 650; }
+/* Owner, 2026-12-21: no fill in the gate's plan pill. The pill has no capsule, and the badge drops its dark tile,
+   rim, glow and sheen, leaving the bare Platinum mark beside the word. Other plan badges are unchanged. */
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge { min-height: 24px; padding: 0; background: none; box-shadow: none; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark { width: 22px; height: 22px; background: none; box-shadow: none; overflow: visible; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge { gap: 5px; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::before,
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::after { display: none; }
