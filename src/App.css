@@ -10728,3 +10728,85 @@ html.native-sheet-glass .movo-app.movo-app .movo-ai-consent-backdrop[data-glass-
   background: transparent !important; box-shadow: none !important; border-color: transparent !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
 }
+
+/* Due reminder sheet, 2026-12-21 (owner request on #512): one amount with a
+   due chip, a flat "Pay from" list, a quiet split link, an advisory balance
+   hint and quiet secondary actions. Overrides the earlier reminder block. */
+.movo-app .scheduled-due-prompt .sheet-sub { margin: 2px 0 14px; }
+.movo-app .scheduled-due-prompt .reminder-fields { gap: 16px; }
+.movo-app .reminder-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.movo-app .scheduled-due-prompt .reminder-amount {
+  min-width: 0; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.movo-app .reminder-due {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  color: var(--muted); background: var(--surface-2, rgba(120, 120, 128, .12));
+}
+.movo-app .reminder-due.is-today, .movo-app .reminder-due.is-soon { color: var(--accent-ink, var(--accent)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.movo-app .reminder-due.is-overdue { color: var(--red, #d93025); background: color-mix(in srgb, var(--red, #d93025) 12%, transparent); }
+.movo-app .reminder-pay { display: grid; gap: 10px; min-width: 0; }
+.movo-app .reminder-pay-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.movo-app .reminder-pay .reminder-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.movo-app .reminder-pay .reminder-split + .reminder-split { padding-top: 12px; border-top: 1px solid var(--line); }
+.movo-app .reminder-pay .reminder-split .acct-pick { min-height: 64px; padding: 10px 12px; }
+.movo-app .reminder-split-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.movo-app .reminder-split-amount {
+  display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 52px; margin: 0;
+  padding: 0 14px; border-radius: 16px; background: var(--tx-field, var(--field)); cursor: text;
+}
+.movo-app .reminder-split-amount > span { flex: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+.movo-app .scheduled-due-prompt .reminder-split-amount input {
+  flex: 1 1 auto; width: 100%; min-width: 0; min-height: 50px; padding: 0; border: 0; background: transparent;
+  font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none;
+}
+.movo-app .reminder-split-amount:focus-within { background: color-mix(in srgb, var(--accent) 8%, var(--tx-field, var(--field))); }
+.movo-app .scheduled-due-prompt .reminder-split-amount input:focus { outline: 0; box-shadow: none; }
+.movo-app .scheduled-due-prompt .reminder-remove {
+  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.movo-app .reminder-hint { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.movo-app .reminder-hint svg { flex: none; }
+.movo-app .reminder-hint.is-error { color: var(--red, #d93025); }
+.movo-app .scheduled-due-prompt .reminder-add {
+  display: inline-flex; align-items: center; justify-self: start; gap: 6px; width: auto; min-height: 44px;
+  padding: 0 4px; border: 0; background: transparent; color: var(--accent-ink, var(--accent)); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.movo-app .reminder-total { margin: 0; }
+.movo-app .reminder-confirm { display: grid; gap: 8px; }
+.movo-app .scheduled-due-prompt .reminder-confirm .primary-button { min-height: 52px; border-radius: 16px; font-size: 16px; }
+.movo-app .reminder-footnote { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+.movo-app .scheduled-due-prompt .reminder-issue { padding: 0; background: transparent; border-radius: 0; border-top: 1px solid var(--line); }
+.movo-app .scheduled-due-prompt .reminder-issue summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px;
+  list-style: none; font-size: 14px; font-weight: 500;
+}
+.movo-app .scheduled-due-prompt .reminder-issue summary::-webkit-details-marker { display: none; }
+.movo-app .reminder-issue-chevron { flex: none; color: var(--muted); transition: transform .2s ease-out; }
+.movo-app .reminder-issue[open] .reminder-issue-chevron { transform: rotate(90deg); }
+.movo-app .scheduled-due-prompt .reminder-issue-fields { padding: 0 0 12px; }
+.movo-app .scheduled-due-prompt .reminder-dismiss { gap: 8px; margin-top: -8px; }
+.movo-app .scheduled-due-prompt .reminder-dismiss button {
+  min-height: 44px; border: 0; border-radius: 14px; background: transparent; font-size: 14px; font-weight: 500; color: var(--muted);
+}
+.movo-app .scheduled-due-prompt :is(.reminder-add, .reminder-remove, .reminder-dismiss button):focus-visible,
+.movo-app .scheduled-due-prompt .reminder-issue summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .movo-app .scheduled-due-prompt :is(.reminder-remove, .reminder-dismiss button):hover { background: var(--surface-2, rgba(120, 120, 128, .12)); }
+}
+@media (prefers-reduced-motion: reduce) { .movo-app .reminder-issue-chevron { transition: none; } }
+.movo-app:dir(rtl) .reminder-issue:not([open]) .reminder-issue-chevron { transform: scaleX(-1); }
+
+/* Logos without a backing tile (owner, 2026-12-21): bank, e-wallet, merchant,
+   subscription, coin and card-face logos and the MOVO mark fallback sit
+   directly on their surface. Icon-only placeholders keep their tinted tile. */
+.movo-app.movo-app :is(.acct-pick-logo, .acct-bank-logo, .acct-institution-option-logo, .note-icon):has(> img, > .brand-fallback),
+.movo-app.movo-app :is(.acct-pick-logo, .acct-bank-logo, .acct-institution-option-logo, .note-icon) > img,
+.movo-app.movo-app .credit-card.ccx .ccx-logo:has(img),
+.movo-app.movo-app :is(img.tile.tile-logo, img.scheduled-brand-logo, img.fp-credit-card-logo, .sub-icon.has-logo, .crypto-logo) {
+  background: none !important; box-shadow: none !important; border: 0 !important;
+}
+.movo-app.movo-app :is(img.tile.tile-logo, img.scheduled-brand-logo, img.fp-credit-card-logo) { padding: 2px; }
+.movo-app.movo-app .sub-icon.has-logo.fill { padding: 0; }

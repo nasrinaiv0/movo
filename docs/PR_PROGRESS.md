@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Calmer bill-due sheet, logos without tiles, UIKit tab inset
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#bill-due-sheet-logos-without-tiles-and-the-uikit-tab-inset). The due-reminder sheet shows the amount once with a due chip, a flat "Pay from" list, a quiet "Split with another account" link that pre-fills the rest, an advisory low-balance hint and quiet secondary actions; one primary button. Bank, wallet, merchant, subscription, coin and card-face logos lose their filled tiles. The iPhone XCTest now accepts UIKit 27.2's measured 10pt tab inset. Passed TypeScript, the strict build and 2,736 tests in 358 suites. Hosted iOS runs pending.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Progressive header blur, like UIKit
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#progressive-header-blur-like-uikit). Content passing under a scrolled web header now blurs progressively, as in UIKit's soft scroll edge: five backdrop layers (1–16px), each fading earlier than the last, under a fading tint. The single fading frost, which still showed an edge, is gone. The native iOS bar is unchanged. Draft only.

@@ -530,12 +530,14 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
                 // The system button is inset inside the floating material.
-                // Measure the glass edge, keeping the 21pt outer limit and
-                // verifying that the host never adds a second safe area.
+                // UIKit 27.2 lays 54pt items 10pt below the bar's top edge
+                // (hosted iPhone 17 run 50846657495). Allow that system inset
+                // only; the 21pt outer limit below still rejects a second
+                // safe area or a taller bar.
                 XCTAssertEqual(nativeBar.frame.maxY, appFrame.maxY, accuracy: 0.5)
                 let lensInset = tab.minY - nativeBar.frame.minY
                 XCTAssertGreaterThanOrEqual(lensInset, 0)
-                XCTAssertLessThanOrEqual(lensInset, 4.5)
+                XCTAssertLessThanOrEqual(lensInset, 12, "UIKit tab items sit too far below the bar's top edge")
                 let bottomGap = appFrame.maxY - tab.maxY - lensInset
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
                 XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
