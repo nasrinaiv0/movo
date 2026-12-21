@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover again
+
+Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Marks the plan gate, guide controls, selector glass, CSV sync stall, service icons and card style as done, and narrows what is still open. Documentation only. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Finishes are easy to find in Card style
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#finishes-are-easy-to-find-in-card-style). Card style has a Finishes collection. Search now filters finishes too, and stickers sit under a heading with their count. Upload stays first. Draft only.
