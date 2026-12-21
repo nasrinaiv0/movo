@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture survives a stalled simulator
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-stalled-simulator-calls). One simulator command hung for most of 38 minutes and used up the job. Commands now stop after 7 minutes and the capture is retried once on a restarted simulator. QA script only; no app change.
+
 ## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) patched plist for the iOS tooling
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#plist-advisory-in-the-ios-tooling). A new `plist` advisory (GHSA-rwwr-mcmf-whxp) from the Capacitor CLI fails the dependency audit on every branch. Same override as #512: plist 5.2.2. Development tooling only; no app change.

@@ -92,3 +92,12 @@ All ten workflows and both Vercel checks passed on [2ab1739](https://github.com/
 - **Change:** the same pin as #512 (`d936c146`): `overrides.plist` = 5.2.2, lockfile regenerated (identical to #512's). Whichever PR merges first carries it.
 - **Verification:** `npm audit` 0 and `check-advisory-regression.cjs` pass. On #512, after a clean `npm ci`: `simple-plist` round-trips `Info.plist`, the Capacitor, Cordova and native-run modules load, `xcode` parses the project, security script tests, TypeScript, Jest and the strict build pass. The hosted iOS jobs (`cap sync`) are the real check.
 - **Rollback:** revert this commit.
+
+## Frosted header capture: stalled simulator calls
+
+2026-12-21 UTC · Claude · #508
+
+- **Finding:** the re-run at `fcc8a7ff` reached its 75-minute limit after 10 of 12 screenshots. Nine took about 2 to 5 minutes each; `head-dark-0` took 38, with one `simctl` screenshot command stalled for most of it. The script retried a call that failed but never stopped one that hung. No app or page error was involved.
+- **Change:** `scripts/ui-qa/frost-header-simulator.sh` stops any simulator command after 7 minutes, restarts the simulator, opens the page again and retries that capture once. A second failure still fails the job. The 12 captures and the job limit are unchanged.
+- **Verification:** `bash -n`, plus a stub `xcrun` run: one stalled screenshot recovers and all 12 are captured; a permanent stall exits non-zero. The hosted capture is the real check.
+- **Rollback:** revert this commit.
