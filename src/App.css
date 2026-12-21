@@ -10725,3 +10725,10 @@ html.ios-interface .movo-app .quick-add-sheet {
 .ios-reduce-transparency .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
   -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--accent, #10a866) 22%, var(--card-solid, #fff)) !important;
 }
+
+/* ── Card style sheet sections (PR #512, 2026-12-21) ─────────────────────────
+   Finishes sit above a labelled sticker section with its count, so Gold,
+   Platinum and Silver no longer hide among 900+ stickers. */
+.sheet .style-section-title { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 0; }
+.sheet .style-section-count { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sheet .style-section-title + .style-grid { margin-top: 10px; }

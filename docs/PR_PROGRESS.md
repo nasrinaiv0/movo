@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Finishes are easy to find in Card style
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#finishes-are-easy-to-find-in-card-style). Card style has a Finishes collection. Search now filters finishes too, and stickers sit under a heading with their count. Upload stays first. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Service icons for ChatGPT Business and other spellings
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#service-icons-for-chatgpt-business-and-other-spellings). The subscription catalog lists ChatGPT Business. Service names now match regardless of case, spaces or symbols, so "icloud" shows the iCloud+ icon instead of grey initials. Draft only.
