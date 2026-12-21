@@ -34,7 +34,7 @@ export function readChrome(doc = document) {
   // A partially open display uses the WebView's pane-local controls. Full-window
   // bars could straddle the hinge or mask the controls on the other side.
   const segmented = !!doc.querySelector('.movo-app.layout-pane');
-  const overlay = segmented || !!doc.querySelector('[aria-modal="true"], .search-overlay, .log-prompt');
+  const overlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"], .search-overlay, .log-prompt');
   return {
     overlay,
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),

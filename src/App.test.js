@@ -85,6 +85,51 @@ const openProfile = (container) => {
   act(() => container.querySelector('.menu-hero').dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
 
+test('the recap waits through the Christmas fade, opens once and only marks activity read on Done', async () => {
+  window.localStorage.clear();
+  seedLocalRecords();
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const seen = '2026-10-29T02:00:00.000Z';
+  const prefs = () => JSON.parse(readPreferenceFixture(null));
+  seedPreferenceFixture(null, JSON.stringify({ onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: seen }));
+  saveLocalTransactions([{ id:'away-fade', merchant:'Sample Cafe', amount:25, currency:'PHP',
+    transaction_type:'expense', category:'Food & drinks', account_id:loadLocalAccounts()[0].id,
+    occurred_at:'2026-10-29T03:00:00.000Z', created_at:'2026-10-29T03:00:00.000Z', source:'Manual' }]);
+  const splash = document.createElement('div');
+  splash.id = 'movo-splash';
+  splash.dataset.mode = 'brand';
+  splash.dataset.season = 'christmas';
+  document.body.prepend(splash);
+  const root = createRoot(container);
+  const recap = () => container.querySelectorAll('.recent-logs-sheet');
+  jest.useFakeTimers('modern');
+  jest.setSystemTime(new NativeDate(FIXED_TEST_NOW));
+  try {
+    await act(async () => { root.render(<React.StrictMode><App /></React.StrictMode>); });
+    expect(recap()).toHaveLength(0);
+    await act(async () => { jest.advanceTimersByTime(1100); });
+    expect(splash.classList.contains('leaving')).toBe(true);
+    expect(recap()).toHaveLength(0);
+    expect(prefs().logsSeenAt).toBe(seen);
+    await act(async () => { jest.advanceTimersByTime(301); });
+    expect(splash.isConnected).toBe(false);
+    expect(recap()).toHaveLength(1);
+    expect(recap()[0].textContent).toContain('Sample Cafe');
+    expect(prefs().logsSeenAt).toBe(seen);
+    clickButton(recap()[0], 'Done');
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(recap()).toHaveLength(0);
+    expect(Date.parse(prefs().logsSeenAt)).toBeGreaterThan(Date.parse(seen));
+  } finally {
+    await act(async () => { root.unmount(); });
+    splash.remove();
+    container.remove();
+    window.localStorage.clear();
+    jest.useRealTimers();
+  }
+});
+
 describe('MOVO finance frontend', () => {
   let container; let root;
   beforeEach(() => {

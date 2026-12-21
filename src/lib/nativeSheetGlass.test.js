@@ -179,6 +179,26 @@ test('does nothing outside the iOS app: the sheet is revealed at once and no nat
   expect(native.showSheetGlass).not.toHaveBeenCalled();
 });
 
+test.each(['id="movo-splash"', 'id="movo-splash" class="leaving"', 'class="movo-session-splash"'])(
+  'never freezes the launch surface behind native glass (%s)', async attrs => {
+    const native = bridge();
+    configureSheetGlass({ platform: 'ios', bridge: native });
+    const { sheet, backdrop } = makeSheet();
+    document.body.insertAdjacentHTML('afterbegin', `<div ${attrs}></div>`);
+    const reveal = jest.fn();
+    const early = openSheetGlass({ sheet, backdrop, reveal });
+    await flush();
+    expect(native.captureSheetBackdrop).not.toHaveBeenCalled();
+    expect(reveal).toHaveBeenCalledTimes(1);
+    early.release();
+    document.body.firstElementChild.remove();
+    const next = openSheetGlass({ sheet, backdrop });
+    await flush();
+    expect(native.captureSheetBackdrop).toHaveBeenCalledTimes(1);
+    next.release();
+  }
+);
+
 test('app and iOS transparency preferences prevent capture and retire an active sheet', async () => {
   const native = bridge();
   configureSheetGlass({ platform: 'ios', bridge: native });

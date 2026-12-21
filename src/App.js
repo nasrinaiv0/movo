@@ -1333,7 +1333,7 @@ function App() {
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
-  useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending);
+  const splashVisible = useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending);
   const dismissAnnouncement = useCallback(version => {
     setAnnouncementDismissed(version);
     try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
@@ -2670,13 +2670,15 @@ function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [cloudMode, session, refreshCloud]);
   useEffect(() => {
-    if (!logsCheck || locked) return;
+    // Keep the pending check through the last frame of the launch artwork.
+    // Otherwise iOS can freeze that frame behind the recap until dismissal.
+    if (!logsCheck || !authReady || locked || splashVisible) return;
     setLogsCheck(null);
     if (!prefs.logsSeenAt) { setPref('logsSeenAt', new Date().toISOString()); return; } // first run: start counting from now
     if (!prefs.onboarded || !setupDone || sheet) return;
     const since = Math.max(Date.parse(prefs.logsSeenAt) || 0, logsCheck.since || 0);
     if (rawTxs.some(t => logStamp(t) > since) || inbox.some(i => Date.parse(i.created_at) > since)) setSheet({ name: 'recentLogs', since });
-  }, [logsCheck, locked, prefs.logsSeenAt, prefs.onboarded, setupDone, sheet, rawTxs, inbox, setPref]);
+  }, [logsCheck, authReady, locked, splashVisible, prefs.logsSeenAt, prefs.onboarded, setupDone, sheet, rawTxs, inbox, setPref]);
   const closeRecentLogs = () => { setPref('logsSeenAt', new Date().toISOString()); setSheet(null); };
   const dismissInboxItem = async (item) => {
     try { await resolveAutomationInboxItem(item.id, { status: 'dismissed' }); setInbox(cur => cur.filter(i => i.id !== item.id)); notify(tr('Moved to Archive. You can restore it for 90 days.')); }
@@ -2790,8 +2792,8 @@ function App() {
   const firstGuide = showTour && firstLaunch;
   const guideOpen = firstGuide || replayGuide;
   useEffect(() => {
-    if (firstGuide && !launchPending && !prefs.tutorialSeen) setPref('tutorialSeen', true);
-  }, [firstGuide, launchPending, prefs.tutorialSeen, setPref]);
+    if (firstGuide && !splashVisible && !prefs.tutorialSeen) setPref('tutorialSeen', true);
+  }, [firstGuide, splashVisible, prefs.tutorialSeen, setPref]);
   const closeGuide = useCallback(() => {
     setFirstLaunch(false);
     setReplayGuide(false);
@@ -2911,7 +2913,7 @@ function App() {
   const cadence = briefingActions.options.cadence;
   const briefingKey = preferenceEpoch + '/' + todayKey;
   const foreground = useDocumentVisible();
-  const briefingDue = foreground && !pendingLog && !confirmDialog && !guideOpen && view !== 'Sign in'
+  const briefingDue = foreground && !splashVisible && !pendingLog && !confirmDialog && !guideOpen && view !== 'Sign in'
     && briefing.hasData && briefingScopeReady && can('insights') && !logsCheck && prefs.onboarded && setupDone
     && prefs.briefing !== false && canOfferBriefing(new Date(), cadence, prefs.briefingDay)
     && briefingShownDay.current !== briefingKey && process.env.NODE_ENV !== 'test';
@@ -3237,17 +3239,18 @@ function App() {
     !preferenceBlockedRef.current.has(userId) && checkedSetupEpoch !== preferenceEpoch;
   const showSetupAgreement = setupVisible && workspaceChosen && !guideOpen &&
     !legalAccepted && !waitingForAgreement && sheet?.name !== 'deleteAccount';
-  const welcomePlans = authReady && setupDone && workspaceChosen && !prefs.planWelcomeSeen &&
+  const startupReady = authReady && !splashVisible && !logsCheck;
+  const welcomePlans = startupReady && setupDone && workspaceChosen && !prefs.planWelcomeSeen &&
     !sheet && !locked && !SETUP_READING.has(view) && !guideOpen;
-  const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
+  const showRecoveryNotice = startupReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   const formAccounts = accountsView.filter(a => !a.is_archived);
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
-    ready: setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
-      && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && view !== 'Sign in'
+    ready: startupReady && setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
+      && !busy && !sheet && !pendingLog && !confirmDialog && !wearLogRequested && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
       && (!session?.user || (entitlementReady && safeCloudAccess)),
     onRequest: request => {
@@ -3510,7 +3513,7 @@ function App() {
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
       {guideOpen && !locked && <MovoGuide firstLaunch={firstGuide} onDone={closeGuide} />}
-      {cloudPlanNotice && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
+      {cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
       {/* A new scope starts with an unchecked agreement, before any automatic plan offer. */}

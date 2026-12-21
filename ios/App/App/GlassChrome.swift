@@ -197,7 +197,7 @@ private final class ChromeTopBar: UIView {
 }
 
 /// MOVO's native top bar and dock, drawn over the web view. The web app sends what to show; taps go back to it.
-final class GlassChrome: NSObject {
+final class GlassChrome: NSObject, UITabBarDelegate {
     private weak var host: UIView?
     private let emit: ([String: Any]) -> Void
     private var accent = UIColor.systemGreen
@@ -219,6 +219,13 @@ final class GlassChrome: NSObject {
     private var railOnRight = false
 
     private let bottomBlur = FadingBlur(bottom: true)
+    private let bottomBar = UITabBar()
+    private struct TabArtwork: Equatable {
+        let normal: String?
+        let selected: String?
+        let original: Bool
+    }
+    private var tabArtwork: [TabArtwork] = []
     private let dockGlass = GlassSurface(radius: 27)
     private let dockStack = UIStackView()
     private let dockScroll = UIScrollView()
@@ -317,7 +324,21 @@ final class GlassChrome: NSObject {
         host.addSubview(bottomBlur)
         dockGlass.alpha = 0
         host.addSubview(dockGlass)
+        // Keep the system bar outside the clipped glass used by the rail.
+        // UIKit owns the material, lifted selection, pointer and touch tracking.
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        bottomBar.accessibilityIdentifier = "movo.chrome.bottom"
+        bottomBar.itemPositioning = .fill
+        bottomBar.unselectedItemTintColor = .secondaryLabel
+        bottomBar.delegate = self
+        bottomBar.alpha = 0
+        bottomBar.isHidden = true
+        host.addSubview(bottomBar)
         NSLayoutConstraint.activate([
+            bottomBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
+            bottomBar.bottomAnchor.constraint(equalTo: dockGlass.bottomAnchor),
+            bottomBar.heightAnchor.constraint(equalToConstant: 54),
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
             // Finish the home indicator fade under the bar's 3pt lower inset.
@@ -406,6 +427,7 @@ final class GlassChrome: NSObject {
         if let theme = theme {
             let style: UIUserInterfaceStyle = theme == "system" ? .unspecified : theme == "dark" ? .dark : .light
             topBar.overrideUserInterfaceStyle = style
+            bottomBar.overrideUserInterfaceStyle = style
             dockGlass.overrideUserInterfaceStyle = style
             bottomBlur.overrideUserInterfaceStyle = style
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
@@ -479,12 +501,30 @@ final class GlassChrome: NSObject {
             }
             dockScroll.setContentOffset(.zero, animated: false)
         }
-        bottomBlur.isHidden = vertical || flag(dock["hidden"])
-        setVisible(dockGlass, !flag(dock["hidden"]))
+        let tabs = (dock["tabs"] as? JSArray ?? []).compactMap { $0 as? JSObject }
+        let hidden = flag(dock["hidden"])
+        let systemBar: Bool
+        if #available(iOS 26.0, *), !vertical, tabs.count == 5,
+           let host, host.safeAreaLayoutGuide.layoutFrame.width >= 5 * 44 + 44 {
+            systemBar = true
+        } else {
+            // Preserve the scrollable fallback for exceptionally narrow panes,
+            // earlier OS versions and the existing iPad side rail.
+            systemBar = false
+        }
+        bottomBlur.isHidden = vertical || hidden
+        bottomBar.isHidden = !systemBar
+        dockGlass.isHidden = systemBar
+        setVisible(bottomBar, systemBar && !hidden)
+        setVisible(dockGlass, !systemBar && !hidden)
         // Keep the last complete images during the fade. The bridge skips
         // rasterizing the hidden dock while a sheet or the guide is open.
-        guard !flag(dock["hidden"]) else { return }
-        let tabs = (dock["tabs"] as? JSArray ?? []).compactMap { $0 as? JSObject }
+        guard !hidden else { return }
+        let active = number(dock["active"])
+        if systemBar {
+            applyBottomBar(tabs, active: active, rtl: rtl)
+            return
+        }
         while tabButtons.count < tabs.count {
             let button = ChromeButton(size: 50, flexible: true)
             button.tag = tabButtons.count
@@ -492,7 +532,6 @@ final class GlassChrome: NSObject {
             tabButtons.append(button)
             dockStack.addArrangedSubview(button)
         }
-        let active = number(dock["active"])
         for (index, button) in tabButtons.enumerated() {
             guard index < tabs.count else { button.isHidden = true; continue }
             let tab = tabs[index]
@@ -510,6 +549,52 @@ final class GlassChrome: NSObject {
         activeTab = active
         dockGlass.layoutIfNeeded()
         placeSelection(animated: moved)
+    }
+
+    private func applyBottomBar(_ tabs: [JSObject], active: Int, rtl: Bool) {
+        // A bridge refresh can arrive mid-gesture. Retain the actual tab items
+        // and avoid restarting UIKit's tracking when nothing has changed.
+        if bottomBar.items?.count != tabs.count {
+            bottomBar.items = tabs.indices.map { index in
+                let item = UITabBarItem(title: nil, image: nil, selectedImage: nil)
+                item.tag = index
+                return item
+            }
+            tabArtwork.removeAll()
+        }
+        guard let items = bottomBar.items else { return }
+        let direction: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        if bottomBar.semanticContentAttribute != direction { bottomBar.semanticContentAttribute = direction }
+        if bottomBar.tintColor != accent { bottomBar.tintColor = accent }
+        var artwork: [TabArtwork] = []
+        for (index, tab) in tabs.enumerated() {
+            let item = items[index]
+            let label = tab["label"] as? String ?? ""
+            let badge = flag(tab["badge"]) ? "" : nil
+            let enabled = !flag(tab["disabled"])
+            let images = TabArtwork(normal: tab["icon"] as? String, selected: tab["iconActive"] as? String,
+                                    original: flag(tab["original"]))
+            artwork.append(images)
+            if !tabArtwork.indices.contains(index) || tabArtwork[index] != images {
+                item.image = chromeImage(images.normal, template: !images.original)
+                item.selectedImage = chromeImage(images.selected, template: !images.original) ?? item.image
+            }
+            if item.accessibilityLabel != label {
+                item.accessibilityLabel = label
+                item.accessibilityIdentifier = "movo.chrome.tab." + label
+            }
+            if item.isEnabled != enabled { item.isEnabled = enabled }
+            if item.badgeValue != badge { item.badgeValue = badge }
+        }
+        tabArtwork = artwork
+        let selected = items.indices.contains(active) ? items[active] : nil
+        if bottomBar.selectedItem !== selected { bottomBar.selectedItem = selected }
+    }
+
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard tabBar === bottomBar, !tabBar.isHidden, tabBar.isUserInteractionEnabled,
+              item.isEnabled, tabBar.items?.contains(where: { $0 === item }) == true else { return }
+        emit(["kind": "tab", "index": item.tag, "label": item.accessibilityLabel ?? ""])
     }
 
     private func updateDockShape() {

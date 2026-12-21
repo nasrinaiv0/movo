@@ -239,6 +239,9 @@ export function openSheetGlass({ sheet, backdrop, reveal }) {
   const noop = { setSuspended() {}, release() {} };
   if (!sheetGlassSupported() || !sheet || !backdrop) { reveal?.(); return noop; }
   const { doc, bridge } = env();
+  // A deep link can open a sheet before launch finishes. Use its opaque
+  // surface instead of pinning a transitional frame under the native glass.
+  if (doc.querySelector('#movo-splash, .movo-session-splash')) { reveal?.(); return noop; }
   const entry = { id: `sheet-${++serial}`, sheet, backdrop, doc, captured: false, settled: false, suspended: false, retired: false, pending: false };
   // A sheet opened on top of another: the lower one returns to its opaque look so the capture includes it.
   if (shown) hide(shown);

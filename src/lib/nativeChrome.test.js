@@ -46,6 +46,13 @@ test('a sub screen has a back button; Home keeps its greeting and sends only its
   expect(s.top.actions.map(a => a.label)).toEqual(['Search']);
 });
 
+test('native buttons stay behind the launch screen through the last frame of its fade', () => {
+  const doc = page('<div id="movo-splash" class="leaving"></div><main class="screen"><header class="screen-header"></header></main><nav class="bottom-nav"><button class="nav-item">Home</button></nav>');
+  expect(readChrome(doc)).toMatchObject({ overlay:true, top:{hidden:true}, dock:{hidden:true} });
+  doc.getElementById('movo-splash').remove();
+  expect(readChrome(doc)).toMatchObject({ overlay:false, top:{hidden:false}, dock:{hidden:false} });
+});
+
 test('both bars step aside while a sheet or dialog is open', () => {
   const s = readChrome(page(`<main class="screen"><header class="screen-header root"><h1>Home</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav><section class="sheet" aria-modal="true"></section>`));
   expect(s.overlay).toBe(true);

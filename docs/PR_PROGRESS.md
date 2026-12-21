@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) system tab tracking and clean launch transitions
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#system-tab-tracking-and-the-recap). Use UIKit tab items for the compact iPhone bar. Check a held slide from Menu to Wallet and keep the side rail. Keep the activity check pending until the splash leaves and prevent native glass from storing the loading screen. Passed the production build, 2,574 app tests, ten synthetic browser launches and 143 Python tests locally. Hosted navigation, screenshots and gesture checks pending.
+
 ## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) pin the iOS builder and verify the first guide frame
 
 Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#xcode-272-and-first-launch-readiness). Selected stable Xcode 27.2 for PRs, both signed iPhone targets, TestFlight, the companion and seasonal builds. Kept the protected environment, signing and artifact handoff. After [the iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/50708638760) passed with loading placeholders in the first image, XCTest now waits for visible Get started text. Passed 92 Node tests, 142 Python tests and the wearable contract locally. Three macOS tests and the new simulator images need hosted verification.

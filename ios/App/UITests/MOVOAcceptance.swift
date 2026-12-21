@@ -468,7 +468,13 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
-        XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected the native MOVO navigation controls")
+        let nativeBar = app.tabBars["movo.chrome.bottom"]
+        let menuAvailable = nativeMenu.waitForExistence(timeout: 10)
+        if !menuAvailable {
+            attach("MOVO-native-menu-missing")
+            print("MOVO native tabs: \(app.tabBars.debugDescription)")
+        }
+        XCTAssertTrue(menuAvailable, "Expected the native MOVO navigation controls")
         // Fetch each frame once. Each accessibility query can refresh WebKit.
         let dockTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
         let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
@@ -492,11 +498,18 @@ final class MOVOAcceptance: XCTestCase {
             let menuShot = attach("MOVO-expanded-right-menu")
             try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         } else {
+            let menuShot = attach("MOVO-compact-bottom-dock")
+            print("MOVO compact dock \(nativeBar.frame) in \(appFrame), tabs \(tabFrames)")
+            XCTAssertTrue(nativeBar.exists, "The compact bar must use UIKit tab tracking")
+            XCTAssertTrue(nativeMenu.isSelected)
             XCTAssertEqual(tabFrames.count, 5, "The bottom dock must keep all five actions reachable")
-            for tab in tabFrames {
+            for (index, tab) in tabFrames.enumerated() {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
-                XCTAssertEqual(tab.height, 46, accuracy: 1, "The compact dock must keep full touch targets")
-                // 16pt to the glass plus its 4pt internal inset on the CI iPhone.
+                XCTAssertGreaterThanOrEqual(tab.height, 44)
+                XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
+                for other in tabFrames.dropFirst(index + 1) {
+                    XCTAssertFalse(tab.intersects(other), "Native tab targets must not overlap")
+                }
                 let bottomGap = appFrame.maxY - tab.maxY
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
                 XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
@@ -504,7 +517,6 @@ final class MOVOAcceptance: XCTestCase {
             if let left = tabFrames.map({ $0.minX }).min(), let right = tabFrames.map({ $0.maxX }).max() {
                 XCTAssertEqual(left - appFrame.minX, appFrame.maxX - right, accuracy: 1)
             }
-            let menuShot = attach("MOVO-compact-bottom-dock")
             try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
@@ -604,10 +616,15 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
-        // The glass button is visual only. WebKit must expose and activate the
-        // real control exactly once, with the overlay out of the hit-test path.
+        // Slide across Quick add. UIKit must commit only the release target
+        // and route it to the real Wallet. The side rail uses a regular tap.
         let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
-        XCTAssertTrue(tapIfVisible(wallet, timeout: 15), "Wallet tab not reachable")
+        if appFrame.width < 600 {
+            XCTAssertTrue(nativeBar.exists && nativeMenu.isHittable && wallet.isHittable)
+            nativeMenu.press(forDuration: 0.55, thenDragTo: wallet)
+        } else {
+            XCTAssertTrue(tapIfVisible(wallet, timeout: 15), "Wallet tab not reachable")
+        }
         // WebKit can map an aria-pressed button to a toggle in XCTest.
         // Match inside the WebView and verify the row before tapping. The
         // balance breakdown further down the page also contains "Banks".
@@ -625,6 +642,10 @@ final class MOVOAcceptance: XCTestCase {
         // The dock stays in place while its selection moves to Wallet.
         let walletShot = attach("MOVO-wallet-filters")
         try checkDockIcons(tabFrames, in: walletShot, screen: screenFrame)
+        if appFrame.width < 600 {
+            XCTAssertTrue(wallet.isSelected)
+            XCTAssertFalse(nativeMenu.isSelected)
+        }
         let cardsFrame = filterNamed("Cards").frame
         let bankFrame = banks.frame
         let eWalletFrame = filterNamed("E-Wallets").frame

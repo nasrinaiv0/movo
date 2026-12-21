@@ -216,6 +216,16 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("try checkDockIcons(", source.split('attach("MOVO-compact-bottom-dock")', 1)[1].split("let settingsOpened", 1)[0])
         self.assertIn("try checkDockIcons(", source.split('attach("MOVO-wallet-filters")', 1)[1].split("let cardsFrame", 1)[0])
 
+    def test_compact_dock_exercises_system_hit_testing_and_slides_to_wallet(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn('app.tabBars["movo.chrome.bottom"]', source)
+        self.assertIn("nativeMenu.isSelected", source)
+        self.assertIn("nativeMenu.press(forDuration:", source)
+        self.assertIn("thenDragTo: wallet", source)
+        self.assertIn("wallet.isSelected", source)
+        self.assertIn("XCTAssertGreaterThanOrEqual(tab.height, 44)", source.split("The bottom dock must", 1)[1])
+        self.assertLess(source.index("thenDragTo: wallet"), source.index("Wallet filter missing"))
+
     def test_wallet_checks_the_pressed_filter_row_and_destination(self):
         # The Wallet chips use aria-pressed. WebKit may export toggle controls
         # outside XCUIElementQuery.buttons. Never tap a balance tile as a fallback.
