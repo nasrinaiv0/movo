@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Patched plist for the iOS tooling
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#plist-advisory-in-the-ios-tooling). A new advisory in `plist` (GHSA-rwwr-mcmf-whxp), pulled in by the Capacitor CLI, failed the dependency audit on every branch. An override pins the patched plist 5.2.2; the CLI's plist calls still work and the audit is clean. Development tooling only; no app change.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone audit second pass: Home, chat, Arabic balance card
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-second-pass-home-chat-arabic-balance-card-touch-area). The first pass had measured Home under an open sheet and missed the NasrinAI chat; both are now covered in light, dark, Arabic and 130% text. In Arabic the balance engraving now mirrors so its line no longer runs under the trend chip, and the "View all" link in Add transaction gets a taller touch area. The 58 untranslated `tr()` strings are the same on `main`.
