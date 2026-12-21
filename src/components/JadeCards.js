@@ -14,7 +14,7 @@ export default function JadeCards({ animated = true }) {
     const media = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
     let visible = !window.IntersectionObserver;
     let disposed = false, started = false, active = false;
-    let scene, timer, frame, start = performance.now(), elapsed = 0;
+    let scene, timer, frame, start = performance.now(), elapsed = 0, followReel = true;
     const flat = ({ index, turn }) => {
       prints.forEach((img, i) => {
         if (img.hidden !== (i !== index)) img.hidden = i !== index;
@@ -34,8 +34,20 @@ export default function JadeCards({ animated = true }) {
     const draw = () => {
       if (!active) return;
       cancel();
-      const synced = player?.dataset.playing === 'true';
-      elapsed = synced ? player.currentTime * 1000 : performance.now() - start;
+      const now = performance.now();
+      const synced = followReel && player?.dataset.playing === 'true';
+      if (synced) {
+        const position = player.currentTime * 1000;
+        // Some WebKit players loop early, while Silver is still face-on.
+        // Keep the last clock origin so the turn completes before Gold appears.
+        if (player.loop && !player.paused && position < elapsed &&
+            welcomeCardPose(position).index === 0 && welcomeCardPose(elapsed).index !== 0) {
+          followReel = false;
+        } else {
+          start = now - position;
+        }
+      }
+      elapsed = now - start;
       const pose = welcomeCardPose(elapsed);
       if (scene) scene.setPose(pose);
       else flat(pose);
@@ -45,6 +57,7 @@ export default function JadeCards({ animated = true }) {
       else frame = requestAnimationFrame(draw);
     };
     const update = () => {
+      const wasActive = active;
       active = !disposed && visible && !document.hidden && canAnimate() && !navigator.connection?.saveData;
       if (!active) {
         cancel();
@@ -52,7 +65,7 @@ export default function JadeCards({ animated = true }) {
         if (!canAnimate() || navigator.connection?.saveData) { elapsed = 0; release(); }
         return;
       }
-      start = performance.now() - elapsed;
+      if (!wasActive) start = performance.now() - elapsed;
       scene?.setActive(true);
       draw();
       if (started || !window.WebGL2RenderingContext) return;

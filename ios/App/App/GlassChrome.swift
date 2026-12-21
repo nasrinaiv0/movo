@@ -320,8 +320,9 @@ final class GlassChrome: NSObject {
         NSLayoutConstraint.activate([
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            // Fade only the home indicator area. Let the bar sample the page directly.
-            bottomBlur.topAnchor.constraint(equalTo: dockGlass.bottomAnchor),
+            // Finish the home indicator fade under the bar's 3pt lower inset.
+            // Starting at the edge leaves a sliver of sharp text below the glass.
+            bottomBlur.topAnchor.constraint(equalTo: dockGlass.bottomAnchor, constant: -3),
             bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false

@@ -72,6 +72,47 @@ test('all three prints follow the silent loop without WebGL, and motion can stop
   expect(mountJadeScene).not.toHaveBeenCalled();
 });
 
+test('a complete video loop keeps the next turn synchronized with playback', async () => {
+  await act(async () => root.render(<div className="intro-art">
+    <video data-playing="true" loop /><JadeCards />
+  </div>));
+  const player = host.querySelector('video');
+  Object.defineProperty(player, 'paused', { value: false });
+  for (const [position, index] of [[6.3, 2], [9.3, 0], [0, 0], [4, 1]]) {
+    player.currentTime = position;
+    player.dispatchEvent(new Event('seeked'));
+    expect(scene.setPose.mock.calls.at(-1)[0].index).toBe(index);
+  }
+});
+
+test.each([false, true])('an early video loop lets Silver finish turning to Gold (WebGL %s)', async webglEnabled => {
+  if (!webglEnabled) window.WebGL2RenderingContext = undefined;
+  const clock = jest.spyOn(performance, 'now').mockReturnValue(0);
+  try {
+    await act(async () => root.render(<div className="intro-art">
+      <video data-playing="true" loop /><JadeCards />
+    </div>));
+    const player = host.querySelector('video');
+    Object.defineProperty(player, 'paused', { value: false });
+    const pose = (now, position) => {
+      clock.mockReturnValue(now);
+      player.currentTime = position;
+      player.dispatchEvent(new Event('seeked'));
+      if (webglEnabled) return scene.setPose.mock.calls.at(-1)[0];
+      const images = [...host.querySelectorAll('.intro-card img')];
+      const index = images.findIndex(img => !img.hidden);
+      return { index, turn: parseFloat(images[index].style.transform.slice('rotateY('.length)) };
+    };
+    // The player rolls over while the third print is still face-on.
+    expect(pose(6300, 6.3)).toMatchObject({ index: 2, turn: 0 });
+    expect(pose(7400, 0)).toMatchObject({ index: 2, turn: 0 });
+    expect(pose(8900, 1.5).turn).toBeGreaterThan(1);
+    expect(pose(9000, 1.6).turn).toBeLessThan(-1);
+    expect(pose(9400, 2)).toMatchObject({ index: 0, turn: 0 });
+    expect(pose(12600, 5.2)).toMatchObject({ index: 1, turn: 0 });
+  } finally { clock.mockRestore(); }
+});
+
 test('when motion is disabled during a session the illustration stops', async () => {
   await act(async () => root.render(<JadeCards />));
   canAnimate.mockReturnValue(false);
