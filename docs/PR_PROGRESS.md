@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Icon-only guide controls and accent glass selectors
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icon-only-guide-controls-and-accent-glass-selectors). The MOVO guide's sound and size controls are plain accent icons with no circle. The selected option in the transaction type, Plans/Limits and Terms/Privacy selectors is an accent-tinted glass capsule. This is web material on every platform, not UIKit glass. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Platinum badge without fill on the plan gate
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#plan-gate-badge-without-fill). The Scheduled gate shows the bare Platinum mark beside the word, with no capsule or tile. Draft only.
