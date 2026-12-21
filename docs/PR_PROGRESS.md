@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Centred plan gate and empty states with Aries
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#locked-features-empty-states-and-reminder-settings). Scheduled's Platinum gate gains a header with Back, Aries and the Platinum badge, centred with one action; Transactions, Notifications, Wallet and Membership empty states share the same design; reminder time fields are 16px so iOS no longer zooms. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover
 
 Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Lists today's completed increments and the open device, visual and release checks. Documentation only. Draft only.

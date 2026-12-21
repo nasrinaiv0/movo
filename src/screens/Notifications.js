@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import Icon from '../components/Icon';
+import EmptyState from '../components/EmptyState';
 import { RootHeader, SubHeader, Chips, Tile } from '../components/ui';
 import { money, shown, timeLabel, longDate, chipLabel, chipTone, dayKey, relativeDay } from '../lib/format';
 import { t as tr } from '../lib/i18n';
@@ -42,7 +43,7 @@ export default function Notifications({ c }) {
         <Icon name="chevron" size={16} />
       </button>)}</div>
     </section>)}
-    {!groups.length && <div className="card empty-card"><Icon name="bell" size={28} /><h3>{notificationsEnabled === false ? tr('In-app alerts are turned off') : tr('You’re all caught up')}</h3><p>{notificationsEnabled === false ? tr('Turn them back on to see transaction and account alerts here.') : tr('New alerts about your money will show up here.')}</p>{notificationsEnabled === false && <button type="button" className="primary-button" onClick={() => go('NotificationSettings')}>{tr('Manage notification settings')}</button>}</div>}
+    {!groups.length && <EmptyState mascot={notificationsEnabled === false ? 'reminder' : 'sleeping'} title={notificationsEnabled === false ? tr('In-app alerts are turned off') : tr('You’re all caught up')} body={notificationsEnabled === false ? tr('Turn them back on to see transaction and account alerts here.') : tr('New alerts about your money will show up here.')}>{notificationsEnabled === false && <button type="button" className="primary-button" onClick={() => go('NotificationSettings')}>{tr('Manage notification settings')}</button>}</EmptyState>}
   </>;
 }
 

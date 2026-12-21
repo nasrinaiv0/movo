@@ -92,6 +92,7 @@ import { buildBriefing } from './lib/insights';
 import { summarize as summarizeSubscriptions, billingDate, subscriptionPaymentAccountId, revertSubscriptionPayment, restoreSubscriptionPayment } from './lib/subscriptions';
 import Settings, { Appearance, NotificationSettings, ThemeSheet } from './screens/Settings';
 import AriesMascot from './components/AriesMascot';
+import PlanGate from './components/PlanGate';
 import Notifications, { NotificationDetail, buildNotifications } from './screens/Notifications';
 import { supabase, supabaseConfigured } from './lib/supabaseClient';
 import { viewAfterAuthenticatedSession, safeNativeOAuthStage } from './lib/nativeAuthReturnState';
@@ -3626,7 +3627,7 @@ function App() {
       case 'Wallet': return <Wallet c={c} />;
       case 'FinancialPlanning': return <FinancialPlanning c={c} />;
       case 'Cashback': return <Cashback c={c} />;
-      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <div className="card pad"><h2>{tr('Scheduled automation · Platinum')}</h2><p>{tr('Platinum unlocks scheduled logging and device automations.')}</p><button type="button" className="primary-button" onClick={c.openAutoLog}>{tr('View plans')}</button></div>;
+      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <><SubHeader title={tr('Scheduled')} onBack={() => goBack('Menu')} /><PlanGate plan="Platinum" planId="pro_plus" title="Scheduled automation" body="Platinum unlocks scheduled logging and device automations." action="View plans" onAction={c.openAutoLog} /></>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;
       case 'CryptoMarket': return <CryptoMarket c={c} />;
       case 'StocksMarket': return <StocksMarket c={c} />;
