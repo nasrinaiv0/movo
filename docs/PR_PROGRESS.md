@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone screen audit: tab bar clearance, Friends header
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-screen-audit-tab-bar-clearance-and-friends-header). Audited 27 screens and sheets at iPhone size with the native bars emulated, in light, dark, Arabic and 130% text. Pages now end 12pt above the native tab bar instead of against it, and Friends no longer leaves an empty band where the hidden native header was. No overflow or clipped text found. Untranslated strings (420 English-only rows, 58 missing rows) are reported for a separate localisation change. Passed TypeScript, the strict build and 2,739 tests in 359 suites.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frosted header capture fits its time budget
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frosted-header-capture-time-budget). On `668ab533` every check passed, including both iOS simulator jobs, except the Mobile Safari header capture. It reached its 45-minute limit after 10 of 12 screenshots because each simulator command took 3–4 minutes on the Xcode 27 runner; an earlier run failed on a POSIX 60 timeout. Each simulator call now retries once, and the job may run 75 minutes. No app change.

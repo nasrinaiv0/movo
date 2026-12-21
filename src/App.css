@@ -10810,3 +10810,16 @@ html.native-sheet-glass .movo-app.movo-app .movo-ai-consent-backdrop[data-glass-
 }
 .movo-app.movo-app :is(img.tile.tile-logo, img.scheduled-brand-logo, img.fp-credit-card-logo) { padding: 2px; }
 .movo-app.movo-app .sub-icon.has-logo.fill { padding: 0; }
+
+/* ===== iPhone native bars: content clearance, 2026-12-21 =====
+   The compact iPhone tab bar (GlassChrome.swift) starts 55pt above the bottom safe-area edge and UIKit draws its
+   capsule about 10pt inside that. The older 68px + dock-gap padding was sized for the web dock, so the last row of
+   Transactions, Wallet, Profile and Stocks stopped against the capsule. Leave the bar's 55pt plus a 12pt gap.
+   Friends draws its own header with Back, so the native top bar steps aside there (nativeChrome.readChrome finds no
+   .screen-header); drop the 62pt reserved for that bar instead of leaving an empty band under the status bar. */
+html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 67px);
+}
+html.ios-interface.native-chrome .movo-app .app-shell > main.screen:has(> .friends-workspace) {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+}
