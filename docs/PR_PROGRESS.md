@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Service icons for ChatGPT Business and other spellings
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#service-icons-for-chatgpt-business-and-other-spellings). The subscription catalog lists ChatGPT Business. Service names now match regardless of case, spaces or symbols, so "icloud" shows the iCloud+ icon instead of grey initials. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) CSV import no longer stalls the next sync
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#csv-import-no-longer-stalls-the-next-sync). A CSV import under Cloud Sync wrote the device copy a second time after the durable journal had already saved the rows. A sync that started in between saw the copy change and waited 5 s before retrying. The import now keeps the journal's copy. Draft only.
