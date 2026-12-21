@@ -250,6 +250,10 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             headerEdge.scrollView = scrollView
             headerEdge.edge = .top
             topBar.addInteraction(headerEdge)
+            // WebKit switches to a hard edge over fixed content such as the
+            // scenery, which draws a line under the header.
+            scrollView.topEdgeEffect.style = .soft
+            scrollView.bottomEdgeEffect.style = .soft
             topBlur.isHidden = true
             let footerEdge = UIScrollEdgeElementContainerInteraction()
             footerEdge.scrollView = scrollView

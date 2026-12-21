@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) line under the iPhone header
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#line-under-the-iphone-header). Simulator screenshots still showed a sharp line below the native header. MOVO now asks UIKit for the soft scroll edge. Pending confirmation in the next simulator screenshots. Tablet and German layouts checked clean.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) simulator cleanup and header capture limits
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#simulator-cleanup-and-header-capture-limits). The iPhone job passed all 6 XCTest cases at `ab230f21`, then failed when shutting down the simulator took over 90 seconds. The final shutdown now has 5 minutes and still fails on a timeout. The header capture recovers from a stalled simulator, as on #508. No app change.
