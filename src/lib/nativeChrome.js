@@ -227,25 +227,28 @@ export function startNativeChrome() {
   const accentObserver = new MutationObserver(() => schedule());
   const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance', 'data-bell-pulse'] });
+  // UIKit has already highlighted the tapped tab. Clear the last payload so an unchanged page is sent again and
+  // the highlight returns to the real tab.
+  const refuse = () => { last = ''; schedule(); };
   const tap = MovoNative.addListener('chromeTap', ({ kind, index, label, backTarget }) => {
     if (stopped) return;
     // A native event can arrive during a screen/rail replacement. Never route
     // a positional event to a different or no-longer-current web control.
     const live = readChrome(document);
-    if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) return;
+    if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) { refuse(); return; }
     if (kind === 'back' && typeof backTarget === 'string') {
       const screen = document.querySelector('main.screen');
       if (backTarget === activeBackTarget && backTarget === backTargets.get(screen)
         && label === live.top.backLabel && !live.top.backDisabled) live.buttons.back?.click();
-      else schedule();
+      else refuse();
       return;
     }
     const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
     const target = select(buttons);
     const current = select(live.buttons);
     const expectedLabel = kind === 'back' ? live.top.backLabel : kind === 'action' ? live.top.actions[index]?.label : kind === 'tab' ? live.dock.tabs[index]?.label : undefined;
-    if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { schedule(); return; }
-    if (typeof label === 'string' && label !== expectedLabel) { schedule(); return; }
+    if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { refuse(); return; }
+    if (typeof label === 'string' && label !== expectedLabel) { refuse(); return; }
     target.click();
   });
   sync();

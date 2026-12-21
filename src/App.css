@@ -1108,7 +1108,7 @@ button.account-tile:active { transform: scale(.98); }
 .format-pick .at-bottom b { font-size: 11px; }
 
 /* ===== Edit mode (Control Center style) ===== */
-.edit-bar { position: sticky; top: 64px; z-index: 25; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 10px 10px 16px; border-radius: 18px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); }
+.edit-bar { position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); z-index: 25; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 10px 10px 16px; border-radius: 18px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); }
 .edit-bar span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .edit-bar small { opacity: .7; font-size: 11px; }
 .edit-bar .primary-button { min-height: 40px; padding: 0 18px; border-radius: 12px; background: var(--bg); color: var(--text); }
@@ -10874,3 +10874,13 @@ html.movo-scroll-locked { overflow: hidden; }
 @keyframes seg-system-slide { from { transform: translateX(0); } to { transform: translateX(-58.3333%); } }
 /* Touch screens keep a tapped streak badge in place: the hover lift is for pointers that can hover. */
 @media (hover: none) { .streak-badges li:hover .streak-badge.earned { transform: none; } }
+
+/* =====================================================================
+   App audit, 2026-12-21: Profile overview amounts are never cut short.
+   Income and Expenses share a row while both amounts fit in full; at large text sizes or with a longer currency they
+   stack. Hiding digits behind "..." misstates money.
+   ===================================================================== */
+.movo-app .profile-overview .po-split { display: flex; flex-wrap: wrap; }
+.movo-app .profile-overview .po-stat { flex: 1 0 calc(50% - 5px); min-width: max-content; }
+.movo-app .profile-overview .po-text strong { overflow: visible; text-overflow: clip; }
+@media (max-width: 360px) { .movo-app .profile-overview .po-stat { flex-basis: 100%; } }

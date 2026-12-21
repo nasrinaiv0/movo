@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone and Android app UI audit
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, landscape content clears the native rail, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frontend audit: sheets, touch areas, composited motion
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frontend-audit-sheets-touch-areas-and-composited-motion). A frontend audit covered 25 screens, plus 10 sheets and dialogs in light, dark, Arabic and 130% text, and found and fixed:

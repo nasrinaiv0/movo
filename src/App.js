@@ -76,6 +76,7 @@ import CardArt from './components/CardArt';
 import AccountTile from './components/AccountTile';
 import LoggedBurst from './components/LoggedBurst';
 import { useLayout } from './lib/layout';
+import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
 import { buildChatChart, chartSummary, CHART_PROMPTS } from './lib/chatCharts';
@@ -3499,6 +3500,7 @@ function App() {
   const scene = authReady && mascotTheme(prefs, premiumMascots);
   const accentName = scene ? 'custom' : prefs.accent;
   const clarity = Math.min(100, Math.max(0, Number(prefs.clarity) || 0)) / 100; const dark = resolved === 'dark';
+  useSystemBars(dark);
   const glassVars = prefs.glass ? { '--glass-blur': `${Math.round(34 - 30 * clarity)}px`, '--glass-fill': (dark ? 0.6 - 0.48 * clarity : 0.78 - 0.64 * clarity).toFixed(2), '--glass-sheet-fill': (dark ? 0.92 - 0.4 * clarity : 0.94 - 0.42 * clarity).toFixed(2), '--glass-edge': (0.16 + 0.18 * clarity).toFixed(2) } : {};
   // The automatic seasonal scene waits until first-run setup is done: the dashboard is covered until then, so painting
   // it would only add work to the welcome, plans and agreement sheets.

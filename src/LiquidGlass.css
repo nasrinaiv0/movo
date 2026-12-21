@@ -211,3 +211,28 @@ html.ios-reduce-motion .movo-app .screen-header > .scroll-edge > i { transition:
   .movo-app.web-glass.glass-on nav.bottom-nav > .dock-lens { display: none; }
   .movo-app.web-glass.glass-on nav.bottom-nav .nav-pill { background-image: none !important; }
 }
+
+/* =====================================================================
+   App audit, 2026-12-21: pages that draw under the status bar.
+   Android 15+ and the installed web app run edge to edge. A header rests below the status bar, so it must also pin
+   there: `top: 0` let titles and buttons slide under the clock once a page scrolled. The blur reaches up to the screen
+   edge instead, so content still softens before it meets the status icons. The picture header keeps its own pull, and
+   the native iOS bar is separate.
+   ===================================================================== */
+html:not(.native-chrome) .movo-app .screen > .screen-header:not(.home-hero) { top: env(safe-area-inset-top, 0px); }
+html:not(.native-chrome) .movo-app .screen > .screen-header:not(.home-hero) > .scroll-edge { top: calc(-1 * env(safe-area-inset-top, 0px)); }
+
+/* Over scenery the chat's status-bar cover was a solid pale strip, visible before anything scrolled. */
+.movo-app.has-scenery .movo-ai-chat::before {
+  opacity: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 28px);
+  background: color-mix(in srgb, var(--bg) 40%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 20px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 20px), transparent);
+  transition: opacity .24s cubic-bezier(.2, .75, .25, 1);
+}
+.movo-app.has-scenery .is-scrolled .movo-ai-chat::before { opacity: 1; }
+/* Same trap as the dock above: a retained fade isolates the composer, so messages showed through it unblurred. */
+.movo-app .screen > .movo-ai-chat { animation-fill-mode: backwards; }

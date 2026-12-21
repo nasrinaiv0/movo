@@ -469,6 +469,17 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('a refused tab tap sends the unchanged page again so UIKit drops the wrong highlight', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      const sent = MovoNative.setChrome.mock.calls.length;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(sent + 1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
   test('stale native taps cannot activate disabled or modal-covered web actions', async () => {
     stop = startNativeChrome(); await flush();
     const button = document.querySelector('.round-button'); const click = jest.fn(); button.onclick = click;

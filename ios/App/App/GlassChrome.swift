@@ -196,6 +196,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var backTarget: String?
 
     private let topBar = ChromeTopBar()
+    private var readsRightToLeft = false
     private let topBlur = FadingBlur()
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
@@ -441,8 +442,19 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
         }
         if let color = UIColor(hex: hex) { accent = color }
+        if let direction = dock?["direction"] as? String { applyDirection(rtl: direction == "rtl") }
         if let top = top { applyTop(top) }
         if let dock = dock { applyDock(dock) }
+    }
+
+    /// MOVO's language can differ from the phone's. UIKit does not pass this attribute on to subviews, so without
+    /// setting each one an Arabic MOVO on an English iPhone kept Back on the left and the actions on the right.
+    private func applyDirection(rtl: Bool) {
+        readsRightToLeft = rtl
+        let direction: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        host?.semanticContentAttribute = direction
+        let views: [UIView] = [topBar, topBlur, backButton, titleLabel, actionsGlass, actionsGlass.contentView, actionsStack]
+        for view in views where view.semanticContentAttribute != direction { view.semanticContentAttribute = direction }
     }
 
     private func applyTop(_ top: JSObject) {
@@ -458,7 +470,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             titleAtEdge.isActive = !hasBack
             titleAfterBack.isActive = hasBack
         }
-        backButton.configure(image: UIImage(systemName: "chevron.backward") ?? chromeImage(top["backIcon"] as? String), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
+        backButton.configure(image: UIImage(systemName: readsRightToLeft ? "chevron.right" : "chevron.left") ?? chromeImage(top["backIcon"] as? String), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
         backButton.isEnabled = !flag(top["backDisabled"])
 
@@ -486,7 +498,6 @@ final class GlassChrome: NSObject, UITabBarDelegate {
 
     private func applyDock(_ dock: JSObject) {
         let rtl = (dock["direction"] as? String) == "rtl"
-        host?.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         let placement = dock["placement"] as? String
         let vertical = placement == "leading" || placement == "right"
         // A physical right edge stays put when labels switch reading direction.
