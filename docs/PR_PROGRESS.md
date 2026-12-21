@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Hand over Build 1.0.25 feedback
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#draft-handover). [Remaining work and verification](engineering/handovers/2026-12-21-pr512.md). Draft only. No merge or production release.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Preserve concurrent settings during CSV sync and recover stalled iPhone runners
 
 Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#account-and-artwork-checks). Retained encrypted artwork recovery and immediate owner isolation during integration. Verified CSV concurrency and bounded pre-test recovery. Hosted and visual review continue.
