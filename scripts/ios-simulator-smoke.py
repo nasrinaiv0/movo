@@ -129,10 +129,15 @@ def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
     return remaining
 
 
-def shutdown_device(device_id, *, runner=run_command):
+# After the tests nothing else uses the simulator, but one hosted command can take minutes. The restart inside
+# a test run keeps the shorter default.
+FINAL_SHUTDOWN_SECONDS = 300
+
+
+def shutdown_device(device_id, *, runner=run_command, timeout=90):
     """XCTest can shut down the target before cleanup. Confirm the exact UDID in that case."""
     try:
-        runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+        runner(["xcrun", "simctl", "shutdown", device_id], timeout=timeout)
     except SmokeFailure as error:
         if error.returncode != 149 or "Unable to shutdown device in current state: Shutdown" not in str(error):
             raise
@@ -490,7 +495,7 @@ def main():
         if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", args.device):
             parser.error("An explicit simulator UDID is required")
         try:
-            shutdown_device(args.device)
+            shutdown_device(args.device, timeout=FINAL_SHUTDOWN_SECONDS)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

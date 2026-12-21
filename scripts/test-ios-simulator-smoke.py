@@ -303,6 +303,16 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                 smoke.shutdown_device("phone", runner=runner)
             runner.assert_called_once()
 
+    def test_final_shutdown_waits_longer_but_a_timeout_still_fails(self):
+        udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
+        runner = mock.Mock(side_effect=smoke.SmokeFailure('timed out', timed_out=True))
+        with self.assertRaises(smoke.SmokeFailure):
+            smoke.shutdown_device(udid, runner=runner, timeout=smoke.FINAL_SHUTDOWN_SECONDS)
+        runner.assert_called_once_with(["xcrun", "simctl", "shutdown", udid], timeout=300)
+        with mock.patch.object(smoke, 'shutdown_device', side_effect=smoke.SmokeFailure('timed out', timed_out=True)), \
+                mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]), mock.patch('sys.stderr'):
+            self.assertEqual(smoke.main(), 1)
+
     def test_shutdown_command_refuses_device_groups_and_passes_exact_udid(self):
         udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
         with mock.patch.object(smoke, 'shutdown_device') as shutdown:
@@ -312,7 +322,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             shutdown.assert_not_called()
             with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]):
                 self.assertEqual(smoke.main(), 0)
-            shutdown.assert_called_once_with(udid)
+            shutdown.assert_called_once_with(udid, timeout=300)
 
     def test_shutdown_from_real_command_result_checks_the_selected_device(self):
         stopped = subprocess.CompletedProcess([], 149, '', 'Unable to shutdown device in current state: Shutdown')

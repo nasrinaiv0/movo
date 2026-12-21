@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) simulator cleanup and header capture limits
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#simulator-cleanup-and-header-capture-limits). The iPhone job passed all 6 XCTest cases at `ab230f21`, then failed when shutting down the simulator took over 90 seconds. The final shutdown now has 5 minutes and still fails on a timeout. The header capture recovers from a stalled simulator, as on #508. No app change.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone and Android app UI audit
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, landscape content clears the native rail, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
