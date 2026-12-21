@@ -14,3 +14,59 @@
   .movo-qr-dialog[open] { animation: movo-qr-view-in 160ms ease-out both; }
   @keyframes movo-qr-view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 }
+
+/* App download only. The QR itself always has a solid white scan surface. */
+.movo-qr-dialog[data-store] {
+  --store-paper: #e8f3ff;
+  --store-text: #122d4f;
+  --store-hint: #35566f;
+  container-type: inline-size;
+  max-width: none;
+  font-size: 16px;
+  border-radius: var(--pop-radius, 28px);
+  color: var(--store-text);
+  background: var(--store-paper);
+  overscroll-behavior: contain;
+}
+.movo-qr-dialog[data-store="android"] { --store-paper: #ddf5ed; --store-text: #123e38; --store-hint: #305b54; }
+.theme-dark .movo-qr-dialog[data-store] { --store-paper: #1d3449; --store-text: #f3faff; --store-hint: #c1dee7; }
+.theme-dark .movo-qr-dialog[data-store="android"] { --store-paper: #163939; }
+.movo-qr-dialog[data-store]::backdrop { background: rgb(4 13 20 / 72%); }
+html.ios-reduce-motion .movo-qr-dialog[data-store][open] { animation: none; }
+.movo-qr-dialog[data-store] .movo-qr-dialog-content { grid-template-columns: minmax(0, 1fr); }
+.movo-qr-dialog[data-store] .movo-qr-dialog-header { padding-inline-start: 4px; }
+.movo-qr-dialog[data-store] .movo-qr-dialog-close {
+  color: inherit;
+  background: color-mix(in srgb, var(--store-text) 8%, var(--store-paper));
+}
+.movo-qr-dialog[data-store] .movo-qr-dialog-close:focus-visible { outline-color: currentColor; }
+.movo-qr-dialog[data-store] .movo-qr-dialog-content > svg {
+  border-radius: 22px;
+  forced-color-adjust: none;
+  width: min(100%, 360px);
+  width: min(100%, 360px, max(160px, 100dvh - 184px));
+}
+.movo-qr-dialog-hint { margin: 0; color: var(--store-hint); font-size: 13px; text-align: center; text-wrap: balance; }
+/* At large text sizes, prioritize the title, close button and scan surface.
+   The same guidance is always present beneath the codes on the sheet. */
+@container (width < 12em) {
+  .movo-qr-dialog-hint { display: none; }
+}
+@media (orientation: landscape) and (max-height: 490px) and (min-width: 550px) {
+  .movo-qr-dialog[data-store] {
+    width: min(584px, calc(100% - 32px));
+    padding: 12px;
+  }
+  .movo-qr-dialog[data-store] .movo-qr-dialog-content {
+    grid-template-columns: 1fr minmax(0, min(50%, 100dvh - 56px));
+    align-content: center;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .movo-qr-dialog[data-store] .movo-qr-dialog-header { align-self: end; }
+  .movo-qr-dialog[data-store] .movo-qr-dialog-content > svg { grid-column: 2; grid-row: 1 / 3; width: 100%; }
+  .movo-qr-dialog-hint { text-align: start; padding-inline-start: 4px; align-self: start; }
+}
+@media (forced-colors: active) {
+  .movo-qr-dialog[data-store] .movo-qr-dialog-close { outline: 1px solid ButtonText; }
+}

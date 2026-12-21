@@ -29,31 +29,35 @@ export function lensGeometry(w, h, density, refraction = CLARITY.refraction, rad
 }
 
 // Signed distance to the shape's inner (straight-edged) core. The rounded perimeter bends the page; with `zoom` the
-// whole face also samples toward its centre (a gentle magnification), still fading to nothing at the very edge.
-export function lensOffset({ w, h, r, reach, bend, zoom = 0 }, x, y) {
+// whole face also samples toward its centre (a gentle magnification).
+export function lensOffset({ w, h, r, reach, bend, zoom = 0, label = false }, x, y) {
   const height = h ?? 2 * r;
   const dx = Math.max(r, Math.min(x, w - r)) - x, dy = Math.max(r, Math.min(y, height - r)) - y;
-  const distance = Math.hypot(dx, dy);
+  const distance = Math.sqrt(dx * dx + dy * dy);
   const depth = r - distance;
   if (depth < 0) return [0, 0];
-  const mx = zoom ? (w / 2 - x) * zoom : 0, my = zoom ? (height / 2 - y) * zoom : 0;
+  // A sliding chip crosses live type. Taper its displacement smoothly to zero through the text line.
+  const strength = label ? Math.min(1, ((height / 2 - y) / (height * .44)) ** 4) : 1;
+  const mx = (w / 2 - x) * zoom * strength, my = (height / 2 - y) * zoom * strength;
   if (depth >= reach || !distance) return [mx, my];
-  const amount = bend * Math.pow(1 - depth / reach, 4.44) / distance;
+  // A quadratic shoulder distributes the same peak bend across the visible edge of the glass.
+  // Both displacement and slope reach zero smoothly at the flat centre.
+  const t = 1 - depth / reach;
+  const amount = bend * t * t * strength / distance;
   return [dx * amount + mx, dy * amount + my];
 }
 
-function displacement(lens) {
-  const canvas = document.createElement('canvas');
-  canvas.width = lens.width;
-  canvas.height = lens.height;
-  const context = canvas.getContext('2d');
-  if (!context) return null;
-  const pixelX = lens.w / lens.width, pixelY = lens.h / lens.height;
-  const shifts = new Float32Array(lens.width * lens.height * 2);
+/** Write the horizontal and vertical offsets into the red and green channels and return the SVG scale. */
+export function writeLensPixels(lens, bytes) {
+  // A rounded rectangle has two mirror axes. Sample just the top-left quarter, even on high-density screens.
+  const { width, height } = lens;
+  const pixelX = lens.w / width, pixelY = lens.h / height;
+  const cols = Math.ceil(width / 2), rows = Math.ceil(height / 2);
+  const shifts = new Float32Array(cols * rows * 2);
   let span = 0;
-  for (let j = 0, i = 0; j < lens.height; j++) {
+  for (let j = 0, i = 0; j < rows; j++) {
     const y = (j + .5) * pixelY;
-    for (let k = 0; k < lens.width; k++, i += 2) {
+    for (let k = 0; k < cols; k++, i += 2) {
       const [xShift, yShift] = lensOffset(lens, (k + .5) * pixelX, y);
       shifts[i] = xShift; shifts[i + 1] = yShift;
       span = Math.max(span, Math.abs(xShift), Math.abs(yShift));
@@ -61,15 +65,43 @@ function displacement(lens) {
   }
   // The map is scaled to its largest shift so the 8-bit channels keep their full precision (no banding, no clipping).
   span = span || 1;
-  const pixels = context.createImageData(lens.width, lens.height);
-  const bytes = pixels.data;
-  for (let i = 0, b = 0; i < shifts.length; i += 2, b += 4) {
-    bytes[b] = 127.5 + 127.5 * shifts[i] / span;
-    bytes[b + 1] = 127.5 + 127.5 * shifts[i + 1] / span;
-    bytes[b + 3] = 255;
+  const gain = 127.5 / span;
+  for (let y = 0, i = 0; y < rows; y++) {
+    const top = y * width, bottom = (height - 1 - y) * width;
+    for (let x = 0; x < cols; x++, i += 2) {
+      const mirror = width - 1 - x;
+      const tl = 4 * (top + x), tr = 4 * (top + mirror);
+      const bl = 4 * (bottom + x), br = 4 * (bottom + mirror);
+      const dx = shifts[i] * gain, dy = shifts[i + 1] * gain;
+      bytes[tl] = bytes[bl] = 127.5 + dx;
+      bytes[tr] = bytes[br] = 127.5 - dx;
+      bytes[tl + 1] = bytes[tr + 1] = 127.5 + dy;
+      bytes[bl + 1] = bytes[br + 1] = 127.5 - dy;
+      bytes[tl + 3] = bytes[tr + 3] = bytes[bl + 3] = bytes[br + 3] = 255;
+    }
   }
+  return 2 * span;
+}
+
+// Header and chip sizes repeat across screens. Retain only recent geometry PNGs, never page pixels.
+const maps = new Map();
+const MAX_MAPS = 8;
+
+function displacement(lens) {
+  const key = [lens.w, lens.h, lens.r, lens.width, lens.height, lens.bend, lens.zoom, lens.label].join(':');
+  if (maps.has(key)) return maps.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = lens.width;
+  canvas.height = lens.height;
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  const pixels = context.createImageData(lens.width, lens.height);
+  const scale = writeLensPixels(lens, pixels.data);
   context.putImageData(pixels, 0, 0);
-  return { url: canvas.toDataURL(), width: lens.w, height: lens.h, scale: 2 * span };
+  const map = { url: canvas.toDataURL(), width: lens.w, height: lens.h, scale };
+  if (maps.size >= MAX_MAPS) maps.delete(maps.keys().next().value);
+  maps.set(key, map);
+  return map;
 }
 
 /**
@@ -108,18 +140,22 @@ function useLensMap(getTarget, id, refraction, enabled = true, size = null, zoom
   useEffect(() => {
     const target = enabled ? getTarget() : null;
     if (!target || !lensSupported(id)) { setMap(null); return undefined; }
-    const reduce = window.matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)');
+    // Keep listening while motion is disabled, so switching it back on restores the tab and chip lenses.
+    const reduce = window.matchMedia(
+      '(prefers-reduced-transparency: reduce), (forced-colors: active), (prefers-contrast: more)' +
+      (zoom ? ', (prefers-reduced-motion: reduce)' : '')
+    );
     let last, frame = 0;
     const update = () => {
       frame = 0;
-      if (reduce.matches) { last = null; setMap(null); return; }
+      if (reduce.matches || (zoom && !glideAllowed())) { last = null; setMap(null); return; }
       const width = size ? size.width : target.offsetWidth, height = size ? size.height : target.offsetHeight;
       if (!width || !height) return;
       const lens = lensGeometry(width, height, window.devicePixelRatio, refraction, cornerRadius(target, width, height), zoom);
       if (last?.width === lens.width && last?.height === lens.height && last?.r === lens.r) return;
       last = lens;
       // Only the lens geometry is rasterized, once per size change.
-      try { setMap(displacement(lens)); } catch { setMap(null); }
+      try { setMap(displacement({ ...lens, label: Boolean(size && zoom) })); } catch { setMap(null); }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
@@ -173,17 +209,22 @@ const pillOf = svg => svg?.parentElement?.querySelector('.nav-pill') || null;
 export default function DockRefraction() {
   const ref = useRef(null);
   const map = useLensMap(() => barOf(ref.current), 'movo-lens', CLARITY.refraction);
-  return <LensFilter svgRef={ref} id="movo-lens" map={map} />;
+  // A backdrop filter on the nav itself would isolate its children from the scrolling page.
+  // Put the glass behind them so the selected button can refract the live view too.
+  return <>
+    <LensFilter svgRef={ref} id="movo-lens" map={map} />
+    {map && <span className="dock-lens" aria-hidden="true" />}
+  </>;
 }
 
 /**
- * The tab highlight while it glides between tabs (Clarity at 100% refraction), web and Android. Mounted with or
+ * The selected tab and the lens that glides between tabs (Clarity at 100% refraction), web and Android. Mounted with or
  * without the Glass setting (the owner asked for this glide everywhere on the web dock); no map is built when the
  * glide itself is off (reduced motion, the iPhone app).
  */
 export function PillRefraction() {
   const ref = useRef(null);
-  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, glideAllowed(), null, DROP_ZOOM);
+  const map = useLensMap(() => pillOf(ref.current), 'movo-pill-lens', PILL_CLARITY.refraction, true, null, DROP_ZOOM);
   return <LensFilter svgRef={ref} id="movo-pill-lens" map={map} clear />;
 }
 
@@ -211,5 +252,6 @@ export function useLiquidLens(ref, { enabled = true, refraction = PILL_CLARITY.r
     el.setAttribute('data-lens', '');
     return () => { el.style.removeProperty('--lens-filter'); el.removeAttribute('data-lens'); };
   }, [ref, id, map]);
-  return on ? <LensFilter id={id} map={map} /> : null;
+  // Moving chips pass over translucent surfaces, just like the dock's clear drop.
+  return on ? <LensFilter id={id} map={map} clear={zoom > 0} /> : null;
 }

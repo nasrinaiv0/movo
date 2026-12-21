@@ -15,3 +15,9 @@ test('clamps radii so tiny boxes still give a valid outline', () => {
 test('mask is an inline SVG data URL', () => {
   expect(notchMask(10, 10, 4, 4)).toMatch(/^url\("data:image\/svg\+xml,/);
 });
+
+test('the measured cut follows the month pill to the left in RTL', () => {
+  const mask = rtl => decodeURIComponent(notchMask(340, 154, 140, 46, { rtl }));
+  expect(mask(true)).toContain('transform="translate(340 0) scale(-1 1)"');
+  expect(mask(false)).not.toContain('transform=');
+});

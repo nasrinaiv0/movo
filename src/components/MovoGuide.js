@@ -49,7 +49,8 @@ function ControlLabel({ children }) {
 
 // The recording and the offline transcript use a single timeline. A chapter choice
 // belongs to this visit only and never advances onboarding or writes financial data.
-export default function MovoGuide({ onDone, firstLaunch = false }) {
+export default function MovoGuide({ onDone, firstLaunch = false, initialChapter }) {
+  const start = chapters.find(item => item.title === initialChapter)?.start || 0;
   const dialog = useRef(null);
   const panel = useRef(null);
   const done = useRef(null);
@@ -58,10 +59,10 @@ export default function MovoGuide({ onDone, firstLaunch = false }) {
   const media = useRef(null);
   const steps = useRef(null);
   const readSwitch = useRef(null);
-  const resume = useRef(null);
+  const resume = useRef(start || null);
   const metadataLoaded = useRef(false);
   const opener = useRef(document.activeElement);
-  const [seconds, setSeconds] = useState(0);
+  const [seconds, setSeconds] = useState(start);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
   const [muted, setMuted] = useState(firstLaunch);

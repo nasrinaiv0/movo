@@ -20,7 +20,7 @@ export default function Menu({ c }) {
     { icon: 'renew', tone: 'purple', title: 'Subscriptions', sub: subSummary.activeCount ? tr('{n} active · {amount}/month', { n: subSummary.activeCount, amount: shown(show, money(subSummary.monthly, undefined, 0)) }) : tr('Track renewals before they charge'), badge: c.subsBadge || null, onClick: () => go('Subscriptions') },
     { icon: 'cashback', tone: 'pink', title: 'Cashback', sub: tr('Rewards and cashback'), onClick: () => go('Cashback') },
     { icon: 'calendarClock', tone: 'orange', title: 'Scheduled', sub: tr('Upcoming payments'), onClick: () => go('ScheduledTransactions') },
-    { icon: 'planning', tone: 'blue', title: 'Financial planning', sub: tr('Plans, limits, bills and debts'), onClick: () => go('FinancialPlanning') },
+    { guide: 'planning', icon: 'planning', tone: 'blue', title: 'Financial planning', sub: tr('Plans, limits, bills and debts'), onClick: () => go('FinancialPlanning') },
     { icon: 'limits', tone: 'teal', title: 'Plans & limits', sub: tr('Savings goals and spending limits'), onClick: () => c.openBudgets('plans') },
     { icon: 'exchange', tone: 'teal', title: 'Exchange rates', sub: tr('Convert currencies'), onClick: () => go('ExchangeRates') },
     { icon: 'crypto', tone: 'amber', title: 'Crypto market', sub: tr('Prices and watchlist'), onClick: () => go('CryptoMarket') },
@@ -37,7 +37,7 @@ export default function Menu({ c }) {
       <Icon name="chevron" size={16} />
     </button>
     <section className="menu-grid" aria-label={tr('Menu')}>
-      {items.map(it => <button type="button" key={it.title} className="card menu-tile" onClick={it.onClick}>
+      {items.map(it => <button type="button" key={it.title} data-guide={it.guide} className="card menu-tile" onClick={it.onClick}>
         <span className={`menu-tile-icon mt-${it.tone}`}><Icon name={it.icon} size={it.icon === 'limits' ? 26 : 22} strokeWidth={1.9} />{it.badge ? <i>{it.badge}</i> : null}</span>
         <strong>{tr(it.title)}</strong><small>{it.sub}</small>
       </button>)}

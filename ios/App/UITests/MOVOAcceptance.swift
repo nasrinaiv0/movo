@@ -163,6 +163,7 @@ final class MOVOAcceptance: XCTestCase {
         case walkthrough = "Skip"
         case agreement = "Accept and continue"
         case plans = "Close MOVO plans"
+        case tour = "Close Interactive tour"
         case menu = "Menu"
 
         static func visible(buttons: Set<String>, menuEnabled: Bool, completed: Set<GuestStep>) -> GuestStep? {
@@ -219,6 +220,9 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
         completed.insert(.plans)
         XCTAssertNil(current(["Close MOVO plans", "Menu"]))
+        XCTAssertEqual(current(["Close Interactive tour", "Menu"]), .tour)
+        completed.insert(.tour)
+        XCTAssertNil(current(["Close Interactive tour", "Menu"]))
         XCTAssertNil(current(["Menu"], enabled: false))
         XCTAssertEqual(current(["Menu"]), .menu)
         XCTAssertNil(current([]))
@@ -435,6 +439,12 @@ final class MOVOAcceptance: XCTestCase {
                 let accept = web.buttons["Accept and continue"]
                 if !accept.isEnabled { age.tap() }
                 XCTAssertTrue(tapIfVisible(accept, timeout: 10), "Unable to accept synthetic guest setup")
+            case .tour:
+                // The live tour uses the web controls for its highlights. Dismiss it
+                // through the visible button before checking the native rail.
+                let closeTour = web.buttons[step.rawValue]
+                XCTAssertTrue(tapIfVisible(closeTour, timeout: 10), "Unable to close the interactive tour")
+                XCTAssertTrue(closeTour.waitForNonExistence(timeout: 10), "Tour stayed open after dismissal")
             case .menu:
                 let remaining = overallDeadline - ProcessInfo.processInfo.systemUptime
                 guard remaining > 0 else { break }
