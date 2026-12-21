@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Native iOS glass behind confirmations and the AI consent dialog
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#native-ios-glass-behind-confirmations-and-the-ai-consent-dialog). Every standard sheet already opens over Apple's Liquid Glass in the iOS app. Confirmations and the NasrinAI consent dialog now use the same native glass. The web and Android keep their current surfaces. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Refresh the handover again
 
 Claude · [Remaining work](engineering/handovers/2026-12-21-pr512.md#progress-since-this-handover-claude-2026-12-21). Marks the plan gate, guide controls, selector glass, CSV sync stall, service icons and card style as done, and narrows what is still open. Documentation only. Draft only.

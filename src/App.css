@@ -10732,3 +10732,18 @@ html.ios-interface .movo-app .quick-add-sheet {
 .sheet .style-section-title { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 0; }
 .sheet .style-section-count { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sheet .style-section-title + .style-grid { margin-top: 10px; }
+
+/* ── Native Liquid Glass behind centred dialogs (PR #512, 2026-12-21) ─────────
+   Owner: "make all sheets use the native iOS glass effect". Confirmations and
+   the NasrinAI consent dialog follow the same capture → reveal → glass steps
+   as sheets (components/useNativePanelGlass.js); UIKit draws the dim and the
+   glass panel, so the web layer drops its own until the bridge falls back. */
+.movo-app :is(.confirm-layer, .movo-ai-consent-backdrop)[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
+html.native-sheet-glass .movo-app.movo-app :is(.confirm-backdrop, .movo-ai-consent-backdrop)[data-glass-active] {
+  visibility: visible; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.native-sheet-glass .movo-app.movo-app .confirm-backdrop[data-glass-active] + .confirm-dialog,
+html.native-sheet-glass .movo-app.movo-app .movo-ai-consent-backdrop[data-glass-active] > .movo-ai-consent-dialog {
+  background: transparent !important; box-shadow: none !important; border-color: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
