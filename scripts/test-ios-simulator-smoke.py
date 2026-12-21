@@ -444,6 +444,25 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("attempt-1/bootstrap-summary.txt", paths)
         self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
 
+    # iPhone 17 Pro Max, job 156753952051. The XCTest runner's waiter
+    # stalled in bootstrap. There was no app test case or suite yet.
+    stalled_waiter = (
+        "MOVOVisualAcceptance-Runner[24890:73765] [Default] Running tests...\n"
+        "Testing failed:\n\tMOVOVisualAcceptance-Runner (24890) encountered an error "
+        "(The test runner crashed while preparing to run tests: MOVOVisualAcceptance-Runner "
+        "at -[XCTWaiter(StallHandling) handleStalledWait:])\n** TEST FAILED **\nTesting started\n"
+    )
+
+    def test_stalled_xctest_waiter_can_reuse_the_same_build_once_before_tests(self):
+        status, commands, paths = self.run_xctest_attempts((65, self.stalled_waiter), (0, "** TEST SUCCEEDED **\n"))
+        self.assertIsNone(status)
+        self.assertEqual(["test", "test-without-building"],
+                         [command[-1] for command in commands if command[0] == "xcodebuild"])
+        self.assertIn("attempt-1/bootstrap-summary.txt", paths)
+        self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
+        failed, _, _ = self.run_xctest_attempts((65, self.stalled_waiter), (65, self.stalled_waiter))
+        self.assertIn("failed on attempt 2", failed)
+
     def test_xctest_does_not_retry_after_an_assertion_or_app_crash(self):
         for log in (
             "Test Suite 'Acceptance' started at 05:50:52.\n" + self.preparation_exit,
@@ -452,6 +471,11 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             self.preparation_exit.replace("while preparing to run tests", "while running tests"),
             self.preparation_exit.replace("MOVOVisualAcceptance-Runner", "App"),
             self.preparation_exit.replace("signal kill", "signal abort"),
+            "Test Suite 'MOVOAcceptance' started.\n" + self.stalled_waiter,
+            "XCTAssertTrue failed\n" + self.stalled_waiter,
+            self.stalled_waiter.replace("handleStalledWait:", "otherCrash:"),
+            self.stalled_waiter.replace("MOVOVisualAcceptance-Runner (24890)", "App (24890)"),
+            self.stalled_waiter.replace("preparing to run tests", "running tests"),
             "Test Case '-[Acceptance testAppearance]' started.\nXCTAssertTrue failed\n" + self.bootstrap_exit,
             "Test case 'Acceptance.testAppearance()' failed on 'iPad'.\n" + self.bootstrap_exit,
             "MOVOAcceptance.swift:92: error: XCTFail failed\n" + self.bootstrap_exit,

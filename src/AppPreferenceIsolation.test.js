@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { webcrypto } from 'crypto';
 import { clearHybridOwner } from './lib/hybridLocalStore';
+import { getCustomStickers, replaceCustomStickers } from './lib/stickers';
 import { saveLocalAccountQr, getLocalAccountQr } from './lib/accountQrLocalStore';
 import { putLocalAttachment, getLocalAttachment } from './lib/localAttachments';
 import React, { act } from 'react';
@@ -66,7 +67,7 @@ jest.mock('./lib/financeRepository', () => ({
   listAccounts: async () => [], listTransactions: async () => [],
   listBudgets: async () => [], createBudget:(...args)=>mockCreateBudget(...args), listAutomationInbox: async () => [],
   loadPreferences: (...args) => mockLoadPreferences(...args), savePreferences: (...args) => mockSavePreferences(...args),
-  savePreferencesIfUnchanged: (...args) => Promise.resolve(mockSavePreferences(...args)).then(row => row || { updated_at: 'saved' }),
+  savePreferencesIfUnchanged: (...args) => Promise.resolve(mockSavePreferences(...args)).then(row => row === false ? null : row || { updated_at: 'saved' }),
   deleteAllCloudData: (...args) => mockClearCloud(...args),
   deleteMyAccount: (...args) => mockDeleteAccount(...args),
   purgeArchivedAutomations: async () => null, listArchivedAutomations: async () => [],
@@ -268,6 +269,82 @@ describe('account preference isolation through real App auth transitions', () =>
     expect(mockContext.prefs.subscriptions).toEqual([]);
     await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
     expect(mockSavePreferences).not.toHaveBeenCalledWith(A,expect.objectContaining({subscriptions:expect.arrayContaining([expect.objectContaining({id:'new-sub'})])}),expect.anything(),expect.anything());
+  });
+  const artwork = id => ({ id, src: 'data:image/png;base64,YQ==', name: id, custom: true });
+  test('sticker changes merge against the latest server row, including concurrent removals and a restart', async () => {
+    const old = artwork('old'), local = artwork('local'), other = artwork('other');
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: [old], updated_at: 'rev-1' });
+    await auth(A); await settle();
+    expect(getCustomStickers()).toEqual([old]);
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: [other], updated_at: 'rev-2' });
+    mockSavePreferences.mockResolvedValue({ updated_at: 'rev-3' });
+    act(() => { replaceCustomStickers([local, old]); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1750)); });
+    expect(mockSavePreferences).toHaveBeenCalledWith(A, expect.any(Object), [local, other], 'rev-2');
+    expect(getCustomStickers()).toEqual([local, other]);
+    const durable = readPreferenceScope(setup, A);
+    expect(durable.stickers).toEqual([local, other]);
+    expect(durable.confirmed.stickerIds).toEqual(['local', 'other']);
+    expect(JSON.stringify(durable.confirmed)).not.toContain('data:image');
+    await act(async () => root.unmount());
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: [], updated_at: 'rev-4' });
+    root = createRoot(container);
+    await act(async () => root.render(<App />));
+    await auth(A); await settle();
+    expect(getCustomStickers()).toEqual([]);
+    expect(readPreferenceScope(setup, A).stickers).toEqual([]);
+  });
+  test('a losing sticker write retries against the competing revision without replacing its artwork', async () => {
+    mockLedger.mockResolvedValue(ledger(A));
+    const local = artwork('local'), other = artwork('other');
+    const first = { prefs: setup, stickers: [], updated_at: 'rev-1' };
+    mockLoadPreferences.mockResolvedValue(first);
+    await auth(A); await settle();
+    mockLoadPreferences.mockResolvedValueOnce(first).mockResolvedValue({ ...first, stickers: [other], updated_at: 'rev-2' });
+    mockSavePreferences.mockResolvedValueOnce(false).mockResolvedValue({ updated_at: 'rev-3' });
+    act(() => { replaceCustomStickers([local]); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1750)); });
+    expect(mockSavePreferences).toHaveBeenNthCalledWith(1, A, expect.any(Object), [local], 'rev-1');
+    expect(mockSavePreferences).toHaveBeenNthCalledWith(2, A, expect.any(Object), [local, other], 'rev-2');
+    expect(readPreferenceScope(setup, A).stickers).toEqual([local, other]);
+  });
+  test('a library larger than the former limit is preserved across owner changes', async () => {
+    const local = artwork('local');
+    const remote = Array.from({ length: 40 }, (_, i) => artwork('remote-' + i));
+    savePreferenceScope(A, setup, [local]);
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: remote, updated_at: 'rev-1' });
+    await auth(A); await settle();
+    expect(getCustomStickers()).toEqual([local, ...remote]);
+    expect(readPreferenceScope(setup, A).stickers).toEqual([local, ...remote]);
+    mockLoadPreferences.mockResolvedValue(null);
+    mockLedger.mockResolvedValue(ledger(B));
+    await auth(B); await settle();
+    expect(getCustomStickers()).toEqual([]);
+    expect(readPreferenceScope(setup, A).stickers).toHaveLength(41);
+  });
+  test('a sticker added during a preference write survives its acknowledgement and owner switches', async () => {
+    const first = artwork('first'), second = artwork('second'), other = artwork('remote');
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: [], updated_at: 'rev-1' });
+    let finish;
+    mockSavePreferences.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
+    await auth(A); await settle();
+    mockLoadPreferences.mockResolvedValue({ prefs: setup, stickers: [other], updated_at: 'rev-2' });
+    act(() => { replaceCustomStickers([first]); });
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 1750)); });
+    expect(finish).toEqual(expect.any(Function));
+    await act(async () => {
+      replaceCustomStickers([second, first]);
+      finish({ updated_at: 'rev-3' });
+    });
+    expect(readPreferenceScope(setup, A).stickers).toEqual([second, first, other]);
+    mockLoadPreferences.mockResolvedValue(null);
+    mockLedger.mockResolvedValue(ledger(B));
+    await auth(B); await settle();
+    expect(getCustomStickers()).toEqual([]);
+    expect(readPreferenceScope(setup, B).stickers).toEqual([]);
   });
   test('CAS acknowledgement preserves a simultaneous unsent preference edit in durable working values', async () => {
     mockLedger.mockResolvedValue(ledger(A));
@@ -749,6 +826,9 @@ describe('account preference isolation through real App auth transitions', () =>
     try {
       mockTier = 'pro_plus';
       await auth(A);
+      for (let i = 0; i < 15 && !visibleNav(); i++) await settle();
+      expect(visibleNav()).not.toBeNull();
+      expect(mockContext.session?.user?.id).toBe(A);
       expect(mockContext.prefs.autoLog).toBe(false);
       await act(async () => { mockContext.openAutoLog(); });
       expect(requests[0]).toMatchObject({ action: 'register', deviceKey });

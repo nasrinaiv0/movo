@@ -116,7 +116,9 @@ jest.mock('./lib/offlineSyncCloudAdapter', () => {
   return { ...actual,
     insertOfflineTransaction: async (row, owner) => { guard(); mockCalls.insert.push([row, owner]); actual.offlineUploadProblem('transactions', row, row.user_id || '123e4567-e89b-42d3-a456-426614174000');
       const saved = { ...row, source: String(row.source).toLowerCase() === 'manual' ? 'manual' : row.source, updated_at: mockStamp() };
-      mockServer.transactions.push(saved); return saved; },
+      mockServer.transactions.push(saved);
+      mockServer.afterUpload?.();
+      return saved; },
     deleteOfflineTransactionCAS: async (id, revision, owner) => { guard(); mockCalls.remove.push([id, revision, owner]);
       const row = mockServer.transactions.find(item => item.id === id);
       if (!row) return false;
@@ -130,7 +132,7 @@ jest.mock('./lib/offlineSyncCloudAdapter', () => {
 // eslint-disable-next-line import/first
 import App from './App';
 // eslint-disable-next-line import/first
-import { loadOfflineWorkspace } from './lib/offlineWorkspaceStore';
+import { loadOfflineWorkspace, saveOfflineWorkspace } from './lib/offlineWorkspaceStore';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = jest.fn();
@@ -178,6 +180,7 @@ describe('offline-first with Cloud Sync on', () => {
     mockFixtureDate = new Date(); mockFixtureDate.setMilliseconds(0);
     mockNet.down = false; mockRevision = 0; mockCalls.create = []; mockCalls.insert = []; mockCalls.remove = []; mockCalls.signOut = 0;
     mockCreate.mode = 'offline'; mockGate.resolve = null; mockGate.reject = null;
+    mockServer.afterUpload = null;
     mockServer.accounts = [{ id: ACCOUNT, user_id: OWNER, name: 'BPI', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', opening_balance: 5000, is_archived: false, display_order: 0, created_at: mockFixtureDate.toISOString(), updated_at: mockFixtureDate.toISOString() }];
     mockServer.transactions = [{ id: EXISTING, user_id: OWNER, account_id: ACCOUNT, transfer_to_account_id: null, transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Bakery', category: 'Food', note: null, occurred_at: mockFixtureDate.toISOString(), source: 'manual', external_reference: null, is_pending: false, created_at: mockFixtureDate.toISOString(), updated_at: mockStamp(), payment_reference: null, receipt_note: null, receipt_path: null, schedule_id: null }];
     window.localStorage.clear();
@@ -296,7 +299,13 @@ describe('offline-first with Cloud Sync on', () => {
     expect(mockServer.transactions).toHaveLength(1);
   });
 
-  test('with Cloud Sync on, "Save locally" on a CSV import updates every page and uploads the rows', async () => {
+  test.each([false, true])('CSV uploads reach a clean device copy with concurrent settings save = %s', async concurrent => {
+    const settings = { theme: 'dark', subscriptions: [{ id: 'verified-payment' }] };
+    if (concurrent) mockServer.afterUpload = () => {
+      const copy = loadOfflineWorkspace(OWNER);
+      expect(copy.dirty).toBe(true);
+      expect(saveOfflineWorkspace(OWNER, { ...copy, preferenceBase: settings })).toBe(true);
+    };
     await nav(container, 'Wallet');
     await click(container, 'More');
     await click(container, 'Import CSV');
@@ -311,6 +320,7 @@ describe('offline-first with Cloud Sync on', () => {
     // Shown on the pages at once, then uploaded through the verified sync and back in cloud mode.
     await waitFor(() => mockServer.transactions.some(t => t.merchant === 'Jollibee'), 'the automatic upload');
     await waitFor(() => loadOfflineWorkspace(OWNER).dirty === false, 'a clean device copy');
+    if (concurrent) expect(loadOfflineWorkspace(OWNER).preferenceBase).toEqual(settings);
     expect(mockCalls.insert).toEqual([[expect.objectContaining({ merchant: 'Jollibee', account_id: ACCOUNT, source: 'CSV Import' }), OWNER]]);
     await click(container, 'Close Import transactions');
     await nav(container, 'Transactions');

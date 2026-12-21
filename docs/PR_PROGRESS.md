@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Preserve concurrent settings during CSV sync and recover stalled iPhone runners
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#account-and-artwork-checks). Retained encrypted artwork recovery and immediate owner isolation during integration. Verified CSV concurrency and bounded pre-test recovery. Hosted and visual review continue.
+
 ## 2026-12-21 — Keep owner settings and artwork consistent across devices and verify native startup
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserve device-only credentials and pending edits while reconciling settings. Correct the system tab bar inset and Keychain access on the first simulator launch.

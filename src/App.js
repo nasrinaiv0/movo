@@ -728,6 +728,15 @@ function App() {
       const captured=(await withTimeout(listOwnerSyncOperations(owner),CLOUD_READ_TIMEOUT_MS)).map(op=>op.id);
       if(!stable())throw later();
       let previous=loadOfflineWorkspace(owner);
+      // The encrypted settings acknowledgement can update its compatibility
+      // copy while a ledger upload is in flight. Every other field, including
+      // the approval flag and deletion journal, must still match exactly.
+      const checkedCopy = () => {
+        if (!stable()) throw later();
+        const latest = loadOfflineWorkspace(owner);
+        if (!sameValue(previous, latest && { ...latest, preferenceBase: previous?.preferenceBase })) throw later();
+        return latest;
+      };
       if(!online())throw later();
       const before=pulse||await readPulse(owner);
       if(!stable())throw later();
@@ -746,12 +755,12 @@ function App() {
       const canUpload=writable&&!held;
       if(canUpload&&allowOffline&&previous?.requiresManualSync){
         await approveHybridOperations(owner,captured);
-        if(!stable()||!sameValue(loadOfflineWorkspace(owner),previous))throw later();
-        if(!saveOfflineWorkspace(owner,{...previous,requiresManualSync:false}))throw Error('sync_approval_failed');
+        if(!saveOfflineWorkspace(owner,{...checkedCopy(),requiresManualSync:false}))throw Error('sync_approval_failed');
         previous=loadOfflineWorkspace(owner);
       }
       const result=await checkedWorkspace({owner,previous,before,current:stable,canUpload,preferencesReady:!preferenceBlockedRef.current.has(owner)});
-      if(!stable()||pendingLocalDataRef.current?.ownerId===owner||!sameValue(loadOfflineWorkspace(owner),previous))throw later();
+      if(pendingLocalDataRef.current?.ownerId===owner)throw later();
+      const latest = checkedCopy();
       const {accountsTransactions:confirmed,postings,activities,inbox,bills,billOccurrences,budgets,preferences}=result;
       const shared={...previous?.working,...confirmed,accounting_postings:postings,accounting_activities:activities,
         financial_bills:bills,bill_occurrences:billOccurrences,budgets};
@@ -761,7 +770,8 @@ function App() {
         requiresManualSync:pending&&previous.requiresManualSync,
         lastConfirmedAt:new Date().toISOString(),pendingDeletions:pending?previous.pendingDeletions:{},
         deletedRows:pending?previous.deletedRows:{},
-        preferenceBase:preferences?.prefs?cloudSafePreferences(preferences.prefs):previous?.preferenceBase||null};
+        preferenceBase:!sameValue(previous?.preferenceBase, latest?.preferenceBase) ? latest.preferenceBase :
+          preferences?.prefs ? cloudSafePreferences(preferences.prefs) : previous?.preferenceBase || null};
       if(!saveOfflineWorkspace(owner,synced))throw Error('sync_storage_unavailable');
       syncedCopyRef.current={ownerId:owner,at:synced.lastConfirmedAt,transactions:working.transactions};
       // Keep this verified owner's settings and ledger together before the

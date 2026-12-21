@@ -156,7 +156,7 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
 
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
                                    require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
-    """Retry one killed XCTest runner only during startup, before any suite or case starts."""
+    """Retry one killed or stalled XCTest runner only during startup, before any suite or case starts."""
     for attempt in (1, 2):
         attempt_dir = evidence / f"attempt-{attempt}"
         attempt_dir.mkdir(parents=True)
@@ -202,8 +202,10 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
             and status == 65
             and re.search(
                 r"^[ \t]*MOVOVisualAcceptance-Runner \(\d+\) encountered an error "
-                r".*Early unexpected exit, operation never finished bootstrapping"
-                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)\s*$",
+                r"(?:.*Early unexpected exit, operation never finished bootstrapping"
+                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)"
+                r"|\(The test runner crashed while preparing to run tests: MOVOVisualAcceptance-Runner "
+                r"at -\[XCTWaiter\(StallHandling\) handleStalledWait:\]\))\s*$",
                 output, re.MULTILINE,
             )
             and not re.search(
@@ -220,7 +222,7 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 (attempt_dir / "bootstrap-summary.txt").write_text(summary[:16384])
             except SmokeFailure as error:
                 print(f"::warning::Could not read the failed XCTest summary: {error}", flush=True)
-        print("::warning::XCTest runner was killed during startup. Restarting the selected simulator for one retry.",
+        print("::warning::XCTest runner failed during startup. Restarting the selected simulator for one retry.",
               flush=True)
         recover_stalled_simulator(device_id, runner=runner)
         sleeper(POST_BOOT_SETTLE_SECONDS)
