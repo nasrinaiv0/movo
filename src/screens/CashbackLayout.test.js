@@ -54,6 +54,11 @@ test('Cashback shows records and estimates before rules, with whole-row rule tog
   expect(node.querySelector('.cashback-rule-fields')).not.toBeNull();
   // The Auto switch stays a separate control outside the row toggle.
   expect(row.querySelector('input[type="checkbox"]')).toBeNull();
+  const auto = row.parentElement.querySelector('[role="switch"]');
+  expect(auto.getAttribute('aria-label')).toContain('Synthetic bank');
+  await act(async () => auto.click());
+  expect(c.setPref).toHaveBeenCalledWith('cashbackRules', expect.objectContaining({ b1: expect.objectContaining({ enabled: true }) }));
+  expect(row.getAttribute('aria-expanded')).toBe('true');
 
   await act(async () => root.unmount());
   node.remove();

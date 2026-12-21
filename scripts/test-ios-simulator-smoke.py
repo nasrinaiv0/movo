@@ -230,7 +230,9 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         # The Wallet chips use aria-pressed. WebKit may export toggle controls
         # outside XCUIElementQuery.buttons. Never tap a balance tile as a fallback.
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
-        wallet = source.split('let wallet = app.buttons', 1)[1].split('let planning = web.buttons', 1)[0]
+        self.assertIn('let wallet = compact ? nativeBar.buttons["Wallet"]', source)
+        self.assertIn('let nativeMenu = compact ? nativeBar.buttons["Menu"]', source)
+        wallet = source.split('let wallet = compact ?', 1)[1].split('let planning = web.buttons', 1)[0]
         self.assertIn('web.descendants(matching: .any)', wallet)
         self.assertIn('label == %@', wallet)
         for title in ('"Cards"', '"Banks"', '"E-Wallets"'):

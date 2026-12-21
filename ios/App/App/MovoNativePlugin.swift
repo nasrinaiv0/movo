@@ -118,7 +118,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             // Shared guide and form actions resize with the system. Larger
             // accessibility labels can still wrap beyond this minimum.
             "buttonHeight": Double(min(72, max(44, ceil(headline.lineHeight + 22)))),
-            "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),
+            "topBarHeight": Double(chrome?.topBarHeight ?? max(48, headline.lineHeight + 12) + 6),
             "railWidth": Double(chrome?.railWidth ?? 0),
             "reduceMotion": UIAccessibility.isReduceMotionEnabled,
             "reduceTransparency": UIAccessibility.isReduceTransparencyEnabled,
@@ -503,7 +503,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             if self.chrome == nil {
-                self.chrome = GlassChrome(host: host) { [weak self] data in
+                self.chrome = GlassChrome(host: host, scrollView: self.bridge?.webView?.scrollView) { [weak self] data in
                     self?.notifyListeners("chromeTap", data: data)
                 }
             }

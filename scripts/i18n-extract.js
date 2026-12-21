@@ -8,7 +8,7 @@ const parser = require('@babel/parser');
 const SRC = path.join(__dirname, '..', 'src');
 const walkDir = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'i18n' ? [] : walkDir(path.join(d, e.name))) : [path.join(d, e.name)]));
 const files = walkDir(SRC).filter(f => /\.js$/.test(f) && !/\.test\.js$|setupTests|reportWebVitals|wallpapers\.js|Dashboard\.js/.test(f));
-const NON_UI_CALLS = /^(field|localStorage|sessionStorage|document|window|console|setSheet|setPref|setView|go|openLegal|querySelector|closest|matchMedia|addEventListener|removeEventListener|fetch|require|createElement|setAttribute|getItem|setItem|removeItem|toLocaleDateString|toLocaleTimeString|toLocaleString|test|replace|match|split|startsWith|endsWith|includes|indexOf|join|padStart|DateTimeFormat|NumberFormat|DisplayNames|URLSearchParams|setFilter|setWalletFilter|setTxFilter|setNFilter|setRange|setTab|setMode|setGenre|setWv|from|select|eq|order|insert|update|upsert|delete|limit|gte|lt|toDataURL|toBlob|createWorker|getUserMedia|setPointerCapture|animate|h|toFixed|scrollTo|scrollIntoView|focus|get|has|set|setNow|onPick|setPhase|setPendingLog|notifyLocal|onChange|setForm|setDraft)$/;
+const NON_UI_CALLS = /^(field|localStorage|sessionStorage|document|window|console|setSheet|setPref|setView|go|openLegal|querySelector|querySelectorAll|closest|matchMedia|addEventListener|removeEventListener|fetch|require|createElement|setAttribute|getItem|setItem|removeItem|toLocaleDateString|toLocaleTimeString|toLocaleString|test|replace|match|split|startsWith|endsWith|includes|indexOf|join|padStart|DateTimeFormat|NumberFormat|DisplayNames|URLSearchParams|setFilter|setWalletFilter|setTxFilter|setNFilter|setRange|setTab|setMode|setGenre|setWv|from|select|eq|order|insert|update|upsert|delete|limit|gte|lt|toDataURL|toBlob|createWorker|getUserMedia|setPointerCapture|animate|h|toFixed|scrollTo|scrollIntoView|focus|get|has|set|setNow|onPick|setPhase|setPendingLog|notifyLocal|onChange|setForm|setDraft)$/;
 const DATA_FILES = /(screens|components)\/|lib\/(format|stickers|autoLog|ocr|csvImport|demoData)\.js|App\.js/;
 const human = (s) => /[A-Za-z]{2}/.test(s) && !/^[a-z0-9_.\-/#:@%]+$/.test(s.trim()) && !/^[A-Z][a-z]+([A-Z][a-z]*)+$/.test(s.trim()) && !/^[A-Z0-9_]+$/.test(s.trim()) && !/^(https?:|mailto:|data:|\/|\.|#|var\(|rgba?\(|[a-z-]+:)/.test(s.trim()) && !/[{}<>=]|=>|\$\{/.test(s) && !/^[a-z]+[A-Z][A-Za-z]*$/.test(s.trim()) && !/^[a-z]{2}-[A-Z]{2}$/.test(s.trim()) && !/^\S+\.\S+$/.test(s.trim());
 // Names, brands, sample merchants and internal identifiers that are never translated.
@@ -43,7 +43,7 @@ for (const f of files) {
       const isKey = parent && parent.type === 'ObjectProperty' && parent.key === node;
       const attr = [...stack].reverse().find(n => n.type === 'JSXAttribute');
       const badAttr = attr && /^(className|key|type|role|id|htmlFor|name|value|href|src|accept|style|rel|target|inputMode|autoComplete|pattern|d|viewBox|transform|patternTransform|gradientTransform)$/.test(attr.name.name);
-      const call = [...stack].reverse().find(n => n.type === 'CallExpression');
+      const call = [...stack].reverse().find(n => n.type === 'CallExpression' || n.type === 'OptionalCallExpression');
       const callee = call && (call.callee.name || call.callee.property?.name);
       const badCall = call && NON_UI_CALLS.test(callee || '') && !(['tr', 'rich'].includes(callee));
       const binary = parent && (parent.type === 'BinaryExpression' || parent.type === 'SwitchCase');

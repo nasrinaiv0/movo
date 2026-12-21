@@ -40,7 +40,7 @@ export default function LoyaltySheet({ existing, initialType = 'membership', onS
         <option value="other">{tr('Other')}</option>
       </select></label>
       {form.type === 'other' && <label className="loyalty-field"><span>{tr('Custom card type')}</span><input aria-label={tr('Custom card type')} required value={form.cardType} maxLength={60} placeholder={tr('Enter card type if not listed')} onChange={e => set({ cardType: e.target.value })} /></label>}
-      <label className="loyalty-field"><span>{tr('Brand / provider')}</span><select aria-label={tr('Brand / provider')} value={provider} onChange={e => { setCustomProvider(e.target.value === 'Other'); set({ name: e.target.value === 'Other' ? '' : e.target.value, program: e.target.value === 'Other' ? '' : e.target.value }); }} required={false}>
+      <label data-guide="provider" className="loyalty-field"><span>{tr('Brand / provider')}</span><select aria-label={tr('Brand / provider')} value={provider} onChange={e => { setCustomProvider(e.target.value === 'Other'); set({ name: e.target.value === 'Other' ? '' : e.target.value, program: e.target.value === 'Other' ? '' : e.target.value }); }} required={false}>
         <option value="">{tr('Choose a provider')}</option>
         {LOYALTY_PROVIDERS.map(name => <option key={name} value={name}>{name === 'Other' ? tr('Other / custom brand') : name}</option>)}
       </select></label>

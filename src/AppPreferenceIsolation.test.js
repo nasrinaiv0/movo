@@ -389,6 +389,7 @@ describe('account preference isolation through real App auth transitions', () =>
       await act(async () => finishLookup({ prefs: { ...setup, legalAccepted: LEGAL_ACCEPTANCE_DATE,
         legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: '2026-12-08T00:00:00.000Z' } }));
       expect(container.querySelector('.setup-agreement, .movo-film')).toBeNull();
+      expect(readPreferenceScope({}, A).prefs.legalAcceptedRevision).toBe(LEGAL_VERSION);
       expect(container.querySelector('.bottom-nav.is-locked')).toBeNull();
       await auth(B);
       expect(container.querySelector('.setup-agreement')).not.toBeNull();

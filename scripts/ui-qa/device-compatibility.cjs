@@ -42,7 +42,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
         const rect = element => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
         return { window: { width: innerWidth, height: innerHeight }, bodyWidth: document.documentElement.scrollWidth, view: document.querySelector('main')?.dataset.view,
           pane: document.querySelector('.layout-pane') ? rect(document.querySelector('.layout-pane')) : null,
-          dialogs: [...document.querySelectorAll('[role=dialog]')].map(element => ({ ...rect(element), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth })) };
+          dialogs: [...document.querySelectorAll('[role=dialog]')].map(element => ({ ...rect(element), animation: getComputedStyle(element).animationName, sheet: element.classList.contains('sheet'), scrollWidth: element.scrollWidth, clientWidth: element.clientWidth })) };
       });
       const area = geometry.pane || { x: 0, y: 0, ...geometry.window };
       if (geometry.dialogs.some(d => d.scrollWidth > d.clientWidth + 1)) {
@@ -56,6 +56,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       }
       assert.ok(geometry.bodyWidth <= geometry.window.width + 1, `${step}: document overflow`);
       for (const dialog of geometry.dialogs) {
+        if (dialog.sheet) assert.equal(dialog.animation, 'none', step + ': reduced motion must suppress sheet entrances across breakpoints');
         assert.ok(dialog.x >= area.x - 1 && dialog.y >= area.y - 1 && dialog.x + dialog.width <= area.x + area.width + 1 && dialog.y + dialog.height <= area.y + area.height + 1, `${step}: dialog outside safe pane: ${JSON.stringify({ dialog, area })}`);
         assert.ok(dialog.scrollWidth <= dialog.clientWidth + 1, `${step}: dialog content overflow`);
       }
@@ -127,7 +128,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
     await page.setViewportSize({ width: 674, height: 898 });
-    await page.locator('[data-nav-target="NasrinAI"]').first().click();
+    await page.locator('nav.bottom-nav [data-nav-target="NasrinAI"][aria-haspopup="dialog"]').click();
     await page.locator('.quick-add-option').filter({ hasText: 'NasrinAI' }).click();
     await page.locator('main[data-view="NasrinAI"]').waitFor();
     await record('expanded-chat', true);

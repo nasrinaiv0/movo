@@ -103,3 +103,12 @@ test('the graph follows the filter: a month shows its days, and the filter contr
   expect(source).toContain('<Icon name="filterBars" size={18} />');
   expect(source).not.toContain('tx-period-filter-value');
 });
+
+test('billing cycle uses a single outlined funnel with no slider knobs', () => {
+  const React = require('react');
+  const { renderToStaticMarkup } = require('react-dom/server');
+  const Icon = require('../components/Icon').default;
+  const markup = renderToStaticMarkup(React.createElement(Icon, { name: 'filterBars' }));
+  expect(markup).toContain('<path');
+  expect(markup).not.toContain('<circle');
+});

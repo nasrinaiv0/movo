@@ -1,4 +1,4 @@
-import { lensGeometry, lensOffset, CLARITY, PILL_CLARITY, DROP_ZOOM } from './DockRefraction';
+import { lensGeometry, lensOffset, writeLensPixels, CLARITY, PILL_CLARITY, DROP_ZOOM } from './DockRefraction';
 
 test('Clarity keeps the reference optics and renders at the display density', () => {
   expect(CLARITY).toMatchObject({ refraction: 120, dispersion: 63, highlight: 100, blur: 0 });
@@ -31,6 +31,20 @@ test('the gliding highlight uses the same lens at 100% refraction', () => {
   expect(lensOffset(pill, 1, 23)[0]).toBeGreaterThan(2);
 });
 
+test.each([[362, 56, CLARITY], [70, 46, PILL_CLARITY], [132, 44, PILL_CLARITY]])(
+  'the %i×%i lens bends the page beyond the first few edge pixels without moving the centre',
+  (width, height, optics) => {
+    const lens = lensGeometry(width, height, 3, optics.refraction);
+    // A quarter-radius inside the glass, keep enough movement to see through the page frost.
+    const depth = height / 8;
+    const [, top] = lensOffset(lens, width / 2, depth);
+    expect(top).toBeGreaterThan(lens.bend / 4);
+    expect(lensOffset(lens, width / 2, height - depth)[1]).toBeCloseTo(-top);
+    expect(lensOffset(lens, depth, height / 2)[0]).toBeCloseTo(top);
+    expect(lensOffset(lens, width / 2, height / 2)).toEqual([0, 0]);
+  }
+);
+
 test('a rounded rectangle bends only along its rounded edge, and a capsule radius keeps the original lens', () => {
   const capsule = lensGeometry(362, 56, 3), same = lensGeometry(362, 56, 3, CLARITY.refraction, 28);
   expect(same).toEqual(capsule);
@@ -50,6 +64,26 @@ test('a large surface uses a coarser map so the one-off canvas stays bounded', (
   expect(lensGeometry(520, 56, 4)).toMatchObject({ width: 2080, height: 224 });
 });
 
+test.each([[73, 43, 1], [70, 46, 2]])('the %i×%i map has mirrored offsets and an opaque, stationary centre', (w, h, density) => {
+  const lens = lensGeometry(w, h, density, 100, h / 2, DROP_ZOOM);
+  const bytes = new Uint8ClampedArray(lens.width * lens.height * 4);
+  const scale = writeLensPixels(lens, bytes);
+  const pixel = (x, y) => {
+    const start = (y * lens.width + x) * 4;
+    return [...bytes.slice(start, start + 4)];
+  };
+  const x = Math.floor(lens.width / 2), y = Math.floor(lens.height / 2);
+  expect(pixel(0, 0)).toEqual([128, 128, 0, 255]);
+  expect(pixel(x, y)[3]).toBe(255);
+  expect(Math.abs(pixel(x, y)[0] - 127.5)).toBeLessThan(1);
+  expect(Math.abs(pixel(x, y)[1] - 127.5)).toBeLessThan(1);
+  expect(pixel(0, y)[0]).toBeGreaterThan(200);
+  expect(pixel(lens.width - 1, y)[0]).toBe(255 - pixel(0, y)[0]);
+  expect(pixel(x, 0)[1]).toBeGreaterThan(200);
+  expect(pixel(x, lens.height - 1)[1]).toBe(255 - pixel(x, 0)[1]);
+  expect(scale).toBeGreaterThan(2 * lens.bend);
+});
+
 test('a moving drop magnifies gently across its face; still surfaces stay flat in the middle', () => {
   const flat = lensGeometry(80, 52, 2, PILL_CLARITY.refraction);
   const drop = lensGeometry(80, 52, 2, PILL_CLARITY.refraction, 26, DROP_ZOOM);
@@ -63,4 +97,12 @@ test('a moving drop magnifies gently across its face; still surfaces stay flat i
   // Outside the rounded corner nothing is sampled.
   expect(lensOffset(drop, 0.5, 0.5)).toEqual([0, 0]);
   expect(lensGeometry(80, 52, 2, 100, 26, 5).zoom).toBe(0.25);
+});
+
+test('a moving chip bends its shoulders without folding the label into itself', () => {
+  const drop = lensGeometry(96, 44, 2, PILL_CLARITY.refraction, 22, DROP_ZOOM);
+  const chip = { ...drop, label: true };
+  expect(Math.abs(lensOffset(chip, 1, 22)[0])).toBeLessThan(1);
+  expect(Math.abs(lensOffset(chip, 1, 17)[0])).toBeLessThan(2);
+  expect(lensOffset(chip, 48, 1)[1]).toBeCloseTo(lensOffset(drop, 48, 1)[1]);
 });

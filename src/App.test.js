@@ -159,6 +159,34 @@ describe('MOVO finance frontend', () => {
     expect(container.querySelectorAll('.bottom-nav .nav-item')).toHaveLength(5);
   });
 
+  test('desktop Home groups activity and planning without duplicating widgets or overriding customization', () => {
+    const prev = window.matchMedia;
+    const resize = desktop => {
+      act(() => root.unmount());
+      window.matchMedia = query => ({ matches: desktop && query === '(min-width: 1100px)', addEventListener() {}, removeEventListener() {} });
+      root = createRoot(container);
+      act(() => root.render(<App />));
+    };
+    try {
+      resize(true);
+      const ids = node => [...node.querySelectorAll('[data-box]')].map(b => b.dataset.box);
+      expect(ids(container.querySelector('.home-overview'))).toEqual(['balance', 'summary']);
+      expect(ids(container.querySelector('.home-activity'))).toEqual(['flow', 'recent', 'spending']);
+      expect(ids(container.querySelector('.home-planning'))).toEqual(['planning', 'budgets', 'subscriptions']);
+      expect(ids(container)).toHaveLength(8);
+      act(() => container.querySelector('.customize-button').click());
+      expect(container.querySelector('.home-overview')).toBeNull();
+      expect(container.querySelector('.edit-bar')).not.toBeNull();
+      resize(false);
+      expect(ids(container)).toEqual(['balance', 'summary', 'planning', 'flow', 'budgets', 'subscriptions', 'spending', 'recent']);
+      const prefs = JSON.parse(readPreferenceFixture(null));
+      seedPreferenceFixture(null, JSON.stringify({ ...prefs, layouts: { home: { order: ['recent', 'balance'], hidden: ['budgets'] } } }));
+      resize(true);
+      expect(ids(container).slice(0, 2)).toEqual(['recent', 'balance']);
+      expect(ids(container)).not.toContain('budgets');
+    } finally { window.matchMedia = prev; }
+  });
+
   test('confirmed local backup refreshes Home, Wallet, Transactions and Menu with durable account-specific data', async () => {
     const initialSummary = container.querySelector('[aria-label="Financial summary"]')?.textContent;
     clickButton(container, 'Settings');
@@ -1190,7 +1218,10 @@ describe('MOVO finance frontend', () => {
     expect(container.querySelector('[aria-label="Subscription summary"]').textContent).toContain('549');
     clickButton(container, 'Back');
     act(() => Array.from(container.querySelectorAll('.menu-tile')).find(tile => tile.querySelector('strong')?.textContent === 'Financial planning').click());
-    clickButton(container, 'Plans & limits');
+    const plans = container.querySelector('.fp-plans-limits');
+    expect(plans.querySelector('strong').textContent).toBe('Plans & limits');
+    expect(plans.querySelector('small').textContent).toBe('Savings goals and spending limits');
+    act(() => plans.click());
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     clickButton(container, 'Limits');
     expect(container.querySelector('[role="dialog"]').textContent).toContain('Account & merchant limits');
@@ -1396,6 +1427,63 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     expect(container.firstChild.classList.contains('scenery-seasonal')).toBe(true);
     act(() => navButtons().find(b => b.getAttribute('aria-label') === 'Wallet').click());
     expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Wallet');
+  });
+
+  test('a first acceptance starts a skippable live tour on the real forms, without saving examples', async () => {
+    await start({ legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '' });
+    const find = selector => container.querySelector(selector);
+    const tap = async selector => { await act(async () => find(selector).click()); };
+    const coach = () => find('.movo-app > .live-guide');
+    expect(coach()).toBeNull();
+    await tap('.setup-agreement-check input');
+    await tap('.setup-agreement-accept');
+    expect(coach().dataset.topic).toBe('bank');
+    expect(coach().textContent).toContain('Wallet');
+    expect(find('.live-guide-close').getAttribute('aria-label')).toBe('Close Interactive tour');
+    expect(find('.live-guide-foot button').getAttribute('aria-label')).toBe('Skip · Add a bank account');
+    const before = loadLocalAccounts();
+    await tap('.bottom-nav [data-nav-target="Wallet"]');
+    expect(coach().textContent).toContain('New account');
+    await tap('.header-add-action');
+    expect(coach().textContent).toContain('Bank account');
+    await tap('[data-guide-account="bank"]');
+    expect(find('.acct-institution-search')).not.toBeNull();
+    expect(coach().textContent).toContain('institution');
+    await tap('.acct-head .tx-round');
+    expect(loadLocalAccounts()).toEqual(before);
+    expect(coach().dataset.topic).toBe('card');
+    await tap('.live-guide-close');
+    expect(coach()).toBeNull();
+    expect(find('main').dataset.view).toBe('Wallet');
+    await tap('.bottom-nav [data-nav-target="Menu"]');
+    await tap('.header-settings-action');
+    await tap('[data-guide="tour"]');
+    expect(coach().dataset.topic).toBe('bank');
+    await act(async () => setInputValue(find('.live-guide-topic select'), '7'));
+    await tap('.live-guide-films button');
+    expect(coach()).toBeNull();
+    await tap('.movo-film header button:last-child');
+    expect(coach()?.dataset.topic).toBe('automation');
+    await act(async () => setInputValue(find('.live-guide-topic select'), '9'));
+    await tap('.bottom-nav [data-nav-target="Menu"]');
+    await tap('[data-guide="planning"]');
+    await tap('.live-guide-next');
+    await tap('.live-guide-next');
+    await tap('.fp-plans-limits');
+    expect(coach().textContent).toContain('Plans track');
+    await tap('[data-guide-budget="plans"]');
+    expect(coach().textContent).toContain('Limits warn');
+    await tap('[data-guide-budget="budgets"]');
+    expect(coach().textContent).toContain('Close to continue.');
+    await tap('.planning-limits-sheet .sheet-close');
+    expect(coach()).toBeNull();
+  });
+
+  test('a legal revision does not restart the live tour for returning members', async () => {
+    await start({ legalAccepted: '2026-11-06', legalAcceptedRevision: 'previous' });
+    await act(async () => container.querySelector('.setup-agreement-check input').click());
+    await act(async () => container.querySelector('.setup-agreement-accept').click());
+    expect(container.querySelector('.live-guide')).toBeNull();
   });
 
   test('the Terms can be read from the agreement, which returns afterwards', async () => {

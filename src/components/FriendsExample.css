@@ -1,0 +1,250 @@
+/* Guest Chats. Keep the app's scenery visible all the way through the illustration. */
+.friends-example {
+  position: relative;
+  width: min(100%, 410px);
+  margin-inline: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.friends-example-art {
+  position: relative;
+  isolation: isolate;
+  margin-inline: auto;
+  width: 100%;
+  aspect-ratio: 360 / 202;
+  pointer-events: none;
+}
+.friends-example-art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 46% 7% at 50% 91%, #1a361e35, transparent),
+    radial-gradient(ellipse 48% 49% at 50% 50%, #fff4c633, transparent);
+}
+.friends-example-art .aries { position: absolute; left: 20%; bottom: 0; }
+.movo-app .friends-example .friends-example-art .aries .aries-figure { filter: none; }
+/* In webviews without a motion query, paint only the completed pose. */
+.friends-example-art :is(.aries--welcome, .aries--sad, .example-paper, .example-toss) { opacity: 0; }
+.friends-example-art .aries--celebrate .aries-arm-left { transform: rotate(79deg); }
+.friends-example-art .aries--celebrate .aries-arm-right { transform: rotate(-79deg); }
+.friends-example-props {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 12%, black 88%, transparent);
+}
+.friends-example-toggle {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--text);
+  background: transparent;
+}
+.friends-example-toggle svg { background: var(--field); border-radius: 50%; padding: 6px; box-sizing: content-box; }
+.friends-example-toggle:hover svg { background: var(--card); }
+.friends-workspace .friends-example h2 {
+  font-size: 26px;
+  letter-spacing: -.04em;
+  line-height: 1.16;
+  font-weight: 800;
+  text-wrap: balance;
+  margin-block: 12px 8px;
+}
+.friends-example > p {
+  font-size: 15px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+  text-wrap: balance;
+  margin: 0 0 20px;
+}
+.friends-example .primary-button { width: min(100%, 204px); font-size: 16px; }
+.friends-example-chat { margin: clamp(20px, 4svh, 44px) auto 0; padding: 0 4px 12px; }
+.friends-example-chat figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--text) 72%, transparent);
+  margin-bottom: 12px;
+}
+.friends-example-chat ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  text-align: start;
+}
+.friends-example-message {
+  align-self: flex-start;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 91%;
+}
+.friends-example-message > svg { flex: none; }
+.friends-example-bubble {
+  min-width: 0;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 20px;
+  border-end-start-radius: 6px;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  text-wrap: balance;
+  padding: 11px 16px;
+}
+.friends-example-message bdi { font-weight: 800; }
+.friends-example-message.mine { align-self: flex-end; max-width: 80%; }
+.friends-example-message.mine .friends-example-bubble {
+  background: color-mix(in srgb, var(--accent) 23%, var(--card-solid));
+  border-end-start-radius: 20px;
+  border-end-end-radius: 6px;
+}
+.theme-dark .friends-example-bubble { background: color-mix(in srgb, var(--card-solid) 90%, var(--text)); }
+.theme-dark .friends-example-message.mine .friends-example-bubble { background: color-mix(in srgb, var(--accent-ink) 34%, var(--card-solid)); }
+@container (max-width: 300px) {
+  .friends-example-message { max-width: 100%; }
+  .friends-example-message > svg { width: 30px; height: 30px; }
+  .friends-example-bubble { padding-inline: 12px; }
+}
+@media (max-height: 720px) {
+  .friends-example-art { max-width: 280px; }
+  .friends-workspace .friends-example h2 { margin-top: 4px; font-size: 23px; }
+  .friends-example > p { margin-bottom: 12px; }
+  .friends-example-chat { margin-top: 16px; }
+}
+
+/* The three poses share the same feet, breath and head pivot, switching faces on a blink.
+   The illustration and conversation use CSS timelines so pause keeps the current frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .friends-example {
+    --duration: 10s;
+    --story: var(--duration) cubic-bezier(.35, 0, .22, 1) infinite;
+    --pose: var(--duration) steps(1, end) infinite;
+  }
+  .friends-example .aries--welcome { animation: story-play var(--pose); }
+  .friends-example .aries--sad { animation: story-tired var(--pose); }
+  .friends-example .aries--celebrate { animation: story-cheer var(--pose); }
+  .friends-example .aries-figure { animation: story-body var(--story); }
+  .friends-example .aries-head { animation: story-head var(--story); }
+  .friends-example .aries-eye { animation: story-blink var(--story); }
+  .friends-example .aries-arm-right { animation: story-arm var(--story); }
+  .friends-example .aries-arm-left { animation: story-reach var(--story); }
+  .example-toss { animation: story-toss var(--story); }
+  .example-paper { animation: story-book var(--story); }
+  .example-pencil { transform-origin: 129px 142px; animation: story-write var(--story); }
+  .example-receipts { animation: story-papers var(--story); }
+  .example-sigh { animation: story-sigh var(--story); }
+  .example-logged { animation: story-movo var(--story); }
+  .example-check { animation: story-check var(--story); }
+  .example-sparks { animation: story-stars var(--story); }
+  .friends-example-message:first-child { animation: story-dinner var(--story); }
+  .friends-example-message.mine { animation: story-half var(--story); }
+  .friends-example-message:last-child { animation: story-budget var(--story); }
+  .friends-example[data-motion=still] * { animation: none !important; }
+  .friends-example[data-motion=paused] :is(.friends-example-art, .friends-example-chat) *,
+  .friends-example [data-offscreen] * { animation-play-state: paused !important; }
+  /* A pause between replies must always leave the complete conversation readable. */
+  .friends-example[data-motion=paused] .friends-example-message { opacity: 1 !important; transform: none !important; }
+}
+
+@keyframes story-play { 0%, 98% { opacity: 1; } 21% { opacity: 0; } }
+@keyframes story-tired { 0%, 53% { opacity: 0; } 21% { opacity: 1; } }
+@keyframes story-cheer { 0%, 98% { opacity: 0; } 53% { opacity: 1; } }
+@keyframes story-body {
+  0%, 26%, 48%, 60%, 92%, 100% { transform: none; }
+  11%, 75% { transform: scaleY(1.015); }
+  41%, 52% { transform: scaleY(.97); }
+  56% { transform: translateY(-15px); }
+}
+@keyframes story-head {
+  0%, 19%, 50%, 100% { transform: none; }
+  8%, 86% { transform: rotate(5deg); }
+  29% { transform: rotate(-5deg) translateY(4px); }
+  40%, 45% { transform: rotate(-10deg) translateY(15px); }
+  55%, 65% { transform: rotate(-4deg); }
+}
+@keyframes story-blink {
+  0%, 20%, 22%, 37%, 48%, 51%, 100% { transform: none; }
+  21%, 39%, 46%, 53%, 97% { transform: scaleY(.15); }
+}
+@keyframes story-arm {
+  0%, 15%, 100% { transform: rotate(-71deg); }
+  5%, 10% { transform: rotate(-119deg); }
+  24%, 46% { transform: rotate(12deg); }
+  55%, 69%, 89% { transform: rotate(-94deg); }
+  78% { transform: rotate(-65deg); }
+}
+@keyframes story-reach {
+  0%, 24%, 30%, 100% { transform: rotate(-8deg); }
+  27%, 33% { transform: rotate(12deg); }
+  40%, 47% { transform: rotate(-18deg); }
+  55%, 69%, 89% { transform: rotate(94deg); }
+  78% { transform: rotate(65deg); }
+}
+@keyframes story-toss {
+  0%, 100% { transform: translate(241px, 116px) rotate(-12deg); opacity: 1; }
+  2% { transform: translate(241px, 121px); animation-timing-function: ease-out; }
+  9% { transform: translate(273px, 38px) rotate(160deg); animation-timing-function: ease-in; }
+  17% { transform: translate(296px, 162px) rotate(348deg); opacity: 1; }
+  23% { transform: translate(300px, 162px) rotate(360deg); opacity: 0; }
+  96% { transform: translate(242px, 116px) rotate(-12deg); opacity: 0; }
+}
+@keyframes story-book {
+  0%, 46%, 100% { opacity: 1; transform: none; }
+  50%, 96% { opacity: 0; transform: translate(18px, 8px); }
+}
+@keyframes story-write {
+  0%, 24%, 30%, 100% { transform: none; }
+  27%, 33% { transform: rotate(13deg); }
+  41%, 53% { transform: translate(-16px, 24px) rotate(52deg); }
+}
+@keyframes story-papers {
+  0%, 16%, 100% { opacity: 0; transform: translateY(-28px); }
+  25%, 44% { opacity: 1; transform: none; }
+  51%, 95% { opacity: 0; transform: translate(32px, 16px); }
+}
+@keyframes story-sigh {
+  0%, 32%, 100% { opacity: 0; transform: translate(-12px, -4px); }
+  38%, 42% { opacity: 1; transform: none; }
+  48%, 94% { opacity: 0; transform: translate(14px, 4px); }
+}
+@keyframes story-movo {
+  0%, 49%, 97%, 100% { opacity: 0; transform: translateY(14px); }
+  53%, 93% { opacity: 1; transform: none; }
+}
+@keyframes story-check {
+  0%, 52%, 100% { opacity: 0; transform: scale(.6); }
+  56%, 96% { opacity: 1; transform: none; }
+}
+@keyframes story-stars {
+  0%, 51%, 100% { transform: translateY(9px); opacity: 0; }
+  57%, 84% { transform: translateY(-4px); opacity: 1; }
+  70%, 95% { transform: none; opacity: .68; }
+}
+@keyframes story-dinner {
+  0%, 64%, 72%, 100% { opacity: 1; transform: none; }
+  68% { opacity: .4; transform: translateY(8px); }
+}
+@keyframes story-half {
+  0%, 64%, 81%, 100% { opacity: 1; transform: none; }
+  69%, 76% { opacity: 0; transform: translateY(10px); }
+}
+@keyframes story-budget {
+  0%, 64%, 91%, 100% { opacity: 1; transform: none; }
+  69%, 86% { opacity: 0; transform: translateY(10px); }
+}

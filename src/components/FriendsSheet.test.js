@@ -4,6 +4,7 @@ import FriendsWorkspace from './FriendsWorkspace';
 import { useFriendsController } from './FriendsController';
 import { friendsRequest } from '../lib/friends';
 import { chatRequest } from '../lib/friendChat';
+import * as motion from '../lib/motion';
 jest.mock('../lib/friendChat', () => ({ ...jest.requireActual('../lib/friendChat'), chatRequest: jest.fn() }));
 
 jest.mock('../lib/friends', () => ({ ...jest.requireActual('../lib/friends'), friendsRequest: jest.fn() }));
@@ -205,4 +206,72 @@ test('message reporting is shown only for a real server capability and sends ide
   expect(friendsRequest).toHaveBeenCalledWith(session, 'report_message', { connectionId: connection.id, messageId: message.id }, expect.any(AbortSignal));
   expect(second.el.textContent).toContain('Report recorded.');
   expect(document.activeElement).toBe(menu.querySelector('summary')); second.close();
+});
+
+test('signed-out Friends shows a still, labeled example in reduced motion and keeps sign in real', async () => {
+  const onSignIn = jest.fn();
+  const app = await mount({ session: null, onSignIn });
+  try {
+    const scene = app.el.querySelector('.friends-example');
+    expect(scene).not.toBeNull();
+    expect(scene.textContent).toContain('Sample data');
+    expect(scene.querySelector('.aries').dataset.state).toBe('celebrate');
+    const messages = scene.querySelectorAll('.friends-example-message');
+    expect(messages).toHaveLength(3);
+    expect(messages[0].textContent).toContain('₱600.00');
+    expect(messages[1].textContent).toContain('₱300.00');
+    expect(messages[1].textContent).toContain('Food & Dining');
+    expect(messages[2].textContent).toMatch(/budgets.*Sunday/);
+    expect(scene.querySelectorAll('button')).toHaveLength(1);
+    await click(app.el, 'Sign in');
+    expect(onSignIn).toHaveBeenCalledTimes(1);
+    expect(friendsRequest).not.toHaveBeenCalled();
+    expect(chatRequest).not.toHaveBeenCalled();
+  } finally { app.close(); }
+});
+
+test('signing in removes the example and leaves the account’s inbox in its place', async () => {
+  friendsRequest.mockResolvedValue({ friends: [{ id: 'connection', name: 'Mika' }] });
+  const app = await mount({ session: null });
+  try {
+    expect(app.el.textContent).toContain('Sample data');
+    await app.render({ session });
+    expect(app.el.textContent).not.toContain('Sample data');
+    expect(app.el.querySelector('.friend-chat-inbox-row').textContent).toContain('Mika');
+  } finally { app.close(); }
+});
+
+test('a guest can pause both parts of the example and switching to reduced motion shows the ending', async () => {
+  const media = new EventTarget();
+  const original = window.matchMedia;
+  window.matchMedia = () => media;
+  const allowed = jest.spyOn(motion, 'canAnimate').mockImplementation(() => !media.matches);
+  const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  const app = await mount({ session: null });
+  try {
+    const scene = app.el.querySelector('.friends-example');
+    expect(scene.dataset.motion).toBe('running');
+    const toggle = scene.querySelector('button[aria-label="Pause animation"]');
+    expect(toggle).not.toBeNull();
+    act(() => toggle.click());
+    expect(scene.dataset.motion).toBe('paused');
+    expect(toggle.getAttribute('aria-label')).toBe('Play animation');
+    act(() => toggle.click());
+    expect(scene.dataset.motion).toBe('running');
+    act(() => { visibility.mockReturnValue('hidden'); document.dispatchEvent(new Event('visibilitychange')); });
+    expect(scene.dataset.motion).toBe('paused');
+    act(() => { visibility.mockReturnValue('visible'); document.dispatchEvent(new Event('visibilitychange')); });
+    expect(scene.dataset.motion).toBe('running');
+    act(() => { media.matches = true; media.dispatchEvent(new Event('change')); });
+    expect(scene.dataset.motion).toBe('still');
+    expect(scene.querySelectorAll('.aries')).toHaveLength(1);
+    expect(scene.querySelector('.aries').dataset.state).toBe('celebrate');
+    expect(toggle.isConnected).toBe(false);
+    expect(scene.querySelectorAll('.friends-example-message')).toHaveLength(3);
+  } finally {
+    app.close();
+    visibility.mockRestore();
+    allowed.mockRestore();
+    window.matchMedia = original;
+  }
 });

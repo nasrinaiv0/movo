@@ -1,3 +1,7 @@
+## 2026-12-21 — Reconcile main with verified owner startup and restore native iOS tab targets
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserves the merged #513 tour and #512 first launch, closes an account-switch race and uses system scroll edges. All 2,675 local tests and both guide layouts passed. Live Supabase metadata and aggregate errors reviewed read-only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Integrate launch and Apple UI changes
 
 Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#integration-checkpoint). Consolidated the requested #508 changes into the session-safe draft. Local type, unsigned build validation and Apple contract tests passed. Integration and visual checks continue. No release requested or run.
@@ -25,6 +29,9 @@ Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testfli
 ## 2026-12-20 — Enforce live Supabase sessions and track account changes for Build 1.0.25
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). Use explicit device sign-out, require an active user session at protected API routes and verify deletions and changes per owner.
+## 2026-12-21 — Finish the seven requested MOVO interface updates
+
+Codex · [feat/finish-movo-ui-guide](engineering/updates/2026-12-21-movo-ui-guide.md) · [Base 13ec4c04](https://github.com/nasrinaiv0/movo/commit/13ec4c0451f14254b151173aeb6d534269b14c19). Reconciled the December 16 audit with main. Added the live tour alongside the compact video, Friends animation, glass, responsive Home, wider switches, store QR codes and localized copy. Local production build, typecheck, 2,550 Jest tests, 68 smoke harness tests, 74 layout checks, four live walkthroughs and 136 QR decodes passed. The linked update includes screenshots, security, paths and rollback. Reviewed #493, #504, #508 and #512. Coordinate first use and switches with #508. Remote checks and physical devices remain separate gates.
 
 ## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
 

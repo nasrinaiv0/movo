@@ -163,6 +163,7 @@ final class MOVOAcceptance: XCTestCase {
         case walkthrough = "Skip"
         case agreement = "Accept and continue"
         case plans = "Close MOVO plans"
+        case tour = "Close Interactive tour"
         case menu = "Menu"
 
         static func visible(buttons: Set<String>, menuEnabled: Bool, completed: Set<GuestStep>) -> GuestStep? {
@@ -219,6 +220,9 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
         completed.insert(.plans)
         XCTAssertNil(current(["Close MOVO plans", "Menu"]))
+        XCTAssertEqual(current(["Close Interactive tour", "Menu"]), .tour)
+        completed.insert(.tour)
+        XCTAssertNil(current(["Close Interactive tour", "Menu"]))
         XCTAssertNil(current(["Menu"], enabled: false))
         XCTAssertEqual(current(["Menu"]), .menu)
         XCTAssertNil(current([]))
@@ -435,6 +439,12 @@ final class MOVOAcceptance: XCTestCase {
                 let accept = web.buttons["Accept and continue"]
                 if !accept.isEnabled { age.tap() }
                 XCTAssertTrue(tapIfVisible(accept, timeout: 10), "Unable to accept synthetic guest setup")
+            case .tour:
+                // The live tour uses the web controls for its highlights. Dismiss it
+                // through the visible button before checking the native rail.
+                let closeTour = web.buttons[step.rawValue]
+                XCTAssertTrue(tapIfVisible(closeTour, timeout: 10), "Unable to close the interactive tour")
+                XCTAssertTrue(closeTour.waitForNonExistence(timeout: 10), "Tour stayed open after dismissal")
             case .menu:
                 let remaining = overallDeadline - ProcessInfo.processInfo.systemUptime
                 guard remaining > 0 else { break }
@@ -459,7 +469,11 @@ final class MOVOAcceptance: XCTestCase {
         let menuRendered = menuPlanning.waitForExistence(timeout: 30)
         if !menuRendered { attach("MOVO-menu-content-not-ready") }
         XCTAssertTrue(menuRendered, "Menu content did not render after navigation")
-        let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
+        // UIKit 27.2 exposes the UITabBarItem labels but omits the item IDs.
+        // Scope to the actual UITabBar so a WebView button cannot pass here.
+        let nativeBar = app.tabBars["movo.chrome.bottom"]
+        let compact = app.frame.width < 600
+        let nativeMenu = compact ? nativeBar.buttons["Menu"] : app.buttons["movo.chrome.tab.Menu"]
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         let appFrame = app.frame
@@ -468,7 +482,6 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
-        let nativeBar = app.tabBars["movo.chrome.bottom"]
         let menuAvailable = nativeMenu.waitForExistence(timeout: 10)
         if !menuAvailable {
             attach("MOVO-native-menu-missing")
@@ -476,7 +489,7 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(menuAvailable, "Expected the native MOVO navigation controls")
         // Fetch each frame once. Each accessibility query can refresh WebKit.
-        let dockTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+        let dockTabs = compact ? nativeBar.buttons : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
         let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
         if appFrame.width >= 600 {
             let webFrame = web.frame
@@ -508,7 +521,13 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
                 XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
                 for other in tabFrames.dropFirst(index + 1) {
-                    XCTAssertFalse(tab.intersects(other), "Native tab targets must not overlap")
+                    // UIKit's accessibility focus rings extend beyond adjacent
+                    // hit zones. Every item must have its own unobstructed
+                    // 44pt touch target, including while the lens is lifted.
+                    let touch = CGRect(x: tab.midX - 22, y: tab.midY - 22, width: 44, height: 44)
+                    XCTAssertTrue(tab.contains(touch))
+                    XCTAssertFalse(touch.intersects(other), "Adjacent control overlaps the minimum target")
+                    XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
                 let bottomGap = appFrame.maxY - tab.maxY
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
@@ -618,7 +637,7 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
         // Slide across Quick add. UIKit must commit only the release target
         // and route it to the real Wallet. The side rail uses a regular tap.
-        let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
+        let wallet = compact ? nativeBar.buttons["Wallet"] : app.buttons["movo.chrome.tab.Wallet"]
         if appFrame.width < 600 {
             XCTAssertTrue(nativeBar.exists && nativeMenu.isHittable && wallet.isHittable)
             nativeMenu.press(forDuration: 0.55, thenDragTo: wallet)

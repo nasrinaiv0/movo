@@ -36,7 +36,7 @@ const rtl = () => typeof document !== 'undefined' && document.documentElement.di
  * drag the grip to move, tap − to remove. Hidden boxes wait in a tray at the bottom.
  */
 /* `skip`: boxes the page shows elsewhere while not editing (Home draws Total balance inside its pinned header). */
-export default function EditableBoxes({ boxes, layout = {}, editing, onChange, onDone, onEdit, title, skip = [] }) {
+export default function EditableBoxes({ boxes, layout = {}, editing, onChange, onDone, onEdit, title, skip = [], compose }) {
   const ordered = arrange(boxes.filter(b => b.node), layout);
   const hidden = new Set(layout.hidden || []);
   const visible = ordered.filter(b => !hidden.has(b.id));
@@ -134,8 +134,9 @@ export default function EditableBoxes({ boxes, layout = {}, editing, onChange, o
   };
 
   if (!editing) {
-    return visible.filter(b => !skip.includes(b.id)).map(b => <div key={b.id} data-box={b.id} className={`box-slot size-${sizeOf(b, layout)}`} onPointerDown={startPress} onPointerMove={movePress} onPointerUp={endPress} onPointerCancel={endPress} onPointerLeave={endPress}
+    const slots = visible.filter(b => !skip.includes(b.id)).map(b => <div key={b.id} data-box={b.id} className={`box-slot size-${sizeOf(b, layout)}`} onPointerDown={startPress} onPointerMove={movePress} onPointerUp={endPress} onPointerCancel={endPress} onPointerLeave={endPress}
       onContextMenu={(e) => { if (onEdit && lastType.current !== 'mouse') e.preventDefault(); }}>{render(b, layout)}</div>);
+    return compose ? compose(slots) : slots;
   }
   return <>
     <div className="edit-bar" role="toolbar" aria-label={tr('Customize {name}', { name: title })}>
