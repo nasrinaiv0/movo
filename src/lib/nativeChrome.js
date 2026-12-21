@@ -143,12 +143,14 @@ export function startNativeChrome() {
     const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
     const ink = toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill;
     const quickAddPaint = { ink: quickAddInk || ink };
+    // Don't rasterize the dock underneath the first-run guide or an overlay.
+    const visibleTabs = state.dock.hidden ? [] : state.dock.tabs;
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
-      Promise.all(state.dock.tabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined))),
+      Promise.all(visibleTabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined))),
       // The active tab shows the same filled glyph as the web dock.
-      Promise.all(state.dock.tabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
+      Promise.all(visibleTabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
     ]);
     const payload = {
       theme: state.appearance === 'system' && root.classList.contains('ios-system-appearance') ? 'system' : dark ? 'dark' : 'light',
@@ -159,9 +161,15 @@ export function startNativeChrome() {
       dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
+    // An icon-only tab has no visible label to fall back to. Keep MOVO's web
+    // buttons available until a complete set can replace them in UIKit.
+    if (visibleTabs.some((t, i) => t.svg && !tabIcons[i])) {
+      restoreWebChrome();
+      return;
+    }
     const missingIcon = (state.top.backSvg && !backIcon)
       || state.top.actions.some((a, i) => a.svg && !actionIcons[i])
-      || state.dock.tabs.some((t, i) => t.svg && !tabIcons[i]);
+      || visibleTabs.some((t, i) => !t.original && t.svgActive && !activeIcons[i]);
     if (missingIcon && iconRetries < 3) { iconRetries += 1; schedule(true); }
     // System mode keeps UIKit unspecified, but a resolved light/dark change must refresh its semantic colors.
     const key = JSON.stringify({ ...payload, segmented: !!document.querySelector('.movo-app.layout-pane'), resolvedTheme: dark ? 'dark' : 'light' });

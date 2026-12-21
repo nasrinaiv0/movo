@@ -93,6 +93,7 @@ test('native chrome mirrors system appearance and disabled states rather than as
 
 describe('native bridge startup and fallback', () => {
   let platform, native, canvas, stop, tap;
+  const paintedIcon = () => ({ data: new Uint8ClampedArray([0, 0, 0, 255]) });
   const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
   beforeEach(() => {
     platform = jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
@@ -258,7 +259,7 @@ describe('native bridge startup and fallback', () => {
     jest.useFakeTimers();
     const RealImage = global.Image;
     global.Image = class { set src(_) { setTimeout(() => this.onload?.(), 100); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       stop = startNativeChrome(); await flush();
@@ -320,13 +321,54 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('first launch does not render the icon-only dock behind the guide', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<section class="movo-film" aria-modal="true"></section>');
+    document.querySelector('.nav-item').innerHTML = '<svg><path d="M1 1h3v2z"/></svg>';
+    stop = startNativeChrome(); await flush();
+    expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+  });
+
+  test.each(['decode', 'transparent', 'encode'])('a failed dock icon (%s) keeps web navigation visible and retries the same artwork', async failure => {
+    jest.useFakeTimers();
+    const RealImage = global.Image;
+    let made = 0;
+    global.Image = class {
+      set src(_) {
+        made += 1;
+        const fail = made === 1 && failure === 'decode';
+        Promise.resolve().then(() => fail ? this.onerror() : this.onload());
+      }
+    };
+    const pixels = jest.fn(paintedIcon);
+    if (failure === 'transparent') pixels.mockReturnValueOnce({ data: new Uint8ClampedArray([255, 255, 255, 0]) });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: pixels });
+    const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
+    if (failure === 'encode') png.mockReturnValueOnce('data:,');
+    try {
+      document.querySelector('.nav-item').innerHTML = `<svg data-case="${failure}"><path d="M2 2h14v14z"/></svg>`;
+      stop = startNativeChrome(); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+      jest.advanceTimersByTime(CONFIRM_MS + 60); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock).toMatchObject({ hidden: false, tabs: [{ icon: 'QUJD' }] });
+      document.querySelector('main.screen h1').textContent = 'Settings'; await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(made).toBe(2); // reuse the successful PNG
+    } finally {
+      stop?.(); stop = null;
+      global.Image = RealImage; png.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   test('artwork that missed the deadline is drawn on a later retry without another page change', async () => {
     jest.useFakeTimers();
     const RealImage = global.Image;
     let made = 0;
     // The first decode stalls; later ones load normally.
     global.Image = class { set src(_) { made += 1; if (made > 1) Promise.resolve().then(() => this.onload?.()); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><h1>Appearance</h1></header>';

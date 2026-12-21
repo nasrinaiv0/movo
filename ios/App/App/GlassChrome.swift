@@ -328,11 +328,7 @@ final class GlassChrome: NSObject {
         dockScroll.showsHorizontalScrollIndicator = false
         dockScroll.showsVerticalScrollIndicator = false
         dockScroll.contentInsetAdjustmentBehavior = .never
-        // The horizontal lens extends three points beyond a tab. The outer
-        // glass capsule still clips it. The scrolling side rail clips normally.
-        dockScroll.clipsToBounds = false
         dockGlass.contentView.addSubview(dockScroll)
-        dockScroll.addSubview(selection)
         dockScroll.addSubview(dockStack)
         dockStack.translatesAutoresizingMaskIntoConstraints = false
         dockStack.axis = .horizontal
@@ -468,7 +464,6 @@ final class GlassChrome: NSObject {
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
-            dockScroll.clipsToBounds = vertical
             updateDockShape()
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
@@ -485,6 +480,9 @@ final class GlassChrome: NSObject {
         }
         bottomBlur.isHidden = vertical || flag(dock["hidden"])
         setVisible(dockGlass, !flag(dock["hidden"]))
+        // Keep the last complete images during the fade. The bridge skips
+        // rasterizing the hidden dock while a sheet or the guide is open.
+        guard !flag(dock["hidden"]) else { return }
         let tabs = (dock["tabs"] as? JSArray ?? []).compactMap { $0 as? JSObject }
         while tabButtons.count < tabs.count {
             let button = ChromeButton(size: 50, flexible: true)
@@ -530,10 +528,19 @@ final class GlassChrome: NSObject {
             selection.isHidden = true
             return
         }
+        // The larger bottom lens extends beyond the buttons' scroll view.
+        // Put its material behind that view so the glyphs have an independent
+        // foreground. Keep the lens with the buttons when they can scroll.
+        let scrolls = railPlacement || dockStack.bounds.width > dockScroll.bounds.width + 0.5
+        let parent: UIView = scrolls ? dockScroll : dockGlass.contentView
+        let movedParent = selection.superview !== parent
+        if movedParent {
+            parent.insertSubview(selection, belowSubview: scrolls ? dockStack : dockScroll)
+        }
         let button = tabButtons[activeTab]
-        let frame = dockStack.convert(button.frame, to: dockScroll)
+        let frame = dockStack.convert(button.frame, to: parent)
             .insetBy(dx: railPlacement ? 4 : -3, dy: railPlacement ? 4 : -1)
-        let glide = animated && !selection.isHidden && !selection.frame.isEmpty && !UIAccessibility.isReduceMotionEnabled
+        let glide = animated && !movedParent && !selection.isHidden && !selection.frame.isEmpty && !UIAccessibility.isReduceMotionEnabled
         selection.isHidden = false
         let update = {
             self.selection.frame = frame

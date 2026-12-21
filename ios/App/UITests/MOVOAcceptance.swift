@@ -5,11 +5,44 @@ import UIKit
 // Disposable CI simulator, no sign-in, no real user records or financial writes.
 final class MOVOAcceptance: XCTestCase {
     @MainActor
-    private func attach(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    @discardableResult
+    private func attach(_ name: String) -> XCUIScreenshot {
+        let screenshot = XCUIScreen.main.screenshot()
+        let shot = XCTAttachment(screenshot: screenshot)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+        return screenshot
+    }
+
+    private func grayscale(_ image: CGImage, width: Int, height: Int) throws -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: width, height: height,
+                                                 bitsPerComponent: 8, bytesPerRow: width,
+                                                 space: CGColorSpaceCreateDeviceGray(),
+                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+        }
+        return pixels
+    }
+
+    /// Empty tabs still respond to taps. Check ink inside each glyph area
+    /// on the same screen capture we keep, away from the glass rim and badge.
+    @MainActor
+    private func checkDockIcons(_ tabs: [CGRect], in shot: XCUIScreenshot, screen: CGRect) throws {
+        let image = try XCTUnwrap(shot.image.cgImage)
+        XCTAssertFalse(screen.isEmpty)
+        let scale = CGFloat(image.width) / screen.width
+        for (index, tab) in tabs.enumerated() {
+            let box = CGRect(x: (tab.midX - screen.minX - 14) * scale, y: (tab.midY - screen.minY - 14) * scale,
+                             width: 28 * scale, height: 28 * scale)
+            let glyph = try XCTUnwrap(image.cropping(to: box))
+            let values = try grayscale(glyph, width: 28, height: 28).sorted()
+            // Ignore isolated bright/dark pixels and support either appearance.
+            let contrast = Int(values[values.count - 12]) - Int(values[11])
+            XCTAssertGreaterThan(contrast, 48, "Missing icon in native tab \(index) at \(tab)")
+        }
     }
 
     /// Hit testing alone cannot detect glass blurring a title. The middle of
@@ -21,14 +54,7 @@ final class MOVOAcceptance: XCTestCase {
         let image = try XCTUnwrap(button.screenshot().image.cgImage)
         let frame = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
         let center = try XCTUnwrap(image.cropping(to: frame.insetBy(dx: frame.width * 0.30, dy: frame.height * 0.25)))
-        var pixels = [UInt8](repeating: 0, count: 128 * 24)
-        try pixels.withUnsafeMutableBytes { buffer in
-            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: 128, height: 24,
-                                                 bitsPerComponent: 8, bytesPerRow: 128,
-                                                 space: CGColorSpaceCreateDeviceGray(),
-                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
-            context.draw(center, in: CGRect(x: 0, y: 0, width: 128, height: 24))
-        }
+        let pixels = try grayscale(center, width: 128, height: 24)
         XCTAssertGreaterThan(pixels.filter { $0 < 64 }.count, 12, "Missing dark pixels in \(title)")
         XCTAssertGreaterThan(pixels.filter { $0 > 191 }.count, 12, "Missing light pixels in \(title)")
     }
@@ -398,21 +424,20 @@ final class MOVOAcceptance: XCTestCase {
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         let appFrame = app.frame
-        #if MOVO_REQUIRE_DUO
         let screenFrame = springboard.frame
+        #if MOVO_REQUIRE_DUO
         XCTAssertGreaterThanOrEqual(appFrame.width, 600, "Duo acceptance requires the expanded display")
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
+        XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected the native MOVO navigation controls")
+        // Fetch each frame once. Each accessibility query can refresh WebKit.
+        let dockTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+        let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
         if appFrame.width >= 600 {
-            XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native navigation on the expanded display")
             let webFrame = web.frame
             XCTAssertEqual(webFrame.minX, appFrame.minX, accuracy: 1, "Unexpected left gutter")
             XCTAssertEqual(webFrame.maxX, appFrame.maxX, accuracy: 1, "Web view must extend underneath the native rail")
-            // Each XCUIElement.frame access can cause a fresh accessibility query.
-            // Capture once for this layout before comparing all pairs of live buttons.
-            let tabFrames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
-                .allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
             let planningFrame = menuPlanning.frame
             let settingsFrame = settings.exists ? settings.frame : nil
             XCTAssertGreaterThanOrEqual(tabFrames.count, 5)
@@ -426,12 +451,11 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertFalse(tab.intersects(other), "Native menu buttons overlap")
                 }
             }
-            attach("MOVO-expanded-right-menu")
-        } else if nativeMenu.exists && nativeMenu.isHittable {
-            let tabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
-                .allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
-            XCTAssertEqual(tabs.count, 5, "The bottom dock must keep all five actions reachable")
-            for tab in tabs {
+            let menuShot = attach("MOVO-expanded-right-menu")
+            try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
+        } else {
+            XCTAssertEqual(tabFrames.count, 5, "The bottom dock must keep all five actions reachable")
+            for tab in tabFrames {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
                 XCTAssertEqual(tab.height, 46, accuracy: 1, "The compact dock must keep full touch targets")
                 // 16pt to the glass plus its 4pt internal inset on the CI iPhone.
@@ -439,10 +463,11 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
                 XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
             }
-            if let left = tabs.map({ $0.minX }).min(), let right = tabs.map({ $0.maxX }).max() {
+            if let left = tabFrames.map({ $0.minX }).min(), let right = tabFrames.map({ $0.maxX }).max() {
                 XCTAssertEqual(left - appFrame.minX, appFrame.maxX - right, accuracy: 1)
             }
-            attach("MOVO-compact-bottom-dock")
+            let menuShot = attach("MOVO-compact-bottom-dock")
+            try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
@@ -559,7 +584,9 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(filterReady, "Wallet filter missing")
         waitForSteadyFrame(banks)
-        attach("MOVO-wallet-filters")
+        // The dock stays in place while its selection moves to Wallet.
+        let walletShot = attach("MOVO-wallet-filters")
+        try checkDockIcons(tabFrames, in: walletShot, screen: screenFrame)
         let cardsFrame = filterNamed("Cards").frame
         let bankFrame = banks.frame
         let eWalletFrame = filterNamed("E-Wallets").frame

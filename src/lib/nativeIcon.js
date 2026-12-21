@@ -39,23 +39,32 @@ export function iconPng(svg, original = false, orb) {
   const job = new Promise((resolve) => {
     const img = new Image();
     let settled = false;
-    const finish = (png, keep = true) => {
+    const finish = (png) => {
       if (settled) return;
       settled = true; clearTimeout(deadline);
-      if (!keep && iconCache.get(markup) === job) iconCache.delete(markup);
       resolve(png);
     };
-    const deadline = setTimeout(() => finish(undefined, false), ICON_TIMEOUT_MS);
+    const deadline = setTimeout(() => finish(undefined), ICON_TIMEOUT_MS);
     img.onload = () => {
+      if (settled) return;
       try {
         const canvas = document.createElement('canvas'); canvas.width = px; canvas.height = px;
-        canvas.getContext('2d').drawImage(img, 0, 0, px, px);
-        finish(canvas.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, px, px);
+        // A successful decode can still produce a transparent template in
+        // WKWebView. Check the alpha channel once, before caching the artwork.
+        const { data } = ctx.getImageData(0, 0, px, px);
+        if (!data.some((value, i) => i % 4 === 3 && value > 32)) return finish(undefined);
+        const prefix = 'data:image/png;base64,';
+        const encoded = canvas.toDataURL('image/png');
+        finish(encoded.startsWith(prefix) ? encoded.slice(prefix.length) || undefined : undefined);
       } catch { finish(undefined); }
     };
     img.onerror = () => finish(undefined);
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
   });
   iconCache.set(markup, job);
+  // Share an in-flight decode, but let the next sync retry any kind of failure.
+  job.then(png => { if (!png && iconCache.get(markup) === job) iconCache.delete(markup); });
   return job;
 }
