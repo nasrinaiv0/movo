@@ -64,20 +64,37 @@ export function readPreferenceScope(defaults, ownerId, storage = localStorage) {
     prefs.homeHero = !stored.homeHero || stored.homeHero === 'auto' ? 'plain' : stored.homeHero;
     prefs.homeHeroDefaultNone = true;
   }
-  return { prefs, stickers: value?.stickers || [] };
+  if(value?.sync&&(!ownerId||!object(value.sync.base)||typeof value.sync.updatedAt!=='string'))
+    throw new Error('preference_sync_scope_invalid');
+  return { prefs, stickers: value?.stickers || [], ...(value?.sync?{sync:value.sync}:{}) };
 }
-export function savePreferenceScope(ownerId, prefs, stickers, storage = localStorage) {
+export function savePreferenceScope(ownerId, prefs, stickers, storage = localStorage, acknowledgement) {
   preserveUnassigned(storage);
   const key = preferenceScopeKey(ownerId);
   // Do not overwrite a corrupt or mismatched surviving snapshot with an empty view.
   const previous = storage.getItem(key);
+  let savedSync;
   if (previous) {
     const value = JSON.parse(previous);
     if (value?.version !== 1 || value.ownerId !== ownerId || !object(value.prefs)
       || !Array.isArray(value.stickers)) throw new Error('preference_scope_invalid');
+    savedSync=value.sync;
   }
-  writeVerified(storage, key, { version: 1, ownerId, prefs, stickers });
+  const sync=acknowledgement??savedSync;
+  if(sync&&(!ownerId||!object(sync.base)||typeof sync.updatedAt!=='string'))
+    throw new Error('preference_sync_scope_invalid');
+  // Acknowledged ancestor and the working preferences are committed in ONE
+  // verified owner-key write. Normal local edits retain that ancestor.
+  writeVerified(storage, key, { version: 1, ownerId, prefs, stickers, ...(sync?{sync}:{}) });
   writeVerified(storage, DEVICE, deviceSettings(prefs));
   // Compatibility key is appearance/setup only, never another owner's finance.
   writeVerified(storage, LEGACY_PREFERENCES, deviceSettings(prefs));
+}
+
+// Update the durable pair immediately after a verified cloud read/CAS. This
+// contains cloud-safe preferences only; no access or refresh credentials.
+export function saveAcknowledgedPreferenceScope(ownerId,prefs,stickers,base,updatedAt,storage=localStorage) {
+  if(!ownerId||!object(base)||typeof updatedAt!=='string'||!updatedAt)
+    throw new Error('preference_sync_scope_invalid');
+  savePreferenceScope(ownerId,prefs,stickers,storage,{base,updatedAt});
 }

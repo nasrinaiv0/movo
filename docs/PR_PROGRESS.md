@@ -1,3 +1,7 @@
+## 2026-12-21 — PR #512: isolate asynchronous saves, provider logins and acknowledged preferences
+
+Codex · [#512](https://github.com/nasrinaiv0/movo/pull/512) · [Remediation and independent review](engineering/updates/2026-12-21-pr512-merge-safety.md). Corrects three reproduced data-integrity findings and nearby stale financial callbacks without changing release gates. Draft remains blocked for exact-head hosted verification, owner approval, preview and migration/device evidence.
+
 ## 2026-12-21 — Restore cloud records across device sign-ins and prevent duplicate local saves
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Separates owner reads from paid writes, holds unapproved uploads, and verifies cross-device balances and settings in PostgreSQL.

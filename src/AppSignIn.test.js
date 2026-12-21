@@ -82,7 +82,8 @@ describe('sign-in session handoff', () => {
     }
     expect(container.querySelector(selector)).not.toBeNull();
   }
-  const session = { expires_at: Math.floor(Date.now()/1000)+3600, user: { id: OWNER, email: 'owner@example.test' }, access_token: 'complete-session-token' };
+  const token = signature => 'eyJhbGciOiJub25lIn0.' + btoa(JSON.stringify({session_id:'123e4567-e89b-42d3-a456-426614174080'})).replace(/=+$/,'') + '.' + signature;
+  const session = { expires_at: Math.floor(Date.now()/1000)+3600, user: { id: OWNER, email: 'owner@example.test' }, access_token: token('initial') };
   beforeEach(async () => {
     await clearHybridOwner(OWNER);
     localStorage.clear();
@@ -125,9 +126,9 @@ describe('sign-in session handoff', () => {
     expect(mockGetEntitlements).toHaveBeenCalledWith(session);
     await nav(container, 'Wallet');
     expect(container.textContent).toContain('₱5,000.00');
-    await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: 'renewed-token' }); await new Promise(resolve => setTimeout(resolve, 10)); });
+    await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: token('renewed') }); await new Promise(resolve => setTimeout(resolve, 10)); });
     expect(container.querySelector('.bottom-nav')).not.toBeNull();
-    expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: 'renewed-token' });
+    expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: token('renewed') });
   });
 
   test.each(['expired','unknown'])('a new device restores the server wallet when upload access is %s',async state=>{

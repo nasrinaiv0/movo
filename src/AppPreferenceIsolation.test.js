@@ -14,11 +14,24 @@ const ACCOUNT = '123e4567-e89b-42d3-a456-426614174001';
 let mockAuthCallback;
 const mockLedger=jest.fn(),mockDeletions=jest.fn(),mockReadPulse=jest.fn(),mockEndSession=jest.fn();
 let mockContext;
+let mockAccountContext;
+let mockBudgetContext;
+const mockCreateBudget=jest.fn();
 let mockTier = 'pro';
 jest.mock('./screens/Home', () => {
   const React = require('react');
   const Home = jest.requireActual('./screens/Home').default;
   return { __esModule: true, default: props => { mockContext = props.c; return React.createElement(Home, props); } };
+});
+jest.mock('./components/AccountSheet', () => {
+  const React = require('react');
+  const AccountSheet = jest.requireActual('./components/AccountSheet').default;
+  return { __esModule: true, default: props => { mockAccountContext = props; return React.createElement(AccountSheet, props); } };
+});
+jest.mock('./components/Budgets', () => {
+  const React = require('react');
+  const actual=jest.requireActual('./components/Budgets');
+  return { ...actual, BudgetsSheet: props => { mockBudgetContext=props; return React.createElement(actual.BudgetsSheet,props); } };
 });
 jest.mock('./lib/offlineSyncCloudAdapter', () => ({ ...jest.requireActual('./lib/offlineSyncCloudAdapter'), fetchOfflineSyncCloud: (...args)=>mockLedger(...args) }));
 const mockLoadPreferences = jest.fn();
@@ -33,6 +46,7 @@ jest.mock('./lib/nativePurchases', () => ({
   isNativePurchasePlatform: () => false,
 }));
 jest.mock('./lib/hybridWorkspaceRecovery', () => ({
+  ...jest.requireActual('./lib/hybridWorkspaceRecovery'),
   recoverHybridWorkspace: jest.fn(async () => null),
 }));
 jest.mock('./lib/liveSessions',()=>({
@@ -50,7 +64,7 @@ jest.mock('./lib/supabaseClient', () => ({
 jest.mock('./lib/financeRepository', () => ({
   getCurrentSession: async () => null,signOut:(...args)=>mockEndSession(...args),
   listAccounts: async () => [], listTransactions: async () => [],
-  listBudgets: async () => [], listAutomationInbox: async () => [],
+  listBudgets: async () => [], createBudget:(...args)=>mockCreateBudget(...args), listAutomationInbox: async () => [],
   loadPreferences: (...args) => mockLoadPreferences(...args), savePreferences: (...args) => mockSavePreferences(...args),
   savePreferencesIfUnchanged: (...args) => Promise.resolve(mockSavePreferences(...args)).then(row => row || { updated_at: 'saved' }),
   deleteAllCloudData: (...args) => mockClearCloud(...args),
@@ -98,16 +112,18 @@ describe('account preference isolation through real App auth transitions', () =>
   const B = '123e4567-e89b-42d3-a456-426614174009';
   const setup = { onboarded: true, tutorialSeen: true, planWelcomeSeen: true };
   let root; let container;
-  const auth = async owner => {
+  const sessionToken = sessionId => 'eyJhbGciOiJub25lIn0.' + btoa(JSON.stringify({ session_id: sessionId })).replace(/=+$/, '') + '.test';
+  const auth = async (owner, token = 'synthetic-' + owner, event = owner ? 'SIGNED_IN' : 'SIGNED_OUT') => {
     mockRefreshEntitlement.mockResolvedValue(owner ? { owner, active: true, tier: 'pro', expiresAt: '2099-01-01T00:00:00Z' } : null);
     await act(async () => {
-      mockAuthCallback(owner ? 'SIGNED_IN' : 'SIGNED_OUT', owner ? { user: { id: owner }, access_token: 'synthetic-' + owner } : null);
+      mockAuthCallback(event, owner ? { user: { id: owner }, access_token: token, expires_at: Math.floor(Date.now()/1000)+3600 } : null);
       await new Promise(resolve => setTimeout(resolve, 100));
     });
   };
   beforeEach(async () => {
     mockTier = 'pro';
     mockReadPulse.mockReset().mockImplementation(async owner=>({owner,session:'a'.repeat(64),version:null}));
+    mockCreateBudget.mockReset();
     mockLedger.mockReset().mockResolvedValue({financial_accounts:[],transactions:[]});
     mockDeletions.mockReset().mockResolvedValue(true);
     mockEndSession.mockReset().mockResolvedValue({localOnly:false});
@@ -185,6 +201,111 @@ describe('account preference isolation through real App auth transitions', () =>
     await act(async()=>finish({localOnly:false}));
     expect(visibleNav()).toBeNull();
     expect(stored(A).working.financial_accounts).toEqual(ledger(A).financial_accounts);
+  });
+  test('a new provider login for the same owner cancels the old logout confirmation', async () => {
+    mockLedger.mockResolvedValue(ledger(A));
+    await auth(A, sessionToken('123e4567-e89b-42d3-a456-426614174050')); await settle();
+    await act(async () => { mockContext.signOutNow('global'); });
+    expect(document.querySelector('.confirm-accept')).not.toBeNull();
+    await auth(A, sessionToken('123e4567-e89b-42d3-a456-426614174051'));
+    expect(document.querySelector('.confirm-accept')).toBeNull();
+    expect(mockEndSession).not.toHaveBeenCalled();
+  });
+  test('a delayed local account save cannot project A financial records into B', async () => {
+    savePreferenceScope(A,{...setup,cloudSyncEnabled:false},[]);
+    savePreferenceScope(B,{...setup,cloudSyncEnabled:false},[]);
+    await auth(A);
+    await act(async () => mockContext.setSheet({name:'account',type:'bank'}));
+    await act(async () => mockAccountContext.setForm(cur=>({...cur,institution_name:'Only owner A secret bank',opening_balance:'234.56'})));
+    const recovery = require('./lib/hybridWorkspaceRecovery');
+    const actual = jest.requireActual('./lib/hybridWorkspaceRecovery').persistHybridLocalRows;
+    let resume;
+    const delay = jest.spyOn(recovery, 'persistHybridLocalRows').mockImplementation((...args)=>new Promise(resolve=>{
+      resume=()=>actual(...args).then(resolve);
+    }));
+    let save;
+    try {
+      await act(async()=>{save=mockAccountContext.onSave({preventDefault(){}});});
+      expect(resume).toEqual(expect.any(Function));
+      await auth(B);
+      await act(async()=>{await resume();await save;});
+      expect(mockContext.accountsView.some(a=>a.name==='Only owner A secret bank')).toBe(false);
+      expect(stored(B).working.financial_accounts).toEqual([]);
+      expect(stored(A).working.financial_accounts.some(a=>a.name==='Only owner A secret bank')).toBe(true);
+    }finally{delay.mockRestore();}
+  });
+  test('a delayed cloud budget save cannot enter the replacement owner dashboard', async () => {
+    mockLedger.mockImplementation(async owner=>ledger(owner));
+    await auth(A); await settle();
+    await act(async()=>mockContext.openBudgets());
+    let finish;
+    mockCreateBudget.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+    let save;
+    await act(async()=>{save=mockBudgetContext.onSaveBudget({category:'food:groceries',monthly_limit:12345});});
+    expect(finish).toEqual(expect.any(Function));
+    await auth(B); await settle();
+    await act(async()=>{finish({id:'old-owner-budget',user_id:A,category:'food:groceries',monthly_limit:12345,currency:'PHP'});await save;});
+    expect(mockContext.budgetList.some(b=>b.id==='old-owner-budget')).toBe(false);
+  });
+  test('a confirmed local preference edit persists its merge ancestor before any later hydration', async () => {
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({prefs:{subscriptions:[]},stickers:[],updated_at:'rev-1'});
+    mockSavePreferences.mockResolvedValue({updated_at:'rev-2'});
+    await auth(A); await settle();
+    await act(async()=>mockContext.setPref('subscriptions',[{id:'new-sub',name:'New subscription'}]));
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
+    expect(mockSavePreferences).toHaveBeenCalled();
+    expect(stored(A).preferenceBase.subscriptions).toEqual([{id:'new-sub',name:'New subscription'}]);
+    expect(readPreferenceScope(setup,A).sync.base.subscriptions).toEqual([{id:'new-sub',name:'New subscription'}]);
+    // Close the app without another ledger hydration; a second device deletes
+    // the subscription before this one reopens.
+    await act(async()=>root.unmount());
+    mockLoadPreferences.mockResolvedValue({prefs:{subscriptions:[]},stickers:[],updated_at:'rev-3'});
+    mockSavePreferences.mockClear();
+    root=createRoot(container);
+    await act(async()=>root.render(<App/>));
+    await auth(A); await settle();
+    expect(mockContext.prefs.subscriptions).toEqual([]);
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
+    expect(mockSavePreferences).not.toHaveBeenCalledWith(A,expect.objectContaining({subscriptions:expect.arrayContaining([expect.objectContaining({id:'new-sub'})])}),expect.anything(),expect.anything());
+  });
+  test('CAS acknowledgement preserves a simultaneous unsent preference edit in durable working values', async () => {
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({prefs:{subscriptions:[]},stickers:[],updated_at:'rev-1'});
+    let finish;
+    mockSavePreferences.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+    await auth(A); await settle();
+    await act(async()=>mockContext.setPref('subscriptions',[{id:'first',name:'First'}]));
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
+    expect(finish).toEqual(expect.any(Function));
+    await act(async()=>{
+      mockContext.setPref('subscriptions',[{id:'first',name:'First'},{id:'second',name:'Unsent edit'}]);
+      finish({updated_at:'rev-2'});
+      await new Promise(resolve=>setTimeout(resolve,15));
+      const durable=readPreferenceScope(setup,A);
+      expect(durable.sync.base.subscriptions.map(x=>x.id)).toEqual(['first']);
+      expect(durable.prefs.subscriptions.map(x=>x.id)).toEqual(['first','second']);
+    });
+  });
+  test('a newer remote preference revision read during CAS is not lost behind an unchanged ledger marker', async () => {
+    mockLedger.mockResolvedValue(ledger(A));
+    mockLoadPreferences.mockResolvedValue({prefs:{subscriptions:[]},stickers:[],updated_at:'rev-1'});
+    let finish;
+    mockSavePreferences.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+    await auth(A); await settle();
+    const first={id:'first',name:'First'}, other={id:'other',name:'Other device'};
+    await act(async()=>mockContext.setPref('subscriptions',[first]));
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,1700));});
+    expect(finish).toEqual(expect.any(Function));
+    mockLoadPreferences.mockResolvedValue({prefs:{subscriptions:[first,other]},stickers:[],updated_at:'rev-3'});
+    mockReadPulse.mockResolvedValue({owner:A,session:'a'.repeat(64),version:ACCOUNT});
+    const before=mockLoadPreferences.mock.calls.length;
+    await act(async()=>window.dispatchEvent(new Event('focus')));await settle();
+    expect(mockLoadPreferences.mock.calls.length).toBeGreaterThan(before);
+    await act(async()=>finish({updated_at:'rev-2'}));
+    await settle();await settle();
+    expect(mockContext.prefs.subscriptions.map(x=>x.id)).toEqual(['first','other']);
+    expect(readPreferenceScope(setup,A).sync.updatedAt).toBe('rev-3');
   });
   test('a pending session or preference read cannot expose the previous dashboard',async()=>{
     let release;
