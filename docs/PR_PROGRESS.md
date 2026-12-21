@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Progressive header blur, like UIKit
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#progressive-header-blur-like-uikit). Content passing under a scrolled web header now blurs progressively, as in UIKit's soft scroll edge: five backdrop layers (1–16px), each fading earlier than the last, under a fading tint. The single fading frost, which still showed an edge, is gone. The native iOS bar is unchanged. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Scrolled headers fade like the iOS scroll edge
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#scrolled-headers-fade-like-the-ios-scroll-edge). The web screen header's frost ended in a visible band: a uniform blur with only a 14px fade, and scrolled labels showed through behind the title. Like UIKit's soft scroll edge, it is now dense behind the title and fades out over 44px reaching 24px below the header. The native iOS bar keeps UIKit's own edge. This applies to the web, Android and iPad split views. Draft only.

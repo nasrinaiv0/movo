@@ -23,15 +23,13 @@
   animation-fill-mode: backwards;
 }
 
-/* Scroll edge (owner, PR #512: "remove this header gradient line, use the native behavior of iOS"). Like UIKit's soft
-   scroll-edge effect, the frost is dense behind the title and fades out over 44px that extend 24px below the header,
-   so no edge line is drawn. It sits on ::before: a filter or mask on the header itself would isolate the buttons and
-   their lenses. Home's picture header is separate, and the native iOS bar draws its own edge (.native-chrome). */
+/* Scroll edge (owner, PR #512: "remove this header gradient line, use the native behavior of iOS" and "no line blur in
+   the header, follow the native iOS blurring at the top when content passes through the header"). Like UIKit's soft
+   scroll edge, content blurs progressively as it moves under the header: five backdrop layers (1-16px) each fade out
+   earlier than the last, under a tint that fades with them, over a tail 28px below the header. One blur radius with a
+   fade always leaves a visible edge. The header itself is left unfiltered and unmasked so its buttons and lenses stay
+   sharp. Home's picture header is separate, and the native iOS bar draws UIKit's own edge (.native-chrome). */
 .movo-app.movo-app.movo-app :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) {
-  --header-frost: color-mix(in srgb, var(--bg) 82%, transparent);
-  --header-blur: blur(20px) saturate(160%);
-  --header-tail: 24px;
-  --header-fade: linear-gradient(to bottom, #000 calc(100% - var(--header-tail) - 20px), rgba(0, 0, 0, .55) calc(100% - var(--header-tail)), transparent);
   background: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -39,30 +37,45 @@
   mask-image: none;
   box-shadow: none !important;
 }
-.movo-app.movo-app.movo-app.has-scenery :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) {
-  --header-frost: color-mix(in srgb, var(--bg) 70%, transparent);
-}
-/* WebKit can composite the mask without the blur. Keep scrolling labels
-   from showing through the sticky title and search field in that case. */
-@supports (-webkit-backdrop-filter: blur(1px)) {
-  .movo-app.movo-app.movo-app.has-scenery :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) {
-    --header-frost: color-mix(in srgb, var(--bg) 94%, transparent);
-  }
-}
 /* header-in only has a `from` frame, so dropping the retained end state changes nothing visible. Keeping it would make
-   the header isolate its ::before backdrop and the frost would tint without blurring the page. */
+   the header isolate its children's backdrops and the layers would tint without blurring the page. */
 .movo-app.movo-app.movo-app .screen > .screen-header:not(.home-hero) { animation-fill-mode: backwards; }
-.movo-app.movo-app.movo-app :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero)::before {
-  content: '';
+
+.movo-app .screen-header > .scroll-edge {
+  --edge-tail: 28px;
+  --edge-tint: color-mix(in srgb, var(--bg) 78%, transparent);
   position: absolute;
   z-index: -1;
-  inset: 0 0 calc(-1 * var(--header-tail));
+  inset: 0 0 calc(-1 * var(--edge-tail));
   pointer-events: none;
-  background: var(--header-frost);
-  -webkit-backdrop-filter: var(--header-blur);
-  backdrop-filter: var(--header-blur);
-  -webkit-mask-image: var(--header-fade);
-  mask-image: var(--header-fade);
+}
+.movo-app.has-scenery .screen-header > .scroll-edge { --edge-tint: color-mix(in srgb, var(--bg) 66%, transparent); }
+/* Only the layers fade: opacity on the container would cut their blur off from the page. */
+.movo-app .screen-header > .scroll-edge > i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity .24s cubic-bezier(.2, .75, .25, 1);
+}
+.movo-app.movo-app.movo-app :is(.screen.is-scrolled > .screen-header, .screen > .screen-header.is-scrolled):not(.home-hero) > .scroll-edge > i { opacity: 1; }
+.movo-app .screen-header > .scroll-edge > i:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(2) { -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); -webkit-mask-image: linear-gradient(#000 56%, transparent 88%); mask-image: linear-gradient(#000 56%, transparent 88%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(3) { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); -webkit-mask-image: linear-gradient(#000 44%, transparent 76%); mask-image: linear-gradient(#000 44%, transparent 76%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(4) { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); -webkit-mask-image: linear-gradient(#000 32%, transparent 64%); mask-image: linear-gradient(#000 32%, transparent 64%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(5) { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); -webkit-mask-image: linear-gradient(#000 20%, transparent 52%); mask-image: linear-gradient(#000 20%, transparent 52%); }
+.movo-app .screen-header > .scroll-edge > i:nth-child(6) {
+  background: linear-gradient(var(--edge-tint), var(--edge-tint) 40%, color-mix(in srgb, var(--bg) 30%, transparent) 72%, transparent);
+}
+/* Reduced transparency: no blur, a tint that stays solid behind the title and still fades out. */
+html.ios-reduce-transparency .movo-app .screen-header > .scroll-edge > i:not(:last-child) { display: none; }
+html.ios-reduce-transparency .movo-app .screen-header > .scroll-edge { --edge-tint: var(--bg); }
+@media (prefers-reduced-transparency: reduce) {
+  .movo-app .screen-header > .scroll-edge > i:not(:last-child) { display: none; }
+  .movo-app .screen-header > .scroll-edge { --edge-tint: var(--bg); }
+}
+html.ios-reduce-motion .movo-app .screen-header > .scroll-edge > i { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .screen-header > .scroll-edge > i { transition: none; }
 }
 
 /* Cover the full width and the home-indicator gap, even with photo scenery.

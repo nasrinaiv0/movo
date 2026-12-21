@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
 import Icon from '../components/Icon';
-import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
+import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction, ScrollEdge } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
 import { UpcomingList } from './Subscriptions';
 import { toDay } from '../lib/subscriptions';
@@ -213,6 +213,7 @@ export default function Home({ c, desktop = false }) {
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
     const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
+      {!(hero && !hoist) && <ScrollEdge />}
       <ChristmasBonnetContext.Provider value={ramOn && costume === 'christmas'}>
         {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
           onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}

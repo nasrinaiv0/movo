@@ -76,6 +76,12 @@ export function HeaderActions({ items }) {
   </>;
 }
 
+/** Progressive blur under a scrolled header, like UIKit's soft scroll edge: five backdrop
+    layers blur more strongly toward the top under a fading tint, so no edge line is drawn. */
+export function ScrollEdge() {
+  return <span className="scroll-edge" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>;
+}
+
 /** Large-title header used by the five root screens. */
 export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettings, unread, hideSearch, hideBell, action, headerActions, className = '' }) {
   const items = headerActions || [
@@ -84,6 +90,7 @@ export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettin
     onSettings && { icon: 'gearSolid', className: 'header-settings-action', label: tr('Settings'), onClick: onSettings },
   ];
   return <header className={`screen-header root ${onBack ? 'has-back ' : ''}${className}`.trim()}>
+    <ScrollEdge />
     {onBack && <button type="button" className="back-button" aria-label={tr('Back')} onClick={onBack}><Icon name="back" size={22} /></button>}
     <div className="title-block"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
     <div className="header-actions"><HeaderActions items={items} /></div>
@@ -101,6 +108,7 @@ export function EmptyAction({ text, action, onAction }) {
 /** Back-arrow header used by sub-screens. */
 export function SubHeader({ title, onBack, right, className = '' }) {
   return <header className={('screen-header sub ' + className).trim()}>
+    <ScrollEdge />
     <button type="button" className="back-button" aria-label={tr('Back')} onClick={onBack}><Icon name="back" size={22} /></button>
     <h1>{title}</h1>
     <div className="header-actions">{right}</div>
