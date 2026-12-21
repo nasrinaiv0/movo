@@ -39,8 +39,9 @@ For a downloadable signed IPA or direct TestFlight delivery, follow the [GitHub 
   button, action buttons, red dots, tabs, active tab and badges from the page; icons are the web icons rendered to PNG
   template images, so both look the same. `MovoNative.setChrome` draws them natively; native taps click the same web
   buttons. **No screen needs to know about the native bars.**
-- Top bar: a soft blur that fades out at its lower edge, a glass back button, the title, and a glass capsule with the
-  header actions. Home keeps its greeting in the page and sends only its action buttons.
+- Top bar: a soft blur that fades out at its lower edge, a back chevron, the title and the header actions. The back
+  chevron and the action icons are plain accent glyphs with 44pt targets and no circle or rim (owner, PR #512,
+  2026-12-21). Home keeps its greeting in the page and sends only its action buttons.
 - Dock: a floating glass capsule with an accent selection capsule that slides with an ease-out (no bounce). The selection is a true capsule (radius = half its height), inset 10pt from the dock on every side so it stays concentric with the dock's 31pt corners. The selection is a neutral glass lens (grey fill, bright rim) under the filled accent glyph; badges have a ring. The centre Quick add Plus is drawn as on the web: a contrast-adjusted 27pt accent glyph on transparent 40pt artwork, with no circular fill or selection capsule. The button retains its full native touch target; the wide NasrinAI rail is unchanged.
 - While any sheet or dialog is open (`aria-modal="true"`) both bars fade out so they never cover it.
 - iOS 26: `UIGlassEffect` (Liquid Glass). iOS 15–18: a system blur material. The window follows MOVO's light/dark

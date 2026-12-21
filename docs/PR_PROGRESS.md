@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header icons in accent, without circles
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-icons-in-accent-without-circles). On the iPhone, the native header showed each icon in its own rimmed glass circle, in black. The back chevron and action icons are now plain accent glyphs with 44pt targets. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Native iOS glass behind confirmations and the AI consent dialog
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#native-ios-glass-behind-confirmations-and-the-ai-consent-dialog). Every standard sheet already opens over Apple's Liquid Glass in the iOS app. Confirmations and the NasrinAI consent dialog now use the same native glass. The web and Android keep their current surfaces. Draft only.

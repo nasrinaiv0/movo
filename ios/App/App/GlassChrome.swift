@@ -118,7 +118,6 @@ private final class FadingBlur: UIVisualEffectView {
 private final class ChromeButton: UIButton {
     private let dot = UIView()
     private var bellPulse: String?
-    private let floating: Bool
 
     func updateBell(_ pulse: String?) {
         guard pulse != bellPulse else { return }
@@ -132,7 +131,6 @@ private final class ChromeButton: UIButton {
     }
 
     init(size: CGFloat, flexible: Bool = false) {
-        floating = !flexible
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         imageView?.contentMode = .scaleAspectFit
@@ -158,17 +156,13 @@ private final class ChromeButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    // A floating header button has its own system lens. The dock and rail
-    // share one material, so their buttons keep their plain style.
+    // Header icons are plain accent glyphs without a circle (owner, PR #512):
+    // the system glass capsule drew a rimmed lens per icon and replaced the
+    // accent with label colour. The 44pt hit area stays; the dock and rail
+    // share one material and were already plain.
     func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, textAction: Bool = false) {
         var style = UIButton.Configuration.plain()
         style.background = .clear()
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, *), floating {
-            style = .glass()
-            style.cornerStyle = .capsule
-        }
-        #endif
         style.contentInsets = .zero
         style.image = image
         if textAction && image == nil { style.title = label }
