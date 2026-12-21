@@ -10523,3 +10523,11 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 @media (forced-colors:active) {
   .movo-app :is(input,textarea):focus { outline:2px solid Highlight !important; }
 }
+
+/* UIKit owns the pixels only after it confirms a complete native label.
+   Keep one accessible status region for VoiceOver and for bridge fallback. */
+.movo-app .toast[data-glass-notice] {
+  clip-path: inset(50%);
+  pointer-events: none;
+  animation: none;
+}

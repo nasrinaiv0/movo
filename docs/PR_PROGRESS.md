@@ -1,3 +1,7 @@
+## 2026-12-21 — Use the three MOVO logo colors at startup and present status messages with UIKit glass
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Updates the iOS launch image, private app switcher cover, first paint, session restoration and accessible save notifications.
+
 ## 2026-12-21 — Require the iOS 27 SDK and verify authentication recovery before showing navigation
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). After TestFlight 1.0.25 the allocator starts at 1.0.26. The device and simulator builds must use stable SDK 27.x. Corrected the startup and localization regressions on 4d42f732.

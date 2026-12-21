@@ -34,10 +34,9 @@ test('the shared session loading screen exposes only the live holiday and keeps 
     expect(surface().querySelector('.mv-sk')).toBeNull();
     draw(null);
     expect(surface().hasAttribute('data-season')).toBe(false);
-    // Standard: the instant app shell, with no names, numbers or records and the status still announced.
     expect(surface().hasAttribute('data-mode')).toBe(false);
-    expect(surface().querySelector('.mv-sk').getAttribute('aria-hidden')).toBe('true');
-    expect(surface().querySelector('.mv-sk').textContent).toBe('');
+    expect(surface().querySelector('.mv-sk, .mv-sk-nav, nav, image')).toBeNull();
+    expect(surface().querySelector('svg.loading-mark')).not.toBeNull();
     expect(surface().querySelector('.movo-splash-status').textContent).toBe('Loading your workspace');
   } finally { act(() => root.unmount()); node.remove(); }
 });
@@ -50,7 +49,10 @@ test('the first frame and the session agree on decorative loading marks and priv
   try {
     act(() => root.render(<LoadingScreen screen={{ title: 'MOVO', tagline: 'Welcome' }} theme="light" status="Loading…" />));
     for (const surface of [cold, node.firstElementChild]) {
-      expect(surface.querySelector('svg image').getAttribute('href')).toMatch(/\/shadow\/color-mark\.png$/);
+      expect(surface.querySelector('svg image, nav, .mv-sk-nav')).toBeNull();
+      expect(surface.querySelector('svg.loading-mark')).not.toBeNull();
+      expect([...surface.querySelectorAll('svg path')].map(el=>el.getAttribute('d')))
+        .toEqual([...cold.querySelectorAll('svg path')].map(el=>el.getAttribute('d')));
       expect(surface.querySelector('.mv-load-dots')).toBeNull();
       const signal = surface.querySelector('svg');
       expect(surface.getAttribute('role')).toBe('status');
@@ -59,7 +61,9 @@ test('the first frame and the session agree on decorative loading marks and priv
       expect(signal.textContent).toBe('');
     }
     act(() => root.render(<LoadingScreen theme="light" status="Loading…" />));
-    expect(node.querySelector('.mv-sk').textContent).toBe('');
+    const inks=[...node.querySelectorAll('path, circle')].map(el=>el.getAttribute('fill'));
+    expect([...new Set(inks)].sort()).toEqual(['#000000','#10a866','#bcc4ce']);
+    expect(node.querySelector('.mv-sk, .mv-sk-nav')).toBeNull();
     expect(node.querySelector('.movo-splash-status').textContent).toBe('Loading…');
   } finally { act(() => root.unmount()); }
 });

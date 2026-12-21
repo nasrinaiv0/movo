@@ -166,6 +166,7 @@ import { activeMascotCostume } from './lib/christmasBonnet';
 import { loadingScreenFor } from './lib/loadingScreen';
 import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
+import StatusNotice from './components/StatusNotice';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { createBill } from './lib/billsRepository';
@@ -406,7 +407,10 @@ function App() {
   const [pendingLog, setPendingLog] = useState(null);
   const [wearLogRequested, setWearLogRequested] = useState(false); // no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+  const noticeIndex = useRef(0);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const [localPersistenceWarning, setLocalPersistenceWarning] = useState(() => preferenceBlockedRef.current.has(null));
   const pendingLocalDataRef = useRef(null);
   // Prevent duplicate cloud loads on INITIAL_SESSION, SIGNED_IN and TOKEN_REFRESHED.
@@ -489,7 +493,13 @@ function App() {
   }, []);
   const endBurst = useCallback(() => setBurst(null), []);
   const dupAck = useRef('');
-  const notify = useCallback((msg) => { setToast(msg); window.clearTimeout(window.__movoToast); window.__movoToast = window.setTimeout(() => setToast(''), 2800); }, []);
+  const notify = useCallback(msg => {
+    window.clearTimeout(toastTimer.current);
+    // A second save can have identical wording. Give it a full presentation.
+    const next = msg ? { message: msg, id: ++noticeIndex.current } : null;
+    setToast(next);
+    if (next) toastTimer.current = window.setTimeout(() => setToast(value => value === next ? null : value), 2800);
+  }, []);
   const loadOwnedLocal = useCallback((ownerId,{create=false}={}) => {
     if(cloudAuthUserRef.current!==ownerId)return false;
     const stored=loadOfflineWorkspace(ownerId);
@@ -1104,7 +1114,7 @@ function App() {
         invalidateChatHistoryWrites();
         setSheet(null);setPendingLog(null);setSearch('');setQuery('');setSelectedCardId('');
         setActiveNotificationId('');setAccountQrDisplay({});setSessionDevices([]);
-        setBurst(null);setToast('');setError('');setCloudPlanNotice(false);
+        setBurst(null);window.clearTimeout(toastTimer.current);setToast(null);setError('');setCloudPlanNotice(false);
         nativeReferralAttempt.current='';referralSubmissionRef.current='';
         setView(owner?'Home':'Sign in');setAuthMode('signin');
         clearFriendInvite();
@@ -3734,7 +3744,7 @@ function App() {
         </div>
       )}
       {confirmDialog}
-      {toast && <div className={`toast${busy ? ' raised' : ''}${view === 'NasrinAI' ? ' over-composer' : ''}`} role="status" aria-live="polite">{toast}</div>}
+      {toast && !locked && <StatusNotice key={toast.id} message={toast.message} raised={busy} composer={view==='NasrinAI'} />}
       {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
     </div>
     {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (

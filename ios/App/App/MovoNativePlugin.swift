@@ -17,6 +17,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setStatusNotice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getInterfacePreferences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
@@ -275,6 +276,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var chrome: GlassChrome?
+    private var statusNotice: GlassStatusNotice?
     private var sheetGlass: SheetGlass?
 
     private func sheetGlassHost() -> SheetGlass? {
@@ -423,6 +425,28 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 SKStoreReviewController.requestReview(in: scene)
             }
             call.resolve(["requested": true])
+        }
+    }
+
+    @objc func setStatusNotice(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty, id.count <= 48 else {
+            call.resolve(["shown": false])
+            return
+        }
+        let hide = call.getBool("hide") ?? false
+        let text = call.getString("message") ?? ""
+        let bottom = CGFloat(call.getDouble("bottom") ?? 80)
+        let width = CGFloat(call.getDouble("width") ?? 0)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let host = self.bridge?.viewController?.view, !hide else {
+                if hide { self?.statusNotice?.hide(id) }
+                call.resolve(["shown": false])
+                return
+            }
+            if self.statusNotice == nil { self.statusNotice = GlassStatusNotice(host: host) }
+            let scale = width > 0 ? host.bounds.width / width : 1
+            let shown = self.statusNotice?.present(id, message: text, offset: bottom * scale) ?? false
+            call.resolve(["shown": shown])
         }
     }
 

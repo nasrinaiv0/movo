@@ -2,11 +2,11 @@ import UIKit
 import Capacitor
 
 /// Liquid Glass on iOS 26 (UIGlassEffect); a system blur material on earlier iOS versions.
-private func chromeGlassEffect() -> UIVisualEffect {
+private func chromeGlassEffect(interactive: Bool = true) -> UIVisualEffect {
     #if compiler(>=6.2)
     if #available(iOS 26.0, *) {
         let glass = UIGlassEffect(style: .regular)
-        glass.isInteractive = true
+        glass.isInteractive = interactive
         return glass
     }
     #endif
@@ -45,11 +45,13 @@ private extension UIColor {
 private final class GlassSurface: UIVisualEffectView {
     var onLayout: (() -> Void)?
     private let clearSurface: Bool
+    private let interactive: Bool
 
     /// `clear` gives a plain, transparent container (no glass, no border): used for the top bar's buttons.
-    init(radius: CGFloat, clear: Bool = false) {
+    init(radius: CGFloat, clear: Bool = false, interactive: Bool = true) {
+        self.interactive = interactive
         clearSurface = clear
-        super.init(effect: clear ? nil : chromeGlassEffect())
+        super.init(effect: nil)
         translatesAutoresizingMaskIntoConstraints = false
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
@@ -62,7 +64,7 @@ private final class GlassSurface: UIVisualEffectView {
 
     @objc private func refreshMaterial() {
         guard !clearSurface else { return }
-        effect = UIAccessibility.isReduceTransparencyEnabled ? nil : chromeGlassEffect()
+        effect = UIAccessibility.isReduceTransparencyEnabled ? nil : chromeGlassEffect(interactive: interactive)
         backgroundColor = UIAccessibility.isReduceTransparencyEnabled ? .secondarySystemBackground : .clear
     }
 
@@ -550,4 +552,86 @@ final class GlassChrome: NSObject {
     }
     @objc private func tapAction(_ sender: UIButton) { emit(["kind": "action", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
     @objc private func tapTab(_ sender: UIButton) { emit(["kind": "tab", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
+}
+
+/// A non-interactive status bubble above the live web view. The original
+/// role=status remains the one and only VoiceOver announcement.
+final class GlassStatusNotice {
+    private let surface = GlassSurface(radius: 22, interactive: false)
+    private let label = UILabel()
+    private var preferredBottom: NSLayoutConstraint!
+    private var expiry: DispatchWorkItem?
+    private var current: String?
+
+    init(host: UIView) {
+        host.addSubview(surface)
+        surface.isUserInteractionEnabled = false
+        surface.accessibilityElementsHidden = true
+        surface.isHidden = true
+        surface.accessibilityIdentifier = "movo.glass.status"
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        label.textColor = .label
+        label.textAlignment = .center
+        surface.contentView.addSubview(label)
+        preferredBottom = surface.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        preferredBottom.priority = UILayoutPriority(740)
+        let safe = host.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            surface.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            surface.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 16),
+            surface.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -16),
+            surface.widthAnchor.constraint(lessThanOrEqualToConstant: 480),
+            surface.topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor, constant: 8),
+            surface.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -10),
+            surface.bottomAnchor.constraint(lessThanOrEqualTo: host.keyboardLayoutGuide.topAnchor, constant: -12),
+            preferredBottom,
+            label.leadingAnchor.constraint(equalTo: surface.contentView.leadingAnchor, constant: 18),
+            label.trailingAnchor.constraint(equalTo: surface.contentView.trailingAnchor, constant: -18),
+            label.topAnchor.constraint(equalTo: surface.contentView.topAnchor, constant: 12),
+            label.bottomAnchor.constraint(equalTo: surface.contentView.bottomAnchor, constant: -12)
+        ])
+    }
+
+    func hide(_ id: String? = nil) {
+        guard id == nil || id == current else { return }
+        expiry?.cancel()
+        current = nil
+        label.text = nil
+        surface.layer.removeAllAnimations()
+        surface.isHidden = true
+    }
+
+    func present(_ id: String, message: String, offset: CGFloat) -> Bool {
+        guard let host = surface.superview, host.window != nil,
+              !message.isEmpty, message.count <= 400, offset.isFinite else { return false }
+        expiry?.cancel()
+        preferredBottom.constant = -min(max(12, offset), host.bounds.height * 0.70)
+        label.text = message
+        let newMessage = current != id
+        current = id
+        surface.isHidden = false
+        host.bringSubviewToFront(surface)
+        host.layoutIfNeeded()
+        // At very large accessibility sizes prefer the wrapping web status
+        // over presenting a truncated financial notification.
+        let fit = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude))
+        guard label.bounds.width > 0, fit.height <= label.bounds.height + 1 else {
+            hide(id)
+            return false
+        }
+        if newMessage && !UIAccessibility.isReduceMotionEnabled {
+            surface.transform = CGAffineTransform(translationX: 0, y: 6)
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                self.surface.transform = .identity
+            }
+        } else { surface.transform = .identity }
+        // Also expire after a WebView crash or process suspension.
+        let action = DispatchWorkItem { [weak self] in self?.hide(id) }
+        expiry = action
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: action)
+        return true
+    }
 }
