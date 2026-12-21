@@ -529,7 +529,15 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertFalse(touch.intersects(other), "Adjacent control overlaps the minimum target")
                     XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
-                let bottomGap = appFrame.maxY - tab.maxY
+                // The system button is inset inside the floating material.
+                // UIKit 27.2 lays 54pt items 10pt below the bar's top edge.
+                // Allow that system inset only; the 21pt outer limit below
+                // still rejects a second safe area or a taller bar.
+                XCTAssertEqual(nativeBar.frame.maxY, appFrame.maxY, accuracy: 0.5)
+                let lensInset = tab.minY - nativeBar.frame.minY
+                XCTAssertGreaterThanOrEqual(lensInset, 0)
+                XCTAssertLessThanOrEqual(lensInset, 12, "UIKit tab items sit too far below the bar's top edge")
+                let bottomGap = appFrame.maxY - tab.maxY - lensInset
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
                 XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
             }

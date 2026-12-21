@@ -337,8 +337,11 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         NSLayoutConstraint.activate([
             bottomBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
             bottomBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
-            bottomBar.bottomAnchor.constraint(equalTo: dockGlass.bottomAnchor),
-            bottomBar.heightAnchor.constraint(equalToConstant: 54),
+            // A 54pt bar ending above the Home indicator made UIKit 27.2
+            // squeeze its items to 25pt. Reserve a 55pt visible capsule and
+            // give UIKit the real bottom inset exactly once, as on #512.
+            bottomBar.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -55),
+            bottomBar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
             bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
             // Finish the home indicator fade under the bar's 3pt lower inset.
