@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon';
 import ReferralWithdrawal from './ReferralWithdrawal';
-import MovoQrCode from './MovoQrCode';
+import MovoQrCode from './QrCode';
 import { Sheet } from './ui';
 import { t as tr } from '../lib/i18n';
 import { isNativeApp, nativePlatform } from '../lib/platform';

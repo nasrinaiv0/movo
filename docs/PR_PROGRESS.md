@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) smaller first download
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#smaller-first-download). QR code drawing loads only when a code is shown, so the main script is 39 kB (6%) smaller. An earlier note that landscape iPhone content sat under the native rail was wrong and is corrected.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) larger wallet on Before you start
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#larger-wallet-on-before-you-start). The wallet icon on the agreement screen is three times bigger, as the owner asked.
@@ -12,7 +16,7 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.
 
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone and Android app UI audit
 
-Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, landscape content clears the native rail, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
 
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frontend audit: sheets, touch areas, composited motion
 
