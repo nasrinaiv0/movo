@@ -92,7 +92,7 @@ export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettin
   const items = headerActions || [
     action || (!hideSearch && { icon: 'search', label: tr('Search'), onClick: onSearch }),
     !hideBell && onBell && { icon: 'bell', label: tr('Notifications'), onClick: onBell, dot: unread },
-    onSettings && { icon: 'gearSolid', label: tr('Settings'), onClick: onSettings },
+    onSettings && { icon: 'gearSolid', className: 'header-settings-action', label: tr('Settings'), onClick: onSettings },
   ];
   return <header className={`screen-header root ${onBack ? 'has-back ' : ''}${className}`.trim()}>
     {onBack && <button type="button" className="back-button" aria-label={tr('Back')} onClick={onBack}><Icon name="back" size={22} /></button>}
@@ -124,7 +124,7 @@ export function Tile({ name, size = 44, icon, tone, radius }) {
   return <span className="tile mono" style={{ width: size, height: size, background, borderRadius: radius, fontSize: Math.round(size * 0.34) }}>{initials}</span>;
 }
 
-export function Chips({ items, value, onChange, trailing, label, grid = false }) {
+export function Chips({ items, value, onChange, trailing, label, grid = false, adaptive = false }) {
   const row = useRef(null);
   const [ind, setInd] = useState(null);
   const [ready, setReady] = useState(false);
@@ -133,7 +133,20 @@ export function Chips({ items, value, onChange, trailing, label, grid = false })
     // A grid can reflow between rows as translated text wraps. Paint its selection on the button itself.
     if (grid) return undefined;
     const rowEl = row.current;
+    const labels = adaptive ? [...rowEl.querySelectorAll('.chip-label')] : [];
     const measure = () => {
+      if (adaptive && rowEl.clientWidth && labels.length) {
+        const gap = parseFloat(getComputedStyle(rowEl).columnGap) || 0;
+        // Measure the text, excluding the extra space flex gives its parent.
+        const width = labels.reduce((total, span) => {
+          const range = document.createRange();
+          range.selectNodeContents(span);
+          const text = Array.from(range.getClientRects()).reduce((sum, line) => sum + line.width, 0);
+          const css = getComputedStyle(span.parentElement);
+          return total + Math.max(44, Math.ceil(text) + parseFloat(css.paddingLeft) + parseFloat(css.paddingRight));
+        }, gap * (labels.length - 1));
+        rowEl.toggleAttribute('data-wrapped', width > rowEl.clientWidth);
+      }
       const el = rowEl?.querySelector('button[data-chip][aria-pressed="true"]');
       if (!el) return;
       const next = { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
@@ -144,8 +157,9 @@ export function Chips({ items, value, onChange, trailing, label, grid = false })
     measure();
     if (!rowEl || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure); ro.observe(rowEl);
+    for (const label of labels) ro.observe(label);
     return () => ro.disconnect();
-  }, [value, items.length, grid]);
+  }, [value, items.length, grid, adaptive]);
   useEffect(() => {
     if (grid) return undefined;
     const t = setTimeout(() => setReady(true), 60);
@@ -163,18 +177,19 @@ export function Chips({ items, value, onChange, trailing, label, grid = false })
     // Only a change of the chosen chip starts a glide.
     const from = keys.indexOf(lastValue.current), to = keys.indexOf(value);
     lastValue.current = value;
-    if (grid || !ready || !lens || from < 0 || to < 0) return;
+    if (grid || !ready || !lens || from < 0 || to < 0 || row.current?.hasAttribute('data-wrapped')) return;
     // The highlight's new box is not rendered yet; the chosen chip already holds the place it lands on.
     const chip = row.current?.querySelector('button[data-chip][aria-pressed="true"]');
     glideHighlight(indEl.current, from, to, chip && { x: chip.offsetLeft, width: chip.offsetWidth });
   }, [value]);
-  return <div className={grid ? 'chip-row chip-grid' : 'chip-row'} role="group" aria-label={label} ref={row}>
+  return <div className={grid ? 'chip-row chip-grid' : 'chip-row'} role="group" aria-label={label} ref={row}
+    style={adaptive ? { '--chip-columns': Math.ceil(items.length / 2) } : undefined}>
     {!grid && ind && <span ref={indEl} className={`chip-ind${ready ? ' ready' : ''}`} aria-hidden="true" style={{ transform: `translateX(${ind.left}px)`, top: ind.top, width: ind.width, height: ind.height }} />}
     {!grid && ind && <span ref={coreEl} className="chip-ind-core" data-glide-core="" aria-hidden="true" />}
     {lens}
     {items.map(item => {
       const key = typeof item === 'string' ? item : item.key; const text = typeof item === 'string' ? item : item.label;
-      return <button key={key} data-chip type="button" className={value === key ? 'selected' : ''} aria-pressed={value === key} onClick={() => onChange(key)}>{text}{item.dot && <i className="red-dot inline" />}</button>;
+      return <button key={key} data-chip data-guide-tab={item.guideTab} type="button" className={value === key ? 'selected' : ''} aria-pressed={value === key} onClick={() => onChange(key)}>{adaptive ? <span className="chip-label">{text}</span> : text}{item.dot && <i className="red-dot inline" />}</button>;
     })}
     {trailing}
   </div>;
@@ -189,9 +204,9 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const [dy, setDy] = useState(0);
   const drag = useRef(null);
   const dialogRef = useRef(null);
-  const closeTimer = useRef(null);
   const previousFocusRef = useRef(typeof document === 'undefined' ? null : document.activeElement);
   const closeRef = useRef(null);
+  const closeTimer = useRef(null);
   const backdropRef = useRef(null);
   const glassRef = useRef(null);
   // iOS app: the sheet stays invisible for a frame or two while the page behind it is captured for the native glass.
@@ -209,9 +224,11 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return undefined;
-    const getFocusable = () => Array.from(dialog.querySelectorAll(
-      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )).filter(element => !element.hasAttribute('hidden') && element.getAttribute('aria-hidden') !== 'true');
+    const controls = scope => Array.from(scope.querySelectorAll(
+      'a[href],button,input,select,textarea,summary,[tabindex]'
+    )).filter(element => element.tabIndex >= 0 && !element.matches(':disabled, input[type="hidden"]') &&
+      !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      (element.checkVisibility ? element.checkVisibility({ visibilityProperty: true }) : getComputedStyle(element).display !== 'none'));
     // Focus the dialog itself, not its first control: screen readers announce the sheet by name, and the Close
     // button no longer opens with a focus ring around it (owner, 2026-12-14). Tab then moves to the first control.
     if (!dialog.contains(document.activeElement)) dialog.focus({ preventScroll: true });
@@ -223,7 +240,19 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
         return;
       }
       if (event.key !== 'Tab') return;
-      const focusable = getFocusable();
+      const focusable = controls(dialog);
+      // A guided sheet owns its floating instructions. Bridge the two DOM
+      // regions explicitly so keyboard users can inspect or leave a lesson.
+      if (dialog.getAttribute('aria-owns') === 'live-guide-panel') {
+        const panel = document.getElementById('live-guide-panel');
+        const guideControls = panel ? controls(panel) : [];
+        if (guideControls.length) {
+          const all = focusable.concat(guideControls);
+          const from = all.indexOf(document.activeElement);
+          const to = from < 0 ? (event.shiftKey ? all.length - 1 : 0) : (from + (event.shiftKey ? -1 : 1) + all.length) % all.length;
+          event.preventDefault(); all[to].focus(); return;
+        }
+      }
       if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
       const first = focusable[0], last = focusable[focusable.length - 1];
       if (document.activeElement === dialog) { event.preventDefault(); (event.shiftKey ? last : first).focus(); return; }
@@ -261,7 +290,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const up = () => { if (!drag.current) return; const far = dy > 110; drag.current = null; if (far) close(); else setDy(0); };
   const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><span className="sheet-grabber" /></div>}
+      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setDy(0); }}><span className="sheet-grabber" /></div>}
       {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}

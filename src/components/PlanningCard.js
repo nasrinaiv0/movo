@@ -20,7 +20,7 @@ export default function PlanningCard({ c, size = 'M' }) {
   return <section aria-label={tr('Financial planning')}>
     <SectionTitle action={tr('See All')} onAction={() => open()} icon="layers">{tr('Financial planning')}</SectionTitle>
     <div className={`card fp-home size-${size}`}>
-      <button type="button" className="fp-home-top" onClick={() => open()} aria-label={tr('Open {label}', { label: tr('Net worth') })}>
+      <button type="button" className="fp-home-top" onClick={() => open()}>
         <span className="fp-home-net"><small>{tr('Net worth')}</small><strong><Money value={summary.position.netWorth} show={show} currency={base} /></strong></span>
         <span className="fp-home-split">
           <span><small><Icon name="wallet" size={14} strokeWidth={2.1} className="fp-home-glyph" />{tr('Assets')}</small><b><Money value={summary.position.assets} show={show} currency={base} /></b></span>

@@ -211,6 +211,38 @@ describe('NasrinAI consent and legal links', () => {
     expect(container.textContent).toContain('Here is your summary.');
   });
 
+  test('reduced motion scrolls instantly and a pending reply respects a reader who scrolled up', async () => {
+    const prompt = container.querySelector('#movo-ai-prompt');
+    const thread = container.querySelector('.movo-ai-thread');
+    const tail = thread.lastElementChild;
+    tail.scrollIntoView = jest.fn();
+    await act(async () => button('I understand').click());
+    let reply;
+    global.fetch.mockReturnValueOnce(new Promise(resolve => { reply = resolve; }));
+    setTextareaValue(prompt, 'Explain cash flow');
+    await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(tail.scrollIntoView).toHaveBeenCalledWith({ behavior: 'instant', block: 'end' });
+    tail.scrollIntoView.mockClear();
+    thread.style.overflowY = 'auto';
+    Object.defineProperties(thread, { scrollHeight: { value: 1000 }, clientHeight: { value: 300 } });
+    thread.scrollTop = 100;
+    thread.tabIndex = -1;
+    act(() => thread.focus());
+    act(() => thread.dispatchEvent(new Event('scroll')));
+    await act(async () => reply({ ok: true, json: async () => ({ reply: 'Cash flow is money in and out.' }) }));
+    expect(container.textContent).toContain('Cash flow is money in and out.');
+    expect(tail.scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(thread);
+  });
+
+  test('does not run a rotating placeholder timer when animation is disabled', async () => {
+    const interval = jest.spyOn(window, 'setInterval');
+    try {
+      await act(async () => root.render(<NasrinAIChat key="fresh" cloudMode={false} />));
+      expect(interval.mock.calls.filter(([, ms]) => ms > 1000 && ms < 10000)).toEqual([]);
+    } finally { interval.mockRestore(); }
+  });
+
   test('composer placeholder starts with a helpful NasrinAI example', () => {
     const prompt = container.querySelector('#movo-ai-prompt');
     expect(prompt.getAttribute('placeholder')).toContain('Ask NasrinAI');

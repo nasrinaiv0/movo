@@ -99,10 +99,10 @@ export function NavPreview({ accentName }) {
   </div>;
 }
 
-function Row({ icon, title, sub, right, onClick, chevron = true, danger, status, titleOnly = false }) {
+function Row({ guide, icon, title, sub, right, onClick, chevron = true, danger, status, titleOnly = false }) {
   const Tag = onClick ? 'button' : 'div';
   const descriptionId = sub ? settingDescriptionId(title) : undefined;
-  return <Tag type={onClick ? 'button' : undefined} aria-disabled={!onClick && status ? 'true' : undefined}
+  return <Tag data-guide={guide} type={onClick ? 'button' : undefined} aria-disabled={!onClick && status ? 'true' : undefined}
     aria-label={titleOnly && onClick ? tr(title) : undefined} aria-describedby={titleOnly && onClick ? descriptionId : undefined}
     className={`menu-row${danger ? ' danger' : ''}${status ? ' unavailable-row' : ''}`} onClick={onClick}>
     <span className="menu-icon bare"><Icon name={icon} size={20} /></span>
@@ -336,7 +336,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'layout', title: tr('Connected Accounts'), sub: tr('Manually tracked accounts; no bank connection is active.'), onClick: () => go('Wallet') },
     ] },
     { title: tr('Appearance'), rows: [
-      { icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
+      { guide: 'appearance', icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
       { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance') },
       { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance') },
       { icon: 'pin', title: tr('Country or region'), sub: c.country ? countryName(c.country, c.lang?.locale) : tr('Not set'), onClick: () => c.openCountry?.() },
@@ -375,11 +375,12 @@ export default function Settings({ c, onOpenWebUpdate }) {
     ] },
     { title: tr('Automatic Logging'), rows: [
       { icon: 'refresh', title: tr('Auto-log wallet payments'), sub: tr('When on, payments from your phone automation are logged instantly; when off, MOVO asks you to confirm each one.'), toggle: 'autoLog' },
-      { icon: 'link', title: tr('Set Up Phone Automation'), sub: tr('Connect an iPhone Shortcuts or Android automation to MOVO'), onClick: () => c.openAutoLog?.() },
+      { guide: 'automation', icon: 'link', title: tr('Set Up Phone Automation'), sub: tr('Connect an iPhone Shortcuts or Android automation to MOVO'), onClick: () => c.openAutoLog?.() },
       { icon: 'scan', title: tr('Receipt Scanner'), sub: tr('Scan receipts and payment screenshots; see your scan log'), onClick: () => c.openScanner?.() },
     ] },
     { title: tr('Help & Support'), rows: [
       ...(onOpenWebUpdate ? [{ icon: 'refresh', title: tr('A MOVO update is ready.'), onClick: onOpenWebUpdate }] : []),
+      ...(c.openLiveGuide ? [{ guide: 'tour', icon: 'spark', title: tr('Interactive tour'), sub: tr('Learn at your own pace on real MOVO screens.'), onClick: () => { setQuery(''); c.openLiveGuide(); } }] : []),
       { icon: 'play', title: tr('MOVO guide'), sub: tr('Watch the video tutorial'), onClick: () => c.openGuide?.() },
       { icon: 'help', title: tr('Help Center'), sub: tr('Answers about transactions, storage, privacy, and NasrinAI.'), onClick: () => go('HelpCenter') },
     ] },

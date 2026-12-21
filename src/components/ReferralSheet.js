@@ -7,10 +7,12 @@ import { t as tr } from '../lib/i18n';
 import { isNativeApp, nativePlatform } from '../lib/platform';
 import { formatDate } from '../lib/format';
 import { useConfirm } from './ConfirmDialog';
+import { useDocumentVisible } from '../lib/useDocumentVisible';
 import {
   PENDING_REFERRAL_EVENT, REFERRAL_REWARDS, activateNativeReferral, claimReferralCode, claimRewardCode, clearPendingReferralCode, downloadUrl, getReferralStatus,
   normalizeReferralCode, pendingReferralCode, redeemReferralPoints,
 } from '../lib/referrals';
+import './ReferralSheet.css';
 
 const PLATFORMS = [
   { id: 'ios', label: 'iOS', store: 'App Store' },
@@ -40,6 +42,28 @@ const statusCache = new Map();
 export const clearReferralStatusCache = () => statusCache.clear();
 /* A value that is still loading: a static block the size of the number, so nothing moves when it arrives. */
 const Pending = () => <span className="referral-value-pending" aria-hidden="true" />;
+
+function ReferralSky() {
+  const visible = useDocumentVisible();
+  return <div aria-hidden="true" className={`referral-sky${visible ? '' : ' is-paused'}`}>
+    <svg className="referral-hills" viewBox="0 0 400 224" preserveAspectRatio="none">
+      <path fill="var(--sky-far)" d="M0 22Q42 19 48 57Q93 43 117 91Q152 87 171 120H400V224H0Z" />
+      <path fill="var(--sky-mid)" d="M400 29C335 62 334 149 190 143S29 99 0 108V224H400Z" />
+      <path fill="var(--sky-near)" d="M0 110C108 125 158 231 400 153V224H0Z" />
+    </svg>
+    <svg className="referral-flight" viewBox="0 0 150 64">
+      <path className="referral-trail" d="M5 44C48 35 56 11 41 13S45 62 100 30"
+        fill="none" stroke="currentColor" strokeWidth="1.6" strokeDasharray="3 5" strokeLinecap="round" />
+      <g className="referral-plane">
+        <path fill="#2bbb8a" d="M89 20 141 6Q144 5 142 9L122 46Q121 48 119 46L104 33 89 24Q85 21 89 20Z" />
+        <path fill="#087056" d="M104 33 141 7 108 36 106 44Q105 45 105 43Z" />
+        <path fill="#0b4d46" d="m106 44 2-12 6 7Z" />
+        <path fill="#0a9567" d="M108 32 142 7 122 46Q121 48 119 46Z" />
+        <path fill="#95f0cb" d="M88 21 141 6 103 31 90 24Q87 22 88 21Z" />
+      </g>
+    </svg>
+  </div>;
+}
 
 export default function ReferralSheet(props) {
   return <ReferralSheetContent key={props.session?.user?.id || 'guest'} {...props}/>;
@@ -198,7 +222,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
     </div>
   </Sheet>;
 
-  return <Sheet key="refer" title={tr('Refer MOVO')} className="referral-sheet" label={tr('Refer MOVO')} onClose={onClose}>
+  return <Sheet key="refer" title={tr('Refer MOVO')} className="referral-sheet referral-invite" label={tr('Refer MOVO')} onClose={onClose}>
     <div className="referral-content">
       {signedIn ? <section className="referral-code-card" aria-label={tr('Your referral code')}>
         <small>{tr('Your referral code')}</small>
@@ -219,7 +243,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
         <span><strong>{loading ? <Pending /> : Number(status.referredUsers || 0)}</strong><small>{tr('Friends joined')}</small></span>
         <span><strong>{loading ? <Pending /> : Number(status.paidUpgrades || 0)}</strong><small>{tr('Friends subscribed')}</small></span>
       </div>}
-      {signedIn && showPoints && <button type="button" className="primary-button referral-v2-redeem-button" disabled={loading} onClick={()=>{setNotice('');setRedeemOpen(true);}}>{tr('Redeem points')}</button>}
+      {signedIn && showPoints && <button type="button" className="referral-v2-redeem-button" disabled={loading} onClick={()=>{setNotice('');setRedeemOpen(true);}}><Icon name="gift" size={18} />{tr('Redeem points')}</button>}
       {signedIn && !pointsOn && (status || statusError) && <div className="referral-v2-availability" role="status">
         <span>{tr('Referral points are temporarily unavailable.')}</span>
         {statusError && <button type="button" onClick={()=>setReload(n=>n+1)}>{tr('Try again')}</button>}
@@ -239,13 +263,16 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       {pointsOn && Number(status.pendingReview || 0) > 0 && <p className="referral-note">{tr('Some referrals are waiting for a security review.')}</p>}
 
       <section className="referral-download" aria-label={tr('Download MOVO')}>
-        <h3>{tr('Download MOVO')}</h3>
-        <div className="referral-qr-row">
-          {PLATFORMS.map(p => <figure className="referral-qr" key={p.id}>
-            <MovoQrCode buttonClassName="referral-qr-code" value={downloadUrl(p.id, code)} size={112}
-              title={tr('QR code to get MOVO on {platform}', { platform: p.label })} />
-            <figcaption><strong>{p.label}</strong><small>{p.store}</small></figcaption>
-          </figure>)}
+        <div className="referral-scene">
+          <ReferralSky />
+          <h3>{tr('Download MOVO')}</h3>
+          <div className="referral-qr-row">
+            {PLATFORMS.map(p => <figure className="referral-qr" key={p.id}>
+              <MovoQrCode buttonClassName="referral-qr-code" store={p.id} value={downloadUrl(p.id, code)} size={156}
+                title={tr('QR code to get MOVO on {platform}', { platform: p.label })} />
+              <figcaption><strong>{p.label}</strong><small>{p.store}</small></figcaption>
+            </figure>)}
+          </div>
         </div>
         <p className="referral-note">{code ? tr('Scan with the phone’s camera to get MOVO. Friends can add your code after signing in.') : tr('Scan with the phone’s camera to get MOVO.')}</p>
       </section>

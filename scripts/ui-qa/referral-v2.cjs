@@ -1,6 +1,39 @@
 'use strict';
 const {chromium}=require('playwright'),fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
+// Decode the actual painted pixels, including the logos and rounded modules.
+// jsQR is already pinned by MOVO. The fixture uses a synthetic referral.
+async function checkStoreCodes(page) {
+  await page.addScriptTag({ path: require.resolve('jsqr') });
+  const scan = async locator => {
+    const png = await locator.screenshot({ animations: 'disabled' });
+    return page.evaluate(async bytes => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + bytes;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      return window.jsQR(data, width, height)?.data;
+    }, png.toString('base64'));
+  };
+  const origin = new URL(page.url()).origin;
+  for (const [index, platform] of ['ios', 'android'].entries()) {
+    const trigger = page.locator('.referral-qr-code').nth(index);
+    const expected = origin + '/api/download?platform=' + platform + '&ref=M78038';
+    assert.equal(await scan(trigger.locator('> svg')), expected, platform + ' thumbnail');
+    await trigger.click();
+    const dialog = page.locator('.movo-qr-dialog[open]');
+    assert.equal(await scan(dialog.locator('.movo-qr-dialog-content > svg')), expected, platform + ' enlarged');
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await trigger.evaluate(node => document.activeElement === node));
+  }
+}
+
 (async()=>{
  const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
  assert.equal(head,process.env.MOVO_EXPECTED_HEAD);
@@ -8,7 +41,7 @@ const {execFileSync}=require('node:child_process');
  const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname==='/'?'index.html':'qa.js';res.setHeader('Content-Type',name.endsWith('.js')?'application/javascript':'text/html');res.end(fs.readFileSync('/tmp/movo-ui-qa/'+name));});
  await new Promise(resolve=>server.listen(4189,'127.0.0.1',resolve));let browser;const results=[];
  try{
-  browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+  browser=await chromium.launch({executablePath:process.env.MOVO_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});
   for(const width of [320,390,768,1280]){
    const page=await browser.newPage({viewport:{width,height:960},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4189/')?r.continue():r.abort());
@@ -17,6 +50,7 @@ const {execFileSync}=require('node:child_process');
    assert.ok(await page.locator('.referral-stats small').evaluateAll(labels=>labels.every(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1)),'statistics labels clipped '+width);
    assert.equal(await page.getByRole('button',{name:/^Use [0-9]+ points$/}).count(),0);
    await page.screenshot({path:path.join(out,'referrals-'+width+'.png')});
+   await checkStoreCodes(page);
    await page.getByRole('button',{name:'Redeem points',exact:true}).click();
    assert.equal(await page.locator('.referral-v2-option').count(),3);
    await page.getByRole('button',{name:/Gold/}).waitFor();

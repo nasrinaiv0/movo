@@ -140,7 +140,7 @@ export default function FinancialPlanning({ c }) {
     </div>
   </section>;
 
-  const plansAndLimits = <button type="button" className="card fp-plans-limits" aria-label={tr('Plans & limits')} onClick={() => c.openBudgets?.('plans')}>
+  const plansAndLimits = <button type="button" className="card fp-plans-limits" onClick={() => c.openBudgets?.('plans')}>
     <span className="stat-icon tone-green"><Icon name="planning" size={22} /></span>
     <span><strong>{tr('Plans & limits')}</strong><small>{tr('Savings goals and spending limits')}</small></span>
     <Icon name="chevron" size={18} />
@@ -150,7 +150,7 @@ export default function FinancialPlanning({ c }) {
     {header}
     {hero}
     {plansAndLimits}
-    <button type="button" className="budget-empty" onClick={() => c.go('Sign in')}><Icon name="lock" size={20} /><span><strong>{tr('Sign in to manage your financial records')}</strong><small>{tr('Bills, loans, debts, receivables and goal allocations use secure cloud records so balances stay consistent across your devices.')}</small></span></button>
+    <button type="button" data-guide="cloud-plans" className="budget-empty" onClick={() => c.go('Sign in')}><Icon name="lock" size={20} /><span><strong>{tr('Sign in to manage your financial records')}</strong><small>{tr('Bills, loans, debts, receivables and goal allocations use secure cloud records so balances stay consistent across your devices.')}</small></span></button>
   </>;
 
   const loans = p.loans.filter(loan => loan.status !== 'archived' && !loan.is_archived); const receivables = p.receivables.filter(item => item.status !== 'archived' && !item.is_archived); const goals = p.goals;
@@ -180,7 +180,7 @@ export default function FinancialPlanning({ c }) {
     {hero}
     {plansAndLimits}
     <div className="fp-sections">
-      <Chips grid items={TABS.map(([k, l]) => ({ key: k, label: tr(l), dot: k === 'bills' && bills.overdueCount > 0 }))} value={tab} onChange={pick} label={tr('Financial planning sections')} />
+      <Chips grid items={TABS.map(([k, l]) => ({ key: k, guideTab: k, label: tr(l), dot: k === 'bills' && bills.overdueCount > 0 }))} value={tab} onChange={pick} label={tr('Financial planning sections')} />
       {p.offline && <p className="fp-offline" role="status"><Icon name="phone" size={17} /><span>{tr('Changes are kept on this device until safely reconciled.')}</span></p>}
     </div>
     {(error || p.error) && <div className="app-alert" role="alert"><span>{error || tr(p.error)}</span>{p.error && <button type="button" className="link-button" aria-label="↻" onClick={() => p.reload()}>↻</button>}</div>}

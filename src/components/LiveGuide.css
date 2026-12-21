@@ -1,0 +1,97 @@
+/* The coach sits beside a live control. Only the coach receives input.
+   The ring is decorative and cannot interfere with touch or keyboard focus. */
+.movo-app .live-guide, .movo-app .live-guide-ring {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 82;
+  pointer-events: none;
+}
+.movo-app .live-guide-ring {
+  box-shadow: 0 0 0 2.5px var(--accent-ink), 0 0 0 6px rgba(var(--accent-rgb), .15), 0 4px 22px rgba(var(--accent-rgb), .22);
+}
+.movo-app .live-guide {
+  --tour-top: env(safe-area-inset-top, 0px);
+  --tour-bottom: env(safe-area-inset-bottom, 0px);
+  --tour-left: env(safe-area-inset-left, 0px);
+  --tour-right: env(safe-area-inset-right, 0px);
+  width: min(350px, calc(100vw - 24px - var(--tour-left) - var(--tour-right)));
+  max-height: min(54dvh, 340px);
+  padding: 9px 12px 7px;
+  pointer-events: auto;
+  color: var(--text);
+  background: radial-gradient(ellipse at top left, rgba(var(--accent-rgb), .12), transparent 68%), var(--card-solid);
+  border-radius: 24px;
+  box-shadow: 0 12px 44px rgba(16,26,42,.19), 0 2px 8px rgba(16,26,42,.08);
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 83;
+  line-height: 1.3;
+  text-align: start;
+}
+.movo-app .live-guide.is-compact { width: auto; padding: 4px; border-radius: 50%; }
+.movo-app .live-guide-bar, .movo-app .live-guide-foot, .movo-app .live-guide-films {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.movo-app .live-guide button, .movo-app .live-guide-topic {
+  position: relative;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 680;
+  font-size: 13px;
+  padding: 0 6px;
+  gap: 3px;
+  border-radius: 18px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.movo-app .live-guide .live-guide-avatar, .movo-app .live-guide .live-guide-close { flex: none; padding: 0; }
+.movo-app .live-guide-avatar .aries { pointer-events: none; }
+.movo-app .live-guide .live-guide-topic { flex-direction: column; align-items: flex-start; flex: 1 1 auto; min-width: 0; gap: 0; padding: 0; }
+.movo-app .live-guide-topic > span { color: var(--accent-ink); font-size: 11px; font-weight: 750; }
+.movo-app .live-guide-topic strong { font-size: 15px; font-weight: 750; }
+.movo-app .live-guide-topic:has(select:disabled) svg { display: none; }
+.movo-app .live-guide-topic:focus-within { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+.movo-app .live-guide-topic select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 16px;
+}
+.movo-app .live-guide p { font-size: 14px; line-height: 1.4; margin: 7px 5px 4px; overflow-wrap: anywhere; }
+.movo-app .live-guide-foot:has(.live-guide-meter:only-child) { margin-block: 12px 6px; }
+.movo-app .live-guide-meter { flex: 1; height: 4px; margin-inline: 5px; overflow: hidden; background: rgba(var(--accent-rgb), .15); border-radius: 4px; }
+.movo-app .live-guide-meter i { display: block; height: 100%; background: var(--accent-ink); border-radius: inherit; }
+.movo-app .live-guide .live-guide-next { color: var(--on-accent); background: var(--accent); padding-inline: 14px; border-radius: 22px; }
+.movo-app .live-guide-films { margin-block: 9px; }
+.movo-app .live-guide-films button { flex: 1; padding-inline: 8px; color: var(--accent-ink); background: rgba(var(--accent-rgb), .09); line-height: 1.2; }
+.movo-app .live-guide-films svg { flex: none; }
+.movo-app[dir="rtl"] .live-guide-next svg { transform: scaleX(-1); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.ios-reduce-motion) .live-guide-meter i { transition: width .25s ease; }
+  html:not(.ios-reduce-motion) .live-guide-ring::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 5px rgba(var(--accent-rgb), .23);
+    animation: tour-callout 1.6s ease-out 2;
+    opacity: 0;
+  }
+}
+@keyframes tour-callout {
+  0% { opacity: .85; transform: scale(1); }
+  95%, 100% { opacity: 0; transform: scale(1.05, 1.15); }
+}
+@media (forced-colors: active) { .movo-app .live-guide-ring { outline: 3px solid Highlight; } }
