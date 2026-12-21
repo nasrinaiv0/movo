@@ -2065,8 +2065,13 @@ function App() {
         const next=[...created,...(viaCloud?currentStored:rawTxs)];
         if(signedOwner)await persistHybridLocalImport(signedOwner,[],created,viaCloud?'online':'offline');
         if(!current())return;
+        // The durable journal has already replayed these rows into the device
+        // copy. Writing the pre-journal rows again would change the copy under
+        // a sync that started meanwhile and push its retry past the backoff.
+        const recovered=signedOwner?loadOfflineWorkspace(signedOwner)?.working.transactions:null;
+        const journaled=!!recovered&&created.every(row=>recovered.some(item=>item.id===row.id));
         const saved=signedOwner
-          ? updateOfflineWorking(signedOwner,{...loadOfflineWorkspace(signedOwner).working,transactions:next})
+          ? journaled||updateOfflineWorking(signedOwner,{...loadOfflineWorkspace(signedOwner).working,transactions:next})
           : saveLocalTransactions(next,false);
         if (!saved) {
           throw new Error('This device could not save the imported records. Free storage and retry; your preview is still available.');

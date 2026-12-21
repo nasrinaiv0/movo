@@ -132,6 +132,7 @@ jest.mock('./lib/offlineSyncCloudAdapter', () => {
 // eslint-disable-next-line import/first
 import App from './App';
 // eslint-disable-next-line import/first
+import * as offlineWorkspaceStore from './lib/offlineWorkspaceStore';
 import { loadOfflineWorkspace, saveOfflineWorkspace } from './lib/offlineWorkspaceStore';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
@@ -316,7 +317,14 @@ describe('offline-first with Cloud Sync on', () => {
     await waitFor(() => container.textContent.includes('Preview · 1 valid row(s)'), 'the CSV preview');
     expect(container.textContent).toContain('upload to your MOVO account automatically');
     await click(container, 'Save records');
+    const writes = jest.spyOn(offlineWorkspaceStore, 'updateOfflineWorking');
     await click(container, 'Confirm save locally');
+    // The import keeps the journal's replayed row instead of rewriting the device
+    // copy, so a sync that started meanwhile is not sent into a 5 s backoff.
+    await waitFor(() => container.textContent.includes('Saved 1 transaction(s) on this device.'), 'the import summary');
+    const rewritten = writes.mock.calls.flatMap(([, working]) => working?.transactions || []).filter(t => t.merchant === 'Jollibee' && !t.user_id);
+    writes.mockRestore();
+    expect(rewritten).toEqual([]);
     // Shown on the pages at once, then uploaded through the verified sync and back in cloud mode.
     await waitFor(() => mockServer.transactions.some(t => t.merchant === 'Jollibee'), 'the automatic upload');
     await waitFor(() => loadOfflineWorkspace(OWNER).dirty === false, 'a clean device copy');

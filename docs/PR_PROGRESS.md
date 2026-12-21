@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) CSV import no longer stalls the next sync
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#csv-import-no-longer-stalls-the-next-sync). A CSV import under Cloud Sync wrote the device copy a second time after the durable journal had already saved the rows. A sync that started in between saw the copy change and waited 5 s before retrying. The import now keeps the journal's copy. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Icon-only guide controls and accent glass selectors
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icon-only-guide-controls-and-accent-glass-selectors). The MOVO guide's sound and size controls are plain accent icons with no circle. The selected option in the transaction type, Plans/Limits and Terms/Privacy selectors is an accent-tinted glass capsule. This is web material on every platform, not UIKit glass. Draft only.
