@@ -69,3 +69,16 @@ test('an exit timer cannot dismiss the next sheet after replacement', () => {
   act(() => jest.advanceTimersByTime(300));
   expect(close).not.toHaveBeenCalled();
 });
+
+test('an open sheet keeps the page still until the last stacked sheet closes; inline sheets do not', () => {
+  const locked = () => document.documentElement.classList.contains('movo-scroll-locked');
+  act(() => root.render(<Sheet title="Outer" onClose={() => {}}>outer</Sheet>));
+  expect(locked()).toBe(true);
+  act(() => root.render(<><Sheet title="Outer" onClose={() => {}}>outer</Sheet><Sheet title="Inner" onClose={() => {}}>inner</Sheet></>));
+  act(() => root.render(<Sheet title="Outer" onClose={() => {}}>outer</Sheet>));
+  expect(locked()).toBe(true);
+  act(() => root.render(<Sheet key="embedded" title="Embedded" inline onClose={() => {}}>embedded</Sheet>));
+  expect(locked()).toBe(false);
+  act(() => root.render(null));
+  expect(locked()).toBe(false);
+});

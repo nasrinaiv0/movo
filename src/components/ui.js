@@ -9,6 +9,7 @@ import { isFresh } from '../lib/freshRecords';
 import BrandLogo from './BrandLogo';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
+import { lockPageScroll } from '../lib/scrollLock';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
 import { useLiquidLens, DROP_ZOOM } from './DockRefraction';
@@ -196,6 +197,13 @@ export function SectionTitle({ children, action, onAction, icon }) {
   return <div className="section-title"><h2>{icon && <span className="section-title-icon" aria-hidden="true"><Icon name={icon} size={18} strokeWidth={2.1} /></span>}{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
 }
 
+// Swipe-down dismissal: a long drag, or a short quick flick (as in UIKit sheets).
+const SHEET_DISMISS_DISTANCE = 110;
+const SHEET_FLICK_DISTANCE = 32;
+const SHEET_FLICK_SPEED = 0.55; // px per ms, measured over the last pointer moves
+const SHEET_FLICK_WINDOW_MS = 100;
+const SHEET_SETTLE = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
+
 export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false }) {
   const [closing, setClosing] = useState(false);
   const [dy, setDy] = useState(0);
@@ -273,6 +281,8 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
       if (previous && previous !== document.body && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };
   }, []);
+  // The page behind a modal sheet stays still; inline sheets are part of the page.
+  useEffect(() => (inline ? undefined : lockPageScroll()), []); // mount-only: a sheet never switches between inline and modal
   useEffect(() => {
     // Floating Quick Add has separate native button surfaces and no sheet panel.
     if (floating) return undefined;
@@ -283,12 +293,32 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
   useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0); }, [closing, dy]);
   closeRef.current = close;
-  const down = (e) => { drag.current = { y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
-  const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
-  const up = () => { if (!drag.current) return; const far = dy > 110; drag.current = null; if (far) close(); else setDy(0); };
+  const down = (e) => { drag.current = { y: e.clientY, samples: [{ dy: 0, t: e.timeStamp }] }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
+  const move = (e) => {
+    if (!drag.current) return;
+    const next = Math.max(0, e.clientY - drag.current.y);
+    drag.current.samples = drag.current.samples.filter(s => e.timeStamp - s.t <= SHEET_FLICK_WINDOW_MS).concat({ dy: next, t: e.timeStamp });
+    setDy(next);
+  };
+  // A sheet let go short of dismissal glides back instead of jumping: the entrance animation's fill would
+  // otherwise hide the transform transition, so the return runs as its own short animation.
+  const settle = () => {
+    const node = dialogRef.current;
+    if (dy > 0 && node && typeof node.animate === 'function' && canAnimate()) node.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
+    setDy(0);
+  };
+  const up = (e) => {
+    if (!drag.current) return;
+    const { samples } = drag.current;
+    drag.current = null;
+    const first = samples[0];
+    const elapsed = e && first ? e.timeStamp - first.t : 0;
+    const speed = elapsed > 0 ? (dy - first.dy) / elapsed : 0;
+    if (dy > SHEET_DISMISS_DISTANCE || (dy > SHEET_FLICK_DISTANCE && speed > SHEET_FLICK_SPEED)) close(); else settle();
+  };
   const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setDy(0); }}><span className="sheet-grabber" /></div>}
+      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
       {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}
