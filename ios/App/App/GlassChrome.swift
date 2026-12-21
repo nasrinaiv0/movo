@@ -156,10 +156,10 @@ private final class ChromeButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    // Header icons are plain accent glyphs without a circle (owner, PR #512):
-    // the system glass capsule drew a rimmed lens per icon and replaced the
-    // accent with label colour. The 44pt hit area stays; the dock and rail
-    // share one material and were already plain.
+    // Buttons draw plain accent glyphs (owner, PR #512). The header groups
+    // its actions in one shared glass capsule instead of a rimmed lens per
+    // icon, which also replaced the accent with label colour. The 44pt hit
+    // area stays; the dock and rail share one material.
     func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, textAction: Bool = false) {
         var style = UIButton.Configuration.plain()
         style.background = .clear()
@@ -200,6 +200,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
     private let actionsStack = UIStackView()
+    /// One capsule behind every header action, like a grouped iOS bar button.
+    private let actionsGlass = GlassSurface(radius: 22)
     private var actionButtons: [ChromeButton] = []
     private var contentHeight: NSLayoutConstraint!
     private var titleAfterBack: NSLayoutConstraint!
@@ -278,7 +280,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         topBar.addSubview(topBlur)
         topBar.addSubview(backButton)
         topBar.addSubview(titleLabel)
-        topBar.addSubview(actionsStack)
+        topBar.addSubview(actionsGlass)
+        actionsGlass.contentView.addSubview(actionsStack)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         titleLabel.adjustsFontForContentSizeCategory = true
@@ -317,11 +320,15 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             backButton.centerYAnchor.constraint(equalTo: content.centerYAnchor),
 
             titleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsStack.leadingAnchor, constant: -10),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsGlass.leadingAnchor, constant: -10),
             titleAtEdge,
 
-            actionsStack.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
-            actionsStack.centerYAnchor.constraint(equalTo: content.centerYAnchor)
+            actionsGlass.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
+            actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            actionsStack.topAnchor.constraint(equalTo: actionsGlass.contentView.topAnchor),
+            actionsStack.bottomAnchor.constraint(equalTo: actionsGlass.contentView.bottomAnchor),
+            actionsStack.leadingAnchor.constraint(equalTo: actionsGlass.contentView.leadingAnchor, constant: 4),
+            actionsStack.trailingAnchor.constraint(equalTo: actionsGlass.contentView.trailingAnchor, constant: -4)
         ])
     }
 
@@ -474,6 +481,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
         }
         actionsStack.isHidden = actions.isEmpty
+        actionsGlass.isHidden = actions.isEmpty
     }
 
     private func applyDock(_ dock: JSObject) {

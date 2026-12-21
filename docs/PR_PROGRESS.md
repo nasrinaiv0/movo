@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header actions in one accent glass capsule
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-actions-in-one-accent-glass-capsule). In the native iOS header, search, notifications and settings now share one capsule (Liquid Glass on iOS 26, system blur on earlier iOS) with accent icons, instead of three circles with black icons. The web and Android headers are unchanged. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header icons in accent, without circles
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-icons-in-accent-without-circles). On the iPhone, the native header showed each icon in its own rimmed glass circle, in black. The back chevron and action icons are now plain accent glyphs with 44pt targets. Draft only.
