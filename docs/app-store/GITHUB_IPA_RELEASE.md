@@ -2,6 +2,8 @@
 
 [Open the workflow](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) in Safari after this change reaches main. Request Desktop Website if GitHub hides an admin control. GitHub supplies the Mac. No Xcode installation, local certificate export or manual encoding is needed.
 
+The three Apple jobs select stable **Xcode 27.2 (27B52)** on `xcode-27`. Check the selected SDKs in the run summary and the signed artifact’s `toolchain` in `manifest.json`. If the pinned installation disappears from the runner, verify the [runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) before changing the pin. Delivery downloads and verifies the same IPA.
+
 ## Each release
 
 Open **Actions → Build Apple Production IPA → Run workflow** and select **main**. Choose **Build target** or leave the existing default.

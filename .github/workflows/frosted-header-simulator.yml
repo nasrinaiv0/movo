@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   capture:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -22,6 +22,8 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+      - name: Select stable Xcode 27.2 and verify the simulator SDK
+        run: python3 scripts/select-ios-toolchain.py --simulator
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: .nvmrc

@@ -15,6 +15,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ios_toolchain import VERSION as SDK_VERSION
 from native_evidence import EvidenceError, fresh_capture_destination, require_png
 
 
@@ -82,8 +83,6 @@ def choose_iphone(simulator_json, family="iphone"):
         data = json.loads(simulator_json)
         phones = []
         for runtime, devices in data["devices"].items():
-            # Prefer the newest installed iOS runtime. The runner may ship older
-            # runtimes that don't match the selected Xcode version.
             match = re.search(r"(?:^|[.])iOS[- ](\d+)[._-](\d+)", runtime)
             version = tuple(map(int, match.groups())) if match else (-1, -1)
             for device in devices:
@@ -105,6 +104,8 @@ def choose_iphone(simulator_json, family="iphone"):
     return sorted(
         phones,
         key=lambda device: (
+            # Use the matching runtime ahead of any newer previews installed on the host.
+            device["_version"] != tuple(map(int, SDK_VERSION.split("."))),
             -device["_version"][0],
             -device["_version"][1],
             device.get("state") != "Booted",

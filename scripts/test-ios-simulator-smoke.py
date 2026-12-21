@@ -171,6 +171,18 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertLess(guide.index('attach("MOVO-guide-expanded")'), guide.index('attach("MOVO-guide-steps")'))
         self.assertLess(guide.index('attach("MOVO-guide-steps")'), guide.index("tapIfVisible(start"))
 
+    def test_first_guide_frame_must_show_the_button_before_the_first_action(self):
+        # On iPad run 50708638760 the WebView announced Get started while
+        # the kept screen still showed the launch placeholders.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanning", 1)[0]
+        self.assertIn("try visibleGuide", polling)
+        after_capture = polling.split("try visibleGuide", 1)[1]
+        self.assertLess(after_capture.index("systemUptime < wait.deadline"),
+                        after_capture.index('attach("MOVO-first-launch-guide", screenshot:'))
+        self.assertIn("func testGuideLabelContrast", source)
+        self.assertEqual(source.count('attach("MOVO-first-launch-guide"'), 1)
+
     def test_welcome_inspects_real_buttons_without_sending_any_credentials(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
@@ -522,6 +534,15 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(), recovery=recovery)
         runner.assert_called_once()
         recovery.assert_called_once_with("device1")
+
+    def test_prefers_matching_runtime_over_newer_preview_and_older_default(self):
+        devices = {"devices": {
+            f"com.apple.CoreSimulator.SimRuntime.iOS-{key}": [
+                {"name": "iPhone 17", "udid": key, "isAvailable": True,
+                 "state": "Shutdown" if key == "27-2" else "Booted"}
+            ] for key in ("27-1", "27-2", "27-3")
+        }}
+        self.assertEqual("27-2", smoke.choose_iphone(json.dumps(devices))["udid"])
 
     def test_prefers_newest_ios_runtime_over_booted_older_one(self):
         devices = {"devices": {

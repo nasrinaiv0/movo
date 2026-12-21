@@ -6,8 +6,8 @@ import UIKit
 final class MOVOAcceptance: XCTestCase {
     @MainActor
     @discardableResult
-    private func attach(_ name: String) -> XCUIScreenshot {
-        let screenshot = XCUIScreen.main.screenshot()
+    private func attach(_ name: String, screenshot: XCUIScreenshot? = nil) -> XCUIScreenshot {
+        let screenshot = screenshot ?? XCUIScreen.main.screenshot()
         let shot = XCTAttachment(screenshot: screenshot)
         shot.name = name
         shot.lifetime = .keepAlways
@@ -27,6 +27,38 @@ final class MOVOAcceptance: XCTestCase {
         return pixels
     }
 
+    // Ignore isolated bright/dark pixels and support either appearance.
+    private func hasVisibleInk(_ pixels: [UInt8]) -> Bool {
+        guard pixels.count >= 24 else { return false }
+        let values = pixels.sorted()
+        return Int(values[values.count - 12]) - Int(values[11]) > 48
+    }
+
+    func testGuideLabelContrast() {
+        let light = [UInt8](repeating: 235, count: 120)
+        let dark = [UInt8](repeating: 42, count: 120)
+        XCTAssertTrue(hasVisibleInk(light + dark.prefix(12)))
+        XCTAssertTrue(hasVisibleInk(dark + light.prefix(12)))
+        XCTAssertFalse(hasVisibleInk(light + dark.prefix(11)))
+        XCTAssertFalse(hasVisibleInk(dark))
+        XCTAssertFalse(hasVisibleInk([]))
+    }
+
+    /// WebKit can publish Get started while the loading placeholders are still
+    /// onscreen. Keep the very frame whose label passed the contrast check.
+    @MainActor
+    private func visibleGuide(_ frame: CGRect, screen: CGRect) throws -> XCUIScreenshot? {
+        guard !frame.isEmpty, screen.contains(frame) else { return nil }
+        let shot = XCUIScreen.main.screenshot()
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let scale = CGFloat(image.width) / screen.width
+        let center = frame.insetBy(dx: frame.width * 0.19, dy: frame.height * 0.24)
+            .offsetBy(dx: -screen.minX, dy: -screen.minY)
+            .applying(CGAffineTransform(scaleX: scale, y: scale))
+        guard let label = image.cropping(to: center) else { return nil }
+        return hasVisibleInk(try grayscale(label, width: 96, height: 24)) ? shot : nil
+    }
+
     /// Empty tabs still respond to taps. Check ink inside each glyph area
     /// on the same screen capture we keep, away from the glass rim and badge.
     @MainActor
@@ -38,10 +70,8 @@ final class MOVOAcceptance: XCTestCase {
             let box = CGRect(x: (tab.midX - screen.minX - 14) * scale, y: (tab.midY - screen.minY - 14) * scale,
                              width: 28 * scale, height: 28 * scale)
             let glyph = try XCTUnwrap(image.cropping(to: box))
-            let values = try grayscale(glyph, width: 28, height: 28).sorted()
-            // Ignore isolated bright/dark pixels and support either appearance.
-            let contrast = Int(values[values.count - 12]) - Int(values[11])
-            XCTAssertGreaterThan(contrast, 48, "Missing icon in native tab \(index) at \(tab)")
+            let pixels = try grayscale(glyph, width: 28, height: 28)
+            XCTAssertTrue(hasVisibleInk(pixels), "Missing icon in native tab \(index) at \(tab)")
         }
     }
 
@@ -269,7 +299,8 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     @MainActor
-    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
+    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, screen: CGRect,
+                               completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
         var wait = GuestWait(firstScreen: completed.isEmpty, now: ProcessInfo.processInfo.systemUptime,
                              overallDeadline: overallDeadline)
         while ProcessInfo.processInfo.systemUptime < wait.deadline {
@@ -284,17 +315,24 @@ final class MOVOAcceptance: XCTestCase {
             // A blocked XCTest call may return after its readiness budget.
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             var buttons = Set<String>()
+            var guideFrame: CGRect?
             var menuEnabled = false
             while let item = elements.popLast() {
                 elements.append(contentsOf: item.children)
                 guard item.elementType == .button else { continue }
                 buttons.insert(item.label)
+                if item.label == GuestStep.guide.rawValue && item.isEnabled { guideFrame = item.frame }
                 if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
             }
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             wait.observeButtons(buttons, now: ProcessInfo.processInfo.systemUptime)
             if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
-                return step
+                if step != .guide { return step }
+                if let frame = guideFrame, let shot = try visibleGuide(frame, screen: screen),
+                   ProcessInfo.processInfo.systemUptime < wait.deadline {
+                    attach("MOVO-first-launch-guide", screenshot: shot)
+                    return step
+                }
             }
             let remaining = wait.deadline - ProcessInfo.processInfo.systemUptime
             if remaining > 0 { Thread.sleep(forTimeInterval: min(0.5, remaining)) }
@@ -325,16 +363,17 @@ final class MOVOAcceptance: XCTestCase {
         // Preserve #428's outer admission bound and #429's per-screen waits.
         // XCTest calls cannot be interrupted here; results after the bound fail closed.
         let overallDeadline = ProcessInfo.processInfo.systemUptime + 420
+        let screenFrame = springboard.frame
         var completed = Set<GuestStep>()
         var guestReady = false
         for _ in GuestStep.allCases {
-            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed, overallDeadline: overallDeadline) else { break }
+            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, screen: screenFrame,
+                                               completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
             case .guide:
                 let start = web.buttons[step.rawValue]
                 waitForSteadyFrame(start)
-                attach("MOVO-first-launch-guide")
                 // Resize the live playback panel without advancing the tutorial.
                 let enlarge = web.buttons["Enlarge video"]
                 let restore = web.buttons["Restore video size"]
@@ -424,7 +463,6 @@ final class MOVOAcceptance: XCTestCase {
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         let appFrame = app.frame
-        let screenFrame = springboard.frame
         #if MOVO_REQUIRE_DUO
         XCTAssertGreaterThanOrEqual(appFrame.width, 600, "Duo acceptance requires the expanded display")
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
