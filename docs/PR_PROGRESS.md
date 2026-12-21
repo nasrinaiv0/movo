@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Scrolled headers fade like the iOS scroll edge
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#scrolled-headers-fade-like-the-ios-scroll-edge). The web screen header's frost ended in a visible band: a uniform blur with only a 14px fade, and scrolled labels showed through behind the title. Like UIKit's soft scroll edge, it is now dense behind the title and fades out over 44px reaching 24px below the header. The native iOS bar keeps UIKit's own edge. This applies to the web, Android and iPad split views. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Live-session migrations applied to production
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#production-live-session-migrations-applied). With the owner's approval, `20261220220000_live_sessions_and_sync` and `20261221041000_owner_preference_revision` were applied to the hosted MOVO project. A rolled-back dry run came first, then one migration per call with checks after each. **Production is now ahead of `main`**; the [rollback script](engineering/runbooks/2026-12-21-live-sessions-rollback.sql) is in the repository. Signed-in device checks remain. The PR stays in draft and is not merged.
