@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Live-session migrations applied to production
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#production-live-session-migrations-applied). With the owner's approval, `20261220220000_live_sessions_and_sync` and `20261221041000_owner_preference_revision` were applied to the hosted MOVO project. A rolled-back dry run came first, then one migration per call with checks after each. **Production is now ahead of `main`**; the [rollback script](engineering/runbooks/2026-12-21-live-sessions-rollback.sql) is in the repository. Signed-in device checks remain. The PR stays in draft and is not merged.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Switches keep their knob inside the track
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#switches-keep-their-knob-inside-the-track). The iPad simulator captures showed the Liquid Glass, Seasonal scenery and Glass effect switches with the white knob outside a green pill. Old switch rules in `App.css` still moved the new switch's whole track. They are removed, and the knob now eases out without overshoot. This applies to every platform. Draft only.
