@@ -208,7 +208,11 @@ describe('offline-first with Cloud Sync on', () => {
       expect(container.querySelector('.tx-form input[aria-label="Description"]').value).toBe('Sample Store');
       expect(container.querySelector('.tx-form .tx-save').textContent).toMatch(/Save Income/i);
       expect(mockCalls.create).toHaveLength(0);
-      await act(async () => container.querySelector('.tx-form .tx-save').click());
+      // Two events may arrive before React commits the disabled state.
+      await act(async () => {
+        const button=container.querySelector('.tx-form .tx-save');
+        button.click();button.click();
+      });
       await waitFor(() => loadOfflineWorkspace(OWNER).working.transactions.some(t => t.external_reference === 'TEST12345'), 'the confirmed offline record');
       const stored = loadOfflineWorkspace(OWNER).working.transactions.filter(t => t.external_reference === 'TEST12345');
       expect(stored).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { verifiedLedgerRows } from './ledgerIdentity';
 import { loadFinanceJson, removeFinanceJson, saveFinanceJson } from './financeVault';
 /**
  * Atomic, account-scoped offline workspace for a verified signed-in user.
@@ -25,6 +26,9 @@ export function loadOfflineWorkspace(ownerId){
  if(saved?.version!==2||saved.owner!==ownerId||!isValidGroups(saved.baseline)
    ||!isValidGroups(saved.working)||!allOwned(saved.baseline,ownerId)||!allOwned(saved.working,ownerId))
    throw new Error('financial_workspace_integrity_failed');
+ for(const source of [saved.baseline,saved.working]){
+  for(const group of ['financial_accounts','transactions'])source[group]=verifiedLedgerRows(source[group]);
+ }
  return saved;
 }
 export function saveOfflineWorkspace(ownerId, snapshot){
@@ -41,6 +45,9 @@ export function saveOfflineWorkspace(ownerId, snapshot){
   syncError:snapshot.syncError?String(snapshot.syncError).slice(0,220):''};
  try {
   // Seal and verify synchronously: callers never acknowledge an uncommitted save.
+  for(const source of [value.baseline,value.working]){
+   for(const group of ['financial_accounts','transactions'])source[group]=verifiedLedgerRows(source[group]);
+  }
   return saveFinanceJson(k,value);
  }catch{return false;}
 }

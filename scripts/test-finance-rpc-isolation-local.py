@@ -633,6 +633,8 @@ def main():
         # schema, then exercise the provider-session cutover with real RLS below.
         sessions = ROOT / "supabase/migrations/20261220220000_live_sessions_and_sync.sql"
         migrations.remove(sessions)
+        preference_revision = ROOT / "supabase/migrations/20261221041000_owner_preference_revision.sql"
+        migrations.remove(preference_revision)
         if len(migrations) < 28:
             raise RuntimeError("Expected complete MOVO migration history (at least 28)")
         # Main already contains migrations newer than the staged PR. Rehearse
@@ -782,6 +784,9 @@ def main():
         sql(sessions.read_text(), "live sessions and workspace change feed")
         sql((ROOT / "supabase/tests/live_sessions_and_sync.test.sql").read_text(),
             "owner visibility, targeted sign-out, expired and revoked access, tombstones and change feed")
+        sql(preference_revision.read_text(), "server preference revision")
+        sql((ROOT / "supabase/tests/cross_device_restore.test.sql").read_text(),
+            "cross-device restoration, revision conflict and financial isolation")
         print("PASS isolated finance authorization: no customer database accessed")
     finally:
         if not DATABASE.startswith("movo_security_test_") or not RESTORE_DATABASE.startswith("movo_rollback_test_"):

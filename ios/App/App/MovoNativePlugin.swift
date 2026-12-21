@@ -435,6 +435,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let hide = call.getBool("hide") ?? false
         let text = call.getString("message") ?? ""
+        let progress = call.getBool("progress") ?? false
         let bottom = CGFloat(call.getDouble("bottom") ?? 80)
         let width = CGFloat(call.getDouble("width") ?? 0)
         DispatchQueue.main.async { [weak self] in
@@ -445,7 +446,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             if self.statusNotice == nil { self.statusNotice = GlassStatusNotice(host: host) }
             let scale = width > 0 ? host.bounds.width / width : 1
-            let shown = self.statusNotice?.present(id, message: text, offset: bottom * scale) ?? false
+            let shown = self.statusNotice?.present(id, message: text, offset: bottom * scale, progress: progress) ?? false
             call.resolve(["shown": shown])
         }
     }

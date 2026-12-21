@@ -1,3 +1,7 @@
+## 2026-12-21 — Restore cloud records across device sign-ins and prevent duplicate local saves
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Separates owner reads from paid writes, holds unapproved uploads, and verifies cross-device balances and settings in PostgreSQL.
+
 ## 2026-12-21 — Use the three MOVO logo colors at startup and present status messages with UIKit glass
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Updates the iOS launch image, private app switcher cover, first paint, session restoration and accessible save notifications.

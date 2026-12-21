@@ -34,9 +34,9 @@ jest.mock('./lib/supabaseClient', () => ({
 }));
 jest.mock('./lib/financeRepository', () => ({
   getCurrentSession: jest.fn(), deleteMyAccount: jest.fn(), signOut: jest.fn(),
-  listAccounts: async () => [], listTransactions: async () => [],
+  listAccounts: jest.fn(async () => []), listTransactions: jest.fn(async () => []),
   listBudgets: async () => [], listAutomationInbox: async () => [],
-  loadPreferences: async () => null, savePreferences: async () => null, savePreferencesIfUnchanged: async () => ({ updated_at: 'saved' }),
+  loadPreferences: jest.fn(async () => null), savePreferences: async () => null, savePreferencesIfUnchanged: jest.fn(async () => ({ updated_at: 'saved' })),
   purgeArchivedAutomations: async () => null, listArchivedAutomations: async () => [],
 }));
 jest.mock('./lib/localAttachments', () => ({
@@ -52,11 +52,11 @@ jest.mock('./lib/billsRepository', () => ({ listBills: async () => [], listOccur
 // eslint-disable-next-line import/first
 import App from './App';
 // eslint-disable-next-line import/first
-import { saveOfflineWorkspace } from './lib/offlineWorkspaceStore';
+import { saveOfflineWorkspace, loadOfflineWorkspace } from './lib/offlineWorkspaceStore';
 // eslint-disable-next-line import/first
 import { recoverHybridWorkspace } from './lib/hybridWorkspaceRecovery';
 // eslint-disable-next-line import/first
-import { deleteMyAccount, getCurrentSession, signOut } from './lib/financeRepository';
+import { deleteMyAccount, getCurrentSession, signOut, listAccounts, listTransactions, loadPreferences, savePreferencesIfUnchanged } from './lib/financeRepository';
 // eslint-disable-next-line import/first
 import { removeLocalAttachments } from './lib/localAttachments';
 
@@ -128,6 +128,30 @@ describe('sign-in session handoff', () => {
     await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: 'renewed-token' }); await new Promise(resolve => setTimeout(resolve, 10)); });
     expect(container.querySelector('.bottom-nav')).not.toBeNull();
     expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: 'renewed-token' });
+  });
+
+  test.each(['expired','unknown'])('a new device restores the server wallet when upload access is %s',async state=>{
+    if(state==='expired')mockGetEntitlements.mockResolvedValue({tier:'free',active:false});
+    else mockGetEntitlements.mockRejectedValue(new Error('Store unavailable'));
+    getCurrentSession.mockResolvedValue(session);
+    const account={id:ACCOUNT,name:'Existing bank',account_type:'bank',currency:'PHP',opening_balance:429.35};
+    const deposit={id:'123e4567-e89b-42d3-a456-426614174003',account_id:ACCOUNT,transaction_type:'income',
+      occurred_at:new Date().toISOString(),currency:'PHP',amount:80,merchant:'Pay'};
+    listAccounts.mockResolvedValue([account]);
+    listTransactions.mockResolvedValue([deposit]);
+    loadPreferences.mockResolvedValue({prefs:{theme:'dark',accent:'green'},stickers:[],updated_at:'rev-1'});
+    try{
+      await act(async()=>{mockAuthCallback('SIGNED_IN',session);await new Promise(resolve=>setTimeout(resolve,15));});
+      expect(container.querySelector('.bottom-nav')).toBeNull();
+      await finishRecovery('.bottom-nav');
+      expect(loadOfflineWorkspace(OWNER).working.transactions).toEqual([deposit]);
+      expect(container.querySelector('.movo-app.theme-dark')).not.toBeNull();
+      await nav(container,'Wallet');
+      expect(container.textContent).toContain('₱509.35');
+      expect(savePreferencesIfUnchanged).not.toHaveBeenCalled();
+    }finally{
+      listAccounts.mockResolvedValue([]);listTransactions.mockResolvedValue([]);loadPreferences.mockResolvedValue(null);
+    }
   });
 
   test('with no connection at all, the saved copy shows at once instead of waiting', async () => {

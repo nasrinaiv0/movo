@@ -107,11 +107,14 @@ export async function revokeOtherSessions() { return unwrap(await requireClient(
 // recognised by the offline sync as the same record instead of becoming a duplicate.
 const CLIENT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const clientId = id => (typeof id === 'string' && CLIENT_UUID.test(id) ? { id } : {});
-export async function listAccounts() {
+export async function listAccounts({ownerId} = {}) {
   // Stable full pagination is required for accurate offline reconciliation.
-  return fetchAllRows(() => requireClient().from('financial_accounts')
-    .select('id,name,account_type,institution_name,currency,opening_balance,is_archived,display_order,created_at,updated_at')
-    .order('display_order', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true }));
+  return fetchAllRows(() => {
+    const query = requireClient().from('financial_accounts')
+    .select('id,name,account_type,institution_name,currency,opening_balance,is_archived,display_order,created_at,updated_at', {count:'exact'})
+    .order('display_order', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true });
+    return ownerId ? query.eq('user_id', ownerId) : query;
+  });
 }
 export async function createAccount(account, userId) {
   if (!userId) throw new Error('A signed-in user is required.');
@@ -131,11 +134,12 @@ export async function createAccount(account, userId) {
   return writeHybridFinance({group:'financial_accounts',kind:'create',recordId,payload,ownerId:userId});
 }
 /** Fetch the complete owner-scoped ledger; never truncate balance inputs. */
-export async function listTransactions({ from, to, accountId } = {}) {
+export async function listTransactions({ from, to, accountId, ownerId } = {}) {
   return fetchAllRows(() => {
     let query = requireClient().from('transactions')
-      .select('id,account_id,transfer_to_account_id,transaction_type,amount,currency,merchant,category,note,occurred_at,source,external_reference,is_pending,created_at,updated_at,payment_reference,receipt_note,receipt_path,schedule_id')
+      .select('id,account_id,transfer_to_account_id,transaction_type,amount,currency,merchant,category,note,occurred_at,source,external_reference,is_pending,created_at,updated_at,payment_reference,receipt_note,receipt_path,schedule_id', {count:'exact'})
       .order('occurred_at', { ascending: false }).order('id', { ascending: false });
+    if (ownerId) query = query.eq('user_id', ownerId);
     if (from) query = query.gte('occurred_at', from);
     if (to) query = query.lt('occurred_at', to);
     if (accountId) query = query.eq('account_id', accountId);
@@ -280,8 +284,9 @@ export async function purgeArchivedAutomations(days = 90, now = new Date()) {
   if (error && !/PGRST205|42P01|does not exist|could not find the table/i.test(`${error.code || ''} ${error.message || ''}`)) throw error;
 }
 async function listBudgetsFromCloud() {
-  return unwrap(await requireClient().from('budgets')
-    .select('id,category,monthly_limit,currency,starts_on,is_active').eq('is_active', true).order('category', { ascending: true }));
+  return fetchAllRows(() => requireClient().from('budgets')
+    .select('id,category,monthly_limit,currency,starts_on,is_active', {count:'exact'}).eq('is_active', true)
+    .order('category', { ascending: true }).order('id'));
 }
 export async function createBudget(budget, userId) {
   if (!userId) throw new Error('A signed-in user is required.');

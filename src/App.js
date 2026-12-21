@@ -153,6 +153,7 @@ import { IMPORT_MAX_BYTES, parseImportFile, planImport } from './lib/dataImport'
 import { money, shown, dayKey, monthKey, monthLabel, longDate, timeLabelFull, BUCKETS, bucketOf, setFormatLocale, setBaseCurrency, formatDate } from './lib/format';
 import { ACCENTS } from './screens/Settings';
 import { buildCsv } from './lib/csvExport';
+import { addLedgerRows } from './lib/ledgerIdentity';
 import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope } from './lib/ownerPreferences';
 import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
 import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
@@ -664,7 +665,7 @@ function App() {
     const valid=()=>!!owner&&cloudAuthUserRef.current===owner&&sessionRef.current?.user?.id===owner&&
       authEpoch.current===cycle&&!logoutRef.current&&cloudSyncRequestedRef.current;
     if(!valid()||syncActiveRef.current)return false;
-    const request={owner,cycle,revision:localRevision.current,epoch:++cloudLoadEpochRef.current};
+    const request={owner,cycle,revision:localRevision.current,epoch:++cloudLoadEpochRef.current,allowOffline};
     syncActiveRef.current=request;
     const current=()=>valid()&&syncActiveRef.current===request&&cloudLoadEpochRef.current===request.epoch;
     const stable=()=>current()&&request.revision===localRevision.current&&!cloudWritesInFlight.current&&!uploadsInFlightRef.current;
@@ -685,52 +686,59 @@ function App() {
       const before=pulse||await readPulse(owner);
       if(!stable())throw later();
       checked=true;
-      if(previous?.dirty&&previous.requiresManualSync&&!allowOffline){
-        setRestoredConnection(true);
-        setSyncState({status:'pending',retry:false,message:'Offline changes are saved. Tap Sync local to cloud to upload them.',uploaded:0,downloaded:0});
-        if(!loadOwnedLocal(owner))throw Error('workspace_missing');
-        if(opening)setAuthReady(true);
-        return false;
-      }
+      const held=!!(previous?.dirty&&previous.requiresManualSync&&!allowOffline);
       // A verified session with a complete saved copy can resume locally
       // if a store lookup stalls. The foreground monitor retries hydration.
       // Never let this timer bypass the session probe or open a blank ledger.
       const entitlementTimeout=opening&&previous&&Number(login?.expires_at)*1000>Date.now()?4000:CLOUD_READ_TIMEOUT_MS;
       const verified=await withTimeout(refreshEntitlement({forSession:login}),entitlementTimeout);
-      if(!stable()||!verified)throw later();
-      if(verified.owner&&verified.owner!==owner)throw Error('wrong_owner');
-      if(!canUseFeature(verified,'cloudWrite'))
-        throw Object.assign(Error('cloud_plan_required'),{planRequired:true});
-      if(allowOffline&&previous?.requiresManualSync){
+      if(!stable())throw later();
+      if(verified?.owner&&verified.owner!==owner)throw Error('wrong_owner');
+      // Owner SELECT policies and a checked session allow recovery of existing
+      // rows. Only a live plan AND the required consent may authorize mutations.
+      const writable=canUseFeature(verified,'cloudWrite');
+      const canUpload=writable&&!held;
+      if(canUpload&&allowOffline&&previous?.requiresManualSync){
         await approveHybridOperations(owner,captured);
         if(!stable()||!sameValue(loadOfflineWorkspace(owner),previous))throw later();
         if(!saveOfflineWorkspace(owner,{...previous,requiresManualSync:false}))throw Error('sync_approval_failed');
         previous=loadOfflineWorkspace(owner);
       }
-      const result=await checkedWorkspace({owner,previous,before,current:stable,preferencesReady:!preferenceBlockedRef.current.has(owner)});
+      const result=await checkedWorkspace({owner,previous,before,current:stable,canUpload,preferencesReady:!preferenceBlockedRef.current.has(owner)});
       if(!stable()||pendingLocalDataRef.current?.ownerId===owner||!sameValue(loadOfflineWorkspace(owner),previous))throw later();
       const {accountsTransactions:confirmed,postings,activities,inbox,bills,billOccurrences,budgets,preferences}=result;
       const shared={...previous?.working,...confirmed,accounting_postings:postings,accounting_activities:activities,
         financial_bills:bills,bill_occurrences:billOccurrences,budgets};
-      const synced={version:2,owner,baseline:shared,working:shared,dirty:false,
-        lastConfirmedAt:new Date().toISOString(),pendingDeletions:{},deletedRows:{},
+      const pending=!canUpload&&!!previous?.dirty;
+      const working=result.workingLedger?{...shared,...result.workingLedger}:shared;
+      const synced={version:2,owner,baseline:shared,working,dirty:pending,
+        requiresManualSync:pending&&previous.requiresManualSync,
+        lastConfirmedAt:new Date().toISOString(),pendingDeletions:pending?previous.pendingDeletions:{},
+        deletedRows:pending?previous.deletedRows:{},
         preferenceBase:preferences?.prefs?cloudSafePreferences(preferences.prefs):previous?.preferenceBase||null};
       if(!saveOfflineWorkspace(owner,synced))throw Error('sync_storage_unavailable');
-      syncedCopyRef.current={ownerId:owner,at:synced.lastConfirmedAt,transactions:shared.transactions};
-      await withTimeout(acknowledgeReconciledWorkspace(owner,confirmed,captured),CLOUD_READ_TIMEOUT_MS);
-      if(!stable()||loadOfflineWorkspace(owner)?.dirty)throw later();
+      syncedCopyRef.current={ownerId:owner,at:synced.lastConfirmedAt,transactions:working.transactions};
+      if(canUpload)await withTimeout(acknowledgeReconciledWorkspace(owner,confirmed,captured),CLOUD_READ_TIMEOUT_MS);
+      if(!stable()||!sameValue(loadOfflineWorkspace(owner)?.working,working))throw later();
       receivePreferences(owner,preferences,previous);
       livePulse.current=result.pulse;
       refreshAttempt.current={failures:0,after:0};
-      setOfflineOwnerId(owner);setLocalAccounts(shared.financial_accounts);setRawTxs(shared.transactions);
+      setOfflineOwnerId(owner);setLocalAccounts(working.financial_accounts);setRawTxs(working.transactions);
       setCloudAccounts(confirmed.financial_accounts);setCloudPostings(postings);setCloudActivities(activities);
       setCloudBills(bills);setCloudBillOccurrences(billOccurrences);setCloudBudgets(budgets);
-      setInbox(inbox);setCloudMode(true);
-      setSyncState({status:'synced',message:'Account and transaction changes reconciled.',uploaded:result.uploaded,downloaded:result.downloaded});
-      setRestoredConnection(false);setWorkspaceRevision(v=>v+1);
-      lastSyncRetryRef.current=false;
+      setInbox(inbox);setCloudMode(canUpload);
+      if(canUpload){
+        setSyncState({status:'synced',message:'Account and transaction changes reconciled.',uploaded:result.uploaded,downloaded:result.downloaded});
+      }else{
+        const message=held?'Offline changes are saved. Tap Sync local to cloud to upload them.':
+          'Cloud Sync requires verified active access. Local records remain on this device.';
+        setSyncState({status:'pending',readOnly:true,held,writable,retry:!verified,message,uploaded:0,downloaded:result.downloaded});
+        if(!writable&&verified&&(previous?.dirty||confirmed.transactions.length||confirmed.financial_accounts.length))setCloudPlanNotice(true);
+      }
+      setRestoredConnection(held&&writable);setWorkspaceRevision(v=>v+1);
+      lastSyncRetryRef.current=!verified;
       if(opening){setStartupProblem(null);setAuthReady(true);}
-      return true;
+      return canUpload;
     }catch(cause){
       if(!current())return false;
       if(isRevoked(cause)){invalidateSession.current?.(owner,cycle);return false;}
@@ -751,13 +759,16 @@ function App() {
       if(!opening&&silent&&!plan)return false;
       try{
         const canRestore=checked||(retry&&Number(login?.expires_at)*1000>Date.now());
-        if(canRestore&&loadOwnedLocal(owner,{create:plan})){
+        if(canRestore&&loadOwnedLocal(owner)){
           if(opening)setAuthReady(true);
         }else if(opening)setStartupProblem(retry?'network':'verify');
       }catch{if(opening)setStartupProblem('storage');setLocalPersistenceWarning(true);}
       return false;
     }finally{
-      if(syncActiveRef.current===request)syncActiveRef.current=null;
+      if(syncActiveRef.current===request){
+        syncActiveRef.current=null;
+        if(valid()&&request.epoch===cloudLoadEpochRef.current)request.followUp?.();
+      }
     }
   },[loadOwnedLocal,refreshEntitlement,receivePreferences]);
 
@@ -857,13 +868,23 @@ function App() {
   },[cloudMode,cloudAccounts,rawTxs,session?.user?.id,offlineOwnerId,loadOwnedLocal,notify]);
   // Explicit approval for held offline records. Auth and CAS are still verified by refreshCloud.
   const syncNow = useCallback(() => {
-    if(prefsRef.current.cloudSyncEnabled===false||!session?.user||syncActiveRef.current||session.user.id!==cloudAuthUserRef.current)return;
-    const cycle=authEpoch.current;
+    if(prefsRef.current.cloudSyncEnabled===false||!session?.user||session.user.id!==cloudAuthUserRef.current)return;
+    const cycle=authEpoch.current,revision=localRevision.current;
     cloudSyncRequestedRef.current=true;
-    setRestoredConnection(false);
-    refreshCloud(session.user,{allowOffline:true}).then(ok=>{
-      if(cycle===authEpoch.current&&!ok&&loadOfflineWorkspace(session.user.id)?.requiresManualSync)setRestoredConnection(true);
-    }).catch(()=>{if(cycle===authEpoch.current)setRestoredConnection(true);});
+    const start=()=>{
+      if(logoutRef.current||cycle!==authEpoch.current||session.user.id!==cloudAuthUserRef.current||
+        !cloudSyncRequestedRef.current||prefsRef.current.cloudSyncEnabled===false)return;
+      if(revision!==localRevision.current){setRestoredConnection(true);return;}
+      setRestoredConnection(false);
+      refreshCloud(session.user,{allowOffline:true}).then(ok=>{
+        if(cycle===authEpoch.current&&!ok&&loadOfflineWorkspace(session.user.id)?.requiresManualSync)setRestoredConnection(true);
+      }).catch(()=>{if(cycle===authEpoch.current)setRestoredConnection(true);});
+    };
+    // An automatic, read-only refresh may be finishing at the moment the
+    // person approves the upload. Serialize one approval behind that read.
+    const active=syncActiveRef.current;
+    if(!active)start();
+    else if(!active.allowOffline&&active.owner===session.user.id&&active.cycle===cycle)active.followUp=start;
   },[session?.user,refreshCloud]);
   // Online import is allowed to upload automatically only when there are no held offline changes.
   const showDeviceCopyAndSync = (ownerId) => {
@@ -1198,7 +1219,7 @@ function App() {
   },[refreshCloud,loadOwnedLocal,activatePreferenceOwner,cancelConfirmation,authRetry]);
 
   const currentState=useRef({});
-  currentState.current={cloudMode,restoredConnection,authReady,syncState,session,workspaceRevision};
+  currentState.current={cloudMode,restoredConnection,authReady,syncState,session,workspaceRevision,entitlement};
   useEffect(()=>{
     const owner=session?.user?.id,cycle=authEpoch.current;
     if(!owner||!authReady||owner!==preferenceOwner||logoutRef.current)return undefined;
@@ -1212,12 +1233,13 @@ function App() {
         const state=currentState.current;
         if(!state.authReady||pendingLocalDataRef.current?.ownerId===owner||state.syncState.status==='blocked')return;
         if(Date.now()<refreshAttempt.current.after)return;
-        if(state.cloudMode&&samePulse(pulse,livePulse.current))return;
-        const workspace=loadOfflineWorkspace(owner);
-        if(workspace?.dirty&&workspace.requiresManualSync){
-          if(!state.restoredConnection)setRestoredConnection(true);
-          return;
+        const writable=canUseFeature(state.entitlement,'cloudWrite');
+        if(samePulse(pulse,livePulse.current)){
+          if(state.cloudMode&&writable)return;
+          if(state.syncState.readOnly&&state.syncState.writable===writable&&!state.syncState.retry)return;
         }
+        const workspace=loadOfflineWorkspace(owner);
+        if(workspace?.dirty&&workspace.requiresManualSync&&writable&&!state.restoredConnection)setRestoredConnection(true);
         cloudSyncRequestedRef.current=true;
         // Keep checking session validity even while a slow ledger is loading.
         refreshCloud({id:owner},{pulse,silent:true}).catch(()=>{});
@@ -1670,9 +1692,12 @@ function App() {
     setSheet({ name: 'transaction', id: t.id });
   };
 
+  const submittingTransaction=useRef(null);
   const saveTransaction = async (e, receiptDraft = null) => {
     const draft = receiptDraft || form;
-    e.preventDefault(); setError('');
+    e.preventDefault();
+    if(submittingTransaction.current?.epoch===authEpoch.current)return false;
+    setError('');
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
     const amount = positiveMoney(draft.amount); const type = draft.transaction_type;
     if (!draft.merchant.trim() || !Number.isFinite(amount)) { setError(tr('Enter a description and a valid positive amount.')); return false; }
@@ -1706,6 +1731,10 @@ function App() {
       draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
     if (dup && dupAck.current !== sig) { dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
+    const submission={epoch:authEpoch.current};
+    const visible=()=>submission.epoch===authEpoch.current&&!logoutRef.current;
+    submittingTransaction.current=submission;
+    ++localRevision.current;
     setBusy(true);
     let uploadedReceiptPath = '';
     const oldReceiptPath = draft.receipt_path_to_delete || (draft.receipt_file ? draft.receipt_path : '');
@@ -1768,6 +1797,7 @@ function App() {
         const write = (onLocal) => editingId ? updateTransaction(editingId, payload, { onLocal }) : auto.source ? createAutomated({ ...payload, ...auto }) : createTransaction(payload, session.user.id, { onLocal });
         const before = editingId ? rawTxs.find(x => x.id === editingId) : null;
         const written = paidSub ? await cloudWrite(() => write()) : await localFirstWrite(write);
+        if(!visible())return false;
         if (written.offline) online = false;
         else {
           const row = written.local
@@ -1776,7 +1806,7 @@ function App() {
           const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
           savedTransaction = transactionRow;
           if (!editingId) markFresh(row.id);
-          setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
+          setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
           notify(written.local ? (editingId ? tr('Transaction updated.') : tr('Transaction saved.'))
             : editingId ? 'Transaction updated in your MOVO account.' : 'Transaction saved to your MOVO account.');
           if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
@@ -1784,6 +1814,7 @@ function App() {
             const recordId = transactionRow.id;
             const ownerId = session.user.id;
             backgroundUpload = written.upload.then(async (result) => {
+              if(!visible())return false;
               if (result?.offline) {
                 // The connection dropped mid-upload: the change stays on this device and syncs when back online.
                 await persistHybridLocalRows(ownerId, 'transactions', [transactionRow]).catch(() => {});
@@ -1793,6 +1824,7 @@ function App() {
               if (server) setRawTxs(cur => cur.map(x => x.id === recordId ? (subscriptionPaymentState ? { ...server, subscription_payment_state: subscriptionPaymentState } : server) : x));
               return true;
             }, (cause) => {
+              if(!visible())return false;
               // The server refused the change (permission or a rule the form cannot check): undo it on screen.
               setRawTxs(cur => editingId ? cur.map(x => x.id === recordId ? (before || x) : x) : cur.filter(x => x.id !== recordId));
               notify(tr('This change could not be saved to your MOVO account: {reason}', { reason: cause?.message || tr('Please try again.') }));
@@ -1812,9 +1844,10 @@ function App() {
         const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
         const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
         if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[transactionRow]);
+        if(!visible())return false;
         savedTransaction = transactionRow;
         if (!editingId) markFresh(row.id);
-        setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
+        setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Transaction updated on this device.' : 'Saved on this device only.');
         if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
       }
@@ -1844,13 +1877,18 @@ function App() {
         if (backgroundUpload) backgroundUpload.then(done => { if (done) removeOld(); });
         else await removeOld();
       }
+      if(!visible())return false;
       if (sheet?.name !== 'shortcutReview') setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
       setSheet(null); return true;
     } catch (err) {
+      if(!visible())return false;
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
       setError(err?.message || (editingId ? 'Could not update this transaction. Check the details and try again.' : 'Could not save this transaction. Check the selected account and try again.'));
       return false;
-    } finally { setBusy(false); }
+    } finally {
+      if(submittingTransaction.current===submission)submittingTransaction.current=null;
+      if(visible())setBusy(false);
+    }
   };
   const handleCsvFile = (file) => {
     if (!file) return;
@@ -1949,7 +1987,7 @@ function App() {
           throw new Error('This device could not save the imported records. Free storage and retry; your preview is still available.');
         }
         if (viaCloud) showDeviceCopyAndSync(signedOwner);
-        else setRawTxs(cur => [...created, ...cur]);
+        else setRawTxs(cur => addLedgerRows(cur,created));
       }
       setCsvRows([]); setCsvErrors(errors);
       const summary = viaCloud
@@ -2064,7 +2102,7 @@ function App() {
         };
         if(session?.user?.id) await persistHybridLocalRows(session.user.id,'financial_accounts',[a]);
         saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id);
-        setLocalAccounts(cur => editingId ? cur.map(item => item.id === editingId ? a : item) : [...cur, a]);
+        setLocalAccounts(cur => editingId ? cur.map(item => item.id === editingId ? a : item) : addLedgerRows(cur,[a],true));
         const nextLinks = { ...(prefs.cardBankLinks || {}) }; if (linkedBankId) nextLinks[a.id] = linkedBankId; else delete nextLinks[a.id]; setPref('cardBankLinks', nextLinks);
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Account updated on this device.' : 'Account saved on this device only.');
       }
@@ -2354,7 +2392,7 @@ function App() {
     const written = cloudMode ? await createLocalFirst({ ...payload, id }) : { offline: true };
     const row = written.offline ? { ...payload, id, source: 'Manual', created_at: new Date().toISOString() } : written.row;
     if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-    setRawTxs(cur => [row, ...cur]);
+    setRawTxs(cur => addLedgerRows(cur,[row]));
     return row;
   }, [accountsView, base, cloudMode, createLocalFirst, session]);
   /*
@@ -2377,7 +2415,7 @@ function App() {
       const written = cloudMode ? await createLocalFirst({ ...payload, id }) : { offline: true };
       const row = written.offline ? { ...payload, id, source: 'Manual' } : written.row;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-      setRawTxs(cur => [row, ...cur]);
+      setRawTxs(cur => addLedgerRows(cur,[row]));
       payment.transaction_id = String(row.id);
     }
     setPrefs(p => ({ ...p, creditCardPayments: { ...(p.creditCardPayments || {}), [cardId]: [...(p.creditCardPayments?.[cardId] || []), payment] } }));
@@ -2399,7 +2437,7 @@ function App() {
       const written = cloudMode ? await cloudWrite(() => createAutomated({ ...payload, id, source, external_reference: entry.ref || undefined })) : { offline: true };
       const row = written.offline ? { ...payload, id, source, external_reference: entry.ref || undefined } : written.value;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-      markFresh(row.id); setRawTxs(cur => [row, ...cur]);
+      markFresh(row.id); setRawTxs(cur => addLedgerRows(cur,[row]));
       notify(tr('Logged {amount} at {merchant} from {source}.', { amount: money(entry.amount), merchant: entry.merchant, source: tr(entry.source) }));
       celebrate();
     } catch { setPendingLog(entry); }
@@ -2429,7 +2467,7 @@ function App() {
     }
     if (saved.length) {
       saved.forEach(r => markFresh(r.id));
-      setRawTxs(cur => [...saved, ...cur]);
+      setRawTxs(cur => addLedgerRows(cur,saved));
       notify(saved.length === 1 ? tr('{name} added to your transactions.', { name: saved[0].merchant }) : tr('{n} transactions added.', { n: saved.length }));
       celebrate();
     } else if (skipped.length) notify(dupText(skipped[0].duplicateOf));
@@ -2762,7 +2800,7 @@ function App() {
           }
           const restoredPrefs = await loadPreferences(session.user.id).catch(() => null);
           if (restoredPrefs?.prefs) setPrefs(cur => ({ ...cur, ...restoredPrefs.prefs, archive: cur.archive }));
-          setRawTxs(cur => [row, ...cur]);
+          setRawTxs(cur => addLedgerRows(cur,[row]));
           await refreshCloud(session.user);
         } else {
           // A signed-in owner's restore also drops the pending deletion, in the same device write.
@@ -2813,7 +2851,7 @@ function App() {
       let row = null;
       if (!dup) {
         row = await createAutomated(payload);
-        markFresh(row.id); setRawTxs(cur => [row, ...cur]);
+        markFresh(row.id); setRawTxs(cur => addLedgerRows(cur,[row]));
       }
       await resolveAutomationInboxItem(item.id, { status: 'logged', transactionId: (row || dup).id });
       setInbox(cur => cur.filter(i => i.id !== item.id));
@@ -2861,8 +2899,8 @@ function App() {
     const batchId = `import-${Date.now().toString(36)}`;
     const plan = planImport(parsed, { accounts: localAccounts, transactions: rawTxs, subscriptions, budgets: prefs.budgets || [], plans: prefs.plans || [] },
       { base, batchId, fingerprint: transactionFingerprint, newId: () => window.crypto?.randomUUID?.() });
-    if (plan.accounts.length) setLocalAccounts(cur => [...cur, ...plan.accounts]);
-    if (plan.transactions.length) setRawTxs(cur => [...plan.transactions, ...cur]);
+    if (plan.accounts.length) setLocalAccounts(cur => addLedgerRows(cur,plan.accounts,true));
+    if (plan.transactions.length) setRawTxs(cur => addLedgerRows(cur,plan.transactions));
     setPrefs(cur => ({
       ...cur,
       subscriptions: [...(cur.subscriptions || []), ...plan.subscriptions],
@@ -3315,6 +3353,7 @@ function App() {
   </div>;
   const showNavigation=authReady&&setupDone&&!splashVisible&&!launchPending&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
     !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
+  const syncInProgress = busy || syncState.status === 'checking';
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
@@ -3744,8 +3783,9 @@ function App() {
         </div>
       )}
       {confirmDialog}
-      {toast && !locked && <StatusNotice key={toast.id} message={toast.message} raised={busy} composer={view==='NasrinAI'} />}
-      {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
+      {!locked && !logoutRef.current && (toast || syncInProgress) &&
+        <StatusNotice key={toast?.id ?? 'progress'} message={toast?.message} composer={view==='NasrinAI'}
+          progress={syncInProgress ? tr('Syncing securely…') : null} />}
     </div>
     {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
       <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />

@@ -41,3 +41,22 @@ test('late replies and stale cleanup cannot swallow the following notification',
   const calls=bridge.setStatusNotice.mock.calls.map(([request])=>request);
   expect(calls[1].id).not.toEqual(calls[3].id);
 });
+
+test('sync stays visible for a long upload and disposes on completion or interruption',async()=>{
+  jest.useFakeTimers();
+  try{
+    const node=create(),bridge={setStatusNotice:jest.fn().mockResolvedValue({shown:true})};
+    node.innerHTML='<span>Transaction saved.</span><span>Syncing securely…</span>';
+    const stop=presentStatus(node,bridge,true);
+    await flush();
+    const first=bridge.setStatusNotice.mock.calls[0][0];
+    expect(first).toMatchObject({progress:true,message:'Transaction saved.\nSyncing securely…'});
+    jest.advanceTimersByTime(18000);await flush();
+    expect(bridge.setStatusNotice).toHaveBeenCalledTimes(4);
+    expect(bridge.setStatusNotice).toHaveBeenLastCalledWith(first);
+    stop();
+    jest.advanceTimersByTime(18000);
+    expect(bridge.setStatusNotice).toHaveBeenCalledTimes(5);
+    expect(bridge.setStatusNotice).toHaveBeenLastCalledWith({id:first.id,hide:true});
+  }finally{jest.useRealTimers();}
+});

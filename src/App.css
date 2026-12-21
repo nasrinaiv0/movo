@@ -10526,7 +10526,10 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 
 /* UIKit owns the pixels only after it confirms a complete native label.
    Keep one accessible status region for VoiceOver and for bridge fallback. */
-.movo-app .toast[data-glass-notice] {
+.movo-app .notice-progress { display: flex; gap: 9px; align-items: center; justify-content: center; }
+.movo-app .toast .notice-progress { margin-top: 6px; font-size: .92em; }
+.movo-app .sync-indicator.over-composer { bottom: calc(var(--toast-lift, 224px) + env(safe-area-inset-bottom)); }
+.movo-app :is(.sync-indicator, .toast)[data-glass-notice] {
   clip-path: inset(50%);
   pointer-events: none;
   animation: none;

@@ -559,6 +559,8 @@ final class GlassChrome: NSObject {
 final class GlassStatusNotice {
     private let surface = GlassSurface(radius: 22, interactive: false)
     private let label = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let progressIcon = UIImageView(image: UIImage(systemName: "arrow.triangle.2.circlepath"))
     private var preferredBottom: NSLayoutConstraint!
     private var expiry: DispatchWorkItem?
     private var current: String?
@@ -575,7 +577,16 @@ final class GlassStatusNotice {
         label.numberOfLines = 0
         label.textColor = .label
         label.textAlignment = .center
-        surface.contentView.addSubview(label)
+        // Let the text expand vertically first, including combined save and upload notices.
+        let row = UIStackView(arrangedSubviews: [spinner, progressIcon, label])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 10
+        progressIcon.tintColor = .secondaryLabel
+        progressIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        spinner.setContentCompressionResistancePriority(.required, for: .horizontal)
+        surface.contentView.addSubview(row)
         preferredBottom = surface.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         preferredBottom.priority = UILayoutPriority(740)
         let safe = host.safeAreaLayoutGuide
@@ -588,10 +599,10 @@ final class GlassStatusNotice {
             surface.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -10),
             surface.bottomAnchor.constraint(lessThanOrEqualTo: host.keyboardLayoutGuide.topAnchor, constant: -12),
             preferredBottom,
-            label.leadingAnchor.constraint(equalTo: surface.contentView.leadingAnchor, constant: 18),
-            label.trailingAnchor.constraint(equalTo: surface.contentView.trailingAnchor, constant: -18),
-            label.topAnchor.constraint(equalTo: surface.contentView.topAnchor, constant: 12),
-            label.bottomAnchor.constraint(equalTo: surface.contentView.bottomAnchor, constant: -12)
+            row.leadingAnchor.constraint(equalTo: surface.contentView.leadingAnchor, constant: 18),
+            row.trailingAnchor.constraint(equalTo: surface.contentView.trailingAnchor, constant: -18),
+            row.topAnchor.constraint(equalTo: surface.contentView.topAnchor, constant: 12),
+            row.bottomAnchor.constraint(equalTo: surface.contentView.bottomAnchor, constant: -12)
         ])
     }
 
@@ -600,15 +611,20 @@ final class GlassStatusNotice {
         expiry?.cancel()
         current = nil
         label.text = nil
+        spinner.stopAnimating()
         surface.layer.removeAllAnimations()
         surface.isHidden = true
     }
 
-    func present(_ id: String, message: String, offset: CGFloat) -> Bool {
+    func present(_ id: String, message: String, offset: CGFloat, progress: Bool) -> Bool {
         guard let host = surface.superview, host.window != nil,
               !message.isEmpty, message.count <= 400, offset.isFinite else { return false }
         expiry?.cancel()
         preferredBottom.constant = -min(max(12, offset), host.bounds.height * 0.70)
+        let animate = progress && !UIAccessibility.isReduceMotionEnabled
+        if animate { spinner.startAnimating() } else { spinner.stopAnimating() }
+        spinner.isHidden = !animate
+        progressIcon.isHidden = !progress || animate
         label.text = message
         let newMessage = current != id
         current = id
@@ -631,7 +647,7 @@ final class GlassStatusNotice {
         // Also expire after a WebView crash or process suspension.
         let action = DispatchWorkItem { [weak self] in self?.hide(id) }
         expiry = action
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: action)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (progress ? 15 : 3), execute: action)
         return true
     }
 }

@@ -20,7 +20,7 @@ export async function readRequiredFinancialCloudViews(readers) {
     catch (cause) {
       throw Object.assign(new Error('Cloud finance read failed (' + name + '). Existing offline records were preserved.'), {
         code: isRevoked(cause) ? 'PT401' : 'MOVO_READ_FAILED',
-        retryable: isNetworkFailure(cause) || cause?.status >= 500 || cause?.status === 429,
+        retryable: cause?.retryable === true || isNetworkFailure(cause) || cause?.status >= 500 || cause?.status === 429,
       });
     }
     if (name === 'accountsTransactions') {
