@@ -81,3 +81,28 @@ test('scroll, cancelled gestures and disabled controls cannot change a preferenc
   act(() => button.click());
   expect(change).not.toHaveBeenCalled();
 });
+
+describe('switch styling', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const postcss = require('postcss');
+  const selectors = file => {
+    const found = [];
+    postcss.parse(fs.readFileSync(file, 'utf8')).walkRules(rule => found.push(...rule.selectors));
+    return found;
+  };
+
+  it('leaves the switch to Toggle.css so no older rule moves or resizes its track', () => {
+    // The pre-Toggle rules translated `.toggle > span`, which is now the whole
+    // track: the knob slid out of the pill on iPad and iPhone.
+    const app = selectors(path.join(__dirname, '..', 'App.css'));
+    expect(app.filter(sel => /\.toggle(?![\w-])/.test(sel) && !/:not\(\.toggle\)|:has\(> \.toggle\)/.test(sel))).toEqual([]);
+  });
+
+  it('moves the knob with a calm ease-out, never an overshooting curve', () => {
+    const css = fs.readFileSync(path.join(__dirname, 'Toggle.css'), 'utf8');
+    const curves = [...css.matchAll(/cubic-bezier\(([^)]+)\)/g)].map(m => m[1].split(',').map(Number));
+    expect(curves.length).toBeGreaterThan(0);
+    curves.forEach(([, y1, , y2]) => { expect(y1).toBeLessThanOrEqual(1); expect(y2).toBeLessThanOrEqual(1); });
+  });
+});

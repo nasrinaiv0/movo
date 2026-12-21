@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Switches keep their knob inside the track
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#switches-keep-their-knob-inside-the-track). The iPad simulator captures showed the Liquid Glass, Seasonal scenery and Glass effect switches with the white knob outside a green pill. Old switch rules in `App.css` still moved the new switch's whole track. They are removed, and the knob now eases out without overshoot. This applies to every platform. Draft only.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone header actions in one accent glass capsule
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-header-actions-in-one-accent-glass-capsule). In the native iOS header, search, notifications and settings now share one capsule (Liquid Glass on iOS 26, system blur on earlier iOS) with accent icons, instead of three circles with black icons. The web and Android headers are unchanged. Draft only.

@@ -51,7 +51,7 @@ button.toggle .toggle-track {
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 3px 8px rgb(0 0 0 / .08);
   transform: translateX(calc(var(--toggle-position) * var(--toggle-travel))) scale(var(--thumb-scale, 1));
-  transition: transform .32s cubic-bezier(.24, 1.35, .35, 1);
+  transition: transform .28s cubic-bezier(.2, .75, .25, 1);
 }
 button.toggle:enabled:active { --thumb-scale: 1.08; }
 button.toggle[data-dragging] .toggle-track::before,
