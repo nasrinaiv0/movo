@@ -10550,3 +10550,42 @@ html.ios-interface .movo-app .quick-add-sheet {
   pointer-events: none;
   animation: none;
 }
+
+/* Transaction details, balance before and after (owner feedback on Build 1.0.25, 2026-12-21): one quiet row per
+   affected account, the before value, an arrow, then the after value. Flat field surface, no outline; values use
+   tabular figures and wrap under the account name at narrow widths or large text instead of widening the sheet.
+   Edit and Delete share one shape (equal width, height, radius, weight, no border or shadow); only the tint
+   differs, so neither reads as a heavier control. */
+.movo-app .tx-balance-change { display: grid; gap: 6px; margin-top: 10px; }
+.movo-app .tx-balance-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; padding: 10px 14px; border-radius: 16px; background: var(--field); }
+.movo-app .tx-balance-account { flex: 1 1 8em; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.movo-app .tx-balance-values { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
+.movo-app .tx-balance-cell { display: grid; gap: 1px; min-width: 0; text-align: end; }
+.movo-app .tx-balance-cell small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.movo-app .tx-balance-cell b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+.movo-app .tx-balance-arrow { flex: none; color: var(--muted); }
+.movo-app[dir="rtl"] .tx-balance-arrow, [dir="rtl"] .movo-app .tx-balance-arrow { transform: scaleX(-1); }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions { display: flex; gap: 10px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > :is(.secondary-button, .danger-button) {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 16px; border: 0 !important; border-radius: 16px;
+  box-shadow: none !important; font-size: 15px; font-weight: 600; line-height: 1.2;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > .danger-button { background: var(--danger-surface, var(--red-bg)) !important; color: var(--danger-ink, var(--red)) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > .danger-button :is(span, svg, .movo-icon) { color: var(--danger-ink, var(--red)) !important; }
+
+/* NasrinAI composer on iPhone (Build 1.0.25 feedback): the 0.25px hairline rule above only turns borders clear in
+   Chromium, so iPhone WebKit drew it around the message field and under the action bar, which read as an outline
+   and an underline. The composer and everything inside it carry no border, outline or ring; the field stays
+   recognisable by its own fill. Keyboard focus on its buttons keeps the shared focus-visible ring. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar, .movo-ai-shortcuts, .movo-ai-shortcuts button, .movo-ai-circle),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar)::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar)::after {
+  border: 0 !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea:focus,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea:focus-visible {
+  -webkit-appearance: none; appearance: none; outline: 0 !important; box-shadow: none !important; background-clip: padding-box;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer:focus-within { outline: 0 !important; }

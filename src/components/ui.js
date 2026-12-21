@@ -369,4 +369,30 @@ export function TransactionRow({ t, show, refDate, chip, onOpen, accountLabel, t
   </button>;
 }
 
+/**
+ * The account balance just before and just after one transaction (transaction details). `entries` come from
+ * lib/transactionRunningBalances: one per affected account (both sides of a transfer; a linked debit card shows its
+ * bank). Unknown results are absent, so nothing is shown for them. With balances hidden, values are masked and kept
+ * out of the accessible text too.
+ */
+export function TransactionBalanceChange({ entries, show }) {
+  const list = Array.isArray(entries) ? entries.filter(entry => Number.isFinite(entry?.before) && Number.isFinite(entry?.value)) : [];
+  if (!list.length) return null;
+  return <section className="tx-balance-change" aria-label={tr('Balance change')}>
+    {list.map(entry => {
+      const before = shown(show, money(entry.before, entry.currency));
+      const after = shown(show, money(entry.value, entry.currency));
+      const spoken = show ? `${entry.accountName}: ${tr(entry.beforeLabel || 'Balance before')} ${before}, ${tr(entry.label)} ${after}` : entry.accountName;
+      return <div key={entry.accountId || entry.accountName} className="tx-balance-pair" role="group" aria-label={spoken}>
+        <span className="tx-balance-account" aria-hidden="true">{entry.accountName}</span>
+        <span className="tx-balance-values" aria-hidden="true">
+          <span className="tx-balance-cell"><small>{tr(entry.beforeLabel || 'Balance before')}</small><b>{before}</b></span>
+          <Icon name="arrow" size={14} className="tx-balance-arrow" />
+          <span className="tx-balance-cell"><small>{tr(entry.label)}</small><b>{after}</b></span>
+        </span>
+      </div>;
+    })}
+  </section>;
+}
+
 export { BUCKETS };
