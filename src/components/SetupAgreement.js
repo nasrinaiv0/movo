@@ -44,7 +44,7 @@ export default function SetupAgreement({ onAccept, onOpenLegal, onDeleteAccount 
 
   return <div className="setup-agreement" role="presentation">
     <section ref={dialogRef} className="setup-agreement-card" role="dialog" aria-modal="true" aria-labelledby="setup-agreement-title" aria-describedby="setup-agreement-text">
-      <span className="setup-agreement-mark" aria-hidden="true"><MovoMark size={40} /></span>
+      <span className="setup-agreement-mark" aria-hidden="true"><MovoMark size={120} /></span>
       <h2 ref={titleRef} id="setup-agreement-title" tabIndex={-1}>{tr('Before you start')}</h2>
       <p id="setup-agreement-text">{tr('Please read and accept to open MOVO.')}</p>
       <ul className="setup-agreement-points">

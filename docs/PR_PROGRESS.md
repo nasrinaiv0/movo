@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) larger wallet on Before you start
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#larger-wallet-on-before-you-start). The wallet icon on the agreement screen is three times bigger, as the owner asked.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) line under the iPhone header
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#line-under-the-iphone-header). Simulator screenshots still showed a sharp line below the native header. MOVO now asks UIKit for the soft scroll edge. Pending confirmation in the next simulator screenshots. Tablet and German layouts checked clean.
