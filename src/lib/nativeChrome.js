@@ -34,9 +34,17 @@ export function readChrome(doc = document) {
   // A partially open display uses the WebView's pane-local controls. Full-window
   // bars could straddle the hinge or mask the controls on the other side.
   const segmented = !!doc.querySelector('.movo-app.layout-pane');
-  const overlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"], .search-overlay, .log-prompt');
+  // Launch, sign-in, lock, setup and other full dialogs hide the bars at once, so no ghost image survives them.
+  // An ordinary sheet (transaction details, pickers) lets them fade with its own motion instead of blinking out,
+  // and from the moment it starts closing the bars fade back in step with it (Build 1.0.25 feedback). Taps and
+  // VoiceOver leave the bars immediately either way; the native side applies `transition` only to the alpha.
+  const hardOverlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"]:not(:is(.sheet, .floating-actions)), .search-overlay, .log-prompt');
+  const sheetOverlay = !!doc.querySelector('[aria-modal="true"]:is(.sheet, .floating-actions):not(.closing)');
+  const overlay = hardOverlay || sheetOverlay;
+  const transition = hardOverlay ? 'instant' : 'fade';
   return {
     overlay,
+    transition,
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),
     top: {
       hidden: overlay || !header,
@@ -157,8 +165,8 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
+      top: { ink, transition: state.transition, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     // An icon-only tab has no visible label to fall back to. Keep MOVO's web

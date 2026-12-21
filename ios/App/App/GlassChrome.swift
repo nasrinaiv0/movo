@@ -445,7 +445,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     }
 
     private func applyTop(_ top: JSObject) {
-        setVisible(topBar, !flag(top["hidden"]))
+        setVisible(topBar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
         let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
@@ -521,8 +521,9 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
         bottomBar.isHidden = !systemBar
         dockGlass.isHidden = systemBar
-        setVisible(bottomBar, systemBar && !hidden)
-        setVisible(dockGlass, !systemBar && !hidden)
+        let fade = (dock["transition"] as? String) == "fade"
+        setVisible(bottomBar, systemBar && !hidden, fade: fade)
+        setVisible(dockGlass, !systemBar && !hidden, fade: fade)
         // Keep the last complete images during the fade. The bridge skips
         // rasterizing the hidden dock while a sheet or the guide is open.
         guard !hidden else { return }
@@ -645,11 +646,18 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
     }
 
-    private func setVisible(_ view: UIView, _ visible: Bool) {
+    private func setVisible(_ view: UIView, _ visible: Bool, fade: Bool = false) {
+        // Taps and VoiceOver leave a bar at once; only its alpha follows the transition.
         view.isUserInteractionEnabled = visible
         view.accessibilityElementsHidden = !visible
         if !visible {
-            // Auth, lock and modal transitions must not leave a ghost image.
+            // An ordinary sheet (transaction details) fades the bars with its own entrance instead of blinking
+            // them out (Build 1.0.25 feedback). Launch, auth, lock, setup and recovery still hide at once, so no
+            // ghost image survives them, and Reduce Motion always hides at once.
+            if fade, !UIAccessibility.isReduceMotionEnabled, view.alpha > 0 {
+                UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) { view.alpha = 0 }
+                return
+            }
             view.layer.removeAllAnimations()
             view.alpha = 0
             return
