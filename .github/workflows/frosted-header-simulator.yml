@@ -15,7 +15,8 @@ concurrency:
 jobs:
   capture:
     runs-on: xcode-27
-    timeout-minutes: 45
+    # Twelve Mobile Safari captures take 40-50 minutes on the Xcode 27 image.
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

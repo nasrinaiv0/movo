@@ -74,3 +74,12 @@ All ten workflows and both Vercel checks passed on [2ab1739](https://github.com/
 - `Toggle.css` used `cubic-bezier(.24, 1.35, .35, 1)`, which overshoots. It now uses `.28s cubic-bezier(.2, .75, .25, 1)`. Two tests in `Toggle.test.js` fail without the fix: no App.css rule may restyle `.toggle`, and no switch curve may exceed 1.
 - [Run 50852077619](https://github.com/nasrinaiv0/movo/actions/runs/50852077619) on `6585a93`: iPad passed; iPhone found the Menu tab but measured five 25pt items in a bar at (0, 804, 402, 54). The 54pt UITabBar ended at the dock's bottom, above the Home indicator, and UIKit squeezed its items. `GlassChrome.swift` now pins the bar's top 55pt above the safe area and its bottom to the screen edge, the constraint #512 runs, so UIKit applies the Home indicator inset once and items stay 54pt. `MOVOAcceptance.swift` measures the bottom gap below UIKit's 10pt item inset (#512 run 50846657495: items 10pt below the bar top, gap 15pt) and still requires 44pt targets, five tabs and a 10–21pt gap.
 - Passed TypeScript, the strict build and 2,604 tests in 342 suites. The Swift test change needs the hosted iPhone run. No data, storage, permission, signing or release change. Revert this merge and follow-up to return to `71501f0`. No merge to main, deployment or Apple release.
+
+## Frosted header capture time budget
+
+2026-12-21 UTC · Claude · #508
+
+- **Finding:** on `d2ce4bd9` every check passed, including Build iOS Simulator (iPhone and iPad), except [the frosted header capture](https://github.com/nasrinaiv0/movo/actions/runs/50882430311/job/157057217962), which exceeded its 45-minute limit. On the Xcode 27 runner each `simctl openurl` takes 3–4 minutes; #512 hit the same limit and an occasional POSIX 60 timeout.
+- **Change:** the same fix as #512 (`fa01c6d8`): `scripts/ui-qa/frost-header-simulator.sh` retries each `openurl` and screenshot once after 20 seconds (a second failure still fails the job), and `.github/workflows/frosted-header-simulator.yml` allows 75 minutes. Captures, pages and comparison are unchanged. Whichever PR merges first carries it; the other then merges cleanly.
+- **Verification:** `bash -n`, `scripts/test-ios-toolchain.py` and `check-movo-release-ci.test.cjs`. The hosted run is the real check.
+- **Rollback:** revert this commit.

@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture fits its time budget
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-time-budget). On `d2ce4bd9` everything passed, including both iOS simulator jobs, except the Mobile Safari header capture, which exceeded 45 minutes (3–4 minutes per simulator command). Ported #512's fix: each simulator call retries once and the job may run 75 minutes. No app change.
+
 ## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) give the iPhone tab items their full height
 
 Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). [Run 50852077619](https://github.com/nasrinaiv0/movo/actions/runs/50852077619) on `6585a93` found the native Menu tab, then measured 25pt items: the 54pt UITabBar ended above the Home indicator and UIKit 27.2 squeezed them. The bar now spans to the screen bottom with a 55pt visible band, as on #512, and the test accepts UIKit's measured 10pt item inset while keeping the 44pt and bottom-gap checks. Hosted iPhone run pending.
