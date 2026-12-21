@@ -82,7 +82,9 @@ import { buildChatChart, chartSummary, CHART_PROMPTS } from './lib/chatCharts';
 import { updateStreak, newlyEarned } from './lib/streak';
 import { MovoMark } from './components/MovoLogo';
 import { findDuplicate, refOf } from './lib/duplicates';
-import { mergePreferences, mergePreferencesThreeWay, sameValue, stableJson, unionById, cloudSafePreferences } from './lib/prefsMerge';
+import { sameValue, cloudSafePreferences } from './lib/prefsMerge';
+import { checkpointFor, combineArtwork, isOlderSettings, isSettingsDirty, preferenceRetryDelay, publishSettings,
+  readAccountSettings, restoreSettings, shareSettings } from './lib/preferenceReplication';
 import { sameTransferCurrency } from './lib/transferCurrency';
 import { buildSystemNotices, notificationBody, isQuiet, showSystemNotification, pushGranted } from './lib/alerts';
 import { lockState } from './lib/appLock';
@@ -157,9 +159,9 @@ import { money, shown, dayKey, monthKey, monthLabel, longDate, timeLabelFull, BU
 import { ACCENTS } from './screens/Settings';
 import { buildCsv } from './lib/csvExport';
 import { addLedgerRows } from './lib/ledgerIdentity';
-import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope, saveAcknowledgedPreferenceScope } from './lib/ownerPreferences';
+import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope, saveAcknowledgedPreferenceScope, persistOwnerArtwork } from './lib/ownerPreferences';
 import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
-import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
+import { activateCustomStickers, clearCustomStickers, displaySyncedStickers, getCustomStickers, removedStickerIds, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
@@ -218,10 +220,13 @@ const NAV = [['Home', 'home', 'Home'], ['Wallet', 'wallet', 'Wallet'], ['NasrinA
 const BLANK_ACCOUNT = { name: '', account_type: 'bank', institution_name: '', opening_balance: '', creditLimit: '', owedNow: '', currency: '', mask: '', color: '', icon: '', chip: 'gold', contactless: true, cardKind: 'debit', linkedBankId: '' };
 const today = () => new Date().toLocaleDateString('en-CA');
 
+function activateArtwork(owner,scope){
+  activateCustomStickers(scope.stickers,(images,removed)=>persistOwnerArtwork(owner,images,removed),scope.removed);
+}
 function readPrefs(onFailure) {
   try {
     const saved = readPreferenceScope(DEFAULTS, null);
-    if (!replaceCustomStickers(saved.stickers)) throw new Error('sticker_restore_failed');
+    activateArtwork(null,saved);
     return saved.prefs;
   } catch { resetCustomStickerView(); onFailure?.(); return { ...DEFAULTS }; }
 }
@@ -345,6 +350,7 @@ function App() {
   const [legalReturnView, setLegalReturnView] = useState('Profile');
   const preferenceBlockedRef = useRef(new Set());
   const [prefs, setPrefsState] = useState(() => readPrefs(() => preferenceBlockedRef.current.add(null)));
+  const [stickerTick,setStickerTick]=useState(0);
   const [preferenceOwner, setPreferenceOwner] = useState(null);
   const preferenceOwnerRef = useRef(null);
   const preferenceRecoveryRef = useRef(new Map());
@@ -481,10 +487,10 @@ function App() {
       // The local automation credential stays only in the native vault.
       // Preferences mirroring may persist harmless theme/notification settings.
       if (preferenceErasureRef.current || preferenceBlockedRef.current.has(preferenceOwner) || preferenceOwnerRef.current !== preferenceOwner) return;
-      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
+      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed);
       setPreferencePersistenceWarning(false);
     } catch { setPreferencePersistenceWarning(true); }
-  }, [prefs, preferenceOwner]);
+  }, [prefs, preferenceOwner, stickerTick]);
   const layout = useLayout();
   // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
   const keepPremiumStyles = can('premiumStickers');
@@ -596,14 +602,17 @@ function App() {
     try {
       if (preferenceBlockedRef.current.has(owner)) {
         const restored = readPreferenceScope(DEFAULTS, owner);
-        if (!replaceCustomStickers(restored.stickers)) throw new Error('sticker_restore_failed');
+        activateArtwork(owner,restored);
+        prefsSync.current.confirmed=restored.confirmed;
         preferenceBlockedRef.current.delete(owner);
         preferenceRecoveryRef.current.delete(owner);
         ++preferenceEpochRef.current;
         prefsRef.current = restored.prefs;
         setPrefsState(restored.prefs);
       }
-      savePreferenceScope(owner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
+      savePreferenceScope(owner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed);
+      livePulse.current=null;
+      syncMonitor.current?.wake();
       setPreferencePersistenceWarning(false);
     } catch {
       setPreferencePersistenceWarning(true);
@@ -650,42 +659,52 @@ function App() {
   const [sessionDevices,setSessionDevices]=useState([]);
   const [workspaceRevision,setWorkspaceRevision]=useState(0);
   const prefsSync = useRef({user:'',ready:false,timer:0});
-  const [stickerTick,setStickerTick]=useState(0);
   const cloudWritesInFlight=useRef(0);
   const uploadsInFlightRef=useRef(0);
-  const receivePreferences=useCallback((owner,row,previous)=>{
-    if(preferenceOwnerRef.current!==owner||preferenceBlockedRef.current.has(owner))return;
+  const [preferenceIssue,setPreferenceIssue]=useState('');
+  const receivePreferences=useCallback((owner,row)=>{
+    if(preferenceOwnerRef.current!==owner||preferenceBlockedRef.current.has(owner))return false;
     const sync=prefsSync.current;
     if(sync.busy){sync.refreshPending=true;return false;}
-    const remote=row?.prefs?cloudSafePreferences(row.prefs):null;
-    const durable=readPreferenceScope(DEFAULTS,owner).sync;
-    const base=sync.user===owner&&sync.ready?sync.base:durable?.base??previous?.preferenceBase;
-    const changed=!sync.ready||sync.user!==owner||row?.updated_at!==sync.updatedAt;
-    if(changed&&remote){
-      // A new device starts with the account snapshot. A returning device
-      // keeps changes it made offline relative to its last verified copy.
-      const current=prefsRef.current;
-      const merged=base?{...current,...mergePreferencesThreeWay(base,cloudSafePreferences(current),remote)}:mergePreferences(DEFAULTS,current,remote);
-      if(Array.isArray(row.stickers)&&row.stickers.length){
-        const combined=unionById(row.stickers,getCustomStickers(),40);
-        if(!sameValue(combined,getCustomStickers())&&!replaceCustomStickers(combined))setPreferencePersistenceWarning(true);
+    let remote,art;
+    try{
+      const durable=sync.confirmed||readPreferenceScope(DEFAULTS,owner).confirmed;
+      remote=readAccountSettings(row,owner);
+      if(sync.ready&&sync.user===owner&&durable?.stamp===remote.stamp&&
+        sameValue(durable?.base,remote.base)&&sameValue(durable?.stickerIds,remote.stickerIds))return true;
+      if(isOlderSettings(remote.stamp,durable?.stamp)){
+        // A replica may briefly lag a successful write. Try the marker again.
+        return false;
       }
-      if(row.updated_at){
-        saveAcknowledgedPreferenceScope(owner,sanitizeNativePreferenceCache(merged),getCustomStickers(),remote,row.updated_at);
-      }else{
-        // An older response may restore the owner's view but cannot authorize a CAS.
-        savePreferenceScope(owner,sanitizeNativePreferenceCache(merged),getCustomStickers());
+      if(!remote.base&&durable?.base)throw Error('preference_revision');
+      art=combineArtwork(durable?.stickerIds,getCustomStickers(),remote.art,removedStickerIds());
+      const merged=restoreSettings(DEFAULTS,prefsRef.current,durable?.base,remote.base);
+      try{
+        const clean=sanitizeNativePreferenceCache(merged);
+        if(remote.base&&remote.stamp){
+          saveAcknowledgedPreferenceScope(owner,clean,art,remote.base,remote.stamp,localStorage,remote.stickerIds);
+        }else{
+          savePreferenceScope(owner,clean,art,localStorage,checkpointFor(remote));
+        }
+      }catch{
+        sync.ready=false;
+        setPreferencePersistenceWarning(true);
+        return false;
       }
+      // Store the acknowledged ancestor and in-flight edits as one encrypted
+      // owner record, before letting a later login replace the view.
       prefsRef.current=merged;
-      setPrefsState(merged);
-    }
-    if(changed){
-      sync.base=remote;sync.updatedAt=row?.updated_at||null;
-      sync.stickerKey=stableJson((row?.stickers||[]).map(st=>st.id));
+      sync.confirmed=checkpointFor(remote);
       sync.ready=true;sync.user=owner;
-      setStickerTick(t=>t+1);
+      setPrefsState(merged);
+      setPreferenceIssue('');
+      displaySyncedStickers(art,remote.stickerIds);
+      return true;
+    }catch{
+      sync.ready=false;
+      setPreferenceIssue('review');
+      return false;
     }
-    return true;
   },[]);
   const refreshCloud=useCallback(async(user,{allowOffline=false,opening=false,pulse=null,silent=false}={})=>{
     const owner=user?.id,login=sessionRef.current,cycle=authEpoch.current;
@@ -747,7 +766,7 @@ function App() {
       syncedCopyRef.current={ownerId:owner,at:synced.lastConfirmedAt,transactions:working.transactions};
       // Keep this verified owner's settings and ledger together before the
       // journal acknowledgement yields to sign-out or an account change.
-      const preferencesApplied=receivePreferences(owner,preferences,previous);
+      const preferencesApplied=receivePreferences(owner,preferences);
       if(canUpload)await withTimeout(acknowledgeReconciledWorkspace(owner,confirmed,captured),CLOUD_READ_TIMEOUT_MS);
       if(!stable()||!sameValue(loadOfflineWorkspace(owner)?.working,working))throw later();
       livePulse.current=preferencesApplied===false?null:result.pulse;
@@ -1102,10 +1121,10 @@ function App() {
       if (preferenceOwnerRef.current !== nextOwner) {
         ++preferenceEpochRef.current;
         const previousOwner = preferenceOwnerRef.current;
-        const previous = { prefs: prefsRef.current, stickers: getCustomStickers() };
+        const previous = { prefs: prefsRef.current, stickers: getCustomStickers(), confirmed:prefsSync.current.confirmed, removed:removedStickerIds() };
         if (!preferenceErasureRef.current && !preferenceBlockedRef.current.has(previousOwner)) {
           preferenceRecoveryRef.current.set(previousOwner, previous);
-          try { savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs), previous.stickers); }
+          try { savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs), previous.stickers,localStorage,previous.confirmed); }
           catch { setPreferencePersistenceWarning(true); }
         }
         preferenceErasureRef.current = false;
@@ -1113,13 +1132,14 @@ function App() {
         setAccountForm({ ...BLANK_ACCOUNT });
         setForm({ merchant: '', amount: '', transaction_type: 'expense', category: 'food:groceries', account_id: '', transfer_to_account_id: '', occurred_at: today(), time: '', note: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
         setCsvRows([]); setCsvErrors([]); setCsvFileName(''); setImportAccountId(''); setCsvImportSummary(''); setCsvConfirmAction('');
-        clearTimeout(prefsSync.current.timer);
-        prefsSync.current={user:'',ready:false,timer:0};
+        clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry);
+        prefsSync.current={user:'',ready:false,timer:0};setPreferenceIssue('');
         preferenceOwnerRef.current = nextOwner;
         try {
           const scoped = preferenceRecoveryRef.current.get(nextOwner)
             || readPreferenceScope(DEFAULTS, nextOwner);
-          if (!replaceCustomStickers(scoped.stickers)) throw new Error('sticker_restore_failed');
+          activateArtwork(nextOwner,scoped);
+          prefsSync.current.confirmed=scoped.confirmed;
           preferenceBlockedRef.current.delete(nextOwner);
           prefsRef.current = scoped.prefs;
           setPrefsState(scoped.prefs);
@@ -1167,8 +1187,8 @@ function App() {
       if(replaced){
         if(owner===previous){
           ++preferenceEpochRef.current;
-          clearTimeout(prefsSync.current.timer);
-          prefsSync.current={user:'',ready:false,timer:0};
+          clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry);
+          prefsSync.current={user:'',ready:false,timer:0};setPreferenceIssue('');
           setAccountForm({...BLANK_ACCOUNT});
           setForm({merchant:'',amount:'',transaction_type:'expense',category:'food:groceries',account_id:'',transfer_to_account_id:'',occurred_at:today(),time:'',note:'',payment_reference:'',receipt_note:'',receipt_path:'',receipt_path_to_delete:'',receipt_file:null});
           setCsvRows([]);setCsvErrors([]);setCsvFileName('');setImportAccountId('');setCsvImportSummary('');setCsvConfirmAction('');
@@ -2112,9 +2132,6 @@ function App() {
         const activeCacheKey = owner ? `${owner}:${id}` : `local:${id}`;
         if (previous.slice(8) !== activeCacheKey) removeLocalAccountQr(previous.slice(8)).catch(() => {});
       }
-      if (previous && previous !== value && !isAccountQrDataUrl(previous) && cloudMode && session?.user?.id) {
-        removeAccountQr(session.user.id, previous).catch(() => { /* private orphan cleanup is retried by account cleanup */ });
-      }
       if (isAccountQrDataUrl(value)) setAccountQrDisplay(cur => ({ ...cur, [id]: value }));
       else if (!value) setAccountQrDisplay(cur => { const copy = { ...cur }; delete copy[id]; return copy; });
     };
@@ -2377,7 +2394,7 @@ function App() {
       invalidateChatHistoryWrites();
       setAIConsent(session?.user?.id, false);
       const wipe = (store) => { Object.keys(store).filter(k => k.startsWith('movo.') && !preserveDeviceCopy(k, ownerId)).forEach(k => store.removeItem(k)); };
-      ++preferenceEpochRef.current; clearTimeout(prefsSync.current.timer); prefsSync.current.ready = false;
+      ++preferenceEpochRef.current; clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry); prefsSync.current.ready = false;
       wipe(localStorage); wipe(sessionStorage); if (ownerId === null && !clearLocalFinanceData()) throw new Error('local_cleanup_failed');
       if (!clearCustomStickers()) throw new Error('sticker_cleanup_failed');
       preferenceRecoveryRef.current.delete(ownerId); preferenceBlockedRef.current.delete(ownerId); prefsRef.current = { ...DEFAULTS };
@@ -2643,11 +2660,6 @@ function App() {
      result is saved back; after that every change is saved back, debounced. If the cloud table
      is unavailable MOVO keeps working with this device's preferences only. */
   const qrMigrationRef = useRef(new Set());
-  useEffect(() => {
-    if (preferenceErasureRef.current || preferenceBlockedRef.current.has(preferenceOwner) || preferenceOwnerRef.current !== preferenceOwner) return;
-    try { savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers()); setPreferencePersistenceWarning(false); }
-    catch { setPreferencePersistenceWarning(true); }
-  }, [stickerTick, preferenceOwner]);
   useEffect(() => subscribeCustomStickers(() => setStickerTick(t => t + 1)), []);
   const userId = session?.user?.id || '';
   useEffect(() => {
@@ -2711,7 +2723,6 @@ function App() {
         await saveLocalAccountQr(`${userId}:${id}`, dataUrl);
         if(!current())throw Error('session_changed');
         const previous = prefs.accountQrCodes?.[id] || '';
-        if (previous && previous !== path && !isAccountQrDataUrl(previous) && !previous.startsWith('localqr:')) removeAccountQr(userId, previous).catch(() => {});
         return [id, dataUrl, path, previous];
       } catch { qrMigrationRef.current.delete(`${userId}:${id}`); return [id, null, null, null]; }
     })).then(rows => {
@@ -2728,65 +2739,110 @@ function App() {
     });
     return () => { live = false; };
   }, [userId, prefs.accountQrCodes, prefs.accountQrPending, cloudAccounts, qrRetryTick, entitlement, cloudMode, setPrefs, session, captureOperation]);
-  useEffect(() => {
-    const sync = prefsSync.current;
-    const current=captureOperation(session);
-    if (!current() || preferenceBlockedRef.current.has(userId) || preferenceOwner !== userId || preferenceOwnerRef.current !== userId || !cloudMode || !sync.ready || sync.user !== userId || !userId || !can('cloudWrite') || prefs.cloudSyncEnabled === false) return undefined;
-    clearTimeout(sync.timer);
-    sync.timer = setTimeout(() => {
-      if (!sync.ready || sync.user !== userId || preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== userId || cloudAuthUserRef.current !== userId) return;
-      // Newest stickers first, within the row's size limit; the scenery photo stays on its device.
-      let size = 0;
-      const stickers = getCustomStickers().filter(st => (size += (st.src || '').length + 200) < 3_800_000);
-      const shared = cloudSafePreferences(prefs);
-      if ((shared.mascot || '').length > 120_000) delete shared.mascot;
-      const stickerKey = stableJson(stickers.map(st => st.id));
-      if (sync.base && sameValue(shared, sync.base) && sync.stickerKey === stickerKey) return; // nothing new to send
-      if (sync.busy) { sync.again = true; return; }
-      const stillOwner = () => current() && prefsSync.current===sync && sync.user === userId && preferenceEpochRef.current === preferenceEpoch && preferenceOwnerRef.current === userId && cloudAuthUserRef.current === userId;
-      // Read the account's latest copy, apply this device's changes on top (three-way), and save only if nobody
-      // wrote in between; otherwise read again. A device with an older copy can no longer erase another device's
-      // card payments, card types or card-bank links, or the server's own subscription updates.
-      const push = async () => {
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-          const row = await loadPreferences(userId);
-          if (!stillOwner()) return;
-          const remote = row?.prefs && typeof row.prefs === 'object' && !Array.isArray(row.prefs) ? cloudSafePreferences(row.prefs) : null;
-          const merged = remote ? mergePreferencesThreeWay(sync.base || remote, shared, remote) : shared;
-          const saved = remote && sameValue(merged, remote) && sync.stickerKey === stickerKey
-            ? row : await savePreferencesIfUnchanged(userId, merged, stickers, row?.updated_at || null);
-          if (!saved) continue; // another device or the server saved first: merge with that copy and try again
-          if (!stillOwner()) return;
-          const updatedAt=saved.updated_at||row?.updated_at;
-          const latest=prefsRef.current;
-          const next=sameValue(merged,shared)?latest:{...latest,...mergePreferencesThreeWay(shared,cloudSafePreferences(latest),merged)};
-          try {
-            // No async gap after a confirmed CAS: write working values and
-            // acknowledged ancestor together, even when the ledger won't refresh.
-            saveAcknowledgedPreferenceScope(userId,sanitizeNativePreferenceCache(next),getCustomStickers(),merged,updatedAt);
-          }catch{
-            sync.ready=false;
-            setPreferencePersistenceWarning(true);
-            return;
-          }
-          sync.base=merged;sync.updatedAt=updatedAt;sync.stickerKey=stickerKey;
-          const workspace=loadOfflineWorkspace(userId);
-          if(workspace)saveOfflineWorkspace(userId,{...workspace,preferenceBase:merged});
-          if (!sameValue(merged, shared)) {
-            setPrefs(next);
-          }
+  const mayUploadPreferences=!!userId&&preferenceOwner===userId&&cloudMode&&
+    prefs.cloudSyncEnabled!==false&&can('cloudWrite')&&!preferencePersistenceWarning;
+  const preferenceAccess=useRef(false);
+  preferenceAccess.current=mayUploadPreferences;
+  const retrySettings=useCallback(()=>{
+    const sync=prefsSync.current;
+    if(preferenceOwnerRef.current!==cloudAuthUserRef.current||logoutRef.current)return;
+    clearTimeout(sync.retry);
+    sync.retryAt=0;
+    if(!sync.ready){livePulse.current=null;syncMonitor.current?.wake();}
+    else setStickerTick(value=>value+1);
+  },[]);
+  useEffect(()=>{
+    if(!userId)return undefined;
+    const retry=()=>{if(prefsSync.current.failures)retrySettings();};
+    window.addEventListener('online',retry);
+    return ()=>window.removeEventListener('online',retry);
+  },[userId,retrySettings]);
+  useEffect(()=>{
+    const sync=prefsSync.current;
+    if(!mayUploadPreferences||!sync.ready||sync.user!==userId||preferenceBlockedRef.current.has(userId))return undefined;
+    const cycle=authEpoch.current,active=captureOperation(session);
+    const current=()=>active()&&prefsSync.current===sync&&sync.ready&&preferenceAccess.current&&sync.user===userId&&
+      preferenceEpochRef.current===preferenceEpoch&&preferenceOwnerRef.current===userId&&cloudAuthUserRef.current===userId&&
+      !preferenceBlockedRef.current.has(userId)&&authEpoch.current===cycle&&!logoutRef.current&&
+      !preferenceErasureRef.current&&cloudSyncRequestedRef.current;
+    const queueRetry=code=>{
+      if(!current())return;
+      const capacity=['sticker_quota','preference_quota','23514'].includes(code);
+      const review=['preference_format','preference_revision','sticker_conflict'].includes(code);
+      sync.failures=(sync.failures||0)+1;
+      setPreferenceIssue(capacity?'capacity':review?'review':'retry');
+      sync.retryAt=Date.now()+(review||capacity?120000:preferenceRetryDelay(sync.failures));
+      clearTimeout(sync.retry);
+      sync.retry=setTimeout(()=>{if(current())retrySettings();},sync.retryAt-Date.now());
+    };
+    const send=async()=>{
+      if(!current()||Date.now()<sync.retryAt)return;
+      if(sync.busy){sync.again=true;return;}
+      const local=prefsRef.current,art=getCustomStickers(),removed=removedStickerIds();
+      if(!isSettingsDirty(sync.confirmed,local,art,removed)){
+        sync.failures=0;sync.retryAt=0;
+        clearTimeout(sync.retry);setPreferenceIssue('');return;
+      }
+      if(navigator.onLine===false){queueRetry();return;}
+      sync.busy=true;
+      try{
+        const snapshot=await publishSettings({owner:userId,baseline:sync.confirmed,local,art,removed,
+          current,read:loadPreferences,save:savePreferencesIfUnchanged});
+        if(!current()||!snapshot)return;
+        // Preserve edits and explicit removals made while the request was in flight.
+        const images=combineArtwork(art.map(row=>row.id),getCustomStickers(),snapshot.art,removedStickerIds());
+        const before=shareSettings(local,sync.confirmed?.base);
+        const latest=prefsRef.current;
+        const next=sameValue(snapshot.base,before)?latest:restoreSettings(DEFAULTS,latest,before,snapshot.base);
+        try{
+          saveAcknowledgedPreferenceScope(userId,sanitizeNativePreferenceCache(next),snapshot.oversize?getCustomStickers():images,
+            snapshot.base,snapshot.stamp,localStorage,snapshot.stickerIds);
+        }catch{
+          sync.ready=false;
+          setPreferencePersistenceWarning(true);
           return;
         }
-      };
-      sync.busy = true;
-      push().catch(() => { /* retried on the next change */ }).finally(() => {
-        sync.busy = false;
-        if(stillOwner()&&sync.refreshPending){sync.refreshPending=false;livePulse.current=null;syncMonitor.current?.wake();}
-        if (stillOwner() && sync.again) { sync.again = false; setStickerTick(t => t + 1); }
-      });
-    }, 1500);
-    return () => clearTimeout(sync.timer);
-  }, [userId, prefs, stickerTick, entitlement, cloudMode, preferenceOwner, preferenceEpoch, captureOperation, session]);
+        // Keep compatibility with existing encrypted offline workspaces. Only
+        // the atomic owner preference pair can serve as an edit ancestor.
+        const workspace=loadOfflineWorkspace(userId);
+        if(workspace&&!sameValue(workspace.preferenceBase,snapshot.base)){
+          if(!saveOfflineWorkspace(userId,{...workspace,preferenceBase:snapshot.base}))setPreferencePersistenceWarning(true);
+        }
+        sync.confirmed=checkpointFor(snapshot);
+        for(const path of snapshot.retiredQr||[]){
+          if(current()&&!Object.values(prefsRef.current.accountQrCodes||{}).includes(path)){
+            removeAccountQr(userId,path).catch(()=>{}); // account cleanup also handles private orphans
+          }
+        }
+        if(next!==latest)setPrefs(next);
+        if(!snapshot.oversize)displaySyncedStickers(images,snapshot.stickerIds);
+        else setStickerTick(value=>value+1);
+        clearTimeout(sync.retry);
+        if(snapshot.oversize)queueRetry('sticker_quota');
+        else{sync.failures=0;sync.retryAt=0;setPreferenceIssue('');}
+        // A successful CAS is already authoritative. Ask for a pulse and
+        // only re-read the ledger if the server's revision actually changed.
+        syncMonitor.current?.wake();
+      }catch(error){
+        if(!current())return;
+        if(isRevoked(error))invalidateSession.current?.(userId,cycle);
+        else queueRetry(error?.code);
+      }finally{
+        sync.busy=false;
+        if((sync.again||sync.refreshPending)&&current()){
+          sync.refreshPending=false;
+          sync.again=false;
+          setStickerTick(value=>value+1);
+          livePulse.current=null;
+          syncMonitor.current?.wake();
+        }
+      }
+    };
+    // Debounce edits, but never reschedule beyond the retry deadline.
+    clearTimeout(sync.timer);
+    sync.timer=setTimeout(send,Math.max(800,(sync.retryAt||0)-Date.now()));
+    return ()=>clearTimeout(sync.timer);
+  },[userId,prefs,stickerTick,preferenceEpoch,mayUploadPreferences,retrySettings,setPrefs,captureOperation,session]);
   /* ---------- alerts delivered by the browser (Push Notifications), held during quiet hours ---------- */
   useEffect(() => {
     if (!prefs.push || !prefs.notifications || !pushGranted()) return;
@@ -3265,7 +3321,7 @@ function App() {
     if (stickers.length) {
       const mine = getCustomStickers();
       const extra = stickers.map(([path, src]) => ({ id: path.slice(8), src })).filter(item => !mine.some(s => s.id === item.id));
-      if (extra.length && replaceCustomStickers([...mine, ...extra].slice(0, 40))) added += extra.length;
+      if (extra.length && replaceCustomStickers([...mine, ...extra])) added += extra.length;
     }
     if (Object.keys(patch).length || Object.keys(qrPatch).length) {
       setPrefs(cur => ({ ...cur, ...patch,
@@ -3605,6 +3661,12 @@ function App() {
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
+        </div>}
+        {preferenceIssue&&!locked&&!sheet&&<div className="app-alert storage-warning" role="status">
+          <span>{preferenceIssue==='capacity'?tr('Settings or artwork exceed cloud storage limits. Your saved copies are preserved.'):
+            preferenceIssue==='review'?tr('Cloud settings need review. Your device copy has been preserved.'):
+              tr('Settings are saved on this device. Cloud sync will retry automatically.')}</span>
+          <button type="button" onClick={retrySettings}>{tr('Retry')}</button>
         </div>}
         {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>

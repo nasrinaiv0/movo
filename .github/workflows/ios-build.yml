@@ -149,7 +149,9 @@ jobs:
         env:
           MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + Apple Watch' || 'iPhone only' }}
         run: python3 scripts/apple-release/check_targets.py ios
-      - name: Compile for the iOS simulator (unsigned)
+      # Run the initial install with the same local simulator identity as
+      # XCTest. An unsigned Debug app has no Keychain access during cold boot.
+      - name: Compile for the iOS simulator (ad hoc, no team or profile)
         run: |
           set -o pipefail
           xcodebuild \
@@ -159,8 +161,13 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/movo-derived-data" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build | tail -n 200
+          app="$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app"
+          codesign --verify --strict "$app"
+          codesign --display --verbose=4 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
       - name: Compile unsigned Release for physical iOS target
         if: matrix.device == 'iPhone'
         # This catches production-only Swift/Capacitor compilation defects; it is not a signed IPA.

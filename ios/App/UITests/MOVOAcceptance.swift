@@ -529,7 +529,14 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertFalse(touch.intersects(other), "Adjacent control overlaps the minimum target")
                     XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
-                let bottomGap = appFrame.maxY - tab.maxY
+                // The system button is inset inside the floating material.
+                // Measure the glass edge, keeping the 21pt outer limit and
+                // verifying that the host never adds a second safe area.
+                XCTAssertEqual(nativeBar.frame.maxY, appFrame.maxY, accuracy: 0.5)
+                let lensInset = tab.minY - nativeBar.frame.minY
+                XCTAssertGreaterThanOrEqual(lensInset, 0)
+                XCTAssertLessThanOrEqual(lensInset, 4.5)
+                let bottomGap = appFrame.maxY - tab.maxY - lensInset
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
                 XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
             }

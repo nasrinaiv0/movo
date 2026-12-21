@@ -347,11 +347,11 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         NSLayoutConstraint.activate([
             bottomBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
             bottomBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
-            // Unlike the legacy capsule UITabBar owns the bottom margin.
-            // Its 27.2 content used only 25pt inside a 54pt outer frame.
-            // Give the lens its 46pt targets plus the system's outer space.
-            bottomBar.bottomAnchor.constraint(equalTo: host.bottomAnchor),
-            bottomBar.heightAnchor.constraint(equalToConstant: 76)
+            // The iOS 27.2 lens uses 4pt of internal padding on each edge.
+            // Reserve a 55pt visible capsule with 47pt controls. Give UIKit
+            // the real bottom inset exactly once on rotation and resizing.
+            bottomBar.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -55),
+            bottomBar.bottomAnchor.constraint(equalTo: host.bottomAnchor)
         ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
         dockScroll.delaysContentTouches = false

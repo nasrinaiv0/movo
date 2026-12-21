@@ -470,10 +470,34 @@ describe('account preference isolation through real App auth transitions', () =>
       .rejects.toThrow('Could not save. Please try again.');
   });
 
+  test('a failed settings write retries while the screen stays idle and preserves a remote edit',async()=>{
+    let cloud={prefs:{theme:'dark',accent:'green'},stickers:[],updated_at:'2026-12-10T09:00:00.000001Z'};
+    mockLoadPreferences.mockImplementation(async()=>cloud);
+    mockSavePreferences.mockImplementationOnce(async()=>{
+      cloud={...cloud,prefs:{...cloud.prefs,accent:'sky'},updated_at:'2026-12-10T09:00:00.000002Z'};
+      throw TypeError('Failed to fetch');
+    }).mockImplementation(async(owner,prefs,art,stamp)=>{
+      if(stamp!==cloud.updated_at)return null;
+      cloud={prefs,stickers:art||cloud.stickers,updated_at:'2026-12-10T09:00:00.000003Z'};
+      return {updated_at:cloud.updated_at};
+    });
+    await auth(A);
+    await act(async()=>{mockContext.setPref('theme','light');});
+    await act(async()=>{await new Promise(done=>setTimeout(done,1050));});
+    expect(mockSavePreferences).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain('Cloud sync will retry automatically');
+    await act(async()=>{await new Promise(done=>setTimeout(done,2750));});
+    await act(async()=>{await new Promise(done=>setTimeout(done,1000));});
+    expect(mockSavePreferences).toHaveBeenCalledTimes(2);
+    expect(cloud.prefs).toMatchObject({theme:'light',accent:'sky'});
+    expect(readPreferenceScope({},A).prefs).toMatchObject({theme:'light',accent:'sky'});
+    expect(container.textContent).not.toContain('Cloud sync will retry automatically');
+  },15000);
+
   test('an A response released after B signs in cannot enter B view or upload', async () => {
     let releaseA;
     mockLoadPreferences.mockImplementation(owner => owner === A
-      ? new Promise(resolve => { releaseA = resolve; }) : Promise.resolve({ prefs: { subscriptions: [{ id: 'b-cloud' }] } }));
+      ? new Promise(resolve => { releaseA = resolve; }) : Promise.resolve({ prefs: { subscriptions: [{ id: 'b-cloud' }] },stickers:[],updated_at:'2026-12-10T10:00:00.000001Z' }));
     await auth(A);
     expect(mockLoadPreferences).toHaveBeenCalledWith(A);
     await auth(B);

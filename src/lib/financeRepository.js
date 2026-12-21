@@ -306,7 +306,7 @@ export async function removeBudget(budgetId) {
 /* ---------- preferences synced across the person's devices (RLS: owner only) ---------- */
 export async function loadPreferences(userId) {
   if (!userId) throw new Error('A signed-in user is required.');
-  return unwrap(await requireClient().from('user_preferences').select('prefs,stickers,updated_at').eq('user_id', userId).maybeSingle());
+  return unwrap(await requireClient().from('user_preferences').select('user_id,prefs,stickers,updated_at').eq('user_id', userId).maybeSingle());
 }
 export async function savePreferences(userId, prefs, stickers) {
   if (!userId) throw new Error('A signed-in user is required.');

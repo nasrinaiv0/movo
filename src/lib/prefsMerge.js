@@ -16,7 +16,7 @@ const ID_LISTS = ['budgets', 'plans', 'subscriptions', 'devices', 'archive', 'cr
 // Per-account lists of money records kept in preferences (recorded card payments, credit spend logs). They change
 // balances, so an entry recorded on any device must survive every merge.
 const ACCOUNT_LIST_MAPS = ['creditCardPayments', 'creditSpendLogs'];
-const STRING_LISTS = { readIds: 500, pushed: 200 };
+const STRING_LISTS = { readIds: 500 };
 // Legal acceptance is merged separately as one revision/timestamp pair.
 const NEWEST = ['notifSeenAt', 'subsSeen', 'briefingDay'];
 const LEGAL_KEYS = ['legalAccepted', 'legalAcceptedRevision', 'legalAcceptedAt'];
@@ -31,6 +31,9 @@ export function cloudSafePreferences(prefs) {
   delete safe.cloudSyncEnabled;
   delete safe.autoSyncOnReconnect;
   delete safe.devices;
+  for(const key of ['push','pushed','biometrics','cloudSync','localStorage','cloudPlanNoticeDay']){
+    delete safe[key];
+  }
   // Native launcher selection belongs to the active owner's device, not another device's cloud copy.
   delete safe.appIcon;
   delete safe.profilePhoto;

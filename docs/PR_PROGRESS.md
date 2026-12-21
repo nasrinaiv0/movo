@@ -1,3 +1,7 @@
+## 2026-12-21 — Keep owner settings and artwork consistent across devices and verify native startup
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserve device-only credentials and pending edits while reconciling settings. Correct the system tab bar inset and Keychain access on the first simulator launch.
+
 ## 2026-12-21 — Reconcile main with verified owner startup and restore native iOS tab targets
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). Preserves the merged #513 tour and #512 first launch, closes an account-switch race and uses system scroll edges. All 2,675 local tests and both guide layouts passed. Live Supabase metadata and aggregate errors reviewed read-only.
