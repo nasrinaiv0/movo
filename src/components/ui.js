@@ -33,9 +33,7 @@ export function Money({ value, show, currency }) {
   return <span key={show ? 'on' : 'off'} className="money" style={{ '--len': len }}>{show ? money(v, currency) : HIDDEN}</span>;
 }
 
-export function Toggle({ checked, onChange, label, disabled = false, reason, describedBy }) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} aria-describedby={describedBy || undefined} aria-disabled={disabled || undefined} disabled={disabled} title={disabled ? reason : undefined} className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} onClick={() => { if (disabled) return; onChange(!checked); }}><span /></button>;
-}
+export { default as Toggle } from './Toggle';
 
 export const BellActivity = React.createContext(null);
 
@@ -62,20 +60,11 @@ export function IconButton({ icon, label, onClick, dot, size = 20, className = '
   return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
 }
 
-/**
- * The header's utility capsule (search, notifications, settings). With Liquid Glass on the web and Android it is a
- * clear lens with no fill and no rim: the scenery and the list scrolling beneath bend at its rounded edge.
- */
+/** Group the bare utility icons for assistive technology. Add stays separate. */
 export function UtilityGroup({ className = '', children }) {
-  const group = useRef(null);
-  const lens = useLiquidLens(group);
-  return <>
-    <div className={`header-utility-group ${className}`.trim()} role="group" aria-label={tr('Utilities')} ref={group}>{children}</div>
-    {lens}
-  </>;
+  return <div className={`header-utility-group ${className}`.trim()} role="group" aria-label={tr('Utilities')}>{children}</div>;
 }
 
-/** Shared utility capsule; creation actions stay outside the group. */
 export function HeaderActions({ items }) {
   const utilities = items.filter(item => item && item.icon !== 'plus');
   const additions = items.filter(item => item && item.icon === 'plus');
@@ -195,7 +184,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const backdropRef = useRef(null);
   const glassRef = useRef(null);
   // iOS app: the sheet stays invisible for a frame or two while the page behind it is captured for the native glass.
-  const [capturing, setCapturing] = useState(() => !inline && !floating && sheetGlassSupported());
+  const [capturing, setCapturing] = useState(() => !floating && sheetGlassSupported());
   // Screen entrances create stacking contexts. Mount over the app shell so every
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
@@ -248,7 +237,8 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     };
   }, []);
   useEffect(() => {
-    if (inline || floating) return undefined;
+    // Floating Quick Add has separate native button surfaces and no sheet panel.
+    if (floating) return undefined;
     const glass = openSheetGlass({ sheet: dialogRef.current, backdrop: backdropRef.current, reveal: () => setCapturing(false) });
     glassRef.current = glass;
     return () => { glassRef.current = null; glass.release(); };

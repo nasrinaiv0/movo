@@ -36,8 +36,9 @@ python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null
 HEAD_PID=$!
 trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
 
-UDID="$(xcrun simctl list devices available --json | python3 -c '
+UDID="$(xcrun simctl list devices available --json | PYTHONPATH=scripts python3 -c '
 import json, re, sys
+from ios_toolchain import VERSION
 data = json.load(sys.stdin)["devices"]
 best = None
 for runtime, devices in data.items():
@@ -48,7 +49,7 @@ for runtime, devices in data.items():
     for d in devices:
         name = d.get("name", "")
         if name.startswith("iPhone") and "Duo" not in name and d.get("isAvailable", True):
-            rank = (version, "Pro" in name and "Max" not in name)
+            rank = (version == tuple(map(int, VERSION.split("."))), version, "Pro" in name and "Max" not in name)
             if best is None or rank > best[0]:
                 best = (rank, d["udid"], name, runtime)
 if not best:

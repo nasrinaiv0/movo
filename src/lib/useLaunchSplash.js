@@ -12,9 +12,11 @@ function artworkReady(start) {
 }
 
 export function useLaunchSplash(config, today, decor, ready) {
+  // Session readiness starts the fade. Sheets can safely snapshot the page
+  // only once the launch artwork has actually left the WebView.
+  const [visible, setVisible] = useState(() => !!document.getElementById('movo-splash'));
   const snapshot = useMemo(() => splashSnapshot(config, today, { decor }), [config, today, decor]);
   const frame = useRef(null);
-  const [visible,setVisible]=useState(()=>Boolean(document.getElementById('movo-splash')));
   useEffect(() => { saveSplashSnapshot(snapshot); }, [snapshot]);
   useLayoutEffect(() => {
     const el = document.getElementById('movo-splash');
@@ -39,7 +41,10 @@ export function useLaunchSplash(config, today, decor, ready) {
       timer = window.setTimeout(() => {
         cancelled = true;
         el.classList.add('leaving');
-        window.setTimeout(() => { el.remove(); setVisible(false); }, 400);
+        window.setTimeout(() => {
+          el.remove();
+          setVisible(false);
+        }, 400);
       }, Math.max(0, end - performance.now()));
     }
     const current = frame.current;

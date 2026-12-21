@@ -7,11 +7,12 @@ import WebKit
 /// web app keeps it invisible for a frame or two while `capture` snapshots the page at screen resolution. Once the
 /// sheet has slid in, `show` places that snapshot, the dim layer and a glass panel the size of the sheet under the web
 /// view's scroll view and makes the web view transparent, and the page then draws only the sheet's content on top.
-/// The sheet is modal, so the page behind it cannot change while the glass is shown. Every refusal leaves the web
-/// sheet exactly as it was.
+/// Modal sheets have a stationary backdrop. The live guide supplies its own opaque background instead of a snapshot.
 final class SheetGlass {
     private weak var webView: WKWebView?
     private var captures: [String: UIImage] = [:]
+    private var pending: [String: UUID] = [:]
+    private var displayedID: String?
     private var order: [String] = []
     private var backdrop: UIView?
     private var glass: UIVisualEffectView?
@@ -23,13 +24,18 @@ final class SheetGlass {
     init(webView: WKWebView) { self.webView = webView }
 
     func capture(id: String, completion: @escaping (Bool) -> Void) {
-        guard let web = webView, web.window != nil, !web.bounds.isEmpty else { completion(false); return }
+        guard let web = webView, web.window != nil, !web.bounds.isEmpty,
+              !UIAccessibility.isReduceTransparencyEnabled, pending.count < Self.maxCaptures else { completion(false); return }
+        let token = UUID()
+        pending[id] = token
         let config = WKSnapshotConfiguration()
         config.rect = web.bounds
         // Wait for the frame in which the new sheet is still invisible.
         config.afterScreenUpdates = true
         web.takeSnapshot(with: config) { [weak self] image, _ in
-            guard let self = self, let image = image else { completion(false); return }
+            guard let self = self, self.pending[id] == token else { completion(false); return }
+            self.pending.removeValue(forKey: id)
+            guard let image = image, !UIAccessibility.isReduceTransparencyEnabled else { completion(false); return }
             self.order.removeAll { $0 == id }
             while self.order.count >= Self.maxCaptures { self.captures.removeValue(forKey: self.order.removeFirst()) }
             self.order.append(id)
@@ -39,8 +45,17 @@ final class SheetGlass {
     }
 
     func release(id: String) {
+        pending.removeValue(forKey: id)
+        hide(id: id)
         captures.removeValue(forKey: id)
         order.removeAll { $0 == id }
+    }
+
+    func discardAll() {
+        pending.removeAll()
+        captures.removeAll()
+        order.removeAll()
+        hide()
     }
 
     /// Returns false (and changes nothing) when the glass cannot be shown.
@@ -49,13 +64,7 @@ final class SheetGlass {
         guard let web = webView, let image = captures[id], !frame.isEmpty,
               !UIAccessibility.isReduceTransparencyEnabled,
               image.size.width.rounded() == web.bounds.width.rounded() else { return false }
-        hide()
-
         let container = UIView(frame: web.bounds)
-        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        container.isUserInteractionEnabled = false
-        container.accessibilityElementsHidden = true
-
         let page = UIImageView(image: image)
         page.frame = container.bounds
         page.contentMode = .scaleToFill
@@ -67,6 +76,41 @@ final class SheetGlass {
         dimView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         container.addSubview(dimView)
 
+        install(id: id, in: web, container: container, frame: frame, radius: radius,
+                bottomRadius: bottomRadius, tint: tint, dark: dark)
+        return true
+    }
+
+    /// Keep the movie and every playback control in the live web view. A soft
+    /// wash of the current accent gives the system material colour to sample.
+    /// Never capture a video frame or expose the financial screen underneath.
+    func showGuide(id: String, frame: CGRect, radius: CGFloat, base: UIColor, accent: UIColor, dark: Bool) -> Bool {
+        guard let web = webView, web.window != nil, !web.bounds.isEmpty, web.bounds.intersects(frame),
+              frame.width <= web.bounds.width + 1, frame.height <= web.bounds.height * 2,
+              displayedID == nil || displayedID == id, !UIAccessibility.isReduceTransparencyEnabled else { return false }
+        let container = UIView(frame: web.bounds)
+        container.overrideUserInterfaceStyle = dark ? .dark : .light
+        container.backgroundColor = base
+        let glow = CAGradientLayer()
+        glow.type = .radial
+        glow.frame = container.bounds
+        glow.startPoint = CGPoint(x: (frame.minX + frame.width * 0.18) / web.bounds.width,
+                                  y: frame.maxY / web.bounds.height)
+        glow.endPoint = CGPoint(x: glow.startPoint.x + 0.84, y: glow.startPoint.y + 0.38)
+        glow.colors = [accent.withAlphaComponent(dark ? 0.27 : 0.16).cgColor, accent.withAlphaComponent(0).cgColor]
+        container.layer.addSublayer(glow)
+        let tint = UIColor(white: dark ? 0.11 : 1, alpha: UIAccessibility.isDarkerSystemColorsEnabled ? 0.72 : 0.28)
+        install(id: id, in: web, container: container, frame: frame, radius: radius,
+                bottomRadius: radius, tint: tint, dark: dark)
+        return true
+    }
+
+    private func install(id: String, in web: WKWebView, container: UIView, frame: CGRect, radius: CGFloat,
+                         bottomRadius: CGFloat, tint: UIColor, dark: Bool) {
+        hide()
+        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        container.isUserInteractionEnabled = false
+        container.accessibilityElementsHidden = true
         let panel = UIVisualEffectView(effect: Self.effect(tint: tint, dark: dark))
         panel.frame = frame
         panel.layer.cornerRadius = radius
@@ -90,18 +134,20 @@ final class SheetGlass {
         web.insertSubview(container, belowSubview: web.scrollView)
         backdrop = container
         glass = panel
-        return true
+        displayedID = id
     }
 
-    func update(frame: CGRect) {
-        guard let panel = glass, !frame.isEmpty else { return }
+    func update(id: String?, frame: CGRect) {
+        guard id == nil || id == displayedID, let panel = glass, !frame.isEmpty else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         panel.frame = frame
         CATransaction.commit()
     }
 
-    func hide() {
+    func hide(id: String? = nil) {
+        guard id == nil || id == displayedID else { return }
+        displayedID = nil
         backdrop?.removeFromSuperview()
         backdrop = nil
         glass = nil

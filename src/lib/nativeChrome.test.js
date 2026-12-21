@@ -46,6 +46,13 @@ test('a sub screen has a back button; Home keeps its greeting and sends only its
   expect(s.top.actions.map(a => a.label)).toEqual(['Search']);
 });
 
+test('native buttons stay behind the launch screen through the last frame of its fade', () => {
+  const doc = page('<div id="movo-splash" class="leaving"></div><main class="screen"><header class="screen-header"></header></main><nav class="bottom-nav"><button class="nav-item">Home</button></nav>');
+  expect(readChrome(doc)).toMatchObject({ overlay:true, top:{hidden:true}, dock:{hidden:true} });
+  doc.getElementById('movo-splash').remove();
+  expect(readChrome(doc)).toMatchObject({ overlay:false, top:{hidden:false}, dock:{hidden:false} });
+});
+
 test('both bars step aside while a sheet or dialog is open', () => {
   const s = readChrome(page(`<main class="screen"><header class="screen-header root"><h1>Home</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav><section class="sheet" aria-modal="true"></section>`));
   expect(s.overlay).toBe(true);
@@ -93,6 +100,7 @@ test('native chrome mirrors system appearance and disabled states rather than as
 
 describe('native bridge startup and fallback', () => {
   let platform, native, canvas, stop, tap;
+  const paintedIcon = () => ({ data: new Uint8ClampedArray([0, 0, 0, 255]) });
   const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
   beforeEach(() => {
     platform = jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
@@ -104,6 +112,38 @@ describe('native bridge startup and fallback', () => {
     page('<div class="movo-app theme-dark" data-appearance="system"><main class="screen"><header class="screen-header"><h1>Wallet</h1><div class="header-actions"><button class="round-button" aria-label="Save"></button></div></header></main><nav class="bottom-nav"><button class="nav-item" aria-label="Home"></button></nav></div>');
   });
   afterEach(() => { stop?.(); stop = null; document.documentElement.classList.remove('ios-system-appearance'); platform.mockRestore(); native.mockRestore(); canvas.mockRestore(); jest.clearAllMocks(); });
+
+  test.each([false, true])('header icons stay plain with glass enabled and Reduce Transparency %s', async reduced => {
+    document.querySelector('.movo-app').classList.add('glass-on');
+    document.documentElement.classList.toggle('ios-reduce-transparency', reduced);
+    stop = startNativeChrome(); await flush();
+    try {
+      const { top } = MovoNative.setChrome.mock.calls.at(-1)[0];
+      expect(top.glass).toBeFalsy();
+      expect(top.actions).toMatchObject([{ primary: false, label: 'Save' }]);
+      expect(top.fill).toBeUndefined();
+    } finally {
+      document.documentElement.classList.remove('ios-reduce-transparency');
+    }
+  });
+
+  test('Back and all actions use the live readable accent, independent of the dock colour', async () => {
+    jest.useFakeTimers();
+    try {
+      const app = document.querySelector('.movo-app');
+      app.style.cssText = '--accent-ink:#a8c5f2; --nav-tier:#d1a55e';
+      app.querySelector('header').insertAdjacentHTML('afterbegin', '<button class="back-button">Back</button>');
+      stop = startNativeChrome(); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0]).toMatchObject({
+        accent: '#d1a55e', top: { back: true, ink: '#a8c5f2' },
+      });
+      app.style.setProperty('--accent-ink', '#f5cee1');
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.ink).toBe('#f5cee1');
+    } finally {
+      stop?.(); stop = null; jest.useRealTimers();
+    }
+  });
 
   test('web navigation stays available until native bars actually succeed, and System remains unspecified', async () => {
     let resolve;
@@ -226,7 +266,7 @@ describe('native bridge startup and fallback', () => {
     jest.useFakeTimers();
     const RealImage = global.Image;
     global.Image = class { set src(_) { setTimeout(() => this.onload?.(), 100); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       stop = startNativeChrome(); await flush();
@@ -288,13 +328,54 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('first launch does not render the icon-only dock behind the guide', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<section class="movo-film" aria-modal="true"></section>');
+    document.querySelector('.nav-item').innerHTML = '<svg><path d="M1 1h3v2z"/></svg>';
+    stop = startNativeChrome(); await flush();
+    expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+  });
+
+  test.each(['decode', 'transparent', 'encode'])('a failed dock icon (%s) keeps web navigation visible and retries the same artwork', async failure => {
+    jest.useFakeTimers();
+    const RealImage = global.Image;
+    let made = 0;
+    global.Image = class {
+      set src(_) {
+        made += 1;
+        const fail = made === 1 && failure === 'decode';
+        Promise.resolve().then(() => fail ? this.onerror() : this.onload());
+      }
+    };
+    const pixels = jest.fn(paintedIcon);
+    if (failure === 'transparent') pixels.mockReturnValueOnce({ data: new Uint8ClampedArray([255, 255, 255, 0]) });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: pixels });
+    const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
+    if (failure === 'encode') png.mockReturnValueOnce('data:,');
+    try {
+      document.querySelector('.nav-item').innerHTML = `<svg data-case="${failure}"><path d="M2 2h14v14z"/></svg>`;
+      stop = startNativeChrome(); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock.hidden).toBe(true);
+      jest.advanceTimersByTime(CONFIRM_MS + 60); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(true);
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].dock).toMatchObject({ hidden: false, tabs: [{ icon: 'QUJD' }] });
+      document.querySelector('main.screen h1').textContent = 'Settings'; await flush();
+      jest.advanceTimersByTime(60); await flush();
+      expect(made).toBe(2); // reuse the successful PNG
+    } finally {
+      stop?.(); stop = null;
+      global.Image = RealImage; png.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   test('artwork that missed the deadline is drawn on a later retry without another page change', async () => {
     jest.useFakeTimers();
     const RealImage = global.Image;
     let made = 0;
     // The first decode stalls; later ones load normally.
     global.Image = class { set src(_) { made += 1; if (made > 1) Promise.resolve().then(() => this.onload?.()); } };
-    canvas.mockReturnValue({ drawImage: jest.fn() });
+    canvas.mockReturnValue({ drawImage: jest.fn(), getImageData: paintedIcon });
     const png = jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,QUJD');
     try {
       document.querySelector('main.screen').innerHTML = '<header class="screen-header sub"><button class="back-button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button><h1>Appearance</h1></header>';

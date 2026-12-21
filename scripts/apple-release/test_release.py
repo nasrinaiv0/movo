@@ -41,7 +41,7 @@ def profile(bundle):
 def info(bundle):
     return dict(CFBundleIdentifier=bundle, CFBundleDisplayName='MOVO', CFBundlePackageType='APPL',
                 CFBundleShortVersionString='1.0', CFBundleVersion='1000.1.1',
-                DTSDKName='iphoneos27.2' if bundle == APP else 'watchos27.2',
+                DTXcodeBuild='27B52', DTSDKName='iphoneos27.2' if bundle == APP else 'watchos27.2',
                 DTPlatformName='iphoneos' if bundle == APP else 'watchos',
                 CFBundleSupportedPlatforms=['iPhoneOS' if bundle == APP else 'WatchOS'],
                 WKCompanionAppBundleIdentifier=APP, WKApplication=True)
@@ -96,7 +96,8 @@ class Contract(unittest.TestCase):
         for bundle in [APP, WATCH]:
             release.check_info(info(bundle), bundle, '1.0', '1000.1.1')
             for change in [{'CFBundleVersion': '1'}, {'CFBundleIdentifier': 'another'},
-                           {'DTSDKName': 'iphoneos26.5'}, {'DTSDKName': None}, {'DTSDKName': 'watchos26.5'},
+                           {'DTSDKName': info(bundle)['DTPlatformName'] + '27.1'}, {'DTSDKName': None},
+                           {'DTSDKName': info(bundle)['DTPlatformName'] + '27.3'}, {'DTXcodeBuild': '27A9275'},
                            {'DTPlatformName': 'iphonesimulator'}, {'CFBundleSupportedPlatforms': ['WatchSimulator']}]:
                 with self.assertRaises(Held):
                     release.check_info({**info(bundle), **change}, bundle, '1.0', '1000.1.1')
@@ -132,7 +133,7 @@ class Contract(unittest.TestCase):
         app = self.temp / 'App.app'
         app.mkdir()
         for platform in ('iphonesimulator', 'iphoneos'):
-            for sdk in ('27.2','27.2','28.0'):
+            for sdk in ('27.1', '27.2', '27.3', '28.0'):
                 data = {**info(APP), 'DTPlatformName':platform, 'DTSDKName':platform + sdk}
                 (app / 'Info.plist').write_bytes(plistlib.dumps(data))
                 if sdk != '27.2':
@@ -140,17 +141,25 @@ class Contract(unittest.TestCase):
                         inspect_app(app, platform)
                 else:
                     self.assertEqual(inspect_app(app, platform)['sdk'], platform + sdk)
+            data.update(DTSDKName=platform + '27.2', DTXcodeBuild='27B99')
+            (app / 'Info.plist').write_bytes(plistlib.dumps(data))
+            with self.assertRaises(ValueError):
+                inspect_app(app, platform)
         (app / 'Info.plist').write_bytes(plistlib.dumps(info(APP)))
         (app / 'embedded.mobileprovision').write_bytes(b'synthetic')
         with self.assertRaisesRegex(ValueError, 'signing material'):
             inspect_app(app, 'iphoneos')
 
-    def test_toolchain_floor_and_device_sdks(self):
-        with patch.object(release, 'run', side_effect=[b'Xcode 27.2\nBuild version 27B52', b'27.2', b'27.2']):
-            self.assertEqual(release.tools()['watchos'], '27.2')
-        for versions in [[b'Xcode 26', b'27', b'27'], [b'Xcode 27', b'27', b'26'],
-                         [b'Xcode 27', b'26', b'27'], [b'Xcode 28', b'28', b'28']]:
-            with patch.object(release, 'run', side_effect=versions), self.assertRaises(Held):
+    def test_exact_xcode_and_device_sdks(self):
+        current = b'Xcode 27.2\nBuild version 27B52'
+        with patch.object(release, 'run', side_effect=[current, b'27.2', b'27.2']):
+            self.assertEqual(release.tools(), {'xcode':'27.2', 'xcodeBuild':'27B52',
+                                               'iphoneos':'27.2', 'watchos':'27.2'})
+        for versions in [[b'Xcode 26.6\nBuild version 17F113', b'26.5', b'26.5'],
+                         [b'Xcode 27.2\nBuild version 27B00a', b'27.2', b'27.2'],
+                         [current, b'27.2', b'27.1'], [current, b'27.3', b'27.2'],
+                         [current, b'27.2 beta', b'27.2'], [b'', b'27.2', b'27.2']]:
+            with self.subTest(versions), patch.object(release, 'run', side_effect=versions), self.assertRaises(Held):
                 release.tools()
 
     def intent_fixture(self, work, description='Review a payment.'):
@@ -412,12 +421,13 @@ class Contract(unittest.TestCase):
         watch = products / 'MOVOWatch.app'
         watch.mkdir(parents=True)
         data = {**info(WATCH), 'CFBundleExecutable':'MOVOWatch', 'DTPlatformName':'watchsimulator',
-                'CFBundleSupportedPlatforms':['WatchSimulator']}
+                'CFBundleSupportedPlatforms':['WatchSimulator'], 'DTSDKName':'watchsimulator27.2'}
         plist = watch / 'Info.plist'
         (watch / 'MOVOWatch').write_bytes(b'fixture')
         with patch.object(check_targets.subprocess, 'check_output', return_value=' platform WATCHOSSIMULATOR\n') as tool:
             for key, value in [('WKWatchOnly', True), ('WKRunsIndependentlyOfCompanionApp', True),
                                ('WKCompanionAppBundleIdentifier', 'other'), ('CFBundleIdentifier', APP),
+                               ('DTSDKName','watchsimulator27.1'), ('DTXcodeBuild','27A9275'),
                                ('DTPlatformName', 'watchos'), ('CFBundleSupportedPlatforms', ['iPhoneSimulator'])]:
                 with self.subTest(key=key), self.assertRaises(Held):
                     plist.write_bytes(plistlib.dumps({**data, key:value}))

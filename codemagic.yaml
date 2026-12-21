@@ -15,7 +15,7 @@ workflows:
         XCODE_PROJECT: ios/App/App.xcodeproj
         XCODE_SCHEME: App
       node: 26
-      xcode: latest
+      xcode: '27.2'
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.nasrinai.movo
@@ -30,16 +30,8 @@ workflows:
         script: node scripts/check-store-compliance.cjs apple build
       - name: Install locked dependencies
         script: npx --yes npm@11.19.1 ci
-      - name: Verify Xcode and iOS SDK toolchain
-        script: |
-          set -eu
-          xcodebuild -version
-          major="$(xcodebuild -version | awk '/^Xcode / {split($2,a,"."); print a[1]}')"
-          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
-          if [ "$major" != "27" ] || [ "${sdk%%.*}" != "27" ]; then
-            echo "The iOS release requires stable Xcode 27 and the iOS 27 SDK." >&2
-            exit 1
-          fi
+      - name: Verify Xcode 27.2 and the device SDKs
+        script: python3 scripts/apple-release/release.py tools
       - name: Validate iOS source release gates
         script: |
           node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs

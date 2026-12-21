@@ -300,10 +300,6 @@ h1, h2, h3, p { margin: 0; }
 .menu-row.danger { color: var(--red); }
 .muted-end { color: var(--muted); font-size: 11px; }
 .fineprint { margin: 18px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
-.toggle { position: relative; width: 50px; height: 30px; flex: none; border: 0; border-radius: 999px; background: rgba(120,128,145,.3); transition: background .2s; }
-.toggle span { position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: transform .2s; }
-.toggle.on { background: #1fc16b; }
-.toggle.on span { transform: translateX(20px); }
 .theme-segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .theme-segments button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-solid); font-size: 12px; color: var(--muted); }
 .theme-segments button.selected { border: 2px solid var(--accent); color: var(--text); }
@@ -424,11 +420,6 @@ button:disabled { cursor: not-allowed; }
 .sheet-actions > button { min-height: 50px; }
 button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-offset: 2px; }
 .chip-row button { transition-duration: .22s; }
-.toggle { width: 51px; height: 31px; box-shadow: none; }
-.toggle span { width: 27px; height: 27px; transition: transform .25s cubic-bezier(.3,.9,.4,1.2), width .15s; }
-.toggle:active span { width: 31px; }
-.toggle.on:active span { transform: translateX(16px); }
-.toggle.on span { transform: translateX(20px); }
 
 /* iOS squircle tiles & icon polish */
 .tile { border-radius: 28%; }
@@ -648,7 +639,6 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 
 /* smooth theme changes */
 .card, .bottom-nav, .sheet, .round-button, .account-row { transition: background-color .4s ease, border-color .4s ease, color .4s ease, box-shadow .4s ease, transform .16s var(--spring-bounce); }
-.toggle { transition: background-color .3s ease; }
 @media (hover: hover) { .round-button:hover, .quick-actions button:hover span, .mini-card:hover { transform: translateY(-1px); } .tx-row:hover, .menu-row:hover, .account-row:hover { background-color: rgba(120,128,145,.07); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -773,12 +763,8 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .inline-legal-link { padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .legal-contact a { color: var(--accent-ink, var(--accent)); font-weight:600; }
 .legal-disclaimer { padding:0 5px; color:var(--muted); font-size:9.5px; line-height:1.6; }
-.auth-legal { display:flex; flex-direction:column; gap:8px; margin:0 0 18px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--bg); }
-.auth-legal-check { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:9px !important; color:var(--text); font-size:10px !important; line-height:1.55; font-weight:500 !important; }
-.auth-legal-check input { flex:none; width:16px; min-height:16px; height:16px; margin:2px 0 0; accent-color:var(--accent); }
-.auth-legal-links,.movo-ai-legal-links { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:10px; }
-.auth-legal-links button,.movo-ai-legal-links button { padding:3px 0; border:0; background:transparent; color: var(--accent-ink, var(--accent)); font-size:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.toggle:disabled,.toggle.disabled { opacity:.42; cursor:not-allowed; }
+.movo-ai-legal-links { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:10px; }
+.movo-ai-legal-links button { padding:3px 0; border:0; background:transparent; color: var(--accent-ink, var(--accent)); font-size:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .movo-ai-consent { display:flex; align-items:flex-start; gap:8px; color:var(--muted); font-size:9.5px; line-height:1.5; padding:2px 3px; }
 .movo-ai-consent input { flex:none; margin:2px 0 0; accent-color:var(--accent); }
 .movo-ai-consent label { cursor:pointer; }
@@ -906,7 +892,7 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .movo-ai-consent { font-size: 11px; align-items: center; }
 .movo-ai-consent input { width: 18px; height: 18px; margin: 0; }
 .movo-ai-legal-links { padding-left: 29px; font-size: 11px; }
-.movo-ai-legal-links button, .auth-legal-links button { color: var(--muted); font-weight: 600; }
+.movo-ai-legal-links button { color: var(--muted); font-weight: 600; }
 .movo-ai-composer { position: sticky; z-index: 5; bottom: calc(92px + env(safe-area-inset-bottom)); align-items: center; padding: 6px 6px 6px 8px; border-radius: 22px; background: var(--card-solid); box-shadow: var(--shadow); }
 .movo-ai-composer textarea { font-size: 14px; resize: none; }
 .movo-ai-send { width: 44px; height: 44px; border-radius: 16px; color: var(--on-accent); }
@@ -1374,8 +1360,6 @@ button.account-tile:active { transform: scale(.98); }
 [dir="rtl"] .edit-grip { right: auto; left: -4px; }
 [dir="rtl"] .balance-art { right: auto; left: 0; transform: scaleX(-1); }
 [dir="rtl"] .balance-go { right: auto; left: 18px; }
-[dir="rtl"] .toggle.on span { transform: translateX(-20px); }
-[dir="rtl"] .toggle span { left: auto; right: 2px; }
 .tx-pad, .acct-pad { direction: ltr; }
 
 /* =====================================================================
@@ -1525,9 +1509,9 @@ button.account-tile:active { transform: scale(.98); }
    A fractional inset shadow is anti-aliased instead, giving a genuine 0.25px line on every screen. Box borders are
    removed and the hairline is painted by ::after; `position: relative` sits in :where() so any existing
    absolute, fixed or sticky positioning still wins. Doubled class beats the universal hairline rule above. */
-:where(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { position: relative; }
-.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { border-width: 0 !important; }
-.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: none; pointer-events: none; border: 0 !important; }
+:where(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { position: relative; }
+.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { border-width: 0 !important; }
+.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: none; pointer-events: none; border: 0 !important; }
 .movo-app.movo-app :is(.theme-segments button.selected, .scenery-tile.selected)::after { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .movo-app.movo-app :is(.budget-empty, .customize-button, .edit-tray) { border-color: color-mix(in srgb, var(--line) 60%, transparent); }
 .movo-app.movo-app :is(.tx-row, .menu-row, .note-row, .detail-row, .field-row, .detail-list div) { border-bottom-width: 0 !important; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--line); }
@@ -7934,8 +7918,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
    (Apple HIG / WCAG 2.5.5). ::before is free on these controls (the hairline uses ::after). Screens never scroll
    sideways: a decorative layer (badge shine/sparkle) could leave the page 18px wider after a tab change. */
 .movo-app .screen { overflow-x: clip; }
-.movo-app :is(.plain-icon, .ram-bubble-link, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button, .toggle) { position: relative; }
-.movo-app :is(.plain-icon, .ram-bubble-link, .balance-go, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button, .toggle)::before {
+.movo-app :is(.plain-icon, .ram-bubble-link, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button) { position: relative; }
+.movo-app :is(.plain-icon, .ram-bubble-link, .balance-go, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button)::before {
   content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
 /* The billing-cycle picker is a 40px filter like its neighbours; its native select stays invisible and borderless. */
@@ -8158,8 +8142,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 /* ===== Setup agreement (owner, 2026-11-11) =====
    The setup agreement covers the dashboard until the Terms are accepted. */
 
-/* Setup gate: the bottom nav stays visible but closed until setup is finished. */
-.movo-app .bottom-nav.is-locked, .movo-app .side-nav.is-locked { opacity: .45; filter: saturate(.4); pointer-events: none; }
+/* Hide the inactive navigation so it can't cover setup on short screens. */
+.movo-app :is(.bottom-nav, .side-nav, .fold-nav).is-locked { visibility: hidden; pointer-events: none; }
 .movo-app .setup-agreement { position: fixed; inset: 0; z-index: 390; display: grid; place-items: center; overflow-y: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--bg, #0b0d12); }
 .movo-app .setup-agreement-card { width: min(100%, 420px); display: grid; gap: 12px; justify-items: center; text-align: center; animation: tv-caption .5s ease-out both; }
 .movo-app .setup-agreement-mark { display: grid; place-items: center; width: 64px; height: 64px; }
@@ -8194,10 +8178,8 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 /* Back shows the page at once (App.js finishes nested entrance animations before paint as well). */
 .screen.enter-back, .screen.enter-back > * { animation: none; }
 
-/* ===== Top header buttons (owner, 2026-11-12) =====
-   Icons stand on the page: no capsule, border, ring or fill around the utility icons or the back button, and they
-   sit closer together (44px minimum touch areas). Only the Plus ("add") button keeps its filled circle.
-   Applies on the web and Android; the iPhone app's native top bar does the same in GlassChrome.swift. */
+/* Header actions share the chosen readable accent, including Back and Add.
+   Keep the full touch areas and keyboard outline without a button surface. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons) {
   background: none !important;
   border: 0 !important;
@@ -8215,15 +8197,17 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::before,
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::after { display: none !important; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action) {
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  outline: 0;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  color: var(--accent-ink, var(--accent)) !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action)::after { display: none !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) > svg { color: inherit !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::after { display: none !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill) > :is(.round-button, .home-header-action) {
   --header-target: clamp(44px, 11vw, 48px);
   flex: 0 0 var(--header-target) !important;
@@ -8235,8 +8219,11 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
   max-height: var(--header-target) !important;
   border-radius: 50% !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):active { opacity: .8; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):active {
+  opacity: .8;
+  transform: none;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .screen-header .header-actions { gap: 6px !important; column-gap: 6px !important; }
 
 /* Light mode with no scenery: an off-white ("milk white") page instead of cool grey. Tinted themes keep theirs. */
@@ -9396,11 +9383,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .ios-interface .movo-app :is(.wide-button, .sheet-actions > button, .confirm-actions > button, .settings-row, .menu-row) {
   height: auto; min-height: var(--control-height); white-space: normal; overflow-wrap: anywhere;
 }
-/* Keep the familiar switch track while providing a 44pt interaction area. */
-.ios-interface .movo-app .toggle::before {
-  content: ''; position: absolute; width: 100%; min-width: var(--control-target);
-  height: var(--control-target); left: 50%; top: 50%; transform: translate(-50%, -50%);
-}
 .ios-interface .movo-app.movo-app.movo-app .sheet-backdrop {
   top: var(--ios-viewport-top, 0px); bottom: auto;
   height: var(--ios-viewport-height, 100dvh); box-sizing: border-box;
@@ -9998,24 +9980,17 @@ html:has(.web-update[open]) { overflow: hidden; }
 }
 
 /* Keep the glyphs optically centered while the hit areas grow with the viewport. */
-.movo-app .screen-header .round-button::before { border-radius: inherit; }
 .movo-app .screen-header .notification-bell .red-dot { top: 6px; right: 7px; pointer-events: none; }
 .movo-app .screen-header .notification-bell > svg { transform-origin: 50% 20%; }
 .movo-app .screen-header .notification-bell:has(.red-dot) > svg path:first-child { fill: currentColor; fill-opacity: .14; }
-.movo-app .screen-header .round-button:is(:focus-visible, :active)::before { background: rgba(var(--accent-rgb), .1); }
 .movo-app .screen-header .header-utility-group .round-button > svg { stroke-width: 1.9; }
-.movo-app .screen-header .header-add-action { color: var(--on-accent); box-shadow: 0 3px 10px rgba(var(--accent-rgb), .2); }
-@media (hover: hover) {
-  .movo-app .screen-header .header-utility-group .round-button:hover::before { background: rgba(var(--accent-rgb), .09); }
-}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.ios-reduce-motion) .screen-header .notification-bell[data-bell-pulse] > svg {
     animation: movo-notification-ring .68s ease-in-out;
   }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) {
-    transition: transform .18s var(--spring), background-color .18s, box-shadow .18s;
-  }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active { transform: scale(.92); }
+  /* Scale just the icon. The hit area stays fixed under the finger. */
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) > svg { transition: scale .18s var(--spring); }
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active > svg { scale: .92; }
 }
 @keyframes movo-notification-ring {
   0%, 100% { transform: rotate(0); }
@@ -10043,6 +10018,23 @@ html:has(.web-update[open]) { overflow: hidden; }
    page is hidden and only the sheet's own content is drawn, on a transparent background. Everything else, including
    the sheet's sticky footers and fields, keeps its normal colours so text stays at its usual contrast. */
 .movo-app .sheet-backdrop[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
+/* Show native button labels only after UIKit confirms they are drawn.
+   WebKit retains the buttons, focus, VoiceOver, form actions and hit testing. */
+.ios-control-glass .movo-app.movo-app :is(.intro-options, .auth-card) button[data-native-action],
+.ios-control-glass .movo-app.movo-app .wallet-chip-bar > .chip-row > button[data-chip][data-native-filter] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+.ios-control-glass .movo-app button[data-native-action] > svg { opacity: 0; }
+.ios-control-glass .movo-app button[data-native-action]:active { transform: none !important; }
+.ios-control-glass .wallet-chip-bar .chip-row:has([data-native-filter][aria-pressed="true"]) .chip-ind { opacity: 0; }
 html.native-sheet-glass, html.native-sheet-glass body, html.native-sheet-glass #root { background: transparent !important; }
 html.native-sheet-glass .movo-app.movo-app { visibility: hidden; }
 html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] {
@@ -10083,6 +10075,34 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 
+/* The iOS Quick Add mirror shares UIKit's 54pt dock, 46pt targets and 44pt
+   selection. Match the safe area so the center action stays put on handoff. */
+html.ios-interface {
+  --ios-home-inset: env(safe-area-inset-bottom, 0px);
+  --ios-dock-gap: max(6px, min(16px, var(--ios-home-inset)), calc(var(--ios-home-inset) - 18px));
+  --ios-dock-side: clamp(12px, var(--ios-dock-gap), 16px);
+}
+html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen {
+  padding-bottom: calc(68px + var(--ios-dock-gap));
+}
+html.ios-interface .movo-app nav.bottom-nav {
+  --nav-pad: 6px;
+  width: calc(100% - 2 * var(--ios-dock-side) - env(safe-area-inset-left) - env(safe-area-inset-right));
+  left: calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);
+  height: 54px;
+  bottom: var(--ios-dock-gap);
+  border-radius: 27px;
+  padding-block: 4px;
+  border: 0;
+}
+html.ios-interface .movo-app nav.bottom-nav .nav-pill {
+  top: 5px;
+  bottom: 5px;
+  clip-path: inset(0 2px round 99px);
+  background-color: rgb(115 115 115 / .17);
+}
+html.ios-interface .movo-app.theme-dark nav.bottom-nav .nav-pill { background-color: rgb(255 255 255 / .18); }
+
 /* Quick add shares the sheet focus and Back handling. Its two surfaces float
    above the dock. On iOS the native chrome yields to the modal web mirror. */
 .native-chrome .movo-app:has(.quick-add-sheet) nav.bottom-nav { display: grid !important; animation: none !important; }
@@ -10095,6 +10115,10 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   position: absolute; inset: 0; pointer-events: none; outline: none;
   --anchor-x: 50%; --anchor-y: calc(env(safe-area-inset-bottom) + 40px);
   --dock-top: calc(env(safe-area-inset-bottom) + 70px);
+}
+html.ios-interface .movo-app .quick-add-sheet {
+  --anchor-y: calc(var(--ios-dock-gap) + 27px);
+  --dock-top: calc(var(--ios-dock-gap) + 54px);
 }
 .movo-app .quick-add-options {
   position: absolute; bottom: calc(var(--dock-top) + 4px); left: 50%; transform: translateX(-50%);
@@ -10359,8 +10383,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 /* ---------- The bottom bar's lens across MOVO, with no rim (owner, 2026-12-15) ----------
    The same Clarity lens (components/DockRefraction.js `useLiquidLens`, 100% refraction, 63 dispersion) on the
    floating controls that sit over moving content, and nowhere else:
-   - the header utility capsule (search, notifications, settings) on Home, Wallet, Transactions and Menu: a clear
-     capsule with no fill, no shadow and no rim; the scenery and the list scrolling beneath bend at its edge;
    - the selection in chip rows (ranges, filters, sort): while it moves it stretches, lifts over the labels as a clear
      lens and settles behind the new chip, like the bottom bar's highlight (lib/dockGlide.js `glideHighlight`).
    Not on cards, sheets, dialogs, fields, the chat composer or short messages: their text needs a solid or frosted
@@ -10369,12 +10391,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
    Safari keep their surfaces unchanged. Reduced motion skips the glide; reduced transparency or more contrast drops
    the lens (the map is never built). */
 @supports (backdrop-filter: url("#movo-lens")) {
-  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header, .sub-header) .header-utility-group[data-lens] {
-    backdrop-filter: var(--lens-filter) !important;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
   /* The lens is on the unscaled core beside the stretching selection (`.chip-ind-core`, lib/dockGlide.js). Chromium
      does not round an SVG backdrop filter to the border radius, so the core is clipped to the pill. */
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind-core.is-on[data-lens] {

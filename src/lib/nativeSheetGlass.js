@@ -32,7 +32,9 @@ export function configureSheetGlass(next) { deps = next ? { ...defaults(), ...ne
 
 export function sheetGlassSupported() {
   const { platform, bridge, doc } = env();
-  return platform === 'ios' && !!bridge && !!doc;
+  if (platform !== 'ios' || !bridge || !doc || doc.documentElement.classList.contains('ios-reduce-transparency')) return false;
+  const app = doc.querySelector('.movo-app');
+  return !app || app.classList.contains('glass-on');
 }
 
 const stack = []; // open sheets, oldest first
@@ -53,6 +55,96 @@ export function parseColor(value) {
 function rectOf(el) {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: r.width, height: r.height };
+}
+
+// The full-screen guide has its own opaque backdrop. Leave video, captions
+// and controls live in WebKit. UIKit needs only the palette and panel bounds.
+export function openGuideGlass({ guide, controls }) {
+  const { platform, bridge, doc } = env();
+  const app = guide?.closest('.movo-app');
+  const layout = controls?.parentElement;
+  if (platform !== 'ios' || !app || !layout || !doc || !bridge?.showGuideGlass || !bridge.hideSheetGlass) return () => {};
+  const view = doc.defaultView;
+  const root = doc.documentElement;
+  const id = 'guide-' + (++serial);
+  let released = false, revision = 0, last = '', timer = 0;
+  const deactivate = () => {
+    if (!guide.hasAttribute('data-guide-glass')) return;
+    guide.removeAttribute('data-guide-glass');
+    root.classList.remove('native-guide-glass');
+  };
+  const hide = () => {
+    deactivate();
+    if (!last) return;
+    last = '';
+    revision++;
+    Promise.resolve(bridge.hideSheetGlass({ id })).catch(() => {});
+  };
+  async function syncGuide() {
+    if (released) return;
+    if (!sheetGlassSupported() || timer || doc.hidden || !guide.isConnected ||
+        (view.visualViewport?.scale || 1) !== 1 || root.classList.contains(ROOT_CLASS) ||
+        layout.getAnimations?.().some(a => a.animationName === 'intro-arrive' && a.playState === 'running') ||
+        app.querySelector('.sheet-backdrop, .confirm-layer, [aria-modal="true"]:not(.movo-film)')) {
+      hide(); return;
+    }
+    const frame = rectOf(controls);
+    if (!Object.values(frame).every(Number.isFinite) || frame.width < 44 || frame.height < 44) {
+      hide(); return;
+    }
+    const style = view.getComputedStyle(controls);
+    const palette = view.getComputedStyle(app);
+    const data = {
+      id, ...frame, radius: parseFloat(style.borderTopLeftRadius || style.borderRadius) || 0,
+      dark: app.classList.contains('theme-dark'),
+      base: palette.getPropertyValue('--bg').trim(), accent: palette.getPropertyValue('--accent').trim(),
+    };
+    const key = JSON.stringify(data);
+    if (key === last) return;
+    last = key;
+    const request = ++revision;
+    try {
+      const result = await bridge.showGuideGlass(data);
+      if (request !== revision || released) return;
+      if (!result?.shown || !guide.isConnected) { hide(); return; }
+      if (!guide.hasAttribute('data-guide-glass')) {
+        guide.setAttribute('data-guide-glass', '');
+        root.classList.add('native-guide-glass');
+      }
+    } catch { if (request === revision) hide(); }
+  }
+  // During a scroll or rotation keep the solid panel attached to its contents.
+  function moving() {
+    hide();
+    view.clearTimeout(timer);
+    timer = view.setTimeout(() => { timer = 0; syncGuide(); }, 90);
+  }
+  const observer = new view.MutationObserver(syncGuide);
+  for (const node of new Set([root, app, guide.parentElement, guide])) {
+    observer.observe(node, { childList:true, attributes:true, attributeFilter:['class', 'dir', 'data-mode', 'data-expanded'] });
+  }
+  // Changing the video size also changes the panel's padding. WebKit can
+  // settle that padding one frame after the content box has stopped moving.
+  const resize = view.ResizeObserver ? new view.ResizeObserver(syncGuide) : null;
+  for (const node of [guide, layout, controls]) resize?.observe(node, { box:'border-box' });
+  const arrived = event => { if (event.target === layout) syncGuide(); };
+  layout.addEventListener('animationend', arrived);
+  layout.addEventListener('animationcancel', arrived);
+  const events = [[guide, 'scroll'], [view, 'resize'], [view.visualViewport, 'resize'], [view.visualViewport, 'scroll']];
+  for (const [target, name] of events) target?.addEventListener(name, moving, { passive:true });
+  doc.addEventListener('visibilitychange', syncGuide);
+  syncGuide();
+  return () => {
+    released = true;
+    observer.disconnect();
+    resize?.disconnect();
+    layout.removeEventListener('animationend', arrived);
+    layout.removeEventListener('animationcancel', arrived);
+    view.clearTimeout(timer);
+    for (const [target, name] of events) target?.removeEventListener(name, moving);
+    doc.removeEventListener('visibilitychange', syncGuide);
+    hide();
+  };
 }
 
 function payload(entry) {
@@ -83,7 +175,7 @@ function hide(entry) {
   if (shown !== entry) return;
   shown = null;
   setActive(entry, false); // the page and the opaque sheet come back first, over an identical snapshot
-  Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {});
+  Promise.resolve().then(() => env().bridge.hideSheetGlass?.({ id:entry.id })).catch(() => {});
 }
 
 /** Puts the glass behind the topmost settled sheet, and takes it away from every other one. */
@@ -97,7 +189,7 @@ function sync() {
     want.pending = false;
     if (!result?.shown) { want.retired = true; return; }
     const still = stack[stack.length - 1] === want && want.settled && !want.suspended && !want.retired;
-    if (!still) { Promise.resolve().then(() => env().bridge.hideSheetGlass?.()).catch(() => {}); sync(); return; }
+    if (!still) { Promise.resolve().then(() => env().bridge.hideSheetGlass?.({ id:want.id })).catch(() => {}); sync(); return; }
     shown = want;
     setActive(want, true);
   }).catch(() => { want.pending = false; want.retired = true; });
@@ -109,12 +201,23 @@ function track(entry) {
   const update = () => {
     frame = 0;
     if (shown !== entry) return;
-    Promise.resolve().then(() => env().bridge.updateSheetGlass?.(rectOf(entry.sheet))).catch(() => {});
+    Promise.resolve().then(() => env().bridge.updateSheetGlass?.({ id:entry.id, ...rectOf(entry.sheet) })).catch(() => {});
   };
   const schedule = () => { if (!frame) frame = view.requestAnimationFrame(update); };
   const width = view.innerWidth;
   // The snapshot shows the page at the size it was taken; after a rotation or window resize it no longer matches.
-  const resized = () => { if (view.innerWidth !== width) { entry.retired = true; sync(); } else schedule(); };
+  const retire = () => {
+    if (entry.retired || entry.released) return;
+    entry.retired = true;
+    sync();
+    Promise.resolve().then(() => env().bridge.releaseSheetBackdrop?.({ id:entry.id })).catch(() => {});
+  };
+  const resized = () => { if (view.innerWidth !== width) retire(); else schedule(); };
+  const preference = new view.MutationObserver(() => { if (!sheetGlassSupported()) retire(); });
+  const app = entry.sheet.closest('.movo-app');
+  for (const node of [app, entry.doc.documentElement]) {
+    if (node) preference.observe(node, { attributes:true, attributeFilter:['class'] });
+  }
   const ro = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(schedule) : null;
   ro?.observe(entry.sheet);
   view.addEventListener('resize', resized);
@@ -122,6 +225,7 @@ function track(entry) {
   return () => {
     if (frame) view.cancelAnimationFrame(frame);
     ro?.disconnect();
+    preference.disconnect();
     view.removeEventListener('resize', resized);
     view.visualViewport?.removeEventListener('resize', schedule);
   };
@@ -135,6 +239,9 @@ export function openSheetGlass({ sheet, backdrop, reveal }) {
   const noop = { setSuspended() {}, release() {} };
   if (!sheetGlassSupported() || !sheet || !backdrop) { reveal?.(); return noop; }
   const { doc, bridge } = env();
+  // A deep link can open a sheet before launch finishes. Use its opaque
+  // surface instead of pinning a transitional frame under the native glass.
+  if (doc.querySelector('#movo-splash, .movo-session-splash')) { reveal?.(); return noop; }
   const entry = { id: `sheet-${++serial}`, sheet, backdrop, doc, captured: false, settled: false, suspended: false, retired: false, pending: false };
   // A sheet opened on top of another: the lower one returns to its opaque look so the capture includes it.
   if (shown) hide(shown);

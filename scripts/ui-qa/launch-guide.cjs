@@ -14,6 +14,50 @@ const server = createMovoServer({buildDir});
 const sizes = [[320,568],[568,320],[375,812],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[844,390],[360,960],[320,960]];
 fs.mkdirSync(dir, {recursive:true});
 
+async function checkAccountButtons(page, theme) {
+  const buttons = await page.locator('.intro-signup, .intro-signin').evaluateAll(els => els.map(el => {
+    const style = getComputedStyle(el), icons = el.querySelectorAll('svg');
+    return {
+      foreground: style.color, background: style.backgroundColor,
+      icon: icons.length === 1 && getComputedStyle(icons[0]).color === style.color &&
+        icons[0].getAttribute('aria-hidden') === 'true',
+    };
+  }));
+  const black = 'rgb(0, 0, 0)', white = 'rgb(255, 255, 255)';
+  const [primary, secondary] = theme === 'dark' ? [white, black] : [black, white];
+  assert.deepEqual(buttons, [
+    { foreground: secondary, background: primary, icon: true },
+    { foreground: primary, background: secondary, icon: true },
+  ]);
+}
+
+async function checkWelcomeMotion(page) {
+  const video = page.locator('.intro-reel video');
+  const still = page.locator('.intro-reel img');
+  const stationary = async () => {
+    await video.waitFor({state:'detached'});
+    await still.evaluate(img => img.decode());
+    assert(await still.isVisible());
+  };
+  await stationary();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('.intro-reel video[data-playing=true]').waitFor();
+  assert(await video.evaluate(v => v.loop && v.playsInline && v.muted && !v.controls && !v.paused &&
+    v.currentSrc.endsWith('/movo-welcome-v1.mp4') && getComputedStyle(v).opacity === '1'));
+  assert.equal(await page.locator('.intro-art :is(button, a, [role=button], [tabindex])').count(), 0);
+  assert(await page.locator('.movo-intro').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+  const recording = await video.elementHandle();
+  await recording.evaluate(v => { v.currentTime = v.duration - .2; });
+  await page.waitForFunction(v => v.currentTime > .02 && v.currentTime < 2 && !v.paused, recording);
+  await page.evaluate(() => document.documentElement.classList.add('ios-reduce-motion'));
+  await stationary();
+  await page.waitForFunction(v => !v.isConnected && !v.hasAttribute('src') && v.paused, recording);
+  await recording.dispose();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.evaluate(() => document.documentElement.classList.remove('ios-reduce-motion'));
+  await stationary();
+}
+
 async function run() {
   await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -154,8 +198,27 @@ async function run() {
       await page.evaluate(()=>{localStorage.clear();});
       await page.reload({waitUntil:'domcontentloaded'});
       const open = page.locator('.intro-play');
-      await open.waitFor();
       await page.locator('#movo-splash').waitFor({state:'detached'});
+      if (!baseline) {
+        await page.locator('.film-start').waitFor();
+        assert(await page.locator('video').evaluate(v => v.muted && v.paused && !v.autoplay));
+        assert(await page.locator('.film-start span').evaluate(label => {
+          const text = document.createRange();
+          text.selectNodeContents(label);
+          const button = label.parentElement.getBoundingClientRect(), ink = text.getBoundingClientRect();
+          return ink.left - button.left >= 8 && button.right - ink.right >= 8;
+        }), 'Get started needs room on both sides');
+        await checkControls();
+        await page.locator('.film-start').click();
+        await open.waitFor();
+        await fits('.intro-layout');
+        await checkAccountButtons(page, theme);
+        assert(await page.locator('.movo-intro button').evaluateAll(buttons =>
+          buttons.every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)), 'Welcome touch targets');
+        await shot('welcome');
+        if ([320,390,1280].includes(width)) await checkWelcomeMotion(page);
+      }
+      await open.waitFor();
       await open.click();
       await page.locator('video').waitFor();
       await page.waitForFunction(() => document.querySelector('video')?.readyState>=2);
@@ -299,6 +362,7 @@ async function run() {
           localStorage.setItem('movo.preferences.device.v1',JSON.stringify({theme,language:'ar',fontSize:'largest'}));
         },theme);
         await page.reload({waitUntil:'domcontentloaded'});
+        await page.locator('.movo-app[dir=rtl] .film-start').click();
         await page.locator('.movo-app[dir=rtl] .intro-play').click();
         await page.locator('video').waitFor();
         await page.waitForFunction(()=>document.querySelector('video').readyState>=2);

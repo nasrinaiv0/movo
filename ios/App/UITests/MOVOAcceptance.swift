@@ -1,14 +1,92 @@
 import XCTest
 import Foundation
+import UIKit
 
 // Disposable CI simulator, no sign-in, no real user records or financial writes.
 final class MOVOAcceptance: XCTestCase {
     @MainActor
-    private func attach(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+    @discardableResult
+    private func attach(_ name: String, screenshot: XCUIScreenshot? = nil) -> XCUIScreenshot {
+        let screenshot = screenshot ?? XCUIScreen.main.screenshot()
+        let shot = XCTAttachment(screenshot: screenshot)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
+        return screenshot
+    }
+
+    private func grayscale(_ image: CGImage, width: Int, height: Int) throws -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: width, height: height,
+                                                 bitsPerComponent: 8, bytesPerRow: width,
+                                                 space: CGColorSpaceCreateDeviceGray(),
+                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+        }
+        return pixels
+    }
+
+    // Ignore isolated bright/dark pixels and support either appearance.
+    private func hasVisibleInk(_ pixels: [UInt8]) -> Bool {
+        guard pixels.count >= 24 else { return false }
+        let values = pixels.sorted()
+        return Int(values[values.count - 12]) - Int(values[11]) > 48
+    }
+
+    func testGuideLabelContrast() {
+        let light = [UInt8](repeating: 235, count: 120)
+        let dark = [UInt8](repeating: 42, count: 120)
+        XCTAssertTrue(hasVisibleInk(light + dark.prefix(12)))
+        XCTAssertTrue(hasVisibleInk(dark + light.prefix(12)))
+        XCTAssertFalse(hasVisibleInk(light + dark.prefix(11)))
+        XCTAssertFalse(hasVisibleInk(dark))
+        XCTAssertFalse(hasVisibleInk([]))
+    }
+
+    /// WebKit can publish Get started while the loading placeholders are still
+    /// onscreen. Keep the very frame whose label passed the contrast check.
+    @MainActor
+    private func visibleGuide(_ frame: CGRect, screen: CGRect) throws -> XCUIScreenshot? {
+        guard !frame.isEmpty, screen.contains(frame) else { return nil }
+        let shot = XCUIScreen.main.screenshot()
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let scale = CGFloat(image.width) / screen.width
+        let center = frame.insetBy(dx: frame.width * 0.19, dy: frame.height * 0.24)
+            .offsetBy(dx: -screen.minX, dy: -screen.minY)
+            .applying(CGAffineTransform(scaleX: scale, y: scale))
+        guard let label = image.cropping(to: center) else { return nil }
+        return hasVisibleInk(try grayscale(label, width: 96, height: 24)) ? shot : nil
+    }
+
+    /// Empty tabs still respond to taps. Check ink inside each glyph area
+    /// on the same screen capture we keep, away from the glass rim and badge.
+    @MainActor
+    private func checkDockIcons(_ tabs: [CGRect], in shot: XCUIScreenshot, screen: CGRect) throws {
+        let image = try XCTUnwrap(shot.image.cgImage)
+        XCTAssertFalse(screen.isEmpty)
+        let scale = CGFloat(image.width) / screen.width
+        for (index, tab) in tabs.enumerated() {
+            let box = CGRect(x: (tab.midX - screen.minX - 14) * scale, y: (tab.midY - screen.minY - 14) * scale,
+                             width: 28 * scale, height: 28 * scale)
+            let glyph = try XCTUnwrap(image.cropping(to: box))
+            let pixels = try grayscale(glyph, width: 28, height: 28)
+            XCTAssertTrue(hasVisibleInk(pixels), "Missing icon in native tab \(index) at \(tab)")
+        }
+    }
+
+    /// Hit testing alone cannot detect glass blurring a title. The middle of
+    /// each monochrome button must contain both ink and background, in either
+    /// theme. Exclude the rounded outline and tolerate font antialiasing.
+    @MainActor
+    private func checkWelcomeTitle(_ button: XCUIElement) throws {
+        let title = button.label
+        let image = try XCTUnwrap(button.screenshot().image.cgImage)
+        let frame = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
+        let center = try XCTUnwrap(image.cropping(to: frame.insetBy(dx: frame.width * 0.30, dy: frame.height * 0.25)))
+        let pixels = try grayscale(center, width: 128, height: 24)
+        XCTAssertGreaterThan(pixels.filter { $0 < 64 }.count, 12, "Missing dark pixels in \(title)")
+        XCTAssertGreaterThan(pixels.filter { $0 > 191 }.count, 12, "Missing light pixels in \(title)")
     }
 
     @MainActor
@@ -78,12 +156,13 @@ final class MOVOAcceptance: XCTestCase {
         """
     }
 
-    // The onboarding sheet, plan offer and agreement are separate screens. Menu
+    // The guide, welcome, agreement and plan offer are separate screens. Menu
     // may already be in the tree behind a sheet. Never tap through a closing one.
     private enum GuestStep: String, CaseIterable {
-        case plans = "Close MOVO plans"
+        case guide = "Get started"
         case walkthrough = "Skip"
         case agreement = "Accept and continue"
+        case plans = "Close MOVO plans"
         case menu = "Menu"
 
         static func visible(buttons: Set<String>, menuEnabled: Bool, completed: Set<GuestStep>) -> GuestStep? {
@@ -122,21 +201,24 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     func testFirstRunTransitionsOnSlowIPad() {
-        // The iPad trace closed plans at t=219s. Its next query must still
-        // inspect the agreement, even with an underlying navigation control.
+        // Detect each foreground step even when underlying navigation remains
+        // in the accessibility tree during a delayed WebKit transition.
         var completed: Set<GuestStep> = []
         func current(_ labels: [String], enabled: Bool = true) -> GuestStep? {
             GuestStep.visible(buttons: Set(labels), menuEnabled: enabled, completed: completed)
         }
+        XCTAssertEqual(current(["Get started", "Menu"]), .guide)
+        completed.insert(.guide)
+        XCTAssertNil(current(["Get started", "Menu"]))
         XCTAssertEqual(current(["Skip", "Menu"]), .walkthrough)
         completed.insert(.walkthrough)
         XCTAssertNil(current(["Skip", "Menu"]))
-        XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
-        completed.insert(.plans)
-        XCTAssertNil(current(["Close MOVO plans", "Menu"]))
         XCTAssertEqual(current(["Accept and continue", "Menu"]), .agreement)
         completed.insert(.agreement)
         XCTAssertNil(current(["Accept and continue", "Menu"]))
+        XCTAssertEqual(current(["Close MOVO plans", "Menu"]), .plans)
+        completed.insert(.plans)
+        XCTAssertNil(current(["Close MOVO plans", "Menu"]))
         XCTAssertNil(current(["Menu"], enabled: false))
         XCTAssertEqual(current(["Menu"]), .menu)
         XCTAssertNil(current([]))
@@ -217,7 +299,8 @@ final class MOVOAcceptance: XCTestCase {
     }
 
     @MainActor
-    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
+    private func nextGuestStep(_ app: XCUIApplication, prompt: XCUIElement, screen: CGRect,
+                               completed: Set<GuestStep>, overallDeadline: TimeInterval) throws -> GuestStep? {
         var wait = GuestWait(firstScreen: completed.isEmpty, now: ProcessInfo.processInfo.systemUptime,
                              overallDeadline: overallDeadline)
         while ProcessInfo.processInfo.systemUptime < wait.deadline {
@@ -232,17 +315,24 @@ final class MOVOAcceptance: XCTestCase {
             // A blocked XCTest call may return after its readiness budget.
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             var buttons = Set<String>()
+            var guideFrame: CGRect?
             var menuEnabled = false
             while let item = elements.popLast() {
                 elements.append(contentsOf: item.children)
                 guard item.elementType == .button else { continue }
                 buttons.insert(item.label)
+                if item.label == GuestStep.guide.rawValue && item.isEnabled { guideFrame = item.frame }
                 if item.label == GuestStep.menu.rawValue && item.isEnabled { menuEnabled = true }
             }
             guard ProcessInfo.processInfo.systemUptime < wait.deadline else { return nil }
             wait.observeButtons(buttons, now: ProcessInfo.processInfo.systemUptime)
             if let step = GuestStep.visible(buttons: buttons, menuEnabled: menuEnabled, completed: completed) {
-                return step
+                if step != .guide { return step }
+                if let frame = guideFrame, let shot = try visibleGuide(frame, screen: screen),
+                   ProcessInfo.processInfo.systemUptime < wait.deadline {
+                    attach("MOVO-first-launch-guide", screenshot: shot)
+                    return step
+                }
             }
             let remaining = wait.deadline - ProcessInfo.processInfo.systemUptime
             if remaining > 0 { Thread.sleep(forTimeInterval: min(0.5, remaining)) }
@@ -273,15 +363,58 @@ final class MOVOAcceptance: XCTestCase {
         // Preserve #428's outer admission bound and #429's per-screen waits.
         // XCTest calls cannot be interrupted here; results after the bound fail closed.
         let overallDeadline = ProcessInfo.processInfo.systemUptime + 420
+        let screenFrame = springboard.frame
         var completed = Set<GuestStep>()
         var guestReady = false
         for _ in GuestStep.allCases {
-            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, completed: completed, overallDeadline: overallDeadline) else { break }
+            guard let step = try nextGuestStep(app, prompt: movoOpenPrompt, screen: screenFrame,
+                                               completed: completed, overallDeadline: overallDeadline) else { break }
             print("MOVO guest setup: \(step.rawValue)")
             switch step {
+            case .guide:
+                let start = web.buttons[step.rawValue]
+                waitForSteadyFrame(start)
+                // Resize the live playback panel without advancing the tutorial.
+                let enlarge = web.buttons["Enlarge video"]
+                let restore = web.buttons["Restore video size"]
+                let read = web.buttons["Read the steps"]
+                let watch = web.buttons["Watch the video tutorial"]
+                XCTAssertTrue(tapIfVisible(enlarge, timeout: 10), "Guide could not enlarge")
+                XCTAssertTrue(restore.waitForExistence(timeout: 10))
+                waitForSteadyFrame(restore)
+                attach("MOVO-guide-expanded")
+                XCTAssertTrue(tapIfVisible(restore, timeout: 10), "Guide could not restore")
+                XCTAssertTrue(tapIfVisible(read, timeout: 10), "Guide steps did not open")
+                XCTAssertTrue(watch.waitForExistence(timeout: 10))
+                waitForSteadyFrame(watch)
+                attach("MOVO-guide-steps")
+                XCTAssertTrue(tapIfVisible(watch, timeout: 10), "Guide could not return to playback")
+                XCTAssertTrue(read.waitForExistence(timeout: 10))
+                waitForSteadyFrame(read)
+                attach("MOVO-guide-playback")
+                XCTAssertTrue(tapIfVisible(start, timeout: 10), "Could not leave the first-launch guide")
+                XCTAssertTrue(start.waitForNonExistence(timeout: 10), "Guide remained open")
             case .walkthrough:
                 let skip = web.buttons[step.rawValue]
                 let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
+                let signIn = web.buttons["Sign in"]
+                XCTAssertTrue(signIn.waitForExistence(timeout: 10), "Missing Sign in")
+                waitForSteadyFrame(signIn)
+                try checkWelcomeTitle(web.buttons["Sign up"])
+                try checkWelcomeTitle(signIn)
+                attach("MOVO-welcome")
+                // Visit the empty form, then return. No provider, email or code submission.
+                XCTAssertTrue(tapIfVisible(signIn, timeout: 10, whileCurrent: current), "Sign in not tappable")
+                let email = web.buttons["Email me a code"]
+                XCTAssertTrue(email.waitForExistence(timeout: 15), "Missing email code action")
+                XCTAssertTrue(web.buttons["Continue with Apple"].exists, "Missing Apple action")
+                XCTAssertTrue(web.buttons["Continue with Google"].exists, "Missing Google action")
+                waitForSteadyFrame(email)
+                attach("MOVO-sign-in")
+                XCTAssertTrue(tapIfVisible(web.buttons["Back"].firstMatch, timeout: 10, whileCurrent: current),
+                              "Unable to return from the empty form")
+                XCTAssertTrue(skip.waitForExistence(timeout: 15), "Back must restore Welcome")
+                waitForSteadyFrame(skip)
                 let dismissed = dismissWelcome(tapSkip: {
                     self.waitForSteadyFrame(skip)
                     return self.tapIfVisible(skip, timeout: 10, whileCurrent: current)
@@ -296,6 +429,7 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
             case .agreement:
                 XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
+                attach("MOVO-first-acceptance")
                 let age = web.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "I am at least 18 years old.")).firstMatch
                 XCTAssertTrue(age.waitForExistence(timeout: 10), "Legal acknowledgement not accessible")
                 let accept = web.buttons["Accept and continue"]
@@ -330,20 +464,24 @@ final class MOVOAcceptance: XCTestCase {
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         let appFrame = app.frame
         #if MOVO_REQUIRE_DUO
-        let screenFrame = springboard.frame
         XCTAssertGreaterThanOrEqual(appFrame.width, 600, "Duo acceptance requires the expanded display")
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
+        let nativeBar = app.tabBars["movo.chrome.bottom"]
+        let menuAvailable = nativeMenu.waitForExistence(timeout: 10)
+        if !menuAvailable {
+            attach("MOVO-native-menu-missing")
+            print("MOVO native tabs: \(app.tabBars.debugDescription)")
+        }
+        XCTAssertTrue(menuAvailable, "Expected the native MOVO navigation controls")
+        // Fetch each frame once. Each accessibility query can refresh WebKit.
+        let dockTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+        let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
         if appFrame.width >= 600 {
-            XCTAssertTrue(nativeMenu.waitForExistence(timeout: 10), "Expected native navigation on the expanded display")
             let webFrame = web.frame
             XCTAssertEqual(webFrame.minX, appFrame.minX, accuracy: 1, "Unexpected left gutter")
             XCTAssertEqual(webFrame.maxX, appFrame.maxX, accuracy: 1, "Web view must extend underneath the native rail")
-            // Each XCUIElement.frame access can cause a fresh accessibility query.
-            // Capture once for this layout before comparing all pairs of live buttons.
-            let tabFrames = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
-                .allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
             let planningFrame = menuPlanning.frame
             let settingsFrame = settings.exists ? settings.frame : nil
             XCTAssertGreaterThanOrEqual(tabFrames.count, 5)
@@ -357,7 +495,29 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertFalse(tab.intersects(other), "Native menu buttons overlap")
                 }
             }
-            attach("MOVO-expanded-right-menu")
+            let menuShot = attach("MOVO-expanded-right-menu")
+            try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
+        } else {
+            let menuShot = attach("MOVO-compact-bottom-dock")
+            print("MOVO compact dock \(nativeBar.frame) in \(appFrame), tabs \(tabFrames)")
+            XCTAssertTrue(nativeBar.exists, "The compact bar must use UIKit tab tracking")
+            XCTAssertTrue(nativeMenu.isSelected)
+            XCTAssertEqual(tabFrames.count, 5, "The bottom dock must keep all five actions reachable")
+            for (index, tab) in tabFrames.enumerated() {
+                XCTAssertGreaterThanOrEqual(tab.width, 44)
+                XCTAssertGreaterThanOrEqual(tab.height, 44)
+                XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
+                for other in tabFrames.dropFirst(index + 1) {
+                    XCTAssertFalse(tab.intersects(other), "Native tab targets must not overlap")
+                }
+                let bottomGap = appFrame.maxY - tab.maxY
+                XCTAssertGreaterThanOrEqual(bottomGap, 10)
+                XCTAssertLessThanOrEqual(bottomGap, 21, "The Home indicator inset must not be applied twice")
+            }
+            if let left = tabFrames.map({ $0.minX }).min(), let right = tabFrames.map({ $0.maxX }).max() {
+                XCTAssertEqual(left - appFrame.minX, appFrame.maxX - right, accuracy: 1)
+            }
+            try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         }
         let settingsOpened = tapIfVisible(settings, timeout: 15)
         if !settingsOpened { attach("MOVO-settings-action-not-ready") }
@@ -390,6 +550,9 @@ final class MOVOAcceptance: XCTestCase {
             print(chromeSummary(app, title: "Appearance"))
         }
         XCTAssertTrue(appearanceOpened, "Theme must open Appearance")
+        XCTAssertTrue(allThemes.waitForExistence(timeout: 10), "All themes action missing")
+        waitForSteadyFrame(allThemes)
+        attach("MOVO-appearance")
         let pickerReady = iconHeading.waitForExistence(timeout: 15)
         if !pickerReady { attach("MOVO-app-icon-picker-missing") }
         XCTAssertTrue(pickerReady, "App icon picker missing")
@@ -452,6 +615,51 @@ final class MOVOAcceptance: XCTestCase {
             print(chromeSummary(app, title: "Settings"))
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
+        XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
+        // Slide across Quick add. UIKit must commit only the release target
+        // and route it to the real Wallet. The side rail uses a regular tap.
+        let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
+        if appFrame.width < 600 {
+            XCTAssertTrue(nativeBar.exists && nativeMenu.isHittable && wallet.isHittable)
+            nativeMenu.press(forDuration: 0.55, thenDragTo: wallet)
+        } else {
+            XCTAssertTrue(tapIfVisible(wallet, timeout: 15), "Wallet tab not reachable")
+        }
+        // WebKit can map an aria-pressed button to a toggle in XCTest.
+        // Match inside the WebView and verify the row before tapping. The
+        // balance breakdown further down the page also contains "Banks".
+        func filterNamed(_ title: String) -> XCUIElement {
+            web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        let banks = filterNamed("Banks")
+        let filterReady = banks.waitForExistence(timeout: 15)
+        if !filterReady {
+            attach("MOVO-wallet-filter-missing")
+            print("MOVO Wallet accessibility tree:\n\(web.debugDescription)")
+        }
+        XCTAssertTrue(filterReady, "Wallet filter missing")
+        waitForSteadyFrame(banks)
+        // The dock stays in place while its selection moves to Wallet.
+        let walletShot = attach("MOVO-wallet-filters")
+        try checkDockIcons(tabFrames, in: walletShot, screen: screenFrame)
+        if appFrame.width < 600 {
+            XCTAssertTrue(wallet.isSelected)
+            XCTAssertFalse(nativeMenu.isSelected)
+        }
+        let cardsFrame = filterNamed("Cards").frame
+        let bankFrame = banks.frame
+        let eWalletFrame = filterNamed("E-Wallets").frame
+        print("MOVO Banks type \(banks.elementType), row \(cardsFrame) \(bankFrame) \(eWalletFrame)")
+        XCTAssertGreaterThan(bankFrame.height, 0)
+        XCTAssertEqual(cardsFrame.midY, bankFrame.midY, accuracy: 1)
+        XCTAssertEqual(eWalletFrame.midY, bankFrame.midY, accuracy: 1)
+        XCTAssertLessThanOrEqual(cardsFrame.maxX, bankFrame.minX)
+        XCTAssertLessThanOrEqual(bankFrame.maxX, eWalletFrame.minX)
+        XCTAssertTrue(tapIfVisible(banks, timeout: 10), "Banks filter covered")
+        XCTAssertTrue(web.staticTexts["Bank Accounts"].firstMatch.waitForExistence(timeout: 15),
+                      "Banks filter did not change the Wallet contents")
+        attach("MOVO-wallet-banks")
+        XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")
         XCTAssertTrue(web.staticTexts["Financial planning"].waitForExistence(timeout: 15))

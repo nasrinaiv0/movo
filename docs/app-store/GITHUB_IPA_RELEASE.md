@@ -2,6 +2,8 @@
 
 [Open the workflow](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) in Safari after this change reaches main. Request Desktop Website if GitHub hides an admin control. GitHub supplies the Mac. No Xcode installation, local certificate export or manual encoding is needed.
 
+The three Apple jobs select stable **Xcode 27.2 (27B52)** on `xcode-27`. Check the selected SDKs in the run summary and the signed artifact’s `toolchain` in `manifest.json`. If the pinned installation disappears from the runner, verify the [runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) before changing the pin. Delivery downloads and verifies the same IPA.
+
 ## Each release
 
 Open **Actions → Build Apple Production IPA → Run workflow** and select **main**. Choose **Build target** or leave the existing default.
@@ -17,7 +19,7 @@ For **Apple Watch only**, tap **Run workflow** and read the test result in **Sum
 Follow these steps for either signed IPA.
 
 1. Leave the upload box unchecked for a download only. For [internal testing](#delivery-review), choose either signed iPhone target, check **Upload to App Store Connect (TestFlight Internal Only)** and leave **Reuse existing signing only** unchecked. The configured owner must start a fresh run. Existing GitHub protections apply.
-2. The workflow checks CI on the selected main commit and store metadata. It reads existing builds and pending uploads for this marketing version and checks GitHub for retained IPAs before choosing a number. The minimum is `1.0.26` after TestFlight build 1.0.25. The xcode-27 runner selects the newest stable Xcode 27.x and verifies the 27.x device SDKs again in the exported application and any bundled Watch companion. The iOS readiness check scans native automation text and localizations before compilation. The archive check also inspects Xcode’s generated intent metadata before IPA export.
+2. The workflow checks CI on the selected main commit and store metadata. It reads existing builds and pending uploads for this marketing version and checks GitHub for retained IPAs before choosing a number. The minimum is `1.0.26` after TestFlight build 1.0.25. The xcode-27 runner selects stable Xcode 27.2 (27B52) and verifies the builder identity and 27.2 device SDKs again in the exported application and any bundled Watch companion. The iOS readiness check scans native automation text and localizations before compilation. The archive check also inspects Xcode’s generated intent metadata before IPA export.
 3. Check **Summary**. Under **Artifacts**, download **MOVO-iOS-Signed-IPA-…** within seven days. Tap the ZIP in Files for MOVO.ipa, MOVO.ipa.sha256 and manifest.json. Confirm the selected `buildTarget` and the exact bundle IDs in `signing.verified`. The filename uses a normalized counter so 42 and 42.0 collide. Compare the IPA with its checksum using Shortcuts → Select File → Generate Hash (SHA-256) → Show Result. Install processed builds through TestFlight.
 4. For an upload, check the **testflight** job and [App Store Connect](https://appstoreconnect.apple.com/). Confirm processing, answer any applicable encryption questions and look for Apple's **Internal** indicator. Assign only authorized internal testers. A successful build and a successful delivery are distinct outcomes.
 

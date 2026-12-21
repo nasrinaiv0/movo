@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Integrate launch and Apple UI changes
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#integration-checkpoint). Consolidated the requested #508 changes into the session-safe draft. Local type, unsigned build validation and Apple contract tests passed. Integration and visual checks continue. No release requested or run.
+
 ## 2026-12-21 — PR #512: isolate asynchronous saves, provider logins and acknowledged preferences
 
 Codex · [#512](https://github.com/nasrinaiv0/movo/pull/512) · [Remediation and independent review](engineering/updates/2026-12-21-pr512-merge-safety.md). Corrects three reproduced data-integrity findings and nearby stale financial callbacks without changing release gates. Draft remains blocked for exact-head hosted verification, owner approval, preview and migration/device evidence.

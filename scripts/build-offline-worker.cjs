@@ -31,6 +31,7 @@ const galaxy = name => /^\/static\/media\/galaxy-[a-z-]+\.[a-f0-9]+\.webp$/.test
 const shell = [
   '/index.html', '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
   '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp',
+  '/movo-welcome-v1.webp',
   ...['/third-party-notices.txt'].filter(name => fs.existsSync(path.join(root, name))),
   ...filesIn('seasons').filter(name => name === '/seasons/christmas-wide.webp' || /^\/seasons\/[a-z-]+(?:\.svg|\.css|-small\.webp)$/.test(name)),
   ...filesIn('shadow').filter(name => /^\/shadow\/[a-z-]+\.png$/.test(name)),

@@ -1,0 +1,73 @@
+/* One switch across OS releases. The 64×30 track and 36×24 thumb leave 22px
+   of travel inside a 3px inset. The whole row height remains tappable. */
+button.toggle {
+  --toggle-position: 0;
+  --toggle-travel: 22px;
+  --toggle-off: #c7c8cd;
+  --toggle-on: #34c759;
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  flex: none;
+  width: 64px;
+  min-height: max(44px, var(--control-target, 44px));
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  background: transparent;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.platform-android button.toggle { min-height: 48px; }
+.theme-dark button.toggle { --toggle-off: #55565c; --toggle-on: #30d158; }
+button.toggle[aria-checked="true"] { --toggle-position: 1; }
+[dir="rtl"] button.toggle { --toggle-travel: -22px; }
+button.toggle:disabled { opacity: .42; cursor: not-allowed; }
+button.toggle .toggle-track {
+  position: relative;
+  width: 64px;
+  height: 30px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--toggle-off);
+}
+.toggle-track::before, .toggle-track::after {
+  content: "";
+  position: absolute;
+  border-radius: inherit;
+}
+.toggle-track::before {
+  inset: 0;
+  background: var(--toggle-on);
+  opacity: var(--toggle-position);
+  transition: opacity .18s ease-out;
+}
+.toggle-track::after {
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  width: 36px;
+  height: 24px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 3px 8px rgb(0 0 0 / .08);
+  transform: translateX(calc(var(--toggle-position) * var(--toggle-travel))) scale(var(--thumb-scale, 1));
+  transition: transform .32s cubic-bezier(.24, 1.35, .35, 1);
+}
+button.toggle:enabled:active { --thumb-scale: 1.08; }
+button.toggle[data-dragging] .toggle-track::before,
+button.toggle[data-dragging] .toggle-track::after { transition: none; }
+.ios-increase-contrast button.toggle { --toggle-off: #71717a; --toggle-on: #008639; }
+@media (prefers-contrast: more) {
+  button.toggle { --toggle-off: #71717a; --toggle-on: #008639; }
+}
+@media (forced-colors: active) {
+  button.toggle { --toggle-on: Highlight; --toggle-off: ButtonText; }
+  button.toggle .toggle-track { forced-color-adjust: none; }
+  .toggle-track::after { background: Canvas; box-shadow: none; }
+}
+.ios-reduce-motion button.toggle .toggle-track::before,
+.ios-reduce-motion button.toggle .toggle-track::after { transition: none; --thumb-scale: 1; }
+@media (prefers-reduced-motion: reduce) {
+  button.toggle .toggle-track::before,
+  button.toggle .toggle-track::after { transition: none; --thumb-scale: 1; }
+}
