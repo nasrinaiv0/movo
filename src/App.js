@@ -682,7 +682,11 @@ function App() {
         if(opening)setAuthReady(true);
         return false;
       }
-      const verified=await withTimeout(refreshEntitlement({forSession:login}),CLOUD_READ_TIMEOUT_MS);
+      // A verified session with a complete saved copy can resume locally
+      // if a store lookup stalls. The foreground monitor retries hydration.
+      // Never let this timer bypass the session probe or open a blank ledger.
+      const entitlementTimeout=opening&&previous&&Number(login?.expires_at)*1000>Date.now()?4000:CLOUD_READ_TIMEOUT_MS;
+      const verified=await withTimeout(refreshEntitlement({forSession:login}),entitlementTimeout);
       if(!stable()||!verified)throw later();
       if(verified.owner&&verified.owner!==owner)throw Error('wrong_owner');
       if(!canUseFeature(verified,'cloudWrite'))

@@ -26,12 +26,12 @@ XCODE = ['xcodebuild', '-project', PROJECT, '-scheme', 'App', '-configuration', 
 
 def tools(target=COMBINED):
     platforms = ('iphoneos', 'watchos') if WATCH in ipa_bundles(target) else ('iphoneos',)
-    error = 'Select stable Xcode 26+ with the required device SDKs: ' + ', '.join(platforms) + '.'
+    error = 'Select stable Xcode 27 with the required 27.x device SDKs: ' + ', '.join(platforms) + '.'
     xcode = run('xcodebuild', '-version', error=error).decode().strip()
     versions = {'xcode': xcode.splitlines()[0].removeprefix('Xcode ')}
     for platform in platforms:
         versions[platform] = run('xcrun', '--sdk', platform, '--show-sdk-version', error=error).decode().strip()
-    require(all(re.fullmatch(r'\d+(?:\.\d+){0,2}', v) and int(v.split('.')[0]) >= 26
+    require(all(re.fullmatch(r'\d+(?:\.\d+){0,2}', v) and int(v.split('.')[0]) == 27
                 for v in versions.values()), error)
     versions['xcodeBuild'] = xcode.splitlines()[-1].removeprefix('Build version ')
     return versions
@@ -102,6 +102,8 @@ def check_info(info, bundle, version, number):
     require(info.get('DTPlatformName') == platform and
             info.get('CFBundleSupportedPlatforms') == (['WatchOS'] if watch else ['iPhoneOS']),
             bundle + ': simulator or wrong device platform.')
+    require(re.fullmatch(platform + r'27(?:\.\d+){0,2}', str(info.get('DTSDKName', ''))),
+            bundle + ': the built product must use a 27.x device SDK.')
     if watch:
         check_companion(info)
 

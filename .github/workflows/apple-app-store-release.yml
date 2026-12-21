@@ -51,7 +51,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
       github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch only' && !inputs.upload_to_app_store_connect
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 30
@@ -78,7 +78,7 @@ jobs:
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
       (!inputs.upload_to_app_store_connect || !inputs.reuse_only) &&
       (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only')
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: apple-app-store-release
     timeout-minutes: 160
     outputs:
@@ -301,7 +301,7 @@ jobs:
       (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only') &&
       !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}

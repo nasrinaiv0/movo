@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prefer an installed stable Xcode >=27.1; do not pretend an older SDK certifies Duo."""
+"""Require stable Xcode and iOS 27 without changing minimum OS support."""
 import argparse
 import glob
 import os
@@ -17,6 +17,7 @@ def stable_version(value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--require-duo", action="store_true")
+    parser.add_argument("--simulator", action="store_true")
     args = parser.parse_args()
     candidates = []
     for app in glob.glob("/Applications/Xcode*.app"):
@@ -24,28 +25,39 @@ def main():
             with open(os.path.join(app, "Contents", "Info.plist"), "rb") as source:
                 value = plistlib.load(source).get("CFBundleShortVersionString")
             version = stable_version(value)
-            if version and "beta" not in app.lower() and "rc" not in app.lower():
-                candidates.append((version, os.path.join(app, "Contents", "Developer")))
+            actual = os.path.realpath(app)
+            # A runner alias named Xcode_27.x.app can point to a release candidate.
+            if not version or version[0] != 27 or re.search(
+                    r"beta|release[\s_.-]*candidate|rc\d*\.app|preview|[\r\n]", app + " " + actual, re.I):
+                continue
+            candidates.append((version, os.path.join(actual, "Contents", "Developer")))
         except (OSError, ValueError, plistlib.InvalidFileException):
             continue
-    if not candidates:
-        raise SystemExit("No installed stable Xcode found")
+    minimum = (27, 1, 0) if args.require_duo else (27, 0, 0)
+    if not candidates or max(candidates)[0] < minimum:
+        if args.require_duo:
+            raise SystemExit("Duo acceptance requires Xcode 27.1 or later in the stable 27.x series")
+        raise SystemExit("No stable Xcode 27 installation found. Use the xcode-27 runner.")
     version, developer = max(candidates)
-    if args.require_duo and version < (27, 1, 0):
-        raise SystemExit("Duo acceptance requires Xcode 27.1+; this runner has no qualifying toolchain")
+    env = {**os.environ, "DEVELOPER_DIR": developer}
+    subprocess.run(["xcodebuild", "-version"], env=env, check=True)
+    summary = []
+    for platform in (["iphoneos", "iphonesimulator"] if args.simulator else ["iphoneos"]):
+        output = subprocess.run(["xcrun", "--sdk", platform, "--show-sdk-version"], env=env,
+                                check=True, text=True, stdout=subprocess.PIPE).stdout.strip()
+        sdk = stable_version(output)
+        if not sdk or sdk[0] != 27 or sdk < minimum:
+            raise SystemExit(f"Expected a compatible 27.x {platform} SDK. No SDK substitution allowed.")
+        summary.append(f"{platform} {output}")
+    print("Selected SDKs: " + ", ".join(summary))
     if os.environ.get("GITHUB_ENV"):
         with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as target:
             target.write(f"DEVELOPER_DIR={developer}\n")
-    env = {**os.environ, "DEVELOPER_DIR": developer}
-    subprocess.run(["xcodebuild", "-version"], env=env, check=True)
-    subprocess.run(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], env=env, check=True)
-    if version < (27, 1, 0):
-        print("::notice::Duo full-display acceptance remains pending: installed stable Xcode is older than 27.1")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as target:
-            target.write(f"Selected stable Xcode {'.'.join(map(str, version))}. "
-                         + ("Duo toolchain available; device/pose acceptance is separate.\n" if version >= (27, 1, 0)
-                            else "Duo SDK/pose acceptance is NOT established by this run.\n"))
+            target.write(f"Selected stable Xcode {'.'.join(map(str,version))} ({', '.join(summary)}). "
+                         + ("Duo toolchain available. Device and pose acceptance are separate.\n" if version >= (27,1,0)
+                            else "Duo testing requires Xcode 27.1 or later.\n"))
 
 
 if __name__ == "__main__":

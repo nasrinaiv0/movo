@@ -1,5 +1,8 @@
 // English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean, Hindi.
 export default [
+  ["Mac","Mac","Mac","Mac","Mac","Mac","Mac","Mac","Mac","Mac","Mac","Mac"],
+  ["Linux","Linux","لينكس","Linux","Linux","Linux","Linux","Linux","Linux","Linux","Linux","Linux"],
+  ["Windows","Windows","Windows","Windows","Windows","Windows","Windows","Windows","Windows","Windows","Windows","Windows"],
   ["Signed-in devices","Mga naka-sign in na device","الأجهزة المسجّل دخولها","已登录的设备","Dispositivos con sesión iniciada","Dispositivi connessi","Angemeldete Geräte","Appareils connectés","Dispositivos conectados","ログイン中のデバイス","로그인된 기기","साइन इन किए हुए डिवाइस"],
   ["Other device","Ibang device","جهاز آخر","其他设备","Otro dispositivo","Altro dispositivo","Anderes Gerät","Autre appareil","Outro dispositivo","その他のデバイス","기타 기기","अन्य डिवाइस"],
   ["This device","Ang device na ito","هذا الجهاز","此设备","Este dispositivo","Questo dispositivo","Dieses Gerät","Cet appareil","Este dispositivo","このデバイス","이 기기","यह डिवाइस"],

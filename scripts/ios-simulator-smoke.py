@@ -107,6 +107,7 @@ def choose_iphone(simulator_json, family="iphone"):
         key=lambda device: (
             -device["_version"][0],
             -device["_version"][1],
+            device.get("name") != "iPhone 17 Pro Max",
             device.get("state") != "Booted",
             device.get("name", ""),
         ),

@@ -75,8 +75,8 @@ jobs:
     needs: prepare-branding
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
-    # Only the manually requested, full-display Duo check needs Xcode 27.1+.
-    runs-on: ${{ matrix.device == 'Duo' && 'xcode-27' || 'macos-26' }}
+    # Test the same stable 27.x SDK family as both IPA targets. Duo also requires 27.1+.
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -132,11 +132,11 @@ jobs:
         run: npm run build:app-store
       - name: Copy the web app into the iOS project
         run: npx cap sync ios
-      - name: Select newest installed stable Xcode and report Duo toolchain availability
+      - name: Select stable Xcode 27 and verify the device and simulator SDKs
         env:
           REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
         run: |
-          args=()
+          args=(--simulator)
           if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
           python3 scripts/select-ios-toolchain.py "${args[@]}"
       - name: Show Xcode version
@@ -181,6 +181,7 @@ jobs:
         run: |
           python3 scripts/test-ios-simulator-smoke.py
           python3 scripts/test-ios-toolchain.py
+          python3 scripts/apple-release/release.py tools
           python3 -m unittest discover -s scripts -p 'test_ios_failure_diagnostics.py' -v
           python3 -m unittest discover -s scripts -p 'test_native_evidence.py' -v
           python3 -m unittest discover -s scripts -p 'test_integrated_harness.py' -v
@@ -309,6 +310,28 @@ jobs:
             Duo) test "$DUO_TEST" = success ;;
             *) exit 1 ;;
           esac
+      - name: Preserve unsigned iOS 27 device and simulator products
+        if: matrix.device == 'iPhone' && matrix.variant == 'baseline' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/movo-unsigned"
+          mkdir -p "$OUT"
+          device="$RUNNER_TEMP/movo-release-derived-data/Build/Products/Release-iphoneos/App.app"
+          simulator="$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app"
+          python3 scripts/apple-release/unsigned_builds.py "$device" "$simulator" > "$OUT/products.json"
+          ditto -c -k --keepParent "$device" "$OUT/MOVO-Device-Unsigned.zip"
+          ditto -c -k --keepParent "$simulator" "$OUT/MOVO-Simulator.zip"
+          cd "$OUT"
+          shasum -a 256 *.zip > SHA256SUMS
+      - name: Upload unsigned iOS products
+        if: matrix.device == 'iPhone' && matrix.variant == 'baseline' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MOVO-iOS-27-unsigned
+          path: ${{ runner.temp }}/movo-unsigned/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
       - name: Collect bounded CoreSimulator failure diagnostics
         if: ${{ failure() && !cancelled() }}
         run: python3 scripts/ios_failure_diagnostics.py --output "$RUNNER_TEMP/movo-ios-failure-diagnostics"

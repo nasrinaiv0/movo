@@ -450,6 +450,14 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             with self.assertRaises(smoke.SmokeFailure):
                 smoke.choose_iphone(old_duo, family)
 
+    def test_prefers_feedback_model_on_newest_runtime_when_installed(self):
+        import json
+        devices = {"devices": {"iOS 27.3": [
+            {"name": "iPhone 17", "udid": "other", "isAvailable": True, "state": "Booted"},
+            {"name": "iPhone 17 Pro Max", "udid": "test", "isAvailable": True},
+        ]}}
+        self.assertEqual("test", smoke.choose_iphone(json.dumps(devices))["udid"])
+
     def test_prefers_booted_iphone(self):
         devices = {
             "devices": {

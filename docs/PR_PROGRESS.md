@@ -1,3 +1,7 @@
+## 2026-12-21 — Require the iOS 27 SDK and verify authentication recovery before showing navigation
+
+Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-21-testflight-1-0-25.md). After TestFlight 1.0.25 the allocator starts at 1.0.26. The device and simulator builds must use stable SDK 27.x. Corrected the startup and localization regressions on 4d42f732.
+
 ## 2026-12-20 — Gate startup on account hydration and reconnect the device sign-out controls
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). The app checks the live session and version before accepting cloud data. Device controls verify targeted sign-out with the provider.

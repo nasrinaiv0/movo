@@ -35,8 +35,9 @@ workflows:
           set -eu
           xcodebuild -version
           major="$(xcodebuild -version | awk '/^Xcode / {split($2,a,"."); print a[1]}')"
-          if [ -z "$major" ] || [ "$major" -lt 26 ]; then
-            echo "The iOS release requires Xcode 26 or newer." >&2
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          if [ "$major" != "27" ] || [ "${sdk%%.*}" != "27" ]; then
+            echo "The iOS release requires stable Xcode 27 and the iOS 27 SDK." >&2
             exit 1
           fi
       - name: Validate iOS source release gates
