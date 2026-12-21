@@ -1,3 +1,7 @@
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) merge main, find the native tabs by label and calm the switches
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). Merged main `f66656f7` (#513) without force pushing. The iPhone XCTest on `71501f0` failed because UIKit 27.2 omits UITabBarItem identifiers; the test now finds the compact bar's buttons by label inside the native tab bar, as on #512. Switches move with an ease-out curve instead of an overshoot. Passed TypeScript, the strict build and 2,604 tests in 342 suites locally. Hosted iOS runs pending.
+
 ## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) system tab tracking and clean launch transitions
 
 Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#system-tab-tracking-and-the-recap). Use UIKit tab items for the compact iPhone bar. Check a held slide from Menu to Wallet and keep the side rail. Keep the activity check pending until the splash leaves and prevent native glass from storing the loading screen. Passed the production build, 2,574 app tests, ten synthetic browser launches and 143 Python tests locally. Hosted navigation, screenshots and gesture checks pending.

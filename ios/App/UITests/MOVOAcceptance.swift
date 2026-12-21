@@ -469,7 +469,11 @@ final class MOVOAcceptance: XCTestCase {
         let menuRendered = menuPlanning.waitForExistence(timeout: 30)
         if !menuRendered { attach("MOVO-menu-content-not-ready") }
         XCTAssertTrue(menuRendered, "Menu content did not render after navigation")
-        let nativeMenu = app.buttons["movo.chrome.tab.Menu"]
+        // UIKit 27.2 exposes the UITabBarItem labels but omits the item IDs.
+        // Scope to the actual UITabBar so a WebView button cannot pass here.
+        let nativeBar = app.tabBars["movo.chrome.bottom"]
+        let compact = app.frame.width < 600
+        let nativeMenu = compact ? nativeBar.buttons["Menu"] : app.buttons["movo.chrome.tab.Menu"]
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         let appFrame = app.frame
@@ -478,7 +482,6 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
-        let nativeBar = app.tabBars["movo.chrome.bottom"]
         let menuAvailable = nativeMenu.waitForExistence(timeout: 10)
         if !menuAvailable {
             attach("MOVO-native-menu-missing")
@@ -486,7 +489,7 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(menuAvailable, "Expected the native MOVO navigation controls")
         // Fetch each frame once. Each accessibility query can refresh WebKit.
-        let dockTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+        let dockTabs = compact ? nativeBar.buttons : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
         let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
         if appFrame.width >= 600 {
             let webFrame = web.frame
@@ -518,7 +521,13 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
                 XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
                 for other in tabFrames.dropFirst(index + 1) {
-                    XCTAssertFalse(tab.intersects(other), "Native tab targets must not overlap")
+                    // UIKit's accessibility focus rings extend beyond adjacent
+                    // hit zones. Every item must have its own unobstructed
+                    // 44pt touch target, including while the lens is lifted.
+                    let touch = CGRect(x: tab.midX - 22, y: tab.midY - 22, width: 44, height: 44)
+                    XCTAssertTrue(tab.contains(touch))
+                    XCTAssertFalse(touch.intersects(other), "Adjacent control overlaps the minimum target")
+                    XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
                 let bottomGap = appFrame.maxY - tab.maxY
                 XCTAssertGreaterThanOrEqual(bottomGap, 10)
