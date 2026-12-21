@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Aries and a calm loop in the recovery notice
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#device-preferences-recovery-notice). The Device preferences recovery notice shows Aries thinking above the title, with soft accent shapes drifting slowly behind the text (off with reduced motion). Draft only. No merge or production release.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Show the balance before and after in transaction details
 
 Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-pr512-feedback.md#balance-before-and-after-in-transaction-details). Transaction details show each affected account's balance before and after (credit left for credit cards), derived from the existing running-balance pass and hidden with amounts. Edit and Delete share one shape. Notifications has Back again; the iPhone NasrinAI composer loses its hairline outline. 2,708 local tests passed. Draft only. No merge or production release.

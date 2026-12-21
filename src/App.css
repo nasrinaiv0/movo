@@ -10589,3 +10589,36 @@ html.ios-interface .movo-app .quick-add-sheet {
   -webkit-appearance: none; appearance: none; outline: 0 !important; box-shadow: none !important; background-clip: padding-box;
 }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer:focus-within { outline: 0 !important; }
+
+/* Device preferences recovery (owner, 2026-12-21): Aries, thinking, sits above the title, and three soft accent
+   shapes drift slowly behind the text in an endless calm loop. Motion is transform-only and ease-in-out, has no
+   bounce or pulse, runs only inside this notice and stops with reduced motion; the text and the support link stay
+   on the plain surface above the shapes, so contrast is unchanged. */
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet > :not(.preference-recovery-art) { position: relative; z-index: 1; }
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet > .sheet-close { position: absolute; z-index: 2; }
+.movo-app .preference-recovery-sheet .preference-recovery-aries { order: -1; flex: none; margin: 0 auto 6px; }
+.movo-app .preference-recovery-sheet .sheet-title { order: 0; }
+.movo-app .preference-recovery-sheet .preference-recovery-note { max-width: 34ch; }
+.movo-app .preference-recovery-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.movo-app .preference-recovery-art i {
+  position: absolute; display: block; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #10a866) 16%, transparent);
+  will-change: transform;
+  animation: recovery-drift 16s ease-in-out infinite alternate;
+}
+.movo-app .preference-recovery-art i:nth-child(1) { width: 180px; height: 180px; top: -70px; left: -50px; }
+.movo-app .preference-recovery-art i:nth-child(2) { width: 130px; height: 130px; top: 18px; right: -40px; background: color-mix(in srgb, var(--accent, #10a866) 10%, transparent); animation-duration: 19s; animation-delay: -6s; }
+.movo-app .preference-recovery-art i:nth-child(3) { width: 220px; height: 220px; bottom: -130px; left: 30%; background: color-mix(in srgb, var(--accent, #10a866) 8%, transparent); animation-duration: 23s; animation-delay: -11s; }
+.movo-app.theme-dark .preference-recovery-art i { opacity: .8; }
+@keyframes recovery-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(22px, 14px, 0) scale(1.06); }
+  100% { transform: translate3d(-14px, 22px, 0) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .preference-recovery-art i { animation: none; }
+}
