@@ -1,6 +1,12 @@
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frontend audit: sheets, touch areas, composited motion
 
-Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frontend-audit-sheets-touch-areas-and-composited-motion). A full frontend audit (25 screens and sheets, web layout, motion on) found and fixed: the page scrolling behind open sheets (now a counted scroll lock), sheets snapping back in one frame after a short drag (now a 300ms glide), quick flicks not dismissing sheets (now dismiss like UIKit), and a `navigator.vibrate` call. Card-deck dots reach 44px tall to the touch, NasrinAI shortcut chips are 36px, and four looping or one-shot sweeps now animate `transform` instead of `left`, `top` or `background-position`. New tests cover the lock, the keyframes and the absence of haptics.
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frontend-audit-sheets-touch-areas-and-composited-motion). A frontend audit covered 25 screens, plus 10 sheets and dialogs in light, dark, Arabic and 130% text, and found and fixed:
+- **Page scrolling behind open sheets:** now a counted scroll lock on `<html>` only, taken by sheets, Search and the lock screen; the sticky headers stay put.
+- **Sheets snapping back after a short drag:** they now glide back over 300ms; a re-grab picks the sheet up mid-glide, and Escape exits from where it is.
+- **Quick flicks not dismissing sheets:** they now dismiss sheets as in UIKit.
+- **A `navigator.vibrate` call:** removed.
+
+Card-deck dots now reach 44px tall to the touch, and NasrinAI shortcut chips are 36px. The scanner line and the System theme swatch animate `transform` instead of `top` and `background-position`. New tests cover the lock and the keyframes, and check that no app code calls `navigator.vibrate`.
 
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Patched plist for the iOS tooling
 

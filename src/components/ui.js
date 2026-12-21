@@ -220,8 +220,25 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
 
+  const settleAnim = useRef(null);
+  const [settling, setSettling] = useState(false);
+  // Stops a glide-back where it is and returns the sheet's current offset, so a re-grab or close starts from there.
+  const stopSettle = () => {
+    const anim = settleAnim.current;
+    const node = dialogRef.current;
+    if (!anim || !node) return null;
+    let offset = 0;
+    try { offset = Math.max(0, new DOMMatrixReadOnly(getComputedStyle(node).transform).m42 || 0); } catch { /* no DOMMatrix */ }
+    settleAnim.current = null;
+    anim.cancel();
+    setSettling(false);
+    return offset;
+  };
+
   const close = () => {
     if (closing || closeTimer.current !== null) return;
+    const offset = stopSettle();
+    if (offset) setDy(offset);
     if (!canAnimate()) { onClose(); return; }
     setClosing(true);
     closeTimer.current = setTimeout(onClose, 230);
@@ -291,9 +308,14 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     return () => { glassRef.current = null; glass.release(); };
   }, []); // mount-only: the sheet and backdrop nodes live as long as this component
   // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
-  useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0); }, [closing, dy]);
+  useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0 || settling); }, [closing, dy, settling]);
   closeRef.current = close;
-  const down = (e) => { drag.current = { y: e.clientY, samples: [{ dy: 0, t: e.timeStamp }] }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
+  const down = (e) => {
+    const offset = stopSettle() || 0;
+    if (offset) setDy(offset);
+    drag.current = { y: e.clientY - offset, samples: [{ dy: offset, t: e.timeStamp }] };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+  };
   const move = (e) => {
     if (!drag.current) return;
     const next = Math.max(0, e.clientY - drag.current.y);
@@ -304,7 +326,13 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   // otherwise hide the transform transition, so the return runs as its own short animation.
   const settle = () => {
     const node = dialogRef.current;
-    if (dy > 0 && node && typeof node.animate === 'function' && canAnimate()) node.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
+    if (dy > 0 && node && typeof node.animate === 'function' && canAnimate()) {
+      const anim = node.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
+      settleAnim.current = anim;
+      setSettling(true);
+      // The iOS glass panel stays suspended until the sheet is back in place.
+      anim.onfinish = () => { if (settleAnim.current === anim) { settleAnim.current = null; setSettling(false); } };
+    }
     setDy(0);
   };
   const up = (e) => {

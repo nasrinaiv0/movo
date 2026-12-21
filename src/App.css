@@ -10841,31 +10841,20 @@ html.ios-interface.native-chrome .movo-app .app-shell > main.screen:has(> .frien
 
 /* ===== Frontend audit: sheets, touch areas, composited motion, 2026-12-21 =====
    - The page behind an open sheet no longer scrolls (lib/scrollLock.js sets the class; Sheet holds it while open).
+     The page scrollbar is already hidden app-wide, so nothing shifts.
    - Card deck dots keep their 20px look but reach 44px tall to the touch; NasrinAI shortcut chips are 36px tall
      like other chips.
-   - Looping and one-shot sweeps that moved `left`, `top` or `background-position` (badge shines, the scanner
-     line, the System theme swatch) now move with `transform`, so they run on the compositor without repainting.
-     Timing, travel and look are unchanged; each stays off with reduced motion. */
-html.movo-scroll-locked, html.movo-scroll-locked body { overflow: hidden; }
-html.movo-scroll-locked.movo-scroll-gutter { scrollbar-gutter: stable; }
+   - The looping sweeps that moved `top` (the scanner line) and `background-position` (the System theme swatch) now
+     move with `transform`, so they run on the compositor without repainting. Timing, travel and look are unchanged;
+     both stay off with reduced motion. (The streak badge glint and shine still use `left`, but they are switched off
+     inside the app by the 2026-12 rim removal, so they never run.) */
+/* Only <html>: hiding body overflow too would make body its own scroller, and sticky headers would jump. */
+html.movo-scroll-locked { overflow: hidden; }
 .movo-app .sheet { overscroll-behavior: contain; }
 
 .movo-app .card-stack-dots button { position: relative; }
 .movo-app .card-stack-dots button::after { content: ''; position: absolute; inset: -12px -1px; }
 .movo-app .movo-ai-shortcuts button { height: 36px; }
-
-/* Streak badge glint: left -60% to 130% of the badge is 559% of the 34%-wide glint. */
-.streak-badge.earned::after { animation-name: badge-glint-x; }
-@keyframes badge-glint-x { from { transform: translateX(0) skewX(-20deg); } to { transform: translateX(559%) skewX(-20deg); } }
-/* Tier shine: left -70% to 130% is 500% of the 40%-wide shine. */
-.movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra)::after { animation-name: badge-shine-x; }
-@keyframes badge-shine-x {
-  0% { transform: translateX(0) skewX(-20deg); opacity: 0; }
-  4% { opacity: 1; }
-  22% { transform: translateX(500%) skewX(-20deg); opacity: 0; }
-  100% { transform: translateX(500%) skewX(-20deg); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .streak-badge.earned::after, .movo-app .streak-badge.earned:is(.tier-pro, .tier-max, .tier-ultra)::after { animation: none; } }
 
 /* Scanner line: the line is drawn at the top of a transparent band from 8% to 88%, and the band moves by its own height. */
 .scan-line { top: 8%; bottom: 12%; height: auto; background: none; box-shadow: none; border-radius: 0; pointer-events: none; }

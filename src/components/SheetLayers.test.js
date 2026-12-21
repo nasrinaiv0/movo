@@ -82,3 +82,11 @@ test('an open sheet keeps the page still until the last stacked sheet closes; in
   act(() => root.render(null));
   expect(locked()).toBe(false);
 });
+
+test('search keeps the page still while it is open', () => {
+  const locked = () => document.documentElement.classList.contains('movo-scroll-locked');
+  act(() => root.render(<SearchOverlay txs={[]} show refDate={new Date('2026-12-21T00:00:00Z')} onOpen={() => {}} onClose={() => {}} />));
+  expect(locked()).toBe(true);
+  act(() => root.render(null));
+  expect(locked()).toBe(false);
+});

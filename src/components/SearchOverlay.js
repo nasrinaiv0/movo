@@ -6,6 +6,7 @@ import { relativeDay, shown, signed } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import { lockPageScroll } from '../lib/scrollLock';
 
 const LIMIT = 40;
 /* Amounts are only searchable while balances are visible, so a hidden balance can't be probed by typing numbers. */
@@ -37,6 +38,8 @@ function Highlight({ text = '', terms }) {
 
 /** Search bar that grows out of the header's search icon; results update on every keystroke. */
 export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onClose }) {
+  // Full-screen overlay: the page underneath stays still while it is open.
+  useEffect(() => lockPageScroll(), []);
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState(false);
   const dialogRef = useRef(null);

@@ -22,6 +22,12 @@ describe('page scroll lock', () => {
     expect(document.documentElement.classList.contains(SCROLL_LOCK_CLASS)).toBe(false);
   });
 
+  it('locks only <html>: hiding body overflow too would make sticky headers jump', () => {
+    const selectors = [];
+    root.walkRules(r => { if (r.selector.includes(SCROLL_LOCK_CLASS)) selectors.push(...r.selectors); });
+    expect(selectors.some(sel => /\bbody\b/.test(sel))).toBe(false);
+  });
+
   it('is applied by CSS to the page, not to the sheet', () => {
     const rule = [];
     root.walkRules(r => { if (r.selector.includes(`html.${SCROLL_LOCK_CLASS}`)) rule.push(r); });
@@ -39,7 +45,7 @@ describe('composited sweeps', () => {
     return [...found];
   };
 
-  it.each(['badge-glint-x', 'badge-shine-x', 'scan-sweep-y', 'seg-system-slide'])('%s animates only transform and opacity', name => {
+  it.each(['scan-sweep-y', 'seg-system-slide'])('%s animates only transform and opacity', name => {
     expect(keyframes[name]).toBeDefined();
     expect(props(name).every(p => p === 'transform' || p === 'opacity')).toBe(true);
   });
@@ -53,7 +59,6 @@ describe('composited sweeps', () => {
       });
       return value;
     };
-    expect(lastAnimation('.streak-badge.earned::after')).toMatch(/badge-(glint|shine)-x/);
     expect(lastAnimation('.theme-segments .seg-system::before')).toMatch(/seg-system-slide/);
     expect(lastAnimation('.scan-line')).toMatch(/scan-sweep-y/);
   });
