@@ -60,13 +60,18 @@ xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
 sleep 20
 
+# CoreSimulator on the hosted Xcode 27 image can take minutes per command and
+# occasionally times out (POSIX 60). Retry each simulator call once; a second
+# failure still fails the job.
+sim() { "$@" || { echo "retrying after a simulator error: $*"; sleep 20; "$@"; }; }
+
 for which in base head; do
   port=8181; [ "$which" = head ] && port=8182
   for theme in light dark; do
     for y in 0 260 330; do
-      xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y"
+      sim xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y"
       sleep "$WAIT_FOR_RENDER"
-      xcrun simctl io "$UDID" screenshot "$OUT/$which-$theme-$y.png"
+      sim xcrun simctl io "$UDID" screenshot "$OUT/$which-$theme-$y.png"
       echo "captured $which-$theme-$y"
     done
   done

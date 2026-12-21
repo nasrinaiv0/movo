@@ -1,3 +1,7 @@
+## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frosted header capture fits its time budget
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#frosted-header-capture-time-budget). On `668ab533` every check passed, including both iOS simulator jobs, except the Mobile Safari header capture. It reached its 45-minute limit after 10 of 12 screenshots because each simulator command took 3–4 minutes on the Xcode 27 runner; an earlier run failed on a POSIX 60 timeout. Each simulator call now retries once, and the job may run 75 minutes. No app change.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Calmer bill-due sheet, logos without tiles, UIKit tab inset
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#bill-due-sheet-logos-without-tiles-and-the-uikit-tab-inset). The due-reminder sheet shows the amount once with a due chip, a flat "Pay from" list, a quiet "Split with another account" link that pre-fills the rest, an advisory low-balance hint and quiet secondary actions; one primary button. Bank, wallet, merchant, subscription, coin and card-face logos lose their filled tiles. The iPhone XCTest now accepts UIKit 27.2's measured 10pt tab inset. Passed TypeScript, the strict build and 2,736 tests in 358 suites. Hosted iOS runs pending.
