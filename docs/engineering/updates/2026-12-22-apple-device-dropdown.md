@@ -26,7 +26,7 @@ Signing, permissions, credentials, history checks and the upload gate are unchan
 
 ## Evidence
 
-152 Node, 39 Python and 8 toolchain checks pass locally (3 Python checks need a Mac). A new test evaluates the workflow's own conditions for every choice, with and without the upload box, and checks that exactly one kind of job starts.
+152 Node, 39 Python and 8 toolchain checks pass locally (3 Python checks need a Mac). A new test evaluates the workflow's own conditions for every choice, with and without the upload box, and checks that exactly one kind of job starts. Another checks that the called test asks for no more permission than its caller has, because GitHub would otherwise refuse every release run. actionlint 1.7.7 reports nothing beyond the custom `xcode-27` runner name.
 
 ## Limits
 

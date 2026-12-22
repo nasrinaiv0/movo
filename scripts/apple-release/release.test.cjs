@@ -265,6 +265,10 @@ test('every listed target starts exactly one kind of job, and device tests never
   assert.deepEqual(device.permissions, { contents:'read', actions:'read' });
   assert.equal(device.secrets, undefined);
   const ci = load(fs.readFileSync(device.uses, 'utf8'), { schema: JSON_SCHEMA });
+  // GitHub refuses the whole release workflow, signed builds included, if a called job asks for more than its caller has.
+  for (const permissions of [ci.permissions, ...Object.values(ci.jobs).map(job => job.permissions || {})]) {
+    for (const [scope, level] of Object.entries(permissions)) assert.equal(level, device.permissions[scope], scope);
+  }
   assert.deepEqual(Object.keys(ci.on.workflow_call.inputs), Object.keys(device.with));
   assert.match(ci.concurrency.group, /inputs\.devices && format\('-\{0\}', github\.run_id\)/);
   assert.equal(ci.jobs.simulators.environment, undefined);
