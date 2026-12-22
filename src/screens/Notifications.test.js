@@ -36,3 +36,26 @@ test('masked system notices hide translated amounts and names while security not
   expect(notificationBody(note,t,true)).toContain('١٢٣');
   expect(notificationBody({cat:'catAccount',body:'New sign-in'},t,false)).toBe('New sign-in');
 });
+
+test('the notifications list header has Back, which returns to the screen the person came from', () => {
+  const React = require('react');
+  const { act } = React;
+  const { createRoot } = require('react-dom/client');
+  const Notifications = require('./Notifications').default;
+  global.IS_REACT_ACT_ENVIRONMENT = true;
+  const goBack = jest.fn();
+  const go = jest.fn();
+  const c = { notifications: [], readIds: [], nFilter: 'All', setNFilter: () => {}, refDate: new Date('2026-12-21T00:00:00Z'), go, goBack, markAllRead: () => {}, openNotification: () => {}, show: true, notificationsEnabled: true, openSearch: () => {} };
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  act(() => root.render(React.createElement(Notifications, { c })));
+  const back = host.querySelector('.screen-header .back-button');
+  expect(back).not.toBeNull();
+  expect(back.getAttribute('aria-label')).toBe('Back');
+  act(() => back.click());
+  expect(goBack).toHaveBeenCalledWith('Home');
+  expect(host.querySelector('[aria-label="Settings"]')).not.toBeNull();
+  act(() => root.unmount());
+  host.remove();
+});

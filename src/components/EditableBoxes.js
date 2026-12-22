@@ -66,7 +66,7 @@ export default function EditableBoxes({ boxes, layout = {}, editing, onChange, o
     const el = e.currentTarget;
     endPress();
     el.classList.add('pressing');
-    press.current = { el, x: e.clientX, y: e.clientY, timer: setTimeout(() => { el.classList.remove('pressing'); press.current = null; try { navigator.vibrate?.(12); } catch { /* unsupported */ } onEdit(); }, HOLD_MS) };
+    press.current = { el, x: e.clientX, y: e.clientY, timer: setTimeout(() => { el.classList.remove('pressing'); press.current = null; onEdit(); }, HOLD_MS) };
   };
   const movePress = (e) => { const p = press.current; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) endPress(); };
 

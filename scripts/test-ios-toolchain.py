@@ -73,6 +73,16 @@ class ToolchainTests(unittest.TestCase):
         self.assertIn('family="duo"', duo)
         self.assertIn("ios-simulator-smoke.py xctest --require-duo", duo)
 
+    def test_iphone_runs_the_guarded_test_runner_and_checks_the_same_bundle(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ios-build.yml").read_text()
+        step = workflow.split("- name: Assert actual MOVO native screens with XCTest", 1)[1].split("- name:", 1)[0]
+        self.assertIn("python3 scripts/ios-simulator-smoke.py xctest", step)
+        self.assertIn('--derived-data "$RUNNER_TEMP/movo-derived-data"', step)
+        self.assertIn('--evidence "$RUNNER_TEMP/movo-ios-smoke" || STATUS=$?', step)
+        self.assertIn('scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/', step)
+        self.assertIn('test "$STATUS" -eq 0', step)
+        self.assertNotIn("secrets.", step)
+
     def test_no_substitutions_or_prerelease_symlinks(self):
         for version in ("26.6", "27.1", "27.3", "28", "27.2 beta"):
             with self.subTest(version), self.assertRaisesRegex(SystemExit, "27.2"):
@@ -96,6 +106,20 @@ class ToolchainTests(unittest.TestCase):
                     self.execute(arg, sdks={sdk:value})
                 self.assertFalse(self.env.exists())
                 self.assertFalse(self.summary.exists())
+
+    def test_cold_boot_uses_only_local_simulator_identity(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/ios-build.yml").read_text()
+        smoke, physical = workflow.split("- name: Compile unsigned Release for physical iOS target", 1)
+        smoke = smoke.rsplit("- name: Compile for the iOS simulator", 1)[1]
+        for marker in ("-sdk iphonesimulator", "CODE_SIGN_IDENTITY=-", "DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=",
+                       "codesign --verify --strict", "Signature=adhoc"):
+            self.assertIn(marker, smoke)
+        self.assertNotIn("secrets.", smoke)
+        self.assertNotIn("-allowProvisioningUpdates", smoke)
+        physical = physical.split("- name:", 1)[0]
+        self.assertIn("-sdk iphoneos", physical)
+        self.assertIn("CODE_SIGNING_ALLOWED=NO", physical)
+        self.assertNotIn("CODE_SIGN_IDENTITY", physical)
 
     def test_selected_simulator_sdk_is_reported(self):
         for arg, sdk in (("--simulator","iphonesimulator"), ("--require-duo","iphonesimulator"),

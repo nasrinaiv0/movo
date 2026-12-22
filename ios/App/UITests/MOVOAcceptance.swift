@@ -530,9 +530,10 @@ final class MOVOAcceptance: XCTestCase {
                     XCTAssertGreaterThanOrEqual(abs(tab.midX - other.midX), 44)
                 }
                 // The system button is inset inside the floating material.
-                // UIKit 27.2 lays 54pt items 10pt below the bar's top edge.
-                // Allow that system inset only; the 21pt outer limit below
-                // still rejects a second safe area or a taller bar.
+                // UIKit 27.2 lays 54pt items 10pt below the bar's top edge
+                // (hosted iPhone 17 run 50846657495). Allow that system inset
+                // only; the 21pt outer limit below still rejects a second
+                // safe area or a taller bar.
                 XCTAssertEqual(nativeBar.frame.maxY, appFrame.maxY, accuracy: 0.5)
                 let lensInset = tab.minY - nativeBar.frame.minY
                 XCTAssertGreaterThanOrEqual(lensInset, 0)
@@ -645,7 +646,7 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
         // Slide across Quick add. UIKit must commit only the release target
         // and route it to the real Wallet. The side rail uses a regular tap.
-        let wallet = app.buttons.matching(NSPredicate(format: "label == %@", "Wallet")).firstMatch
+        let wallet = compact ? nativeBar.buttons["Wallet"] : app.buttons["movo.chrome.tab.Wallet"]
         if appFrame.width < 600 {
             XCTAssertTrue(nativeBar.exists && nativeMenu.isHittable && wallet.isHittable)
             nativeMenu.press(forDuration: 0.55, thenDragTo: wallet)

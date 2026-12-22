@@ -7,7 +7,6 @@ import { money, shown, getFormatLocale } from '../lib/format';
 import { ThemePicker } from './Settings';
 import { t as tr } from '../lib/i18n';
 import { maskEmail } from '../lib/emailPrivacy';
-import { revokeOtherSessions } from '../lib/financeRepository';
 import PlanBadge from '../components/PlanBadge';
 import ReferralSheet from '../components/ReferralSheet';
 import { totalBalance } from '../lib/totalBalance';
@@ -16,26 +15,7 @@ import { useConfirm } from '../components/ConfirmDialog';
 
 export default function Profile({ c }) {
   const { show, stats, deltas, user, accountsByType, go, session, signOutNow, exportCsv } = c;
-  const [revokingOtherSessions, setRevokingOtherSessions] = useState(false);
   const [referralOpen, setReferralOpen] = useState(false);
-  const confirm = useConfirm();
-  const revokeOtherDevices = async () => {
-    if (revokingOtherSessions) return;
-    setRevokingOtherSessions(true);
-    try {
-      await confirm({
-        title: tr('Sign out of other devices?'), icon: 'shield', confirmLabel: tr('Sign out others'),
-        message: tr('Every other device signed in to this account will need to sign in again. This device stays signed in, and no records are deleted.'),
-        failure: tr('Could not revoke other sessions. Please try again.'),
-        action: async () => { await revokeOtherSessions(); c.notify(tr('Other devices will need to sign in again after their current session expires.')); },
-      });
-    } catch {
-      c.notify(tr('Could not revoke other sessions. Please try again.'));
-    } finally {
-      setRevokingOtherSessions(false);
-    }
-  };
-
   // Each row follows the Total Balance rules (lib/totalBalance.js): open accounts only, a debit card linked to its bank
   // counted once (through the bank), card payments that moved no money left out. The rows then add up to the total.
   const sum = (arr) => totalBalance(arr, c.toBase || (v => v), c.prefs?.creditCardPayments || {}).total;
@@ -120,7 +100,7 @@ export default function Profile({ c }) {
       <div>
         <SectionTitle>{tr('Data & Sync')}</SectionTitle>
         <section className="card menu-card">
-          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify('Cloud sync is active for this signed-in account. Sign out to use local-only mode.') : go(session?.user ? 'Settings' : 'Sign in')}>
+          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify(tr('Cloud sync is active for this signed-in account. Sign out to use local-only mode.')) : go(session?.user ? 'Settings' : 'Sign in')}>
             {ic('cloud', 'blue')}<span className="menu-main"><strong>{tr('Cloud Sync')}</strong><small>{c.cloudMode ? tr('Active for your signed-in account') : session?.user ? (c.syncState?.message || tr('Changes are kept on this device until safely reconciled.')) : tr('Sign in to use cloud storage')}</small></span><span className="pill tone-blue">{c.cloudMode ? tr('Active') : session?.user ? tr('Off') : tr('Sign in')}</span><Icon name="chevron" size={16} />
           </button>
           <div className="menu-row">{ic('database', 'gray')}<span className="menu-main"><strong>{tr('Local Storage')}</strong><small>{tr('Kept in this browser. Not synced or encrypted by MOVO.')}</small></span><span className="pill tone-gray">{tr('Automatic')}</span></div>
@@ -139,9 +119,9 @@ export default function Profile({ c }) {
         </section>
         <section className="card menu-card gap">
           <button type="button" className="menu-row" onClick={exportCsv}>{ic('download', 'green')}<span className="menu-main"><strong>{tr('Export transactions (CSV)')}</strong></span><Icon name="chevron" size={16} /></button>
-          {session && <button type="button" className="menu-row" onClick={revokeOtherDevices} disabled={revokingOtherSessions} aria-busy={revokingOtherSessions}>
+          {session && <button type="button" className="menu-row" aria-haspopup="dialog" onClick={()=>c.setSheet({name:'devices'})}>
             {ic('shield', 'orange')}
-            <span className="menu-main"><strong>{tr('Sign out of other devices')}</strong><small>{tr('Keep this device signed in')}</small></span>
+            <span className="menu-main"><strong>{tr('Signed-in devices')}</strong><small>{tr('Sign out of other devices')}</small></span>
             <Icon name="chevron" size={16} />
           </button>}
           {session ? <button type="button" className="menu-row danger" onClick={signOutNow}>{ic('logout', 'red')}<span className="menu-main"><strong>{tr('Log out')}</strong></span></button>
@@ -205,7 +185,7 @@ export function EditProfile({ c }) {
     setPref('profileName', profileName);
     setPref('phone', phone);
     setPref('location', location);
-    c.notify('Profile saved on this device.');
+    c.notify(tr('Profile saved on this device.'));
     go('Profile');
   };
   const field = (label, key, value, readOnly, extra, maxLength) => <label className={`ep-field${readOnly ? ' is-readonly' : ''}`}><span className="ep-label">{tr(label)}</span>

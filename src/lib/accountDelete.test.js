@@ -1,3 +1,7 @@
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 describe('POST /api/account/delete', () => {
   const userId = '123e4567-e89b-42d3-a456-426614174000';
   let calls;

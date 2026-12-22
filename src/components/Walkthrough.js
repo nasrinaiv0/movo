@@ -60,6 +60,11 @@ function WelcomeArtwork() {
   </div>;
 }
 
+const PREVIEW_COUNTS = {
+  accounts: '{n} accounts', transactions: '{n} transactions', subscriptions: '{n} subscriptions', budgets: '{n} budgets',
+  plans: '{n} plans', loans: '{n} loans', receivables: '{n} receivables', bills: '{n} bills',
+};
+
 // The tutorial is optional. Opening it never commits a setup choice or an import.
 export default function Walkthrough({ onGuide, onDone, onAccount, onImport, onOpenLegal }) {
   const { duration } = timeline;
@@ -97,26 +102,26 @@ export default function Walkthrough({ onGuide, onDone, onAccount, onImport, onOp
     if(!file||!onImport)return;
     setImporting(true);setResult(null);setPreview(null);setPendingChoice('');
     try{
-      if(file.size>IMPORT_MAX_BYTES)throw Error('The file must be 5 MB or smaller.');
+      if(file.size>IMPORT_MAX_BYTES)throw Error(tr('The file must be 5 MB or smaller.'));
       const parsed=parseImportFile(file.name,await file.text());
-      if(parsed.errors?.length)throw Error(parsed.errors[0]);
+      if(parsed.errors?.length)throw Error(tr(parsed.errors[0]));
       const counts=Object.fromEntries(['accounts','transactions','subscriptions','budgets','plans','loans','receivables','bills']
         .map(key=>[key,Array.isArray(parsed[key])?parsed[key].length:0]));
-      if(!Object.values(counts).some(Boolean))throw Error('No supported records found in the file.');
+      if(!Object.values(counts).some(Boolean))throw Error(tr('No supported records found in the file.'));
       setPreview({file,counts});
-    }catch(cause){setResult({ok:false,message:cause.message||'Could not review this file.'});}
+    }catch(cause){setResult({ok:false,message:cause.message||tr('Could not review this file.')});}
     finally{setImporting(false);}
   };
   const decide = async () => {
     if(!preview||!pendingChoice||importing)return;
     if(pendingChoice==='discard'){
       setPreview(null);setPendingChoice('');
-      setResult({ok:true,message:'File preview discarded. No existing MOVO records changed.'});
+      setResult({ok:true,message:tr('File preview discarded. No existing MOVO records changed.')});
       return;
     }
     setImporting(true);setPendingChoice('');
     try{setResult(await onImport(preview.file));}
-    catch{setResult({ok:false,message:'Could not save these local records. Please retry.'});}
+    catch{setResult({ok:false,message:tr('Could not save these local records. Please retry.')});}
     finally{setImporting(false);setPreview(null);}
   };
 
@@ -130,19 +135,19 @@ export default function Walkthrough({ onGuide, onDone, onAccount, onImport, onOp
         <button type="button" className="welcome-drop" onClick={() => fileRef.current?.click()} disabled={importing} aria-busy={importing}>
           <Icon name="upload" size={20} /><span><strong>{importing ? tr('Reading your file…') : tr('Choose a CSV or JSON file')}</strong><small>{tr('Up to 5 MB')}</small></span>
         </button>
-        {preview && <section role="region" aria-label="Uploaded file preview" className="movo-backup-confirm">
+        {preview && <section role="region" aria-label={tr('Uploaded file preview')} className="movo-backup-confirm">
           <strong>{preview.file.name}</strong>
-          <p>{Object.entries(preview.counts).filter(([,n])=>n).map(([name,n])=>String(n)+' '+name).join(' · ')}</p>
-          <small>Preview only. No data has been saved. Unsupported cloud-linked records will not be automatically imported.</small>
+          <p>{Object.entries(preview.counts).filter(([,n])=>n).map(([name,n])=>tr(PREVIEW_COUNTS[name],{n})).join(' · ')}</p>
+          <small>{tr('Preview only. No data has been saved. Unsupported cloud-linked records will not be automatically imported.')}</small>
           <div className="sheet-actions">
-            <button type="button" className="secondary-button" onClick={()=>setPendingChoice('discard')}>Discard records</button>
-            <button type="button" className="primary-button" onClick={()=>setPendingChoice('save')}>Save records</button>
+            <button type="button" className="secondary-button" onClick={()=>setPendingChoice('discard')}>{tr('Discard records')}</button>
+            <button type="button" className="primary-button" onClick={()=>setPendingChoice('save')}>{tr('Save records')}</button>
           </div>
-          {pendingChoice && <div role="alertdialog" aria-label={pendingChoice==='save'?'Confirm local onboarding import':'Confirm onboarding discard'}>
-            <p>{pendingChoice==='save'?'Save the selected supported records to this device only?':'Discard this file preview? Your saved MOVO data will remain untouched.'}</p>
+          {pendingChoice && <div role="alertdialog" aria-label={pendingChoice==='save'?tr('Confirm local onboarding import'):tr('Confirm onboarding discard')}>
+            <p>{pendingChoice==='save'?tr('Save the selected supported records to this device only?'):tr('Discard this file preview? Your saved MOVO data will remain untouched.')}</p>
             <div className="sheet-actions">
-              <button type="button" className="secondary-button" onClick={()=>setPendingChoice('')}>Keep preview</button>
-              <button type="button" className="primary-button" disabled={importing} onClick={decide}>{pendingChoice==='save'?'Confirm save locally':'Confirm discard'}</button>
+              <button type="button" className="secondary-button" onClick={()=>setPendingChoice('')}>{tr('Keep preview')}</button>
+              <button type="button" className="primary-button" disabled={importing} onClick={decide}>{pendingChoice==='save'?tr('Confirm save locally'):tr('Confirm discard')}</button>
             </div>
           </div>}
         </section>}

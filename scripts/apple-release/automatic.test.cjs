@@ -294,8 +294,10 @@ test('automatic build numbering respects Apple history, pending builds and archi
   const env={APPLE_HIGHEST:'0',VERSION:'1.0',GITHUB_RUN_NUMBER:'3'};
   const select = (overrides, lookup = async () => Response.json({total_count:0})) => allocate({...env,...overrides},lookup);
   // The rejected build may be absent from Apple's history and expired on GitHub.
-  assert.deepEqual(await select({}),{number:'1.0.25',filename:'MOVO-iOS-Signed-IPA-1.0-10025'});
+  assert.deepEqual(await select({}),{number:'1.0.26',filename:'MOVO-iOS-Signed-IPA-1.0-10026'});
   assert.equal((await select({APPLE_HIGHEST:'10025'})).number,'1.0.26');
+  assert.equal((await select({APPLE_HIGHEST:'10026'})).number,'1.0.27');
+  assert.equal((await select({}, async url => Response.json({total_count:Number(String(url).includes('10026'))}))).number,'1.0.27');
   assert.equal((await select({GITHUB_RUN_NUMBER:'30'})).number,'1.0.29');
   const names = [];
   const chosen = await select({APPLE_HIGHEST:String(numeric('42.99.98'))}, async url => {

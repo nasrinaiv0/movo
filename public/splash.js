@@ -28,6 +28,13 @@
   } catch (e) { /* the device theme and a neutral accent stay */ }
   try {
     var el = document.getElementById('movo-splash');
+    if (document.documentElement && document.addEventListener) {
+      var visibility = function () {
+        document.documentElement.toggleAttribute('data-movo-hidden', document.hidden);
+      };
+      document.addEventListener('visibilitychange', visibility);
+      visibility();
+    }
     // The owner console is not Home: it keeps MOVO's standard branded screen.
     if (/^\/owner(\/|$)/.test(window.location.pathname)) { if (el) el.setAttribute('data-mode', 'brand'); return; }
     if (!el) return;

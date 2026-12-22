@@ -123,3 +123,21 @@ test('a later vault read failure deactivates a previously restored automation ke
   await expect(vault.restoreNativeAutomationKey()).rejects.toThrow('keychain_locked');
   expect(vault.nativeAutomationKey()).toBe('');
 });
+
+test('native account acknowledgement, artwork and guest writes exclude automation credentials at the storage boundary',()=>{
+  const {saveAcknowledgedPreferenceScope,persistOwnerArtwork,savePreferenceScope,readPreferenceScope,preferenceScopeKey}=require('./ownerPreferences');
+  const {unsealFinance}=require('./financeVault');
+  const prefs={theme:'dark',autoLogKey:DEVICE_KEY,biometrics:true};
+  const key=preferenceScopeKey('fictional');
+  saveAcknowledgedPreferenceScope('fictional',prefs,[],prefs,'revision');
+  for(const write of [()=>{},()=>persistOwnerArtwork('fictional',[],null),()=>savePreferenceScope('fictional',prefs,[])]){
+    write();
+    const value=unsealFinance(JSON.parse(localStorage.getItem(key)),key);
+    expect(value.prefs).toEqual({theme:'dark',biometrics:true});
+    expect(value.confirmed.base).toEqual({theme:'dark'});
+    expect(readPreferenceScope({},'fictional').prefs).not.toHaveProperty('autoLogKey');
+  }
+  savePreferenceScope(null,prefs,[]);
+  expect(localStorage.getItem(preferenceScopeKey(null))).not.toContain(DEVICE_KEY);
+  expect(prefs.autoLogKey).toBe(DEVICE_KEY);
+});

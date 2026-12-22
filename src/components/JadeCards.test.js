@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import JadeCards from './JadeCards';
 import BalanceEngraving from './BalanceEngraving';
+import { Sparkline } from './ui';
 import { canAnimate } from '../lib/motion';
 import { mountJadeScene } from '../lib/jadeScene';
 
@@ -127,4 +128,13 @@ test('the engraving leaves actual trends and chart preferences alone', () => {
   }
   act(() => root.render(<BalanceEngraving trend={[1, 1]} />));
   expect(host.firstChild.getAttribute('aria-hidden')).toBe('true');
+});
+
+test('the balance line is drawn only for a balance that moved', () => {
+  for (const values of [[], [0, 0, 0], [5, 5]]) {
+    act(() => root.render(<Sparkline values={values} />));
+    expect(host.querySelector('.sparkline')).toBeNull();
+  }
+  act(() => root.render(<Sparkline values={[1, 3, 2]} />));
+  expect(host.querySelector('.spark-line')).not.toBeNull();
 });

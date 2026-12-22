@@ -2,6 +2,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import '../../src/Workspace.css';
 import { BriefingSheet } from '../../src/components/Briefing';

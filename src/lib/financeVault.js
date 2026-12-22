@@ -211,6 +211,7 @@ export function revealHybridEntry(entry) {
 
 function ciphertextKey(name) {
   return typeof name === 'string' && (isSensitiveLocalKey(name) ||
+    name.startsWith('movo.preferences.scope.v1.owner:') ||
     name.startsWith(STORAGE_PREFIX) || name.startsWith(RECOVERY_PREFIX) ||
     name.startsWith(PREVIEW_RECOVERY_PREFIX));
 }

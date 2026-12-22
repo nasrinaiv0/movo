@@ -16,7 +16,7 @@ final class SheetGlass {
     private var order: [String] = []
     private var backdrop: UIView?
     private var glass: UIVisualEffectView?
-    private var saved: (opaque: Bool, background: UIColor?, scroll: UIColor?, underPage: UIColor?)?
+    private var saved: (opaque: Bool, background: UIColor?, scroll: UIColor?)?
 
     /// Snapshots are full-screen bitmaps; a handful of stacked sheets is the most MOVO ever opens.
     private static let maxCaptures = 4
@@ -126,7 +126,7 @@ final class SheetGlass {
         }
         container.addSubview(panel)
 
-        saved = (web.isOpaque, web.backgroundColor, web.scrollView.backgroundColor, Self.underPage(web))
+        saved = (web.isOpaque, web.backgroundColor, web.scrollView.backgroundColor)
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.backgroundColor = .clear
@@ -155,7 +155,8 @@ final class SheetGlass {
         web.isOpaque = saved.opaque
         web.backgroundColor = saved.background
         web.scrollView.backgroundColor = saved.scroll
-        Self.setUnderPage(web, saved.underPage)
+        // nil returns to WebKit's automatic colour. Restoring the colour read earlier would pin it across theme changes.
+        Self.setUnderPage(web, nil)
         self.saved = nil
     }
 
@@ -178,13 +179,8 @@ final class SheetGlass {
         return false
     }
 
-    private static func underPage(_ web: WKWebView) -> UIColor? {
-        if #available(iOS 15.0, *) { return web.underPageBackgroundColor }
-        return nil
-    }
-
     private static func setUnderPage(_ web: WKWebView, _ color: UIColor?) {
-        if #available(iOS 15.0, *), let color = color { web.underPageBackgroundColor = color }
+        if #available(iOS 15.0, *) { web.underPageBackgroundColor = color }
     }
 }
 

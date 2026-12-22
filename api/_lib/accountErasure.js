@@ -1,3 +1,5 @@
+
+const activeSession = require('./activeSession');
 const { createClient } = require('@supabase/supabase-js');
 
 // The verified Supabase user is the only target. Account erasure freezes new
@@ -85,7 +87,7 @@ module.exports = action => async function handler(req, res) {
 
   let stage = 'verify_user';
   try {
-    const { data, error } = await api.auth.auth.getUser(token);
+    const { data, error } = await activeSession(api.auth, token);
     const userId = data?.user?.id;
     if (error || !userId) return json(res, 401, { error: 'sign_in_required' });
 

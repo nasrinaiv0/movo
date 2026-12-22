@@ -46,3 +46,20 @@ test('handles transfers, reversals, pending funds and mixed currencies', async (
   expect(accountBalance({id:'b',currency:'PHP',opening_balance:0}, rows, fx)).toBe(20);
   expect(accountBalance({id:'a',currency:'PHP',opening_balance:100}, [{...ledger[4],currency:'XYZ'}], () => NaN)).toBeNaN();
 });
+
+test('a configured API cap smaller than one page never truncates a counted response',async()=>{
+  const rows=Array.from({length:1209},(_,i)=>({id:i}));
+  const offsets=[];
+  const result=await fetchAllRows(()=>({range:async start=>{
+    offsets.push(start);
+    return {count:rows.length,data:rows.slice(start,start+300)};
+  }}));
+  expect(offsets).toEqual([0,300,600,900,1200]);
+  expect(result).toEqual(rows);
+});
+test.each([
+  {data:[],count:2},{data:[{id:'b'}],count:3},{data:[{id:'a'}],count:2}
+])('an empty, drifting or repeated page cannot become the new balance',async second=>{
+  const range=jest.fn().mockResolvedValueOnce({data:[{id:'a'}],count:2}).mockResolvedValueOnce(second);
+  await expect(fetchAllRows(()=>({range}))).rejects.toMatchObject({retryable:true});
+});

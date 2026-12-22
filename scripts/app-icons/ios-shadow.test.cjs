@@ -30,9 +30,16 @@ test('the default icon and all four iOS alternatives use the exact opaque Shadow
   }
 });
 
-test('the launch storyboard uses the centered Shadow HD splash at all three scales', () => {
+test('the launch storyboard and privacy cover use the local MOVO mark and preserve the three legacy exports', () => {
   const storyboard = fs.readFileSync(path.join(root, 'Base.lproj/LaunchScreen.storyboard'), 'utf8');
-  assert.match(storyboard, /contentMode="scaleAspectFill"[^>]*image="Splash"/);
+  assert.match(storyboard, /contentMode="scaleAspectFit"[^>]*image="MOVOLoadingMark"/);
+  for (const axis of ['centerX', 'centerY']) assert.ok(storyboard.includes('firstAttribute="' + axis + '"'));
+  const scene = fs.readFileSync(path.join(root, 'SceneDelegate.swift'), 'utf8');
+  assert.match(scene, /UIImage\(named: "MOVOLoadingMark"\)/);
+  assert.ok(scene.includes('cover.isOpaque = true'));
+  const mark = fs.readFileSync(path.join(assets, 'MOVOLoadingMark.imageset', 'MOVOLoadingMark.svg'), 'utf8');
+  assert.deepEqual([...new Set(mark.match(/#[\da-f]{6}/gi))].sort(), ['#000000', '#10a866', '#bcc4ce']);
+  assert.doesNotMatch(mark, /<image|<script|href=|<text/i);
   const entries = catalog('Splash.imageset');
   assert.deepEqual(entries.map(entry => entry.scale).sort(), ['1x', '2x', '3x']);
   for (const { filename } of entries) {

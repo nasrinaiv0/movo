@@ -49,10 +49,23 @@ const matchesSaved = (local, remote, group) => sameSyncedFinanceFields(local, re
 function fromRemoteAfter(remote){
  return {financial_accounts:plain(remote.financial_accounts),transactions:plain(remote.transactions)};
 }
+// A remote deletion wins only when the local copy still matches its
+// ancestor and every missing row has a server-side deletion record.
+export async function withConfirmedRemovals(plan,owner,confirm) {
+ if(!confirm||!plan.conflicts.length)return plan;
+ const missing=plan.conflicts.filter(row=>row.reason==='remote_row_missing_without_tombstone'&&
+   sameFinanceRecord(row.base,row.local));
+ if(!missing.length||!await confirm(owner,missing))return plan;
+ const confirmed=new Set(missing),conflicts=plan.conflicts.filter(row=>!confirmed.has(row));
+ const download=[...plan.download,...missing.map(({group,id})=>({group,id,change:'delete'}))];
+ return {...plan,ok:!plan.issues.length&&!conflicts.length,download,conflicts,
+   counts:{...plan.counts,conflicts:conflicts.length,download:download.length}};
+}
+
 export async function reconcileAndCommitOfflineWorkspace({
  ownerId, workspace, fetchRemote, insertAccount, updateAccountCAS, insertTransaction, assertOwner,
  updateTransactionCAS, deleteTransactionCAS, uploadReceipt,
- shouldContinue = () => true,
+ shouldContinue = () => true, confirmRemovals,
 }){
  if(!UUID.test(String(ownerId||''))||workspace?.owner!==ownerId||workspace.version!==2)
    throw Error('Verified owner-scoped workspace is required to sync.');
@@ -67,7 +80,8 @@ export async function reconcileAndCommitOfflineWorkspace({
   ownerId,base:workspace.baseline,local:workspace.working,cloud,groups:SUPPORTED_SYNC_GROUPS,
   localDeletions:workspace.pendingDeletions,deletedRows:workspace.deletedRows,
  });
- const plan=planFor(remote);
+ const plan=await withConfirmedRemovals(planFor(remote),ownerId,confirmRemovals);
+ stop();
  if(!plan.ok)return {ok:false,reason:'review_required',plan,workspace};
  // Verify the whole batch before any remote write.
  for(const action of plan.upload)supportedAction(action);
@@ -85,6 +99,7 @@ export async function reconcileAndCommitOfflineWorkspace({
   stop();
   // Re-check auth before EVERY server mutation; RLS is the final authority.
   await assertOwner(ownerId);
+  stop();
   if(action.group==='financial_accounts'){
    if(action.change==='create')await insertAccount(action.record,ownerId);
    else await updateAccountCAS(action.record,revision(action),ownerId);
@@ -94,7 +109,7 @@ export async function reconcileAndCommitOfflineWorkspace({
   if(action.record.receipt_path?.startsWith?.('localreceipt:')){
    // The verified record now points at the private cloud copy of the receipt.
    action.record={...action.record,receipt_path:await uploadReceipt(action.record.receipt_path,action.record.id,ownerId)};
-   stop();await assertOwner(ownerId);
+   stop();await assertOwner(ownerId);stop();
   }
   if(action.change==='create')await insertTransaction(action.record,ownerId);
   else await updateTransactionCAS(action.record,revision(action),ownerId);
@@ -110,7 +125,8 @@ export async function reconcileAndCommitOfflineWorkspace({
    if(record)throw Error('Cloud confirmation still lists a deleted record; local changes remain pending.');
   }else if(!matchesSaved(action.record,record,action.group))throw Error('Cloud confirmation did not match device records; local changes remain pending.');
  }
- const remaining=planFor(confirmed);
+ const remaining=await withConfirmedRemovals(planFor(confirmed),ownerId,confirmRemovals);
+ stop();
  // Our own successful, separately verified uploads can appear as diverged
  // because cloud adds defaults/timestamps not present in the offline row.
  // Allow exactly those verified writes, but never ignore any unrelated row.

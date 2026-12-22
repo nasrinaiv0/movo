@@ -23,16 +23,14 @@ test.each([
   expect(safeNativeOAuthStage(stage)).toBe(expected);
 });
 
-test('App routes valid same-user callbacks to Home before the owner-identity fast path', () => {
+test('both a repeated auth callback and a new login route through the safe destination helper', () => {
   const app = fs.readFileSync(path.join(process.cwd(), 'src/App.js'), 'utf8');
-  const start = app.indexOf('const applySession = async (nextSession) => {');
-  const end = app.indexOf('getCurrentSession().then(applySession)', start);
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  const handler = app.slice(start, end);
-  expect(handler).toContain('viewAfterAuthenticatedSession(current, nextUserId)');
-  expect(handler.indexOf('viewAfterAuthenticatedSession(current, nextUserId)'))
-    .toBeLessThan(handler.indexOf('cloudAuthUserRef.current === nextUserId'));
+  const apply = app.slice(app.indexOf('const apply=(next,'),app.indexOf('openSession.current=apply;'));
+  const fast = apply.indexOf('owner===previous');
+  const end = apply.indexOf('return;',fast);
+  expect(fast).toBeGreaterThan(0);
+  expect(apply.slice(fast,end)).toContain('viewAfterAuthenticatedSession(current,owner)');
+  expect(apply.slice(end)).toContain('viewAfterAuthenticatedSession(current,owner)');
 });
 
 test('native callback failures show fixed stages without echoing provider details', () => {

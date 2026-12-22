@@ -4,6 +4,7 @@ import { billsSummary } from './bills';
 import { listBillPayments, listOccurrences } from './billsRepository';
 import { listGoalAllocations, listGoals, listLoans, listReceivables, listPlanAllocations } from './obligationsRepository';
 import { creditCardOutstanding, planGoalData, subscriptionBillData } from './financialPlanningIntegrations';
+import { t as tr } from './i18n';
 
 /*
  * Financial planning data shared by the Financial planning screen and the Home summary card:
@@ -81,15 +82,15 @@ export default function usePlanning(c) {
     const failed = requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
     setData({ loans, receivables, goals, allocations, planAllocations, occurrences, payments });
     setError(failed
-      ? (offline ? 'Some records have not been saved on this device yet. They appear once you are back online.'
-        : 'Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.')
+      ? (offline ? tr('Some records have not been saved on this device yet. They appear once you are back online.')
+        : tr('Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.'))
       : '');
     setLoaded(true);
   }, [cloud, offline]);
 
   useEffect(() => {
     reload().catch(error => {
-      setError(error?.message || 'Financial data could not be loaded. Please refresh.');
+      setError(error?.message || tr('Financial data could not be loaded. Please refresh.'));
       setLoaded(true);
     });
   }, [reload, c.accountsView]);

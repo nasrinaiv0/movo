@@ -9,6 +9,7 @@ import { isFresh } from '../lib/freshRecords';
 import BrandLogo from './BrandLogo';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { openSheetGlass, sheetGlassSupported } from '../lib/nativeSheetGlass';
+import { lockPageScroll } from '../lib/scrollLock';
 import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
 import { useLiquidLens, DROP_ZOOM } from './DockRefraction';
@@ -51,13 +52,13 @@ function NotificationBell({ label, onClick, dot, size, className }) {
   return <button type="button" className={`round-button notification-bell ${className}`.trim()} aria-label={label}
     data-bell-pulse={dot && pulse ? pulse : undefined} onClick={onClick}>
     <Icon key={pulse} name="bell" strokeWidth={1.9} size={size} />
-    {dot && <i className="red-dot" />}
+    {!!dot && <i className="red-dot" />}
   </button>;
 }
 
 export function IconButton({ icon, label, onClick, dot, size = 20, className = '' }) {
   if (icon === 'bell') return <NotificationBell {...{ label, onClick, dot, size, className }} />;
-  return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
+  return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{!!dot && <i className="red-dot" />}</button>;
 }
 
 /** Group the bare utility icons for assistive technology. Add stays separate. */
@@ -76,6 +77,12 @@ export function HeaderActions({ items }) {
   </>;
 }
 
+/** Progressive blur under a scrolled header, like UIKit's soft scroll edge: five backdrop
+    layers blur more strongly toward the top under a fading tint, so no edge line is drawn. */
+export function ScrollEdge() {
+  return <span className="scroll-edge" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>;
+}
+
 /** Large-title header used by the five root screens. */
 export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettings, unread, hideSearch, hideBell, action, headerActions, className = '' }) {
   const items = headerActions || [
@@ -84,6 +91,7 @@ export function RootHeader({ title, subtitle, onBack, onSearch, onBell, onSettin
     onSettings && { icon: 'gearSolid', className: 'header-settings-action', label: tr('Settings'), onClick: onSettings },
   ];
   return <header className={`screen-header root ${onBack ? 'has-back ' : ''}${className}`.trim()}>
+    <ScrollEdge />
     {onBack && <button type="button" className="back-button" aria-label={tr('Back')} onClick={onBack}><Icon name="back" size={22} /></button>}
     <div className="title-block"><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>
     <div className="header-actions"><HeaderActions items={items} /></div>
@@ -101,6 +109,7 @@ export function EmptyAction({ text, action, onAction }) {
 /** Back-arrow header used by sub-screens. */
 export function SubHeader({ title, onBack, right, className = '' }) {
   return <header className={('screen-header sub ' + className).trim()}>
+    <ScrollEdge />
     <button type="button" className="back-button" aria-label={tr('Back')} onClick={onBack}><Icon name="back" size={22} /></button>
     <h1>{title}</h1>
     <div className="header-actions">{right}</div>
@@ -188,6 +197,13 @@ export function SectionTitle({ children, action, onAction, icon }) {
   return <div className="section-title"><h2>{icon && <span className="section-title-icon" aria-hidden="true"><Icon name={icon} size={18} strokeWidth={2.1} /></span>}{children}</h2>{action && <button type="button" className="link-button" onClick={onAction}>{action}{' '}<Icon name="chevron" size={14} /></button>}</div>;
 }
 
+// Swipe-down dismissal: a long drag, or a short quick flick (as in UIKit sheets).
+const SHEET_DISMISS_DISTANCE = 110;
+const SHEET_FLICK_DISTANCE = 32;
+const SHEET_FLICK_SPEED = 0.55; // px per ms, measured over the last pointer moves
+const SHEET_FLICK_WINDOW_MS = 100;
+const SHEET_SETTLE = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
+
 export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false }) {
   const [closing, setClosing] = useState(false);
   const [dy, setDy] = useState(0);
@@ -204,8 +220,25 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
 
+  const settleAnim = useRef(null);
+  const [settling, setSettling] = useState(false);
+  // Stops a glide-back where it is and returns the sheet's current offset, so a re-grab or close starts from there.
+  const stopSettle = () => {
+    const anim = settleAnim.current;
+    const node = dialogRef.current;
+    if (!anim || !node) return null;
+    let offset = 0;
+    try { offset = Math.max(0, new DOMMatrixReadOnly(getComputedStyle(node).transform).m42 || 0); } catch { /* no DOMMatrix */ }
+    settleAnim.current = null;
+    anim.cancel();
+    setSettling(false);
+    return offset;
+  };
+
   const close = () => {
     if (closing || closeTimer.current !== null) return;
+    const offset = stopSettle();
+    if (offset) setDy(offset);
     if (!canAnimate()) { onClose(); return; }
     setClosing(true);
     closeTimer.current = setTimeout(onClose, 230);
@@ -265,6 +298,8 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
       if (previous && previous !== document.body && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };
   }, []);
+  // The page behind a modal sheet stays still; inline sheets are part of the page.
+  useEffect(() => (inline ? undefined : lockPageScroll()), []); // mount-only: a sheet never switches between inline and modal
   useEffect(() => {
     // Floating Quick Add has separate native button surfaces and no sheet panel.
     if (floating) return undefined;
@@ -273,14 +308,45 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     return () => { glassRef.current = null; glass.release(); };
   }, []); // mount-only: the sheet and backdrop nodes live as long as this component
   // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
-  useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0); }, [closing, dy]);
+  useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0 || settling); }, [closing, dy, settling]);
   closeRef.current = close;
-  const down = (e) => { drag.current = { y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ } };
-  const move = (e) => { if (drag.current) setDy(Math.max(0, e.clientY - drag.current.y)); };
-  const up = () => { if (!drag.current) return; const far = dy > 110; drag.current = null; if (far) close(); else setDy(0); };
+  const down = (e) => {
+    const offset = stopSettle() || 0;
+    if (offset) setDy(offset);
+    drag.current = { y: e.clientY - offset, samples: [{ dy: offset, t: e.timeStamp }] };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+  };
+  const move = (e) => {
+    if (!drag.current) return;
+    const next = Math.max(0, e.clientY - drag.current.y);
+    drag.current.samples = drag.current.samples.filter(s => e.timeStamp - s.t <= SHEET_FLICK_WINDOW_MS).concat({ dy: next, t: e.timeStamp });
+    setDy(next);
+  };
+  // A sheet let go short of dismissal glides back instead of jumping: the entrance animation's fill would
+  // otherwise hide the transform transition, so the return runs as its own short animation.
+  const settle = () => {
+    const node = dialogRef.current;
+    if (dy > 0 && node && typeof node.animate === 'function' && canAnimate()) {
+      const anim = node.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
+      settleAnim.current = anim;
+      setSettling(true);
+      // The iOS glass panel stays suspended until the sheet is back in place.
+      anim.onfinish = () => { if (settleAnim.current === anim) { settleAnim.current = null; setSettling(false); } };
+    }
+    setDy(0);
+  };
+  const up = (e) => {
+    if (!drag.current) return;
+    const { samples } = drag.current;
+    drag.current = null;
+    const first = samples[0];
+    const elapsed = e && first ? e.timeStamp - first.t : 0;
+    const speed = elapsed > 0 ? (dy - first.dy) / elapsed : 0;
+    if (dy > SHEET_DISMISS_DISTANCE || (dy > SHEET_FLICK_DISTANCE && speed > SHEET_FLICK_SPEED)) close(); else settle();
+  };
   const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
     <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setDy(0); }}><span className="sheet-grabber" /></div>}
+      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
       {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}
@@ -291,6 +357,8 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
 }
 
 export function Sparkline({ values, width = 170, height = 70 }) {
+  // A balance that never moved has no shape to show: the line would only lie along the card's bottom edge.
+  if (!values?.length || values.every(v => v === values[0])) return null;
   // Edge to edge: the line and its fill run to the card's right and bottom edges, leaving no gap.
   const d = smoothPath(values, width, height, 0, 10);
   return <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -367,6 +435,32 @@ export function TransactionRow({ t, show, refDate, chip, onOpen, accountLabel, t
       {chip && <em className={'pill tone-' + chipTone(t)}>{tr(chipLabel(t))}</em>}
     </span>
   </button>;
+}
+
+/**
+ * The account balance just before and just after one transaction (transaction details). `entries` come from
+ * lib/transactionRunningBalances: one per affected account (both sides of a transfer; a linked debit card shows its
+ * bank). Unknown results are absent, so nothing is shown for them. With balances hidden, values are masked and kept
+ * out of the accessible text too.
+ */
+export function TransactionBalanceChange({ entries, show }) {
+  const list = Array.isArray(entries) ? entries.filter(entry => Number.isFinite(entry?.before) && Number.isFinite(entry?.value)) : [];
+  if (!list.length) return null;
+  return <section className="tx-balance-change" aria-label={tr('Balance change')}>
+    {list.map(entry => {
+      const before = shown(show, money(entry.before, entry.currency));
+      const after = shown(show, money(entry.value, entry.currency));
+      const spoken = show ? `${entry.accountName}: ${tr(entry.beforeLabel || 'Balance before')} ${before}, ${tr(entry.label)} ${after}` : entry.accountName;
+      return <div key={entry.accountId || entry.accountName} className="tx-balance-pair" role="group" aria-label={spoken}>
+        <span className="tx-balance-account" aria-hidden="true">{entry.accountName}</span>
+        <span className="tx-balance-values" aria-hidden="true">
+          <span className="tx-balance-cell"><small>{tr(entry.beforeLabel || 'Balance before')}</small><b>{before}</b></span>
+          <Icon name="arrow" size={14} className="tx-balance-arrow" />
+          <span className="tx-balance-cell"><small>{tr(entry.label)}</small><b>{after}</b></span>
+        </span>
+      </div>;
+    })}
+  </section>;
 }
 
 export { BUCKETS };

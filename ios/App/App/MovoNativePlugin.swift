@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import LocalAuthentication
 import Security
+import CryptoKit
 import StoreKit
 import UniformTypeIdentifiers
 import ImageIO
@@ -17,11 +18,13 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setStatusNotice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setControlGlass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getInterfacePreferences", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureRemove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "referralDevice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getAppIconState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
@@ -117,7 +120,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             // Shared guide and form actions resize with the system. Larger
             // accessibility labels can still wrap beyond this minimum.
             "buttonHeight": Double(min(72, max(44, ceil(headline.lineHeight + 22)))),
-            "topBarHeight": Double(chrome?.topBarHeight ?? max(56, headline.lineHeight + 16) + 14),
+            "topBarHeight": Double(chrome?.topBarHeight ?? max(48, headline.lineHeight + 12) + 6),
             "railWidth": Double(chrome?.railWidth ?? 0),
             "reduceMotion": UIAccessibility.isReduceMotionEnabled,
             "reduceTransparency": UIAccessibility.isReduceTransparencyEnabled,
@@ -271,6 +274,41 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
+    // One referral award per device (owner, 2026-12-22). A random value of its own, in this device's Keychain only, which
+    // iOS currently keeps when the app is deleted. Sign-out must not remove it, so it is not an auth key. JavaScript
+    // receives a one-way hash. A read or write failure is reported: a temporary value would count as a new device.
+    private let referralDeviceQuery: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.nasrinai.movo.referral-device.v1",
+        kSecAttrAccount as String: "device"
+    ]
+
+    private func storedReferralDevice() -> (status: OSStatus, value: Data?) {
+        var query = referralDeviceQuery
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        return (status, item as? Data)
+    }
+
+    @objc func referralDevice(_ call: CAPPluginCall) {
+        var stored = storedReferralDevice()
+        if stored.status == errSecItemNotFound {
+            var add = referralDeviceQuery
+            add[kSecValueData as String] = Data(UUID().uuidString.utf8)
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let added = SecItemAdd(add as CFDictionary, nil)
+            if added == errSecSuccess || added == errSecDuplicateItem { stored = storedReferralDevice() }
+        }
+        guard stored.status == errSecSuccess, let value = stored.value, !value.isEmpty else {
+            call.reject("referral_device_unavailable")
+            return
+        }
+        let digest = SHA256.hash(data: Data("movo-referral-device:v1:ios:".utf8) + value)
+        call.resolve(["id": digest.map { String(format: "%02x", $0) }.joined()])
+    }
+
     @objc func secureRemove(_ call: CAPPluginCall) {
         guard let key = authKey(call) else { return }
         let status = SecItemDelete(authQuery(key) as CFDictionary)
@@ -282,6 +320,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private var chrome: GlassChrome?
+    private var statusNotice: GlassStatusNotice?
     private var sheetGlass: SheetGlass?
     private weak var controlGlass: ControlGlass?
 
@@ -467,6 +506,29 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func setStatusNotice(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), !id.isEmpty, id.count <= 48 else {
+            call.resolve(["shown": false])
+            return
+        }
+        let hide = call.getBool("hide") ?? false
+        let text = call.getString("message") ?? ""
+        let progress = call.getBool("progress") ?? false
+        let bottom = CGFloat(call.getDouble("bottom") ?? 80)
+        let width = CGFloat(call.getDouble("width") ?? 0)
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let host = self.bridge?.viewController?.view, !hide else {
+                if hide { self?.statusNotice?.hide(id) }
+                call.resolve(["shown": false])
+                return
+            }
+            if self.statusNotice == nil { self.statusNotice = GlassStatusNotice(host: host) }
+            let scale = width > 0 ? host.bounds.width / width : 1
+            let shown = self.statusNotice?.present(id, message: text, offset: bottom * scale, progress: progress) ?? false
+            call.resolve(["shown": shown])
+        }
+    }
+
     @objc func setChrome(_ call: CAPPluginCall) {
         let theme = call.getString("theme")
         let accent = call.getString("accent")
@@ -478,7 +540,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             if self.chrome == nil {
-                self.chrome = GlassChrome(host: host) { [weak self] data in
+                self.chrome = GlassChrome(host: host, scrollView: self.bridge?.webView?.scrollView) { [weak self] data in
                     self?.notifyListeners("chromeTap", data: data)
                 }
             }

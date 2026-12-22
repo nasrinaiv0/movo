@@ -53,6 +53,11 @@ jest.mock('./lib/usePlanEntitlement', () => {
   const platinum = { ...entitlement, tier: 'pro_plus' };
   return { usePlanEntitlement: () => ({ entitlement: mockShortcut.tier === 'pro_plus' ? platinum : entitlement, refreshEntitlement, entitlementReady: true }) };
 });
+jest.mock('./lib/liveSessions',()=>({
+  ...jest.requireActual('./lib/liveSessions'),
+  deviceList:async()=>[],confirmedRemovals:async()=>true,
+  readPulse:async owner=>{if(mockNet.down)throw mockOffline();return {owner,session:'a'.repeat(64),version:null};},
+}));
 jest.mock('./lib/supabaseClient', () => ({
   supabaseConfigured: true,
   supabase: {
@@ -111,7 +116,9 @@ jest.mock('./lib/offlineSyncCloudAdapter', () => {
   return { ...actual,
     insertOfflineTransaction: async (row, owner) => { guard(); mockCalls.insert.push([row, owner]); actual.offlineUploadProblem('transactions', row, row.user_id || '123e4567-e89b-42d3-a456-426614174000');
       const saved = { ...row, source: String(row.source).toLowerCase() === 'manual' ? 'manual' : row.source, updated_at: mockStamp() };
-      mockServer.transactions.push(saved); return saved; },
+      mockServer.transactions.push(saved);
+      mockServer.afterUpload?.();
+      return saved; },
     deleteOfflineTransactionCAS: async (id, revision, owner) => { guard(); mockCalls.remove.push([id, revision, owner]);
       const row = mockServer.transactions.find(item => item.id === id);
       if (!row) return false;
@@ -125,7 +132,8 @@ jest.mock('./lib/offlineSyncCloudAdapter', () => {
 // eslint-disable-next-line import/first
 import App from './App';
 // eslint-disable-next-line import/first
-import { loadOfflineWorkspace } from './lib/offlineWorkspaceStore';
+import * as offlineWorkspaceStore from './lib/offlineWorkspaceStore';
+import { loadOfflineWorkspace, saveOfflineWorkspace } from './lib/offlineWorkspaceStore';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 window.scrollTo = jest.fn();
@@ -173,10 +181,11 @@ describe('offline-first with Cloud Sync on', () => {
     mockFixtureDate = new Date(); mockFixtureDate.setMilliseconds(0);
     mockNet.down = false; mockRevision = 0; mockCalls.create = []; mockCalls.insert = []; mockCalls.remove = []; mockCalls.signOut = 0;
     mockCreate.mode = 'offline'; mockGate.resolve = null; mockGate.reject = null;
+    mockServer.afterUpload = null;
     mockServer.accounts = [{ id: ACCOUNT, user_id: OWNER, name: 'BPI', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', opening_balance: 5000, is_archived: false, display_order: 0, created_at: mockFixtureDate.toISOString(), updated_at: mockFixtureDate.toISOString() }];
     mockServer.transactions = [{ id: EXISTING, user_id: OWNER, account_id: ACCOUNT, transfer_to_account_id: null, transaction_type: 'expense', amount: 120, currency: 'PHP', merchant: 'Bakery', category: 'Food', note: null, occurred_at: mockFixtureDate.toISOString(), source: 'manual', external_reference: null, is_pending: false, created_at: mockFixtureDate.toISOString(), updated_at: mockStamp(), payment_reference: null, receipt_note: null, receipt_path: null, schedule_id: null }];
     window.localStorage.clear();
-    seedPreferenceFixture(OWNER, JSON.stringify({ planWelcomeSeen: true, onboarded: true, tutorialSeen: true }));
+    seedPreferenceFixture(OWNER, JSON.stringify({ planWelcomeSeen: true, onboarded: true, tutorialSeen: true, autoSyncOnReconnect:false }));
     container = document.createElement('div'); document.body.appendChild(container);
     root = createRoot(container);
     await act(async () => { root.render(<App />); });
@@ -203,7 +212,11 @@ describe('offline-first with Cloud Sync on', () => {
       expect(container.querySelector('.tx-form input[aria-label="Description"]').value).toBe('Sample Store');
       expect(container.querySelector('.tx-form .tx-save').textContent).toMatch(/Save Income/i);
       expect(mockCalls.create).toHaveLength(0);
-      await act(async () => container.querySelector('.tx-form .tx-save').click());
+      // Two events may arrive before React commits the disabled state.
+      await act(async () => {
+        const button=container.querySelector('.tx-form .tx-save');
+        button.click();button.click();
+      });
       await waitFor(() => loadOfflineWorkspace(OWNER).working.transactions.some(t => t.external_reference === 'TEST12345'), 'the confirmed offline record');
       const stored = loadOfflineWorkspace(OWNER).working.transactions.filter(t => t.external_reference === 'TEST12345');
       expect(stored).toHaveLength(1);
@@ -287,7 +300,13 @@ describe('offline-first with Cloud Sync on', () => {
     expect(mockServer.transactions).toHaveLength(1);
   });
 
-  test('with Cloud Sync on, "Save locally" on a CSV import updates every page and uploads the rows', async () => {
+  test.each([false, true])('CSV uploads reach a clean device copy with concurrent settings save = %s', async concurrent => {
+    const settings = { theme: 'dark', subscriptions: [{ id: 'verified-payment' }] };
+    if (concurrent) mockServer.afterUpload = () => {
+      const copy = loadOfflineWorkspace(OWNER);
+      expect(copy.dirty).toBe(true);
+      expect(saveOfflineWorkspace(OWNER, { ...copy, preferenceBase: settings })).toBe(true);
+    };
     await nav(container, 'Wallet');
     await click(container, 'More');
     await click(container, 'Import CSV');
@@ -298,10 +317,18 @@ describe('offline-first with Cloud Sync on', () => {
     await waitFor(() => container.textContent.includes('Preview · 1 valid row(s)'), 'the CSV preview');
     expect(container.textContent).toContain('upload to your MOVO account automatically');
     await click(container, 'Save records');
+    const writes = jest.spyOn(offlineWorkspaceStore, 'updateOfflineWorking');
     await click(container, 'Confirm save locally');
+    // The import keeps the journal's replayed row instead of rewriting the device
+    // copy, so a sync that started meanwhile is not sent into a 5 s backoff.
+    await waitFor(() => container.textContent.includes('Saved 1 transaction(s) on this device.'), 'the import summary');
+    const rewritten = writes.mock.calls.flatMap(([, working]) => working?.transactions || []).filter(t => t.merchant === 'Jollibee' && !t.user_id);
+    writes.mockRestore();
+    expect(rewritten).toEqual([]);
     // Shown on the pages at once, then uploaded through the verified sync and back in cloud mode.
     await waitFor(() => mockServer.transactions.some(t => t.merchant === 'Jollibee'), 'the automatic upload');
     await waitFor(() => loadOfflineWorkspace(OWNER).dirty === false, 'a clean device copy');
+    if (concurrent) expect(loadOfflineWorkspace(OWNER).preferenceBase).toEqual(settings);
     expect(mockCalls.insert).toEqual([[expect.objectContaining({ merchant: 'Jollibee', account_id: ACCOUNT, source: 'CSV Import' }), OWNER]]);
     await click(container, 'Close Import transactions');
     await nav(container, 'Transactions');
@@ -461,7 +488,8 @@ describe('offline-first with Cloud Sync on', () => {
     const kept = loadOfflineWorkspace(OWNER);
     expect(kept.dirty).toBe(true);
     expect(kept.working.transactions.some(t => t.merchant === 'Grab')).toBe(true);
-    expect(container.textContent).toContain('Logged out on this device. You were offline, so other devices were not signed out.');
+    expect(container.textContent).toContain('Signed out on this device.');
+    expect(container.querySelector('.bottom-nav, .side-nav')).toBeNull();
     expect(container.querySelector('.auth-card')).not.toBeNull();
     expect(container.textContent).not.toContain('Log out');
   });

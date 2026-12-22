@@ -1,4 +1,6 @@
 "use strict";
+const activeSession = require('../_lib/activeSession');
+
 const crypto = require("crypto");
 const {
   verifyApple,
@@ -18,7 +20,7 @@ module.exports = async function handler(req, res) {
     )?.[1];
     if (!bearer) throw new Error("unauthorized");
     const db = S.adminClient();
-    const { data, error } = await db.auth.getUser(bearer);
+    const { data, error } = await activeSession(db, bearer);
     if (error || !data?.user?.id) throw new Error("unauthorized");
     const user = data.user.id;
     if (!(await S.rpc(db, "movo_iap_rate_limit", { p_user_id: user })))

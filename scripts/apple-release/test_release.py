@@ -128,6 +128,28 @@ class Contract(unittest.TestCase):
             self.assertEqual(run.call_args.args[0:4], ('codesign', '--verify', '--deep', '--strict'))
             self.assertEqual(run.call_args.args[-1], watch)
 
+    def test_unsigned_builds_use_the_expected_sdk_and_platform(self):
+        from unsigned_builds import inspect_app
+        app = self.temp / 'App.app'
+        app.mkdir()
+        for platform in ('iphonesimulator', 'iphoneos'):
+            for sdk in ('27.1', '27.2', '27.3', '28.0'):
+                data = {**info(APP), 'DTPlatformName':platform, 'DTSDKName':platform + sdk}
+                (app / 'Info.plist').write_bytes(plistlib.dumps(data))
+                if sdk != '27.2':
+                    with self.assertRaises(ValueError):
+                        inspect_app(app, platform)
+                else:
+                    self.assertEqual(inspect_app(app, platform)['sdk'], platform + sdk)
+            data.update(DTSDKName=platform + '27.2', DTXcodeBuild='27B99')
+            (app / 'Info.plist').write_bytes(plistlib.dumps(data))
+            with self.assertRaises(ValueError):
+                inspect_app(app, platform)
+        (app / 'Info.plist').write_bytes(plistlib.dumps(info(APP)))
+        (app / 'embedded.mobileprovision').write_bytes(b'synthetic')
+        with self.assertRaisesRegex(ValueError, 'signing material'):
+            inspect_app(app, 'iphoneos')
+
     def test_exact_xcode_and_device_sdks(self):
         current = b'Xcode 27.2\nBuild version 27B52'
         with patch.object(release, 'run', side_effect=[current, b'27.2', b'27.2']):

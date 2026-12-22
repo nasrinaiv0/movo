@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import { RootHeader, SectionTitle, Sheet, Toggle } from '../components/ui';
-import { money, shown } from '../lib/format';
+import { money, shown, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { deleteRecord, useConfirm } from '../components/ConfirmDialog';
 import { cashbackTotals, estimateCashback } from '../lib/cashback';
@@ -126,7 +126,7 @@ export default function Cashback({ c }) {
     <SectionTitle>{tr('Estimated automatic cashback')}</SectionTitle>
     <div className="card list-card">
       {auto.length ? auto.map(entry => <div className="fp-row" key={entry.id}>
-        <span className="stat-icon tone-blue"><Icon name="sparkles" size={17} /></span>
+        <span className="stat-icon tone-blue"><Icon name="spark" size={17} /></span>
         <span className="fp-main"><strong>{entry.source}</strong><small>{entry.date} · {entry.account} · {entry.rate}% · {tr('Estimated')}</small></span>
         <span className="fp-amount"><b>{cash(entry.amount, entry.currency)}</b></span>
       </div>) : <p className="form-note">{tr('No automatic cashback estimates. Enable a rule and log purchases from that account.')}</p>}
@@ -137,7 +137,7 @@ export default function Cashback({ c }) {
       {rewardEstimates.length ? rewardEstimates.map(entry => <div className="fp-row" key={entry.id}>
         <span className="stat-icon tone-green"><Icon name="star" size={17} /></span>
         <span className="fp-main"><strong>{entry.merchant}</strong><small>{entry.date} · {loyaltyCards.find(card => card.id === entry.cardId)?.name || ''} · {tr('Estimated')}</small></span>
-        <span className="fp-amount"><b>+{entry.points.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
+        <span className="fp-amount"><b>+{entry.points.toLocaleString(getFormatLocale(), { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
       </div>) : <p className="form-note">{tr('No matching purchases have earned estimated reward points yet.')}</p>}
     </div>
 
@@ -159,7 +159,7 @@ export default function Cashback({ c }) {
       return <article className="card fp-goal cashback-rule" key={account.id}>
         <div className="fp-goal-head">
           <button type="button" className="reward-account-expand reward-row-toggle" aria-expanded={!!expandedAccounts['cash-'+account.id]}
-            onClick={() => expand('cash-'+account.id)} aria-label={'Edit cashback rule for '+(account.name || account.institution_name)}>
+            onClick={() => expand('cash-'+account.id)} aria-label={tr('Edit cashback rule for {name}', { name: account.name || account.institution_name })}>
             <span className="stat-icon tone-green"><Icon name={account.account_type === 'e_wallet' ? 'wallet' : 'bank'} size={17} /></span>
             <span className="fp-main"><strong>{account.institution_name || account.name}</strong><small>{tr(account.account_type === 'e_wallet' ? 'Digital wallet' : 'Bank account')}</small></span>
             <Icon name="chevron-down" size={17} className="reward-chevron"/>
@@ -174,18 +174,18 @@ export default function Cashback({ c }) {
           <label><input type="checkbox" checked={!!rule.verified} onChange={event => saveRules({
             ...rules, [account.id]: { ...rule, verified:event.target.checked, enabled:false },
           })}/>{tr("I verified my card's current conditions")}</label>
-          {!!rule.manualOnly && <small>This promotion needs store/device proof not present in transaction logs. Automatic estimation remains unavailable.</small>}
+          {!!rule.manualOnly && <small>{tr('This promotion needs store/device proof not present in transaction logs. Automatic estimation remains unavailable.')}</small>}
         </div>}
         <div className="cashback-rule-fields">
           <label className="cashback-field"><span>{tr('Cashback rate (%)')}</span><input className="cashback-input" type="number" inputMode="decimal" min="0" max="100" step="0.01" placeholder="e.g. 1.5" aria-label={tr('Cashback rate (%)')} value={rule.rate ?? ''} onChange={event => saveRules({ ...rules, [account.id]: { ...rule, rate: event.target.value } })} /></label>
           <label className="cashback-field"><span>{tr('Maximum per transaction')}</span><input className="cashback-input" type="number" inputMode="decimal" min="0" step="0.01" placeholder="" aria-label={tr('Maximum per transaction')} value={rule.cap ?? ''} onChange={event => saveRules({ ...rules, [account.id]: { ...rule, cap: event.target.value } })} /></label>
         </div>
         <div className="cashback-rule-fields">
-          <label className="cashback-field"><span>Eligible category</span><input className="cashback-input" placeholder={tr("e.g. Groceries")} value={rule.scopeCategory || ''} maxLength={70} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,scopeCategory:e.target.value,enabled:false} })}/></label>
-          <label className="cashback-field"><span>Merchant contains</span><input className="cashback-input" placeholder="Optional" value={rule.merchantContains || ''} maxLength={100} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,merchantContains:e.target.value,enabled:false} })}/></label>
-          <label className="cashback-field"><span>Monthly cap (₱)</span><input className="cashback-input" type="number" min="0" max="100000000" step="0.01" value={rule.monthlyCap ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,monthlyCap:e.target.value} })}/></label>
-          <label className="cashback-field"><span>Min receipt (₱)</span><input className="cashback-input" type="number" min="0" max="100000000" step="0.01" value={rule.minSpend ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,minSpend:e.target.value} })}/></label>
-          <label className="cashback-field"><span>Whole receipt step (₱)</span><input className="cashback-input" type="number" min="0" max="1000000" step="0.01" value={rule.fullSpendStep ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,fullSpendStep:e.target.value} })}/></label>
+          <label className="cashback-field"><span>{tr('Eligible category')}</span><input className="cashback-input" placeholder={tr("e.g. Groceries")} value={rule.scopeCategory || ''} maxLength={70} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,scopeCategory:e.target.value,enabled:false} })}/></label>
+          <label className="cashback-field"><span>{tr('Merchant contains')}</span><input className="cashback-input" placeholder={tr('Optional')} value={rule.merchantContains || ''} maxLength={100} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,merchantContains:e.target.value,enabled:false} })}/></label>
+          <label className="cashback-field"><span>{tr('Monthly cap (₱)')}</span><input className="cashback-input" type="number" min="0" max="100000000" step="0.01" value={rule.monthlyCap ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,monthlyCap:e.target.value} })}/></label>
+          <label className="cashback-field"><span>{tr('Min receipt (₱)')}</span><input className="cashback-input" type="number" min="0" max="100000000" step="0.01" value={rule.minSpend ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,minSpend:e.target.value} })}/></label>
+          <label className="cashback-field"><span>{tr('Whole receipt step (₱)')}</span><input className="cashback-input" type="number" min="0" max="1000000" step="0.01" value={rule.fullSpendStep ?? ''} onChange={e=>saveRules({ ...rules,[account.id]:{...rule,fullSpendStep:e.target.value} })}/></label>
         </div>
         <small className="form-note cashback-hint">{tr('Estimate only · based on logged purchases')}</small>
         </>}
@@ -212,9 +212,9 @@ export default function Cashback({ c }) {
         return <article className="card fp-goal cashback-rule" key={card.id}>
           <div className="fp-goal-head">
             <button type="button" className="reward-account-expand reward-row-toggle" aria-expanded={!!expandedAccounts['points-'+card.id]}
-              onClick={() => expand('points-'+card.id)} aria-label={'Edit points rule for '+card.name}>
+              onClick={() => expand('points-'+card.id)} aria-label={tr('Edit points rule for {name}', { name: card.name })}>
               <span className="stat-icon tone-green"><Icon name={card.type === 'tokens' ? 'star' : 'gift'} size={17} /></span>
-              <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString()} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString() + ' ' + tr('estimated') : ''}</small></span>
+              <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString(getFormatLocale())} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString(getFormatLocale()) + ' ' + tr('estimated') : ''}</small></span>
               <Icon name="chevron-down" size={17} className="reward-chevron"/>
             </button>
             <label className="reward-auto"><Toggle label={tr('Auto') + ' · ' + tr('Automatically estimate rewards for {name}', { name: card.name })}
@@ -225,7 +225,7 @@ export default function Cashback({ c }) {
           {!!rule.presetId && <div className="reward-rule-reference">
             <small>{rule.conditions || tr('Provider eligibility varies')}</small>
             <label><input type="checkbox" checked={!!rule.verified} onChange={e=>updateRewardRule(card.id,{verified:e.target.checked,enabled:false})}/>{tr('I verified current earning terms')}</label>
-            {!!rule.manualOnly && <button type="button" className="reward-manual-override" onClick={()=>updateRewardRule(card.id,{manualOnly:false,rateMode:'per100',enabled:false})}>Use custom spend-based rule instead</button>}
+            {!!rule.manualOnly && <button type="button" className="reward-manual-override" onClick={()=>updateRewardRule(card.id,{manualOnly:false,rateMode:'per100',enabled:false})}>{tr('Use custom spend-based rule instead')}</button>}
           </div>}
           <div className="cashback-rule-fields">
             <label className="cashback-field"><span>{tr('Payment account')}</span><select className="cashback-input" aria-label={tr('Payment account for {name}', { name: card.name })} value={rule.accountId || ''} onChange={event => {
@@ -235,15 +235,15 @@ export default function Cashback({ c }) {
             <label className="cashback-field"><span>{tr('Merchant name contains')}</span><input className="cashback-input" aria-label={tr('Merchant name contains for {name}', { name: card.name })} maxLength={100} placeholder={card.name} value={rule.merchantContains ?? card.name} onChange={event => updateRewardRule(card.id, { merchantContains: event.target.value })} /></label>
           </div>
           <div className="cashback-rule-fields">
-            <label className="cashback-field"><span>Calculation</span>
+            <label className="cashback-field"><span>{tr('Calculation')}</span>
               <select className="cashback-input" value={rule.rateMode==='perBlock'?'perBlock':'per100'}
                 onChange={e=>updateRewardRule(card.id,{rateMode:e.target.value,manualOnly:false,enabled:false})}>
-                <option value="perBlock">Points per spending threshold</option>
-                <option value="per100">Points per ₱100</option>
+                <option value="perBlock">{tr('Points per spending threshold')}</option>
+                <option value="per100">{tr('Points per ₱100')}</option>
               </select>
             </label>
-            {rule.rateMode==='perBlock' && <label className="cashback-field"><span>Spend for one block (₱)</span><input className="cashback-input" type="number" min="0.01" step="0.01" value={rule.spendUnit??''} onChange={e=>updateRewardRule(card.id,{spendUnit:e.target.value})}/></label>}
-            {rule.rateMode==='perBlock' && <label className="cashback-field"><span>Points per block</span><input className="cashback-input" type="number" min="0.01" step="0.01" value={rule.pointsPerBlock??''} onChange={e=>updateRewardRule(card.id,{pointsPerBlock:e.target.value})}/></label>}
+            {rule.rateMode==='perBlock' && <label className="cashback-field"><span>{tr('Spend for one block (₱)')}</span><input className="cashback-input" type="number" min="0.01" step="0.01" value={rule.spendUnit??''} onChange={e=>updateRewardRule(card.id,{spendUnit:e.target.value})}/></label>}
+            {rule.rateMode==='perBlock' && <label className="cashback-field"><span>{tr('Points per block')}</span><input className="cashback-input" type="number" min="0.01" step="0.01" value={rule.pointsPerBlock??''} onChange={e=>updateRewardRule(card.id,{pointsPerBlock:e.target.value})}/></label>}
           </div>
           {rule.rateMode!=='perBlock' && <div className="cashback-rule-fields">
             <label className="cashback-field"><span>{tr('Rewards per 100 spent')}</span><input className="cashback-input" aria-label={tr('Rewards per 100 spent for {name}', { name: card.name })} type="number" inputMode="decimal" min="0" max="100000" step="0.01" placeholder="1" value={rule.pointsPer100 ?? ''} onChange={event => updateRewardRule(card.id, { pointsPer100: event.target.value })} /></label>
@@ -265,7 +265,7 @@ export default function Cashback({ c }) {
         <label>{tr('Source / promotion')}<input maxLength="100" value={form.source || ''} onChange={event => setForm({ ...form, source: event.target.value })} /></label>
         <label>{tr('Bank or e-wallet')}<select value={form.accountId || ''} onChange={event => setForm({ ...form, accountId: event.target.value })}><option value="">{tr('Choose account (optional)')}</option>{wallets.map(account => <option key={account.id} value={account.id}>{account.institution_name || account.name}</option>)}</select></label>
         <label>{tr('Date received')}<input type="date" value={form.date || today()} onChange={event => setForm({ ...form, date: event.target.value })} /></label>
-        <label>{tr('Status')}<select value={form.status || 'Received'} onChange={event => setForm({ ...form, status: event.target.value })}><option>Received</option><option>Pending</option><option>Redeemed</option></select></label>
+        <label>{tr('Status')}<select value={form.status || 'Received'} onChange={event => setForm({ ...form, status: event.target.value })}><option value="Received">{tr('Received')}</option><option value="Pending">{tr('Pending')}</option><option value="Redeemed">{tr('Redeemed')}</option></select></label>
         <button className="primary-button">{tr('Save cashback')}</button>
       </form>
     </Sheet>}

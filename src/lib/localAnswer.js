@@ -1,5 +1,5 @@
 import { PRIMARY, categoryOf } from './categories';
-import { dayKey, monthKey } from './format';
+import { dayKey, monthKey, getFormatLocale } from './format';
 
 /*
  * Answers common money questions instantly from the records on this device, without NasrinAI:
@@ -53,7 +53,7 @@ export function answerLocally(text, { txs = [], accounts = [], budgets = [], upc
   }
   if (has(/\b(last|latest|recent|huli|pinakabago)\b.*\b(transaction|expense|purchase|record|gastos|bili)\b|\blast (one|thing)\b/, t)) {
     const last = txs[0]; if (!last) return 'You have no records yet.';
-    return `Your latest record: **${last.merchant}**, ${last.type === 'income' ? '+' : '−'}${fmt(last.amount)} (${categoryOf(last.category).label}) on ${new Date(last.date).toLocaleString()}.`;
+    return `Your latest record: **${last.merchant}**, ${last.type === 'income' ? '+' : '−'}${fmt(last.amount)} (${categoryOf(last.category).label}) on ${new Date(last.date).toLocaleString(getFormatLocale())}.`;
   }
   if (has(/\b(most|top|biggest|largest|pinakamalaki|pinakamarami)\b/, t)) {
     const by = {}; inPeriod.filter(x => x.type === 'expense').forEach(x => { const k = categoryOf(x.category).label; by[k] = (by[k] || 0) + x.amount; });

@@ -19,6 +19,7 @@ import { effectiveScenery, seasonFor, seasonalOn } from '../lib/seasonalScenery'
 import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
+import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
@@ -338,6 +339,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
     { title: tr('Appearance'), rows: [
       { guide: 'appearance', icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
       { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance') },
+      { icon: 'layers', title: tr('Depth and shadows'), sub: `${tr(depthLabel(prefs.depth))} · ${depthOf(prefs.depth)}%`, onClick: () => go('Appearance') },
       { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance') },
       { icon: 'pin', title: tr('Country or region'), sub: c.country ? countryName(c.country, c.lang?.locale) : tr('Not set'), onClick: () => c.openCountry?.() },
       { icon: 'globe', title: tr('Language'), sub: c.lang?.name || 'English', onClick: () => c.openLanguage?.() },
@@ -571,6 +573,17 @@ export function TextSettings({ c }) {
   </section>;
 }
 
+function DepthSetting({ c: { prefs, setPref } }) {
+  const depth = depthOf(prefs.depth);
+  const label = tr(depthLabel(depth));
+  return <section className="card pad depth-settings">
+    <label className="clarity"><span className="clarity-top"><b>{tr('Cards, sheets and buttons')}</b><em>{label} · {depth}%</em></span>
+      <input type="range" min="0" max="100" step="5" value={depth} aria-label={tr('Depth and shadows')} aria-valuetext={`${label}, ${depth}%`} onChange={e => setPref('depth', Number(e.target.value))} style={{ '--fill': `${depth}%` }} />
+      <span className="clarity-ends"><small>{tr('Flat')}</small><small>{tr('Deep')}</small></span></label>
+    {depth !== DEFAULT_DEPTH && <button type="button" className="link-button" onClick={() => setPref('depth', DEFAULT_DEPTH)}>{tr('Reset depth')}</button>}
+  </section>;
+}
+
 export function Appearance({ c }) {
   const { prefs, setPref, go } = c;
   return <>
@@ -598,6 +611,10 @@ export function Appearance({ c }) {
         </section>
       </section>
       <section className="settings-group">
+        <h2 className="group-title">{tr('Depth and shadows')}</h2>
+        <DepthSetting c={c} />
+      </section>
+      <section className="settings-group">
         <h2 className="group-title">{tr('Home header')}</h2>
         <HomeHeroPicker c={c} />
       </section>
@@ -612,8 +629,8 @@ export function Appearance({ c }) {
       <section className="settings-group">
         <h2 className="group-title">{tr('Display & Layout')}</h2>
         <section className="card menu-card">
-          <Row icon="layout" title={tr('Compact Mode')} sub="Show more content" chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
-          <Row icon="palette" title={tr('Show Category Colors')} sub="Use colors for transaction categories" chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
+          <Row icon="layout" title={tr('Compact Mode')} sub={tr('Show more content')} chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
+          <Row icon="palette" title={tr('Show Category Colors')} sub={tr('Use colors for transaction categories')} chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
           <Row icon="gift" title={tr('Holiday themes')} chevron={false} right={<Toggle checked={prefs.seasonalDecor !== false} onChange={v => setPref('seasonalDecor', v)} label={tr('Holiday themes')} />} />
           <Row icon="grid" title={tr('Colour-coded icons')} sub={tr('A colour for each tool in Menu and Profile')} chevron={false} right={<Toggle checked={prefs.iconColors !== false} onChange={v => setPref('iconColors', v)} label={tr('Colour-coded icons')} />} />
           <Row icon="card" title={tr('Card View Style')} sub={tr('Bank card or account tile, from Wallet → Sort & view')} onClick={() => go('Wallet')} />

@@ -3,7 +3,7 @@
 // services or seeded preferences. Save only fictional entries in this context.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { chromium, webkit } = require('playwright');
+const { chromium, webkit } = process.env.GUIDE_BROWSER_PATH ? require('playwright-core') : require('playwright');
 const { createMovoServer } = require('../serve-movo.cjs');
 const { chapters } = require('../../src/components/guideTimeline.json');
 
@@ -33,10 +33,11 @@ async function walkthrough(page) {
   const tap = async selector => (await target(selector)).click();
   const next = async selector => { await target(selector); await click('.live-guide-next'); };
   const nav = name => tap('nav [data-nav-target="' + name + '"]');
+  await click('.movo-film .film-start');
   await click('.intro-skip');
-  await click('.plan-offer-sheet .sheet-close');
   await click('.setup-agreement-check input');
   await click('.setup-agreement-accept');
+  await click('.plan-offer-sheet .sheet-close');
   await nav('Wallet');
   for (const kind of ['bank', 'card', 'e_wallet', 'rewards']) {
     await tap('.header-add-action');

@@ -22,13 +22,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let cover = UIView(frame: window.bounds)
         cover.backgroundColor = .systemBackground
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        let title = UILabel(frame: cover.bounds)
-        title.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        title.text = "MOVO"
-        title.textAlignment = .center
-        title.textColor = .secondaryLabel
-        title.font = .systemFont(ofSize: 24, weight: .semibold)
-        cover.addSubview(title)
+        cover.isOpaque = true
+        cover.accessibilityViewIsModal = true
+        let mark = UIImageView(image: UIImage(named: "MOVOLoadingMark"))
+        mark.translatesAutoresizingMaskIntoConstraints = false
+        mark.contentMode = .scaleAspectFit
+        mark.isAccessibilityElement = true
+        mark.accessibilityLabel = "MOVO"
+        cover.addSubview(mark)
+        NSLayoutConstraint.activate([
+            mark.widthAnchor.constraint(equalToConstant: 92),
+            mark.heightAnchor.constraint(equalToConstant: 80),
+            mark.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+            mark.centerYAnchor.constraint(equalTo: cover.centerYAnchor)
+        ])
         window.addSubview(cover)
         sensitiveSnapshotCover = cover
     }

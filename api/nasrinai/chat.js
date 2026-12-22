@@ -1,5 +1,7 @@
 const { hasPlan } = require('../lib/planAccess');
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 
 const { createClient } = require('@supabase/supabase-js');
 const { classifyNasrinAIKeyFormat } = require('./key-format.cjs');
@@ -318,7 +320,7 @@ module.exports = async function handler(req, res) {
   try {
     const token = match[1];
     const db = createUserClient(supabaseUrl, anonKey, token);
-    const { data: authData, error: authError } = await db.auth.getUser(token);
+    const { data: authData, error: authError } = await activeSession(db, token);
     if (authError || !authData?.user?.id) return json(res, 401, { error: 'invalid_session' });
     const userId = authData.user.id;
     const hasConsent = () => hasFinancialConsent(db, userId);

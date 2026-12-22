@@ -214,7 +214,7 @@ export default function ScannerSheet({ show, onLog, onClose, accounts = [], fx, 
       </div>
     </div>}
     {mode === 'consent' && <div className="scan-consent">
-      <Icon name="sparkles" size={28} />
+      <Icon name="spark" size={28} />
       <strong>{tr('AI receipt scan')}</strong>
       <p>{tr("With your permission, this receipt image or extracted PDF text is sent to MOVO's AI provider to read and categorize it. Do not scan PINs, CVVs or one-time codes. You can discard it without logging.")}</p>
       <div className="sheet-actions">
@@ -258,7 +258,7 @@ export default function ScannerSheet({ show, onLog, onClose, accounts = [], fx, 
           <strong>{validAmount(logAmount) ? totalLabel(logAmount, accountCurrency) : accountCurrency}</strong>
         </div>
         {statementValue === null && (hasEstimate
-          ? <small>{tr('Reference rate')} · {totalLabel(1, receiptCurrency)} = {accountCurrency} {Number(providerRate.toPrecision(6))} · {new Date(providerTime).toISOString().slice(0, 10)} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a></small>
+          ? <small>{tr('Reference rate')} · {totalLabel(1, receiptCurrency)} = {accountCurrency} {Number(providerRate.toPrecision(6))} · {new Date(providerTime).toISOString().slice(0, 10)} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">{tr('Rates by Exchange Rate API')}</a></small>
           : <small role="status">{loadingRate ? tr('Getting exchange rate…') : tr('Rate unavailable')}</small>)}
         {statementValue !== null && <label>{tr('Amount ({code})', { code: accountCurrency })}<input
           inputMode="decimal" maxLength={15} value={statementValue}

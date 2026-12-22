@@ -1,6 +1,10 @@
 /** @jest-environment node */
 'use strict';
 
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
+
 const handler = require('../../api/nasrinai/chat');
 const { transcribeAudio } = require('../../api/nasrinai/transcription.cjs');
 const { createClient } = require('@supabase/supabase-js');

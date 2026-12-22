@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
+import EmptyState from '../components/EmptyState';
 import { RootHeader, Chips, SectionTitle, Bars, Donut, Legend, TransactionRow, Money, Trend } from '../components/ui';
 import { money, shown, monthLabel, dayKey, monthKey, relativeDay, longDate, formatDate } from '../lib/format';
 import { t as tr } from '../lib/i18n';
@@ -181,13 +182,13 @@ export default function Transactions({ c }) {
 
       {txFilter === 'Transfers' && <section className="card transfer-card" aria-label={tr('Total transfers')}>
         <span className="tile tone-blue big"><Icon name="transfer" size={26} /></span>
-        <div><small>{tr('Total Transfers')}</small><div className="balance-amount md">{shown(show, money(monthStats.transfers))}</div><small>{monthStats.transferCount} transactions</small></div>
+        <div><small>{tr('Total Transfers')}</small><div className="balance-amount md">{shown(show, money(monthStats.transfers))}</div><small>{tr('{n} transactions', { n: monthStats.transferCount })}</small></div>
         <Bars values={monthStats.bars.slice(-6)} />
       </section>}
 
       {txFilter === 'Income' && <section className="card transfer-card income" aria-label={tr('Total income')}>
         <span className="tile tone-green big"><Icon name="arrowDown" size={26} /></span>
-        <div><small>{tr('Total Income')}</small><div className="balance-amount md">{shown(show, money(monthStats.income))}</div><small>{monthStats.incomeCount} transactions</small></div>
+        <div><small>{tr('Total Income')}</small><div className="balance-amount md">{shown(show, money(monthStats.income))}</div><small>{tr('{n} transactions', { n: monthStats.incomeCount })}</small></div>
       </section>}
 
     </div>
@@ -203,7 +204,7 @@ export default function Transactions({ c }) {
         <div className="card list-card">{g.items.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={calendarDate} chip timeOnly={sort === 'Date'} accountLabel={txFilter === 'Transfers' ? `${t.accountName} → ${t.transferToAccountName || 'Unknown account'}` : t.type === 'allocation' ? t.accountName : undefined} onOpen={c.openTx} />)}</div>
       </section>)}
       {moreRows > 0 && !(txFilter === 'All' && !expanded) && <div ref={moreRef} className="tx-more"><button type="button" className="link-button" onClick={() => setShownRows(n => n + ROW_PAGE)}>{tr('Show more ({n} left)', { n: moreRows })}</button></div>}
-      {!monthTxs.length && <div className="card empty-card"><Icon name="list" size={28} /><h3>{tr(c.txs?.length ? 'No transactions' : 'No transactions yet')}</h3>{c.txs?.length > 0 && <p>{tr('Nothing matches this view. Try another month or filter, or add a record.')}</p>}<button type="button" className="primary-button" onClick={() => c.openForm('expense')}><Icon name="plus" size={16} /> {tr('Add transaction')}</button></div>}
+      {!monthTxs.length && <EmptyState mascot={c.txs?.length ? 'thinking' : 'waving'} title={tr(c.txs?.length ? 'No transactions' : 'No transactions yet')} body={c.txs?.length > 0 ? tr('Nothing matches this view. Try another month or filter, or add a record.') : undefined}><button type="button" className="primary-button" onClick={() => c.openForm('expense')}><Icon name="plus" size={16} /> {tr('Add transaction')}</button></EmptyState>}
     </div>
   </>;
 }

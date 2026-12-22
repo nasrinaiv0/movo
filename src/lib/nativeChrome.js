@@ -34,9 +34,17 @@ export function readChrome(doc = document) {
   // A partially open display uses the WebView's pane-local controls. Full-window
   // bars could straddle the hinge or mask the controls on the other side.
   const segmented = !!doc.querySelector('.movo-app.layout-pane');
-  const overlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"], .search-overlay, .log-prompt');
+  // Launch, sign-in, lock, setup and other full dialogs hide the bars at once, so no ghost image survives them.
+  // An ordinary sheet (transaction details, pickers) lets them fade with its own motion instead of blinking out,
+  // and from the moment it starts closing the bars fade back in step with it (Build 1.0.25 feedback). Taps and
+  // VoiceOver leave the bars immediately either way; the native side applies `transition` only to the alpha.
+  const hardOverlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"]:not(:is(.sheet, .floating-actions)), .search-overlay, .log-prompt');
+  const sheetOverlay = !!doc.querySelector('[aria-modal="true"]:is(.sheet, .floating-actions):not(.closing)');
+  const overlay = hardOverlay || sheetOverlay;
+  const transition = hardOverlay ? 'instant' : 'fade';
   return {
     overlay,
+    transition,
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),
     top: {
       hidden: overlay || !header,
@@ -157,8 +165,8 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
+      top: { ink, transition: state.transition, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     // An icon-only tab has no visible label to fall back to. Keep MOVO's web
@@ -219,25 +227,28 @@ export function startNativeChrome() {
   const accentObserver = new MutationObserver(() => schedule());
   const observer = new MutationObserver(() => schedule());
   observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true, attributeFilter: ['class', 'dir', 'aria-label', 'aria-current', 'aria-modal', 'disabled', 'aria-disabled', 'data-appearance', 'data-bell-pulse'] });
+  // UIKit has already highlighted the tapped tab. Clear the last payload so an unchanged page is sent again and
+  // the highlight returns to the real tab.
+  const refuse = () => { last = ''; schedule(); };
   const tap = MovoNative.addListener('chromeTap', ({ kind, index, label, backTarget }) => {
     if (stopped) return;
     // A native event can arrive during a screen/rail replacement. Never route
     // a positional event to a different or no-longer-current web control.
     const live = readChrome(document);
-    if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) return;
+    if (live.overlay || (kind === 'tab' ? live.dock.hidden : live.top.hidden)) { refuse(); return; }
     if (kind === 'back' && typeof backTarget === 'string') {
       const screen = document.querySelector('main.screen');
       if (backTarget === activeBackTarget && backTarget === backTargets.get(screen)
         && label === live.top.backLabel && !live.top.backDisabled) live.buttons.back?.click();
-      else schedule();
+      else refuse();
       return;
     }
     const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
     const target = select(buttons);
     const current = select(live.buttons);
     const expectedLabel = kind === 'back' ? live.top.backLabel : kind === 'action' ? live.top.actions[index]?.label : kind === 'tab' ? live.dock.tabs[index]?.label : undefined;
-    if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { schedule(); return; }
-    if (typeof label === 'string' && label !== expectedLabel) { schedule(); return; }
+    if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { refuse(); return; }
+    if (typeof label === 'string' && label !== expectedLabel) { refuse(); return; }
     target.click();
   });
   sync();

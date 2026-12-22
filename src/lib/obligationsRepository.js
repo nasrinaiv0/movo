@@ -33,9 +33,9 @@ const validDate = value => {
 async function listAccountingPostingsFromCloud() {
   const client=requireClient();
   const [postings,loans,receivables]=await Promise.all([
-    fetchAllRows(()=>client.from('accounting_postings').select('id,account_id,signed_amount,currency,source_type,source_id,occurred_at').order('occurred_at',{ascending:false}).order('id',{ascending:false})),
-    fetchAllRows(()=>client.from('loan_events').select('id,transaction_id').order('id',{ascending:true})),
-    fetchAllRows(()=>client.from('receivable_events').select('id,transaction_id').order('id',{ascending:true})),
+    fetchAllRows(()=>client.from('accounting_postings').select('id,account_id,signed_amount,currency,source_type,source_id,occurred_at', {count:'exact'}).order('occurred_at',{ascending:false}).order('id',{ascending:false})),
+    fetchAllRows(()=>client.from('loan_events').select('id,transaction_id', {count:'exact'}).order('id',{ascending:true})),
+    fetchAllRows(()=>client.from('receivable_events').select('id,transaction_id', {count:'exact'}).order('id',{ascending:true})),
   ]);
   const links=new Map([...loans.map(row=>['loan_event:'+row.id,row.transaction_id]),...receivables.map(row=>['receivable_event:'+row.id,row.transaction_id])]);
   return postings.map(row=>({...row,transaction_id:links.get(row.source_type+':'+row.source_id)||null,
@@ -46,22 +46,23 @@ async function listAccountingPostingsFromCloud() {
 async function listAccountingActivitiesFromCloud() {
   const client = requireClient();
   const [loanResult, receivableResult, allocationResult] = await Promise.all([
-    fetchAllRows(() => client.from('loan_events').select('id,event_type,amount,currency,occurred_at,note').in('event_type', ['interest_payment','fee']).is('reversed_at', null).order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
-    fetchAllRows(() => client.from('receivable_events').select('id,event_type,amount,currency,occurred_at,note').eq('event_type', 'written_off').is('reversed_at', null).order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
-    fetchAllRows(() => client.from('allocation_events').select('id,allocation_id,source_type,source_id,source_name,account_id,event_type,amount,currency,note,occurred_at').order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
+    fetchAllRows(() => client.from('loan_events').select('id,event_type,amount,currency,occurred_at,note', {count:'exact'}).in('event_type', ['interest_payment','fee']).is('reversed_at', null).order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
+    fetchAllRows(() => client.from('receivable_events').select('id,event_type,amount,currency,occurred_at,note', {count:'exact'}).eq('event_type', 'written_off').is('reversed_at', null).order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
+    fetchAllRows(() => client.from('allocation_events').select('id,allocation_id,source_type,source_id,source_name,account_id,event_type,amount,currency,note,occurred_at', {count:'exact'}).order('occurred_at', { ascending: false }).order('id', { ascending: false })).then(data => ({ data, error: null })),
   ]);
   if (loanResult.error) throw loanResult.error;
   if (receivableResult.error) throw receivableResult.error;
   if (allocationResult.error) throw allocationResult.error;
 
   const allocationIds = [...new Set((allocationResult.data || []).map(row => row.allocation_id).filter(Boolean))];
+  // Unbounded UUID filters overflow the URL on a mature account. These
+  // owner-scoped queries include only the fields needed for active state.
+  const states = table => fetchAllRows(() => client.from(table)
+    .select('id,status,amount', {count:'exact'}).order('id'));
   const [goalState, planState] = allocationIds.length ? await Promise.all([
-    client.from('goal_allocations').select('id,status,amount').in('id', allocationIds),
-    client.from('plan_funding_allocations').select('id,status,amount').in('id', allocationIds),
-  ]) : [{ data: [], error: null }, { data: [], error: null }];
-  if (goalState.error) throw goalState.error;
-  if (planState.error) throw planState.error;
-  const activeAllocations = new Set([...(goalState.data || []), ...(planState.data || [])]
+    states('goal_allocations'),states('plan_funding_allocations'),
+  ]) : [[], []];
+  const activeAllocations = new Set([...goalState, ...planState]
     .filter(row => row.status === 'allocated' && Number(row.amount) > 0).map(row => row.id));
 
   const loanRows = (loanResult.data || []).map(row => ({ ...row, transaction_type: 'expense', type: 'expense', category: row.event_type === 'fee' ? 'Loan fees' : 'Interest', merchant: row.event_type === 'fee' ? 'Loan fee' : 'Loan interest', source: 'accounting_event', account_id: null, transfer_to_account_id: null }));
@@ -78,7 +79,7 @@ async function listAccountingActivitiesFromCloud() {
 }
 
 async function listLoansFromCloud() {
-  return unwrap(await requireClient().from('financial_loans').select('*').order('created_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('financial_loans').select('*', {count:'exact'}).order('created_at', { ascending: false }).order('id'));
 }
 export async function createLoan(input, userId) {
   if (!userId) throw new Error('A signed-in user is required.');
@@ -123,7 +124,7 @@ export async function recoverPendingLoan(owner) {
 }
 async function listLoanEventsFromCloud(loanId) {
   if (!loanId) throw new Error('A loan ID is required.');
-  return unwrap(await requireClient().from('loan_events').select('*').eq('loan_id', loanId).order('occurred_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('loan_events').select('*', {count:'exact'}).eq('loan_id', loanId).order('occurred_at', { ascending: false }).order('id'));
 }
 
 /** Metadata edits preserve the posted principal and payment ledger. */
@@ -164,7 +165,7 @@ export async function recordLoanEvent(input) {
 }
 
 async function listReceivablesFromCloud() {
-  return unwrap(await requireClient().from('financial_receivables').select('*').order('created_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('financial_receivables').select('*', {count:'exact'}).order('created_at', { ascending: false }).order('id'));
 }
 export async function createReceivable(input, userId) {
   if (!userId) throw new Error('A signed-in user is required.');
@@ -219,7 +220,7 @@ export async function deleteReceivable(receivableId, userId) {
 
 async function listReceivableEventsFromCloud(receivableId) {
   if (!receivableId) throw new Error('A receivable ID is required.');
-  return unwrap(await requireClient().from('receivable_events').select('*').eq('receivable_id', receivableId).order('occurred_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('receivable_events').select('*', {count:'exact'}).eq('receivable_id', receivableId).order('occurred_at', { ascending: false }).order('id'));
 }
 export async function recordReceivableEvent(input) {
   const amount = validAmount(input?.amount);
@@ -235,7 +236,7 @@ export async function recordReceivableEvent(input) {
 }
 
 async function listGoalsFromCloud() {
-  return unwrap(await requireClient().from('savings_goals').select('*').order('created_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('savings_goals').select('*', {count:'exact'}).order('created_at', { ascending: false }).order('id'));
 }
 export async function createGoal(input, userId) {
   if (!userId) throw new Error('A signed-in user is required.');
@@ -247,7 +248,7 @@ export async function createGoal(input, userId) {
 }
 async function listGoalAllocationsFromCloud(goalId) {
   if (!goalId) throw new Error('A goal ID is required.');
-  return unwrap(await requireClient().from('goal_allocations').select('*').eq('goal_id', goalId).order('created_at', { ascending: false }));
+  return fetchAllRows(() => requireClient().from('goal_allocations').select('*', {count:'exact'}).eq('goal_id', goalId).order('created_at', { ascending: false }).order('id'));
 }
 /** Server-side function locks the goal and prevents an allocation from exceeding eligible account funds. */
 export async function allocateToGoal(input) {
@@ -267,7 +268,7 @@ export async function releaseGoalAllocation(allocationId) {
 
 /** Account-backed plan reservations; these are earmarks, not cash transactions. */
 async function listPlanAllocationsFromCloud() {
-  return unwrap(await requireClient().from('plan_funding_allocations').select('*').order('created_at', { ascending: false }).limit(2000));
+  return fetchAllRows(() => requireClient().from('plan_funding_allocations').select('*', {count:'exact'}).order('created_at', { ascending: false }).order('id'));
 }
 export async function allocatePlanFunds(input) {
   const amount = validAmount(input?.amount, 'Allocation');

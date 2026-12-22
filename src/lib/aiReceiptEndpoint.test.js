@@ -1,4 +1,8 @@
 'use strict';
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
+
 const {normalizeReceipt,readProviderResponse,buildProviderBody}=require('../../api/receipts/receiptScanCore.cjs');
 const {scan,validPayload}=require('../../api/receipts/scan.js');
 const response=()=>({statusCode:200,headers:{},body:'',status(v){this.statusCode=v;return this;},setHeader(k,v){this.headers[k.toLowerCase()]=v;return this;},end(v){this.body=v||'';return this;}});

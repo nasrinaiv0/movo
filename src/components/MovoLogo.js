@@ -29,15 +29,15 @@ export const MARK_PATHS = {
   clasp: 'M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z',
 };
 
-export function MovoMark({ size = 40, tone = 'color', className = '', title, animatePalette = false }) {
+export function MovoMark({ size = 40, tone = 'color', className = '', title, animatePalette = false, loading = false }) {
   const token = Object.hasOwn(LOGO_TONES, tone) ? tone : 'color';
-  const t = LOGO_TONES[token];
+  const t = loading ? { dark:'#10a866', light:'#bcc4ce', mid:'#000000' } : LOGO_TONES[token];
   const [failed, setFailed] = useState(null);
   // The 512px exports have padding around the wallet. Map its ink bounds
   // (95,127)–(428,385) to the original logo coordinates, including the clasp.
-  const showArtwork = failed !== token;
+  const showArtwork = !loading && failed !== token;
   const uid = useId().replace(/:/g, '');
-  const metal = t.metal;
+  const metal = loading ? null : t.metal;
   const paint = key => (metal ? `url(#mm-${key}-${uid})` : t[key]);
   return <svg className={`movo-mark${metal ? ' is-metal' : ''} ${className}`.trim()} width={size} height={Math.round(size * 104 / 120)} viewBox={MARK_VIEWBOX} data-depth={showArtwork ? 'shadow' : undefined} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
     {showArtwork && <image href={(process.env.PUBLIC_URL || '') + '/shadow/' + token + '-mark.png'}
@@ -46,7 +46,7 @@ export function MovoMark({ size = 40, tone = 'color', className = '', title, ani
       {metal && <defs>{['light', 'mid', 'dark'].map(key => <linearGradient key={key} id={`mm-${key}-${uid}`} x1="0" y1="0" x2="1" y2="1">
         {metal[key].map((color, i) => <stop key={i} offset={`${(i / (metal[key].length - 1)) * 100}%`} stopColor={color} />)}
       </linearGradient>)}</defs>}
-      <g className={showArtwork ? 'mv-wallet-palette' : undefined}>
+      <g className={showArtwork || loading ? 'mv-wallet-palette' : undefined}>
       <path className="mm-dark" d={MARK_PATHS.body} fill={paint('dark')} data-tone={t.dark} />
       <path className="mm-light" d={MARK_PATHS.flapLeft} fill={paint('light')} data-tone={t.light} />
       <path className="mm-mid" d={MARK_PATHS.flapRight} fill={paint('mid')} data-tone={t.mid} />

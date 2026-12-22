@@ -1,3 +1,7 @@
+
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
 jest.mock('@supabase/supabase-js', () => ({ createClient: jest.fn() }));
 const { createClient } = require('@supabase/supabase-js');
 const route = require('../../api/chat');

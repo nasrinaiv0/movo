@@ -4,6 +4,7 @@ import {QRCodeCanvas} from 'qrcode.react';
 import ReferralSheet from '../../src/components/ReferralSheet';
 import OwnerWithdrawals from '../../src/owner/OwnerWithdrawals';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/owner/OwnerConsole.css';
 const uid='00000000-0000-4000-8000-000000000701',id='00000000-0000-4000-8000-000000000702';
 const session={user:{id:uid},access_token:'synthetic-only'};

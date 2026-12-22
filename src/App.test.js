@@ -724,11 +724,11 @@ describe('MOVO finance frontend', () => {
     openProfile(container);
     clickButton(container, 'Terms of Service');
     expect(container.querySelector('h1').textContent).toBe('Terms of Service');
-    expect(container.textContent).toContain('Effective date: December 1, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).toContain('Custom card-sticker artwork is processed and saved on your device');
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
-    expect(container.textContent).toContain('Effective date: December 7, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).not.toContain('not yet been published');
     expect(container.textContent).toContain('removal is not guaranteed on day 90');
     expect(container.textContent).toContain('Data Privacy Act of 2012');
@@ -858,17 +858,14 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).not.toContain('Expense Recorded');
   });
 
-  test('choosing a live search result opens its transaction', () => {
+  test('choosing a live search result opens its transaction', async () => {
     nav(container, 'Transactions');
     clickButton(container, 'Search');
     const input = container.querySelector('[aria-label="Filter transactions"]');
     act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, 'Netflix'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     const row = Array.from(container.querySelectorAll('.search-row')).find(b => b.textContent.includes('Netflix'));
     expect(container.querySelector('.search-results').textContent).not.toContain('Puregold');
-    jest.useFakeTimers();
-    act(() => { row.click(); });
-    act(() => { jest.advanceTimersByTime(250); });
-    jest.useRealTimers();
+    await act(async () => { row.click(); await new Promise(resolve=>setTimeout(resolve,250)); });
     expect(container.querySelector('.search-overlay')).toBeNull();
     const details = container.querySelector('[aria-label="Transaction details"], .sheet');
     expect(details.textContent).toContain('Netflix');
@@ -877,6 +874,22 @@ describe('MOVO finance frontend', () => {
     const labels = Array.from(details.querySelectorAll('.tx-detail-list dt')).map(dt => dt.textContent);
     expect(labels).toContain('Spent');
     if (labels.includes('Logged')) expect(labels.indexOf('Logged')).toBe(labels.indexOf('Spent') + 1);
+  });
+
+  test('depth starts soft, follows the slider and can be reset', () => {
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
+    openProfile(container);
+    clickButton(container, 'Settings');
+    const row = Array.from(container.querySelectorAll('button.menu-row')).find(b => b.textContent.startsWith('Depth and shadows'));
+    expect(row.textContent).toContain('Soft · 30%');
+    act(() => row.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const slider = container.querySelector('input[aria-label="Depth and shadows"]');
+    act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(slider, '0'); slider.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Flat, 0%');
+    expect(JSON.parse(readPreferenceFixture(null)).depth).toBe(0);
+    clickButton(container, 'Reset depth');
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
   });
 
   test('liquid glass can be switched off and its clarity adjusted', () => {
@@ -1402,13 +1415,11 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
   beforeEach(() => { window.__MOVO_SETUP_GATE__ = true; });
   afterEach(() => { act(() => root.unmount()); container.remove(); window.localStorage.clear(); delete window.__MOVO_SETUP_GATE__; });
 
-  test('without an acceptance the dashboard is covered and the bottom navigation is locked', async () => {
+  test('without an acceptance the dashboard is covered and navigation is absent', async () => {
     await start({ legalAccepted: '' });
     expect(agreement()).not.toBeNull();
-    expect(container.querySelector('.bottom-nav').classList.contains('is-locked')).toBe(true);
-    expect(navButtons().every(b => b.disabled)).toBe(true);
-    act(() => navButtons().find(b => b.getAttribute('aria-label') === 'Wallet').click());
-    expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Home');
+    expect(container.querySelector('.bottom-nav, .side-nav, .fold-nav')).toBeNull();
+    expect(navButtons()).toHaveLength(0);
     ['never connects to your bank', 'logos', 'delete your account'].forEach(text => expect(agreement().textContent).toContain(text));
   });
 
@@ -1496,7 +1507,7 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     act(() => Array.from(container.querySelectorAll('.setup-agreement-links button')).find(b => b.textContent.includes('Terms of Service')).click());
     expect(agreement()).toBeNull();
     expect(container.textContent).toContain('17. Accepting these terms during setup');
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(navButtons()).toHaveLength(0);
     act(() => container.querySelector('main .back-button').click());
     expect(agreement()).not.toBeNull();
   });
@@ -1559,7 +1570,7 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     act(() => container.querySelector('.intro-skip').click());
     expect(agreement()).not.toBeNull();
     expect(container.querySelector('.plan-panel')).toBeNull();
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(navButtons()).toHaveLength(0);
     act(() => container.querySelector('.setup-agreement-check input').click());
     act(() => container.querySelector('.setup-agreement-accept').click());
     expect(agreement()).toBeNull();

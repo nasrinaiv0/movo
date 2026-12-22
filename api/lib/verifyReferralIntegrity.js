@@ -42,8 +42,7 @@ async function android({token,challenge}){
   !device.deviceRecognitionVerdict.some(x=>x==='MEETS_DEVICE_INTEGRITY'||x==='MEETS_STRONG_INTEGRITY')||
   payload.accountDetails?.appLicensingVerdict!=='LICENSED')
   throw new Error('invalid_android_integrity');
- // Android Play Integrity intentionally does not expose a stable device ID.
- // Unique claim + rate limits + fraud review supplement token replay prevention.
+ // Play Integrity does not expose a stable device ID. The app sends its own inside the signed text (activate.js).
  return sha('android:'+token);
 }
 async function verify({platform,format,token,keyId,challenge}){

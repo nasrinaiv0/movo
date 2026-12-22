@@ -469,6 +469,17 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('a refused tab tap sends the unchanged page again so UIKit drops the wrong highlight', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      const sent = MovoNative.setChrome.mock.calls.length;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      expect(MovoNative.setChrome.mock.calls.length).toBe(sent + 1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
   test('stale native taps cannot activate disabled or modal-covered web actions', async () => {
     stop = startNativeChrome(); await flush();
     const button = document.querySelector('.round-button'); const click = jest.fn(); button.onclick = click;
@@ -489,6 +500,20 @@ test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hi
   expect(readChrome(doc).dock).toMatchObject({ placement: 'right', hidden: false, active: 1, direction });
   doc.body.insertAdjacentHTML('beforeend', '<section aria-modal="true" role="dialog"></section>');
   expect(readChrome(doc).dock.hidden).toBe(true);
+});
+
+test('an ordinary sheet lets the bars fade, steps them back as it closes, and full dialogs still hide them at once', () => {
+  const base = `<main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav>`;
+  let s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'fade', top: { hidden: true }, dock: { hidden: true } });
+  s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet closing" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: false, transition: 'fade', top: { hidden: false }, dock: { hidden: false } });
+  s = readChrome(page(`${base}<section class="sheet closing" aria-modal="true"></section><section class="sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, dock: { hidden: true } });
+  s = readChrome(page(`${base}<div class="auth-dialog" role="dialog" aria-modal="true"></div>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'instant', dock: { hidden: true } });
+  s = readChrome(page(`<div id="movo-splash"></div>${base}<section class="sheet" aria-modal="true"></section>`));
+  expect(s).toMatchObject({ overlay: true, transition: 'instant' });
 });
 
 test('a pending payment alert blocks native taps while the user reviews the amount', () => {

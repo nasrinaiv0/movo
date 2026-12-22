@@ -4,6 +4,7 @@ import {FriendConversation} from '../../src/components/FriendMessages';
 import {rawLedgerTimestamp,sharedLedgerDisplayDate,sharedLedgerEditedTimestamp} from '../../src/lib/sharedLedgerDate';
 import {dayKey,monthKey} from '../../src/lib/format';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/components/FriendMessages.css';
 const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
 const friend={id:'33333333-3333-4333-8333-333333333333',name:'Synthetic friend'};

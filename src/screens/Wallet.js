@@ -7,6 +7,7 @@ import CardArt from '../components/CardArt';
 import LoyaltyCardFace from '../components/LoyaltyCardFace';
 import CardDeck, { CardPile, LANDSCAPE_FX, PORTRAIT_FX } from '../components/CardDeck';
 import CardStyleSheet from '../components/CardStyleSheet';
+import EmptyState from '../components/EmptyState';
 import { RootHeader, Chips, SectionTitle, Sparkline, MiniBars, Tile, TransactionRow, Sheet, Money, Trend, EmptyAction } from '../components/ui';
 import AccountTile, { styleFor } from '../components/AccountTile';
 import AccountBrandMark from '../components/AccountBrandMark';
@@ -241,16 +242,14 @@ export default function Wallet({ c }) {
         <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
         <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
       </div>
-    </div> : <div className="card empty-card">
-      <div className="empty-preview" aria-hidden="true">
+    </div> : <EmptyState title={tr('No cards yet')} body={tr('Add a card, then dress it with any of 270+ stickers.')} preview={<div className="empty-preview" aria-hidden="true">
         <CardArt preview show a={{ id: 'sample-card', name: 'Your Bank', institution_name: 'Visa', mask: '1234', balance: 0, currency: 'PHP' }} />
-      </div>
-      <h3>{tr('No cards yet')}</h3><p>{tr('Add a card, then dress it with any of 270+ stickers.')}</p><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></div>)}
+      </div>}><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></EmptyState>)}
 
     {(walletFilter === 'Bank Accounts' || walletFilter === 'E-Wallets' || walletFilter === 'Others' || walletFilter === 'Cash & Other') && <>
       {!['Others','Cash & Other'].includes(walletFilter) && <SectionTitle>{tr(walletFilter)}</SectionTitle>}
       {(list.length > 0 || (['Others', 'Cash & Other'].includes(walletFilter) && loyaltyCards.length > 0)) && renderAccounts(list, ['Others', 'Cash & Other'].includes(walletFilter))}
-      {!list.length && !loyaltyCards.length && <div className="card empty-card"><Icon name={walletFilter === 'Bank Accounts' ? 'bank' : 'wallet'} size={28} /><h3>{tr(`No ${walletFilter.toLowerCase()} yet`)}</h3><p>{tr('Add an account to start organizing your finances.')}</p></div>}
+      {!list.length && !loyaltyCards.length && <EmptyState mascot="welcome" title={tr(`No ${walletFilter.toLowerCase()} yet`)} body={tr('Add an account to start organizing your finances.')}><button type="button" className="primary-button" onClick={() => setAddPick(true)}>{tr('Add account')}</button></EmptyState>}
     </>}
 
 
