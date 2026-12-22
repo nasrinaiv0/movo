@@ -343,6 +343,39 @@ test('validation precedes delivery, ambiguity fails closed and API files are del
   }
 });
 
+test('an upload Apple accepted is not failed by the tool\'s missing resume file, and other failures say which check stopped them', t => {
+  const api = credentials(fixture);
+  const secret = 'private@example.invalid';
+  // Reported for altool in Xcode 27.2: a first upload has no saved state to resume from.
+  const resume = "2026-12-22 13:25:58.120 ERROR: [ContentDelivery.Uploader.000000000] Failed to create URL for " +
+    "'CDUploaderStateInfoResumeFilePath'. The file doesn't exist. (4) " + secret + '\n';
+  const done = 'UPLOAD SUCCEEDED with no errors\nDelivery UUID: ' + secret + '\n';
+  const send = result => {
+    const dir = path.join(temp(t), 'delivery');
+    try {
+      return deliver(api, 'fixture.ipa', dir, (_, args) => args[1] === '--validate-app'
+        ? { status: 0, stdout: '{"success-message":"Validated"}' } : { status: 0, stdout: '', stderr: '', ...result }, true);
+    } finally { assert(!fs.existsSync(path.join(dir, 'private_keys'))); }
+  };
+  for (const accepted of [
+    { stdout: done }, { stdout: done, stderr: resume }, { stdout: resume + done }, { stderr: resume + resume + done },
+    { stdout: done, stderr: resume.replace('\n', '\r\n') },
+  ]) assert.doesNotThrow(() => send(accepted));
+  for (const [rejected, expected] of [
+    [{ stdout: done, stderr: resume, status: 1 }, /exit 1/],
+    [{ stderr: resume }, /exit 0.*no success message/],
+    [{ stdout: done, stderr: resume + 'ERROR: [ContentDelivery.Uploader] Invalid Provisioning Profile (-19241) ' + secret },
+      /reported an error, code -19241.*signing/],
+    [{ stdout: done, stderr: resume + 'ERROR: ITMS-90534 ' + secret }, /reported an error, code ITMS-90534/],
+    [{ stdout: done, stderr: resume.trim() + ' UPLOAD FAILED' }, /reported an error/],
+    [{ stdout: done, stderr: resume.trim() + ' ERROR: ' + secret }, /reported an error/],
+    [{ stdout: done + 'UPLOAD FAILED with 1 error', stderr: resume }, /reported an error/],
+    [{ stdout: done, status: null, error: { code: 'ETIMEDOUT' } }, /timed out/],
+    [{ stdout: done, status: null, signal: 'SIGKILL' }, /did not finish/],
+  ]) assert.throws(() => send(rejected), error => expected.test(error.message) &&
+    /failed or unconfirmed/.test(error.message) && /before retrying/.test(error.message) && !error.message.includes(secret));
+});
+
 test('Apple validation requires a clean result and keeps failure details private', t => {
   const api = credentials(fixture);
   const success = { 'success-message': 'Validation complete', 'product-errors': [] };

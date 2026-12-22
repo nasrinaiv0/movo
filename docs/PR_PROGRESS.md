@@ -1,3 +1,7 @@
+## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
+
+Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#dropdown-arrows-and-the-production-check). The owner merged #508, so main (691daa14) is merged here; this branch already had its code. Every visible dropdown shows one MOVO arrow in line with the calendar icon. A bell never prints a count. The support and policy pages ask Cloudflare not to rewrite them, which has failed the production check since #513. A simulator that stops answering gets five minutes to restart.
