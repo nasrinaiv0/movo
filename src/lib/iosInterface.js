@@ -4,12 +4,24 @@ import { enableFontScaling } from './fontPrefs';
 import { startControlGlass } from './nativeControlGlass';
 
 const generations = new WeakMap();
+/** Physical sides: Apple keeps a vertical bar on the same side of the device in right-to-left languages. */
+export const BAR_PLACEMENTS = ['left', 'right', 'bottom'];
 
 /** Device accessibility settings are ephemeral; never save them into an account's preferences. */
 export function applyIosInterface(settings, root = document.documentElement) {
   generations.set(root, (generations.get(root) || 0) + 1);
   root.classList.toggle('ios-right-rail', settings?.supportsRightRail === true);
   root.classList.toggle('ios-vertical-bars', settings?.verticalBars === true);
+  // Only an iPhone Duo host sends this. Every other device keeps the rules in lib/layout.js.
+  const bars = settings?.windowBars;
+  const inset = Number(bars?.inset);
+  if (BAR_PLACEMENTS.includes(bars?.placement) && Number.isFinite(inset) && inset >= 0 && inset <= 240) {
+    root.style.setProperty('--ios-bar-inset', inset + 'px');
+    root.dataset.iosBars = bars.placement;
+  } else {
+    delete root.dataset.iosBars;
+    root.style.removeProperty('--ios-bar-inset');
+  }
   const geometry = settings?.windowLayout;
   if (geometry?.folds?.length) {
     const value = JSON.stringify(geometry);
@@ -69,7 +81,8 @@ export function startIosInterface() {
     viewport?.removeEventListener('resize', resize);
     viewport?.removeEventListener('scroll', resize);
     delete root.dataset.iosWindow;
+    delete root.dataset.iosBars;
     root.classList.remove('movo-low-power', 'ios-interface', 'ios-right-rail', 'ios-vertical-bars', 'ios-system-appearance', 'ios-reduce-motion', 'ios-reduce-transparency', 'ios-bold-text', 'ios-increase-contrast');
-    for (const name of ['--ios-button-height', '--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
+    for (const name of ['--ios-button-height', '--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-bar-inset', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
   };
 }

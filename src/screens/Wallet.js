@@ -68,8 +68,8 @@ const sorters = { 'balance-desc': (a, b) => b.balance - a.balance, 'balance-asc'
 const mask = (a) => (a.mask ? `•••• ${a.mask}` : '');
 const subtitle = (a) => (a.account_type === 'bank' ? 'Savings' : a.account_type === 'e_wallet' ? 'Balance' : a.institution_name || 'Account');
 
-function AccountRow({ a, show, onClick }) {
-  return <button type="button" className="account-row" onClick={onClick}>
+function AccountRow({ a, show, onClick, selected = false }) {
+  return <button type="button" className="account-row" aria-current={selected || undefined} onClick={onClick}>
     <AccountBrandMark account={a} size={46} />
     <span className="account-main"><strong>{a.name}</strong><small>{tr(subtitle(a))} {mask(a)}</small></span>
     <b>{shown(show, money(a.balance, a.currency))}</b>
@@ -148,11 +148,11 @@ export default function Wallet({ c }) {
   ><LoyaltyCardFace card={card} show={show} estimate={loyaltyEstimates[card.id] || 0} /></button>);
   const renderAccounts = (items, withLoyalty = false) => (wv.view === 'list'
     ? <>
-        {!!items.length && <section className="account-list">{items.map(a => <AccountRow key={a.id} a={a} show={show} onClick={() => openAccount(a)} />)}</section>}
+        {!!items.length && <section className="account-list">{items.map(a => <AccountRow key={a.id} a={a} show={show} selected={c.columnAccountId === a.id} onClick={() => openAccount(a)} />)}</section>}
         {withLoyalty && !!loyaltyCards.length && <section className="wallet-card-grid" aria-label={tr('Memberships & rewards')}>{renderLoyaltyCards()}</section>}
       </>
     : <section className={'wallet-card-grid at-' + wv.view} aria-label={tr('Wallet accounts')}>
-        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} onClick={() => openAccount(a)}><span className="sr-only">{tr('Open {name}', { name: a.name })}</span>{cardVisual(a, 'landscape')}</button>)}
+        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} aria-current={c.columnAccountId === a.id || undefined} onClick={() => openAccount(a)}><span className="sr-only">{tr('Open {name}', { name: a.name })}</span>{cardVisual(a, 'landscape')}</button>)}
         {withLoyalty && renderLoyaltyCards()}
       </section>);
   const actions = [['plus', 'Add Transaction', () => openForm('expense')], ['transfer', 'Record Transfer', () => openForm('transfer')], ['card', 'Add Card', () => setSheet({ name: 'account', type: 'card' })], c.openScanner ? ['scan', 'Scan Receipt', c.openScanner] : null].filter(Boolean);
@@ -190,7 +190,7 @@ export default function Wallet({ c }) {
     </section> },
     { id: 'recent', label: tr('Recent activity'), node: ({ size }) => <section aria-label={tr('Recent activity')}>
       <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Activity')}</SectionTitle>
-      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
+      <div className="card list-card">{(size === 'M' ? recent : txs.slice(0, size === 'S' ? 2 : 8)).map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} selected={c.columnTxId === t.id} onOpen={c.openTx} />)}
         {!txs.length && <p className="empty">{tr('No transactions yet.')}</p>}</div>
     </section> },
   ];
@@ -240,7 +240,7 @@ export default function Wallet({ c }) {
       </div>
       <div>
         <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
-        <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
+        <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} selected={c.columnTxId === t.id} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
       </div>
     </div> : <EmptyState title={tr('No cards yet')} body={tr('Add a card, then dress it with any of 270+ stickers.')} preview={<div className="empty-preview" aria-hidden="true">
         <CardArt preview show a={{ id: 'sample-card', name: 'Your Bank', institution_name: 'Visa', mask: '1234', balance: 0, currency: 'PHP' }} />

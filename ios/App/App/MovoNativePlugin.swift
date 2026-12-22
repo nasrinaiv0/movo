@@ -227,6 +227,24 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         interfacePreferencesChanged()
     }
 
+    /// Where an iPhone Duo wants its bars. Nil on every other device, which keeps the existing layout rules.
+    struct WindowBars: Equatable {
+        /// Physical: "left", "right" or "bottom".
+        let placement: String
+        /// UIKit's region for a side bar, in the app view's coordinates.
+        var region: CGRect?
+        /// From the display edge to where content may start.
+        var inset: CGFloat = 0
+    }
+    private(set) var windowBars: WindowBars?
+
+    func updateWindowBars(_ value: WindowBars?) {
+        chrome?.barRegion = value?.region
+        guard value != windowBars else { return }
+        windowBars = value
+        interfacePreferencesChanged()
+    }
+
     private func interfacePreferences() -> JSObject {
         let headline = UIFont.preferredFont(forTextStyle: .headline)
         let traits = bridge?.viewController?.view.window?.traitCollection ?? UITraitCollection.current
@@ -240,7 +258,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "field": cssColor(.tertiarySystemFill),
             "separator": cssColor(.separator)
         ]
-        return [
+        var preferences: JSObject = [
             "supportsSystemAppearance": true,
             "supportsControlGlass": true,
             "supportsRightRail": true,
@@ -259,6 +277,10 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "boldText": UIAccessibility.isBoldTextEnabled,
             "increaseContrast": UIAccessibility.isDarkerSystemColorsEnabled
         ]
+        if let bars = windowBars {
+            preferences["windowBars"] = ["placement": bars.placement, "inset": Double(bars.inset)] as JSObject
+        }
+        return preferences
     }
 
     @objc private func interfacePreferencesChanged() {
@@ -741,6 +763,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 self.chrome = GlassChrome(host: host, scrollView: self.bridge?.webView?.scrollView) { [weak self] data in
                     self?.notifyListeners("chromeTap", data: data)
                 }
+                self.chrome?.barRegion = self.windowBars?.region
             }
             self.chrome?.apply(theme: theme, accent: accent, top: top, dock: dock)
             call.resolve(self.interfacePreferences())

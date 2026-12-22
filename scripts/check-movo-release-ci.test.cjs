@@ -163,7 +163,7 @@ test('each Apple simulator gets a fresh job and the shared gate fails if either 
   const apple = jobs.simulators;
   assert.ok(apple);
   assert.equal(apple.strategy.matrix.device,
-    `\${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}`);
+    `\${{ inputs.require_duo && inputs.duo_only && fromJSON('["Duo"]') || inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}`);
   assert.equal(apple['runs-on'], "xcode-27");
   assert.equal(apple['timeout-minutes'], 60);
   assert.equal(apple.strategy['fail-fast'], false);

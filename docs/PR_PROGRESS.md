@@ -1,3 +1,7 @@
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Duo layout added
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). On an open iPhone Duo, Transactions, Wallet, Menu and Settings show the list beside its detail, divided at the fold, and the bars sit where UIKit places them. Only an iPhone Duo host switches this on. A home screen widget still opens while a record sits beside its list. Page buttons inside the side bar are still to do, and closed and half-folded positions cannot be tested on the hosted simulator.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.

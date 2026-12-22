@@ -17,6 +17,10 @@ on:
         description: Require Xcode 27.2 and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
         default: false
+      duo_only:
+        description: With require_duo, run only the iPhone Duo job (never release evidence)
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     # The bundled web application shares business, auth and billing code with iOS.
@@ -81,7 +85,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        device: ${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
+        device: ${{ inputs.require_duo && inputs.duo_only && fromJSON('["Duo"]') || inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
         variant: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 347 && github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["baseline","svg-candidate"]') || fromJSON('["baseline"]') }}
     steps:
       - name: Checkout

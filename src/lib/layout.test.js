@@ -202,3 +202,40 @@ test('native division reports choose the safe pane, clearing on unfold and keepi
     window.innerWidth = original.w; window.innerHeight = original.h; window.visualViewport = original.viewport;
   }
 });
+
+test('an iPhone Duo host decides the bar side and when a list fits beside its detail', () => {
+  const html = document.documentElement;
+  const original = { w: window.innerWidth, h: window.innerHeight };
+  const at = (width, height, bars, inset = 0) => {
+    window.innerWidth = width; window.innerHeight = height;
+    if (bars) html.dataset.iosBars = bars; else delete html.dataset.iosBars;
+    html.style.setProperty('--ios-bar-inset', inset + 'px');
+    return probe([]);
+  };
+  try {
+    html.classList.add('ios-right-rail');
+    // Open, turned sideways: bars at the side the host names, list and detail.
+    expect(at(898, 674, 'right', 76)).toMatchObject({ rightRail: true, bars: 'right', columns: true });
+    expect(at(898, 674, 'left', 76)).toMatchObject({ rightRail: true, bars: 'left', columns: true });
+    // Open, upright: bars along the edges even though the window is wider than 600.
+    const upright = at(674, 898, 'bottom');
+    expect(upright).toMatchObject({ mode: 'phone', bars: 'bottom', columns: true });
+    expect(upright.rightRail).toBeUndefined();
+    // Closed: bars at the camera's side, one page.
+    const closed = at(469, 674, 'left', 76);
+    expect(closed).toMatchObject({ rightRail: true, bars: 'left' });
+    expect(closed.columns).toBeUndefined();
+    // Every other device sends no placement and never gets columns.
+    for (const [width, height] of [[1194, 834], [898, 674], [844, 390], [390, 844]]) {
+      const other = at(width, height, null);
+      expect(other.bars).toBeUndefined();
+      expect(other.columns).toBeUndefined();
+    }
+    expect(at(898, 674, 'middle').bars).toBeUndefined();
+  } finally {
+    html.classList.remove('ios-right-rail');
+    delete html.dataset.iosBars;
+    html.style.removeProperty('--ios-bar-inset');
+    window.innerWidth = original.w; window.innerHeight = original.h;
+  }
+});

@@ -50,6 +50,7 @@ import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
 import './Responsive.css';
+import './DuoLayout.css';
 import './LiquidGlass.css';
 import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
@@ -84,6 +85,7 @@ import CardArt from './components/CardArt';
 import AccountTile from './components/AccountTile';
 import LoggedBurst from './components/LoggedBurst';
 import { useLayout } from './lib/layout';
+import { columnRecord, hasDetailColumn, listBeside, sheetAfterEdit } from './lib/duoColumns';
 import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
@@ -503,7 +505,7 @@ function App() {
       setPreferencePersistenceWarning(false);
     } catch { setPreferencePersistenceWarning(true); }
   }, [prefs, preferenceOwner, stickerTick]);
-  const layout = useLayout();
+  const measured = useLayout();
   // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
   const keepPremiumStyles = can('premiumStickers');
   useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
@@ -1707,7 +1709,36 @@ function App() {
    * previous screen, then to Home; from Home with nothing open it leaves the app as usual.
    */
   const sheetOpenRef = useRef(false);
-  sheetOpenRef.current = !!sheet;
+  // iPhone Duo, open: a selected record sits beside its list, so it is not an open sheet for Back or alerts.
+  // Half-folded, a list and its detail already keep to their own halves; other screens use the pane layout.
+  const layout = measured.book && setupDone && !locked && (hasDetailColumn(view) || listBeside(view, ROOT_FOR[view])) ? measured.book : measured;
+  const columnsOpen = layout.columns === true && setupDone && !locked;
+  const listDetail = columnsOpen && hasDetailColumn(view);
+  const listView = columnsOpen ? listBeside(view, ROOT_FOR[view]) : null;
+  const record = listDetail ? columnRecord(sheet) : null;
+  const modalSheet = record && ['tx', 'cardDetails'].includes(sheet.name) ? null : sheet;
+  sheetOpenRef.current = !!modalSheet;
+  const listDetailRef = useRef(false);
+  listDetailRef.current = listDetail;
+  const closeEditSheet = () => setSheet(open => (listDetailRef.current ? sheetAfterEdit(open) : null));
+  // Another record starts at its top.
+  const recordKey = record ? `${record.kind}:${record.id}` : '';
+  useLayoutEffect(() => { const column = document.querySelector('.detail-column'); if (column) column.scrollTop = 0; }, [recordKey]);
+  // Folding on a list moves it from its own column to the page, and back: keep the place either way.
+  const listScroll = useRef(0);
+  const listColumnRef = useRef(null);
+  const [listScrolled, setListScrolled] = useState(false);
+  const lastListView = useRef(null);
+  useLayoutEffect(() => {
+    const previous = lastListView.current; lastListView.current = listView;
+    if (previous === listView) return;
+    if (listView && listColumnRef.current) {
+      if (!previous && viewRef.current === listView) listScroll.current = appScrollTop();
+      else if (previous) listScroll.current = 0;
+      listColumnRef.current.scrollTop = listScroll.current;
+      setListScrolled(listScroll.current > 6);
+    } else if (previous && viewRef.current === previous) scrollAppTo(listScroll.current);
+  }, [listView]);
   const deviceBack = useCallback(() => {
     // Any open sheet first (each one registers itself, wherever its state lives), then App-level ones.
     if (closeTopBackLayer()) return true;
@@ -1991,7 +2022,7 @@ function App() {
       }
       if(!visible())return false;
       if (sheet?.name !== 'shortcutReview') setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
-      setSheet(null); return true;
+      closeEditSheet(); return true;
     } catch (err) {
       if(!visible())return false;
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
@@ -2242,7 +2273,7 @@ function App() {
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Account updated on this device.') : tr('Account saved on this device only.'));
       }
       setAccountForm(BLANK_ACCOUNT);
-      setSheet(null);
+      closeEditSheet();
     } catch (cause) { if(!current())return false; setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? tr('Could not update account. Please review the details and try again.') : tr('Could not add account. Please review the details and try again.')); }
     finally { if(current())setBusy(false); }
   };
@@ -3582,7 +3613,7 @@ function App() {
     fx,
     refreshFx,
     show, setShow, prefs, setPref, stats, deltas, txs, transactionBalances, accountsView, accountsByType, recordCreditSpend, refDate, homeRefDate, homeMonthKey: activeHomeMonth, setHomeMonthKey, homeYears, user, unread, go, goBack, session, cloudMode, supabaseConfigured,
-    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
+    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, columnTxId: record?.kind === 'tx' ? record.id : undefined, columnAccountId: record?.kind === 'account' ? record.id || selectedCard?.id : undefined, columnView: listView ? view : undefined, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
     walletFilter, setWalletFilter, selectedCard, setSelectedCardId, openForm, openGrocery, openTransferTo, openEditAccount,
     txFilter, setTxFilter, month: activeMonth, setMonth, months, sortKey, setSortKey, monthTxs, monthStats, expanded, setExpanded, search, setSearch,
     openSearch: (event) => { searchOpener.current = event.currentTarget; setSearchOpen(true); },
@@ -3653,7 +3684,7 @@ function App() {
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const webGlass = nativePlatform() !== 'ios';
-  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${layout.mode}${layout.rightRail ? ' layout-right-rail' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${listDetail || listView ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}` : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
     + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3699,13 +3730,13 @@ function App() {
     setSheet({ name:'shortcutReview', initial, currency:draft.currency, epoch:preferenceEpoch, manualReview, recordId:newRecordId() });
   };
   useWidgetLaunch(c,widgetRequest,setWidgetRequest,c.workspaceReady&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
-    !showRecoveryNotice&&!busy&&!sheet&&!pendingLog&&!logsCheck&&!confirmDialog&&!wearLogRequested&&view!=='Sign in'&&
+    !showRecoveryNotice&&!busy&&!modalSheet&&!pendingLog&&!logsCheck&&!confirmDialog&&!wearLogRequested&&view!=='Sign in'&&
     (!session?.user||entitlementReady));
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
     ready: startupReady && c.workspaceReady && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
-      && !busy && !sheet && !pendingLog && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
+      && !busy && !modalSheet && !pendingLog && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
       && (!session?.user || (entitlementReady && (safeCloudAccess || !cloudMode))),
     onRequest: request => {
@@ -3746,7 +3777,7 @@ function App() {
     <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
-  const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
+  const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
     setPref('membershipCards', visibleLoyaltyCards(prefs).filter(card => card.id !== id));
@@ -3756,13 +3787,13 @@ function App() {
     setSheet(null);
     notify(tr('Membership or rewards removed.'));
   };
-  const accountChoice = sheet?.name === 'cardDetails' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
+  const accountChoice = sheet?.name === 'cardDetails' || record?.kind === 'account' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
 
-  const screen = (() => {
+  const renderScreen = name => {
     // Keep Home unmounted during setup, including a blocked preference read.
     // The storage alert and Retry action remain available outside this screen.
     if (!setupDone && !SETUP_READING.has(view)) return null;
-    switch (view) {
+    switch (name) {
       case 'Wallet': return <Wallet c={c} />;
       case 'FinancialPlanning': return <FinancialPlanning c={c} />;
       case 'Cashback': return <Cashback c={c} />;
@@ -3800,30 +3831,36 @@ function App() {
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }
-  })();
+  };
+  const screen = listView === view ? <div className="column-empty">
+    <AriesMascot state="thinking" size={88} />
+    <p>{tr('Choose an item from the list.')}</p>
+  </div> : renderScreen(view);
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: sceneryLayers }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
-      <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
+      <main className={`screen enter-${listView ? 'fade' : motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
         inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || !!guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
         </div>}
-        {preferenceIssue&&!locked&&!sheet&&<div className="app-alert storage-warning" role="status">
+        {preferenceIssue&&!locked&&!modalSheet&&<div className="app-alert storage-warning" role="status">
           <span>{preferenceIssue==='capacity'?tr('Settings or artwork exceed cloud storage limits. Your saved copies are preserved.'):
             preferenceIssue==='review'?tr('Cloud settings need review. Your device copy has been preserved.'):
               tr('Settings are saved on this device. Cloud sync will retry automatically.')}</span>
           <button type="button" onClick={retrySettings}>{tr('Retry')}</button>
         </div>}
-        {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
+        {error && !modalSheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>
         {can('automation') && setupDone && <ScheduledDuePrompt key={[session?.user?.id,preferenceEpoch,c.workspaceReady].join('/')} receiptContext={c} showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
+      {listView && <aside key={`list-${listView}`} ref={listColumnRef} className={`screen list-column${listScrolled ? ' is-scrolled' : ''}`} aria-label={tr(listView)} onScroll={e => { listScroll.current = e.currentTarget.scrollTop; setListScrolled(listScroll.current > 6); }}
+        inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>{renderScreen(listView)}</aside>}
       {showNavigation && !fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
       {showNavigation && (layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
@@ -3933,7 +3970,7 @@ function App() {
         initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
         categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}
         cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { dupAck.current = ''; setSheet(null); setError(''); }} />}
-      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { closeEditSheet(); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3989,7 +4026,7 @@ function App() {
         />;
       })()}
 
-      {sheet?.name === 'account' && <AccountSheet base={base} country={prefs.country || 'PH'} qrCode={prefs.accountQrCodes?.[sheet?.id] || ''} qrCodeDisplay={accountQrDisplay[sheet?.id] || ''} accounts={accountsView} form={accountForm} setForm={setAccountForm} editing={!!sheet.id} cloudMode={cloudMode} busy={busy} error={error} onSave={saveAccount} onSelectLoyalty={type => { setAccountForm(BLANK_ACCOUNT); setSheet({ name: 'loyalty', type }); }} onAddBank={sheet.id ? undefined : () => { setError(''); setAccountForm({ ...BLANK_ACCOUNT, account_type: 'bank' }); setSheet({ name: 'account', type: 'bank' }); }} onClose={() => { setSheet(null); setError(''); setAccountForm(BLANK_ACCOUNT); }} />}
+      {sheet?.name === 'account' && <AccountSheet base={base} country={prefs.country || 'PH'} qrCode={prefs.accountQrCodes?.[sheet?.id] || ''} qrCodeDisplay={accountQrDisplay[sheet?.id] || ''} accounts={accountsView} form={accountForm} setForm={setAccountForm} editing={!!sheet.id} cloudMode={cloudMode} busy={busy} error={error} onSave={saveAccount} onSelectLoyalty={type => { setAccountForm(BLANK_ACCOUNT); setSheet({ name: 'loyalty', type }); }} onAddBank={sheet.id ? undefined : () => { setError(''); setAccountForm({ ...BLANK_ACCOUNT, account_type: 'bank' }); setSheet({ name: 'account', type: 'bank' }); }} onClose={() => { closeEditSheet(); setError(''); setAccountForm(BLANK_ACCOUNT); }} />}
 
       {sheet?.name === 'actions' && <Sheet title={tr('Quick actions')} onClose={() => setSheet(null)}>
         <div className="sheet-menu">
@@ -4100,6 +4137,7 @@ function App() {
       </Sheet>}
 
       {accountChoice && <AccountDetailsSheet
+        column={listDetail}
         account={accountChoice}
         accounts={accountsView}
         transactions={txs}
@@ -4123,7 +4161,11 @@ function App() {
         onOpenAccount={id => { setSelectedCardId(id); setSheet({ name: 'cardDetails', id }); }}
       />}
 
-      {detailTx && <Sheet title="" center onClose={() => setSheet(null)} label={tr('Transaction details')} className="tx-detail-sheet">
+      {listDetail && !detailTx && !accountChoice && <aside className="detail-column is-empty" aria-label={tr(view === 'Wallet' ? 'Account details' : 'Transaction details')}>
+        <AriesMascot state="thinking" size={88} />
+        <p>{tr(view === 'Wallet' ? 'Select an account to see its details.' : 'Select a transaction to see its details.')}</p>
+      </aside>}
+      {detailTx && <Sheet title="" center column={listDetail} onClose={() => setSheet(null)} label={tr('Transaction details')} className="tx-detail-sheet">
         {/* Transaction details (owner, 2026-11-12): a solid, centered pop-up. The name and amount lead, signed by type,
             with its type as a chip; one card holds the rest, including when it was spent and when it was logged. */}
         <div className={`tx-detail-hero type-${detailTx.type}`}>

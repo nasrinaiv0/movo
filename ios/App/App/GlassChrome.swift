@@ -209,6 +209,9 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var titleAtEdge: NSLayoutConstraint!
     private var topLeft: NSLayoutConstraint!
     private var topRight: NSLayoutConstraint!
+    private var topLeftAtMiddle: NSLayoutConstraint!
+    private var topRightAtMiddle: NSLayoutConstraint!
+    private var topHalf: String?
     private var railLeft: NSLayoutConstraint!
     private var railRight: NSLayoutConstraint!
     private var railOnRight = false
@@ -233,7 +236,30 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var activeTab = -1
     private var showSelection = false
 
-    var railWidth: CGFloat { railPlacement ? 76 : 0 }
+    var railWidth: CGFloat { railPlacement ? railSpace : 0 }
+    /// UIKit's own region for a side bar on an iPhone Duo; the glass sits in it instead of beside the safe area.
+    var barRegion: CGRect? { didSet { placeRail() } }
+    /// Room the side bar takes from the safe area's edge, with a gap before the content.
+    private var railSpace: CGFloat {
+        guard let host, let region = barRegion else { return 76 }
+        let safe = host.safeAreaInsets
+        // The region's own side: the web reply that moves the rail arrives a moment after UIKit's.
+        let used = region.midX > host.bounds.midX ? host.bounds.width - region.minX - safe.right : region.maxX - safe.left
+        return max(0, used + 8)
+    }
+
+    private func placeRail() {
+        guard let host else { return }
+        let safe = host.safeAreaInsets
+        let left = barRegion.map { $0.minX - safe.left } ?? 6
+        let right = barRegion.map { $0.maxX - (host.bounds.width - safe.right) } ?? -6
+        let space = railPlacement ? railSpace : 0
+        // Assign only changes: this also runs from layout.
+        for (constraint, constant) in [(railLeft, left), (railRight, right),
+                                       (topLeft, railOnRight ? 0 : space), (topRight, railOnRight ? -space : 0)] {
+            if let constraint, constraint.constant != constant { constraint.constant = constant }
+        }
+    }
     var topBarHeight: CGFloat { contentHeight.constant + 6 }
 
     init(host: UIView, scrollView: UIScrollView?, emit: @escaping ([String: Any]) -> Void) {
@@ -299,12 +325,15 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         actionsStack.spacing = 0
 
         backButton.addTarget(self, action: #selector(tapBack), for: .touchUpInside)
+        backButton.accessibilityIdentifier = "movo.chrome.back"
 
         let content = UILayoutGuide()
         topBar.addLayoutGuide(content)
         contentHeight = content.heightAnchor.constraint(equalToConstant: 48)
         topLeft = topBar.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor)
         topRight = topBar.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor)
+        topLeftAtMiddle = topBar.leftAnchor.constraint(equalTo: host.centerXAnchor)
+        topRightAtMiddle = topBar.rightAnchor.constraint(equalTo: host.centerXAnchor)
         titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 12)
         titleAtEdge = titleLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 20)
         NSLayoutConstraint.activate([
@@ -462,6 +491,13 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     }
 
     private func applyTop(_ top: JSObject) {
+        // An open iPhone Duo shows a list beside its detail: the bar covers only the page's half.
+        let half = top["half"] as? String
+        if half != topHalf {
+            topHalf = half
+            NSLayoutConstraint.deactivate([topLeft, topRight, topLeftAtMiddle, topRightAtMiddle])
+            NSLayoutConstraint.activate([half == "right" ? topLeftAtMiddle : topLeft, half == "left" ? topRightAtMiddle : topRight])
+        }
         setVisible(topBar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
@@ -503,8 +539,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private func applyDock(_ dock: JSObject) {
         let rtl = (dock["direction"] as? String) == "rtl"
         let placement = dock["placement"] as? String
-        let vertical = placement == "leading" || placement == "right"
-        // A physical right edge stays put when labels switch reading direction.
+        let vertical = placement == "leading" || placement == "left" || placement == "right"
+        // Physical left and right edges stay put when labels switch reading direction.
         let right = placement == "right" || (placement == "leading" && rtl)
         if vertical != railPlacement || right != railOnRight {
             NSLayoutConstraint.deactivate([railLeft, railRight])
@@ -515,8 +551,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
             dockStack.distribution = vertical ? .fill : .fillEqually
-            topLeft.constant = vertical && !right ? railWidth : 0
-            topRight.constant = right ? -railWidth : 0
+            placeRail()
             if vertical {
                 NSLayoutConstraint.activate(railConstraints + railStackConstraints)
                 if right { railRight.isActive = true } else { railLeft.isActive = true }
