@@ -84,6 +84,8 @@ private final class GlassButton: UIView {
         let pressed = item["pressed"] as? Bool == true
         let enabled = item["enabled"] as? Bool != false
         var ink: UIColor = dark ? .white : .black
+        // Icons keep MOVO's readable accent, as on the web and in the header.
+        var mark = UIColor(hex: item["glyph"] as? String) ?? ink
         var fill: UIColor?
         if send {
             guard let accent = UIColor(hex: item["fill"] as? String),
@@ -94,7 +96,9 @@ private final class GlassButton: UIView {
             fill = .systemRed
             ink = .white
         }
-        var style = buttonStyle(prominent: fill != nil)
+        if fill != nil { mark = ink }
+        // Attach and the resting microphone are bare icons: the owner does not want a rimmed lens around each one.
+        var style = kind == "circle" && fill == nil ? UIButton.Configuration.plain() : buttonStyle(prominent: fill != nil)
         if kind == "suggestion" {
             style.cornerStyle = .fixed
             style.background.cornerRadius = 15
@@ -111,7 +115,7 @@ private final class GlassButton: UIView {
         let strength: CGFloat = !enabled ? 0.45 : pressed ? 0.74 : 1
 
         glyph.isHidden = false
-        glyph.image = image.withTintColor(ink, renderingMode: .alwaysOriginal)
+        glyph.image = image.withTintColor(mark, renderingMode: .alwaysOriginal)
         glyph.alpha = strength
         label.isHidden = round
         label.alpha = strength

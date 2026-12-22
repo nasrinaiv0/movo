@@ -1,6 +1,5 @@
 // The glass bridge accepts only Wallet filters, the five account actions and NasrinAI's fixed buttons.
 // It never reads an input value, a chat message, a draft, a notice, or arbitrary button text.
-import { WALLET_FILTERS } from './walletAccountFilters';
 import { t as tr } from './i18n';
 import { iconPng } from './nativeIcon';
 import { MOVO_FINANCIAL_SUGGESTIONS, CHAT_SHORTCUT_LABELS } from './movoPrompts';
@@ -21,8 +20,8 @@ const CHAT = [
   ['.movo-ai-composer-bar > button.movo-ai-send', 'send'],
   ['.movo-ai-composer-bar > button.movo-ai-circle', 'circle'],
 ];
-const CHAT_SCREEN = '.movo-ai-chat';
-const MAX_CHAT = 20; // ControlGlass.swift refuses more
+const COMPOSER = '.movo-ai-composer';
+const MAX_CONTROLS = 20; // ControlGlass.swift refuses more
 const SHORTCUT_FADE = 28; // the row fades out over its last 28px (App.css)
 const selectorOf = list => list.map(([selector]) => selector);
 const SELECTOR = [FILTER, ...selectorOf(ACCOUNT), ...selectorOf(CHAT)].join(',');
@@ -56,7 +55,8 @@ function chatControl(node, kind, frame, view) {
   // The composer and the bars float over the conversation, so check the edges as well as the centre.
   if (doc.elementFromPoint && [y + 2, y + height - 2].some(edge => !node.contains(doc.elementFromPoint(x + width / 2, edge)))) return null;
   if (!node.querySelector('svg')) return null;
-  const item = { ...frame, kind, enabled:!node.disabled };
+  const glyph = view.getComputedStyle(node.closest('.movo-app')).getPropertyValue('--accent-ink').trim();
+  const item = { ...frame, kind, glyph, enabled:!node.disabled };
   if (kind === 'send') return { ...item, title:tr('Send message'), ...palette(node, view) };
   if (kind === 'circle') return { ...item, title:tr('NasrinAI'), selected:node.getAttribute('aria-pressed') === 'true' };
   const title = node.textContent.trim();
@@ -144,8 +144,8 @@ export function startControlGlass(bridge) {
     }
     const scope = app.querySelector('.movo-intro, .auth-card') || app;
     const nodes = scope.querySelectorAll(SELECTOR);
-    const limit = scope.querySelector(CHAT_SCREEN) ? MAX_CHAT : WALLET_FILTERS.length;
-    if (!nodes.length || nodes.length > limit || entering(nodes, app)) { clear(); return; }
+    watchComposer(scope.querySelector(COMPOSER));
+    if (!nodes.length || entering(nodes, app)) { clear(); return; }
     const controls = [], next = [];
     for (const node of nodes) {
       const item = measure(node, pressed, view);
@@ -153,7 +153,7 @@ export function startControlGlass(bridge) {
       next.push(node);
       controls.push(item);
     }
-    if (!controls.length) { clear(); return; }
+    if (!controls.length || controls.length > MAX_CONTROLS) { clear(); return; }
     const payload = { dark:app.classList.contains('theme-dark'), rtl:app.dir === 'rtl', controls };
     const key = JSON.stringify(payload);
     const sameNodes = next.length === mirrored.length && next.every((el,i) => el === mirrored[i]);
@@ -199,6 +199,14 @@ export function startControlGlass(bridge) {
     attributeFilter:['class','aria-pressed','aria-disabled','aria-hidden','disabled','hidden','inert','aria-modal','dir'] });
   const resize = view.ResizeObserver ? new view.ResizeObserver(schedule) : null;
   resize?.observe(doc.body);
+  // The message box grows as someone types, which moves the shortcuts above it without any other change to the page.
+  let composer = null;
+  function watchComposer(next) {
+    if (next === composer) return;
+    if (composer) resize?.unobserve(composer);
+    composer = next;
+    if (composer) resize?.observe(composer);
+  }
   const events = [
     [doc, 'scroll', moving], [view, 'resize', moving], [view.visualViewport, 'resize', moving],
     [view.visualViewport, 'scroll', moving], [doc, 'pointerdown', press], [doc, 'pointerup', press],

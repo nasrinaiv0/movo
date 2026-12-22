@@ -277,7 +277,7 @@ describe('NasrinAI', () => {
       <div class="movo-ai-composer-bar"><button data-k="circle" class="movo-ai-circle movo-ai-attach"><svg></svg></button>
       <button data-k="circle" class="movo-ai-circle" aria-pressed="false"><svg></svg></button>
       <button data-k="circle" class="movo-ai-circle movo-ai-send" ${draft ? '' : 'disabled'}><svg></svg></button></div></form></section>`;
-    app.style.cssText = '--accent: #086b3a; --on-accent: #ffffff';
+    app.style.cssText = '--accent: #086b3a; --on-accent: #ffffff; --accent-ink: #0a7a44';
     app.querySelector('.movo-ai-shortcuts').getBoundingClientRect = () => ({ left: 10, right: 370, top: 500, width: 360, height: 36 });
     const seen = {};
     for (const node of app.querySelectorAll('button[data-k]')) {
@@ -307,7 +307,7 @@ describe('NasrinAI', () => {
     expect(last().controls.at(-1)).toMatchObject({ kind: 'send', enabled: false });
     app.querySelector('.movo-ai-circle[aria-pressed]').setAttribute('aria-pressed', 'true');
     await flush();
-    expect(last().controls.at(-2)).toMatchObject({ kind: 'circle', selected: true });
+    expect(last().controls.at(-2)).toMatchObject({ kind: 'circle', selected: true, glyph: '#0a7a44' });
   });
 
   test('unknown shortcut text, a spinner and a wrapped suggestion stay on the web page', async () => {
@@ -319,6 +319,41 @@ describe('NasrinAI', () => {
     await flush();
     expect(last().controls.map(c => c.kind)).toEqual(['shortcut', 'shortcut', 'circle', 'send']);
     expect(JSON.stringify(messages())).not.toMatch(/Private/);
+  });
+
+  test('the shortcuts follow the message box as it grows, with no other change to the page', async () => {
+    const watched = new Map();
+    window.ResizeObserver = class {
+      constructor(callback) { this.callback = callback; }
+      observe(node) { watched.set(node, this.callback); }
+      unobserve(node) { watched.delete(node); }
+      disconnect() { watched.clear(); }
+    };
+    try {
+      showChat({ draft: 'Private draft' });
+      stop = startControlGlass(bridge);
+      await flush();
+      const composer = app.querySelector('.movo-ai-composer');
+      const chip = app.querySelector('.movo-ai-shortcuts button');
+      expect(last().controls.find(c => c.title === 'Expense').y).toBe(500);
+      chip.getBoundingClientRect = () => ({ left: 10, right: 90, top: 440, width: 80, height: 34 });
+      watched.get(composer)();
+      await flush();
+      expect(last().controls.find(c => c.title === 'Expense').y).toBe(440);
+      app.innerHTML = '';
+      await flush();
+      expect(watched.has(composer)).toBe(false);
+    } finally { delete window.ResizeObserver; }
+  });
+
+  test('Wallet filters stay native beside an open chat', async () => {
+    showChat();
+    app.insertAdjacentHTML('afterbegin', '<div class="wallet-chip-bar"><div class="chip-row">' + ['All', 'Cards', 'Banks', 'E-Wallets', 'Others'].map(n => `<button data-chip aria-pressed="false">${n}</button>`).join('') + '</div></div>');
+    app.querySelectorAll('[data-chip]').forEach((node, i) => { node.getBoundingClientRect = () => ({ left: 8 + i * 60, top: 40, width: 56, height: 34 }); });
+    stop = startControlGlass(bridge);
+    await flush();
+    expect(last().controls.filter(c => c.kind === 'filter')).toHaveLength(5);
+    expect(last().controls.filter(c => c.kind === 'suggestion')).toHaveLength(4);
   });
 
   test('a suggestion partly under the composer is left alone', async () => {
@@ -342,6 +377,7 @@ describe('NasrinAI', () => {
     expect([...block.matchAll(/label: '([^']+)'/g)].map(m => m[1])).toEqual(CHAT_SHORTCUT_LABELS);
     const swift = read('../../ios/App/App/ControlGlass.swift');
     expect(swift).toContain('(1...20).contains(items.count)');
+    expect(swift).toContain('kind == "circle" && fill == nil ? UIButton.Configuration.plain()');
     for (const kind of ['suggestion', 'shortcut', 'circle', 'send']) expect(swift).toContain(`"${kind}"`);
     // Every shortcut and suggestion plus the three composer buttons must fit in one message.
     expect(CHAT_SHORTCUT_LABELS.length + MOVO_FINANCIAL_SUGGESTIONS.length + 3).toBeLessThanOrEqual(20);

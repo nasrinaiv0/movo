@@ -10941,8 +10941,8 @@ html.movo-scroll-locked { overflow: hidden; }
 
 /* =====================================================================
    Home under the iPhone app's header, 2026-12-22 (owner screenshots). UIKit already blurs content that passes under its
-   bar. Home's web header stays in the page for its mascot and greeting, and its own six-layer blur ran as well, which
-   left a dark slab with a hard edge and heavy ghosts. The month pill then slid under the header buttons and looked like
+   bar. Home's web header stays in the page for its mascot and greeting, and its own scroll tint and blur ran as well,
+   which left a dark slab with a hard edge. The month pill then slid under the header buttons and looked like
    a second capsule, so it fades out just before it reaches them.
    ===================================================================== */
 .native-chrome main.screen .screen-header.home-header > .scroll-edge { display: none; }
