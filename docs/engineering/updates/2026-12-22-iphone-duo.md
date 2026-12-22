@@ -13,6 +13,26 @@ Everything depends on a signal that only an iPhone Duo host sends (`windowBars`)
 
 Not changed: financial records, accounting, navigation routes, database, permissions.
 
+## The closed phone
+
+The first hosted Duo run ([51057378509](https://github.com/nasrinaiv0/movo/actions/runs/51057378509), `ac9e94b7`) measured the closed phone:
+
+| | |
+|---|---|
+| Window | 466 × 678 pt, in every orientation the test asked for |
+| Bar side | right; it stayed there in Arabic |
+| UIKit's bar region | x 378–442, y 174–644, so it starts below the camera |
+| Safe area | right 84, bottom 34. It already contains most of the bar region |
+
+It showed one fault. The tabs were centred on the screen, not in that region, so the first one started at y 150, beside the camera. Now:
+
+- **Tabs** stay inside the region and rest at its lower end. The closed phone shows the five tabs of every iPhone, with Quick add in the middle. The two extra items of the wide bar, Add transaction and Settings, stay reachable from Quick add and the page's Settings button.
+- **Back and page buttons** sit in the same strip above the tabs. They are the header's own controls, moved, so VoiceOver finds each once. The title stays in the header. Seven tabs and three page buttons would need about 504 pt of the 470 available; five tabs need about 464.
+- **Bottom sheets** reach under the strip and put Close, Back and Scan there, below the camera even when the sheet is tall. Centred dialogs keep their buttons.
+- **Opened**, the page buttons return to the header.
+
+The same run failed because its guest walk required an open phone while the simulator runs closed. The log cut off the assertion, so this is read from the recorded window size. The walk now has checks for each pose, failed assertions are repeated as an annotation, and the job fails if a side control leaves UIKit's region.
+
 ## With MOVO 2.0
 
 - The new Menu items (Voice companion, Widget gallery, Money lab) open as sheets over the columns.
@@ -27,11 +47,11 @@ Not changed: financial records, accounting, navigation routes, database, permiss
 
 ## Not done or not proven
 
-- Page buttons above the tabs, and sheet buttons at the side, while the phone is closed.
-- No real iPhone Duo was used. Xcode 27.2 has no documented way to fold the simulator, so closed and half-folded are checked only in a browser and in unit tests.
+- The new native code for the closed phone has not run on a simulator yet. A browser at the measured size showed the sheets, tabs and Quick add in English, Arabic, dark mode, 130% text and with the bar on either side.
+- No real iPhone Duo was used. The simulator runs closed and Xcode 27.2 has no documented way to open it, so open and half-folded are checked only in a browser and in unit tests. A passing Duo run does not cover them.
 - New translations are AI drafts and need native review.
 
 
 ## Rollback
 
-Revert the single iPhone Duo commit. No data or migration is involved.
+Revert the iPhone Duo commits. No data or migration is involved.

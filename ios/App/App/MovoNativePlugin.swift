@@ -237,6 +237,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         var inset: CGFloat = 0
     }
     private(set) var windowBars: WindowBars?
+    var sideFrames: [CGRect] { chrome?.sideFrames ?? [] }
 
     func updateWindowBars(_ value: WindowBars?) {
         chrome?.barRegion = value?.region
@@ -278,7 +279,8 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             "increaseContrast": UIAccessibility.isDarkerSystemColorsEnabled
         ]
         if let bars = windowBars {
-            preferences["windowBars"] = ["placement": bars.placement, "inset": Double(bars.inset)] as JSObject
+            preferences["windowBars"] = ["placement": bars.placement, "inset": Double(bars.inset),
+                                         "top": Double(bars.region?.minY ?? 0)] as JSObject
         }
         return preferences
     }

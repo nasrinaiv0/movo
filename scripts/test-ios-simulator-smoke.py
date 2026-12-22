@@ -425,6 +425,31 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                 with self.assertRaises(smoke.SmokeFailure):
                     report(False)
 
+    def test_side_controls_must_stay_inside_uikits_region(self):
+        # Measured on the closed simulator (run 51057378509): the region starts below the camera.
+        line = "window 0,0,466x678 | guides [24,17,64x626 378,174,64x470] | bars right 96 | folds [] | side [%s]"
+        self.assertTrue(smoke.side_controls_fit(line % "378,388,64x256 378,174,64x196"))
+        self.assertFalse(smoke.side_controls_fit(line % "378,144,64x356"))
+        self.assertFalse(smoke.side_controls_fit(line % "378,388,64x256 378,100,64x196"))
+        self.assertTrue(smoke.side_controls_fit(line % ""))
+        self.assertTrue(smoke.side_controls_fit("window 0,0,674x898 | guides [0,0,0x0 0,0,0x0] | bars bottom 0"))
+        self.assertTrue(smoke.side_controls_fit(line.replace("bars right", "bars left") % "24,388,64x250"))
+
+    def test_failed_assertions_are_repeated_as_one_annotation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = smoke.Path(directory) / "native.log"
+            log.write_text("start\n/a/T.swift:9: error: -[S.T testA] : XCTAssertTrue failed - 50% gone\n" + "noise\n" * 300)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_test_failures(log)
+            self.assertEqual(output.getvalue(), "::error title=Failed XCTest assertions::"
+                             "/a/T.swift:9: error: -[S.T testA] : XCTAssertTrue failed - 50%25 gone\n")
+            log.write_text("Test Suite passed\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_test_failures(log)
+            self.assertEqual(output.getvalue(), "")
+
     def test_reduce_motion_is_set_on_the_selected_simulator_only(self):
         calls = []
         smoke.enable_reduce_motion("ipad-test-device", runner=lambda args, timeout: calls.append((args, timeout)))

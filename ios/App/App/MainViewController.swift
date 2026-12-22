@@ -120,7 +120,8 @@ class MainViewController: CAPBridgeViewController {
                 "safe t\(Int(safe.top)) l\(Int(safe.left)) b\(Int(safe.bottom)) r\(Int(safe.right))",
                 "guides [\(self.barGuides.map { text($0.layoutFrame) }.joined(separator: " "))]",
                 "bars \(self.movoNative.windowBars.map { "\($0.placement) \(Int($0.inset))" } ?? "none")",
-                "folds [\(self.poseDivisions.map(text).joined(separator: " "))]"
+                "folds [\(self.poseDivisions.map(text).joined(separator: " "))]",
+                "side [\(self.movoNative.sideFrames.map(text).joined(separator: " "))]"
             ].joined(separator: " | ")
             guard self.poseLines.last != line, self.poseLines.count < 200,
                   let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }

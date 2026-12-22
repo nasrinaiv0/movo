@@ -18,9 +18,13 @@ export function applyIosInterface(settings, root = document.documentElement) {
   if (BAR_PLACEMENTS.includes(bars?.placement) && Number.isFinite(inset) && inset >= 0 && inset <= 240) {
     root.style.setProperty('--ios-bar-inset', inset + 'px');
     root.dataset.iosBars = bars.placement;
+    // Where a side bar may start: below the camera on a closed phone.
+    const top = Number(bars.top);
+    root.style.setProperty('--ios-bar-top', (Number.isFinite(top) && top > 0 && top <= 600 ? top : 0) + 'px');
   } else {
     delete root.dataset.iosBars;
     root.style.removeProperty('--ios-bar-inset');
+    root.style.removeProperty('--ios-bar-top');
   }
   const geometry = settings?.windowLayout;
   if (geometry?.folds?.length) {
@@ -83,6 +87,6 @@ export function startIosInterface() {
     delete root.dataset.iosWindow;
     delete root.dataset.iosBars;
     root.classList.remove('movo-low-power', 'ios-interface', 'ios-right-rail', 'ios-vertical-bars', 'ios-system-appearance', 'ios-reduce-motion', 'ios-reduce-transparency', 'ios-bold-text', 'ios-increase-contrast');
-    for (const name of ['--ios-button-height', '--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-bar-inset', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
+    for (const name of ['--ios-button-height', '--ios-panel-bg', '--ios-field-bg', '--ios-separator', '--ios-text-scale', '--native-top-height', '--native-rail-width', '--ios-bar-inset', '--ios-bar-top', '--ios-viewport-height', '--ios-viewport-top']) root.style.removeProperty(name);
   };
 }

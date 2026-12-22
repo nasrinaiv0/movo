@@ -3684,7 +3684,9 @@ function App() {
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const webGlass = nativePlatform() !== 'ios';
-  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${listDetail || listView ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}` : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+  // A closed iPhone Duo has room beside the camera for the phone's five tabs under the page's own buttons.
+  const sideTabs = !!layout.rightRail && !!layout.bars && !layout.columns;
+  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${listDetail || listView ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${sideTabs ? ' side-buttons' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}` : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
     + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3944,14 +3946,17 @@ function App() {
         <span className="side-brand"><MovoMark size={30} /><span>MOVO</span></span>
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
+          if (center && sideTabs) return <button type="button" key={label} data-nav-target={target} className="side-item nav-center" disabled={!setupDone} onClick={() => setSheet({ name: 'quickAdd' })} aria-haspopup="dialog" aria-expanded={sheet?.name === 'quickAdd'} aria-label={tr('Quick add')} title={tr('Quick add')}>
+            <span className="side-icon quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span>
+          </button>;
           return <button type="button" key={label} data-nav-target={target} className={`side-item${active ? ' active' : ''}`} disabled={!setupDone} onClick={() => go(target)} aria-current={active ? 'page' : undefined} aria-label={tr(label)} title={tr(label)}>
             <span className="side-icon">{center ? <NasrinMark size={20} /> : <Icon name={icon} size={22} strokeWidth={1.8} filled={active} />}{target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}</span>
             <span className="side-label">{tr(label)}</span>
           </button>;
         })}
-        <span className="side-spacer" />
+        {!sideTabs && <><span className="side-spacer" />
         <button type="button" className="side-item side-add" disabled={!setupDone} onClick={() => openForm('expense')} title={tr('Add transaction')}><span className="side-icon"><Icon name="plus" size={22} strokeWidth={2} /></span><span className="side-label">{tr('Add transaction')}</span></button>
-        <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button>
+        <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button></>}
       </nav>)}
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}

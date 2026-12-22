@@ -159,6 +159,15 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
     runner(["xcrun", "simctl", "bootstatus", device_id, "-b"], timeout=450)
 
 
+def report_test_failures(log):
+    """The printed tail can start after the failure, so repeat every assertion where the checks API can read it."""
+    with log.open(errors="replace") as output:
+        failures = [line.strip()[:400] for line in output if ": error: -[" in line]
+    if failures:
+        text = "%0A".join(line.replace("%", "%25") for line in dict.fromkeys(failures[:20]))
+        print("::error title=Failed XCTest assertions::" + text, flush=True)
+
+
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
                                    require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
     """Retry one killed or stalled XCTest runner only during startup, before any suite or case starts."""
@@ -192,6 +201,8 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 if status == 0:
                     raise
                 print(f"::warning::Could not export failed XCTest attachments: {error}", flush=True)
+        if status:
+            report_test_failures(log)
         if status == 0:
             for screenshot in screenshots.rglob("*.png"):
                 try:
@@ -501,6 +512,33 @@ def report_duo_poses(device_id, *, duo=True, runner=run_command):
     print("::notice title=iPhone Duo geometry::" + "%0A".join(unique), flush=True)
     if placed and not duo:
         raise SmokeFailure("A device other than iPhone Duo was given the iPhone Duo layout")
+    if placed and not side_controls_fit(placed[-1]):
+        raise SmokeFailure("MOVO's side controls left the region UIKit gives them")
+
+
+def side_controls_fit(line):
+    """Whether the last recorded side controls lie inside UIKit's own bar region (XCTest cannot see that guide)."""
+    def rectangles(name):
+        found = re.search(rf" \| {name} \[([^\]]*)\]", line)
+        return [tuple(map(int, re.fullmatch(r"(-?\d+),(-?\d+),(\d+)x(\d+)", part).groups()))
+                for part in found.group(1).split()] if found else []
+
+    side = re.search(r" \| bars (left|right) ", line)
+    controls, guides = rectangles("side"), rectangles("guides")
+    if not side or not controls or len(guides) != 2:
+        return True
+    x, y, width, height = guides[0 if side.group(1) == "left" else 1]
+    return all(left >= x - 1 and top >= y - 1 and left + w <= x + width + 1 and top + h <= y + height + 1
+               for left, top, w, h in controls)
+
+
+def report_duo_tools(device_id, *, runner=run_command):
+    """Xcode 27.2 documents no way to open the simulated phone. Record what its tools offer."""
+    for command in (["xcrun", "simctl", "help"], ["xcrun", "simctl", "io", device_id, "enumerate"]):
+        try:
+            runner(command, timeout=30)
+        except (SmokeFailure, OSError) as error:
+            print(f"::warning::Could not list Duo simulator tools: {type(error).__name__}", flush=True)
 
 
 def main():
@@ -529,6 +567,8 @@ def main():
                 run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
             finally:
                 report_duo_poses(args.device, duo=args.require_duo)
+                if args.require_duo:
+                    report_duo_tools(args.device)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

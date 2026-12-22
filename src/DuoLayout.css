@@ -138,6 +138,62 @@
 .movo-app.has-columns .wallet-card-grid:has(> [aria-current]) > .wallet-card-item:not([aria-current]) { opacity: .6; }
 .movo-app.movo-app.movo-app.has-columns :is(.menu-tile, .menu-hero)[aria-current] { background: color-mix(in srgb, var(--card-solid) 86%, var(--accent)); }
 
+/* Closed: page buttons and the phone's five tabs share the strip beside the camera (GlassChrome.swift). A bottom sheet
+   reaches under that strip, so its own buttons can use it too. Centred dialogs keep theirs. */
+.ios-interface .movo-app.movo-app.movo-app.side-buttons > .sheet-backdrop:not(.center, .floating) { padding-inline: 8px; }
+.ios-interface .movo-app.movo-app.movo-app.movo-app.side-buttons > .sheet-backdrop:not(.center, .floating) > .sheet.sheet.sheet {
+  --strip: calc(var(--rail-space) - 8px);
+  /* Centre of the 64px bar, for a 32px button. */
+  --strip-button: calc(var(--strip) - 56px);
+  /* The sheet rests on the bottom inset; a tall one starts beside the camera, which its buttons must clear. */
+  --strip-top: max(14px, calc(var(--ios-bar-top, 0px) + 6px - var(--ios-viewport-top, 0px) - var(--ios-viewport-height, 100dvh)
+    + max(var(--dialog-block-gutter, 8px), env(safe-area-inset-bottom)) + 100%));
+  max-width: none;
+  padding-right: var(--strip);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons .sheet:not(.sheet-center) :is(.sheet-close, .tx-top > .tx-round, .acct-head > .tx-round) {
+  position: absolute;
+  z-index: 3;
+  top: var(--strip-top);
+  right: var(--strip-button);
+  left: auto;
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-round:last-child {
+  top: calc(var(--strip-top) + 52px);
+  right: calc(var(--strip-button) - 4px);
+}
+.movo-app.side-buttons .sheet :is(.tx-top, .acct-head) > .ghost { display: none; }
+.movo-app.movo-app.side-buttons .sheet .tx-top { display: flex; }
+.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-seg { flex: 1; }
+.movo-app.movo-app.side-buttons .sheet .tx-top > .tx-seg > button { flex: 1; }
+.movo-app.movo-app.side-buttons .sheet:not(.sheet-center) .sheet-title { padding-inline-end: 0; }
+
+/* Bars on the left, for a phone held the other way. */
+.ios-interface .movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left > .sheet-backdrop:not(.center, .floating) > .sheet.sheet.sheet {
+  padding-right: 20px;
+  padding-left: var(--strip);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left .sheet:not(.sheet-center) :is(.sheet-close, .tx-top > .tx-round, .acct-head > .tx-round) {
+  right: auto;
+  left: var(--strip-button);
+}
+.movo-app.movo-app.movo-app.movo-app.side-buttons.rail-left .sheet .tx-top > .tx-round:last-child { left: calc(var(--strip-button) - 4px); }
+
+/* Quick add opens beside its button: the third of five 44px tabs, 6px apart, resting on the bottom inset. */
+html.ios-interface .movo-app.side-buttons .quick-add-sheet {
+  --anchor-x: calc(100% - var(--rail-space) + 40px);
+  --anchor-y: calc(env(safe-area-inset-bottom) + 128px);
+}
+.movo-app.side-buttons .quick-add-options {
+  left: auto;
+  right: calc(var(--rail-space) + 8px);
+  bottom: var(--anchor-y);
+  transform: translateY(50%);
+  width: min(calc(100% - var(--rail-space) - 24px), 208px);
+}
+html.ios-interface .movo-app.side-buttons.rail-left .quick-add-sheet { --anchor-x: calc(var(--rail-space) - 40px); }
+.movo-app.side-buttons.rail-left .quick-add-options { right: auto; left: calc(var(--rail-space) + 8px); }
+
 /* Half-folded like a book: a sheet or alert stays within the half away from the start, never across the fold. */
 .movo-app.has-fold.movo-app.movo-app > :is(.sheet-backdrop, .confirm-layer, .search-overlay) { left: 50vw; width: 50vw; }
 .movo-app.has-fold.movo-app.movo-app[dir="rtl"] > :is(.sheet-backdrop, .confirm-layer, .search-overlay) { left: 0; right: 50vw; }

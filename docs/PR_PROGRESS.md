@@ -1,3 +1,7 @@
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed iPhone Duo
+
+Claude · [Measurements, evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md#the-closed-phone). The first simulator run measured the closed phone. The tabs now stay below the camera, Back and the page's buttons sit above them, and bottom sheets keep their buttons in the same strip. The unsigned widget job moves to the Mac image that has Xcode 27.2, like the other iPhone jobs. The native part still needs a hosted run. Not merged or released.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Duo layout added
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). On an open iPhone Duo, Transactions, Wallet, Menu and Settings show the list beside its detail, divided at the fold, and the bars sit where UIKit places them. Only an iPhone Duo host switches this on. A home screen widget still opens while a record sits beside its list. Page buttons inside the side bar are still to do, and closed and half-folded positions cannot be tested on the hosted simulator.

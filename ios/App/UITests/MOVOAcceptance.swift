@@ -513,22 +513,25 @@ final class MOVOAcceptance: XCTestCase {
         // Scope to the actual UITabBar so a WebView button cannot pass here.
         let nativeBar = app.tabBars["movo.chrome.bottom"]
         #if MOVO_REQUIRE_DUO
-        // An open Duo puts its bars along the bottom when upright and at the side when turned.
+        // An open Duo puts its bars along the bottom when upright and at the side when turned. Closed, they stay at
+        // the side: the simulator runs closed, and Xcode 27.2 documents no way to open it.
+        let closed = app.frame.width < 600
         let compact = !app.buttons["movo.chrome.tab.Menu"].waitForExistence(timeout: 20)
         #else
         let compact = app.frame.width < 600
         #endif
         let nativeMenu = compact ? nativeBar.buttons["Menu"] : app.buttons["movo.chrome.tab.Menu"]
         #if MOVO_REQUIRE_DUO
-        // Menu is the list beside the page, so its header stays in the web view.
-        let settings = web.buttons["Settings"].firstMatch
+        // Open, Menu is the list beside the page, so its header stays in the web view.
+        let settings = closed ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         #else
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
         #endif
         let appFrame = app.frame
         #if MOVO_REQUIRE_DUO
-        XCTAssertGreaterThanOrEqual(appFrame.width, 600, "Duo acceptance requires the expanded display")
+        print("MOVO duo walk \(closed ? "closed" : "open") \(appFrame)")
+        if closed { XCTAssertFalse(compact, "A closed Duo keeps its tabs beside the camera") }
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
@@ -553,11 +556,23 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
                 XCTAssertLessThanOrEqual(planningFrame.maxX, tab.minX)
+                #if MOVO_REQUIRE_DUO
+                if closed {
+                    // Page buttons share the tabs' strip and come first.
+                    let button = try XCTUnwrap(settingsFrame, "Settings must sit above the tabs")
+                    XCTAssertLessThanOrEqual(button.maxY, tab.minY)
+                    XCTAssertEqual(button.midX, tab.midX, accuracy: 1)
+                } else if let settingsFrame { XCTAssertLessThanOrEqual(settingsFrame.maxX, tab.minX) }
+                #else
                 if let settingsFrame { XCTAssertLessThanOrEqual(settingsFrame.maxX, tab.minX) }
+                #endif
                 for other in tabFrames.dropFirst(index + 1) {
                     XCTAssertFalse(tab.intersects(other), "Native menu buttons overlap")
                 }
             }
+            #if MOVO_REQUIRE_DUO
+            if closed { XCTAssertEqual(tabFrames.count, 5, "Five tabs leave room for the page's buttons") }
+            #endif
             let menuShot = attach("MOVO-expanded-right-menu")
             try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         } else {
@@ -645,7 +660,7 @@ final class MOVOAcceptance: XCTestCase {
         // UIKit mirrors the web header when native chrome is active. Query the
         // application accessibility tree, which also includes the web fallback.
         #if MOVO_REQUIRE_DUO
-        // Settings stays beside Appearance with its own Back, so name the page's.
+        // Open, Settings stays beside Appearance with its own Back, so name the page's.
         let back = app.buttons["movo.chrome.back"]
         #else
         let back = app.buttons["Back"].firstMatch
@@ -797,9 +812,9 @@ final class MOVOAcceptance: XCTestCase {
     #endif
 
     #if MOVO_REQUIRE_DUO
-    /// Rotates an open Duo and relaunches it in Arabic. Runs after the guest walk above (test names sort), so setup is
-    /// done and the bars are on screen. The app also records its geometry in each pose (MainViewController.recordPose).
-    /// XCTest in Xcode 27.2 has no documented way to fold the device.
+    /// Rotates the Duo and relaunches it in Arabic. Runs after the guest walk above (test names sort), so setup is done
+    /// and the bars are on screen. The app also records its geometry in each pose (MainViewController.recordPose).
+    /// XCTest in Xcode 27.2 has no documented way to open the device: a run that stays closed proves only that pose.
     @MainActor
     func testPosesOnDuo() {
         continueAfterFailure = true // One run on a scarce Mac should report every pose.

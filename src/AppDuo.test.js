@@ -156,3 +156,25 @@ test('MOVO 2.0 tools open over the Menu columns and keep the list in place', asy
   expect(container.querySelector('.list-column h1').textContent).toBe('Menu');
   expect(tile.getAttribute('aria-current')).toBeNull();
 });
+
+test('a closed iPhone Duo keeps the phone\'s five tabs beside the page, with Quick add in the middle', async () => {
+  await start(466, 'right');
+  const tabs = () => [...container.querySelectorAll('nav.side-nav button')].map(button => button.dataset.navTarget);
+  expect(container.querySelector('.movo-app').classList.contains('side-buttons')).toBe(true);
+  expect(tabs()).toHaveLength(5);
+  expect(tabs()).toContain('Menu');
+  await click(container.querySelector('nav .nav-center'));
+  expect(document.querySelector('.quick-add-sheet')).not.toBeNull();
+  // Opened, the wider bar has room for Add transaction and Settings again.
+  await pose(898, 'right');
+  expect(container.querySelector('.movo-app').classList.contains('side-buttons')).toBe(false);
+  expect(container.querySelectorAll('nav.side-nav button')).toHaveLength(7);
+  expect(container.querySelector('nav .nav-center')).toBeNull();
+});
+
+test('an ordinary phone or tablet never gets the closed iPhone Duo layout', async () => {
+  for (const size of [390, 820, 1280]) {
+    await start(size);
+    expect(container.querySelector('.side-buttons')).toBeNull();
+  }
+});
