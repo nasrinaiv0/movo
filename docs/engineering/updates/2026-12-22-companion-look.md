@@ -37,6 +37,8 @@ Widget pictures are now 256 pixels a side instead of 176. `WidgetArt.java` and `
 - The widget picture check: 72 poses, 24 cards.
 - Home at phone size in light and dark, with and without reduced motion, and with a sheet opened and closed. These captures had settled on the still picture, because this machine is too slow for live drawing. Repeated on a local combination with the iPhone fixes in #515.
 - The live companion on Home, with the page given a steady clock so that it ran in slow motion: it stayed live, loaded its light file, and its arm lifted and settled after a tap without a jump.
+- The hosted visual checks failed first on `2894dc64`, because `scripts/ui-qa/build.cjs` did not know the `.bin` light files. All 13 of its bundles build again.
+- The unsigned iPhone widget extension, with the 256 pixel pictures, compiled on a hosted Mac on `2894dc64`.
 - Every character looked at in all six widget poses, in the wave, and in a seven-second film of three of them.
 
 In one dark-mode capture the greeting was drawn black on the dark header. Four more captures of the same case and several related ones were correct, and the page reported white in every one where its colour was read. It was not read in the wrong capture. The cause is not known.
@@ -44,7 +46,7 @@ In one dark-mode capture the greeting was drawn black on the dark header. Four m
 ## Not proven here
 
 - Speed, heat and battery on real phones. This machine draws without a graphics chip.
-- The widget picture size in the iPhone and Android widgets. The Swift and Java edits need the hosted builds.
+- How the sharper widget pictures look on a real iPhone or Android home screen.
 
 ## Rollback
 
