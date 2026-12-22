@@ -1,6 +1,6 @@
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed Duo buttons, watch shortcuts and the open list
 
-Claude · [Evidence, merge conditions and rollback](engineering/updates/2026-12-22-movo2-finish.md) · [Plan status](MOVO_2_PLAN.md#delivery-tracker). The simulator showed the closed Duo's page buttons out of place; they are now removed from the strip instead of hidden in it. Watches gain Add income, Upcoming bills and Ask NasrinAI, which only open the phone's own pages. Sign-out no longer stops in a widget build without its App Group. The budget migration and the OpenRouter key limit must come before any merge. Still a draft.
+Claude · [Evidence, merge conditions and rollback](engineering/updates/2026-12-22-movo2-finish.md) · [Plan status](MOVO_2_PLAN.md#delivery-tracker). The simulator showed the closed Duo's page buttons out of place; they are now removed from the strip instead of hidden in it. Watches gain Add income, Upcoming bills and Ask NasrinAI, which only open the phone's own pages. Sign-out no longer stops in a widget build without its App Group. The budget migration and the OpenRouter key limit must come before any merge. A slow picture export no longer fails an iPhone run whose tests all passed. Still a draft.
 
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed iPhone Duo
 

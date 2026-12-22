@@ -435,6 +435,31 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertTrue(smoke.side_controls_fit("window 0,0,674x898 | guides [0,0,0x0 0,0,0x0] | bars bottom 0"))
         self.assertTrue(smoke.side_controls_fit(line.replace("bars right", "bars left") % "24,388,64x250"))
 
+    def test_a_slow_picture_export_is_repeated_once_and_never_ignored(self):
+        def attempt(*outcomes):
+            limits = []
+            with tempfile.TemporaryDirectory() as directory:
+                pictures = smoke.Path(directory) / "pictures"
+
+                def runner(args, timeout):
+                    self.assertFalse(pictures.exists(), "a partial export must not remain")
+                    pictures.mkdir()
+                    limits.append(timeout)
+                    if outcomes[len(limits) - 1]:
+                        raise outcomes[len(limits) - 1]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    try:
+                        smoke.export_attachments("result", pictures, runner=runner)
+                    except smoke.SmokeFailure as error:
+                        return limits, error
+            return limits, None
+
+        slow, broken = smoke.SmokeFailure("slow", timed_out=True), smoke.SmokeFailure("broken")
+        self.assertEqual(attempt(None), ([90], None))
+        self.assertEqual(attempt(slow, None), ([90, 240], None))
+        self.assertEqual(attempt(slow, slow), ([90, 240], slow))
+        self.assertEqual(attempt(broken), ([90], broken))
+
     def test_layout_conflicts_name_the_dropped_rule_without_its_text(self):
         def report(answer):
             output = io.StringIO()

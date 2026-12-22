@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -168,6 +169,19 @@ def report_test_failures(log):
         print("::error title=Failed XCTest assertions::" + text, flush=True)
 
 
+def export_attachments(result, screenshots, *, runner=run_command):
+    """Copy the pictures out of a finished result. A loaded Mac can need longer than the first limit (run 51067478193)."""
+    export = ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result), "--output-path", str(screenshots)]
+    try:
+        runner(export, timeout=90)
+    except SmokeFailure as error:
+        if not error.timed_out:
+            raise
+        print("::warning::Exporting the XCTest pictures timed out. Trying once more with a longer limit.", flush=True)
+        shutil.rmtree(screenshots, ignore_errors=True)
+        runner(export, timeout=240)
+
+
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
                                    require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
     """Retry one killed or stalled XCTest runner only during startup, before any suite or case starts."""
@@ -193,10 +207,8 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
             print("".join(deque(output, maxlen=120)), flush=True)
         screenshots = attempt_dir / "native-attachments"
         if result.is_dir():
-            export = ["xcrun", "xcresulttool", "export", "attachments", "--path", str(result),
-                      "--output-path", str(screenshots)]
             try:
-                runner(export, timeout=90)
+                export_attachments(result, screenshots, runner=runner)
             except SmokeFailure as error:
                 if status == 0:
                     raise

@@ -43,6 +43,10 @@ A merge to `main` also publishes the website.
 - Native-speaker review of AI-drafted translations.
 - Whether a watch may show balances, budgets or bills. Today MOVO promises that it does not.
 
+## iPhone simulator job
+
+On `c4cfedaa` the iPad job passed. The [iPhone job](https://github.com/nasrinaiv0/movo/actions/runs/51067478193/job/157688525804) passed all eight tests, then failed because Apple's tool needed more than 90 seconds to export the pictures on a slow Mac. An export that times out is now repeated once with a 240-second limit. A second timeout, any other export error, a failed test or a missing picture still fails the job.
+
 ## Also in this branch
 
 The upload confirmation fix from [#514](https://github.com/nasrinaiv0/movo/pull/514) is merged in, so this draft stays conflict-free when it lands. Its scripts are unchanged here.
