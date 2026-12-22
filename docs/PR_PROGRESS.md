@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#dropdown-arrows-and-the-production-check). The owner merged #508, so main (691daa14) is merged here; this branch already had its code. Every visible dropdown shows one MOVO arrow in line with the calendar icon. A bell never prints a count. The support and policy pages ask Cloudflare not to rewrite them, which has failed the production check since #513. A simulator that stops answering gets five minutes to restart.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) schedule reminder days and referral migration
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#schedule-reminder-days). In the schedule form each reminder tick box fell onto the line below its label. It now uses the same day grid as Reminder settings. The "Due to log" number is readable in dark mode. The owner approved migration `20261222010000`, which is [applied and checked](engineering/updates/2026-12-21-pr512-feedback.md#referral-migration-applied-to-production).

@@ -52,13 +52,13 @@ function NotificationBell({ label, onClick, dot, size, className }) {
   return <button type="button" className={`round-button notification-bell ${className}`.trim()} aria-label={label}
     data-bell-pulse={dot && pulse ? pulse : undefined} onClick={onClick}>
     <Icon key={pulse} name="bell" strokeWidth={1.9} size={size} />
-    {dot && <i className="red-dot" />}
+    {!!dot && <i className="red-dot" />}
   </button>;
 }
 
 export function IconButton({ icon, label, onClick, dot, size = 20, className = '' }) {
   if (icon === 'bell') return <NotificationBell {...{ label, onClick, dot, size, className }} />;
-  return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{dot && <i className="red-dot" />}</button>;
+  return <button type="button" className={`round-button ${className}`.trim()} aria-label={label} onClick={onClick}><Icon name={icon} size={size} />{!!dot && <i className="red-dot" />}</button>;
 }
 
 /** Group the bare utility icons for assistive technology. Add stays separate. */

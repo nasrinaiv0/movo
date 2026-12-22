@@ -2377,7 +2377,6 @@ button.account-tile:active { transform: scale(.98); }
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--field);
-  background-image: var(--acct-select-chevron, none);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -10904,3 +10903,26 @@ html.movo-scroll-locked { overflow: hidden; }
   .movo-app .fp-glance .fp-amount { max-width: 36%; }
   .movo-app .fp-glance .stat-icon { width: 30px; height: 30px; }
 }
+
+/* =====================================================================
+   One look for every visible dropdown, 2026-12-22. The browser put its own arrow against the edge and started the text
+   4px further in than the fields around it. MOVO draws the arrow, centred 24px from the edge like the calendar icon.
+   Dropdowns that lie invisibly over a drawn control, or already draw an arrow, keep their own.
+   ===================================================================== */
+.movo-app {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235c6270' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.theme-dark {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23b4bac6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.movo-app.movo-app select:where(:not([multiple], .home-period-select *, .film-controls *, .live-guide-topic *)) {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  padding-inline-end: 40px;
+  background-image: var(--select-arrow); background-repeat: no-repeat; background-size: 12px 12px;
+  background-position: right 18px center;
+}
+[dir="rtl"] .movo-app.movo-app.movo-app select:where(:not([multiple], [dir="ltr"], .home-period-select *, .film-controls *, .live-guide-topic *)) { background-position: left 18px center; }
+.movo-app .sheet-form input[type="date"]::-webkit-calendar-picker-indicator { opacity: .68; cursor: pointer; }
+/* The reminder group's title sits inside its box instead of across the top edge. */
+.movo-app .reminder-settings-form .reminder-settings-days legend { float: inline-start; width: 100%; margin-bottom: 8px; }
+.movo-app .reminder-settings-days-grid { clear: both; }
