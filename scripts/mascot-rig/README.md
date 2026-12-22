@@ -3,16 +3,25 @@
 The active character patterns live in `src/companion/rig`. The older `rig.cjs` prototype is independent. Build with the pinned Node version after the repository install. All destinations below must be new, except that Blender can add different characters to an existing folder. Work outside production assets.
 
 ```sh
-node scripts/mascot-rig/export.mjs ../models
-blender -b --factory-startup --python-exit-code 1 -P scripts/mascot-rig/hero.py -- ../models/aries.glb ../posters 840 360
+# 1. Light: Blender works out the soft light for the live model
+node scripts/mascot-rig/solids.mjs ../solids
+blender -b --factory-startup --python-exit-code 1 -P scripts/mascot-rig/light.py -- ../solids ../light
+# 2. Pictures from the live model
 python3 scripts/mascot-rig/poses.py ../poses --esbuild /path/to/esbuild
 python3 scripts/mascot-rig/poses.py ../atlas --esbuild /path/to/esbuild --widgets
 python3 scripts/mascot-rig/poses.py ../film --esbuild /path/to/esbuild --film
+# 3. Review only: an editable Blender project with real hair and a path-traced picture
+node scripts/mascot-rig/export.mjs ../models
+blender -b --factory-startup --python-exit-code 1 -P scripts/mascot-rig/hero.py -- ../models/aries.glb ../posters 840 256
 ```
 
-The Blender 4.3 script reconstructs the skin, Cycles materials, armature, lighting, camera, action library and transparent render. For builds without OpenImageDenoise, append `--without-oidn` for the compositor's bilateral filter. The optional fifth argument after the GLB path, output directory, size and sample count is an action name such as `waving`. The poster and editable project are review artifacts. The application never downloads them.
+## How Blender and three.js share the work
 
-The last three commands need Python 3.10+, Playwright with Chromium, esbuild and ffmpeg with libwebp and libx264. Use `--chromium /path/to/chromium` to select an installed binary. The context runs offline. Inspect both poses and motion, then copy only the approved WebPs to `src/assets/companion/`. Each fallback wave is two seconds and plays once. The small still images are also suitable for native widget timelines. Fixed widget atlases go in `src/assets/widget/`. Run `python3 scripts/companion/widget_resources.py` after staging them. Widget code must never start WebGL.
+Three.js draws and moves the companion on the phone. Blender does the part a phone cannot do every frame. `solids.mjs` writes each character's surface with its arms down and up, for the full and the light model. `light.py` runs Cycles over both poses and stores one byte per point: how much soft light reaches it. Copy the results to `src/assets/companion/light/`. The model multiplies its own lighting by them, which gives real contact shadow under the chin, between curls and around the scarf. **Run step 1 again after any change to `pattern.js`, `form.js` or the point counts in `mesh.js`.** `rig.test.js` fails when the number of points no longer matches. It cannot notice a part that only moved. In the app a missing, late or outdated file is ignored and the model estimates its own shade.
+
+`hero.py` rebuilds the skin, materials, armature, action library and lights in Blender 5 with real hair (`--no-hair` skips it, `--without-oidn` is for builds without OpenImageDenoise). It uses the app's tone curve and camera, so it is the reference for tuning the live lights. The optional fifth argument after the GLB path, output directory, size and sample count is an action name such as `waving`. The picture and the project are review artifacts. The application never downloads them.
+
+The second step needs Python 3.10+, Playwright with Chromium, esbuild and ffmpeg with libwebp and libx264. Use `--chromium /path/to/chromium` to select an installed binary and `--signs aries leo` to run several groups at once. The context runs offline. Inspect both poses and motion, then copy only the approved WebPs to `src/assets/companion/`. Each fallback wave is two seconds and plays once. The small still images are also suitable for native widget timelines. Fixed widget atlases go in `src/assets/widget/`. Their tile size (256) is shared with `WidgetArt.java` and `Widgets.swift`, so change all three together. Run `python3 scripts/companion/widget_resources.py` after staging them. Widget code must never start WebGL.
 
 ## Rendering choices
 

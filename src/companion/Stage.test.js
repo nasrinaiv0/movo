@@ -1,9 +1,9 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { mountStage } from './rig/stage';
+import { mountStage, photograph } from './rig/stage';
 import Stage from './Stage';
 
-jest.mock('./rig/stage', () => ({ mountStage: jest.fn() }));
+jest.mock('./rig/stage', () => ({ mountStage: jest.fn(), photograph: jest.fn(), loadLight: jest.fn() }));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
 const prefs = { companionMode: 'studio' };
@@ -20,6 +20,7 @@ beforeEach(() => {
   cleanup = jest.fn();
   disconnect = jest.fn();
   mountStage.mockReset().mockReturnValue(cleanup);
+  photograph.mockReset().mockReturnValue(null);
   global.IntersectionObserver = class {
     constructor(callback) { visibility = callback; }
     observe() {}
@@ -83,4 +84,62 @@ test('late idle callbacks are cancelled and unsupported graphics retain their fa
   expect(node.querySelector('[data-render="fallback"] img')).not.toBeNull();
   act(() => node.querySelector('img').dispatchEvent(new Event('error')));
   expect(node.textContent).toBe('classic');
+});
+
+test('the last 3D picture stays while a sheet is open, without another drawing over it', async () => {
+  const picture = document.createElement('canvas');
+  cleanup.mockReturnValue(picture);
+  render();
+  show(true);
+  await flush();
+  render({ suspended: true });
+  expect(node.querySelector('.companion-view').firstChild).toBe(picture);
+  expect(node.querySelector('.companion-fallback')).toBeNull();
+  expect(node.querySelector('[data-render="suspended"]')).not.toBeNull();
+  render();
+  show(true);
+  await flush();
+  expect(mountStage).toHaveBeenCalledTimes(2);
+  expect(node.querySelector('[data-render="3d"]')).not.toBeNull();
+});
+
+test('reduced motion shows one settled picture per expression and starts no loop', async () => {
+  const picture = document.createElement('canvas');
+  photograph.mockReturnValue(picture);
+  render({ paused: true, action: 'sad' });
+  show(true);
+  await act(async () => { jest.advanceTimersByTime(80); });
+  expect(mountStage).not.toHaveBeenCalled();
+  expect(photograph).toHaveBeenCalledTimes(1);
+  expect(photograph.mock.calls[0].slice(1, 4)).toEqual(['aries', { accent: 'leaf', costume: false }, 'sad']);
+  expect(node.querySelector('.companion-view').firstChild).toBe(picture);
+  expect(node.querySelector('.companion-fallback')).toBeNull();
+  render({ paused: true, action: 'happy' });
+  await act(async () => { jest.advanceTimersByTime(80); });
+  expect(photograph).toHaveBeenCalledTimes(2);
+});
+
+test('a device without graphics keeps the drawn artwork when motion is reduced', async () => {
+  photograph.mockImplementation(() => { throw new Error('no_acceleration'); });
+  render({ paused: true });
+  show(true);
+  await act(async () => { jest.advanceTimersByTime(80); });
+  expect(node.querySelector('.companion-fallback img')).not.toBeNull();
+});
+
+test('a device that cannot keep up settles on the last picture and never starts another loop', async () => {
+  const picture = document.createElement('canvas');
+  render();
+  show(true);
+  await flush();
+  act(() => mountStage.mock.calls[0][4]('slow', picture));
+  show(true);
+  await act(async () => { jest.advanceTimersByTime(80); });
+  expect(node.querySelector('.companion-view').firstChild).toBe(picture);
+  expect(node.querySelector('[data-render="still"][data-framing="studio"]')).not.toBeNull();
+  act(() => root.render(null));
+  render();
+  show(true);
+  await act(async () => { jest.advanceTimersByTime(80); });
+  expect(mountStage).toHaveBeenCalledTimes(1);
 });

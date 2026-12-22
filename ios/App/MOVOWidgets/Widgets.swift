@@ -86,6 +86,8 @@ struct MOVOTimeline: AppIntentTimelineProvider {
 }
 
 struct MOVOPose: View {
+    /// Six square poses in a 3 by 2 sheet, drawn by scripts/mascot-rig/poses.py.
+    private static let tile = 256
     let sign: String
     let index: Int
     let size: CGFloat
@@ -93,8 +95,8 @@ struct MOVOPose: View {
     private var frame: UIImage? {
         guard MOVOCardPolicy.signs.contains(sign), (0...5).contains(index),
               let url = Bundle.main.url(forResource: "atlas_" + sign, withExtension: "webp"),
-              let image = UIImage(contentsOfFile: url.path)?.cgImage, image.width == 528, image.height == 352,
-              let cropped = image.cropping(to: CGRect(x: (index % 3) * 176, y: (index / 3) * 176, width: 176, height: 176))
+              let image = UIImage(contentsOfFile: url.path)?.cgImage, image.width == Self.tile * 3, image.height == Self.tile * 2,
+              let cropped = image.cropping(to: CGRect(x: (index % 3) * Self.tile, y: (index / 3) * Self.tile, width: Self.tile, height: Self.tile))
         else { return nil }
         return UIImage(cgImage: cropped)
     }

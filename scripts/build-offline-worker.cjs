@@ -29,6 +29,8 @@ function asset(name) {
 // worker upgrades should not depend on downloading every premium outfit.
 const atlas = name => /^\/static\/media\/atlas_[a-z]+\.[a-f0-9]+\.webp$/.test(name);
 const clip = name => /^\/static\/media\/atelier-[a-z]+-wave\.[a-f0-9]+\.webp$/.test(name);
+// How soft light falls on each 3D companion. It loads only when that companion is shown.
+const light = name => /^\/static\/media\/light-[a-z]+\.[a-f0-9]+\.bin$/.test(name);
 const galaxy = name => /^\/static\/media\/galaxy-[a-z-]+\.[a-f0-9]+\.webp$/.test(name);
 const shell = [
   '/index.html', '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
@@ -48,6 +50,7 @@ const artwork = [
   ...Object.values(manifest.files).filter(galaxy),
   ...Object.values(manifest.files).filter(clip),
   ...Object.values(manifest.files).filter(atlas),
+  ...Object.values(manifest.files).filter(light),
   ...filesIn('wallpapers').filter(name => /\.(?:webp|jpg|png|mp4)$/.test(name)),
   ...filesIn('mascot').filter(name => /\.(?:jpg|png|bin)$/.test(name)),
   ...filesIn('ocr').filter(name => /\.(?:m?js|gz)$/.test(name)),

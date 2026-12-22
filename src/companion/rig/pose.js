@@ -9,7 +9,7 @@ export const clips = ['welcome', 'happy', 'thinking', 'celebrate', 'reminder', '
   'reading', 'calendar', 'garden', 'umbrella', 'shopping', 'wallet', 'dancing', 'relaxing', 'armor',
   'challenge', 'income', 'expense', 'transfer', 'duplicate', 'upgrade', 'goodbye', 'curious', 'excited', 'encouraging', 'sunny', 'raincoat', 'telescope'];
 
-export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true) {
+export function pose({ bones, actors, lids }, action, t, x = 0, y = 0, entrance = true) {
   const enter = entrance ? 1 - smooth(t / .6) : 0;
   const sleep = action === 'sleeping' || action === 'relaxing';
   const thought = ['thinking','calculating','reading','calendar','wallet','curious'].includes(action);
@@ -32,6 +32,10 @@ export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true
     const greeting = waveHi ? smooth(t / .21) * (1 - smooth((t - 1.38) / .32)) : 0;
     const lift = cheer ? smooth((t - .12) / .31) * (1 - smooth((t - 1.45) / .55)) : 0;
     const settle = Math.exp(-t * 5) * wave(12 * t);
+    // A happy companion opens its arms a little and sways. A resting one tilts its head now and then.
+    const glad = ['happy', 'love', 'sunny'].includes(action) ? smooth(t / .45) : 0;
+    const sway = wave(time * 3.1) * glad;
+    const wonder = action === 'welcome' || action === 'curious' ? smooth((cycle - 3.3) / .5) * (1 - smooth((cycle - 4.7) / .6)) : 0;
     const base = bone('Base'), chest = bone('Chest'), head = bone('Head');
     const lean = action === 'telescope' ? .09 * wave(time * 1.47) : (sleep ? -.15 : thought ? .1 : attention ? .16 : action === 'shy' ? -.11 : 0);
     const dance = action === 'dancing';
@@ -44,42 +48,51 @@ export function pose({ bones, actors }, action, t, x = 0, y = 0, entrance = true
     if (fish) {
       // Rotate around the swimmer's centre, never around the stage floor.
       const d = 110 * actor.size;
-      base.position.x = (prefix ? 40 : -38) + Math.sin(base.rotation.z) * d + 3 * swing;
-      base.position.y = (prefix ? 3 : 72) + (1 - Math.cos(base.rotation.z)) * d + 4 * breathing;
+      base.position.x = (prefix ? 44 : -41) + Math.sin(base.rotation.z) * d + 3 * swing;
+      base.position.y = (prefix ? -4 : 71) + (1 - Math.cos(base.rotation.z)) * d + 4 * breathing;
     }
-    chest.rotation.set(sleep ? .09 : .017 * breathing + .065 * receive, -.06 * swing + target * .4, (dance ? .15 : .021) * swing - .07 * entering);
+    chest.rotation.set(sleep ? .09 : .017 * breathing + .065 * receive, -.06 * swing + target * .4, (dance ? .15 : .021) * swing - .07 * entering - .03 * sway);
     const compression = (sleep ? .14 : 0) + enter * .15 + (cheer ? .07 * Math.max(0, wave(t * 11)) : 0);
     chest.scale.set(1 + .24 * compression, 1 + .012 * breathing - compression, 1 + .015 * breathing);
     head.rotation.set(.027 * breathing + (sleep ? .24 : warn ? .09 : attention ? -.07 : .012)
       + clamp(y, -1, 1) * .13 + nod + .1 * receive - .09 * lift,
-    target + looks + .17 * entering, lean + .044 * wave(time * 1.37) + .064 * settle - (cheer ? swing * .12 : 0));
+    target + looks + .17 * entering, lean + .044 * wave(time * 1.37) + .064 * settle - (cheer ? swing * .12 : 0) + .055 * sway + .13 * wonder * (prefix ? -1 : 1));
     const gape = talk ? .16 + .83 * Math.abs(wave(t * 14) * wave(t * 5.9)) :
-      action === 'surprised' ? 1 : cheer || action === 'happy' || action === 'sunny' || action === 'income' ? .72 : sleep ? .18 : 0;
-    bone('Mouth').scale.set(gape ? .001 : 1, gape ? .001 : warn ? -.52 : 1, 1);
-    bone('Voice').scale.set(gape ? (sleep ? .27 : .92) : .001, gape || .001, 1);
+      action === 'surprised' ? 1 : cheer || waveHi || ['happy', 'sunny', 'income', 'love'].includes(action) ? .92 : sleep ? .18 : action === 'welcome' ? .74 : 0;
+    // Turning the smile over makes a small wobbly frown.
+    bone('Mouth').rotation.z = warn ? Math.PI : 0;
+    bone('Mouth').scale.set(warn ? .8 : 1, warn ? .7 : 1, 1);
+    bone('Voice').scale.set(gape ? (sleep ? .4 : 1) : .001, gape || .001, gape ? 1 : .001);
     for (const s of [-1, 1]) {
       const side = s === -1 ? 'Left' : 'Right';
       const eye = bone('Eye' + side);
       const lid = bone('Lid' + side);
       const brow = bone('Brow' + side);
       const squint = action === 'telescope' && s === -1 ? .22 : action === 'focused' ? .75 : action === 'surprised' ? 1.15 : 1;
-      eye.scale.set(1, Math.max(.001, squint * (1 - closed)), Math.max(.001, 1 - closed));
+      // A blink lowers the drawn eyelid. A sleeping eye is put away under its closed lash line.
+      const shut = sleep ? .001 : 1;
+      eye.scale.set(1, shut, shut);
+      const lower = action === 'focused' ? .34 : squint < 1 ? .72 : warn ? .24 : cheer || action === 'happy' || action === 'love' ? .06 : action === 'surprised' ? 0 : .04;
+      lids?.[(prefix ? 2 : 0) + (s < 0 ? 0 : 1)]?.set(Math.max(lower, closed), (action === 'angry' ? .36 : warn ? -.32 : -.06) * s);
       eye.rotation.set(clamp(y, -1, 1) * .26, clamp(x, -1, 1) * .24 + looks, 0);
-      lid.scale.setScalar(closed > .45 ? closed : .001);
-      lid.rotation.z = -.09 * s;
-      brow.rotation.z = (warn || sleep ? -.35 : thought && s === 1 ? -.24 : action === 'focused' ? .35 : .08) * s;
+      lid.scale.setScalar(sleep ? 1 : .001);
+      lid.rotation.z = -.04 * s;
+      // Positive leans the inner end down, which reads as cross. Only anger and concentration do that.
+      brow.rotation.z = (action === 'angry' ? .42 : action === 'focused' ? .2 : warn || sleep ? -.38 : thought && s === 1 ? -.24 : -.1) * s;
       brow.scale.y = action === 'surprised' || attention ? 1.75 : 1;
       const ear = bone('Ear' + side);
       if (ear) ear.rotation.z = s * ((warn ? -.15 : .03) + .04 * breathing + (fish ? .21 * swing : 0)
-        + (attention ? .16 : 0) + .24 * Math.exp(-18 * (cycle - (s === 1 ? 2.23 : 7.1)) ** 2) * wave(time * 23));
+        + (attention ? .16 : 0) + .1 * wonder + .24 * Math.exp(-18 * (cycle - (s === 1 ? 2.23 : 7.1)) ** 2) * wave(time * 23));
       const arm = bone('Arm' + side);
       if (arm) {
         const waveArm = s === (prefix ? -1 : 1) ? greeting : 0;
-        const raise = waveArm * (1.86 + wave(t * 14) * .26) + 1.48 * lift;
+        const raise = waveArm * (1.42 + wave(t * 12.5) * .22) + 1.48 * lift + glad * (.42 + .07 * wave(time * 3.1 + s));
         const hold = ['garden','umbrella','shopping','reading','saving','armor','calendar','wallet'].includes(action);
-        arm.rotation.set(.04 * breathing - .95 * receive - (hold ? .6 : 0) - (thought && s === -1 ? .9 : 0),
+        arm.rotation.set(.04 * breathing - .3 * waveArm - .95 * receive - (hold ? .6 : 0) - (thought && s === -1 ? .9 : 0),
           -s * .2 * receive, s * (.05 * swing + raise + (hold ? .42 : 0) + .26 * receive + (attention ? .1 : 0)));
-        bone('Hand' + side).rotation.z = s * (waveArm * wave(14 * t - .56) * .45 + .07 * breathing);
+        // A short arm reaches out while it waves, so the hand stays clear of the big head.
+        arm.scale.setScalar(1 + .26 * waveArm);
+        bone('Hand' + side).rotation.z = s * (waveArm * wave(12.5 * t - .56) * .4 + .07 * breathing);
         bone('Foot' + side).rotation.x = dance ? -.34 * Math.max(0, s * swing) : -.08 * Math.max(0, s * swing - .78);
       }
     }

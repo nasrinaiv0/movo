@@ -30,8 +30,8 @@ The changes in this pull request were read for account mix-ups, data leaving the
 
 ## Before a merge
 
-1. **Database.** Apply `20261219220000_movo_openrouter_budget.sql` first, with the owner's approval. Without it every receipt scan answers "too many requests", and the OpenRouter fallback for chat is refused. The main NasrinAI chat keeps working.
-2. **OpenRouter key.** Give the key a spending limit of US$10 or less, with a monthly reset or none. Otherwise the server refuses every paid request.
+1. **Database: done.** The owner approved `20261219220000_movo_openrouter_budget.sql`. It was applied and checked on 22 December 2026 (hosted version `20261222181420`). Without it every receipt scan would answer "too many requests", and the OpenRouter fallback for chat and for backup voice transcription would be refused.
+2. **OpenRouter key.** Give the key a spending limit of US$10 or less, with a monthly reset or none. Otherwise the server refuses every paid request, including backup voice transcription. Only the owner can check this.
 
 A merge to `main` also publishes the website.
 

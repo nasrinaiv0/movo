@@ -1,3 +1,7 @@
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) new look for the 3D companions
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-companion-look.md). The twelve optional 3D companions are matte, slimmer and friendlier, with smoother shoulders, hips and changes of expression. Blender works out their soft light and three.js draws them live. Phones that cannot keep up settle on a full-quality still. Widget pictures are sharper. The AI budget migration is recorded as applied. Real phones still have to confirm speed and battery. Not merged, deployed or released.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed Duo buttons, watch shortcuts and the open list
 
 Claude · [Evidence, merge conditions and rollback](engineering/updates/2026-12-22-movo2-finish.md) · [Plan status](MOVO_2_PLAN.md#delivery-tracker). The simulator showed the closed Duo's page buttons out of place; they are now removed from the strip instead of hidden in it. Watches gain Add income, Upcoming bills and Ask NasrinAI, which only open the phone's own pages. Sign-out no longer stops in a widget build without its App Group. The budget migration and the OpenRouter key limit must come before any merge. A slow picture export no longer fails an iPhone run whose tests all passed. Still a draft.

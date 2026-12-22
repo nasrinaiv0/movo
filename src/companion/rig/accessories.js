@@ -5,6 +5,21 @@ import {
 
 // Small stage pieces exist only during the corresponding gesture. No purchase
 // or save can be inferred from an action string: these are presentation only.
+// A box with soft corners: every vertex moves to its nearest corner, then out by the radius.
+export function pillow(w, h, d) {
+  const geometry = new BoxGeometry(1, 1, 1, 5, 5, 5);
+  const { position, normal } = geometry.attributes;
+  const radius = Math.min(4, Math.min(w, h, d) * .42);
+  for (let i = 0; i < position.count; i++) {
+    const p = [position.getX(i), position.getY(i), position.getZ(i)];
+    const length = Math.hypot(...p);
+    const out = p.map(n => n / length);
+    position.setXYZ(i, ...[w, h, d].map((size, k) => Math.sign(p[k]) * (size / 2 - radius) + out[k] * radius));
+    normal.setXYZ(i, ...out);
+  }
+  return geometry;
+}
+
 const gold = 0xffbc3b, leaf = 0x287656, paper = 0xfff2d6, plum = 0x53365f, teal = 0x0f8796;
 export function accessories(scene, sign, rig) {
   const mounts=[];
@@ -24,8 +39,9 @@ export function accessories(scene, sign, rig) {
     pieces = [];
   };
   const put = (geometry, color, x, y, z, parent = group) => {
-    const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, roughness: color === gold ? .28 : .66 }));
+    const mesh = new Mesh(geometry, new MeshStandardMaterial({ color, roughness: .82 }));
     mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
     parent.add(mesh);
     return mesh;
   };
@@ -34,7 +50,7 @@ export function accessories(scene, sign, rig) {
     o.scale.set(w, h, d);
     return o;
   };
-  const box = (color, x, y, z, w, h, d) => put(new BoxGeometry(w, h, d), color, x, y, z);
+  const box = (color, x, y, z, w, h, d) => put(pillow(w, h, d), color, x, y, z);
   // Express all dimensions in one actor's coordinates. Each twin owns its
   // own attachment and each prop follows skinning through the actual joint.
   const wear = (part,draw) => {
@@ -99,7 +115,12 @@ export function accessories(scene, sign, rig) {
       put(new CylinderGeometry(19, 9, 24, 22), tint, 0, 50, 64);
       for (const s of [-1, 1]) put(new TorusGeometry(8, 2.5, 6, 16), tint, 17*s, 52, 64);
       put(new OctahedronGeometry(8), paper, 0, 52, 80);
-      for (let i=0; i<14; i++) pieces.push(box([gold,teal,0xff7b80,paper][i%4],0,0,0,4,8,2));
+      for (let i=0; i<14; i++) {
+        const piece=box([gold,teal,0xff7b80,paper][i%4],0,0,0,4,8,2);
+        // A falling scrap would drag a dark speck across the face.
+        piece.castShadow=false;
+        pieces.push(piece);
+      }
       update = t => {
         group.position.y = 12 * Math.sin(Math.min(Math.PI, t*2.05));
         pieces.forEach((piece,i) => {
@@ -113,8 +134,8 @@ export function accessories(scene, sign, rig) {
       put(new CylinderGeometry(2, 2, 136, 9), plum, -57, 111, -52);
       // Keep the shaft behind every face, including the lower twin.
       put(new TorusGeometry(7,2,7,18,Math.PI), plum, -50, 43, 38).rotation.z=Math.PI;
-      const canopy = put(new SphereGeometry(52, 24, 12, 0, Math.PI*2, 0, Math.PI/2), teal,-57,178,-49);
-      canopy.scale.y = .55;
+      const canopy = put(new SphereGeometry(92, 40, 16, 0, Math.PI*2, 0, Math.PI/2), teal,-8,166,-60);
+      canopy.scale.set(1,.48,.5);
       for(let i=0;i<6;i++) pieces.push(orb(0x77c8ee,0,0,0,2.5,5,2.5));
       update = t => pieces.forEach((piece,i) => piece.position.set((i%2 ? 1:-1)*(78+i*4),181-160*((i/6+t*1.3)%1),54));
     } else if (action === 'sunny') {
@@ -129,16 +150,15 @@ export function accessories(scene, sign, rig) {
       });
     } else if (action === 'raincoat') {
       wear('Chest',node=>{
-        const coat=put(new CylinderGeometry(34,54,52,28),0xe59c29,0,23,0,node);
+        const coat=put(new CylinderGeometry(30,51,50,40),0xe59c29,0,22,0,node);
         coat.scale.z=.95;
-        const hem=put(new TorusGeometry(53,2.6,6,28),0xffd782,0,-3,0,node);
+        const hem=put(new TorusGeometry(50.4,2.2,8,48),0xffd782,0,-3,0,node);
         hem.rotation.x=Math.PI/2;
         hem.scale.y=.95;
         for (const s of [-1,1]) {
-          orb(0xffba40,20*s,41,32,21,9,13,node).rotation.z=.36*s;
-          orb(0xffc450,28*s,13,38,11,10,4,node).rotation.y=.4*s;
+          orb(0xf0ab36,24*s,12,34.6,8.5,8,3,node).rotation.y=.6*s;
         }
-        for(let i=0;i<3;i++)orb(0x865236,0,6+i*11,49-i*3.8,3.5,3.5,2.5,node);
+        for(let i=0;i<3;i++)orb(0x865236,0,5+i*10.5,45.6-i*4.2,2.9,2.9,1.8,node);
       });
     } else if (action === 'telescope') {
       wear('Head',node=>{

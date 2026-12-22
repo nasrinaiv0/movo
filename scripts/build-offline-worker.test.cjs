@@ -15,7 +15,7 @@ const publicFiles = {
   '/movo-welcome-v1.webp': 'image/webp', '/movo-welcome-v1.mp4': 'video/mp4',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
   '/scrollbars.css': 'text/css', '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
-  '/static/media/atlas_pisces.abcdef01.webp': 'image/webp',
+  '/static/media/atlas_pisces.abcdef01.webp': 'image/webp', '/static/media/light-pisces.0a1b2c3d.bin': 'application/octet-stream',
   '/static/media/galaxy-pisces.01234567.webp': 'image/webp', '/static/media/pisces.98765432.webp': 'image/webp',
   '/wallpapers/card.webp': 'image/webp', '/ocr/lang/eng.traineddata.gz': 'application/octet-stream',
 };
@@ -31,7 +31,7 @@ function fixture(t) {
   fs.copyFileSync(path.join(__dirname, '../public/sw.js'), path.join(root, 'public/sw.js'));
   const appFile = name => path.join(root, 'build', name);
   fs.writeFileSync(appFile('asset-manifest.json'), JSON.stringify({
-    files: { main: fixtureName, 'static/media/atlas_pisces.webp': '/static/media/atlas_pisces.abcdef01.webp', 'static/media/galaxy-pisces.webp': '/static/media/galaxy-pisces.01234567.webp',
+    files: { main: fixtureName, 'static/media/light-pisces.bin': '/static/media/light-pisces.0a1b2c3d.bin', 'static/media/atlas_pisces.webp': '/static/media/atlas_pisces.abcdef01.webp', 'static/media/galaxy-pisces.webp': '/static/media/galaxy-pisces.01234567.webp',
       'static/media/pisces.webp': '/static/media/pisces.98765432.webp', 'movo-owner.js': '/static/js/movo-owner.fixture.chunk.js' },
   }));
   for (const name of Object.keys(publicFiles)) fs.writeFileSync(appFile(name), name);
@@ -233,6 +233,16 @@ test('the welcome still works offline without requiring a video download at inst
   const shell = cache('movo-web-shell-' + revision);
   assert.ok(shell.has('/movo-welcome-v1.webp'));
   assert.ok(!shell.has('/movo-welcome-v1.mp4'));
+});
+
+test('the light of a 3D companion is stored only once it is shown, and then works offline', async t => {
+  const { cache, dispatch, request, revision, stub } = fixture(t);
+  await dispatch('install');
+  const name = '/static/media/light-pisces.0a1b2c3d.bin';
+  assert.equal(cache('movo-web-shell-' + revision).has(name), false);
+  assert.equal(await (await request(name)).text(), name);
+  stub.fetch = () => { throw Error('offline'); };
+  assert.equal(await (await request(name)).text(), name);
 });
 
 test('Galaxy has unique manifest names and uses the verified on-demand artwork cache, including offline reuse', async t => {

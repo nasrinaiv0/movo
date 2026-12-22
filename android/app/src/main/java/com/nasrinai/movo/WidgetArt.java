@@ -12,6 +12,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class WidgetArt {
+    // Six square poses in a 3 by 2 sheet, drawn by scripts/mascot-rig/poses.py.
+    private static final int TILE = 256;
     private static final int[] POSES = {
         R.drawable.atlas_aries, R.drawable.atlas_taurus, R.drawable.atlas_gemini, R.drawable.atlas_cancer, R.drawable.atlas_leo, R.drawable.atlas_virgo,
         R.drawable.atlas_libra, R.drawable.atlas_scorpio, R.drawable.atlas_sagittarius, R.drawable.atlas_capricorn, R.drawable.atlas_aquarius, R.drawable.atlas_pisces
@@ -20,7 +22,7 @@ final class WidgetArt {
         int index = WidgetCard.SIGNS.indexOf(row.optString("sign"));
         if (index < 0) return null;
         Bitmap atlas = BitmapFactory.decodeResource(context.getResources(), POSES[index]);
-        if (atlas == null || atlas.getWidth() != 528 || atlas.getHeight() != 352) return null;
+        if (atlas == null || atlas.getWidth() != TILE * 3 || atlas.getHeight() != TILE * 2) return null;
         String key = row.optString("key");
         int pose = "quick".equals(key) ? 1 : 0;
         if (!hidden) {
@@ -30,7 +32,7 @@ final class WidgetArt {
             else if (("goals".equals(key) || "plans".equals(key) || "emergency".equals(key)) &&
                      row.optJSONArray("points").optInt(0, 0) == 100) pose = 2;
         }
-        Bitmap frame = Bitmap.createBitmap(atlas, (pose % 3)*176, (pose / 3)*176, 176, 176);
+        Bitmap frame = Bitmap.createBitmap(atlas, (pose % 3) * TILE, (pose / 3) * TILE, TILE, TILE);
         atlas.recycle();
         return frame;
     }
