@@ -436,7 +436,7 @@ function App() {
   const [inbox, setInbox] = useState([]); // phone automations that could not be logged (cloud only)
   const [pendingLog, setPendingLog] = useState(null);
   const [widgetRequest,setWidgetRequest]=useState(null);
-  const [wearLogRequested, setWearLogRequested] = useState(false); // no watch financial data
+  const [wearLogRequested, setWearLogRequested] = useState(''); // one of WEAR_ACTIONS; no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
@@ -1127,12 +1127,12 @@ function App() {
         setError(`${tr('Sign-in could not be completed. Please try again.')} (${safeNativeOAuthStage('exchange')})`);
       });
     },
-    onWear: () => setWearLogRequested(true),
+    onWear: setWearLogRequested,
     onWidget: request => setWidgetRequest({...request,epoch:preferenceOwnerRef.current?preferenceEpochRef.current:null}),
   }), []);
 
   /* One-shot Apple Watch requests arrive only through the native iPhone bridge. */
-  useEffect(() => listenForWearActions(() => setWearLogRequested(true)), []);
+  useEffect(() => listenForWearActions(setWearLogRequested), []);
 
   const activatePreferenceOwner = useCallback((nextOwner) => {
       if (preferenceOwnerRef.current !== nextOwner) {
@@ -1621,6 +1621,7 @@ function App() {
 
   /* ---------- actions ---------- */
   const [planTab, setPlanTab] = useState('overview');
+  const [planVisit, setPlanVisit] = useState(0); // asking for a tab also works while planning is already open
   // Device Back (lib/backNavigation.js): the screens visited, and a flag while Back itself is moving between them.
   const screenTrailRef = useRef(null);
   if (!screenTrailRef.current) screenTrailRef.current = createScreenTrail();
@@ -1672,7 +1673,7 @@ function App() {
     if (!setupDoneRef.current && !SETUP_SCREENS.has(next)) return;
     if (params.filter) setTxFilter(params.filter);
     if (['FriendSummary', 'FriendConversation', 'FriendProfile'].includes(next) && params.friend) setSelectedFriend(params.friend);
-    if (next === 'FinancialPlanning') setPlanTab(params.tab || 'overview');
+    if (next === 'FinancialPlanning') { setPlanTab(params.tab || 'overview'); setPlanVisit(visit => visit + 1); }
     const prev = viewRef.current; const dPrev = DEPTH[prev] ?? 0; const dNext = DEPTH[next] ?? 0;
     // A return to the page below (device Back, swipe, or an on-screen back arrow to the previous page).
     const isBack = prev !== next && (backMoveRef.current || swipeBackRef.current || screenTrailRef.current.peek() === next);
@@ -3042,12 +3043,16 @@ function App() {
   }, []);
   const unlock = useCallback(() => setLocked(false), []);
   // Watch handoffs cannot bypass setup, sign-in or local App Lock. They wait
-  // until the phone is ready and the person explicitly saves a manual entry.
+  // until the phone is ready. They open a blank entry or a page; only the person saves.
   useEffect(() => {
     if (!wearLogRequested || !authReady || locked || !setupDone || sheet || view === 'Sign in') return;
-    setWearLogRequested(false);
-    setSheet({ name: 'transaction', type: 'expense' });
-  }, [wearLogRequested, authReady, locked, setupDone, sheet, view]);
+    setWearLogRequested('');
+    // A page's own open form is not in `sheet`. Drop the request: never leave what the person is typing.
+    if (['bills', 'ask'].includes(wearLogRequested) && document.querySelector(OTHER_DIALOG)) return;
+    if (wearLogRequested === 'bills') go('FinancialPlanning', { tab: 'bills' });
+    else if (wearLogRequested === 'ask') go('NasrinAI');
+    else setSheet({ name: 'transaction', type: wearLogRequested === 'income' ? 'income' : 'expense' });
+  }, [wearLogRequested, authReady, locked, setupDone, sheet, view, go]);
 
   /* ---------- "While you were away": what was logged since MOVO was last open, and automations that failed ---------- */
   // Checked once the app is ready, and again when MOVO comes back after 2+ minutes in the background (cloud records
@@ -3797,7 +3802,7 @@ function App() {
     if (!setupDone && !SETUP_READING.has(view)) return null;
     switch (name) {
       case 'Wallet': return <Wallet c={c} />;
-      case 'FinancialPlanning': return <FinancialPlanning c={c} />;
+      case 'FinancialPlanning': return <FinancialPlanning key={planVisit} c={c} />;
       case 'Cashback': return <Cashback c={c} />;
       case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <><SubHeader title={tr('Scheduled')} onBack={() => goBack('Menu')} /><PlanGate plan="Platinum" planId="pro_plus" title="Scheduled automation" body="Platinum unlocks scheduled logging and device automations." action="View plans" onAction={c.openAutoLog} /></>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;

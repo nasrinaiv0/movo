@@ -532,6 +532,22 @@ def side_controls_fit(line):
                for left, top, w, h in controls)
 
 
+def report_layout_conflicts(device_id, *, runner=run_command):
+    """Name the layout rules UIKit gave up on. Assertions decide the run; this says why a control moved."""
+    try:
+        log = runner(["xcrun", "simctl", "spawn", device_id, "log", "show", "--last", "30m", "--style", "compact",
+                      "--predicate", 'eventMessage CONTAINS "Unable to simultaneously satisfy constraints"'], timeout=60)
+    except (SmokeFailure, OSError) as error:
+        print(f"::warning title=iPhone Duo layout::Not checked: {type(error).__name__}", flush=True)
+        return
+    broken = re.findall(r"breaking constraint\s*\n\s*(<[^\n]*)", log)
+    # Addresses differ every time and a label's text does not belong in the log.
+    rules = dict.fromkeys(re.sub(r"0x[0-9a-f]+|'[^']*'|\"[^\"]*\"", "", rule)[:220] for rule in broken)
+    kind = "warning" if rules else "notice"
+    detail = "%0A".join(rule.replace("%", "%25") for rule in list(rules)[:12]) or "no conflicting layout rules"
+    print(f"::{kind} title=iPhone Duo layout::{detail}", flush=True)
+
+
 def report_duo_tools(device_id, *, runner=run_command):
     """Xcode 27.2 documents no way to open the simulated phone. Record what its tools offer."""
     for command in (["xcrun", "simctl", "help"], ["xcrun", "simctl", "io", device_id, "enumerate"]):
@@ -568,6 +584,7 @@ def main():
             finally:
                 report_duo_poses(args.device, duo=args.require_duo)
                 if args.require_duo:
+                    report_layout_conflicts(args.device)
                     report_duo_tools(args.device)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)

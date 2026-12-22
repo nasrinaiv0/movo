@@ -2,6 +2,12 @@ import UIKit
 import Capacitor
 import WatchConnectivity
 
+/// What a watch may ask the phone to open. Each only opens a blank entry or a page behind MOVO's own lock.
+enum MovoWearAction {
+    static let key = "movo.wear.action.v1"
+    static let allowed: Set<String> = ["quickLog", "income", "bills", "ask"]
+}
+
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate, WCSessionDelegate {
 
@@ -28,12 +34,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, WCSessionDelegate {
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any],
                  replyHandler: @escaping ([String: Any]) -> Void) {
-        guard message.count == 1, (message["action"] as? String) == "quickLog" else {
+        guard message.count == 1, let action = message["action"] as? String, MovoWearAction.allowed.contains(action) else {
             replyHandler(["ok": false])
             return
         }
-        // Single boolean, consumed exactly once when the phone app resumes.
-        UserDefaults.standard.set(true, forKey: "movo.wear.quickLog.v1")
+        // One fixed word, consumed exactly once when the phone app resumes.
+        UserDefaults.standard.set(action, forKey: MovoWearAction.key)
         replyHandler(["ok": true])
     }
 

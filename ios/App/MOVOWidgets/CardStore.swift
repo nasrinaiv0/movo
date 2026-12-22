@@ -35,7 +35,9 @@ enum MOVOCardStore {
     }
 
     static func clear() throws {
-        let url = try location()
+        // Without the shared folder nothing was ever saved. Failing here would keep the person from signing out,
+        // resetting MOVO or deleting their account.
+        guard let url = try? location() else { return }
         do { try FileManager.default.removeItem(at: url) }
         catch let error as CocoaError where error.code == .fileNoSuchFile { return }
     }

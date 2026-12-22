@@ -435,6 +435,24 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertTrue(smoke.side_controls_fit("window 0,0,674x898 | guides [0,0,0x0 0,0,0x0] | bars bottom 0"))
         self.assertTrue(smoke.side_controls_fit(line.replace("bars right", "bars left") % "24,388,64x250"))
 
+    def test_layout_conflicts_name_the_dropped_rule_without_its_text(self):
+        def report(answer):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_layout_conflicts("duo", runner=answer)
+            return output.getvalue()
+
+        conflict = ("Unable to simultaneously satisfy constraints.\n(\n  <a>\n)\n\nWill attempt to recover by breaking "
+                    "constraint \n<NSLayoutConstraint:0x60%s MOVO.ChromeButton:0x10 'My bank'.height == 44   (active)>\n")
+        self.assertEqual(report(lambda args, timeout: conflict % "1" + conflict % "2"),
+                         "::warning title=iPhone Duo layout::<NSLayoutConstraint: MOVO.ChromeButton: .height == 44   (active)>\n")
+        self.assertEqual(report(lambda args, timeout: "Timestamp\n"),
+                         "::notice title=iPhone Duo layout::no conflicting layout rules\n")
+
+        def unavailable(args, timeout):
+            raise smoke.SmokeFailure("private path")
+        self.assertEqual(report(unavailable), "::warning title=iPhone Duo layout::Not checked: SmokeFailure\n")
+
     def test_failed_assertions_are_repeated_as_one_annotation(self):
         with tempfile.TemporaryDirectory() as directory:
             log = smoke.Path(directory) / "native.log"

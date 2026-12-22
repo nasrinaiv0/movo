@@ -170,7 +170,7 @@ export function startNativeChrome() {
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
       top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
+      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, quickAdd: t.quickAdd, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     // An icon-only tab has no visible label to fall back to. Keep MOVO's web

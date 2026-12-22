@@ -666,9 +666,10 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     /// One-shot Apple Watch prompt: no auth token or financial data in UserDefaults.
     @objc func consumeWearRequest(_ call: CAPPluginCall) {
         let defaults = UserDefaults.standard
-        let requested = defaults.bool(forKey: "movo.wear.quickLog.v1")
-        defaults.removeObject(forKey: "movo.wear.quickLog.v1")
-        call.resolve(["action": requested ? "quickLog" : NSNull()])
+        let requested = defaults.string(forKey: MovoWearAction.key) ?? ""
+        defaults.removeObject(forKey: MovoWearAction.key)
+        defaults.removeObject(forKey: "movo.wear.quickLog.v1") // before 2.0
+        call.resolve(["action": MovoWearAction.allowed.contains(requested) ? requested : NSNull()])
     }
 
     /// UIKit owns the actual icon and capability, including iPad.

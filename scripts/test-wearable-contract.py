@@ -30,18 +30,31 @@ def main():
     check(any(any(x.get(ANDROID+"host") == "wear-log" for x in flt.findall("data")) for flt in phone_intents),
           "Phone must allowlist the wear-log handoff")
     wear_source = contents("android/wear/src/main/java/com/nasrinai/movo/wear/WearActivity.java")
-    check('Uri.parse("movo://wear-log")' in wear_source, "Wear OS handoff must be fixed URI")
+    links = ["movo://wear-log", "movo://wear-log/income", "movo://wear-log/bills", "movo://wear-log/ask"]
+    check(re.findall(r'"(movo:[^"]*)"', wear_source) == links, "Wear OS handoffs must be the four fixed URIs")
+    check(wear_source.count("Uri.parse(") == 1 and "Uri.parse(link)" in wear_source and "openOnPhone(link)" in wear_source
+          and wear_source.count("openOnPhone(") == 2 and "putExtra" not in wear_source,
+          "Wear OS must send its fixed link and nothing else")
     check("RemoteActivityHelper" in wear_source, "Wear OS must request phone handoff, not direct ledger writes")
     for banned in ("supabase", "access_token", "refresh_token", "account_id", "transaction_id"):
         check(banned not in wear_source.lower(), "Wear app contains forbidden data access: "+banned)
     apple = contents("ios/App/MOVOWatch/MOVOWatchApp.swift")
-    check('sendMessage(["action": "quickLog"]' in apple, "Apple Watch must send only fixed action")
+    check(apple.count("sendMessage(") == 1 and 'sendMessage(["action": action.rawValue]' in apple
+          and "enum WatchPhoneAction: String {\n    case quickLog, income, bills, ask\n" in apple,
+          "Apple Watch must send only one fixed action")
+    phone_app = contents("ios/App/App/AppDelegate.swift")
+    check('allowed: Set<String> = ["quickLog", "income", "bills", "ask"]' in phone_app
+          and "message.count == 1" in phone_app and "MovoWearAction.allowed.contains(action)" in phone_app,
+          "iPhone must accept only the fixed watch actions")
+    check("transferUserInfo" not in apple and "updateApplicationContext" not in apple and "didReceive" not in apple,
+          "Apple Watch must not receive or queue data")
     check("WCSession.default.isReachable" in apple, "Apple Watch must fail safely when phone unavailable")
     check("MOVOWatch" in contents("ios/App/App.xcodeproj/project.pbxproj"), "Watch target missing")
     native = contents("src/lib/native.js")
+    check("WEAR_ACTIONS = ['quickLog', 'income', 'bills', 'ask']" in native, "Phone must allowlist the same watch actions")
     check("wear-log" in native and "consumeWearRequest" in native, "Phone native request handlers missing")
     check("wearLogRequested" in contents("src/App.js"), "Phone app should gate wearable requests")
-    print("Wearable companion static contract: PASS (12 checks)")
+    print("Wearable companion static contract: PASS (18 checks)")
 
 if __name__ == "__main__":
     try:

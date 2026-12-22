@@ -47,7 +47,7 @@ The same run failed because its guest walk required an open phone while the simu
 
 ## Not done or not proven
 
-- The new native code for the closed phone has not run on a simulator yet. A browser at the measured size showed the sheets, tabs and Quick add in English, Arabic, dark mode, 130% text and with the bar on either side.
+- The first simulator run of the closed phone's new native code found misplaced buttons. [Fault and fix](2026-12-22-movo2-finish.md#closed-iphone-duo). A browser at the measured size showed the sheets, tabs and Quick add in English, Arabic, dark mode, 130% text and with the bar on either side.
 - No real iPhone Duo was used. The simulator runs closed and Xcode 27.2 has no documented way to open it, so open and half-folded are checked only in a browser and in unit tests. A passing Duo run does not cover them.
 - New translations are AI drafts and need native review.
 

@@ -90,6 +90,10 @@ export async function clearNativeMovoPreferences() {
  * or email-link return look invalid on those phones and sign-in silently stopped after the account was chosen.
  * The pattern leaves no room for user info, a port, another host or a path.
  */
+// The watch sends one of these fixed words and nothing else. Quick Log keeps its original link without a path.
+export const WEAR_ACTIONS = ['quickLog', 'income', 'bills', 'ask'];
+const WEAR_LINK = /^movo:\/\/wear-log\/(income|bills|ask)$/;
+
 const APP_LINK = /^(movo|movo-authcheck):\/\/(auth-callback|log|friend|wear-log)\/?(?:\?([^#]*))?(?:#(.*))?$/;
 
 /** Parse a movo:// URL into what the app should do with it. Pure, so it is unit-tested. */
@@ -100,6 +104,8 @@ export function readAppUrl(url) {
   // Schemes are case-insensitive (iOS opens MOVO://… too); routes are not.
   const normalized = url.replace(/^[A-Za-z-]+(?=:\/\/)/, scheme => scheme.toLowerCase());
   if (normalized.startsWith('movo://widget/')) return widgetRoute(normalized);
+  const wear = WEAR_LINK.exec(normalized);
+  if (wear) return { kind: 'wear', action: wear[1] };
   const match = APP_LINK.exec(normalized);
   if (!match) return null;
   const parsed = { protocol: `${match[1]}:`, hostname: match[2], hash: match[4] || '' };
@@ -120,9 +126,9 @@ export function readAppUrl(url) {
   if (parsed.hostname === 'log' && parsed.protocol === 'movo:' && !parsed.hash) {
     return { kind: 'log', hash: `#/log?${params.toString()}` };
   }
-  // Public deep links can only request a blank phone form. Never auto-write.
+  // Public deep links can only open a blank phone form or a page. Never auto-write.
   if (parsed.hostname === 'wear-log' && parsed.protocol === 'movo:' && !match[3] && !parsed.hash) {
-    return { kind: 'wear' };
+    return { kind: 'wear', action: 'quickLog' };
   }
   return null;
 }
@@ -154,7 +160,7 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
       lastWidget={key:link.key,at};
       onWidget?.(lastWidget);
     }
-    if (link.kind === 'wear') onWear?.();
+    if (link.kind === 'wear') onWear?.(link.action);
     if (link.kind === 'friend') onFriend?.(link.token);
   };
   const pending = CapApp.addListener('appUrlOpen', handle);
@@ -166,7 +172,7 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
 }
 
 /**
- * Apple Watch sends only a one-shot boolean through WatchConnectivity.
+ * Apple Watch sends only one fixed word through WatchConnectivity, kept once.
  * Foreground / resume consumption never transfers financial data to the watch.
  */
 export function listenForWearActions(onWear) {
@@ -174,7 +180,7 @@ export function listenForWearActions(onWear) {
   let stopped = false;
   const consume = () => {
     MovoNative.consumeWearRequest().then(({ action }) => {
-      if (!stopped && action === 'quickLog') onWear?.();
+      if (!stopped && WEAR_ACTIONS.includes(action)) onWear?.(action);
     }).catch(() => {});
   };
   const listener = CapApp.addListener('resume', consume);

@@ -302,19 +302,34 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         titleAfterBack.isActive = false
         NSLayoutConstraint.deactivate(headerButtonConstraints + sideButtonConstraints)
         if side {
-            // The stack closes up when a page has no Back or no buttons.
-            sideStack.addArrangedSubview(backButton)
-            sideStack.addArrangedSubview(actionsGlass)
+            for view in [backButton, actionsGlass] as [UIView] { view.removeFromSuperview() }
+            placeSideButtons()
         } else {
             topBar.addSubview(backButton)
             topBar.addSubview(actionsGlass)
         }
         actionsStack.axis = side ? .vertical : .horizontal
         actionsGlass.layer.cornerRadius = side ? 31 : 22
-        let insets: [CGFloat] = side ? [6, -6, 10, -10] : [0, 0, 4, -4]
+        let insets: [CGFloat] = side ? [10, -10, 10, -10] : [0, 0, 4, -4]
         for (constraint, inset) in zip(actionInsets, insets) { constraint.constant = inset }
         NSLayoutConstraint.activate(side ? sideButtonConstraints : headerButtonConstraints)
         placeTitle()
+    }
+
+    /// The side stack holds only what the page shows. UIStackView collapses a hidden item by forcing its height to 0,
+    /// which contradicts these controls' own 44pt: UIKit then drops layout rules for good and the buttons drift apart
+    /// (hosted Duo run 51067458600).
+    private func placeSideButtons() {
+        guard buttonsAtSide else { return }
+        let shown = ([backButton, actionsGlass] as [UIView]).filter { !$0.isHidden }
+        for (index, view) in shown.enumerated() where sideStack.arrangedSubviews.firstIndex(of: view) != index {
+            sideStack.insertArrangedSubview(view, at: index)
+        }
+    }
+
+    private func setShown(_ view: UIView, _ shown: Bool) {
+        if buttonsAtSide && !shown { view.removeFromSuperview() }
+        view.isHidden = !shown
     }
 
     /// The title follows Back in the header and starts at the edge when Back is absent or at the side.
@@ -615,7 +630,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
         let hasBack = flag(top["back"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
-        backButton.isHidden = !hasBack
+        setShown(backButton, hasBack)
         placeTitle()
         backButton.configure(image: UIImage(systemName: readsRightToLeft ? "chevron.right" : "chevron.left") ?? chromeImage(top["backIcon"] as? String), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
@@ -640,7 +655,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
         }
         actionsStack.isHidden = actions.isEmpty
-        actionsGlass.isHidden = actions.isEmpty
+        setShown(actionsGlass, !actions.isEmpty)
+        placeSideButtons()
     }
 
     private func applyDock(_ dock: JSObject) {
@@ -691,6 +707,9 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             applyBottomBar(tabs, active: active, rtl: rtl)
             return
         }
+        // An open iPhone Duo has seven items and a closed one five. Remove the spare ones, as the header does: hiding
+        // them in the stack contradicts their 44pt.
+        while tabButtons.count > tabs.count { tabButtons.removeLast().removeFromSuperview() }
         while tabButtons.count < tabs.count {
             let button = ChromeButton(size: 50, flexible: true)
             button.tag = tabButtons.count
@@ -699,13 +718,12 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             dockStack.addArrangedSubview(button)
         }
         for (index, button) in tabButtons.enumerated() {
-            guard index < tabs.count else { button.isHidden = true; continue }
             let tab = tabs[index]
             button.isEnabled = !flag(tab["disabled"])
             let isActive = index == active
-            let template = !flag(tab["original"])
+            // The Plus takes the same system tint as the tabs around it.
+            let template = flag(tab["quickAdd"]) || !flag(tab["original"])
             let icon = chromeImage((isActive ? tab["iconActive"] : tab["icon"]) as? String ?? tab["icon"] as? String, template: template)
-            button.isHidden = false
             button.configure(image: icon, label: tab["label"] as? String, showDot: flag(tab["badge"]), tint: isActive ? accent : .secondaryLabel)
             button.accessibilityIdentifier = "movo.chrome.tab." + (tab["label"] as? String ?? "")
             button.accessibilityTraits = isActive ? [.button, .selected] : .button

@@ -708,6 +708,10 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(settingsReturned, "Back must return to Settings")
         #if MOVO_REQUIRE_DUO
         XCTAssertTrue(allThemes.waitForNonExistence(timeout: 15), "Back must close Appearance beside Settings")
+        if closed {
+            waitForSteadyFrame(back)
+            checkSideButtons(app, tabs: tabFrames, atLeast: 1, "Settings")
+        }
         #endif
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
         if !leftSettings {
@@ -717,6 +721,14 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
+        #if MOVO_REQUIRE_DUO
+        // Back has left the strip and Settings is in it again.
+        if closed {
+            XCTAssertTrue(back.waitForNonExistence(timeout: 10), "Menu has no Back")
+            XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must return above the tabs")
+            checkSideButtons(app, tabs: tabFrames, atLeast: 1, "Menu")
+        }
+        #endif
         // Slide across Quick add. UIKit must commit only the release target
         // and route it to the real Wallet. The side rail uses a regular tap.
         let wallet = compact ? nativeBar.buttons["Wallet"] : app.buttons["movo.chrome.tab.Wallet"]
@@ -812,6 +824,25 @@ final class MOVOAcceptance: XCTestCase {
     #endif
 
     #if MOVO_REQUIRE_DUO
+    /// Closed, a page's Back and buttons stack above the tabs in the same strip, each whole and separate.
+    @MainActor
+    private func checkSideButtons(_ app: XCUIApplication, tabs: [CGRect], atLeast count: Int, _ label: String) {
+        let page = NSPredicate(format: "identifier BEGINSWITH %@ OR identifier == %@", "movo.chrome.action.", "movo.chrome.back")
+        let found = app.buttons.matching(page).allElementsBoundByIndex
+        let frames = found.map { $0.frame }.sorted { $0.minY < $1.minY }
+        print("MOVO duo \(label) page buttons \(found.map { $0.identifier }) \(frames)")
+        XCTAssertGreaterThanOrEqual(frames.count, count, "\(label): the page's buttons are missing")
+        guard let first = tabs.first else { return }
+        for (index, frame) in frames.enumerated() {
+            XCTAssertGreaterThanOrEqual(frame.width, 43.5, "\(label): a page button is too narrow")
+            XCTAssertGreaterThanOrEqual(frame.height, 43.5, "\(label): a page button is too short")
+            XCTAssertEqual(frame.midX, first.midX, accuracy: 1, "\(label): a page button left the strip")
+            let next = index + 1 < frames.count ? frames[index + 1].minY : first.minY
+            XCTAssertLessThanOrEqual(frame.maxY, next + 0.5, "\(label): page buttons overlap")
+        }
+        XCTAssertTrue(found.allSatisfy { $0.isHittable }, "\(label): a page button cannot be pressed")
+    }
+
     /// Rotates the Duo and relaunches it in Arabic. Runs after the guest walk above (test names sort), so setup is done
     /// and the bars are on screen. The app also records its geometry in each pose (MainViewController.recordPose).
     /// XCTest in Xcode 27.2 has no documented way to open the device: a run that stays closed proves only that pose.
@@ -844,6 +875,7 @@ final class MOVOAcceptance: XCTestCase {
                 if onSide {
                     XCTAssertTrue(frames.allSatisfy { $0.maxX < window.midX } || frames.allSatisfy { $0.minX > window.midX },
                                   "\(label): side tabs must share one side")
+                    if window.width < 600 { checkSideButtons(app, tabs: frames, atLeast: 2, label) }
                 } else {
                     XCTAssertTrue(frames.allSatisfy { $0.minY > window.midY }, "\(label): tabs must sit along the bottom")
                 }
