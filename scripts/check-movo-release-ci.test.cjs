@@ -163,7 +163,7 @@ test('each Apple simulator gets a fresh job and the shared gate fails if either 
   const apple = jobs.simulators;
   assert.ok(apple);
   assert.equal(apple.strategy.matrix.device,
-    `\${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}`);
+    `\${{ inputs.devices && fromJSON(inputs.devices) || inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}`);
   assert.equal(apple['runs-on'], "xcode-27");
   assert.equal(apple['timeout-minutes'], 60);
   assert.equal(apple.strategy['fail-fast'], false);
@@ -635,7 +635,7 @@ test('production builds require no manual input and link to the signed artifact 
     } else {
       const options = workflow.on.workflow_dispatch.inputs;
       assert.deepEqual(Object.keys(options), ['build_target', 'upload_to_app_store_connect', 'reuse_only']);
-      assert.equal(options.build_target.default, 'iPhone + Apple Watch');
+      assert.equal(options.build_target.default, 'iPhone + iPad + Duo + Apple Watch');
       assert.equal(options.build_target.required, false);
       assert.equal(options.reuse_only.required, false);
     }

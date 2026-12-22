@@ -17,6 +17,16 @@ on:
         description: Require Xcode 27.2 and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
         default: false
+  # Device tests chosen in Build Apple Production IPA. The iPhone job also compiles the Apple Watch companion.
+  workflow_call:
+    inputs:
+      devices:
+        description: JSON list of iPhone, iPad and Duo
+        type: string
+        required: true
+      require_duo:
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
     # The bundled web application shares business, auth and billing code with iOS.
@@ -41,7 +51,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: ios-build-${{ github.ref }}
+  # A chosen device test must never displace the queued check of a main commit.
+  group: ios-build-${{ github.ref }}${{ inputs.devices && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -81,7 +92,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        device: ${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
+        device: ${{ inputs.devices && fromJSON(inputs.devices) || inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
         variant: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 347 && github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["baseline","svg-candidate"]') || fromJSON('["baseline"]') }}
     steps:
       - name: Checkout
@@ -147,7 +158,7 @@ jobs:
       - name: Verify selected unsigned Release products in a disposable project
         if: github.event_name == 'pull_request' && matrix.variant == 'baseline'
         env:
-          MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + Apple Watch' || 'iPhone only' }}
+          MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + iPad + Duo + Apple Watch' || 'iPhone + iPad + Duo' }}
         run: python3 scripts/apple-release/check_targets.py ios
       # Run the initial install with the same local simulator identity as
       # XCTest. An unsigned Debug app has no Keychain access during cold boot.

@@ -1,3 +1,7 @@
+## 2026-12-22 — device choices in Build Apple Production IPA
+
+Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. Neither the new list nor its tests have run on GitHub yet.
+
 ## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
 
 Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.
