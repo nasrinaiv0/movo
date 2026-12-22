@@ -3,7 +3,7 @@ import Icon from './Icon';
 import CardArt from './CardArt';
 import { Sheet, TransactionRow } from './ui';
 import MoneyFlow from './MoneyFlow';
-import { money, shown } from '../lib/format';
+import { money, shown, getFormatLocale } from '../lib/format';
 import { creditInfo } from '../lib/creditCard';
 import { estimateCashback } from '../lib/cashback';
 import { listScheduledTransactions } from '../lib/scheduledTransactions';
@@ -152,7 +152,7 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
           <h3>{tr('Allocated funds for goals and plans')}</h3>
           {allocatedFundRows.length > 0 ? <>
             <div className="account-hub-metric"><span>{tr('Total allocated from this account')}</span><strong>{shown(show, money(allocatedFundTotal, base))}</strong></div>
-            {allocatedFundRows.map(item => <div className="account-hub-simple-row" key={item.id}><span>{item.label}<small>{tr(item.source === 'plan' ? 'Plan' : 'Savings goal')} · {item.created_at ? new Date(item.created_at).toLocaleDateString() : tr('Allocated')}</small></span><b>{shown(show, money(item.amount, item.currency || currency))}</b></div>)}
+            {allocatedFundRows.map(item => <div className="account-hub-simple-row" key={item.id}><span>{item.label}<small>{tr(item.source === 'plan' ? 'Plan' : 'Savings goal')} · {item.created_at ? new Date(item.created_at).toLocaleDateString(getFormatLocale()) : tr('Allocated')}</small></span><b>{shown(show, money(item.amount, item.currency || currency))}</b></div>)}
           </> : goalAllocationReady ? <p className="empty">{tr('No funds from this account are allocated to goals or plans yet.')}</p> : <p className="form-note">{tr('Loading allocated funds…')}</p>}
         </section>
         <section className="account-hub-section"><h3>{tr('Automatic cashback settings')}</h3>

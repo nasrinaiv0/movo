@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import ScheduledTransactions from './ScheduledTransactions';
+import { setFormatLocale } from '../lib/format';
 import { requestPaymentNotificationPermission } from '../lib/paymentNotifications';
 import { saveReminderPreferences } from '../lib/paymentReminderCenter';
 
@@ -39,6 +40,22 @@ test('reminder switches respect notification permission and keep day selection i
     await act(async () => host.querySelector('.reminder-settings-save').click());
     expect(saveReminderPreferences).toHaveBeenCalledWith(undefined, { enabled:false, push_enabled:true, reminder_days:[0] });
   } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
+test('the calendar names its days in the language of the app, starting on Monday', async () => {
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  setFormatLocale('de-DE');
+  try {
+    await act(async () => root.render(<ScheduledTransactions c={{ accountsView: [] }} />));
+    await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent.trim() === 'Calendar').click());
+    expect([...host.querySelectorAll('.schedule-calendar > small')].map(day => day.textContent).join('')).toBe('MDMDFSS');
+  } finally {
+    setFormatLocale('en-PH');
     act(() => root.unmount());
     host.remove();
   }

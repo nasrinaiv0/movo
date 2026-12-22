@@ -2,7 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import StocksMarket, { formatStocksLastUpdate } from './StocksMarket';
 import { TOP_GLOBAL_STOCKS } from '../data/topGlobalStocks';
-import { loadStockHistory, loadStockQuote, searchStocks } from '../lib/stocks';
+import { loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
 import { createPrivateStockFeed, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 
 jest.mock('../lib/stocks', () => ({
@@ -212,4 +212,64 @@ test('a watchlist with only an unlisted company has no provider failure', async 
   await renderScreen({ prefs: { stockWatchlist: ['SPCX'] }, base:'USD', go:jest.fn(), setPref:jest.fn() });
   expect(loadStockQuote).not.toHaveBeenCalledWith('SPCX', expect.anything());
   expect(container.textContent).not.toContain('Stock quotes are temporarily unavailable');
+});
+
+describe('when MOVO has no approved price feed', () => {
+  const off = () => Promise.reject(Object.assign(new Error('off'), { code: 'stocks_provider_not_configured' }));
+  let switchOff;
+  beforeEach(() => {
+    onStockFeedDisabled.mockImplementation(listener => { switchOff = listener; return () => {}; });
+    loadStockQuote.mockImplementation(() => { switchOff?.(); return off(); });
+    loadStockHistory.mockImplementation(() => { switchOff?.(); return off(); });
+  });
+  afterEach(() => onStockFeedDisabled.mockReset());
+
+  test('says so once, keeps company names and shows no empty or red prices', async () => {
+    await renderScreen({ prefs: { stockWatchlist: ['MSFT', 'GOOG'] }, go: jest.fn(), setPref: jest.fn() });
+    expect(container.querySelectorAll('.mk-notice')).toHaveLength(1);
+    expect(container.querySelector('.stock-watch-row').textContent).toContain('Microsoft');
+    expect(container.textContent).not.toContain('—');
+    expect(container.querySelector('.down')).toBeNull();
+    expect(container.querySelectorAll('.stock-global-row')).toHaveLength(100);
+    expect(container.querySelector('.stock-global-price')).toBeNull();
+  });
+
+  test('a company stays open and asks for no price', async () => {
+    await renderScreen();
+    loadStockQuote.mockClear();
+    await act(async () => {
+      container.querySelector('button[aria-label="View Shopify SHOP stock details"]').click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('.stock-detail').textContent).toContain('Shopify');
+    expect(loadStockQuote).not.toHaveBeenCalled();
+    expect(loadStockHistory).not.toHaveBeenCalled();
+  });
+
+  test('prices return after a successful refresh', async () => {
+    await renderScreen();
+    loadStockQuote.mockImplementation(symbol => Promise.resolve(quote(symbol)));
+    await act(async () => {
+      container.querySelector('.stock-refresh-button').click();
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(container.querySelector('.mk-notice')).toBeNull();
+    expect(container.querySelector('.stock-watch-row').textContent).toContain('$123.45');
+  });
+});
+
+test('a temporary failure is not described as prices being off', async () => {
+  loadStockQuote.mockRejectedValue(new Error('offline'));
+  await renderScreen();
+  expect(container.querySelector('.mk-notice')).toBeNull();
+  expect(container.textContent).toContain('Stock quotes are temporarily unavailable.');
+  expect(container.querySelector('.stock-watch-row .down')).toBeNull();
+});
+
+test('a company can be added to the watchlist from its own page', async () => {
+  const setPref = jest.fn();
+  await renderScreen({ prefs: { stockWatchlist: ['AAPL'] }, go: jest.fn(), setPref });
+  await act(async () => container.querySelector('button[aria-label="View Shopify SHOP stock details"]').click());
+  await act(async () => container.querySelector('.stock-track').click());
+  expect(setPref).toHaveBeenCalledWith('stockWatchlist', ['AAPL', 'SHOP']);
 });

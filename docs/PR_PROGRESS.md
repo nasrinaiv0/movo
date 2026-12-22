@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Exchange rates, Stocks and Crypto redesign
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#exchange-rates-stocks-and-crypto-redesign). The three market screens share one calmer design with a new chart and one-time motion. Crypto and Stocks have no prices because the server withholds them until the owner confirms the right to show each provider's data; the screens now say so once instead of showing dashes. No server setting changed.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) icons and remaining text
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icons-and-remaining-text). 25 places that showed a fallback spark now show the right icon, about 150 more strings are translatable, and tracked exchange rates no longer break across lines. A new test checks every icon name.

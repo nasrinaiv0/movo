@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import { RootHeader, SectionTitle, Sheet, Toggle } from '../components/ui';
-import { money, shown } from '../lib/format';
+import { money, shown, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { deleteRecord, useConfirm } from '../components/ConfirmDialog';
 import { cashbackTotals, estimateCashback } from '../lib/cashback';
@@ -137,7 +137,7 @@ export default function Cashback({ c }) {
       {rewardEstimates.length ? rewardEstimates.map(entry => <div className="fp-row" key={entry.id}>
         <span className="stat-icon tone-green"><Icon name="star" size={17} /></span>
         <span className="fp-main"><strong>{entry.merchant}</strong><small>{entry.date} · {loyaltyCards.find(card => card.id === entry.cardId)?.name || ''} · {tr('Estimated')}</small></span>
-        <span className="fp-amount"><b>+{entry.points.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
+        <span className="fp-amount"><b>+{entry.points.toLocaleString(getFormatLocale(), { maximumFractionDigits: 2 })}</b><small>{entry.unit}</small></span>
       </div>) : <p className="form-note">{tr('No matching purchases have earned estimated reward points yet.')}</p>}
     </div>
 
@@ -214,7 +214,7 @@ export default function Cashback({ c }) {
             <button type="button" className="reward-account-expand reward-row-toggle" aria-expanded={!!expandedAccounts['points-'+card.id]}
               onClick={() => expand('points-'+card.id)} aria-label={tr('Edit points rule for {name}', { name: card.name })}>
               <span className="stat-icon tone-green"><Icon name={card.type === 'tokens' ? 'star' : 'gift'} size={17} /></span>
-              <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString()} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString() + ' ' + tr('estimated') : ''}</small></span>
+              <span className="fp-main"><strong>{card.name}</strong><small>{safeLoyaltyPoints(card.points).toLocaleString(getFormatLocale())} {unit} · {tr('Recorded balance')} {rewardTotals[card.id] ? ' · +' + rewardTotals[card.id].toLocaleString(getFormatLocale()) + ' ' + tr('estimated') : ''}</small></span>
               <Icon name="chevron-down" size={17} className="reward-chevron"/>
             </button>
             <label className="reward-auto"><Toggle label={tr('Auto') + ' · ' + tr('Automatically estimate rewards for {name}', { name: card.name })}

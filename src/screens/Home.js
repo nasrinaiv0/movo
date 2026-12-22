@@ -18,7 +18,7 @@ import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
 import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
 import { PlushCollection, PlushPortrait, plushExpressionForMood, resolveHomeMascot } from '../components/PlushMascots';
 import { mascotMood, moodMessage } from '../lib/mascotMood';
-import { dayKey, money, monthLabel, shown } from '../lib/format';
+import { dayKey, money, monthLabel, shown, getFormatLocale } from '../lib/format';
 import { t as tr, getLanguage } from '../lib/i18n';
 import { fontScaleOf } from '../lib/fontPrefs';
 import { usePlan } from '../lib/PlanContext';
@@ -254,7 +254,7 @@ export default function Home({ c, desktop = false }) {
 
     {periodSheet && <Sheet title={tr('Filter Home by month and year')} onClose={() => setPeriodSheet(false)} label={tr('Filter Home by month and year')} className="home-period-sheet">
       <div className="home-period-options">
-        <label className="home-period-option"><span>{tr('Month')}</span><select aria-label={tr('Select Home month')} value={selectedMonth} onChange={e => chooseMonth(e.target.value)}>{Array.from({ length: 12 }, (_, i) => i + 1).map(m => <option key={m} value={m}>{new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2024, m - 1, 1))}</option>)}</select></label>
+        <label className="home-period-option"><span>{tr('Month')}</span><select aria-label={tr('Select Home month')} value={selectedMonth} onChange={e => chooseMonth(e.target.value)}>{Array.from({ length: 12 }, (_, i) => i + 1).map(m => <option key={m} value={m}>{new Intl.DateTimeFormat(getFormatLocale(), { month: 'long' }).format(new Date(2024, m - 1, 1))}</option>)}</select></label>
         <label className="home-period-option"><span>{tr('Year')}</span><select aria-label={tr('Select Home year')} value={selectedYear} onChange={e => setHomeMonthKey(`${e.target.value}-${String(selectedMonth).padStart(2, '0')}`)}>{Array.from(new Set([...homeYears, selectedYear])).sort((a, b) => b - a).map(y => <option key={y} value={y}>{y}</option>)}</select></label>
       </div>
     </Sheet>}

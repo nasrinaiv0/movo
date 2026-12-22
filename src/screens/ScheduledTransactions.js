@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icon';
 import BrandLogo from '../components/BrandLogo';
 import { RootHeader, SectionTitle, Sheet, Toggle } from '../components/ui';
-import { money, shown } from '../lib/format';
+import { money, shown, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { cancelScheduledTransaction, createScheduledTransaction, listScheduledTransactions, logScheduledTransaction } from '../lib/scheduledTransactions';
 import { setScheduleState, skipScheduleOccurrence, snoozeSchedule, snoozeObligation, clearReminderSnooze, clearScheduleSnooze, updateSchedule, getReminderPreferences, saveReminderPreferences, listReminderEvents } from '../lib/paymentReminderCenter';
@@ -15,7 +15,10 @@ import { listLoans, listReceivables } from '../lib/obligationsRepository';
 const day = () => new Date().toLocaleDateString('en-CA');
 const shiftDate = (date,days) => { const value=new Date(date+'T12:00:00Z');value.setUTCDate(value.getUTCDate()+days);return value.toISOString().slice(0,10); };
 const blank = currency => ({ title:'', transaction_type:'expense', amount:'', currency, account_id:'', transfer_to_account_id:'', scheduled_for:day(), frequency:'once', category:'Other', notes:'', reminder_days:[0,1,3], timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||'Asia/Manila', ends_on:'' });
-const dateLabel = value => new Date(`${value}T12:00:00`).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+// Monday first, matching the offset below; 2024-01-01 was a Monday.
+const WEEK = [1, 2, 3, 4, 5, 6, 7];
+const weekdayInitial = day => new Date(2024, 0, day).toLocaleDateString(getFormatLocale(), { weekday: 'narrow' });
+const dateLabel = value => new Date(`${value}T12:00:00`).toLocaleDateString(getFormatLocale(),{month:'short',day:'numeric',year:'numeric'});
 export default function ScheduledTransactions({ c }) {
   const { accountsView=[], session, show, base='PHP', go, notify } = c;
   const accounts=accountsView.filter(a=>!a.is_archived && ['bank','e_wallet','cash'].includes(a.account_type));
@@ -93,8 +96,8 @@ export default function ScheduledTransactions({ c }) {
     <section className="card scheduled-hero" aria-label={tr('Due to log')}><div className="scheduled-hero-count"><span>{tr('Due to log')}</span><strong>{due.length+obligations.filter(x=>x.date<=day()).length}</strong></div><p>{tr('Review and confirm each due item. MOVO never initiates a payment or transfer.')}</p></section>
     <div className="scheduled-toolbar"><div className="scheduled-tabs" role="tablist" aria-label={tr('Scheduled')}><button type="button" role="tab" aria-selected={calendar} className={calendar?'is-active':''} onClick={()=>setCalendar(true)}>{tr('Calendar')}</button><button type="button" role="tab" aria-selected={!calendar} className={!calendar?'is-active':''} onClick={()=>setCalendar(false)}>{tr('List')}</button></div><button type="button" className="scheduled-reminder-button" onClick={()=>setSheet({kind:'reminders'})}><Icon name="bell" size={15}/><span>{tr('Reminder settings')}</span></button></div>
     {calendar&&<section className="card pad">
-      <div className="detail-row scheduled-calendar-head"><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={tr('Previous month')}><Icon name="back"/></button><strong>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={tr('Next month')}><Icon name="chevron"/></button></div>
-      <div className="schedule-calendar">{['M','T','W','T','F','S','S'].map((x,i)=><small key={i}>{x}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{days.map(d=>{const date=monthKey+String(d).padStart(2,'0');const matches=items.filter(x=>x.scheduled_for===date);const dueItems=obligations.filter(x=>x.date===date);return <button type="button" key={date} className={matches.length||dueItems.length?'has-schedule':''} onClick={()=>matches[0]?setSheet({kind:'actions',item:matches[0]}):dueItems[0]&&go(dueItems[0].kind==='subscription'?'Subscriptions':'FinancialPlanning')}>{d}{matches.length+dueItems.length>0&&<i/>}</button>;})}</div>
+      <div className="detail-row scheduled-calendar-head"><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={tr('Previous month')}><Icon name="back"/></button><strong>{month.toLocaleDateString(getFormatLocale(),{month:'long',year:'numeric'})}</strong><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={tr('Next month')}><Icon name="chevron"/></button></div>
+      <div className="schedule-calendar">{WEEK.map(day=><small key={day}>{weekdayInitial(day)}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{days.map(d=>{const date=monthKey+String(d).padStart(2,'0');const matches=items.filter(x=>x.scheduled_for===date);const dueItems=obligations.filter(x=>x.date===date);return <button type="button" key={date} className={matches.length||dueItems.length?'has-schedule':''} onClick={()=>matches[0]?setSheet({kind:'actions',item:matches[0]}):dueItems[0]&&go(dueItems[0].kind==='subscription'?'Subscriptions':'FinancialPlanning')}>{d}{matches.length+dueItems.length>0&&<i/>}</button>;})}</div>
       <p className="form-note">{tr('Select a marked date to view a scheduled item or its financial section.')}</p>
     </section>}
     {!calendar&&<><SectionTitle action={tr('Schedule')} onAction={startCreate}>{tr('Upcoming & due')}</SectionTitle>
@@ -168,7 +171,7 @@ export default function ScheduledTransactions({ c }) {
       <span className="fp-amount"><small>{tr(event.status==='dismissed'?'Snoozed':event.status==='sent'?'Shown':event.status)}</small></span>
     </article>):<p className="form-note">{tr('No reminder activity yet.')}</p>}</div>
     {paymentAttempts.length>0&&<><SectionTitle>{tr('Payment attempts')}</SectionTitle><div className="card list-card">{paymentAttempts.slice(0,8).map(attempt=><article className="fp-row" key={attempt.id}>
-      <span className="stat-icon tone-red"><Icon name="alert" size={17}/></span><span className="fp-main"><strong>{tr(attempt.status==='failed'?'Payment issue recorded':attempt.status)}</strong><small>{dateLabel(attempt.due_date)} · {attempt.note||tr('No note added')}</small></span><span className="fp-amount"><small>{attempt.currency} {Number(attempt.amount||0).toLocaleString()}</small>{attempt.status==='failed'&&(attempt.source_type!=='scheduled'||items.some(x=>String(x.id)===String(attempt.source_id)&&x.status==='scheduled'))&&<button type="button" className="link-button" onClick={()=>retryAttempt(attempt)}>{tr('Log now')}</button>}</span>
+      <span className="stat-icon tone-red"><Icon name="alert" size={17}/></span><span className="fp-main"><strong>{tr(attempt.status==='failed'?'Payment issue recorded':attempt.status)}</strong><small>{dateLabel(attempt.due_date)} · {attempt.note||tr('No note added')}</small></span><span className="fp-amount"><small>{attempt.currency} {Number(attempt.amount||0).toLocaleString(getFormatLocale())}</small>{attempt.status==='failed'&&(attempt.source_type!=='scheduled'||items.some(x=>String(x.id)===String(attempt.source_id)&&x.status==='scheduled'))&&<button type="button" className="link-button" onClick={()=>retryAttempt(attempt)}>{tr('Log now')}</button>}</span>
     </article>)}</div></>}
     {notice&&<p className="form-note" role="status">{notice}</p>}
   </>;

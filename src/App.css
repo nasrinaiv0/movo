@@ -10889,3 +10889,24 @@ html.movo-scroll-locked { overflow: hidden; }
    App audit, 2026-12-22: the schedule calendar arrows follow right-to-left.
    ===================================================================== */
 [dir="rtl"] .movo-app .scheduled-calendar-head .round-button .movo-icon { transform: scaleX(-1); }
+
+/* =====================================================================
+   App audit, 2026-12-22: Financial planning and Scheduled at 320 px and at large text sizes. Whole amounts move to the
+   next line and names wrap; digits, dates and words are not split or cut off.
+   ===================================================================== */
+.movo-app .fp-hero .sub-hero-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.movo-app .fp-hero .sub-hero-row span { flex: 1 0 calc(33.3% - 6px); min-width: max-content; max-width: 100%; }
+.movo-app .fp-hero .sub-hero-row b { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.movo-app.movo-app .screen:is([data-view="FinancialPlanning"], [data-view="ScheduledTransactions"]) .fp-main :is(strong, small) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.movo-app .scheduled-obligation-row .fp-amount { flex-shrink: 0; }
+.movo-app .fp-credit-card .fp-credit-card-stats { display: flex; flex-wrap: wrap; }
+.movo-app .fp-credit-card .fp-credit-card-stats > span { flex: 1 0 auto; }
+.movo-app .fp-credit-card .fp-credit-card-stats b { white-space: nowrap; }
+@media (max-width: 359px) {
+  .movo-app .fp-hero .sub-hero-row { gap: 6px; }
+  .movo-app .fp-hero .sub-hero-row span { flex: 1 0 100%; min-width: 0; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .movo-app .fp-glance .fp-row { gap: 8px; padding-inline: 10px; }
+  .movo-app .fp-glance .fp-main strong { font-size: 13px; overflow-wrap: break-word; }
+  .movo-app .fp-glance .fp-amount { max-width: 36%; }
+  .movo-app .fp-glance .stat-icon { width: 30px; height: 30px; }
+}

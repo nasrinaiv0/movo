@@ -1,64 +1,72 @@
-/* Exchange-rate screen */
-.movo-app .fx-converter { padding: clamp(14px, 4vw, 24px); display: grid; gap: 14px; }
-.movo-app .fx-section-heading, .movo-app .fx-section-title, .movo-app .fx-swap-row, .movo-app .fx-pair-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
-.movo-app .fx-section-heading { flex-wrap: wrap; }
-.movo-app .fx-section-heading h2 { margin: 0; font-size: 20px; line-height: 1.2; }
-.movo-app .fx-kicker { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .11em; }
-.movo-app .fx-status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 700; text-align: start; }
-.movo-app .fx-status i { width: 7px; height: 7px; border-radius: 50%; background: #d69b38; flex: 0 0 auto; }
-.movo-app .fx-status.is-live i { background: #19ad68; }
-.movo-app .fx-currency-selectors, .movo-app .fx-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
-.movo-app .fx-field { display: grid; gap: 6px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
-.movo-app .fx-field :is(select, input, .fx-output) { box-sizing: border-box; min-width: 0; width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--surface); font: inherit; }
-.movo-app .fx-field select { font-size: 16px; text-overflow: ellipsis; }
-.movo-app .fx-field :is(input, .fx-output) { font-size: clamp(18px, 4.8vw, 24px); font-weight: 750; font-variant-numeric: tabular-nums; }
-.movo-app .fx-field .fx-output { display: flex; align-items: center; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); overflow-wrap: anywhere; }
-.movo-app .fx-field :is(input, select):focus-visible, .movo-app .fx-currency-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
-.movo-app .fx-swap-row { color: var(--muted); font-size: 12px; }
-.movo-app .fx-swap, .movo-app .fx-add-pair { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border: 0; border-radius: 12px; padding: 0 12px; color: var(--accent); background: var(--accent-soft); font-size: 12px; font-weight: 750; }
-.movo-app .fx-swap-row > span { min-width: 0; overflow-wrap: anywhere; }
-.movo-app .fx-footnote, .movo-app .fx-provider-note p, .movo-app .fx-provider-note small { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
-.movo-app .fx-market-section { margin-top: 24px; }
-.movo-app .fx-section-title { margin: 0 2px 13px; }
-.movo-app .fx-section-title h2 { margin: 4px 0 0; font-size: 20px; letter-spacing: -.035em; }
-.movo-app .fx-search { display: flex; align-items: center; gap: 9px; padding: 0 13px; min-height: 46px; border-radius: 14px; background: var(--surface); color: var(--muted); }
-.movo-app .fx-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font-size: 14px; }
-.movo-app .fx-pair-list { display: grid; gap: 9px; margin-top: 10px; }
-.movo-app .fx-pair-card { padding: 0 13px; display: flex; align-items: center; gap: 8px; }
-.movo-app .fx-pair-main { width: 100%; min-width: 0; border: 0; padding: 14px 0; background: transparent; color: var(--text); text-align: left; }
-.movo-app .fx-pair-codes, .movo-app .fx-pair-value { display: grid; gap: 3px; min-width: 0; }
-.movo-app .fx-pair-codes strong { font-size: 15px; letter-spacing: .01em; }
-.movo-app .fx-pair-codes strong i { color: var(--muted); font-style: normal; padding: 0 3px; }
-.movo-app .fx-pair-codes small, .movo-app .fx-pair-value small { color: var(--muted); font-size: 10px; }
-.movo-app .fx-pair-value { text-align: right; font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.movo-app .fx-remove-pair { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 10px; color: var(--muted); background: transparent; }
-.movo-app .fx-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
-.movo-app .fx-provider-note { margin-top: 18px; padding: 15px; display: flex; align-items: flex-start; gap: 12px; }
-.movo-app .fx-provider-note strong { display: block; margin-bottom: 5px; font-size: 12px; }
-.movo-app .fx-provider-note small { display: block; margin-top: 5px; }
-.movo-app .fx-provider-icon { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 12px; color: var(--accent); background: var(--accent-soft); }
-.movo-app .fx-error, .movo-app .fx-notice { margin: 12px 2px; color: var(--danger, #d44); font-size: 12px; }
-.movo-app .fx-notice { color: var(--accent); }
-.movo-app .fx-currency-search { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 12px; border-radius: 12px; color: var(--muted); background: var(--surface); }
-.movo-app .fx-currency-search input { min-width: 0; width: 100%; border: 0; outline: 0; color: var(--text); background: transparent; font-size: 16px; }
+/* Exchange rates: converter, history and tracked pairs. Shared market pieces are in MarketScreens.css. */
+.movo-app .fx-converter { display: grid; gap: 14px; min-width: 0; }
+.movo-app .fx-card { display: grid; gap: 14px; min-width: 0; padding: 16px; }
+.movo-app .fx-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.movo-app .fx-section-heading :is(h2, h3) { margin: 0; min-width: 0; font-size: 18px; line-height: 1.25; letter-spacing: -.02em; outline: 0; }
 
-.movo-app .fx-history { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
-.movo-app .fx-history .fx-section-title { margin: 0; }
-.movo-app .fx-history h3 { margin: 4px 0 0; font-size: 18px; }
-.movo-app .fx-history-ranges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); }
-.movo-app .fx-history-ranges button { min-height: 44px; padding: 4px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
-.movo-app .fx-history-ranges button[aria-pressed="true"] { color: var(--text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.movo-app .fx-history-ranges button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.movo-app .fx-history .fx-empty { margin: 0; min-height: 88px; display: grid; place-items: center; }
-.movo-app .fx-history-change { font-size: 13px; font-variant-numeric: tabular-nums; }
-.movo-app .fx-history-change.positive { color: #159b61; }
-.movo-app .fx-history-change.negative { color: #d65b63; }
-.movo-app .fx-history-chart { min-width: 0; width: 100%; overflow: hidden; }
-.movo-app .fx-history-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.movo-app .fx-history-range { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
-.movo-app .fx-history-range strong { color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
-.movo-app .fx-history-source { color: var(--muted); font-size: 10px; line-height: 1.45; }
+.movo-app .fx-board { position: relative; min-width: 0; }
+.movo-app .fx-amounts { display: grid; gap: 6px; }
+.movo-app .fx-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 88px; padding: 12px 14px; box-sizing: border-box; border-radius: 18px; background: var(--field); transition: background-color .2s ease-out; }
+.movo-app .fx-line.is-result { background: color-mix(in srgb, var(--accent) 10%, var(--card-solid)); }
+.movo-app .fx-line:focus-within { background: color-mix(in srgb, var(--accent) 7%, var(--card-solid)); }
+.movo-app .fx-line.is-result:focus-within { background: color-mix(in srgb, var(--accent) 14%, var(--card-solid)); }
 
-/* A tracked rate stays on one line on small phones; the currency names wrap instead. */
-.movo-app .fx-pair-value { flex: none; white-space: nowrap; overflow-wrap: normal; }
-.movo-app .fx-pair-codes { flex: 1 1 0; overflow-wrap: anywhere; }
+.movo-app .fx-coin { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 50%; color: var(--accent-ink, var(--accent)); background: color-mix(in srgb, var(--accent) 13%, var(--card-solid)); font-size: 15px; font-weight: 750; letter-spacing: -.03em; }
+.movo-app .fx-line.is-result .fx-coin { background: var(--card-solid); }
+.movo-app .fx-pick { position: relative; display: flex; align-items: center; gap: 10px; flex: 0 1 auto; min-width: 0; max-width: 56%; min-height: 44px; }
+.movo-app .fx-pick-copy { display: grid; gap: 1px; min-width: 0; }
+.movo-app .fx-pick-copy small { color: var(--muted); line-height: 1.3; overflow-wrap: break-word; }
+.movo-app .fx-pick-copy strong { display: inline-flex; align-items: center; gap: 4px; width: max-content; font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
+.movo-app .fx-pick-copy strong .movo-icon { transform: rotate(90deg); color: var(--muted); }
+.movo-app .fx-pick select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.movo-app .fx-pick:has(select:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+
+.movo-app .fx-line > .fx-amount { flex: 1 1 0; min-width: 0; width: 100%; margin: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--text); font-family: inherit; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; appearance: textfield; -moz-appearance: textfield; }
+/* Heavier than the touch rule that holds every field at 16px; this one is larger, so iOS still does not zoom. */
+.movo-app.movo-app.movo-app main .fx-line > .fx-amount { font-size: 28px !important; }
+.movo-app .fx-line > input.fx-amount { min-height: 56px; }
+.movo-app .fx-line > .fx-amount::-webkit-inner-spin-button, .movo-app .fx-line > .fx-amount::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.movo-app.movo-app.movo-app main .fx-line > .fx-amount[data-length="long"] { font-size: 21px !important; }
+.movo-app.movo-app.movo-app main .fx-line > .fx-amount[data-length="longest"] { font-size: max(16px, 1rem) !important; letter-spacing: -.02em; }
+
+.movo-app .fx-swap { position: absolute; inset-inline-start: calc(50% - 22px); top: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; color: var(--on-accent, #fff); background: var(--accent); box-shadow: 0 0 0 4px var(--card-solid); }
+.movo-app .fx-swap > span { display: grid; place-items: center; transition: transform .42s cubic-bezier(.22, 1, .36, 1); }
+.movo-app .fx-swap:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; }
+
+.movo-app .fx-swap-row { margin: 0; font-size: 15px; font-variant-numeric: tabular-nums; }
+.movo-app .fx-swap-row strong { display: inline-block; font-weight: 700; overflow-wrap: anywhere; }
+.movo-app .fx-status { display: flex; align-items: flex-start; gap: 8px; margin: -8px 0 0; color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); line-height: 1.45; }
+.movo-app .fx-status i { flex: 0 0 auto; width: 7px; height: 7px; margin-top: 5px; border-radius: 50%; background: #d69b38; }
+.movo-app .fx-status.is-live i { background: var(--green); }
+.movo-app .fx-status time { font-weight: 400; }
+.movo-app .fx-error, .movo-app .fx-notice { margin: 0; font-size: 13px; line-height: 1.45; }
+.movo-app .fx-error { color: var(--red); }
+.movo-app .fx-notice { color: var(--accent-ink, var(--accent)); }
+.movo-app .fx-market-section > .fx-notice { margin: 0 4px 10px; }
+
+.movo-app .fx-history-source { color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); line-height: 1.45; }
+.movo-app .fx-market-section { margin-top: 24px; min-width: 0; }
+.movo-app .fx-pair-list { display: grid; }
+.movo-app .fx-pair-card { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.movo-app .fx-pair-main { display: flex; align-items: center; gap: 12px; flex: 1 1 0; min-width: 0; min-height: 64px; padding: 10px 0; border: 0; color: var(--text); background: transparent; text-align: start; }
+.movo-app .fx-pair-codes { display: grid; gap: 3px; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.movo-app .fx-pair-codes strong { font-size: 15px; }
+.movo-app .fx-pair-codes strong i { padding: 0 3px; color: var(--muted); font-style: normal; font-weight: 500; }
+.movo-app .fx-pair-codes small { overflow-wrap: break-word; hyphens: auto; }
+.movo-app :is(.fx-pair-codes, .fx-pair-value) small { color: var(--muted); font-weight: 500; line-height: 1.35; }
+.movo-app .fx-pair-value { display: grid; gap: 3px; flex: none; text-align: end; font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.movo-app .fx-empty { margin: 0; padding: 18px 8px; color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; }
+
+@media (max-width: 359px) {
+  .movo-app .fx-card { padding: 14px; }
+  .movo-app .fx-line { padding: 12px; }
+  .movo-app .fx-line .fx-coin, .movo-app .fx-quote-name { display: none; }
+  .movo-app .fx-pick { max-width: 50%; }
+  .movo-app.movo-app.movo-app main .fx-line > .fx-amount { font-size: min(23px, calc(26px / var(--font-scale, 1))) !important; }
+  .movo-app.movo-app.movo-app main .fx-line > .fx-amount[data-length="long"] { font-size: 18px !important; }
+  .movo-app.movo-app.movo-app main .fx-line > .fx-amount[data-length="longest"] { font-size: max(16px, 1rem) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app .fx-output > span, .movo-app .fx-swap-row strong { animation: mk-fade .3s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) { .movo-app .fx-swap > span, .movo-app .fx-line { transition: none; } }
