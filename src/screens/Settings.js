@@ -19,6 +19,7 @@ import { effectiveScenery, seasonFor, seasonalOn } from '../lib/seasonalScenery'
 import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
+import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
 import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, enableBiometric, disableBiometric, verifyPasscode } from '../lib/appLock';
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
@@ -338,6 +339,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
     { title: tr('Appearance'), rows: [
       { guide: 'appearance', icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
       { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance') },
+      { icon: 'layers', title: tr('Depth and shadows'), sub: `${tr(depthLabel(prefs.depth))} · ${depthOf(prefs.depth)}%`, onClick: () => go('Appearance') },
       { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance') },
       { icon: 'pin', title: tr('Country or region'), sub: c.country ? countryName(c.country, c.lang?.locale) : tr('Not set'), onClick: () => c.openCountry?.() },
       { icon: 'globe', title: tr('Language'), sub: c.lang?.name || 'English', onClick: () => c.openLanguage?.() },
@@ -571,6 +573,17 @@ export function TextSettings({ c }) {
   </section>;
 }
 
+function DepthSetting({ c: { prefs, setPref } }) {
+  const depth = depthOf(prefs.depth);
+  const label = tr(depthLabel(depth));
+  return <section className="card pad depth-settings">
+    <label className="clarity"><span className="clarity-top"><b>{tr('Cards, sheets and buttons')}</b><em>{label} · {depth}%</em></span>
+      <input type="range" min="0" max="100" step="5" value={depth} aria-label={tr('Depth and shadows')} aria-valuetext={`${label}, ${depth}%`} onChange={e => setPref('depth', Number(e.target.value))} style={{ '--fill': `${depth}%` }} />
+      <span className="clarity-ends"><small>{tr('Flat')}</small><small>{tr('Deep')}</small></span></label>
+    {depth !== DEFAULT_DEPTH && <button type="button" className="link-button" onClick={() => setPref('depth', DEFAULT_DEPTH)}>{tr('Reset depth')}</button>}
+  </section>;
+}
+
 export function Appearance({ c }) {
   const { prefs, setPref, go } = c;
   return <>
@@ -596,6 +609,10 @@ export function Appearance({ c }) {
             <span className="clarity-ends"><small>{tr('Frosted')}</small><small>{tr('Clear')}</small></span></label>
           <div className="glass-head glass-fx-row"><span className="menu-main"><strong>{tr('Glass effect')}</strong><small>{tr('Light along glass edges')}</small></span><Toggle checked={!!(prefs.glass && prefs.glassEffect)} disabled={!prefs.glass} reason={tr('Turn on Liquid Glass first')} onChange={v => setPref('glassEffect', v)} label={tr('Glass effect')} /></div>
         </section>
+      </section>
+      <section className="settings-group">
+        <h2 className="group-title">{tr('Depth and shadows')}</h2>
+        <DepthSetting c={c} />
       </section>
       <section className="settings-group">
         <h2 className="group-title">{tr('Home header')}</h2>

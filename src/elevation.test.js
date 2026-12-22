@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { contrastTextForAccent, shadeForAccent } from './lib/accentContrast';
+import { DEFAULT_DEPTH, depthLabel, depthOf, reliefFor } from './lib/depth';
 
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const css = read('Elevation.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -59,5 +60,30 @@ test('the accent card shades only with the colour that keeps its text readable',
 
 test('typing, choosing and keyboard focus stay visible on sheets', () => {
   const states = css.slice(css.lastIndexOf('.sheet-card.selected'));
-  for (const rule of ['.sheet-card.selected', ':focus-within', '.sheet-close', ':focus-visible']) expect(states).toContain(rule);
+  for (const rule of ['.sheet-card.selected', ':focus-within', '.sheet-form input', ':focus {', '.sheet-close', ':focus-visible']) expect(states).toContain(rule);
+  // Four classes: the resting rule for dropdowns inside .sheet has three plus a two-class branch, and used to win.
+  expect(states).toContain('.movo-app.movo-app.movo-app.movo-app :is(.sheet-form input, .sheet-form textarea, .sheet-form select, .sheet select)');
+});
+
+describe('Settings → Appearance → Depth and shadows', () => {
+  test('starts fairly flat, and a missing or damaged value falls back to that', () => {
+    expect(DEFAULT_DEPTH).toBe(30);
+    for (const value of [undefined, null, '', 'deep', NaN]) expect(depthOf(value)).toBe(DEFAULT_DEPTH);
+    expect([depthOf(-5), depthOf(0), depthOf('45'), depthOf(180)]).toEqual([0, 0, 45, 100]);
+    expect([reliefFor(0), reliefFor(30), reliefFor(100)]).toEqual(['0', '0.3', '1']);
+    expect([0, 30, 100].map(depthLabel)).toEqual(['Flat', 'Soft', 'Deep']);
+  });
+
+  test('one number scales every level, so 0 paints no shadow and no shading', () => {
+    expect(css).toMatch(/--relief: \.3;/);
+    const levels = [...css.matchAll(/--(?:depth-\w+|elev-card|hero-light|button-light):([^;]+);/g)].map(m => m[1]);
+    expect(levels).toHaveLength(16);
+    // The last argument of each colour is its strength: scaled, or already zero.
+    for (const level of levels) for (const color of level.match(/rgba\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g))
+      expect(color).toMatch(/, (?:0|calc\([\d.]+ \* var\(--relief\)\))\)$/);
+  });
+
+  test('App.js sets the number from the saved preference', () => {
+    expect(read('App.js')).toContain("'--relief': reliefFor(prefs.depth)");
+  });
 });

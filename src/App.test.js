@@ -876,6 +876,22 @@ describe('MOVO finance frontend', () => {
     if (labels.includes('Logged')) expect(labels.indexOf('Logged')).toBe(labels.indexOf('Spent') + 1);
   });
 
+  test('depth starts soft, follows the slider and can be reset', () => {
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
+    openProfile(container);
+    clickButton(container, 'Settings');
+    const row = Array.from(container.querySelectorAll('button.menu-row')).find(b => b.textContent.startsWith('Depth and shadows'));
+    expect(row.textContent).toContain('Soft · 30%');
+    act(() => row.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const slider = container.querySelector('input[aria-label="Depth and shadows"]');
+    act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(slider, '0'); slider.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Flat, 0%');
+    expect(JSON.parse(readPreferenceFixture(null)).depth).toBe(0);
+    clickButton(container, 'Reset depth');
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
+  });
+
   test('liquid glass can be switched off and its clarity adjusted', () => {
     expect(container.firstChild.className).toContain('glass-on');
     openProfile(container);

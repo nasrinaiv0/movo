@@ -3744,7 +3744,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-head { display: grid; gap: 2px; margin: 0 2px 8px; font-size: 14px; font-weight: 700; }
 .movo-app .recent-logs-sheet .rl-head small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .movo-app .recent-logs-sheet .rl-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: var(--card-solid); box-shadow: inset 0 0 0 1px rgba(var(--red-rgb, 229, 72, 77), .22); }
+.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: color-mix(in srgb, var(--red) 8%, var(--card-solid)); }
 .movo-app .recent-logs-sheet .rl-failed-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .movo-app .recent-logs-sheet .rl-failed-icon { width: 40px; height: 40px; }
 .movo-app .recent-logs-sheet .rl-failed .tx-main { display: grid; min-width: 0; }
@@ -3760,7 +3760,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-fix-fields input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
 .movo-app .recent-logs-sheet .rl-fix-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .movo-app .recent-logs-sheet .rl-fix-actions > button { min-height: 48px; border-radius: 16px; }
-.movo-app .recent-logs-sheet .rl-logged { padding: 4px 6px; }
+.movo-app .recent-logs-sheet .rl-logged { padding: 4px clamp(6px, 10vw - 26px, 14px); }
 .movo-app .recent-logs-sheet .rl-empty { margin: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
 .movo-app .recent-logs-sheet .rl-done { width: 100%; min-height: 50px; margin-top: 4px; }
 @media (max-width: 360px) { .movo-app .recent-logs-sheet .rl-fix-fields { grid-template-columns: 1fr; } }
@@ -9377,6 +9377,9 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   min-width: var(--control-target);
   border-radius: 50%;
 }
+/* The Total Balance card has a fixed height. Its eye button keeps the full tap area but takes the room of its 20px icon,
+   so it no longer pushes the amount down onto the comparison pill. */
+.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }
 .ios-interface.ios-increase-contrast .movo-app {
   --sheet-border: 1px solid var(--muted);
 }
@@ -10674,20 +10677,20 @@ html.ios-interface .movo-app .quick-add-sheet {
 .movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Accent glass on three selectors (Build 1.0.25 feedback, all versions): Expense / Income / Transfer, Plans /
-   Limits and Terms / Privacy. The chosen segment is a translucent accent lens (tint, blur and a soft top light)
+   Limits and Terms / Privacy. The chosen segment is a translucent accent lens (tint and blur)
    instead of a white tile, with the label in the accent ink; no border or ring. This is web material: the native
    control-glass bridge stands down whenever a sheet is open, and the transaction type selector lives in one.
    Reduce Transparency, in the system or the iOS app, gets a solid accent tint. */
 .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
   background: color-mix(in srgb, var(--accent, #10a866) 18%, transparent) !important;
   -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 6px 16px -10px color-mix(in srgb, var(--accent, #10a866) 70%, transparent) !important;
+  box-shadow: 0 6px 16px -10px rgba(var(--accent-rgb), calc(.7 * var(--relief, .3))) !important;
   border: 0 !important; color: var(--accent-ink, var(--accent)) !important;
   transition: background-color .22s ease-out, color .22s ease-out, box-shadow .22s ease-out;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
   background: color-mix(in srgb, var(--accent, #10a866) 26%, transparent) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 16px -10px rgba(0, 0, 0, .6) !important;
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, calc(.6 * var(--relief, .3))) !important;
 }
 @media (prefers-reduced-transparency: reduce) {
   .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
