@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
+import contextlib
 import importlib.util
+import io
 import json
 import pathlib
 import struct
@@ -381,6 +383,21 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO", commands[0])
         _, regular, _ = self.run_xctest_attempts((0, "ok"))
         self.assertFalse(any("MOVO_REQUIRE_DUO" in value for value in regular[0]))
+
+    def test_duo_geometry_is_published_without_repeats_or_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            documents = pathlib.Path(directory) / "Documents"
+            documents.mkdir()
+            (documents / "movo-pose.log").write_text("window 1\nwindow 2\nwindow 1\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_duo_poses("duo", runner=lambda args, timeout: directory + "\n")
+            self.assertEqual(output.getvalue(), "::notice title=iPhone Duo geometry::window 1%0Awindow 2\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_duo_poses("duo", runner=lambda args, timeout: directory + "/missing")
+            self.assertIn("::warning title=iPhone Duo geometry::Not recorded", output.getvalue())
+            self.assertNotIn(directory, output.getvalue())
 
     def test_reduce_motion_is_set_on_the_selected_simulator_only(self):
         calls = []

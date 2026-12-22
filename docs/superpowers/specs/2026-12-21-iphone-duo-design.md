@@ -25,7 +25,7 @@ Not changed: other iPhones, iPad, Android, web, financial logic.
 ## Findings for the builder
 
 - **Detecting the open display:** `verticalBarEdge` is unspecified both on iPad and on an open Duo held upright. Tell them apart with phone idiom plus regular width and regular height, never a device name.
-- **APIs (Apple documentation):** `UITraitCollection.verticalBarEdge` is `leading`, `trailing` or `unspecified` (27.1). Apple does not say whether it is physical, so resolve it with the host's layout direction. Observe `systemTraitsAffectingVerticalBarEdge` with `registerForTraitChanges`; a 180° turn may not trigger layout. `UIView.layoutGuide(for:)` is 26.0. `bar(onEdge:)` with a directional edge is listed as **27.2**, and `bar(onEdge:extent:)` with `UIRectEdge` as 27.1, so guard by SDK. `MOVO_DUO` covers 27.1 and later.
+- **APIs (Apple documentation):** `UITraitCollection.verticalBarEdge` is `leading`, `trailing` or `unspecified` (27.1). The bar's side is physical: Apple says it stays on the same side in right-to-left languages, so never resolve it with MOVO's own language (corrected 2026-12-22). Observe `systemTraitsAffectingVerticalBarEdge` with `registerForTraitChanges`; a 180° turn may not trigger layout. `UIView.layoutGuide(for:)` is 26.0. `bar(onEdge:)` with a directional edge is listed as **27.2**, and `bar(onEdge:extent:)` with `UIRectEdge` as 27.1, so guard by SDK. `MOVO_DUO` covers 27.1 and later.
 - **Unknown:** whether the safe area already contains the bar region. Measure on the simulator, then send the web the distance from the screen edge to the bar's inner edge instead of adding both.
 - **Page buttons in the bar** can move in Swift alone; the title stays in the header, so page padding does not change. Fall back to the header when both groups do not fit.
 - **List + detail:** keep `main.screen` scrolling with the document, because UIKit's header effect needs it, and put the second column in a fixed, opaque pane. For Transactions and Wallet the pane is the detail; for Menu and Settings it is the list. The same mechanism covers both fold directions, with the pane starting at the fold.
@@ -34,4 +34,4 @@ Not changed: other iPhones, iPad, Android, web, financial logic.
 
 ## Still to do
 
-Implementation plan, code, tests, hosted Duo run. Nothing here has been built or tested.
+Code, tests, hosted Duo run. Plan: [2026-12-22-iphone-duo.md](../plans/2026-12-22-iphone-duo.md). Nothing here has been built or tested.

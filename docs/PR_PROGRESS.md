@@ -1,3 +1,7 @@
+## 2026-12-22 — iPhone Duo: plan and measuring step (branch `claude/iphone-duo-1797896856318`, no PR)
+
+Claude · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). #512 was merged as 147a6d5f and is live. The support page shows its email addresses again and *Verify MOVO Production* passed on 147a6d5f. This branch now contains that release. Debug simulator builds record where UIKit places bars on an iPhone Duo, and a manual run can start only the Duo job. No visible change yet.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#dropdown-arrows-and-the-production-check). The owner merged #508, so main (691daa14) is merged here; this branch already had its code. Every visible dropdown shows one MOVO arrow in line with the calendar icon. A bell never prints a count. The support and policy pages ask Cloudflare not to rewrite them, which has failed the production check since #513. A simulator that stops answering gets five minutes to restart.

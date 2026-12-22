@@ -721,4 +721,27 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")
     }
+
+    #if MOVO_REQUIRE_DUO
+    /// Rotates an open or closed Duo and relaunches in Arabic. The app records its geometry in each pose
+    /// (MainViewController.recordPose). XCTest in Xcode 27.2 has no documented way to fold the device.
+    @MainActor
+    func testDuoPoses() {
+        let device = XCUIDevice.shared
+        let app = XCUIApplication()
+        for arabic in [false, true] {
+            app.launchArguments = arabic ? ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_AE"] : []
+            app.launch()
+            XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "MOVO did not open")
+            for (name, pose) in [("portrait", UIDeviceOrientation.portrait), ("landscape-left", .landscapeLeft),
+                                 ("landscape-right", .landscapeRight), ("upside-down", .portraitUpsideDown)] {
+                device.orientation = pose
+                Thread.sleep(forTimeInterval: 2)
+                attach("MOVO-duo-\(name)\(arabic ? "-ar" : "")")
+            }
+            app.terminate()
+        }
+        device.orientation = .portrait
+    }
+    #endif
 }

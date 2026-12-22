@@ -487,6 +487,19 @@ def smoke(app, screenshot, family="iphone"):
     print("Native iOS app installed, launched, received a deep link, and captured a screenshot.")
 
 
+def report_duo_poses(device_id, *, runner=run_command):
+    """Publish the geometry a Debug build recorded. Evidence only: it never changes the test result."""
+    try:
+        container = runner(["xcrun", "simctl", "get_app_container", device_id, BUNDLE_ID, "data"], timeout=30).strip()
+        lines = (Path(container) / "Documents" / "movo-pose.log").read_text(encoding="utf-8").splitlines()
+    except (SmokeFailure, OSError, UnicodeError) as error:
+        print(f"::warning title=iPhone Duo geometry::Not recorded: {type(error).__name__}", flush=True)
+        return
+    # One annotation stays readable through the checks API when the log and artifacts are not.
+    unique = [line.replace("%", "%25") for line in dict.fromkeys(lines) if line][:60]
+    print("::notice title=iPhone Duo geometry::" + "%0A".join(unique), flush=True)
+
+
 def main():
     if sys.argv[1:2] == ["shutdown"]:
         parser = argparse.ArgumentParser()
@@ -513,6 +526,9 @@ def main():
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1
+        finally:
+            if args.require_duo:
+                report_duo_poses(args.device)
         return 0
 
     parser = argparse.ArgumentParser()
