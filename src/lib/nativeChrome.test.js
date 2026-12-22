@@ -502,6 +502,18 @@ test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hi
   expect(readChrome(doc).dock.hidden).toBe(true);
 });
 
+test.each(['ltr', 'rtl'])('a Duo bar on the left stays left in %s, and a detail column keeps the bars', direction => {
+  const doc = page(`<div class="movo-app layout-right-rail rail-left has-columns" dir="${direction}">
+    <main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main>
+    <nav class="side-nav"><button class="active" data-nav-target="Transactions" aria-label="Transactions"></button></nav>
+    <div class="detail-column"><section class="sheet tx-detail-sheet" role="region"></section></div></div>`);
+  expect(readChrome(doc)).toMatchObject({ overlay: false, top: { hidden: false, half: direction === 'rtl' ? 'right' : 'left' }, dock: { placement: 'left', hidden: false } });
+  doc.querySelector('.movo-app').classList.add('list-first');
+  expect(readChrome(doc).top.half).toBe(direction === 'rtl' ? 'left' : 'right');
+  doc.querySelector('.movo-app').classList.remove('has-columns');
+  expect(readChrome(doc).top.half).toBeUndefined();
+});
+
 test('an ordinary sheet lets the bars fade, steps them back as it closes, and full dialogs still hide them at once', () => {
   const base = `<main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav>`;
   let s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet" aria-modal="true"></section>`));

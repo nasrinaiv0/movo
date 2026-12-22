@@ -40,7 +40,7 @@ I found no confirmed way to fold the simulator in Xcode 27.2: `simctl` has no co
 ### 1. Measure the real device
 **Files:** `ios/App/App/MainViewController.swift`, `ios/App/UITests/MOVOAcceptance.swift`, `scripts/ios-simulator-smoke.py`, `.github/workflows/ios-build.yml` and their tests.
 - [ ] Debug simulator builds write one line of geometry per layout to `Documents/movo-pose.log`. No user data, nothing in Release.
-- [ ] `testDuoPoses` rotates the device and relaunches in Arabic. The script prints the lines as a notice.
+- [ ] `testPosesOnDuo` rotates the device and relaunches in Arabic. The script prints the lines as a notice.
 - [ ] `duo_only` runs one Mac job instead of three.
 - [ ] Record the results in the spec: window size, size classes, edge, safe area and bar guides per pose.
 
@@ -58,11 +58,11 @@ I found no confirmed way to fold the simulator in Xcode 27.2: `simctl` has no co
 ### 4. List and detail
 **Files:** `src/components/ui.js` (`Sheet` gains `column`), `src/App.js`, a new `src/DuoLayout.css`.
 - [ ] Transactions first, end to end, then Wallet, Menu and Settings.
-- [ ] As a column: no `aria-modal`, focus trap, scroll lock, backdrop, sheet glass or hidden bars. It keeps its Back layer.
+- [ ] As a column: no `aria-modal`, focus trap, scroll lock, backdrop, sheet glass, hidden bars or Back layer: Back leaves the screen, because nothing covers it.
 - [ ] Test: sheet to column to sheet keeps the same DOM node, scroll position and typed text.
 
 ### 5. Half-folded
-- [ ] Two equal halves with nothing on the fold. Keep document scrolling, so do not reuse `.layout-pane`, which moves scrolling and re-anchors fixed children.
+- [ ] Two equal halves with nothing on the fold. The four list screens keep their two columns and document scrolling (`.has-fold`). Home and NasrinAI keep the existing one-pane layout with the tabs in the other half.
 - [ ] Sheets centre within one half.
 
 ### 6. Acceptance

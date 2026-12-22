@@ -41,6 +41,9 @@ export function readChrome(doc = document) {
   const hardOverlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"]:not(:is(.sheet, .floating-actions)), .search-overlay, .log-prompt');
   const sheetOverlay = !!doc.querySelector('[aria-modal="true"]:is(.sheet, .floating-actions):not(.closing)');
   const overlay = hardOverlay || sheetOverlay;
+  // iPhone Duo with a list beside its detail: the top bar belongs to the page, which has one physical half.
+  const columns = doc.querySelector('.movo-app.has-columns');
+  const half = !columns ? undefined : columns.classList.contains('list-first') === (columns.getAttribute('dir') === 'rtl') ? 'left' : 'right';
   const transition = hardOverlay ? 'instant' : 'fade';
   return {
     overlay,
@@ -48,6 +51,7 @@ export function readChrome(doc = document) {
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),
     top: {
       hidden: overlay || !header,
+      half,
       title: isHome ? '' : (header?.querySelector('h1')?.textContent || '').trim(),
       back: !!back,
       backLabel: back?.getAttribute('aria-label') || 'Back',
@@ -59,7 +63,7 @@ export function readChrome(doc = document) {
     dock: {
       // Hidden during setup too: the web nav is locked (App.js setupDone) until the Terms are accepted.
       hidden: overlay || !navItems.length || !!doc.querySelector('nav.bottom-nav.is-locked, nav.side-nav.is-locked'),
-      placement: rail ? (rail.closest('.layout-right-rail') ? 'right' : 'leading') : 'bottom',
+      placement: !rail ? 'bottom' : rail.closest('.rail-left') ? 'left' : rail.closest('.layout-right-rail') ? 'right' : 'leading',
       direction: doc.querySelector('.movo-app')?.getAttribute('dir') || doc.documentElement.dir || 'ltr',
       active: navItems.findIndex(b => b.classList.contains('nav-active') || b.classList.contains('active')),
       tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', quickAdd: b.classList.contains('nav-center'), svg: b.querySelector('svg'), svgActive: b.querySelector('svg.nav-glyph-on') })),
@@ -165,7 +169,7 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, transition: state.transition, hidden: state.top.hidden, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
       dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;

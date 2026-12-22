@@ -42,14 +42,53 @@ class MainViewController: CAPBridgeViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         movoNative.updateVerticalBars(MOVOPrefersVerticalBars(traitCollection))
+        updateWindowBars()
         #if DEBUG && targetEnvironment(simulator)
         recordPose()
         #endif
     }
 
+    private var barGuides: [UILayoutGuide] = []
+
+    /// iPhone Duo only: tell MOVO's bars and page where UIKit wants bars in this pose. An open Duo held upright has no
+    /// side for them, so they go along the bottom; phone idiom with regular width and height describes that pose
+    /// without naming a device.
+    private func updateWindowBars() {
+        #if compiler(>=6.4) && MOVO_DUO
+        guard #available(iOS 27.1, *) else { return }
+        // Read during layout: UIKit then lays out again when the bar changes side without a new window size.
+        let traits = traitCollection
+        let edge = traits.verticalBarEdge
+        guard traits.userInterfaceIdiom == .phone else { return }
+        if barGuides.isEmpty {
+            let edges: [UIRectEdge] = [.left, .right]
+            barGuides = edges.map { view.layoutGuide(for: .bar(onEdge: $0, extent: 64)) }
+        }
+        guard edge != .unspecified else {
+            let open = traits.horizontalSizeClass == .regular && traits.verticalSizeClass == .regular
+            movoNative.updateWindowBars(open ? MovoNativePlugin.WindowBars(placement: "bottom") : nil)
+            return
+        }
+        // Leading and trailing follow the system's direction, not MOVO's own language.
+        let left = (edge == .leading) != (traits.layoutDirection == .rightToLeft)
+        // The guides settle after this layout pass.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            let width = self.view.bounds.width, safe = self.view.safeAreaInsets
+            var region = self.barGuides[left ? 0 : 1].layoutFrame
+            if region.width < 44 || region.minX < 0 || region.maxX > width {
+                // No usable region yet: keep the usual 64 pt bar beside the safe area.
+                region = CGRect(x: left ? safe.left + 6 : width - safe.right - 70, y: 0, width: 64, height: self.view.bounds.height)
+            }
+            self.movoNative.updateWindowBars(MovoNativePlugin.WindowBars(
+                placement: left ? "left" : "right", region: region,
+                inset: (left ? region.maxX : width - region.minX) + 8))
+        }
+        #endif
+    }
+
     #if DEBUG && targetEnvironment(simulator)
     private var poseDivisions: [CGRect] = []
-    private var poseGuides: [UILayoutGuide] = []
     private var poseLines: [String] = []
 
     /// Debug simulator builds only: note where UIKit puts bars in each pose, because Apple does not document the
@@ -57,10 +96,7 @@ class MainViewController: CAPBridgeViewController {
     private func recordPose() {
         #if compiler(>=6.4) && MOVO_DUO
         guard #available(iOS 27.1, *) else { return }
-        if poseGuides.isEmpty {
-            let edges: [UIRectEdge] = [.left, .right]
-            poseGuides = edges.map { view.layoutGuide(for: .bar(onEdge: $0, extent: 64)) }
-        }
+        guard barGuides.count == 2 else { return }
         // The guides settle after this layout pass.
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.view.window else { return }
@@ -80,7 +116,7 @@ class MainViewController: CAPBridgeViewController {
                 "size \(traits.horizontalSizeClass.rawValue)/\(traits.verticalSizeClass.rawValue)", "edge \(edge)",
                 "rtl \(window.effectiveUserInterfaceLayoutDirection == .rightToLeft)",
                 "safe t\(Int(safe.top)) l\(Int(safe.left)) b\(Int(safe.bottom)) r\(Int(safe.right))",
-                "left \(text(self.poseGuides[0].layoutFrame))", "right \(text(self.poseGuides[1].layoutFrame))",
+                "left \(text(self.barGuides[0].layoutFrame))", "right \(text(self.barGuides[1].layoutFrame))",
                 "folds [\(self.poseDivisions.map(text).joined(separator: " "))]"
             ].joined(separator: " | ")
             guard self.poseLines.last != line, self.poseLines.count < 200,

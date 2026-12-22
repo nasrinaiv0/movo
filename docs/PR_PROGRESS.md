@@ -1,3 +1,7 @@
+## 2026-12-22 — iPhone Duo: list beside detail and system bar placement (branch `claude/iphone-duo-1797896856318`, no PR)
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md). On an open iPhone Duo, Transactions, Wallet, Menu and Settings show the list beside its detail, divided at the fold. The bars sit where UIKit places them. Only an iPhone Duo host switches this on. Page buttons inside the side bar are still to do, and closed and half-folded positions cannot be tested on the hosted simulator.
+
 ## 2026-12-22 — iPhone Duo: plan and measuring step (branch `claude/iphone-duo-1797896856318`, no PR)
 
 Claude · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). #512 was merged as 147a6d5f and is live. The support page shows its email addresses again and *Verify MOVO Production* passed on 147a6d5f. This branch now contains that release. Debug simulator builds record where UIKit places bars on an iPhone Duo, and a manual run can start only the Duo job. No visible change yet.
