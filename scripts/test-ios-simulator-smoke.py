@@ -399,6 +399,20 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             self.assertIn("::warning title=iPhone Duo geometry::Not recorded", output.getvalue())
             self.assertNotIn(directory, output.getvalue())
 
+    def test_only_a_duo_may_get_bar_placements(self):
+        with tempfile.TemporaryDirectory() as directory:
+            documents = smoke.Path(directory) / "Documents"
+            documents.mkdir()
+            log = documents / "movo-pose.log"
+            report = lambda duo: smoke.report_duo_poses("device", duo=duo, runner=lambda args, timeout: directory)
+            with contextlib.redirect_stdout(io.StringIO()):
+                log.write_text("window 1 | bars none | folds []\n")
+                report(False)
+                log.write_text("window 1 | bars none | folds []\nwindow 2 | bars right 88 | folds []\n")
+                report(True)
+                with self.assertRaises(smoke.SmokeFailure):
+                    report(False)
+
     def test_reduce_motion_is_set_on_the_selected_simulator_only(self):
         calls = []
         smoke.enable_reduce_motion("ipad-test-device", runner=lambda args, timeout: calls.append((args, timeout)))

@@ -22,6 +22,14 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   const [scheduleReady, setScheduleReady] = useState(false);
   const [goalAllocations, setGoalAllocations] = useState([]);
   const [goalAllocationReady, setGoalAllocationReady] = useState(!cloudMode);
+  // Beside a list, the next account arrives in this same element. Clear the last one's data before anything is drawn.
+  const [shownFor, setShownFor] = useState(account.id);
+  if (shownFor !== account.id) {
+    setShownFor(account.id);
+    setScheduled([]); setScheduleReady(false); setQrOpen(false);
+    setActivityScope('all'); setActivityLimit(50);
+    if (column) setTab('overview');
+  }
   const currency = account.currency || 'PHP';
   const storedQr = prefs.accountQrCodes?.[account.id] || '';
   const qrCode = qrCodeDisplay || (typeof storedQr === 'string' && storedQr.startsWith('data:image/png;base64,') ? storedQr : '');
@@ -52,7 +60,6 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
     return linkedCards.some(card => card.id === activityScope)
       ? accountActivityRows(transactions, [activityScope]) : relatedTransactions;
   }, [account.account_type, account.id, activityScope, linkedCards, relatedTransactions, transactions]);
-  useEffect(() => { setActivityScope('all'); setActivityLimit(50); }, [account.id]);
   const expenses = relatedTransactions.filter(item => item.type === 'expense' || item.transaction_type === 'expense');
   const recentSpend = expenses.filter(item => { const timestamp = Date.parse(item.date || item.occurred_at || ''); const age = Date.now() - timestamp; return Number.isFinite(timestamp) && age >= 0 && age <= 30 * 86400000; }).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
   const info = creditInfo(account);

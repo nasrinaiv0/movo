@@ -13,11 +13,19 @@ Everything depends on a signal that only an iPhone Duo host sends (`windowBars`)
 
 Not changed: financial records, accounting, navigation routes, database, permissions.
 
+## Review of the first version
+
+- Choosing another account beside the list clears the last one's tab, QR preview and scheduled payments before anything is drawn.
+- The columns lie under the app shell, so notices opened inside a page still cover the tab bar.
+- On the simulator, every device's Debug build records its geometry, and the job fails if a device other than an iPhone Duo is given the Duo layout.
+
 ## Not done or not proven
 
 - Page buttons above the tabs, and sheet buttons at the side, while the phone is closed.
 - No real iPhone Duo was used. Xcode 27.2 has no documented way to fold the simulator, so closed and half-folded are checked only in a browser and in unit tests.
 - New translations are AI drafts and need native review.
+
+- The earlier commit ea7a440d has no dated update, so the documentation check fails for this branch's history. If a pull request is wanted, put the work on a fresh branch as compliant commits.
 
 ## Rollback
 

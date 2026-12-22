@@ -92,6 +92,20 @@ test('Wallet shows the account beside the list; Menu and Settings keep their lis
   expect(container.querySelector('main h1').textContent).toBe('Settings');
 });
 
+test('choosing another row shows that record in the same column, with one chosen row', async () => {
+  await start(898, 'right');
+  await tab('Transactions');
+  const names = [];
+  for (const row of [...container.querySelectorAll('.tx-row')].slice(0, 2)) {
+    await click(row);
+    expect(container.querySelectorAll('.detail-column')).toHaveLength(1);
+    expect([...container.querySelectorAll('.tx-row[aria-current]')]).toEqual([row]);
+    names.push(container.querySelector('.detail-column .tx-detail-name').textContent);
+    expect(row.textContent).toContain(names[names.length - 1]);
+  }
+  expect(names[0]).not.toBe(names[1]);
+});
+
 test('half-folded, lists keep their columns and other screens keep to one half', async () => {
   await start(898, 'right');
   await tab('Transactions');

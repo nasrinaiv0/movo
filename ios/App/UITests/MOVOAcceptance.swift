@@ -740,6 +740,22 @@ final class MOVOAcceptance: XCTestCase {
         attach("MOVO-deeplink-entitlement-verified")
     }
 
+    #if !MOVO_REQUIRE_DUO
+    /// Records an ordinary iPhone's geometry on its side: the smoke script fails if it was given the Duo layout.
+    @MainActor
+    func testPosesOffDuo() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPad never uses the phone idiom") }
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "MOVO did not open")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        attach("MOVO-phone-landscape")
+        XCTAssertFalse(app.webViews.firstMatch.staticTexts["Choose an item from the list."].exists)
+        XCUIDevice.shared.orientation = .portrait
+    }
+    #endif
+
     #if MOVO_REQUIRE_DUO
     /// Rotates an open Duo and relaunches it in Arabic. Runs after the guest walk above (test names sort), so setup is
     /// done and the bars are on screen. The app also records its geometry in each pose (MainViewController.recordPose).
@@ -751,6 +767,8 @@ final class MOVOAcceptance: XCTestCase {
         let app = XCUIApplication()
         let sideTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
         let bottomBar = app.tabBars["movo.chrome.bottom"]
+        // The bars belong to a side of the device, so Arabic must not move them.
+        var english: [String: String] = [:]
         for arabic in [false, true] {
             app.launchArguments = arabic ? ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_AE"] : []
             app.launch()
@@ -763,7 +781,9 @@ final class MOVOAcceptance: XCTestCase {
                 let window = app.frame
                 let onSide = sideTabs.firstMatch.waitForExistence(timeout: 10) && sideTabs.firstMatch.isHittable
                 let frames = (onSide ? sideTabs : bottomBar.buttons).allElementsBoundByIndex.map { $0.frame }
-                print("MOVO duo \(label) window \(window) side \(onSide) tabs \(frames)")
+                let place = !onSide ? "bottom" : frames.allSatisfy({ $0.minX > window.midX }) ? "right" : "left"
+                print("MOVO duo \(label) window \(window) bars \(place) tabs \(frames)")
+                if arabic { XCTAssertEqual(place, english[name], "\(label): Arabic moved the bars") } else { english[name] = place }
                 XCTAssertGreaterThanOrEqual(frames.count, 5, "\(label): every tab must stay reachable")
                 XCTAssertTrue(frames.allSatisfy { window.contains($0) }, "\(label): a tab left the display")
                 if onSide {

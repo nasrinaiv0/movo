@@ -105,7 +105,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         /// From the display edge to where content may start.
         var inset: CGFloat = 0
     }
-    private var windowBars: WindowBars?
+    private(set) var windowBars: WindowBars?
 
     func updateWindowBars(_ value: WindowBars?) {
         chrome?.barRegion = value?.region

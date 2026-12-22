@@ -96,7 +96,6 @@ class MainViewController: CAPBridgeViewController {
     private func recordPose() {
         #if compiler(>=6.4) && MOVO_DUO
         guard #available(iOS 27.1, *) else { return }
-        guard barGuides.count == 2 else { return }
         // The guides settle after this layout pass.
         DispatchQueue.main.async { [weak self] in
             guard let self, let window = self.view.window else { return }
@@ -116,7 +115,8 @@ class MainViewController: CAPBridgeViewController {
                 "size \(traits.horizontalSizeClass.rawValue)/\(traits.verticalSizeClass.rawValue)", "edge \(edge)",
                 "rtl \(window.effectiveUserInterfaceLayoutDirection == .rightToLeft)",
                 "safe t\(Int(safe.top)) l\(Int(safe.left)) b\(Int(safe.bottom)) r\(Int(safe.right))",
-                "left \(text(self.barGuides[0].layoutFrame))", "right \(text(self.barGuides[1].layoutFrame))",
+                "guides [\(self.barGuides.map { text($0.layoutFrame) }.joined(separator: " "))]",
+                "bars \(self.movoNative.windowBars.map { "\($0.placement) \(Int($0.inset))" } ?? "none")",
                 "folds [\(self.poseDivisions.map(text).joined(separator: " "))]"
             ].joined(separator: " | ")
             guard self.poseLines.last != line, self.poseLines.count < 200,

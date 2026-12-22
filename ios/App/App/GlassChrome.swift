@@ -243,7 +243,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var railSpace: CGFloat {
         guard let host, let region = barRegion else { return 76 }
         let safe = host.safeAreaInsets
-        let used = railOnRight ? host.bounds.width - region.minX - safe.right : region.maxX - safe.left
+        // The region's own side: the web reply that moves the rail arrives a moment after UIKit's.
+        let used = region.midX > host.bounds.midX ? host.bounds.width - region.minX - safe.right : region.maxX - safe.left
         return max(0, used + 8)
     }
 
