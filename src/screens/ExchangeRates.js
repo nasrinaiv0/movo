@@ -178,7 +178,7 @@ export default function ExchangeRates({ c }) {
               <span className="fx-pair-codes"><strong>{a}<i>/</i>{b}</strong><small>{currencyName(a, locale)} / {currencyName(b, locale)}</small></span>
               <span className="fx-pair-value">{value === null ? '—' : new Intl.NumberFormat(locale, quoteDigits(value)).format(value)}<small>{tr('per 1 {code}', { code: a })}</small></span>
             </button>
-            <button type="button" className="fx-remove-pair" aria-label={tr('Remove {pair}', { pair: key })} onClick={() => removePair(key)}><Icon name="x" size={16} /></button>
+            <button type="button" className="fx-remove-pair" aria-label={tr('Remove {pair}', { pair: key })} onClick={() => removePair(key)}><Icon name="close" size={16} /></button>
           </article>;
         })}
         {!pairs.length && <p className="fx-empty">{tr('No matching currency pairs. Add a pair using the converter above.')}</p>}

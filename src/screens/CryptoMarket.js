@@ -272,7 +272,7 @@ export default function CryptoMarket({ c }) {
           <span><small>{tr('Circulating supply')}</small><strong>{compact(selected.circulatingSupply)} {selected.symbol}</strong></span>
           <span><small>{tr('Market rank')}</small><strong>#{selected.rank || '—'}</strong></span>
         </div>
-        <button type="button" className="crypto-watch-button" onClick={() => toggleWatch(selected.id)}><Icon name={watchlist.includes(selected.id) ? 'star-filled' : 'star'} size={16} />{watchlist.includes(selected.id) ? tr('Remove from watchlist') : tr('Add to watchlist')}</button>
+        <button type="button" className="crypto-watch-button" onClick={() => toggleWatch(selected.id)}><Icon name="star" filled={watchlist.includes(selected.id)} size={16} />{watchlist.includes(selected.id) ? tr('Remove from watchlist') : tr('Add to watchlist')}</button>
       </div>
       <section className="card crypto-alert-card">
         <div className="crypto-section-heading"><div><small>{tr('PRICE MONITOR')}</small><h2>{tr('Price alerts')}</h2></div><span>{tr('{count} active', { count: alerts.filter(a => a.enabled).length })}</span></div>
@@ -348,7 +348,7 @@ export default function CryptoMarket({ c }) {
                 <span className="crypto-rank">{coin.rank || '—'}</span><CryptoLogo coin={coin} /><span className="crypto-coin-name"><strong>{coin.name}</strong><small>{coin.symbol}</small></span>
                 <span className="crypto-price"><strong>{money(coin.price, quote)}</strong><small className={coin.change24h > 0 ? 'up' : coin.change24h < 0 ? 'down' : ''}>{changeText(coin.change24h)}</small></span>
               </button>
-              <button type="button" className="crypto-star" onClick={() => toggleWatch(coin.id)} aria-label={watchlist.includes(coin.id) ? tr('Remove {name} from watchlist', { name: coin.name }) : tr('Add {name} to watchlist', { name: coin.name })}><Icon name={watchlist.includes(coin.id) ? 'star-filled' : 'star'} size={17} /></button>
+              <button type="button" className="crypto-star" onClick={() => toggleWatch(coin.id)} aria-label={watchlist.includes(coin.id) ? tr('Remove {name} from watchlist', { name: coin.name }) : tr('Add {name} to watchlist', { name: coin.name })}><Icon name="star" filled={watchlist.includes(coin.id)} size={17} /></button>
             </article>)}
             {!visible.length && <p className="crypto-empty">{tr('No cryptocurrencies match your search.')}</p>}
           </div>}

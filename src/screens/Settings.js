@@ -612,8 +612,8 @@ export function Appearance({ c }) {
       <section className="settings-group">
         <h2 className="group-title">{tr('Display & Layout')}</h2>
         <section className="card menu-card">
-          <Row icon="layout" title={tr('Compact Mode')} sub="Show more content" chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
-          <Row icon="palette" title={tr('Show Category Colors')} sub="Use colors for transaction categories" chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
+          <Row icon="layout" title={tr('Compact Mode')} sub={tr('Show more content')} chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
+          <Row icon="palette" title={tr('Show Category Colors')} sub={tr('Use colors for transaction categories')} chevron={false} right={<Toggle checked={prefs.categoryColors} onChange={v => setPref('categoryColors', v)} label={tr('Show Category Colors')} />} />
           <Row icon="gift" title={tr('Holiday themes')} chevron={false} right={<Toggle checked={prefs.seasonalDecor !== false} onChange={v => setPref('seasonalDecor', v)} label={tr('Holiday themes')} />} />
           <Row icon="grid" title={tr('Colour-coded icons')} sub={tr('A colour for each tool in Menu and Profile')} chevron={false} right={<Toggle checked={prefs.iconColors !== false} onChange={v => setPref('iconColors', v)} label={tr('Colour-coded icons')} />} />
           <Row icon="card" title={tr('Card View Style')} sub={tr('Bank card or account tile, from Wallet → Sort & view')} onClick={() => go('Wallet')} />

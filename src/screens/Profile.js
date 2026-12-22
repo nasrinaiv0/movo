@@ -100,7 +100,7 @@ export default function Profile({ c }) {
       <div>
         <SectionTitle>{tr('Data & Sync')}</SectionTitle>
         <section className="card menu-card">
-          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify('Cloud sync is active for this signed-in account. Sign out to use local-only mode.') : go(session?.user ? 'Settings' : 'Sign in')}>
+          <button type="button" className="menu-row" onClick={() => c.cloudMode ? c.notify(tr('Cloud sync is active for this signed-in account. Sign out to use local-only mode.')) : go(session?.user ? 'Settings' : 'Sign in')}>
             {ic('cloud', 'blue')}<span className="menu-main"><strong>{tr('Cloud Sync')}</strong><small>{c.cloudMode ? tr('Active for your signed-in account') : session?.user ? (c.syncState?.message || tr('Changes are kept on this device until safely reconciled.')) : tr('Sign in to use cloud storage')}</small></span><span className="pill tone-blue">{c.cloudMode ? tr('Active') : session?.user ? tr('Off') : tr('Sign in')}</span><Icon name="chevron" size={16} />
           </button>
           <div className="menu-row">{ic('database', 'gray')}<span className="menu-main"><strong>{tr('Local Storage')}</strong><small>{tr('Kept in this browser. Not synced or encrypted by MOVO.')}</small></span><span className="pill tone-gray">{tr('Automatic')}</span></div>
@@ -185,7 +185,7 @@ export function EditProfile({ c }) {
     setPref('profileName', profileName);
     setPref('phone', phone);
     setPref('location', location);
-    c.notify('Profile saved on this device.');
+    c.notify(tr('Profile saved on this device.'));
     go('Profile');
   };
   const field = (label, key, value, readOnly, extra, maxLength) => <label className={`ep-field${readOnly ? ' is-readonly' : ''}`}><span className="ep-label">{tr(label)}</span>

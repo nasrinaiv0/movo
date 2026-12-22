@@ -58,3 +58,7 @@
 .movo-app .fx-history-range { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
 .movo-app .fx-history-range strong { color: var(--text); font-size: 12px; font-variant-numeric: tabular-nums; }
 .movo-app .fx-history-source { color: var(--muted); font-size: 10px; line-height: 1.45; }
+
+/* A tracked rate stays on one line on small phones; the currency names wrap instead. */
+.movo-app .fx-pair-value { flex: none; white-space: nowrap; overflow-wrap: normal; }
+.movo-app .fx-pair-codes { flex: 1 1 0; overflow-wrap: anywhere; }

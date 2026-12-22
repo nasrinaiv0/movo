@@ -598,7 +598,7 @@ function App() {
       setPreferencePersistenceWarning(false);
     } catch {
       setPreferencePersistenceWarning(true);
-      notify('Browser storage is unavailable or full. Export your records and retry.');
+      notify(tr('Browser storage is unavailable or full. Export your records and retry.'));
       return;
     }
     const pending=pendingLocalDataRef.current;
@@ -615,8 +615,8 @@ function App() {
     }
     if(saved)pendingLocalDataRef.current=null;
     setLocalPersistenceWarning(!saved);
-    notify(saved?'Local records saved on this device. Pending changes will sync after verification.':
-      'Browser storage is unavailable or full. Export your records and retry.');
+    notify(saved?tr('Local records saved on this device. Pending changes will sync after verification.'):
+      tr('Browser storage is unavailable or full. Export your records and retry.'));
   }, [rawTxs,localAccounts,cloudMode,session?.user?.id,notify]);
 
   // Every callback is scoped to both the selected account and the particular
@@ -821,20 +821,20 @@ function App() {
         const rows={financial_accounts:cloudAccounts,transactions:rawTxs};
         const previous=loadOfflineWorkspace(ownerId);
         if(!matchesConfirmedOfflineHandoff(ownerId,previous,rows)){
-          notify('Cloud and device history differ unexpectedly. Existing offline records were preserved for review.');
+          notify(tr('Cloud and device history differ unexpectedly. Existing offline records were preserved for review.'));
           return false;
         }
         // Reuse the last VERIFIED baseline instead of certifying possibly
         // stale in-memory UI rows as a fresh cloud backup. Preserve extras.
         if(!saveOfflineWorkspace(ownerId,previous)){
-          notify('Device storage is full. Cloud Sync remains on; export a backup before trying again.');
+          notify(tr('Device storage is full. Cloud Sync remains on; export a backup before trying again.'));
           return false;
         }
         setOfflineOwnerId(ownerId);
         setLocalAccounts(previous.working.financial_accounts);
         setRawTxs(previous.working.transactions);
       }else if(session?.user?.id&&offlineOwnerId!==session.user.id&&!loadOwnedLocal(session.user.id)){
-        notify('Unable to open this account’s offline workspace. Cloud settings were not changed.');
+        notify(tr('Unable to open this account’s offline workspace. Cloud settings were not changed.'));
         return false;
       }
       cloudSyncRequestedRef.current=false;++cloudLoadEpochRef.current;
@@ -846,12 +846,12 @@ function App() {
       setSyncState({status:'offline',message:'Offline mode. Local changes will be reconciled after reconnecting.',uploaded:0,downloaded:0});
       return true;
     }
-    if(!session?.user?.id){notify('Sign in before enabling Cloud Sync. Guest records stay on this device.');return false;}
+    if(!session?.user?.id){notify(tr('Sign in before enabling Cloud Sync. Guest records stay on this device.'));return false;}
     const cycle=authEpoch.current;
     const verified=await refreshEntitlement();
     if(authEpoch.current!==cycle||session.user.id!==cloudAuthUserRef.current)return false;
     if(!canUseFeature(verified,'cloudWrite')){
-      notify('Cloud Sync requires an active verified cloud plan. Local records are preserved.');
+      notify(tr('Cloud Sync requires an active verified cloud plan. Local records are preserved.'));
       return false;
     }
     cloudSyncRequestedRef.current=true;++cloudLoadEpochRef.current;
@@ -1827,7 +1827,7 @@ function App() {
         const file = draft.receipt_file;
         if (file.size > 10 * 1024 * 1024 || !['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)) throw new Error(tr('Use a JPG, PNG, WebP or PDF receipt smaller than 10 MB.'));
         if (online) {
-          if (!can('cloudWrite')) throw new Error('Cloud records are read-only. Use local mode to attach a receipt.');
+          if (!can('cloudWrite')) throw new Error(tr('Cloud records are read-only. Use local mode to attach a receipt.'));
           const extension = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[file.type];
           const path = `${session.user.id}/${window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}.${extension}`;
           const upload = await cloudWrite(() => supabase.storage.from('movo-receipts').upload(path,file,{contentType:file.type,upsert:false}).then(result => { if (result.error) throw result.error; return result; }));
@@ -1887,7 +1887,7 @@ function App() {
           if (!editingId) markFresh(row.id);
           setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
           notify(written.local ? (editingId ? tr('Transaction updated.') : tr('Transaction saved.'))
-            : editingId ? 'Transaction updated in your MOVO account.' : 'Transaction saved to your MOVO account.');
+            : editingId ? tr('Transaction updated in your MOVO account.') : tr('Transaction saved to your MOVO account.'));
           if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
           if (written.local) {
             const recordId = transactionRow.id;
@@ -1927,7 +1927,7 @@ function App() {
         savedTransaction = transactionRow;
         if (!editingId) markFresh(row.id);
         setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
-        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Transaction updated on this device.' : 'Saved on this device only.');
+        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Transaction updated on this device.') : tr('Saved on this device only.'));
         if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
       }
       if (paidSub && subscriptionNextDue) {
@@ -1964,7 +1964,7 @@ function App() {
       if(!visible())return false;
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
       if(!visible())return false;
-      setError(err?.message || (editingId ? 'Could not update this transaction. Check the details and try again.' : 'Could not save this transaction. Check the selected account and try again.'));
+      setError(err?.message || (editingId ? tr('Could not update this transaction. Check the details and try again.') : tr('Could not save this transaction. Check the selected account and try again.')));
       return false;
     } finally {
       if(submittingTransaction.current===submission)submittingTransaction.current=null;
@@ -2001,7 +2001,7 @@ function App() {
     if (busy || csvConfirmAction !== 'discard') return;
     setCsvRows([]); setCsvErrors([]); setCsvImportSummary('');
     setCsvFileName(''); setImportAccountId(''); setCsvConfirmAction('');
-    notify('Uploaded preview discarded. Existing local records were not changed.');
+    notify(tr('Uploaded preview discarded. Existing local records were not changed.'));
   };
   const confirmCsvImport = async () => {
     const current=captureOperation(session);
@@ -2017,7 +2017,7 @@ function App() {
     const ownerSnapshot=signedOwner?loadOfflineWorkspace(signedOwner):null;
     const persistedBefore=signedOwner?ownerSnapshot?.working.transactions:loadLocalTransactions();
     if(signedOwner&&(!ownerSnapshot||(!viaCloud&&offlineOwnerId!==signedOwner)))
-      {setBusy(false);setCsvImportSummary('Unable to access the signed-in account’s local workspace. Nothing was imported.');return;}
+      {setBusy(false);setCsvImportSummary(tr('Unable to access the signed-in account’s local workspace. Nothing was imported.'));return;}
     try {
       for (let i = 0; i < csvRows.length; i += 1) {
         const row = csvRows[i];
@@ -2058,7 +2058,7 @@ function App() {
         const currentStored=signedOwner?loadOfflineWorkspace(signedOwner)?.working.transactions:loadLocalTransactions();
         if (JSON.stringify(currentStored) !== JSON.stringify(persistedBefore)
           || (!viaCloud && JSON.stringify(persistedBefore) !== JSON.stringify(rawTxs))) {
-          throw new Error('Local financial records changed during import. Reopen the file and review the latest records before saving.');
+          throw new Error(tr('Local financial records changed during import. Reopen the file and review the latest records before saving.'));
         }
         // Commit before the React render changes; a failed localStorage write
         // never announces success or alters the visible financial ledger.
@@ -2074,20 +2074,20 @@ function App() {
           ? journaled||updateOfflineWorking(signedOwner,{...loadOfflineWorkspace(signedOwner).working,transactions:next})
           : saveLocalTransactions(next,false);
         if (!saved) {
-          throw new Error('This device could not save the imported records. Free storage and retry; your preview is still available.');
+          throw new Error(tr('This device could not save the imported records. Free storage and retry; your preview is still available.'));
         }
         if (viaCloud) showDeviceCopyAndSync(signedOwner);
         else setRawTxs(cur => addLedgerRows(cur,created));
       }
       setCsvRows([]); setCsvErrors(errors);
       const summary = viaCloud
-        ? `Saved ${created.length} transaction(s) on this device. ${errors.length} row(s) skipped or needing review. They upload to your MOVO account automatically.`
-        : `Saved ${created.length} transaction(s) locally. ${errors.length} row(s) skipped or needing review. Cloud data was not changed.`;
+        ? tr('Saved {saved} transaction(s) on this device. {skipped} row(s) skipped or needing review. They upload to your MOVO account automatically.', { saved: created.length, skipped: errors.length })
+        : tr('Saved {saved} transaction(s) locally. {skipped} row(s) skipped or needing review. Cloud data was not changed.', { saved: created.length, skipped: errors.length });
       setCsvImportSummary(summary);
       notify(summary);
     } catch (cause) {
       if(!current())return;
-      setCsvImportSummary(cause?.message || 'Could not save locally. Review your file and retry.');
+      setCsvImportSummary(cause?.message || tr('Could not save locally. Review your file and retry.'));
     } finally { if(current())setBusy(false); }
   };
 
@@ -2206,11 +2206,11 @@ function App() {
         saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id); assertCurrent();
         setLocalAccounts(cur => editingId ? cur.map(item => item.id === editingId ? a : item) : addLedgerRows(cur,[a],true));
         const nextLinks = { ...(prefs.cardBankLinks || {}) }; if (linkedBankId) nextLinks[a.id] = linkedBankId; else delete nextLinks[a.id]; setPref('cardBankLinks', nextLinks);
-        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Account updated on this device.' : 'Account saved on this device only.');
+        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Account updated on this device.') : tr('Account saved on this device only.'));
       }
       setAccountForm(BLANK_ACCOUNT);
       setSheet(null);
-    } catch (cause) { if(!current())return false; setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? 'Could not update account. Please review the details and try again.' : 'Could not add account. Please review the details and try again.'); }
+    } catch (cause) { if(!current())return false; setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? tr('Could not update account. Please review the details and try again.') : tr('Could not add account. Please review the details and try again.')); }
     finally { if(current())setBusy(false); }
   };
   const archiveAccount = (account) => {
@@ -2511,14 +2511,14 @@ function App() {
     const current=captureOperation(session);
     if(!current())throw Error('session_changed');
     const account = (accountsView || []).find(a => String(a.id) === String(entry.account_id));
-    if (!account || account.account_type !== 'card' || account.cardKind !== 'credit') throw new Error('Choose a valid credit card.');
+    if (!account || account.account_type !== 'card' || account.cardKind !== 'credit') throw new Error(tr('Choose a valid credit card.'));
     const amount = Number(entry.amount);
-    if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error('Enter a valid purchase amount.');
+    if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error(tr('Enter a valid purchase amount.'));
     // Today's purchase records the device's current time; a chosen earlier day keeps that day (lib/loggedAt.js).
     const occurred_at = loggedAt(entry.date);
     const note = `Credit purchase · APR ${Number(entry.annual_rate) || 0}% · ${Number(entry.months) || 1} month payoff estimate · estimated total ${Number(entry.after_interest_amount) || amount} ${account.currency || base}`;
     const payload = { merchant: String(entry.merchant || '').trim().slice(0, 160), amount: Math.round(amount * 100) / 100, currency: account.currency || base, transaction_type: 'expense', category: 'Shopping', account_id: account.id, occurred_at, note };
-    if (!payload.merchant) throw new Error('Enter the merchant name.');
+    if (!payload.merchant) throw new Error(tr('Enter the merchant name.'));
     const id = newRecordId();
     const written = cloudMode ? await createLocalFirst({ ...payload, id }) : { offline: true };
     if(!current())throw Error('session_changed');
@@ -3146,7 +3146,7 @@ function App() {
     const hasOtherRecords = parsed.accounts.length || parsed.transactions.length || parsed.subscriptions.length || parsed.budgets.length || parsed.plans.length;
     if (hasObligations && hasOtherRecords) return { ok: false, message: tr('Import loans, receivables and bills in a separate file from accounts, transactions and plans.') };
     if (hasObligations && !cloudMode) return { ok: false, message: tr('Sign in to MOVO to import loans, receivables and bills securely.') };
-    if(cloudMode)return {ok:false,message:'Turn Cloud Sync off before importing. File uploads never update cloud records.'};
+    if(cloudMode)return {ok:false,message:tr('Turn Cloud Sync off before importing. File uploads never update cloud records.')};
     // First-run onboarding import never inserts loan/bill/receivable rows in
     // cloud without complete reversible-accounting verification.
     const batchId = `import-${Date.now().toString(36)}`;
@@ -3839,7 +3839,7 @@ function App() {
       {sheet?.name === 'actions' && <Sheet title={tr('Quick actions')} onClose={() => setSheet(null)}>
         <div className="sheet-menu">
           <button type="button" onClick={() => openForm('expense')}><Icon name="plus" size={20} />{tr('Add transaction')}</button>
-          <button type="button" onClick={() => setSheet({ name: 'grocery' })}><Icon name="shopping-basket" size={20} />{tr('Add grocery items')}</button>
+          <button type="button" onClick={() => setSheet({ name: 'grocery' })}><Icon name="cart" size={20} />{tr('Add grocery items')}</button>
           <button type="button" onClick={() => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' })}><Icon name="scan" size={20} />{tr('Scan receipt')}</button>
           <button type="button" onClick={() => { setCsvRows([]); setCsvErrors([]); setCsvImportSummary(''); setCsvFileName(''); setImportAccountId(''); setSheet({ name: 'importCsv' }); }}><Icon name="upload" size={20} />{tr('Import CSV')}</button>
           <button type="button" onClick={exportCsv}><Icon name="download" size={20} />{tr('Export CSV')}</button>
@@ -3899,21 +3899,21 @@ function App() {
           {csvRows.length > 0 && <section className="card pad" aria-label={tr('CSV import preview')}><strong>{tr('Preview · {n} valid row(s)', { n: csvRows.length })}</strong>{csvRows.slice(0, 5).map((row, i) => <div className="detail-row" key={`${row.occurred_at}-${row.merchant}-${i}`}><span className="menu-main"><strong>{row.merchant}</strong><small>{tr(row.transaction_type[0].toUpperCase() + row.transaction_type.slice(1))} · {tr(row.category)} · {row.account_name || tr('default account')}</small></span><b>{money(row.amount, row.currency)}</b></div>)}{csvRows.length > 5 && <p className="form-note">{tr('Showing the first 5 rows. All valid rows will be processed.')}</p>}</section>}
           {csvImportSummary && <p className="form-note" role="status">{csvImportSummary}</p>}
           {csvErrors.length > 0 && <div className="form-error" role="alert"><strong>{tr('Rows needing attention')}</strong><ul>{csvErrors.slice(0, 8).map((item, i) => <li key={`${item.line}-${i}`}>{tr('Row {line}: {message}', { line: item.line, message: tr(item.message, item.vars) })}</li>)}</ul>{csvErrors.length > 8 && <p>{tr('And {n} more row(s).', { n: csvErrors.length - 8 })}</p>}</div>}
-          {cloudMode && <p className="form-note" role="note">Cloud Sync is on. Saved rows appear on this device right away and upload to your MOVO account automatically, now or when you are back online. Existing records are never changed.</p>}
+          {cloudMode && <p className="form-note" role="note">{tr('Cloud Sync is on. Saved rows appear on this device right away and upload to your MOVO account automatically, now or when you are back online. Existing records are never changed.')}</p>}
           <div className="sheet-actions">
             <button type="button" className="secondary-button" onClick={() => setCsvConfirmAction('discard')} disabled={busy || (!csvRows.length && !csvFileName)}>{tr('Discard records')}</button>
             <button type="button" className="primary-button" onClick={() => setCsvConfirmAction('save')} disabled={busy || !csvRows.length}>{busy ? tr('Saving records…') : tr('Save records')}</button>
           </div>
-          {csvConfirmAction && <section className="movo-backup-confirm" role="alertdialog" aria-label={csvConfirmAction === 'save' ? 'Confirm local CSV import' : 'Confirm CSV discard'} aria-modal="false">
-            <strong>{csvConfirmAction === 'save' ? 'Save these transactions to this device?' : 'Discard the uploaded CSV preview?'}</strong>
+          {csvConfirmAction && <section className="movo-backup-confirm" role="alertdialog" aria-label={csvConfirmAction === 'save' ? tr('Confirm local CSV import') : tr('Confirm CSV discard')} aria-modal="false">
+            <strong>{csvConfirmAction === 'save' ? tr('Save these transactions to this device?') : tr('Discard the uploaded CSV preview?')}</strong>
             <p>{csvConfirmAction === 'save'
               ? (cloudMode
-                ? 'MOVO will save valid non-duplicate transactions on this device, recalculate Home, Wallet and Transactions, and upload them to your MOVO account automatically. Existing records are never changed.'
-                : 'MOVO will add valid non-duplicate transactions to local storage. Home, Wallet and Transactions will recalculate. Cloud records stay unchanged.')
-              : 'No financial transactions or accounts will be deleted. Only this uploaded preview will be cleared.'}</p>
+                ? tr('MOVO will save valid non-duplicate transactions on this device, recalculate Home, Wallet and Transactions, and upload them to your MOVO account automatically. Existing records are never changed.')
+                : tr('MOVO will add valid non-duplicate transactions to local storage. Home, Wallet and Transactions will recalculate. Cloud records stay unchanged.'))
+              : tr('No financial transactions or accounts will be deleted. Only this uploaded preview will be cleared.')}</p>
             <div className="sheet-actions">
-              <button type="button" className="secondary-button" disabled={busy} onClick={() => setCsvConfirmAction('')}>Keep preview</button>
-              <button type="button" className={csvConfirmAction === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy} onClick={csvConfirmAction === 'save' ? confirmCsvImport : discardCsvPreview}>{csvConfirmAction === 'save' ? 'Confirm save locally' : 'Confirm discard'}</button>
+              <button type="button" className="secondary-button" disabled={busy} onClick={() => setCsvConfirmAction('')}>{tr('Keep preview')}</button>
+              <button type="button" className={csvConfirmAction === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy} onClick={csvConfirmAction === 'save' ? confirmCsvImport : discardCsvPreview}>{csvConfirmAction === 'save' ? tr('Confirm save locally') : tr('Confirm discard')}</button>
             </div>
           </section>}
 
@@ -3988,7 +3988,7 @@ function App() {
         {prefs.showBalanceAfterTransaction !== false && <TransactionBalanceChange entries={transactionBalances.get(detailTx.id)} show={show} />}
         {detailTx.receipt_path && <button type="button" className="tx-detail-receipt" onClick={async()=>{const popup=window.open('about:blank','_blank');try{if(detailTx.receipt_path.startsWith('localreceipt:')){const file=await getLocalAttachment(detailTx.receipt_path);if(!file)throw new Error('missing');const url=URL.createObjectURL(file);if(popup)popup.location.href=url;else window.location.assign(url);setTimeout(()=>URL.revokeObjectURL(url),60000);return;}const {data,error}=await supabase.storage.from('movo-receipts').createSignedUrl(detailTx.receipt_path,60);if(error)throw error;if(popup)popup.location.href=data.signedUrl;else window.location.assign(data.signedUrl);}catch{popup?.close();notify(tr('Could not open this receipt. Check your connection and sign-in.'));}}}><Icon name="receipt" size={18} /><span>{tr('View receipt')}</span><Icon name="chevron" size={16} /></button>}
         {detailTx.source === 'allocation_event'
-          ? detailTx.can_reverse && <div className="sheet-actions tx-detail-actions"><button type="button" className="danger-button" aria-label={tr('Reverse')} onClick={() => removeTransaction(detailTx)}><Icon name="undo-2" size={16} /> {tr('Reverse')}</button></div>
+          ? detailTx.can_reverse && <div className="sheet-actions tx-detail-actions"><button type="button" className="danger-button" aria-label={tr('Reverse')} onClick={() => removeTransaction(detailTx)}><Icon name="undo" size={16} /> {tr('Reverse')}</button></div>
           : detailTx.source !== 'accounting_event' && <div className="sheet-actions tx-detail-actions"><button type="button" className="secondary-button" onClick={() => openEditTransaction(detailTx)}><Icon name="edit" size={16} /> {tr('Edit')}</button><button type="button" className="danger-button" aria-label={tr('Delete {name}', { name: detailTx.merchant })} onClick={() => removeTransaction(detailTx)}><Icon name="trash" size={16} /> {tr('Delete')}</button></div>}
       </Sheet>}
 

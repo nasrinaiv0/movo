@@ -60,7 +60,7 @@ export default memo(function LoyaltyCardFace({ card, show = true, estimate = 0 }
     </span>
     <span className="loyalty-card-footer">
       <span className="loyalty-card-points"><strong>{value}</strong><small>{unit}</small></span>
-      {!!estimate && <span className="loyalty-card-estimate">{show ? '+' + estimate.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '••••'} est.</span>}
+      {!!estimate && <span className="loyalty-card-estimate">{tr('{n} est.', { n: show ? '+' + estimate.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '••••' })}</span>}
     </span>
   </span>;
 });

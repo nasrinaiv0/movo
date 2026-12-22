@@ -93,7 +93,7 @@ export default function ScheduledTransactions({ c }) {
     <section className="card scheduled-hero" aria-label={tr('Due to log')}><div className="scheduled-hero-count"><span>{tr('Due to log')}</span><strong>{due.length+obligations.filter(x=>x.date<=day()).length}</strong></div><p>{tr('Review and confirm each due item. MOVO never initiates a payment or transfer.')}</p></section>
     <div className="scheduled-toolbar"><div className="scheduled-tabs" role="tablist" aria-label={tr('Scheduled')}><button type="button" role="tab" aria-selected={calendar} className={calendar?'is-active':''} onClick={()=>setCalendar(true)}>{tr('Calendar')}</button><button type="button" role="tab" aria-selected={!calendar} className={!calendar?'is-active':''} onClick={()=>setCalendar(false)}>{tr('List')}</button></div><button type="button" className="scheduled-reminder-button" onClick={()=>setSheet({kind:'reminders'})}><Icon name="bell" size={15}/><span>{tr('Reminder settings')}</span></button></div>
     {calendar&&<section className="card pad">
-      <div className="detail-row scheduled-calendar-head"><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={tr('Previous month')}><Icon name="chevron-left"/></button><strong>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={tr('Next month')}><Icon name="chevron-right"/></button></div>
+      <div className="detail-row scheduled-calendar-head"><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={tr('Previous month')}><Icon name="back"/></button><strong>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</strong><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={tr('Next month')}><Icon name="chevron"/></button></div>
       <div className="schedule-calendar">{['M','T','W','T','F','S','S'].map((x,i)=><small key={i}>{x}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{days.map(d=>{const date=monthKey+String(d).padStart(2,'0');const matches=items.filter(x=>x.scheduled_for===date);const dueItems=obligations.filter(x=>x.date===date);return <button type="button" key={date} className={matches.length||dueItems.length?'has-schedule':''} onClick={()=>matches[0]?setSheet({kind:'actions',item:matches[0]}):dueItems[0]&&go(dueItems[0].kind==='subscription'?'Subscriptions':'FinancialPlanning')}>{d}{matches.length+dueItems.length>0&&<i/>}</button>;})}</div>
       <p className="form-note">{tr('Select a marked date to view a scheduled item or its financial section.')}</p>
     </section>}
@@ -105,7 +105,7 @@ export default function ScheduledTransactions({ c }) {
     </article>):<p className="form-note">{tr('No scheduled payments or transfers yet.')}</p>}</div></>}
     <SectionTitle>{tr('Upcoming & overdue obligations')}</SectionTitle>
     <div className="card list-card">{obligations.length?obligations.slice(0,20).map(item=><button type="button" className="fp-row scheduled-obligation-row" key={item.kind+'-'+item.id} onClick={()=>go(item.kind==='subscription'?'Subscriptions':'FinancialPlanning')}>
-      <BrandLogo name={item.name} size={42} className="scheduled-brand-logo" fallback={<span className={'stat-icon tone-'+(item.date<day()?'red':item.kind==='subscription'?'purple':'orange')}><Icon name={item.kind==='subscription'?'refresh-cw':item.kind==='credit_card'?'credit-card':item.kind==='loan'?'landmark':item.kind==='receivable'?'hand-coins':'receipt'} size={17}/></span>} />
+      <BrandLogo name={item.name} size={42} className="scheduled-brand-logo" fallback={<span className={'stat-icon tone-'+(item.date<day()?'red':item.kind==='subscription'?'purple':'orange')}><Icon name={item.kind==='subscription'?'renew':item.kind==='credit_card'?'card':item.kind==='loan'?'bank':item.kind==='receivable'?'coin':'receipt'} size={17}/></span>} />
       <span className="fp-main"><strong>{item.name}</strong><small>{tr(item.kind==='credit_card'?'Credit card':item.kind==='receivable'?'Owed to you':item.kind==='subscription'?'Subscription renewal':item.kind==='loan'?'Loan / debt':'Bill')} · {dateLabel(item.date)}</small></span>
       <span className="fp-amount"><b>{cash(item.amount,item.currency)}</b><small>{tr(item.date<day()?'Overdue':item.date===day()?'Due today':'Upcoming')}</small></span>
     </button>):<p className="form-note">{tr('No upcoming or overdue bills, loans, subscriptions or card payments.')}</p>}</div>
@@ -153,13 +153,13 @@ export default function ScheduledTransactions({ c }) {
     </Sheet>}
     {sheet?.kind==='due'&&<DueSheet item={sheet.item} accounts={accounts} busy={busy} error={error} onClose={()=>setSheet(null)} onLog={log}/>}
     {sheet?.kind==='actions'&&<Sheet title={sheet.item.title} subtitle={dateLabel(sheet.item.scheduled_for)} onClose={()=>setSheet(null)} label={tr('Manage schedule')}><div className="sheet-menu">
-      {sheet.item.status==='scheduled'&&sheet.item.scheduled_for<=day()&&<button onClick={()=>setSheet({kind:'due',item:sheet.item})}><Icon name="check-circle"/>{tr('Log now')}</button>}
+      {sheet.item.status==='scheduled'&&sheet.item.scheduled_for<=day()&&<button onClick={()=>setSheet({kind:'due',item:sheet.item})}><Icon name="checkCircle"/>{tr('Log now')}</button>}
       <button onClick={()=>edit(sheet.item)}><Icon name="edit"/>{tr('Edit schedule')}</button>
       <button onClick={()=>action(sheet.item,sheet.item.status==='paused'?'resume':'pause')}><Icon name="pause"/>{tr(sheet.item.status==='paused'?'Resume schedule':'Pause schedule')}</button>
-      {sheet.item.status==='scheduled'&&<button onClick={()=>action(sheet.item,'skip')}><Icon name="skip-forward"/>{tr('Skip this occurrence')}</button>}
-      <button onClick={()=>{setAttemptNote('');setSheet({kind:'failure',item:sheet.item});}}><Icon name="alert-circle"/>{tr('Record payment issue')}</button>
+      {sheet.item.status==='scheduled'&&<button onClick={()=>action(sheet.item,'skip')}><Icon name="skip"/>{tr('Skip this occurrence')}</button>}
+      <button onClick={()=>{setAttemptNote('');setSheet({kind:'failure',item:sheet.item});}}><Icon name="alert"/>{tr('Record payment issue')}</button>
       <button onClick={()=>action(sheet.item,'snooze')}><Icon name="clock"/>{tr('Remind me tomorrow')}</button>
-      <button onClick={()=>action(sheet.item,'cancel')}><Icon name="x"/>{tr('Cancel schedule')}</button>
+      <button onClick={()=>action(sheet.item,'cancel')}><Icon name="close"/>{tr('Cancel schedule')}</button>
     </div>{error&&<p className="app-alert">{error}</p>}</Sheet>}
     <SectionTitle>{tr('Recent reminder activity')}</SectionTitle>
     <div className="card list-card">{reminderEvents.length?reminderEvents.filter(event=>event.channel==='in_app').slice(0,8).map(event=><article className="fp-row" key={event.id}>
@@ -168,7 +168,7 @@ export default function ScheduledTransactions({ c }) {
       <span className="fp-amount"><small>{tr(event.status==='dismissed'?'Snoozed':event.status==='sent'?'Shown':event.status)}</small></span>
     </article>):<p className="form-note">{tr('No reminder activity yet.')}</p>}</div>
     {paymentAttempts.length>0&&<><SectionTitle>{tr('Payment attempts')}</SectionTitle><div className="card list-card">{paymentAttempts.slice(0,8).map(attempt=><article className="fp-row" key={attempt.id}>
-      <span className="stat-icon tone-red"><Icon name="alert-circle" size={17}/></span><span className="fp-main"><strong>{tr(attempt.status==='failed'?'Payment issue recorded':attempt.status)}</strong><small>{dateLabel(attempt.due_date)} · {attempt.note||tr('No note added')}</small></span><span className="fp-amount"><small>{attempt.currency} {Number(attempt.amount||0).toLocaleString()}</small>{attempt.status==='failed'&&(attempt.source_type!=='scheduled'||items.some(x=>String(x.id)===String(attempt.source_id)&&x.status==='scheduled'))&&<button type="button" className="link-button" onClick={()=>retryAttempt(attempt)}>{tr('Log now')}</button>}</span>
+      <span className="stat-icon tone-red"><Icon name="alert" size={17}/></span><span className="fp-main"><strong>{tr(attempt.status==='failed'?'Payment issue recorded':attempt.status)}</strong><small>{dateLabel(attempt.due_date)} · {attempt.note||tr('No note added')}</small></span><span className="fp-amount"><small>{attempt.currency} {Number(attempt.amount||0).toLocaleString()}</small>{attempt.status==='failed'&&(attempt.source_type!=='scheduled'||items.some(x=>String(x.id)===String(attempt.source_id)&&x.status==='scheduled'))&&<button type="button" className="link-button" onClick={()=>retryAttempt(attempt)}>{tr('Log now')}</button>}</span>
     </article>)}</div></>}
     {notice&&<p className="form-note" role="status">{notice}</p>}
   </>;

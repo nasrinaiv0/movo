@@ -206,7 +206,7 @@ export default function FinancialPlanning({ c }) {
 
     {tab === 'cards' && <>
       <SectionTitle>{tr('Credit cards')}</SectionTitle>
-      {!creditCards.length ? <div className="budget-empty"><Icon name="credit-card" size={20} /><span><strong>{tr('No credit cards added yet.')}</strong><small>{tr('Add a credit card in Wallet to track its balance, due date and payments.')}</small></span></div> : creditCards.map(card => {
+      {!creditCards.length ? <div className="budget-empty"><Icon name="card" size={20} /><span><strong>{tr('No credit cards added yet.')}</strong><small>{tr('Add a credit card in Wallet to track its balance, due date and payments.')}</small></span></div> : creditCards.map(card => {
         const style = cardStyles[card.id] || {};
         const dueDate = style.paymentDueDate || '';
         const payments = cardPayments[card.id] || [];
@@ -227,7 +227,7 @@ export default function FinancialPlanning({ c }) {
         const networkLogo = cardNetworkLogoUrl(network, 64);
         const logoFallbacks = [...logoCandidates.slice(1), networkLogo].filter(Boolean);
         return <article className="card fp-goal fp-credit-card" key={card.id}>
-          <div className="fp-goal-head"><BrandLogo src={logoCandidates[0]} name={institution} fallbackSrcs={logoFallbacks} size={36} className="fp-credit-card-logo" fallback={<span className="stat-icon tone-red"><Icon name="credit-card" size={17} /></span>} /><span className="fp-main"><strong>{institution}</strong><small>{tr('•••• {last4}', { last4: card.mask || '----' })}</small></span><span className="fp-amount"><b>{cash(metrics.outstandingAfterPayments, card.currency)}</b><small>{tr('Outstanding after payments')}{metrics.totalPayments > 0 ? ` · ${cash(metrics.totalPayments, card.currency)} ${tr('Payments applied')}` : ''}</small></span></div>
+          <div className="fp-goal-head"><BrandLogo src={logoCandidates[0]} name={institution} fallbackSrcs={logoFallbacks} size={36} className="fp-credit-card-logo" fallback={<span className="stat-icon tone-red"><Icon name="card" size={17} /></span>} /><span className="fp-main"><strong>{institution}</strong><small>{tr('•••• {last4}', { last4: card.mask || '----' })}</small></span><span className="fp-amount"><b>{cash(metrics.outstandingAfterPayments, card.currency)}</b><small>{tr('Outstanding after payments')}{metrics.totalPayments > 0 ? ` · ${cash(metrics.totalPayments, card.currency)} ${tr('Payments applied')}` : ''}</small></span></div>
           <div className="fp-credit-card-metrics">
             <div><small>{tr('Amount Spent')}</small><b>{cash(metrics.amountSpent, card.currency)}</b></div>
             <div><small>{tr('Amount After Interest')}</small><b>{cash(metrics.amountAfterInterest, card.currency)}</b><span>+ {cash(metrics.estimatedMonthlyInterest, card.currency)} {tr('Estimated interest')}</span></div>
@@ -263,7 +263,7 @@ export default function FinancialPlanning({ c }) {
           const owed = creditCardOutstanding(card);
           const limit = Number(card.creditLimit) || 0;
           return <button type="button" className="fp-row" key={card.id} onClick={() => pick('cards')}>
-            <span className="stat-icon tone-red"><Icon name="credit-card" size={17} strokeWidth={2} /></span>
+            <span className="stat-icon tone-red"><Icon name="card" size={17} strokeWidth={2} /></span>
             <span className="fp-main"><strong>{card.institution_name || card.name}</strong><small>{tr('Credit card spending is added automatically from recorded transactions.')}{limit > 0 ? ` · ${tr('Available credit')}: ${cash(Math.max(0, limit - owed), card.currency)}` : ''}</small></span>
             <span className="fp-amount"><b>{cash(owed, card.currency)}</b><small>{tr('Outstanding')}</small></span>
             <Icon name="chevron" size={15} />

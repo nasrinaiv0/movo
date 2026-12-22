@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) icons and remaining text
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icons-and-remaining-text). 25 places that showed a fallback spark now show the right icon, about 150 more strings are translatable, and tracked exchange rates no longer break across lines. A new test checks every icon name.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) missing translations
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#missing-translations). 337 catalogue rows that were still English in every language now have all 11 translations. Exchange rates, Crypto, Stocks and the cashback status list are translatable for the first time (160 new rows). AI-drafted; no native speaker has reviewed them.

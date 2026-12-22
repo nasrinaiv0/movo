@@ -37,7 +37,7 @@ export default function LockScreen({ onUnlock, onForgot, account }) {
     }
   };
 
-  if (recovering) return <div className="lock-screen" role="dialog" aria-modal="true" aria-label="Recover MOVO passcode">
+  if (recovering) return <div className="lock-screen" role="dialog" aria-modal="true" aria-label={tr('Recover MOVO passcode')}>
     <MovoMark size={56}/>
     <PasscodeRecovery account={account} onCancel={() => setRecovering(false)}
       onResetDevice={onForgot} onRecovered={onUnlock}/>

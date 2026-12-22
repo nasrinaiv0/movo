@@ -10884,3 +10884,8 @@ html.movo-scroll-locked { overflow: hidden; }
 .movo-app .profile-overview .po-stat { flex: 1 0 calc(50% - 5px); min-width: max-content; }
 .movo-app .profile-overview .po-text strong { overflow: visible; text-overflow: clip; }
 @media (max-width: 360px) { .movo-app .profile-overview .po-stat { flex-basis: 100%; } }
+
+/* =====================================================================
+   App audit, 2026-12-22: the schedule calendar arrows follow right-to-left.
+   ===================================================================== */
+[dir="rtl"] .movo-app .scheduled-calendar-head .round-button .movo-icon { transform: scaleX(-1); }

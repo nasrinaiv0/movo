@@ -64,7 +64,7 @@ export default function FriendsWorkspace({ controller: c, session, friend, user,
         </div>}
         {mode === 'profile' && <div className="friends-workspace-body"><div className="friends-profile-hero"><ProfileAvatar user={user} /><h2 dir="auto">{user.name}</h2>{c.directory?.handle && <p dir="ltr">@{c.directory.handle}</p>}<p>{tr('Your profile photo is visible to accepted MOVO friends in Chats. Removing it hides it from their conversations.')}</p></div>
           <button type="button" className="primary-button" onClick={onEditProfile}>{tr('Edit profile')}</button>
-          <div className="friends-workspace-group"><Action icon="scan" onClick={() => navigate('invite')}>{tr('Share profile')}</Action><Action icon="settings" onClick={() => navigate('settings')}>{tr('Friends settings')}</Action></div>
+          <div className="friends-workspace-group"><Action icon="scan" onClick={() => navigate('invite')}>{tr('Share profile')}</Action><Action icon="gear" onClick={() => navigate('settings')}>{tr('Friends settings')}</Action></div>
           {c.friends && <p className="friends-profile-overview"><span>{tr('Friends')}</span><strong>{c.friends.length}</strong></p>}
         </div>}
         {(mode === 'search' || settings) && <div className="friends-workspace-body">
