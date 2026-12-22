@@ -18,7 +18,7 @@ Branch `fix/ios-loading-icon-and-glass-20261222`, from main `5b8c49f2`. Requeste
 
 - The NasrinAI message box stays a web text field. iOS already supplies its caret, selection and keyboard, and its text must not reach the native bridge. Only fixed labels cross it; drafts and replies never do.
 - Native faces are passive, as for the Wallet filters. The web button underneath still takes the tap and VoiceOver focus. A button that is clipped, wrapped, loading or partly covered stays a web button, and so does everything with Reduce Transparency on or the glass setting off.
-- The soft blur of the mascot and greeting under the header is UIKit's scroll edge, which the owner asked for earlier. It remains, and so does the thin light edge UIKit draws on the header capsule.
+- The soft blur of the mascot and greeting under the header is UIKit's scroll edge, which the owner asked for earlier. On Home it now starts only once the page scrolls (second round, below). The thin light edge UIKit draws on the header capsule remains.
 - Picture, Live and premium card styles stay withheld on iPhone under `assetRights.js`; fetched Google icons are covered below.
 - 7-Eleven and loyalty cards stay generic, because their stripes copy a merchant's look.
 - The CSS minifier drops `animation-timeline`. A first version of the pill fade used it and hid the pill for good in the built app, so the fade uses an `IntersectionObserver`.
@@ -61,3 +61,4 @@ had been made 5pt taller than UIKit's own size. It now keeps UIKit's exact size 
 Its iPad job was cancelled without a Mac.
 The run's recording passed through Home: the greeting and native buttons shared one centre, 86pt from the top. The ram's
 Christmas bonnet made its artwork taller, so the ram sat about 7pt high; the dressed ram is now centred on its own.
+Run 51113829587 on `a5553846` got no Mac in two attempts, so the corrected bar frame is still unproven on a simulator.
