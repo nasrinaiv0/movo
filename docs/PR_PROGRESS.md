@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) QR code points without typing
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#qr-code-points-without-typing). On Android, the code from a friend's QR is added after the new member signs in and accepts the terms. Points still need the server's app check. The Privacy Policy says so and is dated December 22, so everyone is asked to accept once more.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) smaller first download
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#smaller-first-download). QR code drawing loads only when a code is shown, so the main script is 39 kB (6%) smaller. An earlier note that landscape iPhone content sat under the native rail was wrong and is corrected.

@@ -136,7 +136,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       const current = await getReferralStatus(session);
       setStatus(current);
       if (!verified && current.pendingNativeProof) setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
-      if (verified && !current.pendingNativeProof && !current.pendingReview) setNotice(tr('Referral verified. Your signup points are available.'));
+      if (verified === 'awarded') setNotice(tr('Referral verified. Your signup points are available.'));
     } catch {
       setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
     } finally { setVerifying(false); }

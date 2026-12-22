@@ -26,7 +26,7 @@ import { startEdgeSwipeBack } from './lib/edgeSwipeBack';
 import { appIconById, appIconUnlocked } from './lib/appIcons';
 import { setNativeAppIcon } from './lib/native';
 import PlanOffer from './components/PlanOffer';
-import { activateNativeReferral, claimReferralCode, clearPendingReferralCode, pendingReferralSubmission } from './lib/referrals';
+import { activateNativeReferral, pendingReferralSubmission, submitPendingReferral } from './lib/referrals';
 import { UsageSheet } from './screens/Settings';
 import './components/Plans.css';
 import { applyCardPayments } from './lib/creditCard';
@@ -310,13 +310,6 @@ function App() {
   // One confirmation dialog for log out and every destructive action (components/ConfirmDialog.js).
   const { confirm, cancel:cancelConfirmation, element: confirmDialog } = useConfirmController();
   const { entitlement, refreshEntitlement, entitlementReady } = usePlanEntitlement(session);
-  const nativeReferralAttempt = useRef('');
-  useEffect(() => {
-    const id = session?.user?.id;
-    if (!id || !session?.access_token || nativeReferralAttempt.current === id) return;
-    nativeReferralAttempt.current = id;
-    activateNativeReferral(session).catch(() => { /* Server retains pending verification; no local reward. */ });
-  }, [session?.user?.id, session?.access_token]);
   const [authReady, setAuthReady] = useState(!supabaseConfigured);
   const [cloudMode, setCloudMode] = useState(false);
   const [offlineOwnerId, setOfflineOwnerId] = useState(null);
@@ -558,20 +551,6 @@ function App() {
     setNativeAppIcon(null);
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
   }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
-  // Sign-in may complete a submitted referral, never subscription checkout.
-  const referralSubmissionRef = useRef('');
-  useEffect(() => {
-    const id = session?.user?.id;
-    if (!id || !session?.access_token || !prefs.planWelcomeSeen || !entitlement || referralSubmissionRef.current === id) return;
-    const code = pendingReferralSubmission();
-    if (!code) return;
-    referralSubmissionRef.current = id;
-    const account = { access_token: session.access_token };
-    claimReferralCode(account, code).then(() => {
-      if (pendingReferralSubmission() === code) clearPendingReferralCode();
-      activateNativeReferral(account).catch(() => false);
-    }).catch(() => { referralSubmissionRef.current = ''; });
-  }, [session?.user?.id, session?.access_token, prefs.planWelcomeSeen, entitlement]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -1635,6 +1614,25 @@ function App() {
   // Consent still has to come from this account's own preferences.
   const workspaceChosen = Boolean(session?.user?.id || prefs.onboarded);
   const setupDone = !setupGateOn || (workspaceChosen && legalAccepted);
+  // The app is confirmed with Apple or Google only after the terms are accepted.
+  const nativeReferralAttempt = useRef('');
+  useEffect(() => {
+    const id = session?.user?.id;
+    if (!id || !session?.access_token || !setupDone || nativeReferralAttempt.current === id) return;
+    nativeReferralAttempt.current = id;
+    activateNativeReferral(session).catch(() => { /* Server retains pending verification; no local reward. */ });
+  }, [session?.user?.id, session?.access_token, setupDone]);
+  // Sign-in may complete a scanned or submitted referral, never subscription checkout.
+  const referralSubmissionRef = useRef('');
+  useEffect(() => {
+    const id = session?.user?.id;
+    if (!id || !session?.access_token || !setupDone || !prefs.planWelcomeSeen || !entitlement || referralSubmissionRef.current === id) return;
+    if (!pendingReferralSubmission()) return;
+    referralSubmissionRef.current = id;
+    submitPendingReferral({ access_token: session.access_token }).then(result => {
+      if (result === 'awarded') notify(tr('Referral verified. Your signup points are available.'));
+    }).catch(() => { referralSubmissionRef.current = ''; });
+  }, [session?.user?.id, session?.access_token, setupDone, prefs.planWelcomeSeen, entitlement, notify]);
   const setupDoneRef = useRef(setupDone);
   // Counts the days MOVO is used (device only) for the Rate MOVO timing.
   useEffect(() => { if (setupDone) writeReviewState(noteActiveDay(readReviewState(), todayKey)); }, [setupDone, todayKey]);
