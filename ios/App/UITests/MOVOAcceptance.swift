@@ -687,6 +687,29 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(web.staticTexts["Bank Accounts"].firstMatch.waitForExistence(timeout: 15),
                       "Banks filter did not change the Wallet contents")
         attach("MOVO-wallet-banks")
+        if compact {
+            // Home's mascot and greeting share the native buttons' centre line, and the header stays clear until it scrolls.
+            XCTAssertTrue(tapIfVisible(nativeBar.buttons["Home"], timeout: 15), "Home tab not reachable")
+            let hello = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Good ")).firstMatch
+            XCTAssertTrue(hello.waitForExistence(timeout: 15), "Home greeting missing")
+            waitForSteadyFrame(hello)
+            attach("MOVO-home-rest")
+            let name = web.staticTexts["Friend"].firstMatch
+            let homeSettings = app.buttons["movo.chrome.action.Settings"]
+            XCTAssertTrue(name.exists && homeSettings.exists, "Home name or native header buttons missing")
+            let greeting = hello.frame.union(name.frame)
+            let metrics = "bar \(nativeBar.frame) tabs \(tabFrames) greeting \(greeting) settings \(homeSettings.frame)"
+            print("MOVO home header \(metrics)")
+            let note = XCTAttachment(string: metrics)
+            note.name = "MOVO-home-metrics"
+            note.lifetime = .keepAlways
+            add(note)
+            XCTAssertEqual(greeting.midY, homeSettings.frame.midY, accuracy: 4, "Home greeting is off the header buttons' line")
+            XCTAssertLessThanOrEqual(greeting.maxX, homeSettings.frame.maxX)
+            web.swipeUp(velocity: .slow)
+            waitForSteadyFrame(hello)
+            attach("MOVO-home-scrolled")
+        }
         XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")

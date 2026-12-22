@@ -11016,5 +11016,9 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo
   bottom: auto;
   left: 50%;
   right: auto;
-  transform: translate(-50%, -50%) !important;
+  transform: translate(-50%, -57.4%) !important; /* the drawn ram stands low in its square; this centres the artwork */
 }
+/* A plain header scrolls away under UIKit's bar and blur like the rest of the page. Sticking to the top, as on the web,
+   left the mascot and greeting floating over the cards because the iPhone bar draws no background behind them.
+   A picture header stays pinned: it covers what passes under it. */
+.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero) { position: relative; }

@@ -43,12 +43,14 @@ Revert this branch's commits. No data, server setting or migration changed.
 | (follows from the above) | UIKit softened the area under its bar even at rest, which would have blurred the mascot. `top.edge` now holds that effect back on Home until the page scrolls, and leaves it off under a pinned picture header. Other screens are unchanged. |
 | Remove the red dot on the Home tab | Removed from the dock and side bar on every platform. The bell keeps its dot. |
 | Slimmer bottom bar | UIKit has no height setting for its 62pt capsule. The whole system bar is scaled evenly to 54pt, with 47pt targets, and icons are drawn larger by the same factor so they stay 28pt. |
+| (found while checking) | The plain Home header stuck to the top while scrolling and floated over the cards; it now scrolls away under UIKit's blur. The Plus was sent as finished grey artwork while UIKit draws the other icons black; it is now a template like them. |
 
 Google receives the requested site name (for example bpi.com.ph) and the phone's network address when an icon loads. Section
 11 of the privacy policy already covers icon services. This is an owner decision, not evidence that brand owners agreed.
 
 Checked in a browser with the built iPhone bundle: ram, galaxy, plush and photo mascots, picture headers, a hidden balance
-card, Arabic, 320 to 440pt widths and the largest text; the greeting's centre matches the bar's in every case. Icons loaded
+card, Arabic, 320 to 440pt widths and the largest text; the greeting's centre matches the bar's in every case, and the drawn part of each measured mascot (galaxy, ram, plush) is
+within 2pt of it. On iPad the mascot keeps its own row below the bar. Icons loaded
 in Wallet (8 of 8), Transactions, Subscriptions, Stocks and Crypto. Hosted iPhone run 51099989494 passed on `9f7611eb`,
 before this round; GitHub cancelled its iPad job without a Mac. The scaled tab bar and delayed header blur need a new hosted
-run and a real phone.
+run and a real phone; `MOVOAcceptance` now captures Home at rest and scrolled and checks the greeting's line.

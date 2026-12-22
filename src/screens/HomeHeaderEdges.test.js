@@ -60,4 +60,9 @@ describe('the iPhone app puts the mascot, greeting and native buttons on one lin
     expect(prop(last('> .ram-mascot', 'height'), 'height')).toMatch(/--home-mascot|--ram-size/);
     expect(prop(last('.ram-stage', 'top'), 'top')).toBe('50%');
   });
+
+  test('a plain header scrolls away under the native bar instead of floating over the cards', () => {
+    const rule = rules.find(r => r.selector === '.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero)');
+    expect(prop(rule, 'position')).toBe('relative');
+  });
 });

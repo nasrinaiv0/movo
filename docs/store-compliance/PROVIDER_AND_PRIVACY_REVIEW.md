@@ -9,7 +9,7 @@ Candidate b633fd26 (pre-continuation). Public terms are evidence of published co
 | Binance public market fallback | Public dataset terms exclude commercial usage absent written agreement; they do not necessarily govern the actual REST endpoint. | Obtain endpoint-specific commercial permission. HOLD. |
 | Frankfurter | Software MIT; source data terms separate. | Confirm v1 endpoint data sources and attribution/redistribution. |
 | ExchangeRate-API | Keyless conversion permitted commercially with attribution and no redistribution. | Verify visible attribution, cache rules, no programmatic onward redistribution. |
-| MOVO artwork, logos, fonts | iOS original-only packaging mitigates risk, not legal clearance. | Actual Android/iOS inventory, rights chain, name clearance, signed notices. |
+| MOVO artwork, logos, fonts | iOS original-only packaging mitigates risk, not legal clearance. Google-fetched brand icons load on iOS since 2026-12-22 (owner decision, no brand permission on file). | Actual Android/iOS inventory, rights chain, name clearance, signed notices. |
 
 Sources: https://twelvedata.com/terms ; https://support.twelvedata.com/en/articles/5332349-commercial-and-personal-usage ; https://coinbeacon.io/terms/api ; https://github.com/binance/binance-public-data/blob/master/TERMS_AND_CONDITIONS.md ; https://frankfurter.dev/license/ ; https://www.exchangerate-api.com/terms ; https://www.exchangerate-api.com/docs/free .
 

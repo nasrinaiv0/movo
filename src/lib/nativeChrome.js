@@ -149,7 +149,8 @@ export function startNativeChrome() {
     const styles = getComputedStyle(app || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
-    // The Plus mirrors the web dock's colour for it: grey like the other icons, the accent while it is selected.
+    // The Plus is coloured like the other icons and in the accent while selected. UIKit's bottom bar colours its own
+    // icons (black or white on iOS 26), so there the Plus is a template too; the wide rail copies the web colour.
     const quickAddButton = state.buttons.tabs.find(b => b.classList.contains('nav-center'));
     const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
     const ink = toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill;
@@ -171,7 +172,7 @@ export function startNativeChrome() {
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
       top: { ink, transition: state.transition, hidden: state.top.hidden, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, icon: tabIcons[i], iconActive: activeIcons[i] })) },
+      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original && !(bottom && t.quickAdd), icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     // An icon-only tab has no visible label to fall back to. Keep MOVO's web

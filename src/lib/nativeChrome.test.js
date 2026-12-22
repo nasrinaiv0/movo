@@ -582,6 +582,11 @@ describe('native dock icons', () => {
   });
 });
 
+test("UIKit colours the bottom bar's Plus like the other icons; the wide rail keeps the web colour", () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, 'nativeChrome.js'), 'utf8');
+  expect(source).toContain('original: t.original && !(bottom && t.quickAdd)');
+});
+
 describe("UIKit's blur under Home's header", () => {
   const home = (header, wrap = html => html) => readChrome(page(`<main class="screen">${wrap(`<header class="screen-header home-header${header}"><div class="hello"><h1>Nasrin</h1></div></header>`)}</main>`)).top.edge;
 
