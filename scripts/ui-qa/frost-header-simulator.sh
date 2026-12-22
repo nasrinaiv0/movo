@@ -6,7 +6,7 @@
 # Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir>
 set -euo pipefail
 BASE_BUILD="$1"; HEAD_BUILD="$2"; OUT="$3"
-WAIT_FOR_RENDER="${WAIT_FOR_RENDER:-14}"
+READY_LIMIT="${READY_LIMIT:-150}"
 SETTLE="${SETTLE:-20}"
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
@@ -21,7 +21,13 @@ qa_copy() { # $1 source build, $2 destination
   var prefs = { theme: theme, scenery: 'snow-gray', onboarded: true, tutorialSeen: true, planWelcomeSeen: true,
     logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-22', legalAcceptedRevision: '2026-12-22-r1' };
   localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: prefs }));
-  addEventListener('load', function () { setTimeout(function () { scrollTo(0, y); }, 4000); });
+  // Once the app has drawn its screen: scroll, let the header settle, then tell the server this run can be captured.
+  var drawn = setInterval(function () {
+    if (!document.querySelector('main.screen[data-view="Home"]')) return;
+    clearInterval(drawn);
+    setTimeout(function () { scrollTo(0, y); }, 4000);
+    setTimeout(function () { fetch('/qa-ready?run=' + encodeURIComponent(q.get('run'))); }, 6000);
+  }, 250);
 })();
 JS
   # Load the seeding script before the app bundle (same origin, so the page's script policy allows it).
@@ -31,9 +37,9 @@ JS
 
 qa_copy "$BASE_BUILD" "$WORK/base"
 qa_copy "$HEAD_BUILD" "$WORK/head"
-python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>&1 &
+python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>>"$WORK/requests.log" &
 BASE_PID=$!
-python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>&1 &
+python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>>"$WORK/requests.log" &
 HEAD_PID=$!
 trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
 
@@ -67,9 +73,17 @@ sleep "$SETTLE"
 # macOS has no `timeout`, so perl arms the alarm and then becomes the command.
 CALL_LIMIT="${CALL_LIMIT:-420}"
 limited() { perl -e 'alarm shift; exec @ARGV or exit 127' "$CALL_LIMIT" "$@"; }
+# A fixed wait photographed blank pages whenever the simulator answered quickly, so each capture waits for its page.
+ready_count() { grep -cF "/qa-ready?run=${1##*run=} " "$WORK/requests.log" || true; }
 shoot() {
+  local before deadline
+  before="$(ready_count "$1")"
   limited xcrun simctl openurl "$UDID" "$1" || return
-  sleep "$WAIT_FOR_RENDER"
+  deadline=$((SECONDS + READY_LIMIT))
+  until [ "$(ready_count "$1")" -gt "$before" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then echo "the page was not drawn within ${READY_LIMIT}s"; return 1; fi
+    sleep 1
+  done
   limited xcrun simctl io "$UDID" screenshot "$2"
 }
 # After a restart the simulator shows its Home screen, so the retry opens the page again before the screenshot.

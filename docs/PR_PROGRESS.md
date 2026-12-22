@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) blank header captures
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#blank-header-captures). Three of the twelve simulator header pictures were blank because the script did not wait for the page. It now waits for the page to report that it is drawn. No app change.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Exchange rates, Stocks and Crypto redesign
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#exchange-rates-stocks-and-crypto-redesign). The three market screens share one calmer design with a new chart and one-time motion. Crypto and Stocks have no prices because the server withholds them until the owner confirms the right to show each provider's data; the screens now say so once instead of showing dashes. No server setting changed.
