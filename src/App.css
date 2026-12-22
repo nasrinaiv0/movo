@@ -10817,13 +10817,13 @@ html.native-sheet-glass .movo-app.movo-app .movo-ai-consent-backdrop[data-glass-
 .movo-app.movo-app .sub-icon.has-logo.fill { padding: 0; }
 
 /* ===== iPhone native bars: content clearance, 2026-12-21 =====
-   The compact iPhone tab bar (GlassChrome.swift) starts 55pt above the bottom safe-area edge and UIKit draws its
-   capsule about 10pt inside that. The older 68px + dock-gap padding was sized for the web dock, so the last row of
-   Transactions, Wallet, Profile and Stocks stopped against the capsule. Leave the bar's 55pt plus a 12pt gap.
+   The compact iPhone tab bar (GlassChrome.swift) starts 48pt above the bottom safe-area edge and UIKit draws its
+   capsule a few points inside that. The older 68px + dock-gap padding was sized for the web dock, so the last row of
+   Transactions, Wallet, Profile and Stocks stopped against the capsule. Leave the bar's 48pt plus a 12pt gap.
    Friends draws its own header with Back, so the native top bar steps aside there (nativeChrome.readChrome finds no
    .screen-header); drop the 62pt reserved for that bar instead of leaving an empty band under the status bar. */
 html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 67px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 60px);
 }
 html.ios-interface.native-chrome .movo-app .app-shell > main.screen:has(> .friends-workspace) {
   padding-top: calc(env(safe-area-inset-top) + 8px);
@@ -10949,3 +10949,72 @@ html.movo-scroll-locked { overflow: hidden; }
 .movo-app .home-period-filter.in-notch { transition: opacity .18s ease-out, transform .2s ease-out, background-color .2s ease-out; }
 .native-chrome .movo-app .home-period-filter.in-notch[data-under-header] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .movo-app .home-period-filter.in-notch { transition: none; } }
+
+/* =====================================================================
+   One line for Home's mascot, greeting and header buttons on iPhone, 2026-12-22 (owner). The native buttons are centred
+   in the bar that starts at the safe area, so the web header moves up to share that centre line. The mascot is as tall
+   as fits below the clock. The end padding keeps the greeting clear of the native capsule: three 44pt buttons plus
+   its 8pt padding, 16pt edge and a 10pt gap. The card below always starts under the bar.
+   ===================================================================== */
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:not(.layout-right-rail) {
+  --home-bar: var(--native-top-height, 54px);
+  --home-line: calc((var(--home-bar) - 6px) / 2);
+  --home-mascot: clamp(48px, calc(2 * env(safe-area-inset-top, 0px) - 28px), 84px);
+  --home-rise: calc(var(--home-line) - var(--home-mascot) / 2);
+  --home-drop: max(10px, calc(var(--home-bar) + 16px - var(--home-line) - var(--home-mascot) / 2));
+}
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen .screen-header.home-header {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: var(--home-mascot);
+  grid-template-areas: "avatar hello";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 10px;
+  min-height: 0;
+  margin-top: calc(var(--home-rise) - var(--home-bar)) !important;
+  margin-bottom: var(--home-drop) !important;
+  padding-block: 0 !important;
+  padding-inline: 18px 166px !important; /* the header reaches both screen edges, so these are screen distances */
+}
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen .screen-header.home-header:has(> .home-period-filter:not(.is-hidden)) {
+  grid-template-rows: var(--home-mascot) auto;
+  grid-template-areas: "avatar hello" "period period";
+}
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen > .screen-header.home-header.home-hero {
+  margin-top: calc(-1 * var(--hero-pull)) !important;
+  padding-block: calc(env(safe-area-inset-top, 0px) + var(--home-rise)) 14px !important;
+  padding-inline: 18px 166px !important;
+}
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen > .home-hero-block > .screen-header.home-header {
+  margin-top: calc(var(--home-rise) - var(--home-bar) - 10px) !important;
+  padding-inline: 18px 166px !important;
+}
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:not(.layout-right-rail) .home-header > .header-actions { display: none; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-greeting { min-height: 0; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-greeting small { white-space: nowrap; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .home-period-filter { justify-self: start; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header.has-galaxy .gx-play {
+  --gx-size: var(--home-mascot);
+  --gx-inset: calc(var(--home-mascot) * .11);
+  width: calc(var(--home-mascot) * .82);
+  height: var(--home-mascot);
+}
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header.has-galaxy .gx-track { bottom: 0; }
+.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.layout-phone:not(.layout-right-rail) .home-header > .plush-home-mascot { width: var(--home-mascot); height: var(--home-mascot); }
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen .screen-header.home-header > .ram-mascot {
+  --ram-size: calc(var(--home-mascot) * 1.12);
+  grid-row: auto;
+  align-self: center;
+  width: calc(var(--home-mascot) * .86);
+  height: var(--home-mascot);
+  min-height: 0;
+}
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.layout-phone:not(.layout-right-rail) .screen .screen-header.home-header > .ram-mascot .ram-stage {
+  width: var(--ram-size);
+  height: var(--ram-size);
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -50%) !important;
+}

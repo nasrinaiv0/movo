@@ -19,7 +19,7 @@ Branch `fix/ios-loading-icon-and-glass-20261222`, from main `5b8c49f2`. Requeste
 - The NasrinAI message box stays a web text field. iOS already supplies its caret, selection and keyboard, and its text must not reach the native bridge. Only fixed labels cross it; drafts and replies never do.
 - Native faces are passive, as for the Wallet filters. The web button underneath still takes the tap and VoiceOver focus. A button that is clipped, wrapped, loading or partly covered stays a web button, and so does everything with Reduce Transparency on or the glass setting off.
 - The soft blur of the mascot and greeting under the header is UIKit's scroll edge, which the owner asked for earlier. It remains, and so does the thin light edge UIKit draws on the header capsule.
-- Real bank and merchant logos, picture and Live card styles and premium stickers are **still withheld** on iPhone. `assetRights.js` is unchanged. That needs the owner's decision about App Store rights.
+- Picture, Live and premium card styles stay withheld on iPhone under `assetRights.js`; fetched Google icons are covered below.
 - 7-Eleven and loyalty cards stay generic, because their stripes copy a merchant's look.
 - The CSS minifier drops `animation-timeline`. A first version of the pill fade used it and hid the pill for good in the built app, so the fade uses an `IntersectionObserver`.
 
@@ -33,3 +33,22 @@ Branch `fix/ios-loading-icon-and-glass-20261222`, from main `5b8c49f2`. Requeste
 ## Rollback
 
 Revert this branch's commits. No data, server setting or migration changed.
+
+## Second round, same day (owner)
+
+| Request | Change |
+| --- | --- |
+| Use fetched Google favicons on iPhone, as on the web | `isGoogleFavicon` / `logoSourceAllowed` in `assetRights.js` admit only `https://www.google.com/s2/favicons`. Bundled logo packs, inline marks, a site's own `/favicon.ico`, picture, Live and premium styles are still excluded, and the App Store bundle check is unchanged. The trademark notice now also appears in the iPhone Wallet. |
+| Header, mascot and buttons must be aligned | On iPhone the web header moves up so mascot, greeting and native buttons share the centre line of UIKit's bar. The mascot is 48 to 84pt tall, whatever fits below the clock. The balance card moves up with it. |
+| (follows from the above) | UIKit softened the area under its bar even at rest, which would have blurred the mascot. `top.edge` now holds that effect back on Home until the page scrolls, and leaves it off under a pinned picture header. Other screens are unchanged. |
+| Remove the red dot on the Home tab | Removed from the dock and side bar on every platform. The bell keeps its dot. |
+| Slimmer bottom bar | UIKit has no height setting for its 62pt capsule. The whole system bar is scaled evenly to 54pt, with 47pt targets, and icons are drawn larger by the same factor so they stay 28pt. |
+
+Google receives the requested site name (for example bpi.com.ph) and the phone's network address when an icon loads. Section
+11 of the privacy policy already covers icon services. This is an owner decision, not evidence that brand owners agreed.
+
+Checked in a browser with the built iPhone bundle: ram, galaxy, plush and photo mascots, picture headers, a hidden balance
+card, Arabic, 320 to 440pt widths and the largest text; the greeting's centre matches the bar's in every case. Icons loaded
+in Wallet (8 of 8), Transactions, Subscriptions, Stocks and Crypto. Hosted iPhone run 51099989494 passed on `9f7611eb`,
+before this round; GitHub cancelled its iPad job without a Mac. The scaled tab bar and delayed header blur need a new hosted
+run and a real phone.

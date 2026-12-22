@@ -519,7 +519,7 @@ final class MOVOAcceptance: XCTestCase {
             for (index, tab) in tabFrames.enumerated() {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
-                XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
+                XCTAssertLessThanOrEqual(tab.height, 50, "Keep the compact bar slimmer than UIKit's 62pt capsule")
                 for other in tabFrames.dropFirst(index + 1) {
                     // UIKit's accessibility focus rings extend beyond adjacent
                     // hit zones. Every item must have its own unobstructed

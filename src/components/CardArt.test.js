@@ -73,14 +73,18 @@ describe('the iPhone build, where bank logos and packaged pictures are withheld'
   afterEach(() => { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; });
   const bank = name => ({ id: name, name, institution_name: name, account_type: 'bank', balance: 1, currency: 'PHP' });
 
-  test('each known bank keeps its own drawn card colours and never requests its logo', () => {
+  test('each known bank shows its Google icon, and keeps its own drawn card colours when that icon cannot load', () => {
     const tints = ['BPI', 'Security Bank', 'GoTyme Bank'].map(name => {
       const { el, root } = render(<CardArt a={bank(name)} show />);
       const card = el.querySelector('.credit-card');
       expect(card.className).not.toContain('ccx-movo');
       expect(el.querySelector('.ccx-name').textContent).toBe(name);
+      const logo = el.querySelector('.ccx-logo img');
+      expect(logo.src).toMatch(/^https:\/\/www\.google\.com\/s2\/favicons\?/);
+      act(() => logo.dispatchEvent(new Event('error', { bubbles: true })));
       expect(el.querySelector('img')).toBeNull();
       expect(el.querySelector('.ccx-logo svg.movo-mark')).not.toBeNull();
+      expect(card.className).not.toContain('ccx-movo');
       const tint = card.style.getPropertyValue('--card-tint');
       act(() => root.unmount());
       return tint;

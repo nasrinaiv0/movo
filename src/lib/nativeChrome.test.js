@@ -581,3 +581,21 @@ describe('native dock icons', () => {
     expect(plus).toContain(`width="${ORB_PX}" height="${ORB_PX}"`);
   });
 });
+
+describe("UIKit's blur under Home's header", () => {
+  const home = (header, wrap = html => html) => readChrome(page(`<main class="screen">${wrap(`<header class="screen-header home-header${header}"><div class="hello"><h1>Nasrin</h1></div></header>`)}</main>`)).top.edge;
+
+  test('waits for scrolling on Home, stays off under a pinned picture header and is untouched elsewhere', () => {
+    expect(home('')).toBe('scroll');
+    expect(home(' home-hero')).toBe('none');
+    expect(home('', html => `<div class="home-hero-block">${html}</div>`)).toBe('none');
+    expect(readChrome(page('<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>')).top.edge).toBeUndefined();
+  });
+
+  test('the native bar reads the setting and follows the page scroll', () => {
+    const swift = require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('headerEdge = top["edge"] as? String');
+    expect(swift).toContain('headerEdge == "none" || (headerEdge == "scroll" && resting)');
+    expect(swift).toContain('observe(\\.contentOffset)');
+  });
+});

@@ -1,4 +1,4 @@
-import { thirdPartyArtworkAllowed } from './assetRights';
+import { logoSourceAllowed } from './assetRights';
 import { getInstitutionFaviconEntry, getInstitutionFaviconUrl } from './institutionFavicons';
 
 export const INSTITUTION_COUNTRIES = ['PH', 'US', 'GB', 'CA', 'AU', 'SG', 'IN', 'MY', 'NZ'];
@@ -156,12 +156,11 @@ function findInstitutionForLogo(name) {
   })) || null;
 }
 
-/** True for a bank or wallet in MOVO's own list, whether or not this build may show its logo. */
+/** True for a bank or wallet in MOVO's own list, whether or not its logo has loaded. */
 export const isKnownInstitution = name => Boolean(findInstitutionForLogo(String(name || '').trim()));
 
 /** Ordered, curated logo sources: Google favicon first, official favicon second. Unknown names never become domains. */
 export function institutionLogoCandidates(name, options = {}) {
-  if (!thirdPartyArtworkAllowed()) return [];
   const text = String(name || '').trim();
   if (!text) return [];
   const institution = findInstitutionForLogo(text);
@@ -170,7 +169,7 @@ export function institutionLogoCandidates(name, options = {}) {
   const google = getInstitutionFaviconUrl(canonical, options) || aliases.map(alias => getInstitutionFaviconUrl(alias, options)).find(Boolean) || getInstitutionFaviconUrl(text, options);
   const entry = getInstitutionFaviconEntry(canonical) || aliases.map(alias => getInstitutionFaviconEntry(alias)).find(Boolean) || getInstitutionFaviconEntry(text);
   const official = entry?.domain ? `https://${entry.domain}/favicon.ico` : '';
-  return [google, official].filter((value, index, all) => Boolean(value) && all.indexOf(value) === index);
+  return [google, official].filter((value, index, all) => Boolean(value) && logoSourceAllowed(value) && all.indexOf(value) === index);
 }
 
 /** Logo for a curated institution, matched by canonical name, alias, or product-suffixed label; '' if unknown. */
@@ -190,7 +189,6 @@ const CARD_NETWORK_DOMAINS = {
 
 /** Network-brand fallback for cards whose issuer logo is unavailable. Fetched at 128px so it stays sharp on 3x screens. */
 export function cardNetworkLogoUrl(network, size = 128) {
-  if (!thirdPartyArtworkAllowed()) return '';
   const key = normalizeInstitutionLabel(network);
   const domain = CARD_NETWORK_DOMAINS[key];
   if (!domain) return '';

@@ -19,7 +19,7 @@ test('the pinned Home header reaches both screen edges while Total balance keeps
 });
 
 test('the ram stands on Total balance instead of floating, at full size even after scrolling', () => {
-  const stage = rules.filter(rule => rule.selector.includes('> .ram-mascot .ram-stage') && prop(rule, 'top') !== undefined).slice(-1)[0];
+  const stage = rules.filter(rule => rule.selector.includes('> .ram-mascot .ram-stage') && !rule.selector.includes('.native-chrome') && prop(rule, 'top') !== undefined).slice(-1)[0];
   expect(prop(stage, 'top')).toBe('auto');
   expect(prop(stage, 'bottom')).toBe('calc(-12px - var(--ram-size) * .067)');
   expect(prop(stage, 'transform')).toBe('none');
@@ -39,4 +39,25 @@ test('classic Aries plain Home anchors independently of the entrance and scroll 
   expect(prop(normal, 'animation-fill-mode')).toBe('backwards');
   expect(prop(scoped.find(rule => rule.selector.includes('.is-scrolled')), 'transform')).toBe('scale(.88)');
   expect(prop(scoped.find(rule => rule.parent?.params === '(max-width: 359px)'), 'top')).toBe('calc(50% - 38px)');
+});
+
+describe('the iPhone app puts the mascot, greeting and native buttons on one line', () => {
+  const iphone = rules.filter(rule => rule.selector.includes('.native-chrome:not(.ios-vertical-bars)') && rule.selector.includes('.movo-app.layout-phone:not(.layout-right-rail)'));
+  const last = (part, name) => iphone.filter(rule => rule.selector.includes(part) && prop(rule, name) !== undefined).slice(-1)[0];
+
+  test('the line is the middle of the native bar, whatever height UIKit reports', () => {
+    const swift = fs.readFileSync(path.join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('var topBarHeight: CGFloat { contentHeight.constant + 6 }'); // the 6px below is this gap
+    expect(swift).toContain('actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor)');
+    expect(prop(last('.layout-right-rail)', '--home-bar'), '--home-bar')).toBe('var(--native-top-height, 54px)');
+    expect(prop(last('.layout-right-rail)', '--home-line'), '--home-line')).toBe('calc((var(--home-bar) - 6px) / 2)');
+    expect(prop(last('.home-header', 'grid-template-rows'), 'grid-template-rows')).toBe('var(--home-mascot) auto');
+  });
+
+  test('every mascot is centred in that row at the same height', () => {
+    expect(prop(last('.gx-play', 'height'), 'height')).toBe('var(--home-mascot)');
+    expect(prop(last('.plush-home-mascot', 'height'), 'height')).toBe('var(--home-mascot)');
+    expect(prop(last('> .ram-mascot', 'height'), 'height')).toMatch(/--home-mascot|--ram-size/);
+    expect(prop(last('.ram-stage', 'top'), 'top')).toBe('50%');
+  });
 });

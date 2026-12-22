@@ -256,10 +256,10 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   // No fetchable institution logo (cash, unknown bank, merchant…) and no sticker: the card becomes a MOVO card.
   const [logoMissing, setLogoMissing] = useState(!institutionLogo);
   useEffect(() => { setLogoMissing(!institutionLogo); }, [institutionLogo]);
-  // iPhone builds withhold bank logos (lib/assetRights.js). A bank MOVO knows still keeps its own drawn card colours,
-  // as on the web, instead of every account turning the same green. Merchant stripes stay out: they copy a brand's look.
-  const logoWithheld = originalOnlyAssets() && face && face.motif !== 'stripes' && (isKnownInstitution(a.institution_name) || isKnownInstitution(a.name));
-  const movo = !theme && !remoteSticker && logoMissing && !logoWithheld ? movoFaceFor(styleId) : null;
+  // iPhone builds carry no bundled logo copies, so offline there is nothing to show. A bank MOVO knows keeps its own
+  // drawn card colours then, instead of turning green. Merchant stripes stay out: they copy a brand's look.
+  const keepsBankFace = originalOnlyAssets() && face && face.motif !== 'stripes' && (isKnownInstitution(a.institution_name) || isKnownInstitution(a.name));
+  const movo = !theme && !remoteSticker && logoMissing && !keepsBankFace ? movoFaceFor(styleId) : null;
   const typeLabel = cardTypeLabel(a, face);
   const cardInk = movo ? movo.ink : ink;
   return <div className={`credit-card ccx orientation-${orientation}${theme || remoteSticker ? ' has-sticker' : ' ccx-default'}${movo ? ` ccx-movo movo-${movo.key}` : ''} ink-${cardInk}`} style={movo ? { '--card-tint': movo.c2, '--card-tint-2': movo.c1, '--movo-mark': movo.mark } : face ? { '--card-tint': face.c2, '--card-tint-2': face.c1 } : undefined} aria-label={movo ? `${a.institution_name || a.name || tr('Account')} · MOVO` : undefined}>

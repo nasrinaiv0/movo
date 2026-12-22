@@ -1,7 +1,8 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
-import { originalArtwork, originalOnlyAssets } from './assetRights';
+import { isGoogleFavicon, originalArtwork, originalOnlyAssets, thirdPartyArtworkAllowed } from './assetRights';
+import { resolvePremiumStickerUrl } from './premiumStickers';
 import BrandLogo from '../components/BrandLogo';
 import { SubIcon } from '../screens/Subscriptions';
 import { institutionLogoCandidates, cardNetworkLogoUrl } from './institutions';
@@ -13,21 +14,35 @@ global.IS_REACT_ACT_ENVIRONMENT = true;
 const saved = process.env.REACT_APP_ASSET_POLICY;
 afterEach(() => { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; jest.restoreAllMocks(); });
 
-test('the actual iOS runtime enforces original assets independently of build flags', () => {
+const favicon = domain => `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+
+test('installed iOS fetches icons from Google only and keeps every other original-asset rule', async () => {
   delete process.env.REACT_APP_ASSET_POLICY;
   jest.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
   jest.spyOn(Capacitor, 'getPlatform').mockReturnValue('ios');
   expect(originalOnlyAssets()).toBe(true);
-  expect(institutionLogoCandidates('BPI')).toEqual([]);
-  expect(getInstitutionFaviconUrl('BPI')).toBeNull();
-  expect(merchantLogoUrl('Starbucks')).toBeNull();
-  expect(cardNetworkLogoUrl('Mastercard')).toBe('');
+  expect(thirdPartyArtworkAllowed()).toBe(false);
+  // The institution's own /favicon.ico stays out: the owner approved Google's icon service, nothing else.
+  expect(institutionLogoCandidates('BPI')).toEqual([getInstitutionFaviconUrl('BPI')]);
+  for (const url of [getInstitutionFaviconUrl('BPI'), merchantLogoUrl('Starbucks'), cardNetworkLogoUrl('Mastercard')]) expect(isGoogleFavicon(url)).toBe(true);
+  expect(institutionLogoCandidates('My cousin.example.com')).toEqual([]);
+  await expect(resolvePremiumStickerUrl('Movie/a.webp')).resolves.toMatch(/^data:image\/svg/);
 });
 
-test('App Store UI cannot request foreign, bundled or inline subscription trademarks through fallbacks', () => {
+test('only the exact Google icon address counts as a Google favicon', () => {
+  expect(isGoogleFavicon(favicon('bpi.com.ph'))).toBe(true);
+  for (const url of ['http://www.google.com/s2/favicons?domain=a.com', 'https://www.google.com.evil.test/s2/favicons', 'https://www.google.com/s2/favicons/x', 'https://bpi.com.ph/favicon.ico', '/brands/netflix.svg', 'data:image/png;base64,AA', '', undefined]) expect(isGoogleFavicon(url)).toBe(false);
+});
+
+test('App Store UI shows Google icons and never a foreign, bundled or inline trademark', () => {
   process.env.REACT_APP_ASSET_POLICY = 'original-only';
   const el = document.createElement('div'), root = createRoot(el);
   act(() => root.render(<><BrandLogo src="https://www.google.com/s2/favicons?domain=bpi.com.ph" fallbackSrcs={['https://bpi.com.ph/favicon.ico']} /><SubIcon sub={{ name: 'Netflix' }} /></>));
+  const images = [...el.querySelectorAll('img')];
+  expect(images).toHaveLength(2);
+  expect(images.every(img => isGoogleFavicon(img.src))).toBe(true);
+  // Both icons unavailable: MOVO's own mark and the initial, with no other address tried.
+  act(() => images.forEach(img => img.dispatchEvent(new Event('error', { bubbles: true }))));
   expect(el.querySelectorAll('img')).toHaveLength(0);
   expect(el.querySelector('.brand-fallback svg.movo-mark')).not.toBeNull();
   expect(el.querySelector('.sub-icon').textContent).toBe('N');
