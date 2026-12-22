@@ -1,4 +1,5 @@
 import { AppAttest } from '@capgo/capacitor-app-attest';
+import { MovoNative } from './native';
 import { apiUrl, appOrigin, isNativeApp } from './platform';
 import { newRecordId } from './recordId';
 import { PLAN_LABELS } from './planAccess';
@@ -161,7 +162,8 @@ export async function submitPendingReferral(session) {
   return await activateNativeReferral(session).catch(() => false) || 'claimed';
 }
 
-/** false until the app is confirmed; then 'awarded' (points added) or 'review' (held by the server). */
+/** false until the app is confirmed; then 'awarded' (points added), 'device_used' (this device
+ * already earned them) or 'review' (held by the server). */
 export function activateNativeReferral(session) {
   if (!isNativeApp() || !session?.access_token) return Promise.resolve(false);
   const token = session.access_token;
@@ -180,18 +182,22 @@ async function verifyNativeReferral(session) {
   if (!status.pointsEnabled || !status.pendingNativeProof) return false;
   const capability = await AppAttest.isSupported();
   if (!capability?.isSupported) return false;
+  // Each device earns signup points once, so without its identifier there is nothing to prove.
+  const deviceId = (await MovoNative.referralDevice().catch(() => null))?.id;
+  if (!/^[0-9a-f]{64}$/.test(deviceId || '')) return false;
   const payload = await request('/api/referrals/challenge', session.access_token, 'POST', {});
   const cloudProjectNumber = payload.projectNumber || process.env.REACT_APP_GOOGLE_PLAY_CLOUD_PROJECT_NUMBER || undefined;
   const prepared = await AppAttest.prepare(cloudProjectNumber ? { cloudProjectNumber } : undefined);
   const proof = await AppAttest.createAttestation({
-    keyId: prepared.keyId, challenge: payload.challenge,
+    keyId: prepared.keyId, challenge: `${payload.challenge}.${deviceId}`,
     ...(cloudProjectNumber ? { cloudProjectNumber } : {})
   });
   if (!proof?.token) return false;
   const activated = await request('/api/referrals/activate', session.access_token, 'POST', {
     challengeId: payload.challengeId, challenge: payload.challenge,
-    platform: proof.platform, format: proof.format, token: proof.token, keyId: proof.keyId,
+    platform: proof.platform, format: proof.format, token: proof.token, keyId: proof.keyId, deviceId,
   });
   if (!activated.verified) return false;
+  if (activated.deviceUsed) return 'device_used';
   return activated.awarded ? 'awarded' : 'review';
 }

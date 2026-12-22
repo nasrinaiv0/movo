@@ -137,6 +137,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       setStatus(current);
       if (!verified && current.pendingNativeProof) setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
       if (verified === 'awarded') setNotice(tr('Referral verified. Your signup points are available.'));
+      if (verified === 'device_used') setNotice(tr('This device was already used for referral points, so no points were added.'));
     } catch {
       setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
     } finally { setVerifying(false); }
@@ -259,7 +260,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       {rewardFeedback && <p className="referral-reward-feedback" data-success={rewardFeedback.success} role="status">{rewardFeedback.text}</p>}
       {signedIn && status?.referralCodeUsed && !rewardFeedback && <p className="referral-note" role="status">{tr('Referral code already used.')}</p>}
       {signedIn && showPoints && !canRedeem && <p className="referral-note">{tr('Direct point redemption is available on Android and web.')}</p>}
-      {showPoints && <p className="referral-note">{tr('New members earn 20 points after adding a referral code and verifying in the MOVO app, plus 100 after their first confirmed paid subscription. Free trials do not earn the 100 points.')}</p>}
+      {showPoints && <p className="referral-note">{tr('New members earn 20 points after adding a referral code and verifying in the MOVO app, plus 100 after their first confirmed paid subscription. Free trials do not earn the 100 points.')} {tr('Points are given once per device.')}</p>}
       {pointsOn && Number(status.pendingReview || 0) > 0 && <p className="referral-note">{tr('Some referrals are waiting for a security review.')}</p>}
 
       <section className="referral-download" aria-label={tr('Download MOVO')}>

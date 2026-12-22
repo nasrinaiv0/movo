@@ -1631,6 +1631,7 @@ function App() {
     referralSubmissionRef.current = id;
     submitPendingReferral({ access_token: session.access_token }).then(result => {
       if (result === 'awarded') notify(tr('Referral verified. Your signup points are available.'));
+      if (result === 'device_used') notify(tr('This device was already used for referral points, so no points were added.'));
     }).catch(() => { referralSubmissionRef.current = ''; });
   }, [session?.user?.id, session?.access_token, setupDone, prefs.planWelcomeSeen, entitlement, notify]);
   const setupDoneRef = useRef(setupDone);

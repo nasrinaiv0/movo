@@ -79,7 +79,7 @@ npm run ios:submission-check # holds public submission until real rights/store/d
 ## Native project settings (`ios/App/App/Info.plist`)
 
 - Camera, microphone, photo library and Face ID permission text.
-- The App target includes `PrivacyInfo.xcprivacy`. Reason `CA92.1` covers the iPhone app's private UserDefaults flag for a pending Watch quick-log request.
+- The App target includes `PrivacyInfo.xcprivacy`. Reason `CA92.1` covers the iPhone app's private UserDefaults flag for a pending Watch quick-log request. It also lists Device ID (app functionality, not tracking) for the one-award-per-device referral check. The App Store privacy label needs the same entry before that build is released; the label, not this file, covers MOVO's other data types.
 - App Store Connect prompts for an export compliance declaration because `ITSAppUsesNonExemptEncryption` is omitted. Classify the encryption in the archived binary, including the bundled XChaCha20-Poly1305 finance vault, before making a declaration.
 - App icon (1024px, opaque) and splash use the MOVO mark.
 - Bundle id `com.nasrinai.movo` (owner-confirmed 2026-11-02; it cannot change after the first upload) and display

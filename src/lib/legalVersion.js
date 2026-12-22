@@ -2,7 +2,7 @@
  * Effective dates of the Terms of Service and Privacy Policy, and the version a person accepts during setup.
  * When either document changes materially, update its date and explicit revision: the setup gate asks again.
  */
-export const TERMS_EFFECTIVE_DATE = '2026-12-01T00:00:00Z';
+export const TERMS_EFFECTIVE_DATE = '2026-12-22T00:00:00Z';
 export const PRIVACY_EFFECTIVE_DATE = '2026-12-22T00:00:00Z';
 // A revision distinguishes material changes published on the same day.
 export const LEGAL_VERSION = '2026-12-22-r1';

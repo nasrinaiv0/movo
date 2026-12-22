@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) referral points once per device
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#referral-points-once-per-device). A phone can trigger referral signup points once, ever: reinstalling, a second account or deleting the account does not reset it. Needs migration `20261222010000` (not applied to the hosted database) before the server code is deployed, and three missing server settings before anyone can receive points.
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) QR code points without typing
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#qr-code-points-without-typing). On Android, the code from a friend's QR is added after the new member signs in and accepts the terms. Points still need the server's app check. The Privacy Policy says so and is dated December 22, so everyone is asked to accept once more.

@@ -4,14 +4,18 @@ import {
 } from './referrals';
 import { AppAttest } from '@capgo/capacitor-app-attest';
 import { isNativeApp } from './platform';
+import { MovoNative } from './native';
 
 jest.mock('@capgo/capacitor-app-attest', () => ({
   AppAttest: { isSupported: jest.fn(), prepare: jest.fn(), createAttestation: jest.fn() }
 }));
+jest.mock('./native', () => ({ MovoNative: { referralDevice: jest.fn() } }));
 jest.mock('./platform', () => ({ apiUrl: value => value, appOrigin: () => 'https://movo.nasrinai.com', isNativeApp: jest.fn() }));
 
 const session = { access_token: 'test', user: { id: 'user1' } };
 const ok = data => ({ ok: true, json: async () => data });
+const DEVICE = 'd'.repeat(64);
+beforeEach(() => { MovoNative.referralDevice.mockResolvedValue({ id: DEVICE }); });
 afterEach(() => { jest.clearAllMocks(); delete global.fetch; window.localStorage.clear(); });
 
 test('referral codes are M + five characters; case and spaces do not matter', () => {
@@ -90,10 +94,11 @@ test('native signup proof is generated for a server challenge, never a client-is
     .mockResolvedValueOnce(ok({ verified: true, awarded: true }));
   expect(await activateNativeReferral(session)).toBe('awarded');
   expect(AppAttest.prepare).toHaveBeenCalledWith({ cloudProjectNumber: '12345678901' });
-  expect(AppAttest.createAttestation).toHaveBeenCalledWith(expect.objectContaining({ keyId: 'native-key', challenge: 'c'.repeat(64) }));
+  expect(AppAttest.createAttestation).toHaveBeenCalledWith(expect.objectContaining({ keyId: 'native-key', challenge: `${'c'.repeat(64)}.${DEVICE}` }));
   const body = JSON.parse(global.fetch.mock.calls[2][1].body);
   expect(body.points).toBeUndefined();
   expect(body.challenge).toBe('c'.repeat(64));
+  expect(body.deviceId).toBe(DEVICE);
   expect(body.platform).toBe('ios');
 });
 
@@ -198,4 +203,21 @@ test('a check already running from sign-in does not swallow the check that follo
   expect(await atSignIn).toBe(false);
   // Held for review: confirmed, but no points were added.
   expect(await submitted).toBe('review');
+});
+
+test('without a device identifier no challenge is asked for; a device already used says so', async () => {
+  isNativeApp.mockReturnValue(true);
+  AppAttest.isSupported.mockResolvedValue({ isSupported: true });
+  AppAttest.prepare.mockResolvedValue({ keyId: 'key' });
+  AppAttest.createAttestation.mockResolvedValue({ platform: 'ios', format: 'apple-app-attest', token: 'proof', keyId: 'key' });
+  const answers = {
+    '/api/referrals/status': { pointsEnabled: true, pendingNativeProof: true },
+    '/api/referrals/challenge': { challengeId: 'id', challenge: 'c' },
+    '/api/referrals/activate': { verified: true, awarded: false, deviceUsed: true },
+  };
+  global.fetch = jest.fn(async url => ok(answers[url]));
+  MovoNative.referralDevice.mockRejectedValueOnce(new Error('referral_device_unavailable'));
+  expect(await activateNativeReferral(session)).toBe(false);
+  expect(global.fetch).toHaveBeenCalledTimes(1);
+  expect(await activateNativeReferral(session)).toBe('device_used');
 });
