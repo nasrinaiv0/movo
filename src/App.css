@@ -4834,7 +4834,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .scheduled-hero { grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); background:var(--card-solid); color:var(--text); border:1px solid var(--line); padding:clamp(13px,3.8vw,18px); }
 .movo-app .scheduled-hero-count { grid-template-columns:minmax(0,1fr) auto; gap:clamp(6px,2vw,12px); }
 .movo-app .scheduled-hero-count span { color:var(--muted); opacity:1; font-size:clamp(11px,3vw,13px); }
-.movo-app .scheduled-hero-count strong { color:var(--accent); font-size:clamp(28px,8vw,36px); }
+.movo-app .scheduled-hero-count strong { color:var(--accent-ink, var(--accent)); font-size:clamp(28px,8vw,36px); }
 .movo-app .scheduled-hero p { color:var(--muted); opacity:1; font-size:clamp(10px,2.9vw,12px); }
 .movo-app .scheduled-toolbar { flex-wrap:wrap; align-items:stretch; }
 .movo-app .scheduled-tabs { flex:1 1 150px; grid-template-columns:repeat(2,minmax(0,1fr)); }

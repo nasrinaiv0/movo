@@ -19,6 +19,21 @@ const blank = currency => ({ title:'', transaction_type:'expense', amount:'', cu
 const WEEK = [1, 2, 3, 4, 5, 6, 7];
 const weekdayInitial = day => new Date(2024, 0, day).toLocaleDateString(getFormatLocale(), { weekday: 'narrow' });
 const dateLabel = value => new Date(`${value}T12:00:00`).toLocaleDateString(getFormatLocale(),{month:'short',day:'numeric',year:'numeric'});
+// One set of reminder choices for a single schedule and for the general reminder settings, so both stay laid out alike.
+const REMINDER_DAYS = [[0, 'On due date'], [1, '1 day before'], [2, '2 days before'], [3, '3 days before'], [5, '5 days before'], [7, '7 days before'], [14, '14 days before'], [30, '30 days before']];
+function ReminderDays({ legend, value, onChange }) {
+  const chosen = value || [];
+  return <fieldset className="reminder-settings-days">
+    <legend>{legend}</legend>
+    <div className="reminder-settings-days-grid">{REMINDER_DAYS.map(([days, label]) => (
+      <label key={days} className="reminder-settings-day">
+        <input type="checkbox" checked={chosen.includes(days)} onChange={e => onChange(e.target.checked ? [...chosen, days] : chosen.filter(n => n !== days))} />
+        <span>{tr(label)}</span>
+      </label>
+    ))}</div>
+  </fieldset>;
+}
+
 export default function ScheduledTransactions({ c }) {
   const { accountsView=[], session, show, base='PHP', go, notify } = c;
   const accounts=accountsView.filter(a=>!a.is_archived && ['bank','e_wallet','cash'].includes(a.account_type));
@@ -113,7 +128,7 @@ export default function ScheduledTransactions({ c }) {
       <span className="fp-amount"><b>{cash(item.amount,item.currency)}</b><small>{tr(item.date<day()?'Overdue':item.date===day()?'Due today':'Upcoming')}</small></span>
     </button>):<p className="form-note">{tr('No upcoming or overdue bills, loans, subscriptions or card payments.')}</p>}</div>
     {(sheet?.kind==='create'||sheet?.kind==='edit')&&<Sheet title={tr(sheet.kind==='edit'?'Edit schedule':'Schedule payment or transfer')} subtitle={tr('Choose the account now. MOVO will ask you to confirm when it is due.')} onClose={()=>setSheet(null)} label={tr('Schedule transaction')}>
-      <form className="sheet-form" onSubmit={save}>
+      <form className="sheet-form reminder-settings-form" onSubmit={save}>
         {error&&<p className="app-alert" role="alert">{error}</p>}
         <label>{tr('Type')}<select value={form.transaction_type} onChange={e=>setForm({...form,transaction_type:e.target.value,transfer_to_account_id:''})}><option value="expense">{tr('Payment')}</option><option value="transfer">{tr('Transfer')}</option></select></label>
         <label>{tr('Description')}<input required maxLength="160" value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></label>
@@ -124,7 +139,7 @@ export default function ScheduledTransactions({ c }) {
         <label>{tr('Repeat')}<select value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}><option value="once">{tr('One time')}</option><option value="weekly">{tr('Weekly')}</option><option value="monthly">{tr('Monthly')}</option><option value="yearly">{tr('Yearly')}</option></select></label>
         {form.frequency!=='once'&&<label>{tr('End date (optional)')}<input type="date" min={form.scheduled_for} value={form.ends_on||''} onChange={e=>setForm({...form,ends_on:e.target.value})}/></label>}
         <label>{tr('Category')}<input maxLength="60" value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
-        <fieldset><legend>{tr('Reminder intervals')}</legend>{[{v:0,l:'On due date'},{v:1,l:'1 day before'},{v:2,l:'2 days before'},{v:3,l:'3 days before'},{v:5,l:'5 days before'},{v:7,l:'7 days before'},{v:14,l:'14 days before'},{v:30,l:'30 days before'}].map(x=><label key={x.v} className="toggle-row"><span>{tr(x.l)}</span><input type="checkbox" checked={(form.reminder_days||[]).includes(x.v)} onChange={e=>setForm({...form,reminder_days:e.target.checked?[...(form.reminder_days||[]),x.v]:(form.reminder_days||[]).filter(n=>n!==x.v)})}/></label>)}</fieldset>
+        <ReminderDays legend={tr('Reminder intervals')} value={form.reminder_days} onChange={reminder_days=>setForm({...form,reminder_days})}/>
         <button className="primary-button" disabled={busy}>{tr(sheet.kind==='edit'?'Save changes':'Save schedule')}</button>
       </form>
     </Sheet>}
@@ -141,7 +156,7 @@ export default function ScheduledTransactions({ c }) {
             checked={reminderPrefs.push_enabled === true} disabled={requestingPermission}
             onChange={setDeviceNotifications} />
         </label>
-        <fieldset className="reminder-settings-days"><legend>{tr('Remind me')}</legend><div className="reminder-settings-days-grid">{[{v:0,l:'On due date'},{v:1,l:'1 day before'},{v:2,l:'2 days before'},{v:3,l:'3 days before'},{v:5,l:'5 days before'},{v:7,l:'7 days before'},{v:14,l:'14 days before'},{v:30,l:'30 days before'}].map(x=><label key={x.v} className="reminder-settings-day"><input type="checkbox" checked={(reminderPrefs.reminder_days||[]).includes(x.v)} onChange={e=>setReminderPrefs({...reminderPrefs,reminder_days:e.target.checked?[...(reminderPrefs.reminder_days||[]),x.v]:(reminderPrefs.reminder_days||[]).filter(n=>n!==x.v)})}/><span>{tr(x.l)}</span></label>)}</div></fieldset>
+        <ReminderDays legend={tr('Remind me')} value={reminderPrefs.reminder_days} onChange={reminder_days=>setReminderPrefs({...reminderPrefs,reminder_days})}/>
         <div className="reminder-settings-quiet"><label>{tr('Quiet hours start')}<input type="time" value={reminderPrefs.quiet_start||''} onChange={e=>setReminderPrefs({...reminderPrefs,quiet_start:e.target.value||null})}/></label>
         <label>{tr('Quiet hours end')}<input type="time" value={reminderPrefs.quiet_end||''} onChange={e=>setReminderPrefs({...reminderPrefs,quiet_end:e.target.value||null})}/></label></div>
         <p className="form-note reminder-settings-note">{tr('Quiet hours delay in-app prompts and local device notifications until the next allowed time.')}</p>

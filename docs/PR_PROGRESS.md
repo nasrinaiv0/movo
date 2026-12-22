@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) schedule reminder days and referral migration
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#schedule-reminder-days). In the schedule form each reminder tick box fell onto the line below its label. It now uses the same day grid as Reminder settings. The "Due to log" number is readable in dark mode. The owner approved migration `20261222010000`, which is [applied and checked](engineering/updates/2026-12-21-pr512-feedback.md#referral-migration-applied-to-production).
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) surfaces, shading and depth
 
 Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. A review then restored the typing, chosen and keyboard-focus states the new layer had hidden, made the bill payment sheet readable in dark mode, and shades accent cards away from their text so none loses contrast. The owner then asked for a flatter look: Settings → Appearance → Depth and shadows adjusts it, starting at 30%. Active dropdowns now tint like other fields, and the iPhone Wallet balance card is evenly spaced again. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
@@ -20,7 +24,7 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.
 
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) referral points once per device
 
-Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#referral-points-once-per-device). A phone can trigger referral signup points once, ever: reinstalling, a second account or deleting the account does not reset it. Needs migration `20261222010000` (not applied to the hosted database) before the server code is deployed, and three missing server settings before anyone can receive points.
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#referral-points-once-per-device). A phone can trigger referral signup points once, ever: reinstalling, a second account or deleting the account does not reset it. Migration `20261222010000` was applied to the hosted database on 2026-12-22 with the owner's approval and checked. Three missing server settings and new app releases are still needed before anyone can receive points.
 
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) QR code points without typing
 
