@@ -13,6 +13,9 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) 
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.
+## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
+
+Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.
 
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
 

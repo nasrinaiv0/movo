@@ -43,6 +43,10 @@ A merge to `main` also publishes the website.
 - Native-speaker review of AI-drafted translations.
 - Whether a watch may show balances, budgets or bills. Today MOVO promises that it does not.
 
+## Also in this branch
+
+The upload confirmation fix from [#514](https://github.com/nasrinaiv0/movo/pull/514) is merged in, so this draft stays conflict-free when it lands. Its scripts are unchanged here.
+
 ## Rollback
 
 Revert this commit. No data or migration is involved.

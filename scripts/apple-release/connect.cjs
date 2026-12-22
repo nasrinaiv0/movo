@@ -87,6 +87,20 @@ async function history(api, version, list = rows) {
   return { id, highest: numbers.reduce((n, v) => Math.max(n, numeric(v)), 0) };
 }
 
+function suggestion(output) {
+  return [
+    [/app icon|appicon|icon file/i, 'Check the app icon catalogs.'],
+    [/privacy manifest|xcprivacy/i, 'Check privacy manifests for the app and bundled SDKs.'],
+    [/swift support|swiftsupport/i, 'Check the exported Swift runtime libraries.'],
+    [/watchkit|watchos|MOVOWatch/i, 'Check the embedded Watch companion.'],
+    [/provisioning|entitlement|code sign|signature/i, 'Check distribution signing and entitlements.'],
+    [/bundle identifier|CFBundle|Info\.plist/i, 'Check bundle identifiers, versions and Info.plist.'],
+    [/agreement|contract/i, 'Check App Store Connect agreements.'],
+    [/authentication|unauthorized|forbidden|api key/i, 'Check App Store Connect API access.'],
+    [/network|timed out|connection|service unavailable/i, 'Check connectivity and Apple service status.'],
+  ].find(([pattern]) => pattern.test(output))?.[1];
+}
+
 // altool can return status 0 with product-errors. Never print the response,
 // which can contain account identifiers, local paths and request details.
 function checkValidation(result, output) {
@@ -105,23 +119,40 @@ function checkValidation(result, output) {
     (typeof message === 'string' && /\b(failed|unsuccessful|not validated)\b/i.test(message));
   if (failed) {
     const code = output.match(/\bITMS-\d{4,6}\b/)?.[0] || errors?.[0]?.code || report?.errors?.[0]?.code;
-    const category = [
-      [/app icon|appicon|icon file/i, 'Check the app icon catalogs.'],
-      [/privacy manifest|xcprivacy/i, 'Check privacy manifests for the app and bundled SDKs.'],
-      [/swift support|swiftsupport/i, 'Check the exported Swift runtime libraries.'],
-      [/watchkit|watchos|MOVOWatch/i, 'Check the embedded Watch companion.'],
-      [/provisioning|entitlement|code sign|signature/i, 'Check distribution signing and entitlements.'],
-      [/bundle identifier|CFBundle|Info\.plist/i, 'Check bundle identifiers, versions and Info.plist.'],
-      [/agreement|contract/i, 'Check App Store Connect agreements.'],
-      [/authentication|unauthorized|forbidden|api key/i, 'Check App Store Connect API access.'],
-      [/network|timed out|connection|service unavailable/i, 'Check connectivity and Apple service status.'],
-    ].find(([pattern]) => pattern.test(output))?.[1] || 'Check App Store Connect validation issues.';
+    const category = suggestion(output) || 'Check App Store Connect validation issues.';
     const detail = ['number', 'string'].includes(typeof code) &&
       /^(ITMS-\d{4,6}|-?\d{1,6})$/.test(code) ? ', code ' + code : '';
     throw Error('Apple validation failed (exit ' + result.status + detail + '). ' + category);
   }
   if (typeof message !== 'string' || !message.trim()) {
     throw Error('Apple validation unconfirmed: ' + (report ? 'missing success-message.' : 'invalid altool JSON.'));
+  }
+}
+
+// altool in Xcode 27 logs this as an error when a new upload has no saved state to resume from, then uploads the build
+// and exits 0. Only this line is set aside: any other error on it, or beside it, still fails the delivery.
+function missingResumeFile(line) {
+  return /\bCDUploaderStateInfoResumeFilePath\b/.test(line) && line.match(/\bERROR:/gi)?.length === 1 &&
+    !/\bITMS-\d|(?:UPLOAD|VALIDATION) FAILED/i.test(line);
+}
+
+// Never print the output. Say which check stopped the delivery instead.
+function checkUpload(result, output) {
+  const errors = output.split(/\r?\n/).filter(line =>
+    /\bERROR:|UPLOAD FAILED|VALIDATION FAILED/i.test(line) && !missingResumeFile(line)).join('\n');
+  let reason;
+  if (result.error || result.signal) {
+    reason = result.error?.code === 'ETIMEDOUT' ? 'The tool timed out.' : 'The tool did not finish.';
+  } else if (errors || result.status !== 0) {
+    const code = (errors || output).match(/\bITMS-\d{4,6}\b/)?.[0] || errors.match(/\((-?\d{3,6})\)/)?.[1];
+    reason = 'The tool ended with exit ' + result.status + (errors ? ' and reported an error' : '') + (code ? ', code ' + code : '') +
+      '. ' + (suggestion(errors) || 'Check signing, API access and agreements.');
+  } else if (!/UPLOAD SUCCEEDED|No errors uploading|successfully uploaded/i.test(output)) {
+    reason = 'The tool ended with exit 0 but no success message.';
+  }
+  if (reason) {
+    throw Error('Apple --upload-app failed or unconfirmed. ' + reason +
+      ' Apple may already have this build: look for its number in App Store Connect before retrying.');
   }
 }
 
@@ -149,12 +180,7 @@ function deliver(api, file, temp, execute = spawnSync, upload = false) {
         checkValidation(result, output);
         continue;
       }
-      const confirmed = /UPLOAD SUCCEEDED|No errors uploading|successfully uploaded/i;
-      if (result.status !== 0 || result.error || !confirmed.test(output) || /\bERROR:|UPLOAD FAILED|VALIDATION FAILED/i.test(output)) {
-        const code = output.match(/\bITMS-\d{4,6}\b/)?.[0] || '';
-        throw Error('Apple ' + mode + ' failed or unconfirmed. ' + code +
-          ' Check App Store Connect deliveries, signing, API access and agreements before retrying.');
-      }
+      checkUpload(result, output);
     }
   } finally {
     fs.rmSync(keys, { recursive: true, force: true });
