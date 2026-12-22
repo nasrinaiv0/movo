@@ -54,3 +54,10 @@ within 2pt of it. On iPad the mascot keeps its own row below the bar. Icons load
 in Wallet (8 of 8), Transactions, Subscriptions, Stocks and Crypto. Hosted iPhone run 51099989494 passed on `9f7611eb`,
 before this round; GitHub cancelled its iPad job without a Mac. The scaled tab bar and delayed header blur need a new hosted
 run and a real phone; `MOVOAcceptance` now captures Home at rest and scrolled and checks the greeting's line.
+
+Hosted iPhone run 51107351692 on `4d30ca89` showed the scaled bar rendering correctly (47pt items, equal 18pt margins, sharp
+icons, black Plus) but stopped at the lens inset check: 13.05pt against a 12pt limit, before the Home captures. The bar's frame
+had been made 5pt taller than UIKit's own size. It now keeps UIKit's exact size before scaling; the test limit is unchanged.
+Its iPad job was cancelled without a Mac.
+The run's recording passed through Home: the greeting and native buttons shared one centre, 86pt from the top. The ram's
+Christmas bonnet made its artwork taller, so the ram sat about 7pt high; the dressed ram is now centred on its own.

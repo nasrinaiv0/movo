@@ -220,7 +220,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     /// UIKit always draws a 62pt tab capsule and has no height setting. Scaling the whole system bar evenly gives the
     /// owner's slimmer 54pt one with UIKit's material and touch tracking intact, and 47pt targets.
     private static let barScale: CGFloat = 0.87
-    private static let barRise: CGFloat = 48 // on screen, from the bar's top edge to the bottom safe area
+    private static let barRise: CGFloat = 55 // UIKit's own size: from the bar's top edge to the bottom safe area
     private struct TabArtwork: Equatable {
         let normal: String?
         let selected: String?
@@ -374,20 +374,25 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         bottomBar.alpha = 0
         bottomBar.isHidden = true
         host.addSubview(bottomBar)
-        // `footer` is what the bar covers on screen; the bar is laid out larger by the same factor it is scaled down.
+        // `full` is the bar at UIKit's own size, which it keeps for layout. `footer` is what the scaled bar covers on
+        // screen, resting on the same bottom edge.
+        let full = UILayoutGuide()
         let footer = UILayoutGuide()
+        host.addLayoutGuide(full)
         host.addLayoutGuide(footer)
         bottomBar.transform = CGAffineTransform(scaleX: Self.barScale, y: Self.barScale)
         NSLayoutConstraint.activate([
+            // Give UIKit the real bottom inset exactly once on rotation and resizing.
+            full.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.barRise),
+            full.bottomAnchor.constraint(equalTo: host.bottomAnchor),
             footer.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
             footer.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
-            // Give UIKit the real bottom inset exactly once on rotation and resizing.
-            footer.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.barRise),
             footer.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            footer.heightAnchor.constraint(equalTo: full.heightAnchor, multiplier: Self.barScale),
             bottomBar.centerXAnchor.constraint(equalTo: footer.centerXAnchor),
             bottomBar.centerYAnchor.constraint(equalTo: footer.centerYAnchor),
             bottomBar.widthAnchor.constraint(equalTo: footer.widthAnchor, multiplier: 1 / Self.barScale),
-            bottomBar.heightAnchor.constraint(equalTo: footer.heightAnchor, multiplier: 1 / Self.barScale)
+            bottomBar.heightAnchor.constraint(equalTo: full.heightAnchor)
         ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
         dockScroll.delaysContentTouches = false

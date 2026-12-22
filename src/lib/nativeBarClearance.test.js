@@ -17,9 +17,10 @@ describe('native bar clearance', () => {
     // Keep at least 10pt between the bar's top edge in GlassChrome.swift and the content.
     const swift = fs.readFileSync(path.join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
     const rise = Number(swift.match(/barRise: CGFloat = (\d+)/)[1]);
-    expect(px(value)).toBeGreaterThanOrEqual(rise + 10);
+    const scale = Number(swift.match(/barScale: CGFloat = ([\d.]+)/)[1]);
+    expect(px(value)).toBeGreaterThanOrEqual(rise * scale + 10);
     // UIKit's 54pt tab items must stay at least 44pt tall after the bar is scaled.
-    expect(54 * Number(swift.match(/barScale: CGFloat = ([\d.]+)/)[1])).toBeGreaterThanOrEqual(44);
+    expect(54 * scale).toBeGreaterThanOrEqual(44);
   });
 
   it('lets Friends use the space of the hidden native top bar', () => {
