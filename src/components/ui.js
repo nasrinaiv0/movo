@@ -357,6 +357,8 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
 }
 
 export function Sparkline({ values, width = 170, height = 70 }) {
+  // A balance that never moved has no shape to show: the line would only lie along the card's bottom edge.
+  if (!values?.length || values.every(v => v === values[0])) return null;
   // Edge to edge: the line and its fill run to the card's right and bottom edges, leaving no gap.
   const d = smoothPath(values, width, height, 0, 10);
   return <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">

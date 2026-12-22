@@ -32,6 +32,7 @@ CI (`.github/workflows/phase1-ci.yml`, job `verify`) runs install → tests → 
 - `supabase/migrations/` — schema, RLS, grants; `supabase/tests/` — isolation tests.
 - `ios/`, `capacitor.config.json` — the iOS app (Capacitor, SPM). Use `apiUrl()` / `appOrigin()` from `src/lib/platform.js` for API calls and public links, never relative `/api` or `window.location.origin`. See `docs/IOS_APP.md`.
 - `src/App.css` — all app styling. Later blocks intentionally override earlier ones (glass, motion, icons, stickers, consistency, borders); append new blocks at the end with a comment header rather than editing scattered rules.
+- `src/Elevation.css` — loaded last: every card, sheet, field, key and selector takes its surface and shadow from the levels here (`--surface-lit`, `--raised-lit`, `--well`, `--depth-tile/card/hero/float`). Use those tokens for a new box instead of writing its own background or shadow; no borders, rings or rims.
 
 ## Preferences and data
 - Preference fields retain `DEFAULTS` in `App.js`. `lib/ownerPreferences.js` stores separate guest and authenticated-owner snapshots; `movo.preferences.v3` is an allowlisted appearance/setup compatibility key. Never put financial lists, profile details or legal acceptance back in that shared key. Ambiguous legacy copies remain in recovery storage until explicit owner-reviewed recovery or deletion.

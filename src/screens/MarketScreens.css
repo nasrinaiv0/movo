@@ -1,7 +1,7 @@
 /* Shared look for Exchange rates, Crypto market and Stocks (owner, 2026-12-22): solid cards over the scenery, one
    sliding selection, one chart, one notice when prices are off. Selectors carry their own weight, so the result does
    not depend on which screen's stylesheet arrives first. Motion is transform, opacity and clip-path only. */
-.movo-app.movo-app main:is([data-view="ExchangeRates"], [data-view="CryptoMarket"], [data-view="StocksMarket"]) .card { background: var(--card-solid); border: 0; }
+.movo-app.movo-app main:is([data-view="ExchangeRates"], [data-view="CryptoMarket"], [data-view="StocksMarket"]) .card { border: 0; }
 .movo-app.movo-app main .mk-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; min-height: 44px; margin: 0 4px 6px; }
 .movo-app.movo-app main .mk-title h2 { margin: 0; min-width: 0; font-size: 18px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: break-word; }
 .movo-app.movo-app main .mk-title > small { flex: 0 1 auto; color: color-mix(in srgb, var(--text) 74%, transparent); font-weight: 500; text-align: end; font-variant-numeric: tabular-nums; }

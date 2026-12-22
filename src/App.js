@@ -46,6 +46,7 @@ import './screens/Settings.css';
 import './Workspace.css';
 import './Responsive.css';
 import './LiquidGlass.css';
+import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
 import SessionDevices, {deviceName} from './components/SessionDevices';
 import AuthPanel from './components/AuthPanel';

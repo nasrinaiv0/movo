@@ -9802,11 +9802,10 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.glass-on.glass-fx:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), var(--elev-3); }
 .glass-settings .glass-fx-row { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
-/* Home boxes use the flat edges of the main Menu tiles. */
+/* Home boxes share the Menu tiles' radius. Their surface and shadow come from Elevation.css. */
 .movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
   border: 0;
   border-radius: var(--r-card, 22px) !important;
-  box-shadow: none !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -9827,14 +9826,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .fp-home-glyph { flex: none; color: var(--accent-ink, var(--accent)); }
 .movo-app .fp-home-tile .stat-icon { background: none; color: var(--accent-ink, var(--accent)); width: 22px; height: 22px; }
 .movo-app .fp-home-tile .stat-icon .movo-icon { width: 18px; height: 18px; }
-
-/* ---- Home boxes: soft shadow beneath in light mode (owner, 2026-12-07) ----
-   Light surfaces sit on a near-white page, so the faint elev-1 shadow left them edgeless.
-   A short contact shadow plus a wide, low-opacity drop lifts each box; dark mode stays flat.
-   Replaces the flat "Menu tile" edge (box-shadow: none !important) for light mode only. */
-.movo-app.movo-app.theme-light main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
-  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 24px -12px rgba(16,24,40,.2) !important;
-}
 
 /* The browser's modal layer covers the full viewport, including MOVO navigation. */
 html:has(.web-update[open]) { overflow: hidden; }

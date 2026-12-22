@@ -1,3 +1,7 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) surfaces, shading and depth
+
+Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
+
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) blank header captures
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#blank-header-captures). Three of the twelve simulator header pictures were blank because the script did not wait for the page. It now waits for the page to report that it is drawn. No app change.
