@@ -1,3 +1,7 @@
+## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.
+
 ## 2026-12-22 — iPhone fixes from the owner's screenshots
 
 Claude · branch `fix/ios-loading-icon-and-glass-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md). The loading icon is one whole logo at a time (green, black, platinum). The month filter sheet follows the light theme. Home's header no longer blurs twice or doubles the month pill. Bottom bar icons are 28pt. NasrinAI's suggestions, shortcuts and send button use UIKit glass and follow the message box as it grows; attach and microphone are bare native icons. Second round: Google-fetched icons on iPhone, mascot and greeting on the native buttons' line, no red dot on the Home tab, a slimmer 54pt bottom bar, a Plus coloured by UIKit, and a plain Home header that scrolls away. The scaled bar keeps UIKit's own layout size, after hosted run 51107351692 found its frame too tall. Known banks keep their own card colours on iPhone. Real logos and picture styles stay withheld until the owner decides about rights. The Swift parts still need a hosted iPhone run.
