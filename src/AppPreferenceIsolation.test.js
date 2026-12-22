@@ -117,6 +117,45 @@ describe('account preference isolation through real App auth transitions', () =>
   });
   afterEach(() => { act(() => root.unmount()); container.remove(); localStorage.clear(); });
 
+  test('returning accounts wait for their own saved agreement and new accounts must accept separately', async () => {
+    const { LEGAL_ACCEPTANCE_DATE, LEGAL_VERSION } = require('./lib/legalVersion');
+    window.__MOVO_SETUP_GATE__ = true;
+    try {
+      let finishLookup;
+      mockLoadPreferences.mockReturnValueOnce(new Promise(resolve => { finishLookup = resolve; }));
+      await auth(A);
+      expect(mockLoadPreferences).toHaveBeenCalledWith(A);
+      expect(container.querySelector('.setup-agreement, .movo-film, .movo-intro')).toBeNull();
+      await act(async () => finishLookup({ prefs: { ...setup, legalAccepted: LEGAL_ACCEPTANCE_DATE,
+        legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: '2026-12-08T00:00:00.000Z' } }));
+      expect(container.querySelector('.setup-agreement, .movo-film')).toBeNull();
+      expect(container.querySelector('.bottom-nav.is-locked')).toBeNull();
+      await auth(B);
+      expect(container.querySelector('.setup-agreement')).not.toBeNull();
+      expect(container.querySelector('.setup-agreement-check input').checked).toBe(false);
+      act(() => container.querySelector('.setup-agreement-check input').click());
+      act(() => container.querySelector('.setup-agreement-accept').click());
+      expect(readPreferenceScope({}, B).prefs.legalAcceptedRevision).toBe(LEGAL_VERSION);
+      expect(readPreferenceScope({}, null).prefs.legalAcceptedRevision).toBeFalsy();
+      await auth(A);
+      expect(container.querySelector('.setup-agreement')).toBeNull();
+      expect(readPreferenceScope({}, A).prefs.legalAcceptedAt).toBe('2026-12-08T00:00:00.000Z');
+    } finally { delete window.__MOVO_SETUP_GATE__; }
+  });
+
+  test('a damaged preference record keeps Home hidden until setup can read that account', async () => {
+    window.__MOVO_SETUP_GATE__ = true;
+    try {
+      localStorage.setItem(preferenceScopeKey(B), '{');
+      await auth(B);
+      expect(container.querySelector('.storage-warning .retry-save')).not.toBeNull();
+      expect(container.querySelector('.movo-film, .movo-intro, .setup-agreement, main.screen .home-header')).toBeNull();
+      localStorage.removeItem(preferenceScopeKey(B));
+      await act(async () => container.querySelector('.storage-warning .retry-save').click());
+      expect(container.querySelector('.setup-agreement-check input')?.checked).toBe(false);
+    } finally { delete window.__MOVO_SETUP_GATE__; }
+  });
+
   test('guest and owner lists stay isolated across A to B to signed-out to A', async () => {
     for (const owner of [A, B, null, A]) {
       await auth(owner);

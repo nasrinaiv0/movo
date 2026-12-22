@@ -14,7 +14,10 @@ const assert=require('node:assert/strict'),fs=require('fs');
   await page.addInitScript(theme=>localStorage.setItem('movo.preferences.device.v1',JSON.stringify({theme,language:'en'})),theme);
   await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:4174')?r.continue():r.abort());
   await page.goto('http://127.0.0.1:4174');
+  await page.locator('.film-start').click();
   await page.getByRole('button',{name:'Skip',exact:true}).click();
+  await page.locator('.setup-agreement-check input').check();
+  await page.locator('.setup-agreement-accept').click();
   const sheet=page.locator('.plan-offer-sheet');await sheet.waitFor();
   assert.doesNotMatch(await sheet.innerText(),/1 month free|no automatic charge/i);
   assert.match(await sheet.locator('.plan-cta').innerText(),/Sign in to continue/i);
@@ -26,11 +29,40 @@ const assert=require('node:assert/strict'),fs=require('fs');
   assert.deepEqual(m,{pageOverflow:false,sheetOverflow:false,signInVisible:true});
   await sheet.getByRole('button',{name:'Close MOVO plans'}).click();
   await sheet.waitFor({state:'detached'});
-  await page.locator('.setup-agreement-check input').check();
-  await page.locator('.setup-agreement-accept').click();
   for(const name of ['Wallet','Transactions','Menu','Home']){
    await page.locator('.bottom-nav button[aria-label="'+name+'"]').click();
+   if(name==='Wallet'){
+    const filters=page.getByRole('group',{name:'Filter wallet accounts',exact:true});
+    const banks=filters.getByRole('button',{name:'Banks',exact:true});
+    await banks.waitFor();
+    assert.equal(await banks.getAttribute('aria-pressed'),'false');
+    await banks.click();
+    await page.getByRole('heading',{name:'Bank Accounts',exact:true}).waitFor();
+    assert.equal(await banks.getAttribute('aria-pressed'),'true');
+    await filters.getByRole('button',{name:'All',exact:true}).click();
+   }
    await page.waitForTimeout(500);
+   const icons=await page.locator('main .screen-header :is(.round-button, .back-button)').evaluateAll(buttons=>{
+    const probe=document.createElement('span');
+    probe.style.color='var(--accent-ink)';
+    document.querySelector('.movo-app').append(probe);
+    const ink=getComputedStyle(probe).color;
+    probe.remove();
+    return buttons.map(button=>{
+     const style=getComputedStyle(button), rect=button.getBoundingClientRect();
+     return {label:button.ariaLabel,ink,color:getComputedStyle(button.querySelector('svg')).color,
+      width:rect.width,height:rect.height,background:style.backgroundColor,image:style.backgroundImage,shadow:style.boxShadow};
+    });
+   });
+   assert.ok(icons.length>0,name);
+   for(const icon of icons){
+    const which=JSON.stringify({name,width,theme,icon});
+    assert.equal(icon.color,icon.ink,which);
+    assert.equal(icon.background,'rgba(0, 0, 0, 0)',which);
+    assert.equal(icon.image,'none',which);
+    assert.equal(icon.shadow,'none',which);
+    assert.ok(icon.width>=44 && icon.height>=44,which);
+   }
    const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,wide:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width})).filter(e=>e.right>innerWidth+1).slice(0,12)}));
    assert.equal(overflow.scroll>width,false,JSON.stringify({name,width,theme,overflow}));
   }

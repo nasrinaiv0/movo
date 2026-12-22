@@ -3,6 +3,7 @@ import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
 import { isTopBackLayer, pushBackLayer } from '../lib/backNavigation';
 import { canAnimate } from '../lib/motion';
+import { openGuideGlass } from '../lib/nativeSheetGlass';
 import { t as tr } from '../lib/i18n';
 import timeline from './guideTimeline.json';
 
@@ -48,9 +49,10 @@ function ControlLabel({ children }) {
 
 // The recording and the offline transcript use a single timeline. A chapter choice
 // belongs to this visit only and never advances onboarding or writes financial data.
-export default function MovoGuide({ onDone, initialChapter }) {
+export default function MovoGuide({ onDone, firstLaunch = false, initialChapter }) {
   const start = chapters.find(item => item.title === initialChapter)?.start || 0;
   const dialog = useRef(null);
+  const panel = useRef(null);
   const done = useRef(null);
   const selector = useRef(null);
   const sizeButton = useRef(null);
@@ -63,7 +65,7 @@ export default function MovoGuide({ onDone, initialChapter }) {
   const [seconds, setSeconds] = useState(start);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(firstLaunch);
   const [failed, setFailed] = useState(false);
   const [reading, setReading] = useState(false);
   const [autoplay, setAutoplay] = useState(canAnimate);
@@ -74,6 +76,8 @@ export default function MovoGuide({ onDone, initialChapter }) {
   const cue = chapter.steps.reduce((current, step) => step.at <= seconds ? step : current);
   const ended = seconds >= duration;
   const reader = reading || failed;
+
+  useLayoutEffect(() => openGuideGlass({ guide: dialog.current, controls: panel.current }), []);
 
   function seek(time) {
     const next = Math.min(duration, Math.max(0, time));
@@ -140,7 +144,7 @@ export default function MovoGuide({ onDone, initialChapter }) {
     return () => {
       // Welcome is remounted after closing. Help and Settings keep their trigger in place.
       window.requestAnimationFrame(() => {
-        if (document.querySelector('.movo-film')) return;
+        if (firstLaunch || document.querySelector('.movo-film')) return;
         const active = document.activeElement;
         if (active !== document.body && !active?.matches('.movo-intro')) return;
         const target = previous?.isConnected && previous !== document.body
@@ -148,7 +152,7 @@ export default function MovoGuide({ onDone, initialChapter }) {
         if (target && !target.closest('[inert], [aria-hidden="true"]')) target.focus();
       });
     };
-  }, []);
+  }, [firstLaunch]);
 
   useLayoutEffect(() => {
     if (reader && steps.current) {
@@ -228,7 +232,9 @@ export default function MovoGuide({ onDone, initialChapter }) {
           aria-label={sizeLabel} title={sizeLabel}>
           <Icon name={expanded ? 'shrink' : 'enlarge'} size={19} />
         </button>}
-        <button type="button" className="link-button" ref={done} onClick={onDone}>{tr('Done')}</button>
+        <button type="button" className={firstLaunch ? 'film-start' : 'link-button'} ref={done} onClick={onDone}>
+          {firstLaunch ? <span>{tr('Get started')}</span> : tr('Done')}
+        </button>
       </header>
       <div className="film-screen" aria-busy={!failed && buffering}>
         {failed ? <div role="status">
@@ -257,7 +263,7 @@ export default function MovoGuide({ onDone, initialChapter }) {
             setBuffering(false);
           }} />}
       </div>
-      <section className="film-controls" aria-label={tr('Chapters')}>
+      <section className="film-controls" ref={panel} aria-label={tr('Chapters')}>
         {!expanded && <label className="film-chapters">
           <span className="film-number" aria-hidden="true" dir="ltr">{index + 1} / {chapters.length}</span>
           <span aria-hidden="true">{tr(chapter.title)}</span>

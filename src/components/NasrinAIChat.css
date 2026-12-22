@@ -171,8 +171,9 @@ h2.movo-ai-rich-heading { font-size: 17.5px; } h3.movo-ai-rich-heading { font-si
 @media (prefers-reduced-motion: reduce) {
   .movo-ai-chat .movo-ai-message { animation: none; }
 }
-/* The right rail already sizes the entire conversation to the visual viewport.
-   Apply keyboard offsets only to the fixed phone composer. */
+/* Some phones overlay the keyboard instead of resizing the layout viewport.
+   The iOS rail already sizes the chat to the visual viewport and keeps the
+   composer in flow. A second keyboard inset would move it off screen. */
 .movo-app:not(.split-chat,.layout-right-rail) .movo-ai-chat form.movo-ai-composer[data-keyboard] {
   bottom: calc(var(--chat-obstruction) + 6px);
   padding-block: 6px;

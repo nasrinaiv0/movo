@@ -14,7 +14,7 @@ on:
         type: string
         required: false
       require_duo:
-        description: Require Xcode 27.1+ and an actual iPhone Duo simulator (fails if unavailable)
+        description: Require Xcode 27.2 and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
         default: false
   pull_request:
@@ -75,8 +75,7 @@ jobs:
     needs: prepare-branding
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
-    # Only the manually requested, full-display Duo check needs Xcode 27.1+.
-    runs-on: ${{ matrix.device == 'Duo' && 'xcode-27' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -90,6 +89,13 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ matrix.variant == 'svg-candidate' && github.event.pull_request.head.sha || github.sha }}
+      - name: Select stable Xcode 27.2 and verify simulator SDKs
+        env:
+          REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
+        run: |
+          args=(--simulator --watch-simulator)
+          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
+          python3 scripts/select-ios-toolchain.py "${args[@]}"
       - name: Prepare isolated exact SVG candidate
         if: matrix.variant == 'svg-candidate'
         uses: ./.github/actions/svg-candidate-acceptance
@@ -103,6 +109,7 @@ jobs:
         run: npx --yes npm@11.19.1 ci
       - name: Validate iOS distribution contract
         run: |
+          python3 scripts/apple-release/release.py tools
           node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
           # Exercise the IPA metadata and packaging checks on macOS with no signing environment.
           node scripts/check-store-compliance.cjs apple build
@@ -132,15 +139,6 @@ jobs:
         run: npm run build:app-store
       - name: Copy the web app into the iOS project
         run: npx cap sync ios
-      - name: Select newest installed stable Xcode and report Duo toolchain availability
-        env:
-          REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
-        run: |
-          args=()
-          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
-          python3 scripts/select-ios-toolchain.py "${args[@]}"
-      - name: Show Xcode version
-        run: xcodebuild -version
       - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
         if: matrix.device == 'iPhone'
         run: python3 scripts/apple-release/check_targets.py watch

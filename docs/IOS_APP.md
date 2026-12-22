@@ -110,8 +110,7 @@ Use [MOVO iOS Production Build](app-store/GITHUB_IPA_RELEASE.md) on reviewed mai
 
 ## CI
 
-`.github/workflows/ios-build.yml` compiles the app for the iOS simulator (unsigned) on `macos-26` with Xcode 26 for
-every PR that touches `ios/`, `src/` or the Capacitor config. It proves the Swift compiles; it does not sign or upload.
+`.github/workflows/ios-build.yml` compiles MOVO on `xcode-27` with stable Xcode 27.2 (27B52). The selector verifies the SDK versions before the project sync. The unsigned PR jobs test iPhone and iPad, check the companion and compile the device products. Minimum deployment remains iOS 15 and watchOS 10.
 
 ## Known limits
 
@@ -125,7 +124,7 @@ The current unsigned macOS workflow also compiles the **Release configuration** 
 
 `scripts/check-ios-release-readiness.cjs` fails closed when a bundled-web app is accidentally converted into a remote wrapper; the native bundle ID changes; signing, icon or permission metadata disappears; or native auto-finishing of transactions is enabled. It checks the **actual** App Store icon is an opaque 1024×1024 RGB PNG. Run `node --test scripts/check-ios-release-readiness.test.cjs && node scripts/check-ios-release-readiness.cjs` before every archive.
 
-Codemagic uses locked dependencies, checks for Xcode 26+, and signs only through the owner's `MOVO_ASC` App Store Connect integration. Configure `movo_web` with the public Supabase URL and publishable/anon client key; never place service-role secrets, Apple signing private keys or database passwords in the iOS bundle. An uploaded TestFlight build must be independently inspected in App Store Connect.
+Codemagic uses locked dependencies, checks for stable Xcode 27.2 (27B52) and matching SDKs, and signs only through the owner's `MOVO_ASC` App Store Connect integration. Configure `movo_web` with the public Supabase URL and publishable/anon client key; never place service-role secrets, Apple signing private keys or database passwords in the iOS bundle. An uploaded TestFlight build must be independently inspected in App Store Connect.
 
 **Mandatory owner and tester acceptance gates, not automated by this source repository:**
 

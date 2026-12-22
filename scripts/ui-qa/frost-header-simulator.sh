@@ -6,7 +6,8 @@
 # Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir>
 set -euo pipefail
 BASE_BUILD="$1"; HEAD_BUILD="$2"; OUT="$3"
-WAIT_FOR_RENDER=14
+WAIT_FOR_RENDER="${WAIT_FOR_RENDER:-14}"
+SETTLE="${SETTLE:-20}"
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
 
@@ -36,8 +37,9 @@ python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null
 HEAD_PID=$!
 trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
 
-UDID="$(xcrun simctl list devices available --json | python3 -c '
+UDID="$(xcrun simctl list devices available --json | PYTHONPATH=scripts python3 -c '
 import json, re, sys
+from ios_toolchain import VERSION
 data = json.load(sys.stdin)["devices"]
 best = None
 for runtime, devices in data.items():
@@ -48,7 +50,7 @@ for runtime, devices in data.items():
     for d in devices:
         name = d.get("name", "")
         if name.startswith("iPhone") and "Duo" not in name and d.get("isAvailable", True):
-            rank = (version, "Pro" in name and "Max" not in name)
+            rank = (version == tuple(map(int, VERSION.split("."))), version, "Pro" in name and "Max" not in name)
             if best is None or rank > best[0]:
                 best = (rank, d["udid"], name, runtime)
 if not best:
@@ -57,15 +59,36 @@ print(best[1]); print(best[2], best[3], file=sys.stderr)
 ')"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
-sleep 20
+sleep "$SETTLE"
+
+# CoreSimulator on the hosted Xcode 27 image can take minutes per command, sometimes times out (POSIX 60) and
+# sometimes wedges: one capture once took 38 minutes and used up the job. A normal command needs under five. Stop
+# each one at CALL_LIMIT, restart the simulator and try once more; a second failure still fails the job.
+# macOS has no `timeout`, so perl arms the alarm and then becomes the command.
+CALL_LIMIT="${CALL_LIMIT:-420}"
+limited() { perl -e 'alarm shift; exec @ARGV or exit 127' "$CALL_LIMIT" "$@"; }
+shoot() {
+  limited xcrun simctl openurl "$UDID" "$1" || return
+  sleep "$WAIT_FOR_RENDER"
+  limited xcrun simctl io "$UDID" screenshot "$2"
+}
+# After a restart the simulator shows its Home screen, so the retry opens the page again before the screenshot.
+capture() {
+  shoot "$1" "$2" && return
+  echo "restarting the simulator after a failed or stalled call for $(basename "$2")"
+  rm -f "$2"
+  limited xcrun simctl shutdown "$UDID" || true
+  limited xcrun simctl boot "$UDID" || true
+  limited xcrun simctl bootstatus "$UDID" -b
+  sleep "$SETTLE"
+  shoot "$1" "$2"
+}
 
 for which in base head; do
   port=8181; [ "$which" = head ] && port=8182
   for theme in light dark; do
     for y in 0 260 330; do
-      xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y"
-      sleep "$WAIT_FOR_RENDER"
-      xcrun simctl io "$UDID" screenshot "$OUT/$which-$theme-$y.png"
+      capture "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y" "$OUT/$which-$theme-$y.png"
       echo "captured $which-$theme-$y"
     done
   done

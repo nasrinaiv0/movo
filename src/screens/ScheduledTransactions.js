@@ -22,6 +22,7 @@ export default function ScheduledTransactions({ c }) {
   const [items,setItems]=useState([]); const [obligations,setObligations]=useState([]); const [sheet,setSheet]=useState(null); const [form,setForm]=useState(()=>blank(base));
   const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
   const [month,setMonth]=useState(()=>new Date()); const [calendar,setCalendar]=useState(false);
+  const [requestingPermission, setRequestingPermission] = useState(false);
   const [reminderPrefs,setReminderPrefs]=useState({enabled:true,reminder_days:[0,1,3],quiet_start:'',quiet_end:''});
   const [reminderEvents,setReminderEvents]=useState([]); const [paymentAttempts,setPaymentAttempts]=useState([]); const [attemptNote,setAttemptNote]=useState('');
   const reload=useCallback(async()=>setItems(await listScheduledTransactions()),[]);
@@ -58,6 +59,25 @@ export default function ScheduledTransactions({ c }) {
   useEffect(()=>{getReminderPreferences(session?.user?.id).then(setReminderPrefs).catch(e=>setError(e.message||tr('Could not load reminder settings.')));listReminderEvents(session?.user?.id,12).then(setReminderEvents).catch(()=>setReminderEvents([]));listPaymentAttempts(session?.user?.id,12).then(setPaymentAttempts).catch(()=>setPaymentAttempts([]));},[session?.user?.id]);
   const due=useMemo(()=>items.filter(x=>x.status==='scheduled'&&x.scheduled_for<=day()&&(!x.snoozed_until||x.snoozed_until<=new Date().toISOString())),[items]);
   const cash=(amount,currency)=>shown(show,money(amount,currency));
+  const setDeviceNotifications = async enabled => {
+    setError('');
+    if (enabled) {
+      setRequestingPermission(true);
+      try {
+        const permission = await requestPaymentNotificationPermission();
+        if (!permission.granted) {
+          setError(tr(permission.supported ? 'Allow notifications in iPhone Settings to enable reminders.' : 'Device notifications require the MOVO iOS app.'));
+          return;
+        }
+      } catch {
+        setError(tr('Could not request notification permission. Check iPhone Settings and try again.'));
+        return;
+      } finally {
+        setRequestingPermission(false);
+      }
+    }
+    setReminderPrefs(current => ({...current, push_enabled: enabled}));
+  };
   const startCreate=()=>{setForm(blank(base));setError('');setSheet({kind:'create'});};
   const run=async fn=>{setBusy(true);setError('');try{await fn();await reload();setNotice(tr('Changes saved.'));}catch(e){setError(e.message||tr('Could not save changes.'));}finally{setBusy(false);}};
   const save=async e=>{e.preventDefault();await run(async()=>{if(sheet?.kind==='edit')await updateSchedule(sheet.item.id,session?.user?.id,form);else await createScheduledTransaction(form,session?.user?.id);setSheet(null);});};
@@ -107,13 +127,22 @@ export default function ScheduledTransactions({ c }) {
     </Sheet>}
     {sheet?.kind==='reminders'&&<Sheet title={tr('Reminder settings')} subtitle={tr('Choose when MOVO shows in-app payment reminders.')} onClose={()=>setSheet(null)} label={tr('Reminder settings')} className="reminder-settings-sheet">
       <form className="sheet-form reminder-settings-form" onSubmit={async e=>{e.preventDefault();await run(async()=>{await saveReminderPreferences(session?.user?.id,reminderPrefs);window.dispatchEvent(new Event('movo:payment-reminders-updated'));setSheet(null);});}}>
-        <label className="reminder-settings-toggle"><span>{tr('Payment reminders')}</span><Toggle label={tr('Payment reminders')} checked={reminderPrefs.enabled!==false} onChange={enabled=>setReminderPrefs({...reminderPrefs,enabled})}/></label>
-        <label className="reminder-settings-toggle reminder-settings-toggle-detail"><span>{tr('Device notifications')}<small id="device-reminder-hint">{tr('Schedule local reminders on this device, including when MOVO is closed.')}</small></span><Toggle label={tr('Device notifications')} describedBy="device-reminder-hint" checked={reminderPrefs.push_enabled===true} onChange={async enabled=>{if(enabled){try{const permission=await requestPaymentNotificationPermission();if(!permission.granted){setError(tr(permission.supported?'Allow notifications in iPhone Settings to enable reminders.':'Device notifications require the MOVO iOS app.'));return;}}catch{setError(tr('Could not request notification permission. Check iPhone Settings and try again.'));return;}}setReminderPrefs({...reminderPrefs,push_enabled:enabled});}}/></label>
+        <label className="reminder-settings-toggle">
+          <span>{tr('Payment reminders')}</span>
+          <Toggle label={tr('Payment reminders')} checked={reminderPrefs.enabled !== false}
+            onChange={enabled => setReminderPrefs(current => ({...current, enabled}))} />
+        </label>
+        <label className="reminder-settings-toggle reminder-settings-toggle-detail">
+          <span>{tr('Device notifications')}<small id="reminder-notifications-detail">{tr('Schedule local reminders on this device, including when MOVO is closed.')}</small></span>
+          <Toggle label={tr('Device notifications')} describedBy="reminder-notifications-detail"
+            checked={reminderPrefs.push_enabled === true} disabled={requestingPermission}
+            onChange={setDeviceNotifications} />
+        </label>
         <fieldset className="reminder-settings-days"><legend>{tr('Remind me')}</legend><div className="reminder-settings-days-grid">{[{v:0,l:'On due date'},{v:1,l:'1 day before'},{v:2,l:'2 days before'},{v:3,l:'3 days before'},{v:5,l:'5 days before'},{v:7,l:'7 days before'},{v:14,l:'14 days before'},{v:30,l:'30 days before'}].map(x=><label key={x.v} className="reminder-settings-day"><input type="checkbox" checked={(reminderPrefs.reminder_days||[]).includes(x.v)} onChange={e=>setReminderPrefs({...reminderPrefs,reminder_days:e.target.checked?[...(reminderPrefs.reminder_days||[]),x.v]:(reminderPrefs.reminder_days||[]).filter(n=>n!==x.v)})}/><span>{tr(x.l)}</span></label>)}</div></fieldset>
         <div className="reminder-settings-quiet"><label>{tr('Quiet hours start')}<input type="time" value={reminderPrefs.quiet_start||''} onChange={e=>setReminderPrefs({...reminderPrefs,quiet_start:e.target.value||null})}/></label>
         <label>{tr('Quiet hours end')}<input type="time" value={reminderPrefs.quiet_end||''} onChange={e=>setReminderPrefs({...reminderPrefs,quiet_end:e.target.value||null})}/></label></div>
         <p className="form-note reminder-settings-note">{tr('Quiet hours delay in-app prompts and local device notifications until the next allowed time.')}</p>
-        {error&&<p className="app-alert" role="alert">{error}</p>}<button className="primary-button reminder-settings-save" disabled={busy}>{tr('Save reminder settings')}</button>
+        {error&&<p className="app-alert" role="alert">{error}</p>}<button className="primary-button reminder-settings-save" disabled={busy || requestingPermission}>{tr('Save reminder settings')}</button>
       </form>
     </Sheet>}
     {sheet?.kind==='failure'&&<Sheet title={tr('Record payment issue')} subtitle={tr('Record an unsuccessful attempt. MOVO will not retry or send money automatically. You can retry manually after resolving the issue.')} onClose={()=>setSheet(null)} label={tr('Record payment issue')}>

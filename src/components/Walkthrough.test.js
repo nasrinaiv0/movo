@@ -4,6 +4,23 @@ import Walkthrough from './Walkthrough';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
+test('the welcome montage has a still fallback and no player or controls with motion disabled', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    act(() => root.render(<Walkthrough onGuide={jest.fn()} onDone={jest.fn()} />));
+    const art = host.querySelector('.intro-art');
+    expect(art.getAttribute('aria-hidden')).toBe('true');
+    expect(art.querySelector('button, [role=button], [tabindex], a')).toBeNull();
+    expect(art.querySelector('.intro-reel img')?.getAttribute('src')).toMatch(/movo-welcome-v1\.webp$/);
+    expect(art.querySelector('video, .intro-scroll-row')).toBeNull();
+    expect(art.querySelector('.aries-mascot')).not.toBeNull();
+    expect(art.querySelector('.jade-cards')).not.toBeNull();
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
 test('the welcome page offers the video without completing setup or creating sample records', () => {
   const app = document.createElement('div'); document.body.appendChild(app);
   const root = createRoot(app); const onDone = jest.fn(); const onGuide = jest.fn();

@@ -12,6 +12,7 @@ const publicFiles = {
   '/index.html': 'text/html', '/splash.js': 'application/javascript', '/manifest.json': 'application/json',
   '/favicon.png': 'image/png', '/shadow/color-mark.png': 'image/png', '/apple-touch-icon.png': 'image/png', '/icon-192.png': 'image/png',
   '/icon-512.png': 'image/png', '/movo-christmas-full.webp': 'image/webp', '/movo-christmas-full-tall.webp': 'image/webp',
+  '/movo-welcome-v1.webp': 'image/webp', '/movo-welcome-v1.mp4': 'video/mp4',
   '/static/js/main.fixture.js': 'application/javascript', '/brands/offline/bank.png': 'image/png',
   '/scrollbars.css': 'text/css', '/fonts/nunito.css': 'text/css', '/fonts/nunito-latin.woff2': 'font/woff2',
   '/static/media/galaxy-pisces.01234567.webp': 'image/webp', '/static/media/pisces.98765432.webp': 'image/webp',
@@ -223,6 +224,14 @@ test('activation accepts the exact waiting revision from one customer tab and cl
   assert.deepEqual((await stub.caches.keys()).sort(), [
     'movo-shell-device-backup', 'movo-web-art-' + revision, 'movo-web-shell-' + revision, 'other-app',
   ].sort());
+});
+
+test('the welcome still works offline without requiring a video download at install', async t => {
+  const { cache, dispatch, revision } = fixture(t);
+  await dispatch('install');
+  const shell = cache('movo-web-shell-' + revision);
+  assert.ok(shell.has('/movo-welcome-v1.webp'));
+  assert.ok(!shell.has('/movo-welcome-v1.mp4'));
 });
 
 test('Galaxy has unique manifest names and uses the verified on-demand artwork cache, including offline reuse', async t => {

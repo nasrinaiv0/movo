@@ -163,6 +163,39 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("XCTAssertTrue(dismissed", welcome)
         self.assertNotIn("dismissWelcome(", other_steps)
 
+    def test_guide_controls_are_checked_in_both_sizes_and_reading_mode(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        guide = source.split("case .guide:", 1)[1].split("case .walkthrough:", 1)[0]
+        for label in ("Enlarge video", "Restore video size", "Read the steps", "Watch the video tutorial"):
+            self.assertIn('web.buttons["' + label + '"]', guide)
+        self.assertLess(guide.index('attach("MOVO-guide-expanded")'), guide.index('attach("MOVO-guide-steps")'))
+        self.assertLess(guide.index('attach("MOVO-guide-steps")'), guide.index("tapIfVisible(start"))
+
+    def test_first_guide_frame_must_show_the_button_before_the_first_action(self):
+        # On iPad run 50708638760 the WebView announced Get started while
+        # the kept screen still showed the launch placeholders.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanning", 1)[0]
+        self.assertIn("try visibleGuide", polling)
+        after_capture = polling.split("try visibleGuide", 1)[1]
+        self.assertLess(after_capture.index("systemUptime < wait.deadline"),
+                        after_capture.index('attach("MOVO-first-launch-guide", screenshot:'))
+        self.assertIn("func testGuideLabelContrast", source)
+        self.assertEqual(source.count('attach("MOVO-first-launch-guide"'), 1)
+
+    def test_welcome_inspects_real_buttons_without_sending_any_credentials(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
+        self.assertIn("try checkWelcomeTitle", welcome)
+        self.assertIn('attach("MOVO-welcome")', welcome)
+        self.assertIn('attach("MOVO-sign-in")', welcome)
+        for name in ("Email me a code", "Continue with Apple", "Continue with Google"):
+            self.assertIn('web.buttons["' + name + '"]', welcome)
+            self.assertNotIn('tapIfVisible(web.buttons["' + name + '"]', welcome)
+        self.assertNotIn("typeText", welcome)
+        self.assertIn('web.buttons["Back"]', welcome)
+        self.assertIn('attach("MOVO-appearance")', source)
+
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
@@ -176,6 +209,37 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertNotIn("Date()", polling)
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)
+
+    def test_dock_checks_rendered_icons_on_menu_and_wallet(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn("private func checkDockIcons(", source)
+        self.assertIn("try checkDockIcons(", source.split('attach("MOVO-compact-bottom-dock")', 1)[1].split("let settingsOpened", 1)[0])
+        self.assertIn("try checkDockIcons(", source.split('attach("MOVO-wallet-filters")', 1)[1].split("let cardsFrame", 1)[0])
+
+    def test_compact_dock_exercises_system_hit_testing_and_slides_to_wallet(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn('app.tabBars["movo.chrome.bottom"]', source)
+        self.assertIn("nativeMenu.isSelected", source)
+        self.assertIn("nativeMenu.press(forDuration:", source)
+        self.assertIn("thenDragTo: wallet", source)
+        self.assertIn("wallet.isSelected", source)
+        self.assertIn("XCTAssertGreaterThanOrEqual(tab.height, 44)", source.split("The bottom dock must", 1)[1])
+        self.assertLess(source.index("thenDragTo: wallet"), source.index("Wallet filter missing"))
+
+    def test_wallet_checks_the_pressed_filter_row_and_destination(self):
+        # The Wallet chips use aria-pressed. WebKit may export toggle controls
+        # outside XCUIElementQuery.buttons. Never tap a balance tile as a fallback.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        wallet = source.split('let wallet = app.buttons', 1)[1].split('let planning = web.buttons', 1)[0]
+        self.assertIn('web.descendants(matching: .any)', wallet)
+        self.assertIn('label == %@', wallet)
+        for title in ('"Cards"', '"Banks"', '"E-Wallets"'):
+            self.assertIn(title, wallet)
+        self.assertLess(wallet.index('XCTAssertLessThanOrEqual'), wallet.index('tapIfVisible(banks'))
+        self.assertLess(wallet.index('tapIfVisible(banks'), wallet.index('web.staticTexts["Bank Accounts"]'))
+        self.assertIn('attach("MOVO-wallet-filters")', wallet)
+        self.assertIn('attach("MOVO-wallet-banks")', wallet)
+        self.assertNotIn('coordinate(', wallet)
 
     def test_theme_navigation_checks_the_destination_before_the_icon_picker(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
@@ -480,6 +544,15 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(), recovery=recovery)
         runner.assert_called_once()
         recovery.assert_called_once_with("device1")
+
+    def test_prefers_matching_runtime_over_newer_preview_and_older_default(self):
+        devices = {"devices": {
+            f"com.apple.CoreSimulator.SimRuntime.iOS-{key}": [
+                {"name": "iPhone 17", "udid": key, "isAvailable": True,
+                 "state": "Shutdown" if key == "27-2" else "Booted"}
+            ] for key in ("27-1", "27-2", "27-3")
+        }}
+        self.assertEqual("27-2", smoke.choose_iphone(json.dumps(devices))["udid"])
 
     def test_prefers_newest_ios_runtime_over_booted_older_one(self):
         devices = {"devices": {
