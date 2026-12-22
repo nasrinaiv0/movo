@@ -2,6 +2,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import FinancialPlanning from '../../src/screens/FinancialPlanning';
 import { setLanguage } from '../../src/lib/i18n';

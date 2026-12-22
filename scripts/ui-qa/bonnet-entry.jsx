@@ -10,6 +10,7 @@ import {DEFAULTS, SEASON_IDS} from '../../src/lib/appConfigRules';
 import {SEASONS} from '../../src/lib/seasonalThemes';
 import {ZODIAC} from '../../src/lib/homeHero';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import '../../src/owner/OwnerStudio.css';
 import '../../src/owner/OwnerConsole.css';

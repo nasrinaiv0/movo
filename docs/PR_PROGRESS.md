@@ -1,6 +1,6 @@
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) surfaces, shading and depth
 
-Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
+Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. A review then restored the typing, chosen and keyboard-focus states the new layer had hidden, made the bill payment sheet readable in dark mode, and shades accent cards away from their text so none loses contrast. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
 
 ## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) blank header captures
 

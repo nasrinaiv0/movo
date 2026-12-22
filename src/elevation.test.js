@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { contrastTextForAccent, shadeForAccent } from './lib/accentContrast';
 
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const css = read('Elevation.css').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -32,4 +33,31 @@ test('depth comes from surfaces and shadows, never from a border, a rim or an an
 test('reduced transparency makes every card solid', () => {
   expect(css).toMatch(/prefers-reduced-transparency: reduce\) \{ \.movo-app[^{]*\{ --surface-a: 1; \}/);
   expect(css).toMatch(/\.ios-reduce-transparency [^{]*\{ --surface-a: 1; \}/);
+});
+
+const luminance = rgb => rgb.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+  .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+
+test.each(['#086b3a', '#2f6bff', '#7c4dff', '#ff8a1f', '#d32f2f', '#f4d81c', '#334155', '#efa1f3', '#808080'])(
+  'shading %s never lowers the contrast of the text on it', accent => {
+    const plain = channels(accent);
+    const ink = channels(contrastTextForAccent(accent));
+    const shade = shadeForAccent(accent).split(',').map(Number);
+    const shaded = plain.map((v, i) => v * 0.85 + shade[i] * 0.15);
+    expect(contrast(shaded, ink)).toBeGreaterThanOrEqual(contrast(plain, ink));
+    expect(contrast(shaded, ink)).toBeGreaterThanOrEqual(4.5);
+  }
+);
+
+test('the accent card shades only with the colour that keeps its text readable', () => {
+  const hero = css.match(/--hero-light:([^;]+);/)[1];
+  expect(hero.match(/rgba\(/g)).toHaveLength(hero.match(/var\(--accent-shade/g).length);
+  expect(read('App.js')).toContain("'--accent-shade': shadeForAccent(accentHex)");
+});
+
+test('typing, choosing and keyboard focus stay visible on sheets', () => {
+  const states = css.slice(css.lastIndexOf('.sheet-card.selected'));
+  for (const rule of ['.sheet-card.selected', ':focus-within', '.sheet-close', ':focus-visible']) expect(states).toContain(rule);
 });
