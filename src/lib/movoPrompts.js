@@ -18,3 +18,6 @@ export const MOVO_FINANCIAL_SUGGESTIONS = [
   { label: 'Summarize my recent spending', prompt: 'Summarize my recent spending.' },
   { label: 'Which categories cost me the most?', prompt: 'Which spending categories cost me the most?' }
 ];
+
+// The fixed labels of the chat's shortcut buttons (App.js chatShortcuts). The iPhone app draws only these natively.
+export const CHAT_SHORTCUT_LABELS = ['Expense', 'Income', 'Transfer', 'Scan receipt', 'Today', 'This month', 'Spending chart', 'Income vs expenses', 'Budgets', 'Renewals', 'Transactions', 'Accounts'];

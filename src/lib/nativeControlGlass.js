@@ -1,8 +1,9 @@
-// The glass bridge accepts only Wallet filters and the five account actions.
-// It never reads an input value, a form, a notice, or arbitrary button text.
+// The glass bridge accepts only Wallet filters, the five account actions and NasrinAI's fixed buttons.
+// It never reads an input value, a chat message, a draft, a notice, or arbitrary button text.
 import { WALLET_FILTERS } from './walletAccountFilters';
 import { t as tr } from './i18n';
 import { iconPng } from './nativeIcon';
+import { MOVO_FINANCIAL_SUGGESTIONS, CHAT_SHORTCUT_LABELS } from './movoPrompts';
 
 const FILTER = '.wallet-chip-bar > .chip-row > button[data-chip]';
 const ACCOUNT = [
@@ -12,7 +13,19 @@ const ACCOUNT = [
   ['.auth-card .auth-providers > button.auth-google', 'google'],
   ['.auth-card .auth-form:not(.auth-code-form) > button.auth-submit', 'email'],
 ];
-const SELECTOR = [FILTER, ...ACCOUNT.map(([selector]) => selector)].join(',');
+// NasrinAI's own buttons (owner, 2026-12-22). The message field stays a web text field: iOS already draws its caret,
+// selection and keyboard, and its text must never reach this bridge.
+const CHAT = [
+  ['.movo-ai-suggestions > button', 'suggestion'],
+  ['.movo-ai-composer .movo-ai-shortcuts > button', 'shortcut'],
+  ['.movo-ai-composer-bar > button.movo-ai-send', 'send'],
+  ['.movo-ai-composer-bar > button.movo-ai-circle', 'circle'],
+];
+const CHAT_SCREEN = '.movo-ai-chat';
+const MAX_CHAT = 20; // ControlGlass.swift refuses more
+const SHORTCUT_FADE = 28; // the row fades out over its last 28px (App.css)
+const selectorOf = list => list.map(([selector]) => selector);
+const SELECTOR = [FILTER, ...selectorOf(ACCOUNT), ...selectorOf(CHAT)].join(',');
 const SKIP = '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"]';
 const FILTER_ATTR = 'data-native-filter';
 const ACTION_ATTR = 'data-native-action';
@@ -31,8 +44,39 @@ function entering(nodes, app) {
   return false;
 }
 
+const palette = (node, view) => {
+  const style = view.getComputedStyle(node.closest('.movo-app'));
+  return { fill:style.getPropertyValue('--accent').trim(), ink:style.getPropertyValue('--on-accent').trim() };
+};
+
+/** One of NasrinAI's fixed buttons, or null while it is loading, wrapped, faded, clipped or partly covered. */
+function chatControl(node, kind, frame, view) {
+  const { x, y, width, height, font } = frame;
+  const doc = node.ownerDocument;
+  // The composer and the bars float over the conversation, so check the edges as well as the centre.
+  if (doc.elementFromPoint && [y + 2, y + height - 2].some(edge => !node.contains(doc.elementFromPoint(x + width / 2, edge)))) return null;
+  if (!node.querySelector('svg')) return null;
+  const item = { ...frame, kind, enabled:!node.disabled };
+  if (kind === 'send') return { ...item, title:tr('Send message'), ...palette(node, view) };
+  if (kind === 'circle') return { ...item, title:tr('NasrinAI'), selected:node.getAttribute('aria-pressed') === 'true' };
+  const title = node.textContent.trim();
+  if (kind === 'suggestion') {
+    if (!MOVO_FINANCIAL_SUGGESTIONS.some(({ label }) => label === title)) return null;
+    // One wrapped row at a large text size keeps the whole list in WebKit, so the rows never look mixed.
+    const wrapped = Array.from(node.parentElement.children).some(row => (row.querySelector('span')?.getBoundingClientRect().height || 0) > font * 2);
+    return wrapped ? null : { ...item, title };
+  }
+  if (!CHAT_SHORTCUT_LABELS.some(label => tr(label) === title)) return null;
+  const row = node.parentElement.getBoundingClientRect();
+  const rtl = view.getComputedStyle(node.parentElement).direction === 'rtl';
+  const start = row.left + (rtl ? SHORTCUT_FADE : 0), end = row.right - (rtl ? 0 : SHORTCUT_FADE);
+  const box = node.getBoundingClientRect();
+  return box.left < start - 1 || box.right > end + 1 ? null : { ...item, title };
+}
+
 function measure(node, pressed, view) {
-  if (node.disabled || node.closest(SKIP)) return null;
+  const chat = CHAT.find(([selector]) => node.matches(selector))?.[1];
+  if ((node.disabled && !chat) || node.closest(SKIP)) return null;
   const box = node.getBoundingClientRect();
   const viewport = view.visualViewport;
   const x = box.left - (viewport?.offsetLeft || 0);
@@ -55,6 +99,7 @@ function measure(node, pressed, view) {
     if (!title || title.length > 80) return null;
     return { ...frame, kind:'filter', title, selected:node.getAttribute('aria-pressed') === 'true' };
   }
+  if (chat) return chatControl(node, chat, frame, view);
   const kind = ACCOUNT.find(([selector]) => node.matches(selector))?.[1];
   if (!kind) return null;
   const title = kind === 'email' ? tr('Email me a code') : kind === 'signup' ? tr('Sign up')
@@ -62,8 +107,7 @@ function measure(node, pressed, view) {
   // Leave loading, wrapping, or differently labelled actions wholly in WebKit.
   if (node.textContent.trim() !== title.replace('{brand}', '').trim() || height > 2 * frame.font + 30) return null;
   if (kind === 'email') {
-    const palette = view.getComputedStyle(node.closest('.movo-app'));
-    return { ...frame, kind, title, fill:palette.getPropertyValue('--accent').trim(), ink:palette.getPropertyValue('--on-accent').trim() };
+    return { ...frame, kind, title, ...palette(node, view) };
   }
   const svg = node.querySelector('svg');
   return svg ? { ...frame, kind, title } : null;
@@ -100,7 +144,8 @@ export function startControlGlass(bridge) {
     }
     const scope = app.querySelector('.movo-intro, .auth-card') || app;
     const nodes = scope.querySelectorAll(SELECTOR);
-    if (!nodes.length || nodes.length > WALLET_FILTERS.length || entering(nodes, app)) { clear(); return; }
+    const limit = scope.querySelector(CHAT_SCREEN) ? MAX_CHAT : WALLET_FILTERS.length;
+    if (!nodes.length || nodes.length > limit || entering(nodes, app)) { clear(); return; }
     const controls = [], next = [];
     for (const node of nodes) {
       const item = measure(node, pressed, view);

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CONFIRM_MS, ICON_TIMEOUT_MS, ORB_PX, SYNC_DEADLINE_MS, iconMarkup, readChrome, startNativeChrome } from './nativeChrome';
+import { TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -569,5 +570,14 @@ describe('native dock icons', () => {
     expect(markup).toContain('width="72" height="72"');
     expect(markup).toContain('fill="#000000"');
     expect(markup).not.toContain('<circle cx="20"');
+  });
+
+  test('bottom bar tabs are 28pt and their Plus grows with them', () => {
+    const markup = iconMarkup(mark(), { size: TAB_ICON_PX });
+    expect(TAB_ICON_PX).toBe(84);
+    expect(markup).toContain('width="84" height="84"');
+    const plus = iconMarkup(mark(), { original: true, orb: { ink: '#777777', mark: TAB_PLUS_MARK } });
+    expect(plus).toContain('x="4" y="4" width="32" height="32"');
+    expect(plus).toContain(`width="${ORB_PX}" height="${ORB_PX}"`);
   });
 });

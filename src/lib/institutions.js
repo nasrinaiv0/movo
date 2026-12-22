@@ -156,6 +156,9 @@ function findInstitutionForLogo(name) {
   })) || null;
 }
 
+/** True for a bank or wallet in MOVO's own list, whether or not this build may show its logo. */
+export const isKnownInstitution = name => Boolean(findInstitutionForLogo(String(name || '').trim()));
+
 /** Ordered, curated logo sources: Google favicon first, official favicon second. Unknown names never become domains. */
 export function institutionLogoCandidates(name, options = {}) {
   if (!thirdPartyArtworkAllowed()) return [];

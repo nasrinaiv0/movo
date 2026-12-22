@@ -6,7 +6,7 @@ import { ChristmasBonnetContext, CostumeSample } from '../components/ChristmasBo
 import { activeMascotCostume } from '../lib/christmasBonnet';
 import LoadingScreen from '../components/LoadingScreen';
 import { ANNOUNCEMENT_TONES, DEFAULTS, LOADING_PALETTES as PALETTE_IDS, REVIEW_BOUNDS, SEASON_IDS, validateConfig } from '../lib/appConfigRules';
-import { MovoMark } from '../components/MovoLogo';
+import { LoadingMark } from '../components/MovoLogo';
 import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, launchSeason, loadingScreenFor, splashStyle } from '../lib/loadingScreen';
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
@@ -186,7 +186,7 @@ export function SplashPreview({ value, season }) {
   const christmas = season?.id === 'christmas';
   return <div className={'occ-splash-preview' + (colors ? '' : ' system')} data-palette={colors ? 'owner' : undefined} style={splashStyle(colors)} data-season={season?.id || 'none'}>
     {season && !christmas && <SeasonalDecor season={season} className="occ-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" />}
-    <MovoMark loading className="loading-mark" size={64} />
+    <LoadingMark size={64} />
     <strong>{christmas ? DEFAULT_TITLE : ((value.enabled && value.title.trim()) || DEFAULT_TITLE)}</strong>
     <small>{christmas ? 'Merry Christmas' : ((value.enabled && value.tagline.trim()) || DEFAULT_TAGLINE)}</small>
   </div>;

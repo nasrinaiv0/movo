@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { isNativeApp } from './platform';
 import { MovoNative } from './native';
 import { applyIosInterface } from './iosInterface';
-import { iconPng, ICON_TIMEOUT_MS } from './nativeIcon';
+import { iconPng, ICON_TIMEOUT_MS, TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 
 export { ICON_TIMEOUT_MS, ORB_PX, iconMarkup } from './nativeIcon';
 
@@ -150,15 +150,17 @@ export function startNativeChrome() {
     const quickAddButton = state.buttons.tabs.find(b => b.classList.contains('nav-center'));
     const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
     const ink = toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill;
-    const quickAddPaint = { ink: quickAddInk || ink };
+    const bottom = state.dock.placement === 'bottom';
+    const quickAddPaint = { ink: quickAddInk || ink, ...(bottom && { mark: TAB_PLUS_MARK }) };
+    const tabSize = bottom ? TAB_ICON_PX : undefined;
     // Don't rasterize the dock underneath the first-run guide or an overlay.
     const visibleTabs = state.dock.hidden ? [] : state.dock.tabs;
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
-      Promise.all(visibleTabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined))),
+      Promise.all(visibleTabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined, tabSize))),
       // The active tab shows the same filled glyph as the web dock.
-      Promise.all(visibleTabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
+      Promise.all(visibleTabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive, false, undefined, tabSize)))),
     ]);
     const payload = {
       theme: state.appearance === 'system' && root.classList.contains('ios-system-appearance') ? 'system' : dark ? 'dark' : 'light',
