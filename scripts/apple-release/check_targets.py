@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from release import (NOTICE_SOURCE, PROJECT, app_paths, check_companion, check_disclosures, check_info,
-                     file_sha256, verify_resources)
+                     file_sha256, ios_toolchain, verify_resources)
 from intent_metadata import check_intents
 from signing import WATCH, Held, ipa_bundles, require
 
@@ -31,6 +31,8 @@ def check_watch_product(products):
     require(info.get('CFBundleIdentifier') == WATCH and info.get('CFBundlePackageType') == 'APPL',
             'Expected the MOVOWatch application.')
     check_companion(info)
+    require(ios_toolchain.matches_product(info, 'watchsimulator'),
+            f'Expected Xcode {ios_toolchain.BUILD} and watchsimulator{ios_toolchain.VERSION}.')
     require(info.get('CFBundleSupportedPlatforms') == ['WatchSimulator']
             and info.get('DTPlatformName') == 'watchsimulator', 'Expected a watchOS Simulator product.')
     binary = app / 'MOVOWatch'

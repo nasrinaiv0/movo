@@ -4,6 +4,7 @@ import Icon from './Icon';
 import {t as tr} from '../lib/i18n';
 import {newRecordId} from '../lib/recordId';
 import {getWithdrawalHistory,requestWithdrawal} from '../lib/referrals';
+import { getFormatLocale } from '../lib/format';
 
 export async function readPaymentQr(file){
   if(!file || !['image/png','image/jpeg'].includes(file.type) || file.size>2*1024*1024) throw Error('invalid_payment_qr');
@@ -88,6 +89,6 @@ export default function ReferralWithdrawal({session,points,enabled,onBalance}){
       <button type="submit" className="primary-button" disabled={busy||reading||!qr||!Number.isInteger(count)||count<1||count>100||cost>points}>{tr('Request withdrawal')}</button>
     </form>}
     {notice&&!fileError&&<p role="status" className="referral-note">{notice}</p>}
-    {requests.length>0&&<section className="referral-v2-history"><h3>{tr('Withdrawal history')}</h3>{requests.map(row=><div className="referral-v2-history-row" key={row.id}><span><strong>₱{(row.amount_centavos/100).toLocaleString('en-PH')}</strong><small>{row.points.toLocaleString()} {tr('Points')}</small></span><span className={'referral-v2-state state-'+row.state}>{tr(stateLabels[row.state]||'Unavailable')}</span></div>)}</section>}
+    {requests.length>0&&<section className="referral-v2-history"><h3>{tr('Withdrawal history')}</h3>{requests.map(row=><div className="referral-v2-history-row" key={row.id}><span><strong>₱{(row.amount_centavos/100).toLocaleString('en-PH')}</strong><small>{row.points.toLocaleString(getFormatLocale())} {tr('Points')}</small></span><span className={'referral-v2-state state-'+row.state}>{tr(stateLabels[row.state]||'Unavailable')}</span></div>)}</section>}
   </section>;
 }

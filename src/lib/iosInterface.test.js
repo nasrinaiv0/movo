@@ -15,21 +15,19 @@ afterEach(() => { stop?.(); stop = null; platform.mockRestore(); native.mockRest
 
 test('device text scale and accessibility changes update shared presentation without changing stored preferences', () => {
   const before = localStorage.length;
-  applyIosInterface({ textScale: 1.65, topBarHeight: 88, dockClearance: 66, railWidth: 76, supportsSystemAppearance: true, colors: { panel: 'rgba(28, 28, 30, 1)', separator: 'invalid' }, reduceMotion: true, reduceTransparency: true, boldText: true, increaseContrast: true });
+  applyIosInterface({ textScale: 1.65, topBarHeight: 88, railWidth: 76, supportsSystemAppearance: true, colors: { panel: 'rgba(28, 28, 30, 1)', separator: 'invalid' }, reduceMotion: true, reduceTransparency: true, boldText: true, increaseContrast: true });
   const root = document.documentElement;
   expect(root.style.getPropertyValue('--ios-text-scale')).toBe('1.65');
   expect(root.style.getPropertyValue('--native-top-height')).toBe('88px');
-  expect(root.style.getPropertyValue('--native-dock-clearance')).toBe('66px');
   expect(root.style.getPropertyValue('--native-rail-width')).toBe('76px');
   expect(root.style.getPropertyValue('--ios-panel-bg')).toBe('rgba(28, 28, 30, 1)');
   expect(root.style.getPropertyValue('--ios-separator')).toBe('');
   expect(root.classList.contains('ios-reduce-motion')).toBe(true);
   expect(root.classList.contains('ios-reduce-transparency')).toBe(true);
   expect(localStorage.length).toBe(before);
-  applyIosInterface({ textScale: NaN, topBarHeight: -10, dockClearance: 9, reduceMotion: false });
+  applyIosInterface({ textScale: NaN, topBarHeight: -10, reduceMotion: false });
   expect(root.style.getPropertyValue('--ios-text-scale')).toBe('1.65');
   expect(root.style.getPropertyValue('--native-top-height')).toBe('88px');
-  expect(root.style.getPropertyValue('--native-dock-clearance')).toBe('66px');
   expect(root.classList.contains('ios-reduce-motion')).toBe(false);
   root.removeAttribute('style'); root.className = '';
 });
@@ -123,4 +121,9 @@ test('native button height tracks Dynamic Type without persisting or accepting u
   stop();
   stop = null;
   expect(height()).toBe('');
+});
+
+test('the Total Balance eye keeps its tap area without taking 44px from the fixed-height card', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../App.css'), 'utf8');
+  expect(css).toContain('.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }');
 });

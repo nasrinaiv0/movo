@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { observeSupabaseFetch } from './cloudEvents';
 import { isNativeApp } from './platform';
 import { nativeSecureAuthStorage } from './nativeSecureAuthStorage';
 
@@ -9,6 +10,6 @@ export const supabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 export const supabase = supabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', ...(isNativeApp() ? { storage: nativeSecureAuthStorage } : {}) },
-      global: { headers: { 'X-Client-Info': 'movo-web' } },
+      global: { fetch: observeSupabaseFetch(supabaseUrl), headers: { 'X-Client-Info': 'movo-web' } },
     })
   : null;

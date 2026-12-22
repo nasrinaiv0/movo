@@ -16,6 +16,9 @@ import { CACHE_PREFIX, encryptFinancialCache, decryptFinancialCache } from './fi
 const MAX_CHARS = 2_000_000;
 const OWNER = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const locks = new Map();
+// Keep offline read-through lists usable for screens without certifying them as fresh cloud data.
+const fallbacks = new WeakSet();
+export const isOfflineFallback = rows => fallbacks.has(rows);
 let observedOwner;
 let ownerGeneration = 0;
 let watchingOwner = false;
@@ -181,7 +184,7 @@ export async function cachedList(name, load, variant = '', { latest = false } = 
       const cached = await readCachedList(ownerId, exact) ||
         (variant && latest ? await readCachedList(ownerId, name) : null);
       assertCurrentOwner();
-      if (cached) return cached.rows;
+      if (cached) { fallbacks.add(cached.rows); return cached.rows; }
     }
     throw cause;
   }

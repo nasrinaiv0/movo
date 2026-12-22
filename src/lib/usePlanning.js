@@ -4,6 +4,7 @@ import { billsSummary } from './bills';
 import { listBillPayments, listOccurrences } from './billsRepository';
 import { listGoalAllocations, listGoals, listLoans, listReceivables, listPlanAllocations } from './obligationsRepository';
 import { creditCardOutstanding, planGoalData, subscriptionBillData } from './financialPlanningIntegrations';
+import { t as tr } from './i18n';
 
 /*
  * Financial planning data shared by the Financial planning screen and the Home summary card:
@@ -99,8 +100,8 @@ export default function usePlanning(c, horizon = 62, readOnlyBills = null) {
     if (generation.current !== request) return;
     setSnapshot({ scope, data: { loans, receivables, goals, allocations, planAllocations, occurrences, payments, cachedBills },
       error: failed
-      ? (offline ? 'Some records have not been saved on this device yet. They appear once you are back online.'
-        : 'Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.')
+      ? (offline ? tr('Some records have not been saved on this device yet. They appear once you are back online.')
+        : tr('Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.'))
       : '' });
   }, [cloud, offline, ready, scope, horizon, owner, requestedDay, readOnlyBills]);
 
@@ -109,7 +110,7 @@ export default function usePlanning(c, horizon = 62, readOnlyBills = null) {
     const promise = reload();
     const request = generation.current;
     promise.catch(() => {
-      if (generation.current === request) setSnapshot({ scope, data: empty, error: 'Financial data could not be loaded. Please refresh.' });
+      if (generation.current === request) setSnapshot({ scope, data: empty, error: tr('Financial data could not be loaded. Please refresh.') });
     });
     return () => { active.current = null; generation.current += 1; };
   }, [reload, scope, c.accountsView]);

@@ -84,6 +84,8 @@ test('seasonal artifact signing is independent of TestFlight and cannot publish 
   const primary = original.codemagic.slice(0, offset);
   const seasonal = original.codemagic.slice(offset);
   const mutations = [
+    ["xcode: '27.2'", "xcode: latest"],
+    ['python3 scripts/apple-release/release.py tools', 'echo skip SDK verification'],
     ['npm@11.19.1 ci', 'npm install # npm ci'],
     ['distribution_type: app_store', 'distribution_type: development'],
     ['bundle_identifier: com.nasrinai.movo', 'bundle_identifier: com.example.movo'],

@@ -7,6 +7,7 @@ import CardArt from '../components/CardArt';
 import LoyaltyCardFace from '../components/LoyaltyCardFace';
 import CardDeck, { CardPile, LANDSCAPE_FX, PORTRAIT_FX } from '../components/CardDeck';
 import CardStyleSheet from '../components/CardStyleSheet';
+import EmptyState from '../components/EmptyState';
 import { RootHeader, Chips, SectionTitle, Sparkline, MiniBars, Tile, TransactionRow, Sheet, Money, Trend, EmptyAction } from '../components/ui';
 import AccountTile, { styleFor } from '../components/AccountTile';
 import AccountBrandMark from '../components/AccountBrandMark';
@@ -151,7 +152,7 @@ export default function Wallet({ c }) {
         {withLoyalty && !!loyaltyCards.length && <section className="wallet-card-grid" aria-label={tr('Memberships & rewards')}>{renderLoyaltyCards()}</section>}
       </>
     : <section className={'wallet-card-grid at-' + wv.view} aria-label={tr('Wallet accounts')}>
-        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} aria-label={tr('Open {name}', { name: a.name })} onClick={() => openAccount(a)}>{cardVisual(a, 'landscape')}</button>)}
+        {items.map(a => <button type="button" className="wallet-card-item" key={a.id} onClick={() => openAccount(a)}><span className="sr-only">{tr('Open {name}', { name: a.name })}</span>{cardVisual(a, 'landscape')}</button>)}
         {withLoyalty && renderLoyaltyCards()}
       </section>);
   const actions = [['plus', 'Add Transaction', () => openForm('expense')], ['transfer', 'Record Transfer', () => openForm('transfer')], ['card', 'Add Card', () => setSheet({ name: 'account', type: 'card' })], c.openScanner ? ['scan', 'Scan Receipt', c.openScanner] : null].filter(Boolean);
@@ -201,7 +202,7 @@ export default function Wallet({ c }) {
       { icon: 'plus', label: tr('New account'), onClick: () => setAddPick(true), className: 'accent' },
     ]} />
     <div className="chip-bar wallet-chip-bar">
-      <Chips label={tr('Filter wallet accounts')} items={FILTERS.map(key => ({ key, label: tr(FILTER_LABEL[key] || key) }))} value={walletFilter === 'Cash & Other' ? 'Others' : walletFilter} onChange={setWalletFilter} />
+      <Chips adaptive label={tr('Filter wallet accounts')} items={FILTERS.map(key => ({ key, label: tr(FILTER_LABEL[key] || key) }))} value={walletFilter === 'Cash & Other' ? 'Others' : walletFilter} onChange={setWalletFilter} />
     </div>
 
     {walletFilter === 'All' && <EditableBoxes title={tr('Wallet')} boxes={boxes} layout={prefs.layouts?.wallet} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), wallet: l })} />}
@@ -241,16 +242,14 @@ export default function Wallet({ c }) {
         <SectionTitle action={tr('See All')} onAction={() => go('Transactions')}>{tr('Recent Transactions')}</SectionTitle>
         <section className="card list-card">{cardTx.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}{!cardTx.length && <p className="empty">{tr('No transactions for this card yet.')}</p>}</section>
       </div>
-    </div> : <div className="card empty-card">
-      <div className="empty-preview" aria-hidden="true">
+    </div> : <EmptyState title={tr('No cards yet')} body={tr('Add a card, then dress it with any of 270+ stickers.')} preview={<div className="empty-preview" aria-hidden="true">
         <CardArt preview show a={{ id: 'sample-card', name: 'Your Bank', institution_name: 'Visa', mask: '1234', balance: 0, currency: 'PHP' }} />
-      </div>
-      <h3>{tr('No cards yet')}</h3><p>{tr('Add a card, then dress it with any of 270+ stickers.')}</p><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></div>)}
+      </div>}><button type="button" className="primary-button" onClick={() => setSheet({ name: 'account', type: 'card' })}>{tr('Add card')}</button></EmptyState>)}
 
     {(walletFilter === 'Bank Accounts' || walletFilter === 'E-Wallets' || walletFilter === 'Others' || walletFilter === 'Cash & Other') && <>
       {!['Others','Cash & Other'].includes(walletFilter) && <SectionTitle>{tr(walletFilter)}</SectionTitle>}
       {(list.length > 0 || (['Others', 'Cash & Other'].includes(walletFilter) && loyaltyCards.length > 0)) && renderAccounts(list, ['Others', 'Cash & Other'].includes(walletFilter))}
-      {!list.length && !loyaltyCards.length && <div className="card empty-card"><Icon name={walletFilter === 'Bank Accounts' ? 'bank' : 'wallet'} size={28} /><h3>{tr(`No ${walletFilter.toLowerCase()} yet`)}</h3><p>{tr('Add an account to start organizing your finances.')}</p></div>}
+      {!list.length && !loyaltyCards.length && <EmptyState mascot="welcome" title={tr(`No ${walletFilter.toLowerCase()} yet`)} body={tr('Add an account to start organizing your finances.')}><button type="button" className="primary-button" onClick={() => setAddPick(true)}>{tr('Add account')}</button></EmptyState>}
     </>}
 
 
@@ -293,8 +292,8 @@ export default function Wallet({ c }) {
       </div>
       <p className="fineprint">{tr('MOVO records the amount; it does not move real money.')}</p>
     </Sheet>}
-    {addPick && <Sheet title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
-      <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
+    {addPick && <Sheet className="new-account-sheet" title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
+      <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" data-guide-account={type} key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
     </Sheet>}
   </>;
 }

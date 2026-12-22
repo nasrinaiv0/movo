@@ -3,6 +3,7 @@ import useWidgetLaunch from './companion/widgets/launch';
 import { useProfileGate } from './companion/accounts/protection';
 import ProfileGate from './companion/accounts/ProfileGate';
 import { maskEmail } from './lib/emailPrivacy';
+import { sameProviderLogin } from './lib/authIdentity';
 import { watchWebAppUpdates } from './lib/webAppUpdate';
 import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
 import { useProfilePhoto } from './lib/useProfilePhoto';
@@ -30,7 +31,7 @@ import { startEdgeSwipeBack } from './lib/edgeSwipeBack';
 import { appIconById, appIconUnlocked } from './lib/appIcons';
 import { setNativeAppIcon } from './lib/native';
 import PlanOffer from './components/PlanOffer';
-import { activateNativeReferral, claimReferralCode, clearPendingReferralCode, pendingReferralSubmission } from './lib/referrals';
+import { activateNativeReferral, pendingReferralSubmission, submitPendingReferral } from './lib/referrals';
 import { UsageSheet } from './screens/Settings';
 import './components/Plans.css';
 import { applyCardPayments } from './lib/creditCard';
@@ -48,11 +49,14 @@ import './DeviceLayout.css';
 import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
+import './Responsive.css';
 import './LiquidGlass.css';
+import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
+import SessionDevices, {deviceName} from './components/SessionDevices';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
-import { Sheet, SubHeader, BellActivity } from './components/ui';
+import { Sheet, SubHeader, BellActivity, TransactionBalanceChange } from './components/ui';
 import ReconnectSyncPrompt from './components/ReconnectSyncPrompt';
 import { PLAN_LABELS } from './lib/planAccess';
 import { startAndroidPower } from './companion/androidPower';
@@ -68,6 +72,7 @@ import { useDocumentVisible } from './lib/useDocumentVisible';
 import { canOfferBriefing, matchesWorkspace } from './lib/habitInsights';
 import { BriefingSheet } from './components/Briefing';
 import MovoGuide from './components/MovoGuide';
+import LiveGuide from './components/LiveGuide';
 import Walkthrough from './components/Walkthrough';
 import SetupAgreement from './components/SetupAgreement';
 import CloudPlanNotice from './components/CloudPlanNotice';
@@ -79,19 +84,24 @@ import CardArt from './components/CardArt';
 import AccountTile from './components/AccountTile';
 import LoggedBurst from './components/LoggedBurst';
 import { useLayout } from './lib/layout';
+import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
 import { buildChatChart, chartSummary, CHART_PROMPTS } from './lib/chatCharts';
 import { updateStreak, newlyEarned } from './lib/streak';
 import { MovoMark } from './components/MovoLogo';
 import { findDuplicate, refOf } from './lib/duplicates';
-import { mergePreferences, mergePreferencesThreeWay, sameValue, stableJson, unionById, cloudSafePreferences } from './lib/prefsMerge';
+import { sameValue, cloudSafePreferences } from './lib/prefsMerge';
+import { checkpointFor, combineArtwork, isOlderSettings, isSettingsDirty, preferenceRetryDelay, publishSettings,
+  readAccountSettings, restoreSettings, shareSettings } from './lib/preferenceReplication';
 import { sameTransferCurrency } from './lib/transferCurrency';
-import { buildSystemNotices, notificationBody, isQuiet, deviceLabel, showSystemNotification, pushGranted } from './lib/alerts';
+import { buildSystemNotices, notificationBody, isQuiet, showSystemNotification, pushGranted } from './lib/alerts';
 import { lockState } from './lib/appLock';
 import { buildBriefing } from './lib/insights';
 import { summarize as summarizeSubscriptions, billingDate, subscriptionPaymentAccountId, revertSubscriptionPayment, restoreSubscriptionPayment } from './lib/subscriptions';
 import Settings, { Appearance, NotificationSettings, ThemeSheet } from './screens/Settings';
+import AriesMascot from './components/AriesMascot';
+import PlanGate from './components/PlanGate';
 import Notifications, { NotificationDetail, buildNotifications } from './screens/Notifications';
 import { supabase, supabaseConfigured } from './lib/supabaseClient';
 import { viewAfterAuthenticatedSession, safeNativeOAuthStage } from './lib/nativeAuthReturnState';
@@ -121,8 +131,8 @@ import { evaluate } from './lib/calc';
 import { limitName, limitCategoryName, limitPeriod, spendingLimitProgress } from './lib/spendingLimits';
 import { accountBalance, accountAvailableBalance, savingsBalance } from './lib/financeCalculations';
 import { buildTransactionRunningBalances } from './lib/transactionRunningBalances';
-import { listAccountingPostings, listAccountingActivities, reverseAllocationEvent, listLoans, listReceivables, createLoan, createReceivable } from './lib/obligationsRepository';
-import { getCurrentSession, listAccounts, listTransactions, createAccount, updateAccount, createTransaction, updateTransaction, deleteTransaction, restoreTransactionLinks, signOut, listBudgets, createBudget, updateBudget, removeBudget, deleteAllCloudData, deleteMyAccount, loadPreferences, savePreferencesIfUnchanged, listAutomationInbox, resolveAutomationInboxItem, listArchivedAutomations, deleteAutomationInboxItem, purgeArchivedAutomations, finishOAuth } from './lib/financeRepository';
+import { reverseAllocationEvent, listLoans, listReceivables, createLoan, createReceivable } from './lib/obligationsRepository';
+import { getCurrentSession, listAccounts, listTransactions, createAccount, updateAccount, createTransaction, updateTransaction, deleteTransaction, restoreTransactionLinks, signOut, createBudget, updateBudget, removeBudget, deleteAllCloudData, deleteMyAccount, loadPreferences, savePreferencesIfUnchanged, resolveAutomationInboxItem, listArchivedAutomations, deleteAutomationInboxItem, purgeArchivedAutomations, finishOAuth } from './lib/financeRepository';
 import { addToArchive, archiveEntry, purgeArchive, removeFromArchive } from './lib/archive';
 import { listenForAndroidBack, listenForAppUrls, listenForWearActions } from './lib/native';
 import { startNativeChrome } from './lib/nativeChrome';
@@ -137,31 +147,34 @@ import { monthOverMonth } from './lib/trend';
 import { totalBalance, balanceAsOf } from './lib/totalBalance';
 import { mascotTheme, mascotClasses, appearancePatch } from './lib/mascotTheme';
 import { MascotAtmosphere } from './components/GalaxyMascots';
-import { readableAccent, contrastTextForAccent } from './lib/accentContrast';
+import { readableAccent, contrastTextForAccent, shadeForAccent } from './lib/accentContrast';
+import { DEFAULT_DEPTH, reliefFor } from './lib/depth';
 import { isWinter, scenerySrc, veilFor, loadSceneryPhoto, saveSceneryPhoto } from './lib/scenery';
 import { effectiveScenery, seasonalOn } from './lib/seasonalScenery';
 import { loadLocalTransactions, saveLocalTransactions, loadLocalAccounts, saveLocalAccounts, clearLocalFinanceData } from './lib/localFinanceStore';
 import { loadOfflineWorkspace, saveOfflineWorkspace, updateOfflineWorking, clearOfflineWorkspace, recordOfflineDeletions, restoreOfflineRows, holdOfflineWorkspaceForApproval } from './lib/offlineWorkspaceStore';
-import { reconcileAndCommitOfflineWorkspace } from './lib/offlineSyncTransport';
+import { observeCloudChanges } from './lib/cloudEvents';
+import { checkedWorkspace } from './lib/checkedWorkspace';
 import { unsyncedChangeCount } from './lib/unsyncedChanges';
 import { ConfirmProvider, deleteRecord, useConfirmController } from './components/ConfirmDialog';
 import { lazyScreen, preloadScreens } from './lib/lazyScreen';
 import { minor } from './companion/units';
 import { newRecordId } from './lib/recordId';
 import { CLOUD_READ_TIMEOUT_MS, CLOUD_WRITE_TIMEOUT_MS, isNetworkFailure, withTimeout } from './lib/networkFailure';
-import { readRequiredFinancialCloudViews } from './lib/cloudFinancialReadGate';
+import { deviceList, isRevoked, readPulse, samePulse } from './lib/liveSessions';
 import { matchesConfirmedOfflineHandoff, planOfflineNetworkTransition } from './lib/offlineHandoffSafety';
-import { assertOfflineSyncOwner, fetchOfflineSyncCloud, insertOfflineAccount, updateOfflineAccountCAS, insertOfflineTransaction, updateOfflineTransactionCAS, deleteOfflineTransactionCAS, uploadOfflineReceipt, offlineUploadProblem } from './lib/offlineSyncCloudAdapter';
+import { offlineUploadProblem } from './lib/offlineSyncCloudAdapter';
 import { canUseFeature } from './lib/planAccess';
-import { planOfflineReconciliation } from './lib/offlineReconciliation';
+import { monitorWorkspace } from './lib/workspaceMonitor';
 import { parseCsvTransactions, transactionFingerprint, findUniqueCsvAccount } from './lib/csvImport';
 import { IMPORT_MAX_BYTES, parseImportFile, planImport } from './lib/dataImport';
 import { money, shown, dayKey, monthKey, monthLabel, longDate, timeLabelFull, BUCKETS, bucketOf, setFormatLocale, setBaseCurrency, formatDate } from './lib/format';
 import { ACCENTS } from './screens/Settings';
 import { buildCsv } from './lib/csvExport';
-import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope } from './lib/ownerPreferences';
+import { addLedgerRows } from './lib/ledgerIdentity';
+import { hasUnassignedPreferences, readPreferenceScope, savePreferenceScope, saveAcknowledgedPreferenceScope, persistOwnerArtwork } from './lib/ownerPreferences';
 import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
-import { clearCustomStickers, getCustomStickers, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
+import { activateCustomStickers, clearCustomStickers, displaySyncedStickers, getCustomStickers, removedStickerIds, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
 import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
@@ -172,14 +185,13 @@ import { activeMascotCostume } from './lib/christmasBonnet';
 import { loadingScreenFor } from './lib/loadingScreen';
 import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
+import StatusNotice from './components/StatusNotice';
 import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey, selectAutomationOwner } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
-import { listBills, listOccurrences, createBill } from './lib/billsRepository';
+import { createBill } from './lib/billsRepository';
 // Small and opened from the dock, so it ships with the shell and opens on the first frame.
 import QuickAddSheet from './components/QuickAddSheet';
 
-// The first screen waits this long at most for the opening sync before showing the saved copy.
-const LAUNCH_SYNC_WAIT_MS = 4000;
 
 /* Loaded on demand (lib/lazyScreen.js): none of these is needed for the first screen; all are preloaded once idle. */
 const ProfileSwitcher = lazyScreen(() => import('./companion/accounts/ProfileSwitcher'));
@@ -211,8 +223,8 @@ const logStamp = (t) => Date.parse(t.created_at || t.occurred_at || t.date || ''
 /** Duplicate warning for a record already logged. */
 const dupText = (d) => tr('Already logged: {merchant} · {amount} on {date}.', { merchant: d.merchant, amount: money(d.amount, d.currency), date: formatDate(d.occurred_at, { month: 'short', day: 'numeric' }, 'md') });
 const DEFAULTS = {
-  theme: 'system', glass: true, clarity: 55, glassEffect: false, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'app', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
-  notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: false, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
+  theme: 'system', glass: true, clarity: 55, glassEffect: false, depth: DEFAULT_DEPTH, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'app', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
+  notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: true, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
   accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', companionMode: 'classic', companionName: '', companionAccent: 'leaf', mascotPaused: false, appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
 };
@@ -226,10 +238,13 @@ const NAV = [['Home', 'home', 'Home'], ['Wallet', 'wallet', 'Wallet'], ['NasrinA
 const BLANK_ACCOUNT = { name: '', account_type: 'bank', institution_name: '', opening_balance: '', creditLimit: '', owedNow: '', currency: '', mask: '', color: '', icon: '', chip: 'gold', contactless: true, cardKind: 'debit', linkedBankId: '' };
 const today = () => new Date().toLocaleDateString('en-CA');
 
+function activateArtwork(owner,scope){
+  activateCustomStickers(scope.stickers,(images,removed)=>persistOwnerArtwork(owner,images,removed),scope.removed);
+}
 function readPrefs(onFailure) {
   try {
     const saved = readPreferenceScope(DEFAULTS, null);
-    if (!replaceCustomStickers(saved.stickers)) throw new Error('sticker_restore_failed');
+    activateArtwork(null,saved);
     return saved.prefs;
   } catch { resetCustomStickerView(); onFailure?.(); return { ...DEFAULTS }; }
 }
@@ -305,25 +320,11 @@ function dataUrlToBlob(dataUrl) {
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return new Blob([bytes], { type });
 }
-function cleanCopyCheck(ownerId, copy, cloud) {
-  const check=planOfflineReconciliation({ownerId,base:copy.baseline,local:copy.working,cloud,
-    groups:['financial_accounts','transactions'],localDeletions:copy.pendingDeletions,deletedRows:copy.deletedRows});
-  const ok=!copy.dirty&&!check.issues.length&&!check.upload.length
-    &&check.conflicts.every(item=>item.reason==='remote_row_missing_without_tombstone');
-  return {ok,changes:check.download.length+check.conflicts.length};
-}
 function App() {
   const [session, setSession] = useState(null);
   // One confirmation dialog for log out and every destructive action (components/ConfirmDialog.js).
-  const { confirm, element: confirmDialog } = useConfirmController();
+  const { confirm, cancel:cancelConfirmation, element: confirmDialog } = useConfirmController();
   const { entitlement, refreshEntitlement, entitlementReady } = usePlanEntitlement(session);
-  const nativeReferralAttempt = useRef('');
-  useEffect(() => {
-    const id = session?.user?.id;
-    if (!id || !session?.access_token || nativeReferralAttempt.current === id) return;
-    nativeReferralAttempt.current = id;
-    activateNativeReferral(session).catch(() => { /* Server retains pending verification; no local reward. */ });
-  }, [session?.user?.id, session?.access_token]);
   const [authReady, setAuthReady] = useState(!supabaseConfigured);
   const [cloudMode, setCloudMode] = useState(false);
   const [offlineOwnerId, setOfflineOwnerId] = useState(null);
@@ -334,7 +335,7 @@ function App() {
   // One automatic sync attempt per reconnection (see the reconnect effect below).
   const autoSyncTriedRef = useRef(false);
   const [autoSyncFailed, setAutoSyncFailed] = useState(false);
-  const syncActiveRef = useRef(false);
+  const syncActiveRef = useRef(null);
   // The clean device copy a sync has just saved, until the screen shows it. Until then an effect from an earlier render
   // still holds the rows from before the sync and must not write them back over that copy.
   const syncedCopyRef = useRef(null);
@@ -360,23 +361,32 @@ function App() {
   const [legalReturnView, setLegalReturnView] = useState('Profile');
   const preferenceBlockedRef = useRef(new Set());
   const [prefs, setPrefsState] = useState(() => readPrefs(() => preferenceBlockedRef.current.add(null)));
+  const [stickerTick,setStickerTick]=useState(0);
   const [preferenceOwner, setPreferenceOwner] = useState(null);
   const preferenceOwnerRef = useRef(null);
   const preferenceRecoveryRef = useRef(new Map());
   const preferenceErasureRef = useRef(false);
   const preferenceEpochRef = useRef(0);
   const preferenceEpoch = preferenceEpochRef.current;
+  // The walkthrough belongs to this visit and this owner. No progress, form
+  // values or identifiers are saved or synchronized.
+  const [tourEpoch, setTourEpoch] = useState(null);
+  const touring = tourEpoch === preferenceEpoch;
+  const closeLiveGuide = useCallback(() => setTourEpoch(null), []);
   const [preferencePersistenceWarning, setPreferencePersistenceWarning] = useState(() => preferenceBlockedRef.current.has(null));
+  const prefsRef = useRef(prefs);
   const setPrefs = useCallback(update => {
     const owner = preferenceOwner;
-    setPrefsState(current => {
-      if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== owner || preferenceErasureRef.current || preferenceBlockedRef.current.has(owner)) return current;
-      return typeof update === 'function' ? update(current) : update;
-    });
+    if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== owner || preferenceErasureRef.current || preferenceBlockedRef.current.has(owner)) return;
+    // Keep the owner-scoped working value current even before React commits a
+    // batched render. A cloud acknowledgement can land in the same batch.
+    const current=prefsRef.current;
+    const next=typeof update === 'function' ? update(current) : update;
+    prefsRef.current=next;
+    setPrefsState(next);
   }, [preferenceOwner, preferenceEpoch]);
   // Cloud Sync paused for lack of a plan: shown as a panel (components/CloudPlanNotice.js), at most once a day.
   const [cloudPlanNotice, setCloudPlanNotice] = useState(false);
-  const prefsRef = useRef(prefs);
   /*
    * Paid features follow the server-verified plan. Offline-first: while Cloud Sync is on but the connection is down
    * (or a sync is waiting), a signed-in owner keeps them on this account's device copy; the entitlement is still the
@@ -391,7 +401,6 @@ function App() {
   const plan = effectiveAccessPlan(entitlement, safeCloudAccess);
   const cloudSyncRequestedRef = useRef(prefs.cloudSyncEnabled !== false);
   const cloudLoadEpochRef = useRef(0);
-  useEffect(() => { if (preferenceOwnerRef.current === preferenceOwner) prefsRef.current = prefs; }, [prefs, preferenceOwner]);
   const [accountQrDisplay, setAccountQrDisplay] = useState({});
   const [qrRetryTick, setQrRetryTick] = useState(0);
   const [fx, setFx] = useState(loadRates);
@@ -427,7 +436,10 @@ function App() {
   const [widgetRequest,setWidgetRequest]=useState(null);
   const [wearLogRequested, setWearLogRequested] = useState(false); // no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(null);
+  const toastTimer = useRef(null);
+  const noticeIndex = useRef(0);
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
   const [localPersistenceWarning, setLocalPersistenceWarning] = useState(() => preferenceBlockedRef.current.has(null));
   const pendingLocalDataRef = useRef(null);
   // Prevent duplicate cloud loads on INITIAL_SESSION, SIGNED_IN and TOKEN_REFRESHED.
@@ -487,10 +499,10 @@ function App() {
       // The local automation credential stays only in the native vault.
       // Preferences mirroring may persist harmless theme/notification settings.
       if (preferenceErasureRef.current || preferenceBlockedRef.current.has(preferenceOwner) || preferenceOwnerRef.current !== preferenceOwner) return;
-      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefs), getCustomStickers());
+      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed);
       setPreferencePersistenceWarning(false);
     } catch { setPreferencePersistenceWarning(true); }
-  }, [prefs, preferenceOwner]);
+  }, [prefs, preferenceOwner, stickerTick]);
   const layout = useLayout();
   // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
   const keepPremiumStyles = can('premiumStickers');
@@ -514,14 +526,22 @@ function App() {
   const endBurst = useCallback(() => setBurst(null), []);
   const dupAck = useRef('');
   const shortcutWrite = useRef(null);
-  const notify = useCallback((msg) => { setToast(msg); window.clearTimeout(window.__movoToast); window.__movoToast = window.setTimeout(() => setToast(''), 2800); }, []);
-  const loadOwnedLocal = useCallback((ownerId) => {
+  const notify = useCallback(msg => {
+    window.clearTimeout(toastTimer.current);
+    // A second save can have identical wording. Give it a full presentation.
+    const next = msg ? { message: msg, id: ++noticeIndex.current } : null;
+    setToast(next);
+    if (next) toastTimer.current = window.setTimeout(() => setToast(value => value === next ? null : value), 2800);
+  }, []);
+  const loadOwnedLocal = useCallback((ownerId,{create=false}={}) => {
+    if(cloudAuthUserRef.current!==ownerId)return false;
     const stored=loadOfflineWorkspace(ownerId);
+    if(!create&&!stored?.lastConfirmedAt&&!stored?.dirty&&!stored?.deviceOnly)return false;
     if (!stored) {
       // A new signed-in owner starts with a separate empty workspace. Never
       // silently attach guest records to this account.
       const empty={financial_accounts:[],transactions:[]};
-      if (!saveOfflineWorkspace(ownerId,{version:2,owner:ownerId,baseline:empty,working:empty,dirty:false}))
+      if (!saveOfflineWorkspace(ownerId,{version:2,owner:ownerId,baseline:empty,working:empty,dirty:false,deviceOnly:true}))
         return false;
     }
     const next=loadOfflineWorkspace(ownerId);
@@ -551,20 +571,6 @@ function App() {
     setNativeAppIcon(null);
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
   }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
-  // Sign-in may complete a submitted referral, never subscription checkout.
-  const referralSubmissionRef = useRef('');
-  useEffect(() => {
-    const id = session?.user?.id;
-    if (!id || !session?.access_token || !prefs.planWelcomeSeen || !entitlement || referralSubmissionRef.current === id) return;
-    const code = pendingReferralSubmission();
-    if (!code) return;
-    referralSubmissionRef.current = id;
-    const account = { access_token: session.access_token };
-    claimReferralCode(account, code).then(() => {
-      if (pendingReferralSubmission() === code) clearPendingReferralCode();
-      activateNativeReferral(account).catch(() => false);
-    }).catch(() => { referralSubmissionRef.current = ''; });
-  }, [session?.user?.id, session?.access_token, prefs.planWelcomeSeen, entitlement]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -598,7 +604,8 @@ function App() {
     try {
       if (preferenceBlockedRef.current.has(owner)) {
         const restored = readPreferenceScope(DEFAULTS, owner);
-        if (!replaceCustomStickers(restored.stickers)) throw new Error('sticker_restore_failed');
+        activateArtwork(owner,restored);
+        prefsSync.current.confirmed=restored.confirmed;
         preferenceBlockedRef.current.delete(owner);
         preferenceRecoveryRef.current.delete(owner);
         clearSurfaces().catch(()=>{});
@@ -606,11 +613,13 @@ function App() {
         prefsRef.current = restored.prefs;
         setPrefsState(restored.prefs);
       }
-      savePreferenceScope(owner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
+      savePreferenceScope(owner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed);
+      livePulse.current=null;
+      syncMonitor.current?.wake();
       setPreferencePersistenceWarning(false);
     } catch {
       setPreferencePersistenceWarning(true);
-      notify('Browser storage is unavailable or full. Export your records and retry.');
+      notify(tr('Browser storage is unavailable or full. Export your records and retry.'));
       return;
     }
     const pending=pendingLocalDataRef.current;
@@ -627,145 +636,202 @@ function App() {
     }
     if(saved)pendingLocalDataRef.current=null;
     setLocalPersistenceWarning(!saved);
-    notify(saved?'Local records saved on this device. Pending changes will sync after verification.':
-      'Browser storage is unavailable or full. Export your records and retry.');
+    notify(saved?tr('Local records saved on this device. Pending changes will sync after verification.'):
+      tr('Browser storage is unavailable or full. Export your records and retry.'));
   }, [rawTxs,localAccounts,cloudMode,session?.user?.id,notify]);
 
-  const launchWaitRef = useRef(0); // cap on how long the launch screen waits for the opening sync
-  const refreshCloud = useCallback(async (user, { allowOffline = false } = {}) => {
-    if (!user || !cloudSyncRequestedRef.current || syncActiveRef.current) return false;
-    syncActiveRef.current=true;
-    const ownerId=user.id;
-    const loadEpoch=++cloudLoadEpochRef.current;
-    setBusy(true);setError('');
-    setSyncState({status:'checking',message:'Checking offline and cloud changes…',uploaded:0,downloaded:0});
-    try {
-      // Never let SIGNED_IN/visibility/online events approve an older offline
-      // journal. Only the explicit Sync local to cloud action may do that.
-      await recoverHybridWorkspace(ownerId);
-      const capturedOperations=(await listOwnerSyncOperations(ownerId)).map(op=>op.id);
-      const waiting=loadOfflineWorkspace(ownerId);
-      if(allowOffline&&waiting){
-        await approveHybridOperations(ownerId,capturedOperations);
-        if(!saveOfflineWorkspace(ownerId,{...waiting,requiresManualSync:false}))
-          throw new Error('Device storage could not save your sync approval.');
-      }
-      if(waiting?.dirty && waiting.requiresManualSync && !allowOffline){
-        setRestoredConnection(true);
-        setSyncState({status:'pending',retry:false,message:'Offline changes are saved. Tap Sync local to cloud to upload them.',uploaded:0,downloaded:0});
-        loadOwnedLocal(ownerId);
+  // Every callback is scoped to both the selected account and the particular
+  // login. A slow sign-in, upload, or previous sign-out cannot settle a newer one.
+  const sessionRef=useRef(null);
+  const authEpoch=useRef(0);
+  // Capture the initiating login, not just the account. A successful old-owner
+  // journal write may remain durable, but must never project into another login.
+  const captureOperation=useCallback(expected=>{
+    const owner=expected?.user?.id||null,cycle=authEpoch.current;
+    const admitted=sameProviderLogin(expected,sessionRef.current);
+    return ()=>admitted&&cycle===authEpoch.current&&owner===cloudAuthUserRef.current&&!logoutRef.current;
+  },[]);
+  const livePulse=useRef(null);
+  const syncMonitor=useRef(null);
+  const logoutRef=useRef(false);
+  const openSession=useRef(null);
+  const invalidateSession=useRef(null);
+  const refreshAttempt=useRef({failures:0,after:0});
+  const localRevision=useRef(0);
+  const [startupProblem,setStartupProblem]=useState(null);
+  const [sessionDevices,setSessionDevices]=useState([]);
+  const [workspaceRevision,setWorkspaceRevision]=useState(0);
+  const prefsSync = useRef({user:'',ready:false,timer:0});
+  const cloudWritesInFlight=useRef(0);
+  const uploadsInFlightRef=useRef(0);
+  const [preferenceIssue,setPreferenceIssue]=useState('');
+  const receivePreferences=useCallback((owner,row)=>{
+    if(preferenceOwnerRef.current!==owner||preferenceBlockedRef.current.has(owner))return false;
+    const sync=prefsSync.current;
+    if(sync.busy){sync.refreshPending=true;return false;}
+    let remote,art;
+    try{
+      const durable=sync.confirmed||readPreferenceScope(DEFAULTS,owner).confirmed;
+      remote=readAccountSettings(row,owner);
+      if(sync.ready&&sync.user===owner&&durable?.stamp===remote.stamp&&
+        sameValue(durable?.base,remote.base)&&sameValue(durable?.stickerIds,remote.stickerIds))return true;
+      if(isOlderSettings(remote.stamp,durable?.stamp)){
+        // A replica may briefly lag a successful write. Try the marker again.
         return false;
       }
-      // A signed-in browser session alone is never a paid cloud entitlement.
-      // Verify before reading or copying a cloud-backed finance workspace.
-      const verified=await withTimeout(refreshEntitlement(),CLOUD_READ_TIMEOUT_MS);
-      // No answer at all means the server could not be reached: keep working on the device and retry later.
-      if(verified===null)throw Object.assign(Error('Cloud is unreachable. Changes are saved on this device and upload automatically when you are back online.'),{retryable:true});
-      if(!canUseFeature(verified,'cloudWrite'))
-        throw Object.assign(Error('Cloud Sync requires verified active access. Local records remain on this device.'),{planRequired:true});
-      if(cloudAuthUserRef.current!==ownerId||!cloudSyncRequestedRef.current||loadEpoch!==cloudLoadEpochRef.current)return false;
-      const today=new Date();
-      const dateKey=d=>String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-      const until=new Date(today);until.setDate(until.getDate()+30);
-      // Never convert a failed financial read into an empty collection. That
-      // would falsely certify a partial device fallback as complete.
-      let {accountsTransactions:rawCloud,postings,activities,inbox:failed,bills,
-        billOccurrences,budgets}=await withTimeout(readRequiredFinancialCloudViews({
-        accountsTransactions:()=>fetchOfflineSyncCloud(ownerId),
-        postings:()=>listAccountingPostings(),
-        activities:()=>listAccountingActivities(),
-        inbox:()=>listAutomationInbox(),
-        bills:()=>listBills(),
-        billOccurrences:()=>listOccurrences(dateKey(until),dateKey(today)),
-        budgets:()=>listBudgets(),
-      }),CLOUD_READ_TIMEOUT_MS);
-      if (cloudAuthUserRef.current!==ownerId || !cloudSyncRequestedRef.current || loadEpoch!==cloudLoadEpochRef.current) return false;
-      let confirmed=rawCloud;
-      let status={status:'synced',message:'Cloud and device account/transaction rows match.',uploaded:0,downloaded:0};
-      const previous=loadOfflineWorkspace(ownerId);
-      if(previous && !previous.dirty){
-        const check=cleanCopyCheck(ownerId,previous,rawCloud);
-        if(!check.ok)
-          throw Error('Cloud and device history differ unexpectedly. Existing offline records were preserved for review.');
-        status={...status,downloaded:check.changes};
-      }
-      if(previous?.dirty){
-        // This same owner-specific entitlement was verified before the read.
-        if (!canUseFeature(verified,'cloudWrite'))
-          throw Object.assign(Error('Offline changes are saved. Active cloud-write plan verification is required to upload them.'),{planRequired:true});
-        // Every cloud step has a deadline, so a slow connection ends this attempt (and the next retry picks up
-        // where it stopped) instead of leaving the sync hanging.
-        const timed=(fn,ms=CLOUD_WRITE_TIMEOUT_MS)=>(...args)=>withTimeout(fn(...args),ms);
-        const result=await reconcileAndCommitOfflineWorkspace({
-          ownerId,workspace:previous,fetchRemote:timed(fetchOfflineSyncCloud,CLOUD_READ_TIMEOUT_MS),
-          insertAccount:timed(insertOfflineAccount),updateAccountCAS:timed(updateOfflineAccountCAS),
-          insertTransaction:timed(insertOfflineTransaction),updateTransactionCAS:timed(updateOfflineTransactionCAS),
-          deleteTransactionCAS:timed(deleteOfflineTransactionCAS),uploadReceipt:timed(uploadOfflineReceipt,CLOUD_READ_TIMEOUT_MS),
-          assertOwner:timed(assertOfflineSyncOwner),
-          shouldContinue:()=>cloudSyncRequestedRef.current && loadEpoch===cloudLoadEpochRef.current,
-        });
-        if(!result.ok){
-          const reasons=result.plan?.counts||{};
-          throw Error('Offline and cloud data need review ('+
-            (reasons.conflicts||0)+' conflicts, '+(reasons.invalid||0)+' invalid groups). Nothing was discarded.');
+      if(!remote.base&&durable?.base)throw Error('preference_revision');
+      art=combineArtwork(durable?.stickerIds,getCustomStickers(),remote.art,removedStickerIds());
+      const merged=restoreSettings(DEFAULTS,prefsRef.current,durable?.base,remote.base);
+      try{
+        const clean=sanitizeNativePreferenceCache(merged);
+        if(remote.base&&remote.stamp){
+          saveAcknowledgedPreferenceScope(owner,clean,art,remote.base,remote.stamp,localStorage,remote.stickerIds);
+        }else{
+          savePreferenceScope(owner,clean,art,localStorage,checkpointFor(remote));
         }
-        // User may have edited another tab while network calls ran.
-        const latest=loadOfflineWorkspace(ownerId);
-        if(!latest||JSON.stringify(latest.working)!==JSON.stringify(previous.working))
-          throw Object.assign(Error('Device records changed during reconciliation. They will upload on the next sync.'),{retryable:true});
-        confirmed={financial_accounts:result.workspace.working.financial_accounts,
-          transactions:result.workspace.working.transactions};
-        status={status:'synced',message:'Account and transaction changes reconciled.',uploaded:result.uploaded,downloaded:result.downloaded};
-        // Reversal RPCs update linked tables. Never cache their pre-mutation values.
-        if(result.uploaded){
-          [postings,activities,bills,billOccurrences,budgets]=await withTimeout(Promise.all([
-            listAccountingPostings(),listAccountingActivities(),listBills(),listOccurrences(dateKey(until),dateKey(today)),listBudgets(),
-          ]),CLOUD_READ_TIMEOUT_MS);
-        }
+      }catch{
+        sync.ready=false;
+        setPreferencePersistenceWarning(true);
+        return false;
       }
-      if(cloudAuthUserRef.current!==ownerId||!cloudSyncRequestedRef.current||loadEpoch!==cloudLoadEpochRef.current)return false;
-      const verifiedCopy=loadOfflineWorkspace(ownerId);
-      const shared={...verifiedCopy?.working,...confirmed,accounting_postings:postings,accounting_activities:activities,
-        financial_bills:bills,bill_occurrences:billOccurrences,budgets};
-      const synced={version:2,owner:ownerId,baseline:shared,working:shared,dirty:false,
-        lastConfirmedAt:new Date().toISOString(),pendingDeletions:{},deletedRows:{}};
-      if(!saveOfflineWorkspace(ownerId,synced))
-        throw Error('Device storage could not hold the reconciled copy. Cloud was not enabled; export records and free space.');
-      syncedCopyRef.current={ownerId,at:synced.lastConfirmedAt,transactions:shared.transactions};
-      await acknowledgeReconciledWorkspace(ownerId,confirmed,capturedOperations);
-      // A sign-out, owner switch or new load may have won while storage acknowledged the write.
-      if (cloudAuthUserRef.current !== ownerId || !cloudSyncRequestedRef.current || loadEpoch !== cloudLoadEpochRef.current) return false;
-      setOfflineOwnerId(ownerId);setLocalAccounts(shared.financial_accounts);setRawTxs(shared.transactions);
-      setCloudAccounts(confirmed.financial_accounts);setCloudPostings(postings||[]);
-      setCloudActivities(activities||[]);setCloudBills(bills||[]);
-      setCloudBillOccurrences(billOccurrences||[]);setCloudBudgets(budgets||[]);
-      setInbox(failed||[]);setCloudMode(true);setSyncState(status);
-      setRestoredConnection(false);
-      lastSyncRetryRef.current=false;
+      // Store the acknowledged ancestor and in-flight edits as one encrypted
+      // owner record, before letting a later login replace the view.
+      prefsRef.current=merged;
+      sync.confirmed=checkpointFor(remote);
+      sync.ready=true;sync.user=owner;
+      setPrefsState(merged);
+      setPreferenceIssue('');
+      displaySyncedStickers(art,remote.stickerIds);
       return true;
-    }catch(cause){
-      // The screen is reloaded from the device copy below, so later edits must persist as usual.
-      syncedCopyRef.current=null;
-      // A lost or slow connection is retried automatically; anything else (a conflict, a plan check) waits for review.
-      const retry=isNetworkFailure(cause)||cause?.retryable===true;
-      if(retry&&!allowOffline)holdOfflineWorkspaceForApproval(ownerId);
-      lastSyncRetryRef.current=retry;
-      const message=retry
-        ? 'No connection to the cloud. Changes are saved on this device. Sync when connection is restored.'
-        : cause?.message||'Cloud is unavailable. Device changes remain queued.';
-      // A superseded attempt (signed out, Cloud Sync switched, or a newer save) leaves the current state alone.
-      if(cloudAuthUserRef.current===ownerId&&cloudSyncRequestedRef.current&&loadEpoch===cloudLoadEpochRef.current){
-        setSyncState({status:'pending',retry,message,uploaded:0,downloaded:0});
-        // A missing plan is not an error to shout about: a calm panel explains it (at most once a day) instead.
-        if(cause?.planRequired)setCloudPlanNotice(true);
-        else if(!retry)setError(message);
-        const restored=loadOwnedLocal(ownerId);
-        if(!restored) setLocalPersistenceWarning(true);
-        setCloudMode(false);
-      }
+    }catch{
+      sync.ready=false;
+      setPreferenceIssue('review');
       return false;
-    }finally{syncActiveRef.current=false;setBusy(false);clearTimeout(launchWaitRef.current);setAuthReady(true);}
-  },[loadOwnedLocal,refreshEntitlement]);
+    }
+  },[]);
+  const refreshCloud=useCallback(async(user,{allowOffline=false,opening=false,pulse=null,silent=false}={})=>{
+    const owner=user?.id,login=sessionRef.current,cycle=authEpoch.current;
+    const valid=()=>!!owner&&cloudAuthUserRef.current===owner&&sessionRef.current?.user?.id===owner&&
+      authEpoch.current===cycle&&!logoutRef.current&&cloudSyncRequestedRef.current;
+    if(!valid()||syncActiveRef.current)return false;
+    const request={owner,cycle,revision:localRevision.current,epoch:++cloudLoadEpochRef.current,allowOffline};
+    syncActiveRef.current=request;
+    const current=()=>valid()&&syncActiveRef.current===request&&cloudLoadEpochRef.current===request.epoch;
+    const stable=()=>current()&&request.revision===localRevision.current&&!cloudWritesInFlight.current&&!uploadsInFlightRef.current;
+    const later=()=>Object.assign(Error('sync_changed_during_read'),{retryable:true});
+    const online=()=>navigator.onLine!==false;
+    if(!silent){
+      setError('');
+      setSyncState({status:'checking',message:'Checking offline and cloud changes…',uploaded:0,downloaded:0});
+    }
+    let checked=false;
+    try{
+      await withTimeout(recoverHybridWorkspace(owner),CLOUD_READ_TIMEOUT_MS);
+      if(!stable())throw later();
+      const captured=(await withTimeout(listOwnerSyncOperations(owner),CLOUD_READ_TIMEOUT_MS)).map(op=>op.id);
+      if(!stable())throw later();
+      let previous=loadOfflineWorkspace(owner);
+      // The encrypted settings acknowledgement can update its compatibility
+      // copy while a ledger upload is in flight. Every other field, including
+      // the approval flag and deletion journal, must still match exactly.
+      const checkedCopy = () => {
+        if (!stable()) throw later();
+        const latest = loadOfflineWorkspace(owner);
+        if (!sameValue(previous, latest && { ...latest, preferenceBase: previous?.preferenceBase })) throw later();
+        return latest;
+      };
+      if(!online())throw later();
+      const before=pulse||await readPulse(owner);
+      if(!stable())throw later();
+      checked=true;
+      const held=!!(previous?.dirty&&previous.requiresManualSync&&!allowOffline);
+      // A verified session with a complete saved copy can resume locally
+      // if a store lookup stalls. The foreground monitor retries hydration.
+      // Never let this timer bypass the session probe or open a blank ledger.
+      const entitlementTimeout=opening&&previous&&Number(login?.expires_at)*1000>Date.now()?4000:CLOUD_READ_TIMEOUT_MS;
+      const verified=await withTimeout(refreshEntitlement({forSession:login}),entitlementTimeout);
+      if(!stable())throw later();
+      if(verified?.owner&&verified.owner!==owner)throw Error('wrong_owner');
+      // Owner SELECT policies and a checked session allow recovery of existing
+      // rows. Only a live plan AND the required consent may authorize mutations.
+      const writable=canUseFeature(verified,'cloudWrite');
+      const canUpload=writable&&!held;
+      if(canUpload&&allowOffline&&previous?.requiresManualSync){
+        await approveHybridOperations(owner,captured);
+        if(!saveOfflineWorkspace(owner,{...checkedCopy(),requiresManualSync:false}))throw Error('sync_approval_failed');
+        previous=loadOfflineWorkspace(owner);
+      }
+      const result=await checkedWorkspace({owner,previous,before,current:stable,canUpload,preferencesReady:!preferenceBlockedRef.current.has(owner)});
+      if(pendingLocalDataRef.current?.ownerId===owner)throw later();
+      const latest = checkedCopy();
+      const {accountsTransactions:confirmed,postings,activities,inbox,bills,billOccurrences,budgets,preferences}=result;
+      const shared={...previous?.working,...confirmed,accounting_postings:postings,accounting_activities:activities,
+        financial_bills:bills,bill_occurrences:billOccurrences,budgets};
+      const pending=!canUpload&&!!previous?.dirty;
+      const working=result.workingLedger?{...shared,...result.workingLedger}:shared;
+      const synced={version:2,owner,baseline:shared,working,dirty:pending,
+        requiresManualSync:pending&&previous.requiresManualSync,
+        lastConfirmedAt:new Date().toISOString(),pendingDeletions:pending?previous.pendingDeletions:{},
+        deletedRows:pending?previous.deletedRows:{},
+        preferenceBase:!sameValue(previous?.preferenceBase, latest?.preferenceBase) ? latest.preferenceBase :
+          preferences?.prefs ? cloudSafePreferences(preferences.prefs) : previous?.preferenceBase || null};
+      if(!saveOfflineWorkspace(owner,synced))throw Error('sync_storage_unavailable');
+      syncedCopyRef.current={ownerId:owner,at:synced.lastConfirmedAt,transactions:working.transactions};
+      // Keep this verified owner's settings and ledger together before the
+      // journal acknowledgement yields to sign-out or an account change.
+      const preferencesApplied=receivePreferences(owner,preferences);
+      if(canUpload)await withTimeout(acknowledgeReconciledWorkspace(owner,confirmed,captured),CLOUD_READ_TIMEOUT_MS);
+      if(!stable()||!sameValue(loadOfflineWorkspace(owner)?.working,working))throw later();
+      livePulse.current=preferencesApplied===false?null:result.pulse;
+      refreshAttempt.current={failures:0,after:0};
+      setOfflineOwnerId(owner);setLocalAccounts(working.financial_accounts);setRawTxs(working.transactions);
+      setCloudAccounts(confirmed.financial_accounts);setCloudPostings(postings);setCloudActivities(activities);
+      setCloudBills(bills);setCloudBillOccurrences(billOccurrences);setCloudBudgets(budgets);
+      setInbox(inbox);setCloudMode(canUpload);
+      if(canUpload){
+        setSyncState({status:'synced',message:'Account and transaction changes reconciled.',uploaded:result.uploaded,downloaded:result.downloaded});
+      }else{
+        const message=held?'Offline changes are saved. Tap Sync local to cloud to upload them.':
+          'Cloud Sync requires verified active access. Local records remain on this device.';
+        setSyncState({status:'pending',readOnly:true,held,writable,retry:!verified,message,uploaded:0,downloaded:result.downloaded});
+        if(!writable&&verified&&(previous?.dirty||confirmed.transactions.length||confirmed.financial_accounts.length))setCloudPlanNotice(true);
+      }
+      setRestoredConnection(held&&writable);setWorkspaceRevision(v=>v+1);
+      lastSyncRetryRef.current=!verified;
+      if(opening){setStartupProblem(null);setAuthReady(true);}
+      return canUpload;
+    }catch(cause){
+      if(!current())return false;
+      if(isRevoked(cause)){invalidateSession.current?.(owner,cycle);return false;}
+      syncedCopyRef.current=null;
+      const retry=isNetworkFailure(cause)||cause?.retryable===true;
+      const plan=!!cause?.planRequired;
+      const failures=refreshAttempt.current.failures+1;
+      refreshAttempt.current={failures,after:Date.now()+(retry?Math.min(60000,5000*2**Math.min(4,failures-1)):60000)};
+      lastSyncRetryRef.current=retry;
+      const message=retry?'No connection to the cloud. Changes are saved on this device. Sync when connection is restored.':
+        plan?'Cloud Sync requires verified active access. Local records remain on this device.':
+          'Cloud and device history differ unexpectedly. Existing offline records were preserved for review.';
+      setSyncState({status:'pending',retry,message,uploaded:0,downloaded:0});
+      if(plan)setCloudPlanNotice(true);
+      else if(!retry&&!silent)setError(message);
+      // Never reset a running view to an older snapshot during a background
+      // retry. Network-loss handoff uses the verified device copy separately.
+      if(!opening&&silent&&!plan)return false;
+      try{
+        const canRestore=checked||(retry&&Number(login?.expires_at)*1000>Date.now());
+        if(canRestore&&loadOwnedLocal(owner)){
+          if(opening)setAuthReady(true);
+        }else if(opening)setStartupProblem(retry?'network':'verify');
+      }catch{if(opening)setStartupProblem('storage');setLocalPersistenceWarning(true);}
+      return false;
+    }finally{
+      if(syncActiveRef.current===request){
+        syncActiveRef.current=null;
+        if(valid()&&request.epoch===cloudLoadEpochRef.current)request.followUp?.();
+      }
+    }
+  },[loadOwnedLocal,refreshEntitlement,receivePreferences]);
 
   const setCloudSyncEnabled=useCallback(async (enabled)=>{
     if(!enabled){
@@ -776,20 +842,20 @@ function App() {
         const rows={financial_accounts:cloudAccounts,transactions:rawTxs};
         const previous=loadOfflineWorkspace(ownerId);
         if(!matchesConfirmedOfflineHandoff(ownerId,previous,rows)){
-          notify('Cloud and device history differ unexpectedly. Existing offline records were preserved for review.');
+          notify(tr('Cloud and device history differ unexpectedly. Existing offline records were preserved for review.'));
           return false;
         }
         // Reuse the last VERIFIED baseline instead of certifying possibly
         // stale in-memory UI rows as a fresh cloud backup. Preserve extras.
         if(!saveOfflineWorkspace(ownerId,previous)){
-          notify('Device storage is full. Cloud Sync remains on; export a backup before trying again.');
+          notify(tr('Device storage is full. Cloud Sync remains on; export a backup before trying again.'));
           return false;
         }
         setOfflineOwnerId(ownerId);
         setLocalAccounts(previous.working.financial_accounts);
         setRawTxs(previous.working.transactions);
       }else if(session?.user?.id&&offlineOwnerId!==session.user.id&&!loadOwnedLocal(session.user.id)){
-        notify('Unable to open this account’s offline workspace. Cloud settings were not changed.');
+        notify(tr('Unable to open this account’s offline workspace. Cloud settings were not changed.'));
         return false;
       }
       cloudSyncRequestedRef.current=false;++cloudLoadEpochRef.current;
@@ -801,16 +867,19 @@ function App() {
       setSyncState({status:'offline',message:'Offline mode. Local changes will be reconciled after reconnecting.',uploaded:0,downloaded:0});
       return true;
     }
-    if(!session?.user?.id){notify('Sign in before enabling Cloud Sync. Guest records stay on this device.');return false;}
+    if(!session?.user?.id){notify(tr('Sign in before enabling Cloud Sync. Guest records stay on this device.'));return false;}
+    const cycle=authEpoch.current;
     const verified=await refreshEntitlement();
+    if(authEpoch.current!==cycle||session.user.id!==cloudAuthUserRef.current)return false;
     if(!canUseFeature(verified,'cloudWrite')){
-      notify('Cloud Sync requires an active verified cloud plan. Local records are preserved.');
+      notify(tr('Cloud Sync requires an active verified cloud plan. Local records are preserved.'));
       return false;
     }
     cloudSyncRequestedRef.current=true;++cloudLoadEpochRef.current;
     // Reconciliation determines if cloud can be enabled. A failed sync cannot
     // overwrite the dirty working set or falsely mark it as uploaded.
     const ok=await refreshCloud(session.user);
+    if(authEpoch.current!==cycle||session.user.id!==cloudAuthUserRef.current)return false;
     // A lost connection keeps Cloud Sync on (it uploads on reconnect); a conflict or plan problem turns it off.
     const keep=!!ok||lastSyncRetryRef.current;
     setPref('cloudSyncEnabled',keep);
@@ -825,7 +894,7 @@ function App() {
    * Browser network loss must not discard a confirmed owner-specific cloud copy or cancel a subscription.
    */
   const switchToDeviceCopy = useCallback(() => {
-    if(!session?.user?.id||prefsRef.current.cloudSyncEnabled===false)return false;
+    if(!session?.user?.id||cloudAuthUserRef.current!==session.user.id||prefsRef.current.cloudSyncEnabled===false)return false;
     if(!cloudMode)return offlineOwnerId===session.user.id;
     const ownerId=session.user.id,previous=loadOfflineWorkspace(ownerId);
     const rows={financial_accounts:cloudAccounts,transactions:rawTxs};
@@ -860,15 +929,28 @@ function App() {
   },[cloudMode,cloudAccounts,rawTxs,session?.user?.id,offlineOwnerId,loadOwnedLocal,notify]);
   // Explicit approval for held offline records. Auth and CAS are still verified by refreshCloud.
   const syncNow = useCallback(() => {
-    if(prefsRef.current.cloudSyncEnabled===false||!session?.user||syncActiveRef.current)return;
+    if(prefsRef.current.cloudSyncEnabled===false||!session?.user||session.user.id!==cloudAuthUserRef.current)return;
+    const cycle=authEpoch.current,revision=localRevision.current;
     cloudSyncRequestedRef.current=true;
-    setRestoredConnection(false);
-    refreshCloud(session.user,{allowOffline:true}).then(ok=>{
-      if(!ok && loadOfflineWorkspace(session.user.id)?.requiresManualSync) setRestoredConnection(true);
-    }).catch(()=>setRestoredConnection(true));
+    const start=()=>{
+      if(logoutRef.current||cycle!==authEpoch.current||session.user.id!==cloudAuthUserRef.current||
+        !cloudSyncRequestedRef.current||prefsRef.current.cloudSyncEnabled===false)return;
+      if(revision!==localRevision.current){setRestoredConnection(true);return;}
+      setRestoredConnection(false);
+      refreshCloud(session.user,{allowOffline:true}).then(ok=>{
+        if(cycle===authEpoch.current&&!ok&&loadOfflineWorkspace(session.user.id)?.requiresManualSync)setRestoredConnection(true);
+      }).catch(()=>{if(cycle===authEpoch.current)setRestoredConnection(true);});
+    };
+    // An automatic, read-only refresh may be finishing at the moment the
+    // person approves the upload. Serialize one approval behind that read.
+    const active=syncActiveRef.current;
+    if(!active)start();
+    else if(!active.allowOffline&&active.owner===session.user.id&&active.cycle===cycle)active.followUp=start;
   },[session?.user,refreshCloud]);
   // Online import is allowed to upload automatically only when there are no held offline changes.
   const showDeviceCopyAndSync = (ownerId) => {
+    if(cloudAuthUserRef.current!==ownerId)return false;
+    const cycle=authEpoch.current;
     const copy=loadOfflineWorkspace(ownerId);
     if(!copy)return false;
     cloudSyncRequestedRef.current=false;++cloudLoadEpochRef.current;
@@ -881,6 +963,7 @@ function App() {
       uploaded:0,downloaded:0});
     if(manual){ if(typeof navigator!=='undefined' && navigator.onLine!==false)setRestoredConnection(true); }
     else window.setTimeout(()=>{
+      if(cycle!==authEpoch.current||ownerId!==cloudAuthUserRef.current||prefsRef.current.cloudSyncEnabled===false)return;
       cloudSyncRequestedRef.current=true;
       refreshCloud({id:ownerId}).catch(()=>{});
     },0);
@@ -890,6 +973,8 @@ function App() {
     const wentOffline=()=>{setRestoredConnection(false);autoSyncTriedRef.current=false;setAutoSyncFailed(false);if(cloudMode)switchToDeviceCopy();};
     const cameOnline=()=>{
       const ownerId=session?.user?.id;
+      if(ownerId!==cloudAuthUserRef.current)return;
+      refreshAttempt.current={failures:0,after:0};
       const workspace=ownerId?loadOfflineWorkspace(ownerId):null;
       if(ownerId&&prefsRef.current.cloudSyncEnabled!==false&&workspace?.dirty&&workspace.requiresManualSync)
         setRestoredConnection(true);
@@ -922,33 +1007,29 @@ function App() {
     }, 1500);
     return () => clearTimeout(timer);
   }, [restoredConnection, prefs.autoSyncOnReconnect, busy, reconnectDeferred, syncNow]);
-  // Retry only ordinary online failures; never release a manually held offline queue.
-  const waitingForNetwork = !cloudMode && !!session?.user?.id && prefs.cloudSyncEnabled !== false
-    && syncState.retry === true && !loadOfflineWorkspace(session.user.id)?.requiresManualSync;
-  useEffect(() => {
-    if(!waitingForNetwork)return undefined;
-    const attempt=()=>{if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
-      cloudSyncRequestedRef.current=true;refreshCloud(session.user).catch(()=>{});
-    };
-    const onVisible=()=>{if(document.visibilityState==='visible')attempt();};
-    const timer=setInterval(attempt,60000);
-    document.addEventListener('visibilitychange',onVisible);
-    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',onVisible);};
-  },[waitingForNetwork,refreshCloud,session?.user]);
   /*
    * Run a cloud write with a deadline. If the server cannot be reached, switch to this account's device copy and
    * return { offline: true } so the caller saves the same change there (it uploads on reconnect). Server answers
    * (validation, permissions) are rethrown unchanged. New records carry their own UUID, so a write that timed out
    * but still reached the cloud is matched on reconnect instead of duplicated.
    */
-  const cloudWritesInFlight = useRef(0);
   const cloudWrite = useCallback(async (run) => {
+    const owner=cloudAuthUserRef.current,cycle=authEpoch.current;
+    const current=()=>owner&&owner===cloudAuthUserRef.current&&cycle===authEpoch.current&&!logoutRef.current;
+    if(!current())throw Error('session_changed');
+    ++localRevision.current;
     cloudWritesInFlight.current += 1;
-    try { return { value: await withTimeout(run(), CLOUD_WRITE_TIMEOUT_MS) }; }
+    try {
+      const value=await withTimeout(run(),CLOUD_WRITE_TIMEOUT_MS);
+      if(!current())throw Error('session_changed');
+      livePulse.current=null;
+      return {value};
+    }
     catch (cause) {
-      if (isNetworkFailure(cause) && switchToDeviceCopy()) return { offline: true };
+      if(current()&&isRevoked(cause))invalidateSession.current?.(owner,cycle);
+      if (current() && isNetworkFailure(cause) && switchToDeviceCopy()) return { offline: true };
       throw cause;
-    } finally { cloudWritesInFlight.current -= 1; }
+    } finally { cloudWritesInFlight.current -= 1; if(current())syncMonitor.current?.wake(); }
   },[switchToDeviceCopy]);
   /*
    * Online saves, local first (owner, 2026-11-12): input → this device → dashboard → silent cloud sync. `start` gets
@@ -957,7 +1038,6 @@ function App() {
    * device commit (validation, sign-in) still reject here, so the form can show them. A write with no device step
    * resolves with cloudWrite's own result, exactly as before.
    */
-  const uploadsInFlightRef = useRef(0);
   const localFirstWrite = useCallback((start) => new Promise((resolve, reject) => {
     const holder = { settled: false, upload: null };
     holder.upload = cloudWrite(() => start(record => {
@@ -977,46 +1057,30 @@ function App() {
    * keeps the record on this device for the next sync, and a refusal removes it from the screen and says why.
    */
   const createLocalFirst = useCallback(async (payload) => {
-    const ownerId = session.user.id;
+    const ownerId = session.user.id,cycle=authEpoch.current;
     const written = await localFirstWrite(onLocal => createTransaction(payload, ownerId, { onLocal }));
     if (written.offline) return { offline: true };
     if (!written.local) return { row: written.value };
     const row = { ...written.local, created_at: written.local.created_at || new Date().toISOString() };
     written.upload.then(async (result) => {
+      if(cycle!==authEpoch.current||cloudAuthUserRef.current!==ownerId)return;
       if (result?.offline) { await persistHybridLocalRows(ownerId, 'transactions', [row]).catch(() => {}); return; }
       if (result?.value) setRawTxs(cur => cur.map(x => x.id === row.id ? result.value : x));
     }, (cause) => {
+      if(cycle!==authEpoch.current||cloudAuthUserRef.current!==ownerId)return;
       setRawTxs(cur => cur.filter(x => x.id !== row.id));
       notify(tr('This change could not be saved to your MOVO account: {reason}', { reason: cause?.message || tr('Please try again.') }));
     });
     return { row };
   }, [localFirstWrite, session, notify]);
-  /*
-   * While online, keep this account's device copy matched to the cloud after each change, from a fresh owner-checked
-   * cloud read (never from what is on screen), so a dropped connection continues from current records.
-   */
-  useEffect(() => {
-    const ownerId=session?.user?.id;
-    if(!cloudMode||!ownerId||busy)return undefined;
-    const stored=loadOfflineWorkspace(ownerId);
-    if(!stored||stored.dirty||matchesConfirmedOfflineHandoff(ownerId,stored,{financial_accounts:cloudAccounts,transactions:rawTxs}))return undefined;
-    const epoch=cloudLoadEpochRef.current;
-    let live=true;
-    const timer=setTimeout(async()=>{
-      // Never refresh the device copy while a local-first save is still uploading (its record is not in the cloud yet).
-      if(syncActiveRef.current||uploadsInFlightRef.current>0)return;
-      try{
-        const fresh=await withTimeout(fetchOfflineSyncCloud(ownerId),CLOUD_READ_TIMEOUT_MS);
-        const latest=loadOfflineWorkspace(ownerId);
-        if(!live||syncActiveRef.current||uploadsInFlightRef.current>0||epoch!==cloudLoadEpochRef.current||cloudAuthUserRef.current!==ownerId||!latest)return;
-        if(!cleanCopyCheck(ownerId,latest,fresh).ok)return;
-        const shared={...latest.working,...fresh};
-        saveOfflineWorkspace(ownerId,{...latest,baseline:shared,working:shared,dirty:false,
-          lastConfirmedAt:new Date().toISOString(),pendingDeletions:{},deletedRows:{}});
-      }catch{ /* offline or slow: the next change, or the hand-off itself, handles it */ }
-    },2500);
-    return ()=>{live=false;clearTimeout(timer);};
-  },[cloudMode,cloudAccounts,rawTxs,session?.user?.id,busy]);
+  // Writes wake the same guarded monitor as Realtime. There is no second
+  // timer allowed to certify a partial account/transaction-only snapshot.
+  useEffect(()=>{
+    if(!session?.user?.id||!authReady||busy||prefs.cloudSyncEnabled===false)return;
+    if(syncActiveRef.current||uploadsInFlightRef.current||cloudWritesInFlight.current)return;
+    if(cloudMode&&syncedCopyRef.current?.transactions===rawTxs)return;
+    syncMonitor.current?.wake();
+  },[cloudMode,cloudAccounts,localAccounts,rawTxs,session?.user?.id,authReady,busy,prefs.cloudSyncEnabled]);
 
   useEffect(() => {
     if (sheet?.name === 'account' && sheet.type) setAccountForm(current => current.account_type === sheet.type ? current : { ...current, account_type: sheet.type });
@@ -1041,7 +1105,9 @@ function App() {
   /* iOS app: the native Liquid Glass top bar and dock mirror the web header and dock (no-op on the web). */
   useEffect(() => startIosInterface(), []);
   useEffect(() => startAndroidPower(), []);
-  useEffect(() => startNativeChrome(), []);
+  // The coach highlights the actual DOM buttons. Temporarily use the web
+  // controls where iOS would otherwise replace them with native ones.
+  useEffect(() => touring ? undefined : startNativeChrome(), [touring]);
 
   /* iOS app: movo://auth-callback finishes Google/Apple sign-in (the auth listener below picks up the session);
      movo://log links become the same #/log links the web app already handles. No-op on the web. */
@@ -1071,10 +1137,10 @@ function App() {
         clearSurfaces().catch(()=>{});
         ++preferenceEpochRef.current;
         const previousOwner = preferenceOwnerRef.current;
-        const previous = { prefs: prefsRef.current, stickers: getCustomStickers() };
+        const previous = { prefs: prefsRef.current, stickers: getCustomStickers(), confirmed:prefsSync.current.confirmed, removed:removedStickerIds() };
         if (!preferenceErasureRef.current && !preferenceBlockedRef.current.has(previousOwner)) {
           preferenceRecoveryRef.current.set(previousOwner, previous);
-          try { savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs), previous.stickers); }
+          try { savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs), previous.stickers,localStorage,previous.confirmed); }
           catch { setPreferencePersistenceWarning(true); }
         }
         preferenceErasureRef.current = false;
@@ -1082,13 +1148,14 @@ function App() {
         setAccountForm({ ...BLANK_ACCOUNT });
         setForm({ merchant: '', amount: '', transaction_type: 'expense', category: 'food:groceries', account_id: '', transfer_to_account_id: '', occurred_at: today(), time: '', note: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
         setCsvRows([]); setCsvErrors([]); setCsvFileName(''); setImportAccountId(''); setCsvImportSummary(''); setCsvConfirmAction('');
-        clearTimeout(prefsSync.current.timer);
-        prefsSync.current.ready = false;
+        clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry);
+        prefsSync.current={user:'',ready:false,timer:0};setPreferenceIssue('');
         preferenceOwnerRef.current = nextOwner;
         try {
           const scoped = preferenceRecoveryRef.current.get(nextOwner)
             || readPreferenceScope(DEFAULTS, nextOwner);
-          if (!replaceCustomStickers(scoped.stickers)) throw new Error('sticker_restore_failed');
+          activateArtwork(nextOwner,scoped);
+          prefsSync.current.confirmed=scoped.confirmed;
           preferenceBlockedRef.current.delete(nextOwner);
           prefsRef.current = scoped.prefs;
           setPrefsState(scoped.prefs);
@@ -1103,78 +1170,184 @@ function App() {
       }
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    if (!supabaseConfigured || !supabase) { setAuthReady(true); return undefined; }
-    const applySession = async (nextSession) => {
-      if (!mounted) return;
-      if (isNativeApp()) selectAutomationOwner(nextSession?.user?.id);
-      activatePreferenceOwner(nextSession?.user?.id || null);
-      setSession(nextSession);
-      // Signing out invalidates any cloud load still in flight (#245).
-      if (!nextSession?.user) ++cloudLoadEpochRef.current;
-      const nextUserId = nextSession?.user?.id || null;
-      // Supabase can emit SIGNED_IN repeatedly (including on tab focus). Refresh
-      // finance records only when the authenticated identity actually changes.
-      // A successful Google callback can restore the same Supabase identity as
-      // an earlier OTP session. Navigate off Sign in BEFORE the same-owner fast
-      // path skips expensive finance reloads; never reload or mix owner ledgers.
-      if (nextUserId) setView(current => viewAfterAuthenticatedSession(current, nextUserId));
-      if (cloudAuthUserRef.current === nextUserId) {
-        if (!nextUserId) setAuthReady(true);
+  // Synchronous identity transitions close protected views in the auth event.
+  // Provider calls run outside Supabase's callback and are tied to one epoch.
+  const [authRetry,retryAuth]=useState(0);
+  useEffect(()=>{
+    let mounted=true,events=0,scheduled;
+    if(!supabaseConfigured||!supabase){setAuthReady(true);return undefined;}
+    const apply=(next,event='RESTORE',force=false)=>{
+      if(!mounted)return;
+      const owner=next?.user?.id||null;
+      const previous=cloudAuthUserRef.current;
+      const sameLogin=sameProviderLogin(sessionRef.current,next);
+      const replaced=!!previous&&!sameLogin;
+      if(logoutRef.current&&owner&&sameLogin)return;
+      if(replaced&&owner)logoutRef.current=false;
+      const recovery=event==='PASSWORD_RECOVERY';
+      if(!force&&!recovery&&owner&&owner===previous&&sameLogin){
+        sessionRef.current=next;setSession(next);
+        if(owner)setView(current=>viewAfterAuthenticatedSession(current,owner));
         return;
       }
-      cloudAuthUserRef.current = nextUserId;
-      if(nextUserId){
-        setAuthReady(false);setCloudMode(false);setOfflineOwnerId(null);
-        setCloudAccounts([]);setLocalAccounts([]);setRawTxs([]);
-        setCloudPostings([]);setCloudActivities([]);
-        try { await recoverHybridWorkspace(nextUserId); }
-        catch(cause){
-          if(mounted&&cloudAuthUserRef.current===nextUserId){setError(cause.message);setLocalPersistenceWarning(true);setAuthReady(true);}
+      const cycle=++authEpoch.current;
+      const active=()=>mounted&&cycle===authEpoch.current&&cloudAuthUserRef.current===owner;
+      clearTimeout(scheduled);
+      syncMonitor.current?.stop();syncMonitor.current=null;
+      syncActiveRef.current=null;++cloudLoadEpochRef.current;
+      livePulse.current=null;syncedCopyRef.current=null;
+      refreshAttempt.current={failures:0,after:0};
+      cloudAuthUserRef.current=owner;sessionRef.current=next;
+      if(isNativeApp())selectAutomationOwner(owner);
+      if(!owner)logoutRef.current=false;
+      setStartupProblem(null);setAuthReady(false);
+      if(replaced){
+        if(owner===previous){
+          ++preferenceEpochRef.current;
+          clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry);
+          prefsSync.current={user:'',ready:false,timer:0};setPreferenceIssue('');
+          setAccountForm({...BLANK_ACCOUNT});
+          setForm({merchant:'',amount:'',transaction_type:'expense',category:'food:groceries',account_id:'',transfer_to_account_id:'',occurred_at:today(),time:'',note:'',payment_reference:'',receipt_note:'',receipt_path:'',receipt_path_to_delete:'',receipt_file:null});
+          setCsvRows([]);setCsvErrors([]);setCsvFileName('');setImportAccountId('');setCsvImportSummary('');setCsvConfirmAction('');
+        }
+        cancelConfirmation(false);
+        invalidateChatHistoryWrites();
+        setSheet(null);setPendingLog(null);setSearch('');setQuery('');setSelectedCardId('');
+        setActiveNotificationId('');setAccountQrDisplay({});setSessionDevices([]);setArchivedAutomations([]);
+        setBurst(null);window.clearTimeout(toastTimer.current);setToast(null);setError('');setCloudPlanNotice(false);
+        nativeReferralAttempt.current='';referralSubmissionRef.current='';
+        setView(owner?'Home':'Sign in');setAuthMode('signin');
+        clearFriendInvite();
+      }
+      activatePreferenceOwner(owner);
+      // No already-persisted account data is retained in a signed-out recovery map.
+      if(previous&&previous!==owner&&!preferenceBlockedRef.current.has(previous))preferenceRecoveryRef.current.delete(previous);
+      cloudSyncRequestedRef.current=!!owner&&prefsRef.current.cloudSyncEnabled!==false;
+      setSession(next);
+      setBusy(false);setRestoredConnection(false);autoSyncTriedRef.current=false;setAutoSyncFailed(false);
+      setSyncState({status:'idle',message:'',uploaded:0,downloaded:0});
+      setCloudMode(false);setCloudAccounts([]);setInbox([]);setCloudBills([]);setCloudBillOccurrences([]);setCloudBudgets([]);
+      setCloudPostings([]);setCloudActivities([]);setOfflineOwnerId(null);
+      const pending=pendingLocalDataRef.current;
+      if(!owner){
+        setRawTxs(!pending?.ownerId&&pending?.transactions?pending.transactions:loadLocalTransactions());
+        setLocalAccounts(!pending?.ownerId&&pending?.accounts?pending.accounts:loadLocalAccounts());
+        if(event==='SIGNED_OUT'||event==='REVOKED'){setView('Sign in');setAuthMode('signin');}
+        setAuthReady(true);
+        return;
+      }
+      setRawTxs([]);setLocalAccounts([]);
+      setView(current=>viewAfterAuthenticatedSession(current,owner));
+      const start=async()=>{
+        if(!active())return;
+        if(recovery){invalidateSession.current?.(owner,cycle);return;}
+        if(cloudSyncRequestedRef.current){
+          await refreshCloud(next.user,{opening:true});
           return;
         }
-        if(!mounted||cloudAuthUserRef.current!==nextUserId)return;
-      }
-      if (nextSession?.user && prefsRef.current.cloudSyncEnabled !== false) {
-        // Opening MOVO syncs first (owner, 2026-11-11): this identity's device snapshot is loaded underneath, but the
-        // first screen waits for the cloud check so it shows the latest records. It waits at most
-        // LAUNCH_SYNC_WAIT_MS; with no connection at all the saved copy shows at once. refreshCloud releases the
-        // launch screen when it finishes. Never grant cloud privileges from the device cache.
-        const cache = loadOfflineWorkspace(nextSession.user.id);
-        if (cache && (cache.lastConfirmedAt || cache.dirty)) {
-          if (loadOwnedLocal(nextSession.user.id)) {
-            const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-            if (offline) setAuthReady(true);
-            else { clearTimeout(launchWaitRef.current); launchWaitRef.current = setTimeout(() => { if (mounted) setAuthReady(true); }, LAUNCH_SYNC_WAIT_MS); }
-          } else setLocalPersistenceWarning(true);
+        await withTimeout(recoverHybridWorkspace(owner),CLOUD_READ_TIMEOUT_MS);
+        if(!active())return;
+        const online=navigator.onLine!==false;
+        if(online)await readPulse(owner);
+        if(!active())return;
+        if(!online&&!(Number(next.expires_at)*1000>Date.now()))throw Error('expired');
+        if(!loadOwnedLocal(owner,{create:online}))throw Error('workspace_missing');
+        setAuthReady(true);
+      };
+      const fail=cause=>{
+        if(!active())return;
+        if(isRevoked(cause))invalidateSession.current?.(owner,cycle);
+        else setStartupProblem('verify');
+      };
+      if(event==='RESTORE')start().catch(fail);
+      else scheduled=setTimeout(()=>start().catch(fail),0);
+    };
+    openSession.current=apply;
+    invalidateSession.current=(owner,cycle)=>{
+      if(!mounted||cycle!==authEpoch.current||cloudAuthUserRef.current!==owner)return;
+      apply(null,'REVOKED',true);
+      const cleared=authEpoch.current;
+      signOut().catch(()=>{
+        if(mounted&&cleared===authEpoch.current&&!sessionRef.current){
+          setAuthReady(false);setStartupProblem('logout');
         }
-        refreshCloud(nextSession.user);
-      } else if (nextSession?.user) {
-        // Local mode for a signed-in owner: that owner's own device workspace (#246), never guest records.
-        setCloudMode(false);
-        if (!loadOwnedLocal(nextSession.user.id)) setLocalPersistenceWarning(true);
-        setAuthReady(true);
-      } else {
-        const pending = pendingLocalDataRef.current;
-        setCloudMode(false);
-        setCloudAccounts([]); setInbox([]); setCloudBills([]); setCloudBillOccurrences([]); setCloudBudgets([]);
-        setCloudPostings([]);
-        setCloudActivities([]);
-        setOfflineOwnerId(null);
-        setRawTxs(!pending?.ownerId&&pending?.transactions ? pending.transactions:loadLocalTransactions());
-        setLocalAccounts(!pending?.ownerId&&pending?.accounts ? pending.accounts:loadLocalAccounts());
-        pendingLocalDataRef.current=null;
-        setAuthReady(true);
+      });
+    };
+    const restore=async()=>{
+      const startEvent=events;
+      try{
+        const next=await withTimeout(getCurrentSession(),CLOUD_READ_TIMEOUT_MS);
+        if(mounted&&startEvent===events)apply(next,'RESTORE',true);
+      }catch(cause){
+        if(!mounted||startEvent!==events)return;
+        if(isRevoked(cause))apply(null,'SIGNED_OUT',true);
+        else setStartupProblem('session');
       }
     };
-    getCurrentSession().then(applySession).catch(() => { if (mounted) setAuthReady(true); });
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      // No Supabase query or other awaited operation inside this callback.
-      window.setTimeout(()=>applySession(nextSession).catch(()=>{if(mounted)setAuthReady(true);}),0);
+    restore();
+    const {data}=supabase.auth.onAuthStateChange((event,next)=>{
+      if(!mounted)return;
+      ++events;
+      apply(next,event);
     });
-    return () => { mounted = false; clearTimeout(launchWaitRef.current); data?.subscription?.unsubscribe(); };
-  }, [refreshCloud,loadOwnedLocal,activatePreferenceOwner]);
+    return ()=>{
+      mounted=false;clearTimeout(scheduled);
+      data?.subscription?.unsubscribe();openSession.current=null;invalidateSession.current=null;
+      syncActiveRef.current=null;++authEpoch.current;++cloudLoadEpochRef.current;
+    };
+  },[refreshCloud,loadOwnedLocal,activatePreferenceOwner,cancelConfirmation,authRetry]);
+
+  const currentState=useRef({});
+  currentState.current={cloudMode,restoredConnection,authReady,syncState,session,workspaceRevision,entitlement};
+  useEffect(()=>{
+    const owner=session?.user?.id,cycle=authEpoch.current;
+    if(!owner||!authReady||owner!==preferenceOwner||logoutRef.current)return undefined;
+    const current=()=>authEpoch.current===cycle&&cloudAuthUserRef.current===owner&&!logoutRef.current;
+    const canSync=()=>current()&&prefsRef.current.cloudSyncEnabled!==false;
+    const monitor=monitorWorkspace({
+      owner,current,canSync,
+      onRevoked:()=>invalidateSession.current?.(owner,cycle),
+      onPulse:pulse=>{
+        if(!current()||!canSync()||syncActiveRef.current||cloudWritesInFlight.current||uploadsInFlightRef.current)return;
+        const state=currentState.current;
+        if(!state.authReady||pendingLocalDataRef.current?.ownerId===owner||state.syncState.status==='blocked')return;
+        if(Date.now()<refreshAttempt.current.after)return;
+        const writable=canUseFeature(state.entitlement,'cloudWrite');
+        if(samePulse(pulse,livePulse.current)){
+          if(state.cloudMode&&writable)return;
+          if(state.syncState.readOnly&&state.syncState.writable===writable&&!state.syncState.retry)return;
+        }
+        const workspace=loadOfflineWorkspace(owner);
+        if(workspace?.dirty&&workspace.requiresManualSync&&writable&&!state.restoredConnection)setRestoredConnection(true);
+        cloudSyncRequestedRef.current=true;
+        // Keep checking session validity even while a slow ledger is loading.
+        refreshCloud({id:owner},{pulse,silent:true}).catch(()=>{});
+      },
+    });
+    syncMonitor.current=monitor;
+    const unsubscribe=observeCloudChanges(monitor.wake);
+    return ()=>{unsubscribe();monitor.stop();if(syncMonitor.current===monitor)syncMonitor.current=null;};
+  },[session?.user?.id,preferenceOwner,authReady,refreshCloud,prefs.cloudSyncEnabled]);
+
+  // The launch gate can be retried without reloading or deleting caches.
+  const retryStartup=()=>{
+    if(startupProblem==='logout'){
+      signOut().then(()=>openSession.current?.(null,'SIGNED_OUT',true)).catch(()=>setStartupProblem('logout'));
+      return;
+    }
+    setStartupProblem(null);
+    if(sessionRef.current)openSession.current?.(sessionRef.current,'RETRY',true);
+    else retryAuth(value=>value+1);
+  };
+  useEffect(()=>{
+    if(authReady||!startupProblem||startupProblem==='logout')return undefined;
+    const reconnect=()=>{
+      if(sessionRef.current)openSession.current?.(sessionRef.current,'RETRY',true);
+      else {setStartupProblem(null);retryAuth(value=>value+1);}
+    };
+    window.addEventListener('online',reconnect);
+    return ()=>window.removeEventListener('online',reconnect);
+  },[authReady,startupProblem]);
 
   // A protected device credential is not proof that it belongs to this account.
   // The registration endpoint verifies the captured JWT and rejects another owner's key.
@@ -1356,7 +1529,7 @@ function App() {
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
-  useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, authReady && !launchPending);
+  const splashVisible=useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, (authReady||!!startupProblem)&&!launchPending);
   const dismissAnnouncement = useCallback(version => {
     setAnnouncementDismissed(version);
     try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
@@ -1379,8 +1552,29 @@ function App() {
   const walletCards = [...accountsByType.card, ...accountsByType.e_wallet].filter(a => !a.is_archived);
   const selectedCard = walletCards.find(a => a.id === selectedCardId) || walletCards[0];
 
-  const deviceId = useMemo(() => { try { let id = localStorage.getItem('movo.device.v1'); if (!id) { id = window.crypto?.randomUUID?.() || String(Date.now()); localStorage.setItem('movo.device.v1', id); } return id; } catch { return 'this-device'; } }, []);
-  const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: allowTips ? briefing.tips : [], devices: prefs.devices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, prefs.devices, deviceId, plan, allowTips]);
+  // The provider is the source of active sessions. Never let a stale preference
+  // row manufacture a sign-in notification or pretend to revoke credentials.
+  const deviceId=sessionDevices.find(d=>d.current)?.id;
+  const signInNotices=useMemo(()=>sessionDevices.filter(d=>d.started).map(d=>({
+    id:d.id,label:deviceName(d),at:d.started,
+  })),[sessionDevices]);
+  useEffect(()=>{
+    const owner=session?.user?.id,cycle=authEpoch.current;
+    if(!owner||!authReady||!prefs.notifications)return undefined;
+    let live=true;
+    const read=()=>{
+      if(!live||document.hidden||navigator.onLine===false||authEpoch.current!==cycle)return;
+      deviceList(owner).then(devices=>{
+        if(live&&cycle===authEpoch.current)setSessionDevices(devices);
+      }).catch(cause=>{
+        if(live&&isRevoked(cause))invalidateSession.current?.(owner,cycle);
+      });
+    };
+    read();
+    const timer=setInterval(read,60000);
+    return ()=>{live=false;clearInterval(timer);};
+  },[session?.user?.id,authReady,prefs.notifications]);
+  const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: allowTips ? briefing.tips : [], devices: signInNotices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, signInNotices, deviceId, plan, allowTips]);
   const allNotifications = useMemo(() => buildNotifications(txs, systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat))), [txs, systemNotices]);
   const notifications = useMemo(() => {
     if (!prefs.notifications || !prefs.inapp) return [];
@@ -1443,7 +1637,30 @@ function App() {
    */
   const setupGateOn = process.env.NODE_ENV !== 'test' || (typeof window !== 'undefined' && window.__MOVO_SETUP_GATE__ === true);
   const legalAccepted = hasAcceptedLegal(prefs);
-  const setupDone = !setupGateOn || (!!prefs.onboarded && legalAccepted);
+  // A restored session or successful sign-in is itself a workspace choice.
+  // Consent still has to come from this account's own preferences.
+  const workspaceChosen = Boolean(session?.user?.id || prefs.onboarded);
+  const setupDone = !setupGateOn || (workspaceChosen && legalAccepted);
+  // The app is confirmed with Apple or Google only after the terms are accepted.
+  const nativeReferralAttempt = useRef('');
+  useEffect(() => {
+    const id = session?.user?.id;
+    if (!id || !session?.access_token || !setupDone || nativeReferralAttempt.current === id) return;
+    nativeReferralAttempt.current = id;
+    activateNativeReferral(session).catch(() => { /* Server retains pending verification; no local reward. */ });
+  }, [session?.user?.id, session?.access_token, setupDone]);
+  // Sign-in may complete a scanned or submitted referral, never subscription checkout.
+  const referralSubmissionRef = useRef('');
+  useEffect(() => {
+    const id = session?.user?.id;
+    if (!id || !session?.access_token || !setupDone || !prefs.planWelcomeSeen || !entitlement || referralSubmissionRef.current === id) return;
+    if (!pendingReferralSubmission()) return;
+    referralSubmissionRef.current = id;
+    submitPendingReferral({ access_token: session.access_token }).then(result => {
+      if (result === 'awarded') notify(tr('Referral verified. Your signup points are available.'));
+      if (result === 'device_used') notify(tr('This device was already used for referral points, so no points were added.'));
+    }).catch(() => { referralSubmissionRef.current = ''; });
+  }, [session?.user?.id, session?.access_token, setupDone, prefs.planWelcomeSeen, entitlement, notify]);
   const setupDoneRef = useRef(setupDone);
   // Counts the days MOVO is used (device only) for the Rate MOVO timing.
   useEffect(() => { if (setupDone) writeReviewState(noteActiveDay(readReviewState(), todayKey)); }, [setupDone, todayKey]);
@@ -1580,9 +1797,12 @@ function App() {
     setSheet({ name: 'transaction', id: t.id });
   };
 
+  const submittingTransaction=useRef(null);
   const saveTransaction = async (e, receiptDraft = null) => {
     const draft = receiptDraft || form;
-    e.preventDefault(); setError('');
+    e.preventDefault();
+    if(submittingTransaction.current?.epoch===authEpoch.current)return false;
+    setError('');
     if (locked || !setupDone || busy || !briefingScopeReady || preferenceEpoch !== preferenceEpochRef.current ||
         preferenceOwnerRef.current !== (session?.user?.id || null)) return false;
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
@@ -1619,6 +1839,11 @@ function App() {
       draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
     if (dup && dupAck.current !== sig) { if (prefs.companionMode === 'studio') celebrate(tr('Save again to log it anyway.'), null, 'duplicate'); dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
+    const submission={epoch:authEpoch.current};
+    const visible=captureOperation(session);
+    if(!visible())return false;
+    submittingTransaction.current=submission;
+    ++localRevision.current;
     if (sheet?.name === 'shortcutReview') shortcutWrite.current = sheet;
     setBusy(true);
     let uploadedReceiptPath = '';
@@ -1634,13 +1859,14 @@ function App() {
         const file = draft.receipt_file;
         if (file.size > 10 * 1024 * 1024 || !['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type)) throw new Error(tr('Use a JPG, PNG, WebP or PDF receipt smaller than 10 MB.'));
         if (online) {
-          if (!can('cloudWrite')) throw new Error('Cloud records are read-only. Use local mode to attach a receipt.');
+          if (!can('cloudWrite')) throw new Error(tr('Cloud records are read-only. Use local mode to attach a receipt.'));
           const extension = ({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'})[file.type];
           const path = `${session.user.id}/${window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}.${extension}`;
           const upload = await cloudWrite(() => supabase.storage.from('movo-receipts').upload(path,file,{contentType:file.type,upsert:false}).then(result => { if (result.error) throw result.error; return result; }));
           if (upload.offline) online = false; else { uploadedReceiptPath = path; receiptPath = path; }
         }
         if (!online) receiptPath = await putLocalAttachment(file);
+        if(!visible())return false;
       }
       const paidSub = !editingId && type === 'expense' && draft.subscriptionPaymentId
         ? subscriptions.find(item => item.id === draft.subscriptionPaymentId) : null;
@@ -1682,6 +1908,7 @@ function App() {
         const write = (onLocal) => editingId ? updateTransaction(editingId, payload, { onLocal }) : auto.source ? createAutomated({ ...payload, ...auto }) : createTransaction(payload, session.user.id, { onLocal });
         const before = editingId ? rawTxs.find(x => x.id === editingId) : null;
         const written = paidSub ? await cloudWrite(() => write()) : await localFirstWrite(write);
+        if(!visible())return false;
         if (written.offline) online = false;
         else {
           const row = written.local
@@ -1690,14 +1917,15 @@ function App() {
           const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
           savedTransaction = transactionRow;
           if (!editingId) markFresh(row.id);
-          setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
+          setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
           notify(written.local ? (editingId ? tr('Transaction updated.') : tr('Transaction saved.'))
-            : editingId ? 'Transaction updated in your MOVO account.' : 'Transaction saved to your MOVO account.');
+            : editingId ? tr('Transaction updated in your MOVO account.') : tr('Transaction saved to your MOVO account.'));
           if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
           if (written.local) {
             const recordId = transactionRow.id;
             const ownerId = session.user.id;
             backgroundUpload = written.upload.then(async (result) => {
+              if(!visible())return false;
               if (result?.offline) {
                 // The connection dropped mid-upload: the change stays on this device and syncs when back online.
                 await persistHybridLocalRows(ownerId, 'transactions', [transactionRow]).catch(() => {});
@@ -1707,6 +1935,7 @@ function App() {
               if (server) setRawTxs(cur => cur.map(x => x.id === recordId ? (subscriptionPaymentState ? { ...server, subscription_payment_state: subscriptionPaymentState } : server) : x));
               return true;
             }, (cause) => {
+              if(!visible())return false;
               // The server refused the change (permission or a rule the form cannot check): undo it on screen.
               setRawTxs(cur => editingId ? cur.map(x => x.id === recordId ? (before || x) : x) : cur.filter(x => x.id !== recordId));
               notify(tr('This change could not be saved to your MOVO account: {reason}', { reason: cause?.message || tr('Please try again.') }));
@@ -1726,10 +1955,11 @@ function App() {
         const row = { ...(existing || {}), id: editingId || newId, merchant: draft.merchant.trim().slice(0, 160), amount, currency: txCurrency, transaction_type: type, category, account_id: draft.account_id || 'local', transfer_to_account_id: type === 'transfer' ? draft.transfer_to_account_id : undefined, occurred_at, note: draft.note.trim().slice(0, 1000), payment_reference: String(draft.payment_reference||'').trim().slice(0,120)||null, receipt_note: String(draft.receipt_note||'').trim().slice(0,500)||null, receipt_path: receiptPath, ...(existing ? {} : { external_reference: auto ? (draft.ref || undefined) : subscriptionReference, source: auto ? draft.source : 'Manual', created_at: new Date().toISOString() }) };
         const transactionRow = subscriptionPaymentState ? { ...row, subscription_payment_state: subscriptionPaymentState } : row;
         if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[transactionRow]);
+        if(!visible())return false;
         savedTransaction = transactionRow;
         if (!editingId) markFresh(row.id);
-        setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : [transactionRow, ...cur]);
-        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Transaction updated on this device.' : 'Saved on this device only.');
+        setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
+        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Transaction updated on this device.') : tr('Saved on this device only.'));
         if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
       }
       if (paidSub && subscriptionNextDue) {
@@ -1742,6 +1972,7 @@ function App() {
             account_id: draft.account_id, note: 'Subscription renewal recorded',
           }).catch(() => null);
         }
+        if(!visible())return false;
         setPref('subscriptions', subscriptions.map(item => item.id === paidSub.id
           ? { ...item, ...subscriptionPaymentState.next }
           : item));
@@ -1750,27 +1981,32 @@ function App() {
       // After a local-first save these run silently once the cloud has confirmed it; otherwise as before.
       if (!editingId && online && session?.user) {
         const user = session.user;
-        if (backgroundUpload) backgroundUpload.then(done => { if (done) refreshCloud(user).catch(() => {}); });
+        if (backgroundUpload) backgroundUpload.then(done => { if (done && visible()) refreshCloud(user).catch(() => {}); });
         else await refreshCloud(user);
       }
-      if (online && oldReceiptPath && oldReceiptPath !== receiptPath) {
+      if (visible() && online && oldReceiptPath && oldReceiptPath !== receiptPath) {
         const removeOld = () => supabase.storage.from('movo-receipts').remove([oldReceiptPath]).catch(() => {});
-        if (backgroundUpload) backgroundUpload.then(done => { if (done) removeOld(); });
+        if (backgroundUpload) backgroundUpload.then(done => { if (done && visible()) removeOld(); });
         else await removeOld();
       }
+      if(!visible())return false;
       if (sheet?.name !== 'shortcutReview') setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
       setSheet(null); return true;
     } catch (err) {
+      if(!visible())return false;
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
-      setError(err?.message || (editingId ? 'Could not update this transaction. Check the details and try again.' : 'Could not save this transaction. Check the selected account and try again.'));
+      if(!visible())return false;
+      setError(err?.message || (editingId ? tr('Could not update this transaction. Check the details and try again.') : tr('Could not save this transaction. Check the selected account and try again.')));
       return false;
     } finally {
       if (shortcutWrite.current === sheet) shortcutWrite.current = null;
-      setBusy(false);
+      if(submittingTransaction.current===submission)submittingTransaction.current=null;
+      if(visible())setBusy(false);
     }
   };
   const handleCsvFile = (file) => {
-    if (!file) return;
+    const current=captureOperation(session);
+    if (!file||!current()) return;
     setCsvConfirmAction('');
     setCsvFileName(file.name || 'transactions.csv');
     setCsvRows([]); setCsvErrors([]); setCsvImportSummary('');
@@ -1779,6 +2015,7 @@ function App() {
     setCsvRows([]); setCsvErrors([]); setCsvImportSummary('');
     const reader = new FileReader();
     reader.onload = () => {
+      if(!current())return;
       try {
         const result = parseCsvTransactions(String(reader.result || ''));
         setCsvRows(result.transactions);
@@ -1789,7 +2026,7 @@ function App() {
         setCsvErrors([{ line: 1, message: err?.message || 'Could not read this CSV file.' }]);
       }
     };
-    reader.onerror = () => setCsvErrors([{ line: 1, message: tr('Could not read this file. Please try another CSV.') }]);
+    reader.onerror = () => {if(current())setCsvErrors([{ line: 1, message: tr('Could not read this file. Please try another CSV.') }]);};
     reader.readAsText(file);
   };
 
@@ -1797,10 +2034,11 @@ function App() {
     if (busy || csvConfirmAction !== 'discard') return;
     setCsvRows([]); setCsvErrors([]); setCsvImportSummary('');
     setCsvFileName(''); setImportAccountId(''); setCsvConfirmAction('');
-    notify('Uploaded preview discarded. Existing local records were not changed.');
+    notify(tr('Uploaded preview discarded. Existing local records were not changed.'));
   };
   const confirmCsvImport = async () => {
-    if (busy || !csvRows.length || csvConfirmAction !== 'save') return;
+    const current=captureOperation(session);
+    if (!current()||busy || !csvRows.length || csvConfirmAction !== 'save') return;
     // CSV and backup imports are saved on this device first and never sent to a cloud API directly. With Cloud Sync
     // on, they go into this account's device copy, show on every page at once, and upload through the same verified
     // offline sync as any other device change (now, or when the connection is back).
@@ -1812,7 +2050,7 @@ function App() {
     const ownerSnapshot=signedOwner?loadOfflineWorkspace(signedOwner):null;
     const persistedBefore=signedOwner?ownerSnapshot?.working.transactions:loadLocalTransactions();
     if(signedOwner&&(!ownerSnapshot||(!viaCloud&&offlineOwnerId!==signedOwner)))
-      {setBusy(false);setCsvImportSummary('Unable to access the signed-in account’s local workspace. Nothing was imported.');return;}
+      {setBusy(false);setCsvImportSummary(tr('Unable to access the signed-in account’s local workspace. Nothing was imported.'));return;}
     try {
       for (let i = 0; i < csvRows.length; i += 1) {
         const row = csvRows[i];
@@ -1853,34 +2091,46 @@ function App() {
         const currentStored=signedOwner?loadOfflineWorkspace(signedOwner)?.working.transactions:loadLocalTransactions();
         if (JSON.stringify(currentStored) !== JSON.stringify(persistedBefore)
           || (!viaCloud && JSON.stringify(persistedBefore) !== JSON.stringify(rawTxs))) {
-          throw new Error('Local financial records changed during import. Reopen the file and review the latest records before saving.');
+          throw new Error(tr('Local financial records changed during import. Reopen the file and review the latest records before saving.'));
         }
         // Commit before the React render changes; a failed localStorage write
         // never announces success or alters the visible financial ledger.
         const next=[...created,...(viaCloud?currentStored:rawTxs)];
         if(signedOwner)await persistHybridLocalImport(signedOwner,[],created,viaCloud?'online':'offline');
+        if(!current())return;
+        // The durable journal has already replayed these rows into the device
+        // copy. Writing the pre-journal rows again would change the copy under
+        // a sync that started meanwhile and push its retry past the backoff.
+        const recovered=signedOwner?loadOfflineWorkspace(signedOwner)?.working.transactions:null;
+        const journaled=!!recovered&&created.every(row=>recovered.some(item=>item.id===row.id));
         const saved=signedOwner
-          ? updateOfflineWorking(signedOwner,{...loadOfflineWorkspace(signedOwner).working,transactions:next})
+          ? journaled||updateOfflineWorking(signedOwner,{...loadOfflineWorkspace(signedOwner).working,transactions:next})
           : saveLocalTransactions(next,false);
         if (!saved) {
-          throw new Error('This device could not save the imported records. Free storage and retry; your preview is still available.');
+          throw new Error(tr('This device could not save the imported records. Free storage and retry; your preview is still available.'));
         }
         if (viaCloud) showDeviceCopyAndSync(signedOwner);
-        else setRawTxs(cur => [...created, ...cur]);
+        else setRawTxs(cur => addLedgerRows(cur,created));
       }
       setCsvRows([]); setCsvErrors(errors);
       const summary = viaCloud
-        ? `Saved ${created.length} transaction(s) on this device. ${errors.length} row(s) skipped or needing review. They upload to your MOVO account automatically.`
-        : `Saved ${created.length} transaction(s) locally. ${errors.length} row(s) skipped or needing review. Cloud data was not changed.`;
+        ? tr('Saved {saved} transaction(s) on this device. {skipped} row(s) skipped or needing review. They upload to your MOVO account automatically.', { saved: created.length, skipped: errors.length })
+        : tr('Saved {saved} transaction(s) locally. {skipped} row(s) skipped or needing review. Cloud data was not changed.', { saved: created.length, skipped: errors.length });
       setCsvImportSummary(summary);
       notify(summary);
     } catch (cause) {
-      setCsvImportSummary(cause?.message || 'Could not save locally. Review your file and retry.');
-    } finally { setBusy(false); }
+      if(!current())return;
+      setCsvImportSummary(cause?.message || tr('Could not save locally. Review your file and retry.'));
+    } finally { if(current())setBusy(false); }
   };
 
   const saveAccount = async (e) => {
-    e.preventDefault(); setError('');
+    e.preventDefault();
+    const current=captureOperation(session);
+    const owner=session?.user?.id||null;
+    const assertCurrent=()=>{if(!current())throw Error('session_changed');};
+    if(!current())return false;
+    setError('');
     // Accounts are named after their bank or institution (or their type when there is none); no separate name field.
     const name = (accountForm.institution_name || '').trim() || accountForm.name.trim() || tr((accountTypes.find(type => type.value === accountForm.account_type) || {}).label || 'Account');
     const isCredit = accountForm.account_type === 'card' && accountForm.cardKind === 'credit';
@@ -1891,21 +2141,25 @@ function App() {
     const currency = /^[A-Z]{3}$/.test(accountForm.currency || '') ? accountForm.currency : base;
     const saveStyle = (id) => { const { color, icon, mask, chip, contactless, cardKind, cardNetwork } = accountForm; setPref('accountStyles', { ...(prefs.accountStyles || {}), [id]: { color, icon, mask, ...(accountForm.account_type === 'card' ? { chip, contactless, cardKind, cardNetwork: cardNetwork && cardNetwork !== 'other' ? cardNetwork : '' } : {}), ...(isCredit ? { creditLimit: Math.round(creditLimit * 100) / 100, issuerBankId: accountForm.linkedBankId || '' } : {}) } }); };
     const saveQrCode = async (id) => {
+      assertCurrent();
       const next = { ...(prefs.accountQrCodes || {}) };
       const previous = next[id] || '';
       let value = supportsAccountQr(accountForm.account_type) ? (accountForm.qrCode || '') : '';
       if (value && isAccountQrDataUrl(value)) {
         const qrDataUrl = value;
-        const cacheKey = cloudMode && session?.user?.id ? `${session.user.id}:${id}` : `local:${id}`;
+        const cacheKey = owner ? `${owner}:${id}` : `local:${id}`;
         let localCached = false;
         try { await saveLocalAccountQr(cacheKey, qrDataUrl); localCached = true; } catch { /* cloud upload may still succeed; local fallback is best-effort */ }
+        assertCurrent();
         if (localCached) setAccountQrDisplay(cur => ({ ...cur, [id]: value }));
         if (cloudMode && session?.user?.id) {
           try {
             const path = await uploadAccountQr(session.user.id, id, qrDataUrl);
+            assertCurrent();
             value = path;
-            try { const signedUrl = await getAccountQrSignedUrl(session.user.id, path); setAccountQrDisplay(cur => ({ ...cur, [id]: signedUrl })); } catch { setAccountQrDisplay(cur => ({ ...cur, [id]: qrDataUrl })); /* IndexedDB cache remains available offline */ }
+            try { const signedUrl = await getAccountQrSignedUrl(owner, path); assertCurrent(); setAccountQrDisplay(cur => ({ ...cur, [id]: signedUrl })); } catch { assertCurrent(); setAccountQrDisplay(cur => ({ ...cur, [id]: qrDataUrl })); /* IndexedDB cache remains available offline */ }
           } catch {
+            assertCurrent();
             value = previous || (localCached ? `localqr:${cacheKey}` : '');
             if (localCached) {
               setPref('accountQrPending', { ...(prefs.accountQrPending || {}), [id]: true });
@@ -1917,19 +2171,16 @@ function App() {
           }
         } else value = localCached ? `localqr:${cacheKey}` : accountForm.qrCode;
       }
+      assertCurrent();
       if (value) next[id] = value; else delete next[id];
       setPref('accountQrCodes', next);
       if (!value) {
         const pending = { ...(prefs.accountQrPending || {}) }; delete pending[id]; setPref('accountQrPending', pending);
-        if (cloudMode && session?.user?.id) removeLocalAccountQr(`${session.user.id}:${id}`).catch(() => {});
-        removeLocalAccountQr(`local:${id}`).catch(() => {});
+        removeLocalAccountQr(owner ? `${owner}:${id}` : `local:${id}`).catch(() => {});
       }
       if (previous.startsWith('localqr:') && previous !== value) {
-        const activeCacheKey = cloudMode && session?.user?.id ? `${session.user.id}:${id}` : `local:${id}`;
+        const activeCacheKey = owner ? `${owner}:${id}` : `local:${id}`;
         if (previous.slice(8) !== activeCacheKey) removeLocalAccountQr(previous.slice(8)).catch(() => {});
-      }
-      if (previous && previous !== value && !isAccountQrDataUrl(previous) && cloudMode && session?.user?.id) {
-        removeAccountQr(session.user.id, previous).catch(() => { /* private orphan cleanup is retried by account cleanup */ });
       }
       if (isAccountQrDataUrl(value)) setAccountQrDisplay(cur => ({ ...cur, [id]: value }));
       else if (!value) setAccountQrDisplay(cur => { const copy = { ...cur }; delete copy[id]; return copy; });
@@ -1953,15 +2204,16 @@ function App() {
         const written = await cloudWrite(() => editingId
           ? updateAccount(editingId, { name, account_type: accountForm.account_type, institution_name: accountForm.institution_name, opening_balance: openingBalance })
           : createAccount({ id: newId, name, account_type: accountForm.account_type, institution_name: accountForm.institution_name, currency, opening_balance: openingBalance }, session.user.id));
+        assertCurrent();
         if (written.offline) online = false;
         else if (editingId) {
           const a = written.value;
-          setCloudAccounts(cur => cur.map(item => item.id === editingId ? a : item)); saveStyle(editingId); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(editingId); else saveQrCode(editingId);
+          setCloudAccounts(cur => cur.map(item => item.id === editingId ? a : item)); saveStyle(editingId); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(editingId); else saveQrCode(editingId); assertCurrent();
           const nextLinks = { ...(prefs.cardBankLinks || {}) }; if (linkedBankId) nextLinks[editingId] = linkedBankId; else delete nextLinks[editingId]; setPref('cardBankLinks', nextLinks);
           notify(tr('Account updated in your MOVO account.'));
         } else {
           const a = written.value;
-          setCloudAccounts(cur => [...cur, a]); saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id);
+          setCloudAccounts(cur => [...cur, a]); saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id); assertCurrent();
           if (linkedBankId) setPref('cardBankLinks', { ...(prefs.cardBankLinks || {}), [a.id]: linkedBankId });
           notify(tr('Account added to your signed-in MOVO account.'));
         }
@@ -1979,36 +2231,49 @@ function App() {
           currency, opening_balance: Math.round(openingBalance * 100) / 100,
           balance: Math.round(openingBalance * 100) / 100, is_archived: existing?.is_archived || false, mask: accountForm.mask || existing?.mask || '', brand: existing?.brand || 'blue', source: 'Manual',
         };
-        if(session?.user?.id) await persistHybridLocalRows(session.user.id,'financial_accounts',[a]);
-        saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id);
-        setLocalAccounts(cur => editingId ? cur.map(item => item.id === editingId ? a : item) : [...cur, a]);
+        if(owner){
+          a.user_id=owner;
+          await persistHybridLocalRows(owner,'financial_accounts',[a]);
+        }
+        assertCurrent();
+        saveStyle(a.id); if (isAccountQrDataUrl(accountForm.qrCode)) await saveQrCode(a.id); else saveQrCode(a.id); assertCurrent();
+        setLocalAccounts(cur => editingId ? cur.map(item => item.id === editingId ? a : item) : addLedgerRows(cur,[a],true));
         const nextLinks = { ...(prefs.cardBankLinks || {}) }; if (linkedBankId) nextLinks[a.id] = linkedBankId; else delete nextLinks[a.id]; setPref('cardBankLinks', nextLinks);
-        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? 'Account updated on this device.' : 'Account saved on this device only.');
+        notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Account updated on this device.') : tr('Account saved on this device only.'));
       }
       setAccountForm(BLANK_ACCOUNT);
       setSheet(null);
-    } catch (cause) { setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? 'Could not update account. Please review the details and try again.' : 'Could not add account. Please review the details and try again.'); }
-    finally { setBusy(false); }
+    } catch (cause) { if(!current())return false; setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? tr('Could not update account. Please review the details and try again.') : tr('Could not add account. Please review the details and try again.')); }
+    finally { if(current())setBusy(false); }
   };
-  const archiveAccount = (account) => confirm({
+  const archiveAccount = (account) => {
+    const current=captureOperation(session);
+    if(!current())return Promise.resolve(false);
+    return confirm({
     title: tr('Archive this account?'), name: account.name, icon: 'archive', confirmLabel: tr('Archive'),
     message: tr('It leaves your wallet and totals. Its transaction history will remain available.'),
     failure: tr('Could not archive this account. Please try again.'),
     action: async () => {
+      if(!current())throw Error('session_changed');
       const written = cloudMode ? await cloudWrite(() => updateAccount(account.id, { is_archived: true })) : { offline: true };
+      if(!current())return false;
       if (!written.offline) setCloudAccounts(cur => cur.map(item => item.id === account.id ? (written.value || { ...item, is_archived: true }) : item));
       else {
-        if(session?.user?.id) await persistHybridLocalRows(session.user.id,'financial_accounts',[{...account,is_archived:true}]);
+        if(session?.user?.id) await persistHybridLocalRows(session.user.id,'financial_accounts',[{...account,user_id:session.user.id,is_archived:true}]);
+        if(!current())return false;
         setLocalAccounts(cur => cur.map(item => item.id === account.id ? { ...item, is_archived: true } : item));
       }
       setSheet(null); notify(tr('Account archived. Its transaction history was kept.'));
     },
-  });
+    });
+  };
   /* Removing moves the item to the Archive for 90 days (Menu → Archive), where it can be restored. */
   const archiveItem = useCallback((kind, item) => setPrefs(p => ({ ...p, archive: addToArchive(p.archive, archiveEntry(kind, item)) })), [setPrefs]);
   /* Deleting or reversing always asks first; the change runs only after the person confirms, and a failure is shown in
      the dialog with nothing removed on screen. Returns true when it was done. */
   const removeTransaction = async (t) => {
+    const current=captureOperation(session);
+    if(!current())return false;
     const raw = rawTxs.find(x => x.id === t.id) || t;
     if (String(t.id).startsWith('allocation-')) {
       if (t.event_type !== 'allocated') {
@@ -2020,8 +2285,11 @@ function App() {
         message: tr('The money is released back to its account and your balances update. The allocation history is kept.'),
         failure: tr('Could not reverse this allocation. Nothing was changed. Please try again.'),
         action: async () => {
+          if(!current())throw Error('session_changed');
           await reverseAllocationEvent(String(t.id).slice('allocation-'.length));
+          if(!current())throw Error('session_changed');
           await refreshCloud(session?.user);
+          if(!current())throw Error('session_changed');
           setSheet(null);
           notify(tr('Allocation reversed and released from its account.'));
         },
@@ -2036,15 +2304,21 @@ function App() {
       ...deleteRecord(t.merchant || raw.merchant, { impact }),
       failure: tr('Could not delete this transaction or reverse its linked payment.'),
       action: async () => {
+          if(!current())throw Error('session_changed');
         const written = cloudMode ? await cloudWrite(() => deleteTransaction(t.id)) : { offline: true };
+        if(!current())throw Error('session_changed');
         if (!written.offline) {
           const saved = session?.user?.id ? await loadPreferences(session.user.id).catch(() => null) : null;
+          if(!current())throw Error('session_changed');
           if (saved?.prefs) setPrefs(cur => ({ ...cur, ...saved.prefs, archive: cur.archive }));
+          if(!current())throw Error('session_changed');
           await refreshCloud(session?.user);
+          if(!current())throw Error('session_changed');
         } else {
           // A signed-in owner's deletion is remembered (tombstone) and applied to the cloud on reconnect, with the same
           // server procedure, only if the cloud row is still unchanged.
           if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[raw],'delete');
+          if(!current())throw Error('session_changed');
           if (session?.user?.id && !recordOfflineDeletions(session.user.id, [{ group: 'transactions', id: t.id, row: raw }])) throw new Error('device_copy_unavailable');
           const restoredSubscriptions = revertSubscriptionPayment(prefsRef.current.subscriptions || [], raw);
           if (restoredSubscriptions !== (prefsRef.current.subscriptions || [])) setPref('subscriptions', restoredSubscriptions);
@@ -2069,12 +2343,15 @@ function App() {
     });
   };
   const saveBudget = async ({ id, category: picked, monthly_limit }) => {
+    const current=captureOperation(session);
+    if(!current())return false;
     // Keep the selected scope intact, including a specific subcategory or a personal label.
     const category = categoryId(picked) || picked;
     // Budgets of a cloud account are changed in the cloud; offline they stay readable until the connection returns.
     if (!cloudMode && cloudBudgetCopyAccess) { notify(tr('You can change budgets again when you’re back online.')); return; }
     if (cloudMode && session?.user) {
       const row = id ? await updateBudget(id, { category, monthly_limit, currency: base }) : await createBudget({ category, monthly_limit, currency: base }, session.user.id);
+      if(!current())return false;
       setCloudBudgets(cur => [...cur.filter(b => b.id !== row.id), row]);
     } else {
       const row = { id: id || window.crypto?.randomUUID?.() || `budget-${Date.now()}`, category, monthly_limit, currency: base };
@@ -2083,13 +2360,16 @@ function App() {
     notify(tr('Budget saved.'));
   };
   const deleteBudget = (id) => {
+    const current=captureOperation(session);
+    if(!current())return Promise.resolve(false);
     if (!cloudMode && cloudBudgetCopyAccess) { notify(tr('You can change budgets again when you’re back online.')); return Promise.resolve(false); }
     const row = (cloudMode ? cloudBudgets : (prefs.budgets || [])).find(b => b.id === id);
     return confirm({
       ...deleteRecord(row ? categoryFullLabel(row.category) : '', { impact: [tr('Your transactions are not changed.'), tr('It stays in the Archive for 90 days, where you can restore it.')].join(' ') }),
       failure: tr('Could not remove it. Please try again.'),
       action: async () => {
-        if (cloudMode) { await removeBudget(id); setCloudBudgets(cur => cur.filter(b => b.id !== id)); } else setPref('budgets', (prefsRef.current.budgets || []).filter(b => b.id !== id));
+        if(!current())throw Error('session_changed');
+        if (cloudMode) { await removeBudget(id); if(!current())return false; setCloudBudgets(cur => cur.filter(b => b.id !== id)); } else setPref('budgets', (prefsRef.current.budgets || []).filter(b => b.id !== id));
         if (row) archiveItem('budget', row);
         notify(tr('Moved to Archive. You can restore it for 90 days.'));
       },
@@ -2166,7 +2446,7 @@ function App() {
       invalidateChatHistoryWrites();
       setAIConsent(session?.user?.id, false);
       const wipe = (store) => { Object.keys(store).filter(k => k.startsWith('movo.') && !preserveDeviceCopy(k, ownerId)).forEach(k => store.removeItem(k)); };
-      ++preferenceEpochRef.current; clearTimeout(prefsSync.current.timer); prefsSync.current.ready = false;
+      ++preferenceEpochRef.current; clearTimeout(prefsSync.current.timer); clearTimeout(prefsSync.current.retry); prefsSync.current.ready = false;
       wipe(localStorage); wipe(sessionStorage); if (ownerId === null && !clearLocalFinanceData()) throw new Error('local_cleanup_failed');
       if (!clearCustomStickers()) throw new Error('sticker_cleanup_failed');
       preferenceRecoveryRef.current.delete(ownerId); preferenceBlockedRef.current.delete(ownerId); prefsRef.current = { ...DEFAULTS };
@@ -2255,35 +2535,44 @@ function App() {
   // Saves with the real channel (applepay, googlepay, bank, notification). Until migration 20261102010000 is applied the
   // database only accepts 'notification', so a rejected source is retried once as 'notification' instead of losing the record.
   const createAutomated = useCallback(async (payload) => {
+    const current=captureOperation(session);
+    if(!current())throw Error('session_changed');
     try { return await createTransaction(payload, session.user.id); }
     catch (cause) {
+      if(!current())throw Error('session_changed');
       if (payload.source !== 'notification' && /transactions_source_check/.test(String(cause?.message || ''))) return createTransaction({ ...payload, source: 'notification' }, session.user.id);
       throw cause;
     }
-  }, [session]);
+  }, [session,captureOperation]);
   const recordCreditSpend = useCallback(async (entry) => {
+    const current=captureOperation(session);
+    if(!current())throw Error('session_changed');
     const account = (accountsView || []).find(a => String(a.id) === String(entry.account_id));
-    if (!account || account.account_type !== 'card' || account.cardKind !== 'credit') throw new Error('Choose a valid credit card.');
+    if (!account || account.account_type !== 'card' || account.cardKind !== 'credit') throw new Error(tr('Choose a valid credit card.'));
     const amount = Number(entry.amount);
-    if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error('Enter a valid purchase amount.');
+    if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e17) throw new Error(tr('Enter a valid purchase amount.'));
     // Today's purchase records the device's current time; a chosen earlier day keeps that day (lib/loggedAt.js).
     const occurred_at = loggedAt(entry.date);
     const note = `Credit purchase · APR ${Number(entry.annual_rate) || 0}% · ${Number(entry.months) || 1} month payoff estimate · estimated total ${Number(entry.after_interest_amount) || amount} ${account.currency || base}`;
     const payload = { merchant: String(entry.merchant || '').trim().slice(0, 160), amount: Math.round(amount * 100) / 100, currency: account.currency || base, transaction_type: 'expense', category: 'Shopping', account_id: account.id, occurred_at, note };
-    if (!payload.merchant) throw new Error('Enter the merchant name.');
+    if (!payload.merchant) throw new Error(tr('Enter the merchant name.'));
     const id = newRecordId();
     const written = cloudMode ? await createLocalFirst({ ...payload, id }) : { offline: true };
+    if(!current())throw Error('session_changed');
     const row = written.offline ? { ...payload, id, source: 'Manual', created_at: new Date().toISOString() } : written.row;
     if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-    setRawTxs(cur => [row, ...cur]);
+    if(!current())throw Error('session_changed');
+    setRawTxs(cur => addLedgerRows(cur,[row]));
     return row;
-  }, [accountsView, base, cloudMode, createLocalFirst, session]);
+  }, [accountsView, base, cloudMode, createLocalFirst, session, captureOperation]);
   /*
    * A credit-card payment paid from one of the person's accounts is a transfer (account → card): the card owes less
    * and the account holds less, so the total balance stays right. Without a source account it is only noted on the
    * card (the total leaves it out; lib/totalBalance.js).
    */
   const recordCardPayment = useCallback(async ({ cardId, amount, date, fromAccountId }) => {
+    const current=captureOperation(session);
+    if(!current())throw Error('session_changed');
     const value = Math.round(Number(amount) * 100) / 100;
     if (!Number.isFinite(value) || value <= 0 || value >= 1e15) throw new Error(tr('Enter an amount greater than zero.'));
     const day = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : today();
@@ -2296,15 +2585,19 @@ function App() {
       const id = newRecordId();
       const payload = { merchant: `${tr('Card payment')} · ${card.institution_name || card.name}`.slice(0, 160), amount: value, currency: from.currency || base, transaction_type: 'transfer', category: 'Transfer', account_id: from.id, transfer_to_account_id: card.id, occurred_at: loggedAt(day), note: '' };
       const written = cloudMode ? await createLocalFirst({ ...payload, id }) : { offline: true };
+      if(!current())throw Error('session_changed');
       const row = written.offline ? { ...payload, id, source: 'Manual' } : written.row;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-      setRawTxs(cur => [row, ...cur]);
+      if(!current())throw Error('session_changed');
+      setRawTxs(cur => addLedgerRows(cur,[row]));
       payment.transaction_id = String(row.id);
     }
     setPrefs(p => ({ ...p, creditCardPayments: { ...(p.creditCardPayments || {}), [cardId]: [...(p.creditCardPayments?.[cardId] || []), payment] } }));
     return payment;
-  }, [accountsView, base, cloudMode, createLocalFirst, session, setPrefs]);
+  }, [accountsView, base, cloudMode, createLocalFirst, session, setPrefs, captureOperation]);
   const autoLogFor = useCallback(async (entry) => {
+    const current=captureOperation(session);
+    if(!current())return;
     const account = matchAccount(entry.card, accountsView.filter(a => !a.is_archived));
     if (!account) { notify(tr('Add an account or card in Wallet first, then log this transaction.')); return; }
     const payload = { merchant: entry.merchant, amount: entry.amount, transaction_type: 'expense', category: guessCategory(entry.merchant, { memory: categoryMemory }), account_id: account.id, occurred_at: entry.at || new Date().toISOString(), note: `${tr('Logged from {source}', { source: entry.source })}${entry.card ? ` · ${entry.card}` : ''}${entry.ref ? ` · Ref ${entry.ref}` : ''}` };
@@ -2318,13 +2611,15 @@ function App() {
       const id = newRecordId();
       const source = AUTOMATION_SOURCES.includes(entry.src) ? entry.src : 'notification';
       const written = cloudMode ? await cloudWrite(() => createAutomated({ ...payload, id, source, external_reference: entry.ref || undefined })) : { offline: true };
+      if(!current())return;
       const row = written.offline ? { ...payload, id, source, external_reference: entry.ref || undefined } : written.value;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-      markFresh(row.id); setRawTxs(cur => [row, ...cur]);
+      if(!current())return;
+      markFresh(row.id); setRawTxs(cur => addLedgerRows(cur,[row]));
       notify(tr('Logged {amount} at {merchant} from {source}.', { amount: money(entry.amount), merchant: entry.merchant, source: tr(entry.source) }));
       celebrate();
-    } catch { setPendingLog(entry); }
-  }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated, categoryMemory]);
+    } catch { if(current())setPendingLog(entry); }
+  }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated, categoryMemory, session, captureOperation]);
   /* ---------- logging from the NasrinAI chat (parsed on this device; see lib/chatLog.js) ---------- */
   const chatScope = useRef(null);
   useLayoutEffect(() => {
@@ -2333,7 +2628,10 @@ function App() {
     return () => { chatScope.current = null; };
   });
   const logFromChat = useCallback(async (entries, force = false) => {
-    const current = () => chatScope.current?.ready && chatScope.current.epoch === preferenceEpoch
+    // Reviewing needs the chat on screen. Once a record is being written, only a changed session may stop it: a
+    // saved record must still appear when the person leaves the chat or MOVO.
+    const sameSession = captureOperation(session);
+    const current = () => sameSession() && chatScope.current?.ready && chatScope.current.epoch === preferenceEpoch
       && preferenceEpochRef.current === preferenceEpoch && preferenceOwnerRef.current === (session?.user?.id || null)
       && !document.hidden && viewRef.current === 'NasrinAI';
     if (!current() || !entries.length) return null;
@@ -2370,20 +2668,22 @@ function App() {
       const id = newRecordId();
       // Offline-first: once the cloud cannot be reached, the rest of the entries are saved on the device copy.
       const written = online ? await createLocalFirst({ ...payload, id }) : { offline: true };
+      if(!sameSession())throw Error('session_changed');
       if (written.offline) online = false;
       const row = written.offline ? { ...payload, id, source: 'Manual' } : written.row;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
+      if(!sameSession())throw Error('session_changed');
       saved.push({ ...row, accountName: account?.name || '' });
     }
-    if (!current()) return null;
+    if (!sameSession()) return null;
     if (saved.length) {
       saved.forEach(r => markFresh(r.id));
-      setRawTxs(cur => [...saved, ...cur]);
+      setRawTxs(cur => addLedgerRows(cur,saved));
       notify(saved.length === 1 ? tr('{name} added to your transactions.', { name: saved[0].merchant }) : tr('{n} transactions added.', { n: saved.length }));
       celebrate();
     } else if (skipped.length) notify(dupText(skipped[0].duplicateOf));
     return [...saved, ...skipped];
-  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, preferenceEpoch, confirm, celebrate]);
+  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, preferenceEpoch, confirm, celebrate, captureOperation]);
   /* Chat shortcuts: one tap to log, scan or read a MOVO section; summaries are worked out on this device. */
   const chatSummary = (range) => {
     const label = range === 'today' ? tr('Today') : tr('This month');
@@ -2417,33 +2717,31 @@ function App() {
     { id: 'accounts', icon: 'wallet', label: 'Accounts', run: () => go('Wallet') },
   ];
   const undoChatLog = useCallback((id) => {
+    const current=captureOperation(session);
+    if(!current())return Promise.resolve(false);
     const raw = rawTxs.find(x => x.id === id);
     return confirm({
       ...deleteRecord(raw?.merchant || '', { impact: [tr('Your balances and reports update straight away.'), tr('It stays in the Archive for 90 days, where you can restore it.')].join(' ') }),
       failure: tr('That record could not be removed. Please try again.'),
       action: async () => {
+        if(!current())throw Error('session_changed');
         const written = cloudMode ? await cloudWrite(() => deleteTransaction(id)) : { offline: true };
+        if(!current())throw Error('session_changed');
         if (written.offline && raw) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[raw],'delete');
+        if(!current())throw Error('session_changed');
         if (written.offline && session?.user?.id && !recordOfflineDeletions(session.user.id, [{ group: 'transactions', id, ...(raw ? { row: raw } : {}) }])) throw new Error('device_copy_unavailable');
         if (raw) archiveItem('transaction', raw);
         setRawTxs(cur => cur.filter(x => x.id !== id));
         notify(tr('Moved to Archive. You can restore it for 90 days.'));
       },
     });
-  }, [rawTxs, confirm, cloudMode, cloudWrite, session?.user?.id, archiveItem, notify]);
+  }, [rawTxs, confirm, cloudMode, cloudWrite, session, archiveItem, notify, captureOperation]);
   /* ---------- preferences follow the signed-in person across devices ----------
      On sign-in the account's saved preferences (card styles, layouts, theme, subscriptions, plans…) and custom
      sticker artwork are merged with what this device already has cached (nothing local is dropped), and the merged
      result is saved back; after that every change is saved back, debounced. If the cloud table
      is unavailable MOVO keeps working with this device's preferences only. */
-  const prefsSync = useRef({ user: '', ready: false, timer: 0 });
   const qrMigrationRef = useRef(new Set());
-  const [stickerTick, setStickerTick] = useState(0);
-  useEffect(() => {
-    if (preferenceErasureRef.current || preferenceBlockedRef.current.has(preferenceOwner) || preferenceOwnerRef.current !== preferenceOwner) return;
-    try { savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers()); setPreferencePersistenceWarning(false); }
-    catch { setPreferencePersistenceWarning(true); }
-  }, [stickerTick, preferenceOwner]);
   useEffect(() => subscribeCustomStickers(() => setStickerTick(t => t + 1)), []);
   const userId = session?.user?.id || '';
   useEffect(() => {
@@ -2455,6 +2753,8 @@ function App() {
     return () => { window.removeEventListener('online', retry); window.removeEventListener('focus', retry); document.removeEventListener('visibilitychange', onVisibility); };
   }, []);
   useEffect(() => {
+    const current=captureOperation(session);
+    if(!current())return;
     let live = true;
     setAccountQrDisplay({});
     const entries = Object.entries(prefs.accountQrCodes || {});
@@ -2473,36 +2773,17 @@ function App() {
         try { return [accountId, await getLocalAccountQr(`${userId}:${accountId}`) || '']; }
         catch { return [accountId, '']; }
       }
-      try { const signedUrl = await getAccountQrSignedUrl(userId, value); cacheSignedAccountQr(userId, accountId, signedUrl).catch(() => {}); return [accountId, signedUrl]; }
+      try { const signedUrl = await getAccountQrSignedUrl(userId, value); if(current())cacheSignedAccountQr(userId, accountId, signedUrl).catch(() => {}); return [accountId, signedUrl]; }
       catch {
         try { return [accountId, await getLocalAccountQr(`${userId}:${accountId}`) || '']; }
         catch { return [accountId, '']; }
       }
-    })).then(rows => { if (live) setAccountQrDisplay(Object.fromEntries(rows.filter(([, value]) => value))); });
+    })).then(rows => { if (live && current()) setAccountQrDisplay(Object.fromEntries(rows.filter(([, value]) => value))); });
     return () => { live = false; };
-  }, [userId, prefs.accountQrCodes, prefs.accountQrPending, cloudAccounts, qrRetryTick, stickerTick]);
+  }, [userId, prefs.accountQrCodes, prefs.accountQrPending, cloudAccounts, qrRetryTick, stickerTick, session, captureOperation]);
   useEffect(() => {
-    const sync = prefsSync.current;
-    const epoch = preferenceEpochRef.current;
-    sync.user = userId; sync.ready = false;
-    if (!userId || !cloudMode || preferenceBlockedRef.current.has(userId)) return undefined;
-    let live = true;
-    loadPreferences(userId).then(row => {
-      if (!live || preferenceEpochRef.current !== epoch || preferenceOwnerRef.current !== userId || cloudAuthUserRef.current !== userId) return;
-      if (row?.prefs && typeof row.prefs === 'object' && !Array.isArray(row.prefs)) {
-        setPrefs(cur => preferenceOwnerRef.current === userId ? mergePreferences(DEFAULTS, cur, cloudSafePreferences(row.prefs)) : cur);
-        if (Array.isArray(row.stickers) && row.stickers.length) replaceCustomStickers(unionById(row.stickers, getCustomStickers(), 40));
-      }
-      // The account's copy as read: later saves apply only what this device changed on top of the latest copy.
-      sync.base = row?.prefs && typeof row.prefs === 'object' && !Array.isArray(row.prefs) ? cloudSafePreferences(row.prefs) : null;
-      sync.updatedAt = row?.updated_at || null;
-      sync.ready = true;
-      setStickerTick(t => t + 1); // upload the merged copy (or this device's on a first sign-in)
-    }).catch(() => { /* table unavailable: stay device-only */ });
-    return () => { live = false; };
-  }, [userId, cloudMode, preferenceEpoch, setPrefs]);
-  useEffect(() => {
-    if (!userId || !cloudMode || !can('cloudWrite') || !prefsSync.current.ready || !prefs.accountQrCodes) return;
+    const current=captureOperation(session);
+    if (!current() || !userId || !cloudMode || !can('cloudWrite') || !prefsSync.current.ready || !prefs.accountQrCodes) return;
     const pendingMap = new Map(Object.entries(prefs.accountQrCodes).filter(([id, value]) => isAccountQrDataUrl(value)));
     Object.keys(prefs.accountQrPending || {}).forEach(id => pendingMap.set(id, { cacheKey: `${userId}:${id}` }));
     Object.entries(prefs.accountQrCodes).forEach(([id, value]) => {
@@ -2518,15 +2799,16 @@ function App() {
     Promise.all(pending.map(async ([id, pendingValue]) => {
       try {
         const dataUrl = isAccountQrDataUrl(pendingValue) ? pendingValue : await getLocalAccountQr(pendingValue.cacheKey);
+        if(!current())throw Error('session_changed');
         if (!dataUrl) throw new Error('local_qr_missing');
         const path = await uploadAccountQr(userId, id, dataUrl);
         await saveLocalAccountQr(`${userId}:${id}`, dataUrl);
+        if(!current())throw Error('session_changed');
         const previous = prefs.accountQrCodes?.[id] || '';
-        if (previous && previous !== path && !isAccountQrDataUrl(previous) && !previous.startsWith('localqr:')) removeAccountQr(userId, previous).catch(() => {});
         return [id, dataUrl, path, previous];
       } catch { qrMigrationRef.current.delete(`${userId}:${id}`); return [id, null, null, null]; }
     })).then(rows => {
-      if (!live) { pending.forEach(([id]) => qrMigrationRef.current.delete(`${userId}:${id}`)); return; }
+      if (!live || !current()) { pending.forEach(([id]) => qrMigrationRef.current.delete(`${userId}:${id}`)); return; }
       const migrated = rows.filter(([, , path]) => path);
       if (!migrated.length) return;
       setPrefs(cur => {
@@ -2538,72 +2820,111 @@ function App() {
       migrated.forEach(([id]) => qrMigrationRef.current.delete(`${userId}:${id}`));
     });
     return () => { live = false; };
-  }, [userId, prefs.accountQrCodes, prefs.accountQrPending, cloudAccounts, qrRetryTick, entitlement, cloudMode, setPrefs]);
-  useEffect(() => {
-    const sync = prefsSync.current;
-    if (preferenceBlockedRef.current.has(userId) || preferenceOwner !== userId || preferenceOwnerRef.current !== userId || !cloudMode || !sync.ready || sync.user !== userId || !userId || !can('cloudWrite') || prefs.cloudSyncEnabled === false) return undefined;
-    clearTimeout(sync.timer);
-    sync.timer = setTimeout(() => {
-      if (!sync.ready || sync.user !== userId || preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== userId || cloudAuthUserRef.current !== userId) return;
-      // Newest stickers first, within the row's size limit; the scenery photo stays on its device.
-      let size = 0;
-      const stickers = getCustomStickers().filter(st => (size += (st.src || '').length + 200) < 3_800_000);
-      const shared = cloudSafePreferences(prefs);
-      if ((shared.mascot || '').length > 120_000) delete shared.mascot;
-      const stickerKey = stableJson(stickers.map(st => st.id));
-      if (sync.base && sameValue(shared, sync.base) && sync.stickerKey === stickerKey) return; // nothing new to send
-      if (sync.busy) { sync.again = true; return; }
-      const stillOwner = () => sync.user === userId && preferenceEpochRef.current === preferenceEpoch && preferenceOwnerRef.current === userId && cloudAuthUserRef.current === userId;
-      // Read the account's latest copy, apply this device's changes on top (three-way), and save only if nobody
-      // wrote in between; otherwise read again. A device with an older copy can no longer erase another device's
-      // card payments, card types or card-bank links, or the server's own subscription updates.
-      const push = async () => {
-        for (let attempt = 0; attempt < 4; attempt += 1) {
-          const row = await loadPreferences(userId);
-          if (!stillOwner()) return;
-          const remote = row?.prefs && typeof row.prefs === 'object' && !Array.isArray(row.prefs) ? cloudSafePreferences(row.prefs) : null;
-          const merged = remote ? mergePreferencesThreeWay(sync.base || remote, shared, remote) : shared;
-          const saved = remote && sameValue(merged, remote) && sync.stickerKey === stickerKey
-            ? row : await savePreferencesIfUnchanged(userId, merged, stickers, row?.updated_at || null);
-          if (!saved) continue; // another device or the server saved first: merge with that copy and try again
-          if (!stillOwner()) return;
-          sync.base = merged; sync.updatedAt = saved.updated_at || row?.updated_at || null; sync.stickerKey = stickerKey;
-          if (!sameValue(merged, shared)) setPrefs(cur => preferenceOwnerRef.current === userId ? { ...cur, ...mergePreferencesThreeWay(shared, cloudSafePreferences(cur), merged) } : cur);
+  }, [userId, prefs.accountQrCodes, prefs.accountQrPending, cloudAccounts, qrRetryTick, entitlement, cloudMode, setPrefs, session, captureOperation]);
+  const mayUploadPreferences=!!userId&&preferenceOwner===userId&&cloudMode&&
+    prefs.cloudSyncEnabled!==false&&can('cloudWrite')&&!preferencePersistenceWarning;
+  const preferenceAccess=useRef(false);
+  preferenceAccess.current=mayUploadPreferences;
+  const retrySettings=useCallback(()=>{
+    const sync=prefsSync.current;
+    if(preferenceOwnerRef.current!==cloudAuthUserRef.current||logoutRef.current)return;
+    clearTimeout(sync.retry);
+    sync.retryAt=0;
+    if(!sync.ready){livePulse.current=null;syncMonitor.current?.wake();}
+    else setStickerTick(value=>value+1);
+  },[]);
+  useEffect(()=>{
+    if(!userId)return undefined;
+    const retry=()=>{if(prefsSync.current.failures)retrySettings();};
+    window.addEventListener('online',retry);
+    return ()=>window.removeEventListener('online',retry);
+  },[userId,retrySettings]);
+  useEffect(()=>{
+    const sync=prefsSync.current;
+    if(!mayUploadPreferences||!sync.ready||sync.user!==userId||preferenceBlockedRef.current.has(userId))return undefined;
+    const cycle=authEpoch.current,active=captureOperation(session);
+    const current=()=>active()&&prefsSync.current===sync&&sync.ready&&preferenceAccess.current&&sync.user===userId&&
+      preferenceEpochRef.current===preferenceEpoch&&preferenceOwnerRef.current===userId&&cloudAuthUserRef.current===userId&&
+      !preferenceBlockedRef.current.has(userId)&&authEpoch.current===cycle&&!logoutRef.current&&
+      !preferenceErasureRef.current&&cloudSyncRequestedRef.current;
+    const queueRetry=code=>{
+      if(!current())return;
+      const capacity=['sticker_quota','preference_quota','23514'].includes(code);
+      const review=['preference_format','preference_revision','sticker_conflict'].includes(code);
+      sync.failures=(sync.failures||0)+1;
+      setPreferenceIssue(capacity?'capacity':review?'review':'retry');
+      sync.retryAt=Date.now()+(review||capacity?120000:preferenceRetryDelay(sync.failures));
+      clearTimeout(sync.retry);
+      sync.retry=setTimeout(()=>{if(current())retrySettings();},sync.retryAt-Date.now());
+    };
+    const send=async()=>{
+      if(!current()||Date.now()<sync.retryAt)return;
+      if(sync.busy){sync.again=true;return;}
+      const local=prefsRef.current,art=getCustomStickers(),removed=removedStickerIds();
+      if(!isSettingsDirty(sync.confirmed,local,art,removed)){
+        sync.failures=0;sync.retryAt=0;
+        clearTimeout(sync.retry);setPreferenceIssue('');return;
+      }
+      if(navigator.onLine===false){queueRetry();return;}
+      sync.busy=true;
+      try{
+        const snapshot=await publishSettings({owner:userId,baseline:sync.confirmed,local,art,removed,
+          current,read:loadPreferences,save:savePreferencesIfUnchanged});
+        if(!current()||!snapshot)return;
+        // Preserve edits and explicit removals made while the request was in flight.
+        const images=combineArtwork(art.map(row=>row.id),getCustomStickers(),snapshot.art,removedStickerIds());
+        const before=shareSettings(local,sync.confirmed?.base);
+        const latest=prefsRef.current;
+        const next=sameValue(snapshot.base,before)?latest:restoreSettings(DEFAULTS,latest,before,snapshot.base);
+        try{
+          saveAcknowledgedPreferenceScope(userId,sanitizeNativePreferenceCache(next),snapshot.oversize?getCustomStickers():images,
+            snapshot.base,snapshot.stamp,localStorage,snapshot.stickerIds);
+        }catch{
+          sync.ready=false;
+          setPreferencePersistenceWarning(true);
           return;
         }
-      };
-      sync.busy = true;
-      push().catch(() => { /* retried on the next change */ }).finally(() => {
-        sync.busy = false;
-        if (sync.again) { sync.again = false; setStickerTick(t => t + 1); }
-      });
-    }, 1500);
-    return () => clearTimeout(sync.timer);
-  }, [userId, prefs, stickerTick, entitlement, cloudMode, preferenceOwner, preferenceEpoch]);
-  // Bring in what other devices saved when MOVO comes back to the foreground (and every minute while it is open),
-  // keeping this device's unsaved changes on top.
-  useEffect(() => {
-    if (!userId || !cloudMode) return undefined;
-    const pull = () => {
-      const sync = prefsSync.current;
-      if (document.visibilityState !== 'visible' || !sync.ready || sync.user !== userId || sync.busy || preferenceBlockedRef.current.has(userId)) return;
-      const epoch = preferenceEpochRef.current;
-      loadPreferences(userId).then(row => {
-        if (!row?.prefs || typeof row.prefs !== 'object' || Array.isArray(row.prefs) || row.updated_at === sync.updatedAt || sync.busy) return;
-        if (sync.user !== userId || preferenceEpochRef.current !== epoch || preferenceOwnerRef.current !== userId || cloudAuthUserRef.current !== userId) return;
-        const remote = cloudSafePreferences(row.prefs);
-        const base = sync.base || remote;
-        setPrefs(cur => preferenceOwnerRef.current === userId ? { ...cur, ...mergePreferencesThreeWay(base, cloudSafePreferences(cur), remote) } : cur);
-        sync.base = remote; sync.updatedAt = row.updated_at;
-        if (Array.isArray(row.stickers) && row.stickers.length) replaceCustomStickers(unionById(row.stickers, getCustomStickers(), 40));
-      }).catch(() => { /* offline: try again later */ });
+        // Keep compatibility with existing encrypted offline workspaces. Only
+        // the atomic owner preference pair can serve as an edit ancestor.
+        const workspace=loadOfflineWorkspace(userId);
+        if(workspace&&!sameValue(workspace.preferenceBase,snapshot.base)){
+          if(!saveOfflineWorkspace(userId,{...workspace,preferenceBase:snapshot.base}))setPreferencePersistenceWarning(true);
+        }
+        sync.confirmed=checkpointFor(snapshot);
+        for(const path of snapshot.retiredQr||[]){
+          if(current()&&!Object.values(prefsRef.current.accountQrCodes||{}).includes(path)){
+            removeAccountQr(userId,path).catch(()=>{}); // account cleanup also handles private orphans
+          }
+        }
+        if(next!==latest)setPrefs(next);
+        if(!snapshot.oversize)displaySyncedStickers(images,snapshot.stickerIds);
+        else setStickerTick(value=>value+1);
+        clearTimeout(sync.retry);
+        if(snapshot.oversize)queueRetry('sticker_quota');
+        else{sync.failures=0;sync.retryAt=0;setPreferenceIssue('');}
+        // A successful CAS is already authoritative. Ask for a pulse and
+        // only re-read the ledger if the server's revision actually changed.
+        syncMonitor.current?.wake();
+      }catch(error){
+        if(!current())return;
+        if(isRevoked(error))invalidateSession.current?.(userId,cycle);
+        else queueRetry(error?.code);
+      }finally{
+        sync.busy=false;
+        if((sync.again||sync.refreshPending)&&current()){
+          sync.refreshPending=false;
+          sync.again=false;
+          setStickerTick(value=>value+1);
+          livePulse.current=null;
+          syncMonitor.current?.wake();
+        }
+      }
     };
-    document.addEventListener('visibilitychange', pull);
-    window.addEventListener('focus', pull);
-    const timer = setInterval(pull, 60000);
-    return () => { document.removeEventListener('visibilitychange', pull); window.removeEventListener('focus', pull); clearInterval(timer); };
-  }, [userId, cloudMode, setPrefs]);
-
+    // Debounce edits, but never reschedule beyond the retry deadline.
+    clearTimeout(sync.timer);
+    sync.timer=setTimeout(send,Math.max(800,(sync.retryAt||0)-Date.now()));
+    return ()=>clearTimeout(sync.timer);
+  },[userId,prefs,stickerTick,preferenceEpoch,mayUploadPreferences,retrySettings,setPrefs,captureOperation,session]);
   /* ---------- alerts delivered by the browser (Push Notifications), held during quiet hours ---------- */
   useEffect(() => {
     if (!prefs.push || !prefs.notifications || !pushGranted()) return;
@@ -2613,13 +2934,6 @@ function App() {
     fresh.slice(0, 3).forEach(n => showSystemNotification(tr(n.title), notificationBody(n, tr, show && !locked), n.id));
     setPref('pushed', [...fresh.map(n => n.id), ...prefs.pushed].slice(0, 200));
   }, [notifications, show, locked, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
-
-  /* ---------- sign-ins: each device adds itself once; other devices see it through preference sync ---------- */
-  useEffect(() => {
-    if (!cloudMode || !session?.user || !prefsSync.current.ready) return;
-    if ((prefs.devices || []).some(d => d.id === deviceId)) return;
-    setPref('devices', [...(prefs.devices || []), { id: deviceId, label: deviceLabel(), at: new Date().toISOString() }].slice(-10));
-  }, [cloudMode, session, prefs.devices, deviceId, setPref, stickerTick]);
 
   /* ---------- app lock: on open, and again after MOVO has been in the background for a minute ---------- */
   reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet };
@@ -2722,53 +3036,67 @@ function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [cloudMode, session, refreshCloud]);
   useEffect(() => {
-    if (!logsCheck || locked) return;
+    // Keep the pending check through the last frame of the launch artwork.
+    // Otherwise iOS can freeze that frame behind the recap until dismissal.
+    if (!logsCheck || !authReady || locked || splashVisible) return;
     setLogsCheck(null);
     if (!prefs.logsSeenAt) { setPref('logsSeenAt', new Date().toISOString()); return; } // first run: start counting from now
     if (!prefs.onboarded || !setupDone || sheet) return;
     const since = Math.max(Date.parse(prefs.logsSeenAt) || 0, logsCheck.since || 0);
     if (rawTxs.some(t => logStamp(t) > since) || inbox.some(i => Date.parse(i.created_at) > since)) setSheet({ name: 'recentLogs', since });
-  }, [logsCheck, locked, prefs.logsSeenAt, prefs.onboarded, setupDone, sheet, rawTxs, inbox, setPref]);
+  }, [logsCheck, authReady, locked, splashVisible, prefs.logsSeenAt, prefs.onboarded, setupDone, sheet, rawTxs, inbox, setPref]);
   const closeRecentLogs = () => { setPref('logsSeenAt', new Date().toISOString()); setSheet(null); };
   const dismissInboxItem = async (item) => {
-    try { await resolveAutomationInboxItem(item.id, { status: 'dismissed' }); setInbox(cur => cur.filter(i => i.id !== item.id)); notify(tr('Moved to Archive. You can restore it for 90 days.')); }
-    catch { notify(tr('Could not update this item. Please try again.')); }
+    const current=captureOperation(session);
+    if(!current())return;
+    try { await resolveAutomationInboxItem(item.id, { status: 'dismissed' }); if(!current())return; setInbox(cur => cur.filter(i => i.id !== item.id)); notify(tr('Moved to Archive. You can restore it for 90 days.')); }
+    catch { if(current())notify(tr('Could not update this item. Please try again.')); }
   };
   /* ---------- Archive (Menu → Archive): 90 days to restore, then gone ---------- */
   const [archivedAutomations, setArchivedAutomations] = useState([]);
   const loadArchivedAutomations = useCallback(async () => {
+    const current=captureOperation(session);
+    if(!current())return;
     if (!cloudMode) { setArchivedAutomations([]); return; }
-    try { setArchivedAutomations(await listArchivedAutomations()); } catch { setArchivedAutomations([]); }
-  }, [cloudMode]);
+    try { const rows=await listArchivedAutomations(); if(current())setArchivedAutomations(rows); } catch { if(current())setArchivedAutomations([]); }
+  }, [cloudMode, session, captureOperation]);
   // Expired entries are removed when MOVO opens (and archived automations older than 90 days on the server).
   useEffect(() => {
     if ((prefs.archive || []).length && purgeArchive(prefs.archive).length !== prefs.archive.length) setPrefs(p => ({ ...p, archive: purgeArchive(p.archive) }));
   }, [prefs.archive, setPrefs]);
   useEffect(() => { if (cloudMode) purgeArchivedAutomations().catch(() => {}); }, [cloudMode]);
   const restoreArchived = async (entry) => {
+    const current=captureOperation(session);
+    if(!current())return;
     const it = entry.item;
     try {
       if (entry.kind === 'automation') {
         await resolveAutomationInboxItem(it.id, { status: 'failed' });
+        if(!current())throw Error('session_changed');
         setArchivedAutomations(cur => cur.filter(a => a.id !== it.id)); setInbox(cur => [{ ...it, status: 'failed' }, ...cur.filter(i => i.id !== it.id)]);
       } else if (entry.kind === 'transaction') {
         const open = new Set(formAccounts.map(a => a.id));
         if (!open.has(it.account_id) || (it.transfer_to_account_id && !open.has(it.transfer_to_account_id))) { notify(tr('Its account is no longer in your wallet. Add the account again, then restore.')); return; }
         if (cloudMode && session?.user) {
           const row = await createTransaction({ ...it, id:newRecordId(), transaction_type: it.transaction_type || it.type }, session.user.id);
+          if(!current())throw Error('session_changed');
           try {
             await restoreTransactionLinks(it.id, row.id);
           } catch (restoreError) {
+            if(!current())throw Error('session_changed');
             await deleteTransaction(row.id).catch(() => {});
             throw restoreError;
           }
+          if(!current())throw Error('session_changed');
           const restoredPrefs = await loadPreferences(session.user.id).catch(() => null);
+          if(!current())throw Error('session_changed');
           if (restoredPrefs?.prefs) setPrefs(cur => ({ ...cur, ...restoredPrefs.prefs, archive: cur.archive }));
-          setRawTxs(cur => [row, ...cur]);
+          setRawTxs(cur => addLedgerRows(cur,[row]));
           await refreshCloud(session.user);
         } else {
           // A signed-in owner's restore also drops the pending deletion, in the same device write.
           if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[it]);
+          if(!current())throw Error('session_changed');
           if (session?.user?.id && !restoreOfflineRows(session.user.id, 'transactions', [it])) throw new Error('device_copy_unavailable');
           const restoredSubscriptions = restoreSubscriptionPayment(prefs.subscriptions || [], it);
           if (restoredSubscriptions !== (prefs.subscriptions || [])) setPref('subscriptions', restoredSubscriptions);
@@ -2781,26 +3109,34 @@ function App() {
       } else if (entry.kind === 'subscription') {
         setPref('subscriptions', [...subscriptions.filter(x => x.id !== it.id), it]);
       }
+      if(!current())throw Error('session_changed');
       if (entry.kind !== 'automation') setPrefs(p => ({ ...p, archive: removeFromArchive(p.archive, entry.id) }));
       notify(tr('Restored.'));
-    } catch { notify(tr('Could not restore this item. Please try again.')); }
+    } catch { if(current())notify(tr('Could not restore this item. Please try again.')); }
   };
   const deleteArchived = async (entry) => {
+    const current=captureOperation(session);
+    if(!current())return;
     try {
-      if (entry.kind === 'automation') { await deleteAutomationInboxItem(entry.item.id); setArchivedAutomations(cur => cur.filter(a => a.id !== entry.item.id)); }
+      if (entry.kind === 'automation') { await deleteAutomationInboxItem(entry.item.id); if(!current())return; setArchivedAutomations(cur => cur.filter(a => a.id !== entry.item.id)); }
       else setPrefs(p => ({ ...p, archive: removeFromArchive(p.archive, entry.id) }));
       notify(tr('Deleted for good.'));
-    } catch { notify(tr('Could not delete this item. Please try again.')); }
+    } catch { if(current())notify(tr('Could not delete this item. Please try again.')); }
   };
   const emptyArchive = async () => {
+    const current=captureOperation(session);
+    if(!current())return;
     try {
       await Promise.all(archivedAutomations.map(a => deleteAutomationInboxItem(a.id)));
+      if(!current())return;
       setArchivedAutomations([]); setPrefs(p => ({ ...p, archive: [] }));
       notify(tr('Archive emptied.'));
-    } catch { notify(tr('Could not delete this item. Please try again.')); }
+    } catch { if(current())notify(tr('Could not delete this item. Please try again.')); }
   };
   // The person chooses what a failed automation was (owner, 2026-12-14): expense, income or transfer (lib/inboxLog.js).
   const logInboxItem = async (item, choice) => {
+    const current=captureOperation(session);
+    if(!current())return;
     const { amount, merchant } = choice;
     const built = inboxLogPayload(item, choice, formAccounts, { base, categoryFor: name => guessCategory(name, { memory: categoryMemory }),
       note: tr('Logged from {source}', { source: tr(SOURCE_LABEL[item.source] || 'Notification') }) });
@@ -2809,19 +3145,21 @@ function App() {
     const review = await reviewInboxMatch(payload, rawTxs, match => confirm({
       title: tr('Log this payment?'), message: dupText(match), confirmLabel: tr('Log anyway'),
     }));
-    if (review.cancelled) return;
+    if (!current()||review.cancelled) return;
     const dup = review.existing;
     try {
       let row = null;
       if (!dup) {
         row = await createAutomated(payload);
-        markFresh(row.id); setRawTxs(cur => [row, ...cur]);
+        if(!current())return;
+        markFresh(row.id); setRawTxs(cur => addLedgerRows(cur,[row]));
       }
       await resolveAutomationInboxItem(item.id, { status: 'logged', transactionId: (row || dup).id });
+      if(!current())return;
       setInbox(cur => cur.filter(i => i.id !== item.id));
       notify(dup ? `${dupText(dup)} ${tr('It was not added twice.')}` : tr('Logged {amount} at {merchant}.', { amount: money(amount, row.currency), merchant }));
       if (row) celebrate();
-    } catch { notify(tr('Could not log this payment. Please try again.')); }
+    } catch { if(current())notify(tr('Could not log this payment. Please try again.')); }
   };
 
   /* Once the first screen is up, fetch the on-demand screens while the device is idle, so later pages open at once
@@ -2832,19 +3170,35 @@ function App() {
     const id = idle ? window.requestIdleCallback(() => { preloadScreens(); }, { timeout: 4000 }) : window.setTimeout(() => { preloadScreens(); }, 2500);
     return () => { if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id); };
   }, [authReady]);
-  /* First-run tour: only for people with no saved preferences, on Home, and never in tests. */
-  const showTour = authReady && !prefs.onboarded && view === 'Home' && !sheet && process.env.NODE_ENV !== 'test';
-  // The daily briefing waits until tomorrow, so a new person is not shown two popups in a row.
+  // Showing the guide is separate from choosing a workspace and accepting the terms.
+  // Remember presentation even when the first launch is interrupted during playback.
+  const setupVisible = setupGateOn && authReady && !locked && !SETUP_READING.has(view) &&
+    !preferenceBlockedRef.current.has(preferenceOwner);
+  const showTour = setupVisible && !workspaceChosen && !sheet;
+  const [firstLaunch, setFirstLaunch] = useState(() => !prefs.onboarded && !prefs.tutorialSeen);
+  const [replayGuide, setReplayGuide] = useState(false);
+  const firstGuide = showTour && firstLaunch;
+  const guideOpen = firstGuide || !!replayGuide;
+  useEffect(() => {
+    if (firstGuide && !splashVisible && !prefs.tutorialSeen) setPref('tutorialSeen', true);
+  }, [firstGuide, splashVisible, prefs.tutorialSeen, setPref]);
+  const closeGuide = useCallback(() => {
+    setFirstLaunch(false);
+    setReplayGuide(false);
+  }, []);
   const finishTour = useCallback(() => {
-    setPrefs(cur => ({ ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey }));
+    setPrefs(cur => cur.onboarded ? cur : { ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey });
   }, [todayKey, setPrefs]);
-  /* Welcome choices: sign in or sign up skips the tour and opens the account page in that mode. */
   const [authMode, setAuthMode] = useState('signin');
-  const [guideOpen, setGuideOpen] = useState(false);
-  const startAccount = useCallback((mode) => {
-    setPrefs(cur => ({ ...cur, onboarded: true, tutorialSeen: true, briefingDay: todayKey }));
-    setAuthMode(mode); go('Sign in');
-  }, [todayKey, go, setPrefs]);
+  const startAccount = useCallback(mode => {
+    // Back from sign-in returns to the welcome choices until an identity is known.
+    setAuthMode(mode);
+    go('Sign in');
+  }, [go]);
+  useEffect(() => {
+    if (!SETUP_READING.has(view)) setAuthMode('signin');
+  }, [view]);
+  useEffect(() => { if (locked) closeLiveGuide(); }, [locked, closeLiveGuide]);
   /* Reads a CSV or JSON file on this device and adds what is new; nothing already saved is overwritten. */
   const importDataFile = useCallback(async (file) => {
     const importEpoch = preferenceEpochRef.current;
@@ -2857,14 +3211,14 @@ function App() {
     const hasOtherRecords = parsed.accounts.length || parsed.transactions.length || parsed.subscriptions.length || parsed.budgets.length || parsed.plans.length;
     if (hasObligations && hasOtherRecords) return { ok: false, message: tr('Import loans, receivables and bills in a separate file from accounts, transactions and plans.') };
     if (hasObligations && !cloudMode) return { ok: false, message: tr('Sign in to MOVO to import loans, receivables and bills securely.') };
-    if(cloudMode)return {ok:false,message:'Turn Cloud Sync off before importing. File uploads never update cloud records.'};
+    if(cloudMode)return {ok:false,message:tr('Turn Cloud Sync off before importing. File uploads never update cloud records.')};
     // First-run onboarding import never inserts loan/bill/receivable rows in
     // cloud without complete reversible-accounting verification.
     const batchId = `import-${Date.now().toString(36)}`;
     const plan = planImport(parsed, { accounts: localAccounts, transactions: rawTxs, subscriptions, budgets: prefs.budgets || [], plans: prefs.plans || [] },
       { base, batchId, fingerprint: transactionFingerprint, newId: () => window.crypto?.randomUUID?.() });
-    if (plan.accounts.length) setLocalAccounts(cur => [...cur, ...plan.accounts]);
-    if (plan.transactions.length) setRawTxs(cur => [...plan.transactions, ...cur]);
+    if (plan.accounts.length) setLocalAccounts(cur => addLedgerRows(cur,plan.accounts,true));
+    if (plan.transactions.length) setRawTxs(cur => addLedgerRows(cur,plan.transactions));
     setPrefs(cur => ({
       ...cur,
       subscriptions: [...(cur.subscriptions || []), ...plan.subscriptions],
@@ -2948,7 +3302,7 @@ function App() {
   const cadence = briefingActions.options.cadence;
   const briefingKey = preferenceEpoch + '/' + todayKey;
   const foreground = useDocumentVisible();
-  const briefingDue = foreground && !pendingLog && !confirmDialog && !guideOpen && view !== 'Sign in'
+  const briefingDue = foreground && !splashVisible && !pendingLog && !confirmDialog && !guideOpen && view !== 'Sign in'
     && briefing.hasData && briefingScopeReady && can('insights') && !logsCheck && prefs.onboarded && setupDone
     && prefs.briefing !== false && canOfferBriefing(new Date(), cadence, prefs.briefingDay)
     && briefingShownDay.current !== briefingKey && process.env.NODE_ENV !== 'test';
@@ -2983,44 +3337,46 @@ function App() {
    * logging out stops if that write fails), then the session is ended on the server and removed from this device
    * (still removed when offline), and the app returns to the sign-in screen.
    */
-  const performSignOut = async () => {
+  const performSignOut = async (scope,owner,cycle) => {
+    if(owner!==cloudAuthUserRef.current||authEpoch.current!==cycle||logoutRef.current)throw Error('session_changed');
     const pending = pendingLocalDataRef.current;
-    if (pending?.ownerId) {
+    if (pending?.ownerId===owner) {
       const workspace = loadOfflineWorkspace(pending.ownerId);
       if (!workspace || !updateOfflineWorking(pending.ownerId, { ...workspace.working, financial_accounts: pending.accounts, transactions: pending.transactions }))
         throw Object.assign(new Error('offline_changes_not_saved'), { userMessage: tr('Your changes on this device could not be saved, so you are still logged in. Free some storage or export your records, then try again.') });
       pendingLocalDataRef.current = null;
     }
+    // Home screen cards must be gone before the session ends.
     await clearSurfaces();
-    if(preferenceOwnerRef.current!==preferenceOwner||preferenceEpochRef.current!==preferenceEpoch)throw new Error('account_changed');
-    const result = await signOut();
-    nativeReferralAttempt.current = ''; referralSubmissionRef.current = ''; clearFriendInvite();
-    setOfflineOwnerId(null);
-    activatePreferenceOwner(null);
-    setSession(null);
-    setCloudMode(false);
-    setCloudAccounts([]); setInbox([]); setCloudBills([]); setCloudBillOccurrences([]); setCloudBudgets([]);
-    setCloudPostings([]);
-    setCloudActivities([]);
-    setRawTxs(!pending?.ownerId&&pending?.transactions ? pending.transactions:loadLocalTransactions());
-    setLocalAccounts(!pending?.ownerId&&pending?.accounts ? pending.accounts:loadLocalAccounts());
-    pendingLocalDataRef.current=null;
-    setSheet(null);
-    setAuthMode('signin');
-    go('Sign in');
-    notify(result?.localOnly ? tr('Logged out on this device. You were offline, so other devices were not signed out.') : tr('Signed out securely.'));
+    if(owner!==cloudAuthUserRef.current||authEpoch.current!==cycle||logoutRef.current)throw Error('session_changed');
+    logoutRef.current=true;
+    ++cloudLoadEpochRef.current;syncActiveRef.current=null;
+    syncMonitor.current?.stop();
+    setAuthReady(false);
+    try{
+      const result=await signOut({scope});
+      if(authEpoch.current!==cycle)return;
+      openSession.current?.(null,'SIGNED_OUT',true);
+      notify(result?.localOnly?tr('Signed out on this device.'):tr('Signed out securely.'));
+    }catch(cause){
+      if(authEpoch.current!==cycle)return;
+      logoutRef.current=false;setAuthReady(true);
+      throw cause;
+    }
   };
-  const signOutNow = () => {
-    if (!session?.user) return Promise.resolve(false);
+  const signOutNow = (action) => {
+    const all=action==='global',cycle=authEpoch.current;
+    if (!captureOperation(session)()||!session?.user) return Promise.resolve(false);
     const ownerId = session.user.id;
     const unsynced = unsyncedChangeCount(loadOfflineWorkspace(ownerId)) || (pendingLocalDataRef.current?.ownerId === ownerId ? 1 : 0);
     return confirm({
-      title: tr('Log out of MOVO?'), message: tr('Are you sure you want to log out of your account?'),
+      title: all?tr('Sign out of all devices?'):tr('Log out of MOVO?'),
+      message: all?tr('You will need to sign in again on every device, including this one. No financial records are deleted.'):tr('Are you sure you want to log out of your account?'),
       warning: unsynced === 1 ? tr('1 change on this device has not synced to your account yet. Logging out keeps it on this device; sign in to this account again to see or sync it.')
         : unsynced > 1 ? tr('{count} changes on this device have not synced to your account yet. Logging out keeps them on this device; sign in to this account again to see or sync them.', { count: unsynced }) : '',
       confirmLabel: tr('Log Out'), danger: true, icon: 'logout',
       failure: tr('Could not log out. You are still signed in. Please try again.'),
-      action: performSignOut,
+      action: () => performSignOut(all?'global':'local',ownerId,cycle),
     });
   };
 
@@ -3050,7 +3406,7 @@ function App() {
     if (stickers.length) {
       const mine = getCustomStickers();
       const extra = stickers.map(([path, src]) => ({ id: path.slice(8), src })).filter(item => !mine.some(s => s.id === item.id));
-      if (extra.length && replaceCustomStickers([...mine, ...extra].slice(0, 40))) added += extra.length;
+      if (extra.length && replaceCustomStickers([...mine, ...extra])) added += extra.length;
     }
     if (Object.keys(patch).length || Object.keys(qrPatch).length) {
       setPrefs(cur => ({ ...cur, ...patch,
@@ -3063,8 +3419,9 @@ function App() {
     // A file import is never sent to a cloud API directly. With Cloud Sync on it is saved into this account's
     // device copy, shown everywhere at once, and uploaded by the verified offline sync (now or on reconnect).
     const signedOwner=session?.user?.id;
+    const current=captureOperation(session);
     const assertImportOwner = () => {
-      if (preferenceOwnerRef.current !== (signedOwner || null) || preferenceEpochRef.current !== preferenceEpoch
+      if (!current() || preferenceOwnerRef.current !== (signedOwner || null) || preferenceEpochRef.current !== preferenceEpoch
         || preferenceErasureRef.current || preferenceBlockedRef.current.has(signedOwner || null))
         throw new Error(tr('Could not save. Please try again.'));
     };
@@ -3181,7 +3538,7 @@ function App() {
       setSheet({name:'voiceRoom',epoch:preferenceEpoch,kind,question:input});
     },
     openProfiles: isNativeApp() && !!session?.user && briefingScopeReady ? () => setSheet({name:'profiles',epoch:preferenceEpoch}) : null,
-    endActiveProfile: performSignOut,
+    endActiveProfile: () => performSignOut('local', session?.user?.id, authEpoch.current),
     profileCurrent: () => preferenceOwnerRef.current === preferenceOwner && preferenceEpochRef.current === preferenceEpoch,
     prepareProfileSwitch: () => {
       if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch ||
@@ -3190,14 +3547,16 @@ function App() {
           preferenceBlockedRef.current.has(preferenceOwner)) throw new Error('pending_changes');
       savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
     },
-    celebrate, workspaceReady: briefingScopeReady && setupDone, workspaceEpoch: preferenceEpoch, today: todayKey,
+    celebrate, today: todayKey,
     openDeleteAccount, season, announcement, dismissAnnouncement,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
+    openLiveGuide: () => setTourEpoch(preferenceEpoch),
     openFriends: () => go('Friends'),
     saveProfilePhoto: profilePhoto.savePhoto,
+    workspaceRevision, workspaceReady:authReady&&briefingScopeReady&&setupDone, workspaceEpoch:preferenceEpoch,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
     recordCardPayment, rawTxs, subscriptionPlan,
-    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setGuideOpen(true), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
+    entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setReplayGuide(true), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
     setCloudSyncEnabled,
     syncState,
     deviceCopyAccess,
@@ -3246,6 +3605,7 @@ function App() {
   const scene = authReady && mascotTheme(prefs, premiumMascots);
   const accentName = scene ? 'custom' : prefs.accent;
   const clarity = Math.min(100, Math.max(0, Number(prefs.clarity) || 0)) / 100; const dark = resolved === 'dark';
+  useSystemBars(dark);
   const glassVars = prefs.glass ? { '--glass-blur': `${Math.round(34 - 30 * clarity)}px`, '--glass-fill': (dark ? 0.6 - 0.48 * clarity : 0.78 - 0.64 * clarity).toFixed(2), '--glass-sheet-fill': (dark ? 0.92 - 0.4 * clarity : 0.94 - 0.42 * clarity).toFixed(2), '--glass-edge': (0.16 + 0.18 * clarity).toFixed(2) } : {};
   // The automatic seasonal scene waits until first-run setup is done: the dashboard is covered until then, so painting
   // it would only add work to the welcome, plans and agreement sheets.
@@ -3289,7 +3649,7 @@ function App() {
       '--companion-width': companion.width + 'px',
       '--companion-height': companion.height + 'px',
     } : {}),
-    ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': accentHex, '--accent-rgb': hexToRgb(accentHex) } : {}) };
+    ...(layout.pane ? { '--pane-x': layout.pane.x + 'px', '--pane-y': layout.pane.y + 'px', '--pane-width': layout.pane.width + 'px', '--pane-height': layout.pane.height + 'px' } : {}), ...glassVars, colorScheme: resolved, '--accent-ink': readableAccent(accentHex, resolved === 'dark'), '--on-accent': contrastTextForAccent(accentHex), '--accent-shade': shadeForAccent(accentHex), '--relief': reliefFor(prefs.depth), ...(scenery ? { '--scenery-veil': veilFor(prefs.sceneryVisibility) } : {}), ...(accentName === 'custom' ? { '--accent': accentHex, '--accent-rgb': hexToRgb(accentHex) } : {}) };
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const webGlass = nativePlatform() !== 'ios';
@@ -3304,16 +3664,19 @@ function App() {
   const [deferredWebUpdate, setDeferredWebUpdate] = useState(null);
   const updateBlocked = useRef(true);
   const canShowWebUpdate = setupDone && !locked && ['Home', 'Settings'].includes(view);
-  updateBlocked.current = !canShowWebUpdate || !!sheet || !!pendingLog || !!guideOpen ||
+  updateBlocked.current = !canShowWebUpdate || touring || !!sheet || !!pendingLog || !!guideOpen ||
     busy || localPersistenceWarning || preferencePersistenceWarning;
   useEffect(() => watchWebAppUpdates(() => updateBlocked.current || syncActiveRef.current ||
     cloudWritesInFlight.current > 0 || uploadsInFlightRef.current > 0 || !!pendingLocalDataRef.current ||
     preferenceBlockedRef.current.has(preferenceOwnerRef.current) ||
     !!document.querySelector(OTHER_DIALOG), setWebUpdate), []);
 
-  const showSetupAgreement = setupGateOn && authReady && !locked && prefs.onboarded &&
-    prefs.planWelcomeSeen && !legalAccepted && !SETUP_READING.has(view) && sheet?.name !== 'deleteAccount';
-  const showRecoveryNotice = authReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
+  const showSetupAgreement = setupVisible && workspaceChosen && !guideOpen &&
+    !legalAccepted && sheet?.name !== 'deleteAccount';
+  const startupReady = authReady && !splashVisible && !logsCheck;
+  const welcomePlans = startupReady && setupDone && workspaceChosen && !prefs.planWelcomeSeen &&
+    !sheet && !locked && !SETUP_READING.has(view) && !guideOpen;
+  const showRecoveryNotice = startupReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
 
   const formAccounts = accountsView.filter(a => !a.is_archived);
@@ -3341,8 +3704,8 @@ function App() {
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
-    ready: c.workspaceReady && setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice
-      && !busy && !sheet && !pendingLog && !logsCheck && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
+    ready: startupReady && c.workspaceReady && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
+      && !busy && !sheet && !pendingLog && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
       && (!session?.user || (entitlementReady && (safeCloudAccess || !cloudMode))),
     onRequest: request => {
@@ -3366,10 +3729,21 @@ function App() {
   });
 
   if (!authReady) return <div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle}>
-    <LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />
+    {startupProblem?<main className="movo-restore" role="alert">
+      <Icon name="shield" size={34}/>
+      <h1>{startupProblem==='logout'?tr('Could not finish signing out'):tr('Could not verify your saved data')}</h1>
+      <p>{startupProblem==='logout'?tr('Your account stays locked until sign-out finishes.'):
+        tr('Check your connection and try again. Your saved records have been kept.')}</p>
+      <button type="button" className="primary-button" onClick={retryStartup}>{tr('Try again')}</button>
+      {session&&startupProblem!=='logout'&&<button type="button" className="secondary-button" onClick={signOutNow}>{tr('Log out')}</button>}
+      {confirmDialog}
+    </main>:<LoadingScreen screen={loadingScreen} theme={resolved} status={tr('Preparing your secure MOVO space…')} />}
   </div>;
+  const showNavigation=authReady&&setupDone&&!splashVisible&&!launchPending&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
+    !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
+  const syncInProgress = busy || syncState.status === 'checking';
   if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
-    <ProfileGate owner={session.user.id} logout={performSignOut} />
+    <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
   const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
@@ -3385,11 +3759,14 @@ function App() {
   const accountChoice = sheet?.name === 'cardDetails' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
 
   const screen = (() => {
+    // Keep Home unmounted during setup, including a blocked preference read.
+    // The storage alert and Retry action remain available outside this screen.
+    if (!setupDone && !SETUP_READING.has(view)) return null;
     switch (view) {
       case 'Wallet': return <Wallet c={c} />;
       case 'FinancialPlanning': return <FinancialPlanning c={c} />;
       case 'Cashback': return <Cashback c={c} />;
-      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <div className="card pad"><h2>{tr('Scheduled automation · Platinum')}</h2><p>{tr('Platinum unlocks scheduled logging and device automations.')}</p><button type="button" className="primary-button" onClick={c.openAutoLog}>{tr('View plans')}</button></div>;
+      case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <><SubHeader title={tr('Scheduled')} onBack={() => goBack('Menu')} /><PlanGate plan="Platinum" planId="pro_plus" title="Scheduled automation" body="Platinum unlocks scheduled logging and device automations." action="View plans" onAction={c.openAutoLog} /></>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;
       case 'CryptoMarket': return <CryptoMarket c={c} />;
       case 'StocksMarket': return <StocksMarket c={c} />;
@@ -3420,8 +3797,8 @@ function App() {
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
       case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
-      case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onOpenLegal={openLegal} onAuthenticated={() => { go('Home'); }} onContinueLocally={() => { go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
-      default: return <Home c={c} />;
+      case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
+      default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }
   })();
 
@@ -3431,19 +3808,25 @@ function App() {
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
       <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
-        inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
+        inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || !!guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
+        </div>}
+        {preferenceIssue&&!locked&&!sheet&&<div className="app-alert storage-warning" role="status">
+          <span>{preferenceIssue==='capacity'?tr('Settings or artwork exceed cloud storage limits. Your saved copies are preserved.'):
+            preferenceIssue==='review'?tr('Cloud settings need review. Your device copy has been preserved.'):
+              tr('Settings are saved on this device. Cloud sync will retry automatically.')}</span>
+          <button type="button" onClick={retrySettings}>{tr('Retry')}</button>
         </div>}
         {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>
         {can('automation') && setupDone && <ScheduledDuePrompt key={[session?.user?.id,preferenceEpoch,c.workspaceReady].join('/')} receiptContext={c} showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
-      {!fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
+      {showNavigation && !fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
-      {layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+      {showNavigation && (layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         {webGlass && prefs.glass && <DockRefraction />}
         {webGlass && <PillRefraction />}
         <span className={`nav-pill${activeTab === 'NasrinAI' ? ' hidden' : ''}`} aria-hidden="true" style={{ '--idx': pillIdx }} />
@@ -3532,7 +3915,7 @@ function App() {
         <span className="side-spacer" />
         <button type="button" className="side-item side-add" disabled={!setupDone} onClick={() => openForm('expense')} title={tr('Add transaction')}><span className="side-icon"><Icon name="plus" size={22} strokeWidth={2} /></span><span className="side-label">{tr('Add transaction')}</span></button>
         <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button>
-      </nav>}
+      </nav>)}
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
@@ -3611,7 +3994,7 @@ function App() {
       {sheet?.name === 'actions' && <Sheet title={tr('Quick actions')} onClose={() => setSheet(null)}>
         <div className="sheet-menu">
           <button type="button" onClick={() => openForm('expense')}><Icon name="plus" size={20} />{tr('Add transaction')}</button>
-          <button type="button" onClick={() => setSheet({ name: 'grocery' })}><Icon name="shopping-basket" size={20} />{tr('Add grocery items')}</button>
+          <button type="button" onClick={() => setSheet({ name: 'grocery' })}><Icon name="cart" size={20} />{tr('Add grocery items')}</button>
           <button type="button" onClick={() => setSheet({ name: can('receiptScan') ? 'scanner' : 'planOffer', feature: 'receiptScan' })}><Icon name="scan" size={20} />{tr('Scan receipt')}</button>
           <button type="button" onClick={() => { setCsvRows([]); setCsvErrors([]); setCsvImportSummary(''); setCsvFileName(''); setImportAccountId(''); setSheet({ name: 'importCsv' }); }}><Icon name="upload" size={20} />{tr('Import CSV')}</button>
           <button type="button" onClick={exportCsv}><Icon name="download" size={20} />{tr('Export CSV')}</button>
@@ -3626,19 +4009,22 @@ function App() {
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'profiles' && c.openProfiles && c.workspaceReady && sheet.epoch === preferenceEpoch &&
         <ProfileSwitcher key={preferenceEpoch} c={c} close={() => setSheet(null)} />}
-      {(sheet?.name === 'planOffer' || (authReady && prefs.onboarded && !prefs.planWelcomeSeen && !sheet && !locked && !SETUP_READING.has(view) && !guideOpen)) && <PlanOffer onVerified={tier => { if (prefs.companionMode === 'studio') celebrate(PLAN_LABELS[tier], null, 'upgrade'); }} session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
+      {(sheet?.name === 'planOffer' || welcomePlans) && <PlanOffer onVerified={tier => { if (prefs.companionMode === 'studio') celebrate(PLAN_LABELS[tier], null, 'upgrade'); }} session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
-      {showTour && !locked && !guideOpen && <Walkthrough onGuide={() => setGuideOpen(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
-      {guideOpen && !locked && <MovoGuide onDone={() => setGuideOpen(false)} />}
-      {cloudPlanNotice && setupDone && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
+      {showTour && !locked && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
+      {guideOpen && !locked && <MovoGuide firstLaunch={firstGuide} initialChapter={typeof replayGuide === 'string' ? replayGuide : undefined} onDone={closeGuide} />}
+      {cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
-      {/* Last setup step, after the free-month panel above: accept the Terms and Privacy Policy, then the dashboard
-          opens. Reading either one returns here. */}
-      {showSetupAgreement && <SetupAgreement onOpenLegal={openLegal}
+      {/* A new scope starts with an unchecked agreement, before any automatic plan offer. */}
+      {showSetupAgreement && <SetupAgreement key={preferenceEpoch} onOpenLegal={openLegal}
         onDeleteAccount={session?.user ? openDeleteAccount : undefined}
-        onAccept={() => { setPrefs(cur => ({ ...cur, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() })); go('Home'); }} />}
+        onAccept={() => {
+          if (!prefs.legalAccepted && !prefs.legalAcceptedRevision && !prefs.legalAcceptedAt) setTourEpoch(preferenceEpoch);
+          setPrefs(cur => ({ ...cur, onboarded: true, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION, legalAcceptedAt: new Date().toISOString() }));
+          go('Home');
+        }} />}
       {locked && <LockScreen account={session?.user} onUnlock={unlock} onForgot={() => confirm({
         // Only offered for guest or legacy locks with no account to verify. Email recovery does not erase data.
         // Erases every MOVO record on this device, so the person types DELETE first.
@@ -3671,21 +4057,21 @@ function App() {
           {csvRows.length > 0 && <section className="card pad" aria-label={tr('CSV import preview')}><strong>{tr('Preview · {n} valid row(s)', { n: csvRows.length })}</strong>{csvRows.slice(0, 5).map((row, i) => <div className="detail-row" key={`${row.occurred_at}-${row.merchant}-${i}`}><span className="menu-main"><strong>{row.merchant}</strong><small>{tr(row.transaction_type[0].toUpperCase() + row.transaction_type.slice(1))} · {tr(row.category)} · {row.account_name || tr('default account')}</small></span><b>{money(row.amount, row.currency)}</b></div>)}{csvRows.length > 5 && <p className="form-note">{tr('Showing the first 5 rows. All valid rows will be processed.')}</p>}</section>}
           {csvImportSummary && <p className="form-note" role="status">{csvImportSummary}</p>}
           {csvErrors.length > 0 && <div className="form-error" role="alert"><strong>{tr('Rows needing attention')}</strong><ul>{csvErrors.slice(0, 8).map((item, i) => <li key={`${item.line}-${i}`}>{tr('Row {line}: {message}', { line: item.line, message: tr(item.message, item.vars) })}</li>)}</ul>{csvErrors.length > 8 && <p>{tr('And {n} more row(s).', { n: csvErrors.length - 8 })}</p>}</div>}
-          {cloudMode && <p className="form-note" role="note">Cloud Sync is on. Saved rows appear on this device right away and upload to your MOVO account automatically, now or when you are back online. Existing records are never changed.</p>}
+          {cloudMode && <p className="form-note" role="note">{tr('Cloud Sync is on. Saved rows appear on this device right away and upload to your MOVO account automatically, now or when you are back online. Existing records are never changed.')}</p>}
           <div className="sheet-actions">
             <button type="button" className="secondary-button" onClick={() => setCsvConfirmAction('discard')} disabled={busy || (!csvRows.length && !csvFileName)}>{tr('Discard records')}</button>
             <button type="button" className="primary-button" onClick={() => setCsvConfirmAction('save')} disabled={busy || !csvRows.length}>{busy ? tr('Saving records…') : tr('Save records')}</button>
           </div>
-          {csvConfirmAction && <section className="movo-backup-confirm" role="alertdialog" aria-label={csvConfirmAction === 'save' ? 'Confirm local CSV import' : 'Confirm CSV discard'} aria-modal="false">
-            <strong>{csvConfirmAction === 'save' ? 'Save these transactions to this device?' : 'Discard the uploaded CSV preview?'}</strong>
+          {csvConfirmAction && <section className="movo-backup-confirm" role="alertdialog" aria-label={csvConfirmAction === 'save' ? tr('Confirm local CSV import') : tr('Confirm CSV discard')} aria-modal="false">
+            <strong>{csvConfirmAction === 'save' ? tr('Save these transactions to this device?') : tr('Discard the uploaded CSV preview?')}</strong>
             <p>{csvConfirmAction === 'save'
               ? (cloudMode
-                ? 'MOVO will save valid non-duplicate transactions on this device, recalculate Home, Wallet and Transactions, and upload them to your MOVO account automatically. Existing records are never changed.'
-                : 'MOVO will add valid non-duplicate transactions to local storage. Home, Wallet and Transactions will recalculate. Cloud records stay unchanged.')
-              : 'No financial transactions or accounts will be deleted. Only this uploaded preview will be cleared.'}</p>
+                ? tr('MOVO will save valid non-duplicate transactions on this device, recalculate Home, Wallet and Transactions, and upload them to your MOVO account automatically. Existing records are never changed.')
+                : tr('MOVO will add valid non-duplicate transactions to local storage. Home, Wallet and Transactions will recalculate. Cloud records stay unchanged.'))
+              : tr('No financial transactions or accounts will be deleted. Only this uploaded preview will be cleared.')}</p>
             <div className="sheet-actions">
-              <button type="button" className="secondary-button" disabled={busy} onClick={() => setCsvConfirmAction('')}>Keep preview</button>
-              <button type="button" className={csvConfirmAction === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy} onClick={csvConfirmAction === 'save' ? confirmCsvImport : discardCsvPreview}>{csvConfirmAction === 'save' ? 'Confirm save locally' : 'Confirm discard'}</button>
+              <button type="button" className="secondary-button" disabled={busy} onClick={() => setCsvConfirmAction('')}>{tr('Keep preview')}</button>
+              <button type="button" className={csvConfirmAction === 'save' ? 'primary-button' : 'secondary-button'} disabled={busy} onClick={csvConfirmAction === 'save' ? confirmCsvImport : discardCsvPreview}>{csvConfirmAction === 'save' ? tr('Confirm save locally') : tr('Confirm discard')}</button>
             </div>
           </section>}
 
@@ -3757,9 +4143,10 @@ function App() {
           {detailTx.payment_reference && <div><dt>{tr('Payment reference')}</dt><dd className="ref-id">{detailTx.payment_reference}</dd></div>}
           {detailTx.receipt_note && <div className="wide"><dt>{tr('Receipt note')}</dt><dd>{detailTx.receipt_note}</dd></div>}
         </dl>
+        {prefs.showBalanceAfterTransaction !== false && <TransactionBalanceChange entries={transactionBalances.get(detailTx.id)} show={show} />}
         {detailTx.receipt_path && <button type="button" className="tx-detail-receipt" onClick={async()=>{const popup=window.open('about:blank','_blank');try{if(detailTx.receipt_path.startsWith('localreceipt:')){const file=await getLocalAttachment(detailTx.receipt_path);if(!file)throw new Error('missing');const url=URL.createObjectURL(file);if(popup)popup.location.href=url;else window.location.assign(url);setTimeout(()=>URL.revokeObjectURL(url),60000);return;}const {data,error}=await supabase.storage.from('movo-receipts').createSignedUrl(detailTx.receipt_path,60);if(error)throw error;if(popup)popup.location.href=data.signedUrl;else window.location.assign(data.signedUrl);}catch{popup?.close();notify(tr('Could not open this receipt. Check your connection and sign-in.'));}}}><Icon name="receipt" size={18} /><span>{tr('View receipt')}</span><Icon name="chevron" size={16} /></button>}
         {detailTx.source === 'allocation_event'
-          ? detailTx.can_reverse && <div className="sheet-actions tx-detail-actions"><button type="button" className="danger-button" aria-label={tr('Reverse')} onClick={() => removeTransaction(detailTx)}><Icon name="undo-2" size={16} /> {tr('Reverse')}</button></div>
+          ? detailTx.can_reverse && <div className="sheet-actions tx-detail-actions"><button type="button" className="danger-button" aria-label={tr('Reverse')} onClick={() => removeTransaction(detailTx)}><Icon name="undo" size={16} /> {tr('Reverse')}</button></div>
           : detailTx.source !== 'accounting_event' && <div className="sheet-actions tx-detail-actions"><button type="button" className="secondary-button" onClick={() => openEditTransaction(detailTx)}><Icon name="edit" size={16} /> {tr('Edit')}</button><button type="button" className="danger-button" aria-label={tr('Delete {name}', { name: detailTx.merchant })} onClick={() => removeTransaction(detailTx)}><Icon name="trash" size={16} /> {tr('Delete')}</button></div>}
       </Sheet>}
 
@@ -3769,6 +4156,10 @@ function App() {
         <button type="button" className="secondary-button" onClick={() => setPendingLog(null)} aria-label={tr('Dismiss payment')}>{tr('Skip')}</button>
         <button type="button" className="primary-button" onClick={reviewPending}>{tr('Log')}</button>
       </div>}
+      {sheet?.name==='devices'&&session?.user?.id&&!locked&&<SessionDevices key={preferenceEpoch}
+        owner={session.user.id} current={()=>preferenceEpochRef.current===preferenceEpoch&&cloudAuthUserRef.current===session.user.id}
+        onRevoked={()=>{if(preferenceEpochRef.current===preferenceEpoch&&sameProviderLogin(session,sessionRef.current))invalidateSession.current?.(session.user.id,authEpoch.current);}} onUpdate={rows=>{if(preferenceEpochRef.current===preferenceEpoch&&sameProviderLogin(session,sessionRef.current))setSessionDevices(rows);}}
+        onClose={()=>setSheet(null)} signOutAll={()=>signOutNow('global')}/>}
       {sheet?.name === 'autolog' && can('automation') && <AutoLogSheet showBalance={show} prefs={prefs} setPref={setPref} status={automationStatus} accounts={formAccounts} cloudMode={cloudMode} session={session} notify={notify} onClose={() => setSheet(null)} onResetKey={async () => {
         const oldKey = prefs.autoLogKey;
         const replacement = newKey();
@@ -3822,13 +4213,23 @@ function App() {
         </div>
       )}
       {confirmDialog}
-      {toast && <div className={`toast${busy ? ' raised' : ''}${view === 'NasrinAI' ? ' over-composer' : ''}`} role="status" aria-live="polite">{toast}</div>}
-      {busy && <div className="sync-indicator" role="status"><span className="spinner" /> {tr('Syncing securely…')}</div>}
+      {!locked && !logoutRef.current && (toast || syncInProgress) &&
+        <StatusNotice key={toast?.id ?? 'progress'} message={toast?.message} composer={view==='NasrinAI'}
+          progress={syncInProgress ? tr('Syncing securely…') : null} />}
     </div>
+    {/* Sheets are portaled outside the shell. Keep their coach in the same stacking context. */}
+    {touring && authReady && setupDone && !locked && <LiveGuide view={view} sheet={sheet}
+      paused={!!guideOpen || welcomePlans || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || (webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet)}
+      hasAccounts={cloudMode || formAccounts.length > 0} hasBank={formAccounts.some(a => a.account_type === 'bank')}
+      accountType={accountForm.account_type} credit={accountForm.cardKind === 'credit'} transactionType={form.transaction_type}
+      canAutomate={automationAvailable && cloudMode} cloud={cloudMode}
+      onWatch={setReplayGuide} onClose={closeLiveGuide} />}
     {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
       <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />
     )}
     {showRecoveryNotice && <Sheet center inline className="preference-recovery-sheet" title={tr('Device preferences recovery')} onClose={() => setRecoveryNoticeDismissed(true)}>
+      <span className="preference-recovery-art" aria-hidden="true"><i /><i /><i /></span>
+      <AriesMascot state="thinking" size={96} className="preference-recovery-aries" />
       <p className="preference-recovery-note">{tr('Older device preferences are saved for recovery and have not been assigned to an account. Contact support for help.')}</p>
       <a href="mailto:support@nasrinai.com">support@nasrinai.com</a>
     </Sheet>}

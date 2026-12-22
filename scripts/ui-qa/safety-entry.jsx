@@ -6,6 +6,7 @@ import NasrinAIMessage from '../../src/components/NasrinAIMessage';
 import {AIModerationQueue} from '../../src/owner/OwnerConsole';
 import {setLanguage,loadLanguage} from '../../src/lib/i18n';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 const params=new URLSearchParams(location.search);
 const owner='11111111-1111-4111-8111-111111111111';
 const messageId='22222222-2222-4222-8222-222222222222';

@@ -2,15 +2,18 @@ import UIKit
 import Capacitor
 
 /// Liquid Glass on iOS 26 (UIGlassEffect); a system blur material on earlier iOS versions.
-private func chromeGlassEffect() -> UIVisualEffect {
+private func chromeGlassEffect(selection: Bool, interactive: Bool) -> UIVisualEffect {
     #if compiler(>=6.2)
     if #available(iOS 26.0, *) {
-        let glass = UIGlassEffect(style: .regular)
-        glass.isInteractive = true
+        // The clear selection keeps the bar visible through the moving lens.
+        // UIKit supplies its tint, highlights and edge treatment in both themes.
+        let glass = UIGlassEffect(style: selection ? .clear : .regular)
+        glass.isInteractive = interactive && !selection
+        if selection { glass.tintColor = .systemFill }
         return glass
     }
     #endif
-    return UIBlurEffect(style: .systemThinMaterial)
+    return UIBlurEffect(style: selection ? .systemUltraThinMaterial : .systemThinMaterial)
 }
 
 private func flag(_ value: JSValue?) -> Bool {
@@ -32,7 +35,7 @@ private func chromeImage(_ base64: String?, template: Bool = true) -> UIImage? {
     return image.withRenderingMode(template ? .alwaysTemplate : .alwaysOriginal)
 }
 
-private extension UIColor {
+extension UIColor {
     convenience init?(hex: String?) {
         guard var text = hex?.trimmingCharacters(in: .whitespaces), text.hasPrefix("#") else { return nil }
         text.removeFirst()
@@ -44,13 +47,15 @@ private extension UIColor {
 /// A glass surface that reports layout changes (used to keep the dock's selection capsule in place).
 private final class GlassSurface: UIVisualEffectView {
     var onLayout: (() -> Void)?
-    private let clearSurface: Bool
+    private let selection: Bool
+    private let interactive: Bool
 
-    /// `clear` gives a plain, transparent container (no glass, no border): used for the top bar's buttons.
-    init(radius: CGFloat, clear: Bool = false) {
-        clearSurface = clear
-        super.init(effect: clear ? nil : chromeGlassEffect())
-        translatesAutoresizingMaskIntoConstraints = false
+    init(radius: CGFloat, selection: Bool = false, interactive: Bool = true) {
+        self.interactive = interactive
+        self.selection = selection
+        super.init(effect: nil)
+        // The tab stack supplies the moving lens frame. Only the outer bar uses constraints.
+        translatesAutoresizingMaskIntoConstraints = selection
         layer.cornerRadius = radius
         layer.cornerCurve = .continuous
         clipsToBounds = true
@@ -61,9 +66,13 @@ private final class GlassSurface: UIVisualEffectView {
     deinit { NotificationCenter.default.removeObserver(self) }
 
     @objc private func refreshMaterial() {
-        guard !clearSurface else { return }
-        effect = UIAccessibility.isReduceTransparencyEnabled ? nil : chromeGlassEffect()
-        backgroundColor = UIAccessibility.isReduceTransparencyEnabled ? .secondarySystemBackground : .clear
+        let reduced = UIAccessibility.isReduceTransparencyEnabled
+        effect = reduced ? nil : chromeGlassEffect(selection: selection, interactive: interactive)
+        backgroundColor = reduced ? (selection ? .systemGray4 : .secondarySystemBackground) : .clear
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) { return }
+        #endif
+        contentView.backgroundColor = selection && !reduced ? .systemFill : .clear
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -74,21 +83,16 @@ private final class GlassSurface: UIVisualEffectView {
     }
 }
 
-/// Fade the scrolling page into the material at the top or bottom screen edge.
+/// Fallback for iOS releases without scroll edge interactions.
 private final class FadingBlur: UIVisualEffectView {
     private let fade = CAGradientLayer()
 
-    init(bottom: Bool = false) {
-        super.init(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    init(style: UIBlurEffect.Style = .systemUltraThinMaterial) {
+        super.init(effect: UIBlurEffect(style: style))
         translatesAutoresizingMaskIntoConstraints = false
         isUserInteractionEnabled = false
-        if bottom {
-            fade.colors = [UIColor.clear.cgColor, UIColor.black.cgColor, UIColor.black.cgColor]
-            fade.locations = [0, 0.075, 1]
-        } else {
-            fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
-            fade.locations = [0, 0.62, 1]
-        }
+        fade.colors = [UIColor.black.cgColor, UIColor.black.cgColor, UIColor.clear.cgColor]
+        fade.locations = [0, 0.57, 1]
         layer.mask = fade
         refreshMaterial()
         NotificationCenter.default.addObserver(self, selector: #selector(refreshMaterial), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
@@ -131,10 +135,7 @@ private final class ChromeButton: UIButton {
         translatesAutoresizingMaskIntoConstraints = false
         imageView?.contentMode = .scaleAspectFit
         dot.backgroundColor = .systemRed
-        // A ring in the bar's own background lifts the badge off the icon it overlaps.
         dot.layer.cornerRadius = 5
-        dot.layer.borderWidth = 2
-        dot.layer.borderColor = UIColor.systemBackground.cgColor
         dot.isHidden = true
         dot.isUserInteractionEnabled = false
         dot.translatesAutoresizingMaskIntoConstraints = false
@@ -155,25 +156,22 @@ private final class ChromeButton: UIButton {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    /// `fill` draws the button as a filled circle (the Plus action); other buttons have no background.
-    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, fill: UIColor? = nil) {
-        // The containing bar supplies the material. Let UIButton own highlight,
-        // disabled appearance and the capsule instead of painting another layer.
-        var style: UIButton.Configuration = fill == nil ? .plain() : .filled()
-        style.cornerStyle = .capsule
+    // Buttons draw plain accent glyphs (owner, PR #512). The header groups
+    // its actions in one shared glass capsule instead of a rimmed lens per
+    // icon, which also replaced the accent with label colour. The 44pt hit
+    // area stays; the dock and rail share one material.
+    func configure(image: UIImage?, label: String?, showDot: Bool, tint: UIColor, textAction: Bool = false) {
+        var style = UIButton.Configuration.plain()
+        style.background = .clear()
         style.contentInsets = .zero
         style.image = image
-        style.baseForegroundColor = fill == nil ? tint : .white
-        if let fill = fill { style.baseBackgroundColor = fill }
+        if textAction && image == nil { style.title = label }
+        style.baseForegroundColor = tint
         configuration = style
-        tintColor = style.baseForegroundColor
+        titleLabel?.adjustsFontSizeToFitWidth = true
+        tintColor = tint
         accessibilityLabel = label
         dot.isHidden = !showDot
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        dot.layer.borderColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
     }
 }
 
@@ -191,21 +189,20 @@ private final class ChromeTopBar: UIView {
 }
 
 /// MOVO's native top bar and dock, drawn over the web view. The web app sends what to show; taps go back to it.
-final class GlassChrome: NSObject {
+final class GlassChrome: NSObject, UITabBarDelegate {
     private weak var host: UIView?
     private let emit: ([String: Any]) -> Void
     private var accent = UIColor.systemGreen
     private var backTarget: String?
 
     private let topBar = ChromeTopBar()
+    private var readsRightToLeft = false
     private let topBlur = FadingBlur()
-    // Top bar buttons stand on the page with no capsule or border (owner, 2026-11-12); the soft blur behind the bar
-    // keeps them readable over content.
-    private let backGlass = GlassSurface(radius: 22, clear: true)
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
-    private let actionsGlass = GlassSurface(radius: 22, clear: true)
     private let actionsStack = UIStackView()
+    /// One capsule behind every header action, like a grouped iOS bar button.
+    private let actionsGlass = GlassSurface(radius: 22)
     private var actionButtons: [ChromeButton] = []
     private var contentHeight: NSLayoutConstraint!
     private var titleAfterBack: NSLayoutConstraint!
@@ -216,14 +213,14 @@ final class GlassChrome: NSObject {
     private var railRight: NSLayoutConstraint!
     private var railOnRight = false
 
-    private let bottomBlur = FadingBlur(bottom: true)
-    // A 44pt minimum hit area, 4pt of glass on each side and the same
-    // 8pt gap above the home indicator. The iPad side rail is independent.
-    private static let dockInset: CGFloat = 4
-    private static let dockHeight: CGFloat = 44 + 2 * dockInset
-    private static let safeGap: CGFloat = 8
-    static let dockClearance: CGFloat = dockHeight + safeGap + 6
-    private let dockGlass = GlassSurface(radius: GlassChrome.dockHeight / 2)
+    private let bottomBar = UITabBar()
+    private struct TabArtwork: Equatable {
+        let normal: String?
+        let selected: String?
+        let original: Bool
+    }
+    private var tabArtwork: [TabArtwork] = []
+    private let dockGlass = GlassSurface(radius: 27)
     private let dockStack = UIStackView()
     private let dockScroll = UIScrollView()
     private var bottomConstraints: [NSLayoutConstraint] = []
@@ -231,20 +228,39 @@ final class GlassChrome: NSObject {
     private var bottomStackConstraints: [NSLayoutConstraint] = []
     private var railStackConstraints: [NSLayoutConstraint] = []
     private var railPlacement = false
-    private let selection = UIView()
+    private let selection = GlassSurface(radius: 24, selection: true)
     private var tabButtons: [ChromeButton] = []
     private var activeTab = -1
     private var showSelection = false
 
     var railWidth: CGFloat { railPlacement ? 76 : 0 }
-    var topBarHeight: CGFloat { contentHeight.constant + 14 }
+    var topBarHeight: CGFloat { contentHeight.constant + 6 }
 
-    init(host: UIView, emit: @escaping ([String: Any]) -> Void) {
+    init(host: UIView, scrollView: UIScrollView?, emit: @escaping ([String: Any]) -> Void) {
         self.host = host
         self.emit = emit
         super.init()
         buildTopBar(in: host)
         buildDock(in: host)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *), let scrollView {
+            // UIKit samples the WKWebView's real scrolling surface. Do not
+            // stack a second material or a fake opaque footer under the bar.
+            let headerEdge = UIScrollEdgeElementContainerInteraction()
+            headerEdge.scrollView = scrollView
+            headerEdge.edge = .top
+            topBar.addInteraction(headerEdge)
+            // WebKit switches to a hard edge over fixed content such as the
+            // scenery, which draws a line under the header.
+            scrollView.topEdgeEffect.style = .soft
+            scrollView.bottomEdgeEffect.style = .soft
+            topBlur.isHidden = true
+            let footerEdge = UIScrollEdgeElementContainerInteraction()
+            footerEdge.scrollView = scrollView
+            footerEdge.edge = .bottom
+            bottomBar.addInteraction(footerEdge)
+        }
+        #endif
         updateTypography()
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIAccessibility.boldTextStatusDidChangeNotification, object: nil)
@@ -256,7 +272,7 @@ final class GlassChrome: NSObject {
         let headline = UIFont.preferredFont(forTextStyle: .headline)
         let rounded = headline.fontDescriptor.withDesign(.rounded) ?? headline.fontDescriptor
         titleLabel.font = UIFont(descriptor: rounded, size: 0)
-        contentHeight.constant = max(56, titleLabel.font.lineHeight + 16)
+        contentHeight.constant = max(48, titleLabel.font.lineHeight + 12)
         host?.setNeedsLayout()
     }
 
@@ -267,10 +283,9 @@ final class GlassChrome: NSObject {
         topBar.alpha = 0
         host.addSubview(topBar)
         topBar.addSubview(topBlur)
-        topBar.addSubview(backGlass)
+        topBar.addSubview(backButton)
         topBar.addSubview(titleLabel)
         topBar.addSubview(actionsGlass)
-        backGlass.contentView.addSubview(backButton)
         actionsGlass.contentView.addSubview(actionsStack)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -287,10 +302,10 @@ final class GlassChrome: NSObject {
 
         let content = UILayoutGuide()
         topBar.addLayoutGuide(content)
-        contentHeight = content.heightAnchor.constraint(equalToConstant: 56)
+        contentHeight = content.heightAnchor.constraint(equalToConstant: 48)
         topLeft = topBar.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor)
         topRight = topBar.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor)
-        titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backGlass.trailingAnchor, constant: 12)
+        titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 12)
         titleAtEdge = titleLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 20)
         NSLayoutConstraint.activate([
             topBar.topAnchor.constraint(equalTo: host.topAnchor),
@@ -299,19 +314,15 @@ final class GlassChrome: NSObject {
             contentHeight,
             content.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
-            topBar.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: 14),
+            topBar.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: 6),
 
             topBlur.topAnchor.constraint(equalTo: topBar.topAnchor),
             topBlur.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
             topBlur.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
             topBlur.bottomAnchor.constraint(equalTo: topBar.bottomAnchor),
 
-            backGlass.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
-            backGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            backButton.topAnchor.constraint(equalTo: backGlass.contentView.topAnchor),
-            backButton.bottomAnchor.constraint(equalTo: backGlass.contentView.bottomAnchor),
-            backButton.leadingAnchor.constraint(equalTo: backGlass.contentView.leadingAnchor),
-            backButton.trailingAnchor.constraint(equalTo: backGlass.contentView.trailingAnchor),
+            backButton.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
+            backButton.centerYAnchor.constraint(equalTo: content.centerYAnchor),
 
             titleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsGlass.leadingAnchor, constant: -10),
@@ -319,54 +330,75 @@ final class GlassChrome: NSObject {
 
             actionsGlass.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
             actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-            actionsStack.topAnchor.constraint(equalTo: actionsGlass.contentView.topAnchor, constant: 2),
-            actionsStack.bottomAnchor.constraint(equalTo: actionsGlass.contentView.bottomAnchor, constant: -2),
-            actionsStack.leadingAnchor.constraint(equalTo: actionsGlass.contentView.leadingAnchor),
-            actionsStack.trailingAnchor.constraint(equalTo: actionsGlass.contentView.trailingAnchor)
+            actionsStack.topAnchor.constraint(equalTo: actionsGlass.contentView.topAnchor),
+            actionsStack.bottomAnchor.constraint(equalTo: actionsGlass.contentView.bottomAnchor),
+            actionsStack.leadingAnchor.constraint(equalTo: actionsGlass.contentView.leadingAnchor, constant: 4),
+            actionsStack.trailingAnchor.constraint(equalTo: actionsGlass.contentView.trailingAnchor, constant: -4)
         ])
     }
 
     private func buildDock(in host: UIView) {
-        bottomBlur.isHidden = true
-        host.addSubview(bottomBlur)
-        NSLayoutConstraint.activate([
-            bottomBlur.leadingAnchor.constraint(equalTo: host.leadingAnchor),
-            bottomBlur.trailingAnchor.constraint(equalTo: host.trailingAnchor),
-            // Share the 6pt gap between the dock and the WKWebView composer.
-            bottomBlur.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.dockClearance),
-            bottomBlur.bottomAnchor.constraint(equalTo: host.bottomAnchor)
-        ])
         dockGlass.alpha = 0
         host.addSubview(dockGlass)
+        // Keep the system bar outside the clipped glass used by the rail.
+        // UIKit owns the material, lifted selection, pointer and touch tracking.
+        bottomBar.translatesAutoresizingMaskIntoConstraints = false
+        bottomBar.accessibilityIdentifier = "movo.chrome.bottom"
+        bottomBar.itemPositioning = .fill
+        bottomBar.unselectedItemTintColor = .secondaryLabel
+        bottomBar.delegate = self
+        bottomBar.alpha = 0
+        bottomBar.isHidden = true
+        host.addSubview(bottomBar)
+        NSLayoutConstraint.activate([
+            bottomBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
+            bottomBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
+            // The iOS 27.2 lens uses 4pt of internal padding on each edge.
+            // Reserve a 55pt visible capsule with 47pt controls. Give UIKit
+            // the real bottom inset exactly once on rotation and resizing.
+            bottomBar.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -55),
+            bottomBar.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
+        dockScroll.delaysContentTouches = false
         dockScroll.showsHorizontalScrollIndicator = false
         dockScroll.showsVerticalScrollIndicator = false
         dockScroll.contentInsetAdjustmentBehavior = .never
         dockGlass.contentView.addSubview(dockScroll)
-        dockScroll.addSubview(selection)
         dockScroll.addSubview(dockStack)
         dockStack.translatesAutoresizingMaskIntoConstraints = false
         dockStack.axis = .horizontal
         dockStack.distribution = .fillEqually
         selection.layer.cornerCurve = .circular
         selection.isUserInteractionEnabled = false
-        // A neutral glass lens under the active tab (owner reference, 2026-12-14): a soft grey fill, a bright rim and a
-        // faint shadow, with the accent kept for the filled icon itself.
-        selection.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.14) : UIColor(white: 0.45, alpha: 0.13) }
-        selection.layer.borderWidth = 1
-        selection.layer.shadowColor = UIColor.black.cgColor
-        selection.layer.shadowOffset = CGSize(width: 0, height: 2)
-        selection.layer.shadowRadius = 6
-        refreshSelectionRim()
-        dockGlass.onLayout = { [weak self] in self?.placeSelection(animated: false) }
-
+        selection.accessibilityElementsHidden = true
+        updateDockShape()
         let fittingWidth = dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)
         fittingWidth.priority = .defaultHigh
+        let safe = host.safeAreaLayoutGuide
+        let leading = dockGlass.leadingAnchor.constraint(equalTo: safe.leadingAnchor)
+        let trailing = dockGlass.trailingAnchor.constraint(equalTo: safe.trailingAnchor)
+        let bottom = dockGlass.bottomAnchor.constraint(equalTo: safe.bottomAnchor)
+        // Match the horizontal glass to the lower display corners. Leave 16pt
+        // over the Home indicator, 6pt on a home-button phone, and preserve
+        // extra system insets. Quick Add mirrors these metrics in App.css.
+        let position = { [weak host] in
+            let inset = host?.safeAreaInsets.bottom ?? 0
+            let gap = max(6, min(16, inset), inset - 18)
+            let margin = min(16, max(12, gap))
+            if leading.constant != margin {
+                leading.constant = margin
+                trailing.constant = -margin
+            }
+            if bottom.constant != inset - gap { bottom.constant = inset - gap }
+        }
+        position()
+        dockGlass.onLayout = { [weak self] in
+            if self?.railPlacement == false { position() }
+            self?.placeSelection(animated: false)
+        }
         bottomConstraints = [
-            dockGlass.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            dockGlass.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-            dockGlass.heightAnchor.constraint(equalToConstant: Self.dockHeight),
-            dockGlass.bottomAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.safeGap)
+            leading, trailing, bottom, dockGlass.heightAnchor.constraint(equalToConstant: 54)
         ]
         railLeft = dockGlass.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor, constant: 6)
         railRight = dockGlass.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor, constant: -6)
@@ -381,19 +413,20 @@ final class GlassChrome: NSObject {
             dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8),
             fittingRail
         ]
-        bottomStackConstraints = [fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor)]
-        railStackConstraints = [dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor)]
-        func insets(_ amount: CGFloat) -> [NSLayoutConstraint] {
-            [
-                dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: amount),
-                dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -amount),
-                dockScroll.leadingAnchor.constraint(equalTo: dockGlass.contentView.leadingAnchor, constant: amount),
-                dockScroll.trailingAnchor.constraint(equalTo: dockGlass.contentView.trailingAnchor, constant: -amount)
-            ]
-        }
-        bottomStackConstraints += insets(Self.dockInset)
-        railStackConstraints += insets(6)
+        // 54pt shell, 46pt targets and a 48pt selection. Preserve the rail insets.
+        bottomStackConstraints = [
+            fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor),
+            dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 4),
+            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -4)
+        ]
+        railStackConstraints = [
+            dockStack.widthAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.widthAnchor),
+            dockScroll.topAnchor.constraint(equalTo: dockGlass.contentView.topAnchor, constant: 6),
+            dockScroll.bottomAnchor.constraint(equalTo: dockGlass.contentView.bottomAnchor, constant: -6)
+        ]
         NSLayoutConstraint.activate([
+            dockScroll.leadingAnchor.constraint(equalTo: dockGlass.contentView.leadingAnchor, constant: 6),
+            dockScroll.trailingAnchor.constraint(equalTo: dockGlass.contentView.trailingAnchor, constant: -6),
             dockStack.topAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.topAnchor),
             dockStack.bottomAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.bottomAnchor),
             dockStack.leadingAnchor.constraint(equalTo: dockScroll.contentLayoutGuide.leadingAnchor),
@@ -408,32 +441,46 @@ final class GlassChrome: NSObject {
         if let theme = theme {
             let style: UIUserInterfaceStyle = theme == "system" ? .unspecified : theme == "dark" ? .dark : .light
             topBar.overrideUserInterfaceStyle = style
+            bottomBar.overrideUserInterfaceStyle = style
             dockGlass.overrideUserInterfaceStyle = style
-            bottomBlur.overrideUserInterfaceStyle = style
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
         }
         if let color = UIColor(hex: hex) { accent = color }
+        if let direction = dock?["direction"] as? String { applyDirection(rtl: direction == "rtl") }
         if let top = top { applyTop(top) }
         if let dock = dock { applyDock(dock) }
     }
 
+    /// MOVO's language can differ from the phone's. UIKit does not pass this attribute on to subviews, so without
+    /// setting each one an Arabic MOVO on an English iPhone kept Back on the left and the actions on the right.
+    private func applyDirection(rtl: Bool) {
+        readsRightToLeft = rtl
+        let direction: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        host?.semanticContentAttribute = direction
+        let views: [UIView] = [topBar, topBlur, backButton, titleLabel, actionsGlass, actionsGlass.contentView, actionsStack]
+        for view in views where view.semanticContentAttribute != direction { view.semanticContentAttribute = direction }
+    }
+
     private func applyTop(_ top: JSObject) {
-        setVisible(topBar, !flag(top["hidden"]))
+        setVisible(topBar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
-        let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? .label
-        let fill = (top["fill"] as? String).flatMap { UIColor(hex: $0) } ?? accent
-        let onFill = (top["onFill"] as? String).flatMap { UIColor(hex: $0) } ?? .white
+        let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
         let hasBack = flag(top["back"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
-        backGlass.isHidden = !hasBack
-        titleAtEdge.isActive = !hasBack
-        titleAfterBack.isActive = hasBack
-        backButton.configure(image: chromeImage(top["backIcon"] as? String) ?? UIImage(systemName: "chevron.left"), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
+        backButton.isHidden = !hasBack
+        if titleAfterBack.isActive != hasBack {
+            titleAfterBack.isActive = false
+            titleAtEdge.isActive = !hasBack
+            titleAfterBack.isActive = hasBack
+        }
+        backButton.configure(image: UIImage(systemName: readsRightToLeft ? "chevron.right" : "chevron.left") ?? chromeImage(top["backIcon"] as? String), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
         backButton.isEnabled = !flag(top["backDisabled"])
 
         let actions = (top["actions"] as? JSArray ?? []).compactMap { $0 as? JSObject }
+        // Remove spare fixed-width cells so the stack never tries to collapse a 44pt target.
+        while actionButtons.count > actions.count { actionButtons.removeLast().removeFromSuperview() }
         while actionButtons.count < actions.count {
             let button = ChromeButton(size: 44)
             button.tag = actionButtons.count
@@ -442,24 +489,19 @@ final class GlassChrome: NSObject {
             actionsStack.addArrangedSubview(button)
         }
         for (index, button) in actionButtons.enumerated() {
-            guard index < actions.count else { button.updateBell(nil); button.isHidden = true; continue }
             let action = actions[index]
-            button.isHidden = false
             button.isEnabled = !flag(action["disabled"])
-            let primary = flag(action["primary"])
-            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String, showDot: flag(action["dot"]), tint: ink, fill: primary ? fill : nil)
-            if primary { button.tintColor = onFill }
+            button.configure(image: chromeImage(action["icon"] as? String), label: action["label"] as? String,
+                             showDot: flag(action["dot"]), tint: ink, textAction: true)
             button.updateBell(action["pulse"] as? String)
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
-            // A little room before the filled Plus; the plain icons sit edge to edge.
-            if index > 0 { actionsStack.setCustomSpacing(primary ? 6 : 0, after: actionButtons[index - 1]) }
         }
+        actionsStack.isHidden = actions.isEmpty
         actionsGlass.isHidden = actions.isEmpty
     }
 
     private func applyDock(_ dock: JSObject) {
         let rtl = (dock["direction"] as? String) == "rtl"
-        host?.semanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
         let placement = dock["placement"] as? String
         let vertical = placement == "leading" || placement == "right"
         // A physical right edge stays put when labels switch reading direction.
@@ -469,7 +511,7 @@ final class GlassChrome: NSObject {
             NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
-            dockGlass.layer.cornerRadius = vertical ? 31 : Self.dockHeight / 2
+            updateDockShape()
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
             dockStack.distribution = vertical ? .fill : .fillEqually
@@ -483,9 +525,30 @@ final class GlassChrome: NSObject {
             }
             dockScroll.setContentOffset(.zero, animated: false)
         }
-        bottomBlur.isHidden = vertical || flag(dock["hidden"])
-        setVisible(dockGlass, !flag(dock["hidden"]))
         let tabs = (dock["tabs"] as? JSArray ?? []).compactMap { $0 as? JSObject }
+        let hidden = flag(dock["hidden"])
+        let systemBar: Bool
+        if #available(iOS 26.0, *), !vertical, tabs.count == 5,
+           let host, host.safeAreaLayoutGuide.layoutFrame.width >= 5 * 44 + 44 {
+            systemBar = true
+        } else {
+            // Preserve the scrollable fallback for exceptionally narrow panes,
+            // earlier OS versions and the existing iPad side rail.
+            systemBar = false
+        }
+        bottomBar.isHidden = !systemBar
+        dockGlass.isHidden = systemBar
+        let fade = (dock["transition"] as? String) == "fade"
+        setVisible(bottomBar, systemBar && !hidden, fade: fade)
+        setVisible(dockGlass, !systemBar && !hidden, fade: fade)
+        // Keep the last complete images during the fade. The bridge skips
+        // rasterizing the hidden dock while a sheet or the guide is open.
+        guard !hidden else { return }
+        let active = number(dock["active"])
+        if systemBar {
+            applyBottomBar(tabs, active: active, rtl: rtl)
+            return
+        }
         while tabButtons.count < tabs.count {
             let button = ChromeButton(size: 50, flexible: true)
             button.tag = tabButtons.count
@@ -493,7 +556,6 @@ final class GlassChrome: NSObject {
             tabButtons.append(button)
             dockStack.addArrangedSubview(button)
         }
-        let active = number(dock["active"])
         for (index, button) in tabButtons.enumerated() {
             guard index < tabs.count else { button.isHidden = true; continue }
             let tab = tabs[index]
@@ -513,38 +575,110 @@ final class GlassChrome: NSObject {
         placeSelection(animated: moved)
     }
 
+    private func applyBottomBar(_ tabs: [JSObject], active: Int, rtl: Bool) {
+        // A bridge refresh can arrive mid-gesture. Retain the actual tab items
+        // and avoid restarting UIKit's tracking when nothing has changed.
+        if bottomBar.items?.count != tabs.count {
+            bottomBar.items = tabs.indices.map { index in
+                let item = UITabBarItem(title: nil, image: nil, selectedImage: nil)
+                item.tag = index
+                return item
+            }
+            tabArtwork.removeAll()
+        }
+        guard let items = bottomBar.items else { return }
+        let direction: UISemanticContentAttribute = rtl ? .forceRightToLeft : .forceLeftToRight
+        if bottomBar.semanticContentAttribute != direction { bottomBar.semanticContentAttribute = direction }
+        if bottomBar.tintColor != accent { bottomBar.tintColor = accent }
+        var artwork: [TabArtwork] = []
+        for (index, tab) in tabs.enumerated() {
+            let item = items[index]
+            let label = tab["label"] as? String ?? ""
+            let badge = flag(tab["badge"]) ? "" : nil
+            let enabled = !flag(tab["disabled"])
+            let images = TabArtwork(normal: tab["icon"] as? String, selected: tab["iconActive"] as? String,
+                                    original: flag(tab["original"]))
+            artwork.append(images)
+            if !tabArtwork.indices.contains(index) || tabArtwork[index] != images {
+                item.image = chromeImage(images.normal, template: !images.original)
+                item.selectedImage = chromeImage(images.selected, template: !images.original) ?? item.image
+            }
+            if item.accessibilityLabel != label {
+                item.accessibilityLabel = label
+                item.accessibilityIdentifier = "movo.chrome.tab." + label
+            }
+            if item.isEnabled != enabled { item.isEnabled = enabled }
+            if item.badgeValue != badge { item.badgeValue = badge }
+        }
+        tabArtwork = artwork
+        let selected = items.indices.contains(active) ? items[active] : nil
+        if bottomBar.selectedItem !== selected { bottomBar.selectedItem = selected }
+    }
+
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard tabBar === bottomBar, !tabBar.isHidden, tabBar.isUserInteractionEnabled,
+              item.isEnabled, tabBar.items?.contains(where: { $0 === item }) == true else { return }
+        emit(["kind": "tab", "index": item.tag, "label": item.accessibilityLabel ?? ""])
+    }
+
+    private func updateDockShape() {
+        let rail = railPlacement
+        dockGlass.layer.cornerRadius = rail ? 31 : 27
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            dockGlass.cornerConfiguration = rail
+                ? .uniformCorners(radius: .fixed(31))
+                : .uniformCorners(radius: .containerConcentric(minimum: 24))
+        }
+        #endif
+    }
+
     private func placeSelection(animated: Bool) {
         guard showSelection, activeTab >= 0, activeTab < tabButtons.count else {
-            selection.alpha = 0
+            selection.isHidden = true
             return
         }
+        // The larger bottom lens extends beyond the buttons' scroll view.
+        // Put its material behind that view so the glyphs have an independent
+        // foreground. Keep the lens with the buttons when they can scroll.
+        let scrolls = railPlacement || dockStack.bounds.width > dockScroll.bounds.width + 0.5
+        let parent: UIView = scrolls ? dockScroll : dockGlass.contentView
+        let movedParent = selection.superview !== parent
+        if movedParent {
+            parent.insertSubview(selection, belowSubview: scrolls ? dockStack : dockScroll)
+        }
         let button = tabButtons[activeTab]
-        // Concentric with the dock: the same gap on every side, and a true capsule (radius = half the shorter side).
-        // A fixed 25pt radius on a 42pt-tall highlight drew a pointed lens (owner screenshot, 2026-12-13).
-        let inset: CGFloat = railPlacement ? 4 : 2
-        let frame = dockStack.convert(button.frame, to: dockScroll).insetBy(dx: inset, dy: inset)
+        let frame = dockStack.convert(button.frame, to: parent)
+            .insetBy(dx: railPlacement ? 4 : -3, dy: railPlacement ? 4 : -1)
+        let glide = animated && !movedParent && !selection.isHidden && !selection.frame.isEmpty && !UIAccessibility.isReduceMotionEnabled
+        selection.isHidden = false
         let update = {
             self.selection.frame = frame
             self.selection.layer.cornerRadius = min(frame.width, frame.height) / 2
-            self.refreshSelectionRim()
-            self.selection.alpha = 1
         }
-        if animated && !UIAccessibility.isReduceMotionEnabled {
+        if glide {
             UIView.animate(withDuration: 0.32, delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: update)
         } else {
             update()
         }
     }
 
-    private func refreshSelectionRim() {
-        let dark = selection.traitCollection.userInterfaceStyle == .dark
-        selection.layer.borderColor = UIColor(white: 1, alpha: dark ? 0.16 : 0.85).cgColor
-        selection.layer.shadowOpacity = dark ? 0 : 0.10
-    }
-
-    private func setVisible(_ view: UIView, _ visible: Bool) {
+    private func setVisible(_ view: UIView, _ visible: Bool, fade: Bool = false) {
+        // Taps and VoiceOver leave a bar at once; only its alpha follows the transition.
         view.isUserInteractionEnabled = visible
         view.accessibilityElementsHidden = !visible
+        if !visible {
+            // An ordinary sheet (transaction details) fades the bars with its own entrance instead of blinking
+            // them out (Build 1.0.25 feedback). Launch, auth, lock, setup and recovery still hide at once, so no
+            // ghost image survives them, and Reduce Motion always hides at once.
+            if fade, !UIAccessibility.isReduceMotionEnabled, view.alpha > 0 {
+                UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) { view.alpha = 0 }
+                return
+            }
+            view.layer.removeAllAnimations()
+            view.alpha = 0
+            return
+        }
         let target: CGFloat = visible ? 1 : 0
         guard view.alpha != target else { return }
         if UIAccessibility.isReduceMotionEnabled {
@@ -563,4 +697,102 @@ final class GlassChrome: NSObject {
     }
     @objc private func tapAction(_ sender: UIButton) { emit(["kind": "action", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
     @objc private func tapTab(_ sender: UIButton) { emit(["kind": "tab", "index": sender.tag, "label": sender.accessibilityLabel ?? ""]) }
+}
+
+/// A non-interactive status bubble above the live web view. The original
+/// role=status remains the one and only VoiceOver announcement.
+final class GlassStatusNotice {
+    private let surface = GlassSurface(radius: 22, interactive: false)
+    private let label = UILabel()
+    private let spinner = UIActivityIndicatorView(style: .medium)
+    private let progressIcon = UIImageView(image: UIImage(systemName: "arrow.triangle.2.circlepath"))
+    private var preferredBottom: NSLayoutConstraint!
+    private var expiry: DispatchWorkItem?
+    private var current: String?
+
+    init(host: UIView) {
+        host.addSubview(surface)
+        surface.isUserInteractionEnabled = false
+        surface.accessibilityElementsHidden = true
+        surface.isHidden = true
+        surface.accessibilityIdentifier = "movo.glass.status"
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        label.adjustsFontForContentSizeCategory = true
+        label.numberOfLines = 0
+        label.textColor = .label
+        label.textAlignment = .center
+        // Let the text expand vertically first, including combined save and upload notices.
+        let row = UIStackView(arrangedSubviews: [spinner, progressIcon, label])
+        row.translatesAutoresizingMaskIntoConstraints = false
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 10
+        progressIcon.tintColor = .secondaryLabel
+        progressIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        spinner.setContentCompressionResistancePriority(.required, for: .horizontal)
+        surface.contentView.addSubview(row)
+        preferredBottom = surface.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+        preferredBottom.priority = UILayoutPriority(740)
+        let safe = host.safeAreaLayoutGuide
+        NSLayoutConstraint.activate([
+            surface.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
+            surface.leadingAnchor.constraint(greaterThanOrEqualTo: safe.leadingAnchor, constant: 16),
+            surface.trailingAnchor.constraint(lessThanOrEqualTo: safe.trailingAnchor, constant: -16),
+            surface.widthAnchor.constraint(lessThanOrEqualToConstant: 480),
+            surface.topAnchor.constraint(greaterThanOrEqualTo: safe.topAnchor, constant: 8),
+            surface.bottomAnchor.constraint(lessThanOrEqualTo: safe.bottomAnchor, constant: -10),
+            surface.bottomAnchor.constraint(lessThanOrEqualTo: host.keyboardLayoutGuide.topAnchor, constant: -12),
+            preferredBottom,
+            row.leadingAnchor.constraint(equalTo: surface.contentView.leadingAnchor, constant: 18),
+            row.trailingAnchor.constraint(equalTo: surface.contentView.trailingAnchor, constant: -18),
+            row.topAnchor.constraint(equalTo: surface.contentView.topAnchor, constant: 12),
+            row.bottomAnchor.constraint(equalTo: surface.contentView.bottomAnchor, constant: -12)
+        ])
+    }
+
+    func hide(_ id: String? = nil) {
+        guard id == nil || id == current else { return }
+        expiry?.cancel()
+        current = nil
+        label.text = nil
+        spinner.stopAnimating()
+        surface.layer.removeAllAnimations()
+        surface.isHidden = true
+    }
+
+    func present(_ id: String, message: String, offset: CGFloat, progress: Bool) -> Bool {
+        guard let host = surface.superview, host.window != nil,
+              !message.isEmpty, message.count <= 400, offset.isFinite else { return false }
+        expiry?.cancel()
+        preferredBottom.constant = -min(max(12, offset), host.bounds.height * 0.70)
+        let animate = progress && !UIAccessibility.isReduceMotionEnabled
+        if animate { spinner.startAnimating() } else { spinner.stopAnimating() }
+        spinner.isHidden = !animate
+        progressIcon.isHidden = !progress || animate
+        label.text = message
+        let newMessage = current != id
+        current = id
+        surface.isHidden = false
+        host.bringSubviewToFront(surface)
+        host.layoutIfNeeded()
+        // At very large accessibility sizes prefer the wrapping web status
+        // over presenting a truncated financial notification.
+        let fit = label.sizeThatFits(CGSize(width: label.bounds.width, height: .greatestFiniteMagnitude))
+        guard label.bounds.width > 0, fit.height <= label.bounds.height + 1 else {
+            hide(id)
+            return false
+        }
+        if newMessage && !UIAccessibility.isReduceMotionEnabled {
+            surface.transform = CGAffineTransform(translationX: 0, y: 6)
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
+                self.surface.transform = .identity
+            }
+        } else { surface.transform = .identity }
+        // Also expire after a WebView crash or process suspension.
+        let action = DispatchWorkItem { [weak self] in self?.hide(id) }
+        expiry = action
+        DispatchQueue.main.asyncAfter(deadline: .now() + (progress ? 15 : 3), execute: action)
+        return true
+    }
 }

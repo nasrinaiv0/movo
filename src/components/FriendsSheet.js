@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Icon from './Icon';
 import ProfileAvatar from './ProfileAvatar';
 import FriendsDiscovery from './FriendsDiscovery';
+import FriendsExample from './FriendsExample';
 import FriendInvitations from './FriendInvitations';
 import { FriendChatsDirectory, FriendConversation, FriendPhoto } from './FriendMessages';
 import { t as tr } from '../lib/i18n';
@@ -29,6 +30,7 @@ export default function FriendsWorkspace({ controller: c, session, friend, user,
   const requests = c.directory?.requests || [];
   const settings = mode === 'settings';
   const sessionExpired = c.sessionExpired || inbox?.sessionExpired;
+  const guestChats = mode === 'chats' && !c.signedIn && !sessionExpired;
   return <section className={'friends-workspace friends-workspace-' + mode} aria-label={tr('Friends')}>
     {mode !== 'chat' && <header className="friends-workspace-header">
       <button type="button" className="friends-icon-button" onClick={() => { if (mode === 'join') c.onInviteHandled?.(); onBack(); }} aria-label={tr('Back')}><Icon name="back" size={22} /></button>
@@ -36,7 +38,8 @@ export default function FriendsWorkspace({ controller: c, session, friend, user,
       {mode === 'chats' ? <button type="button" className="friends-own-profile" onClick={() => navigate('profile')} aria-label={tr('My profile')}><ProfileAvatar user={user} /></button>
         : null}
     </header>}
-    {!c.signedIn || sessionExpired ? <div className="friends-workspace-state"><Icon name="user" size={32} /><h2>{tr('Your people, in MOVO')}</h2><p>{sessionExpired ? tr('Your session expired. Sign in again to use Friends.') : tr('Sign in to send or accept a friend invite.')}</p><button type="button" className="primary-button" onClick={onSignIn}>{tr('Sign in')}</button></div> : <>
+    {guestChats ? <FriendsExample onSignIn={onSignIn} />
+      : !c.signedIn || sessionExpired ? <div className="friends-workspace-state"><Icon name="user" size={32} /><h2>{tr('Your people, in MOVO')}</h2><p>{sessionExpired ? tr('Your session expired. Sign in again to use Friends.') : tr('Sign in to send or accept a friend invite.')}</p><button type="button" className="primary-button" onClick={onSignIn}>{tr('Sign in')}</button></div> : <>
       <div className="friends-workspace-layout">
         {(mode === 'chats' || mode === 'chat') && <aside className="friends-workspace-inbox" aria-label={tr('Chats')}>
           {mode === 'chat' && <div className="friends-rail-heading"><div><span className="friends-workspace-eyebrow">MOVO · {tr('Friends')}</span><h2>{tr('Chats')}</h2></div><button type="button" className="friends-own-profile" onClick={() => navigate('profile')} aria-label={tr('My profile')}><ProfileAvatar user={user} /></button></div>}
@@ -61,7 +64,7 @@ export default function FriendsWorkspace({ controller: c, session, friend, user,
         </div>}
         {mode === 'profile' && <div className="friends-workspace-body"><div className="friends-profile-hero"><ProfileAvatar user={user} /><h2 dir="auto">{user.name}</h2>{c.directory?.handle && <p dir="ltr">@{c.directory.handle}</p>}<p>{tr('Your profile photo is visible to accepted MOVO friends in Chats. Removing it hides it from their conversations.')}</p></div>
           <button type="button" className="primary-button" onClick={onEditProfile}>{tr('Edit profile')}</button>
-          <div className="friends-workspace-group"><Action icon="scan" onClick={() => navigate('invite')}>{tr('Share profile')}</Action><Action icon="settings" onClick={() => navigate('settings')}>{tr('Friends settings')}</Action></div>
+          <div className="friends-workspace-group"><Action icon="scan" onClick={() => navigate('invite')}>{tr('Share profile')}</Action><Action icon="gear" onClick={() => navigate('settings')}>{tr('Friends settings')}</Action></div>
           {c.friends && <p className="friends-profile-overview"><span>{tr('Friends')}</span><strong>{c.friends.length}</strong></p>}
         </div>}
         {(mode === 'search' || settings) && <div className="friends-workspace-body">

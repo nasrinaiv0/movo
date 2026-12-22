@@ -1,4 +1,6 @@
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 
 const { createClient } = require('@supabase/supabase-js');
 const { platinumAccess } = require('../lib/platinum');
@@ -23,7 +25,7 @@ module.exports = async function handler(req, res) {
   const auth = createClient(url, anon, options);
   const admin = createClient(url, service, options);
   try {
-    const { data: authData, error: authError } = await auth.auth.getUser(token);
+    const { data: authData, error: authError } = await activeSession(auth, token);
     const userId = authData?.user?.id;
     if (authError || !userId) return json(res, 401, { error: 'sign_in_required' });
     const { data, error } = await admin.from('movo_store_entitlements')

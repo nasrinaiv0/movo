@@ -1,0 +1,13 @@
+.movo-devices{display:grid;gap:12px;padding:4px 0 max(10px,env(safe-area-inset-bottom));overflow-wrap:anywhere}
+.movo-devices ul{list-style:none;margin:0;padding:0}
+.movo-devices li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:15px 0;border-bottom:1px solid var(--line)}
+.movo-devices li div{flex:1 1 8rem;display:grid;gap:4px}
+.movo-devices small{color:var(--muted);font-size:.84rem;line-height:1.45}
+.movo-devices li span{color:var(--accent);font-size:.86rem;font-weight:650}
+.movo-devices button,.movo-restore button{min-height:44px;height:auto;white-space:normal}
+.movo-devices button.session-exit{color:var(--red,#c83339);font-weight:650}
+.movo-devices li .session-exit{background:transparent;border:none;padding:10px}
+.movo-restore{display:grid;align-content:center;justify-items:start;gap:14px;margin:auto;max-width:28rem;min-height:100dvh;padding:calc(26px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom))}
+.movo-restore h1{font-size:1.45rem;line-height:1.2;margin:0}
+.movo-restore p{margin:0 0 8px;line-height:1.55;color:var(--muted)}
+.movo-restore button{width:100%}

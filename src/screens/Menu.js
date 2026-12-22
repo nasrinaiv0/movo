@@ -23,7 +23,7 @@ export default function Menu({ c }) {
     { icon: 'mic', tone: 'teal', title: 'Voice companion', sub: tr('Ask on this device'), onClick: () => c.openVoice?.() },
     { icon: 'layout', tone: 'indigo', title: 'Widget gallery', sub: tr('Preview'), onClick: () => c.openGallery?.() },
     { icon: 'calc', tone: 'teal', title: 'Money lab', sub: tr('Money weather'), onClick: () => c.openLab?.() },
-    { icon: 'planning', tone: 'blue', title: 'Financial planning', sub: tr('Plans, limits, bills and debts'), onClick: () => go('FinancialPlanning') },
+    { guide: 'planning', icon: 'planning', tone: 'blue', title: 'Financial planning', sub: tr('Plans, limits, bills and debts'), onClick: () => go('FinancialPlanning') },
     { icon: 'limits', tone: 'teal', title: 'Plans & limits', sub: tr('Savings goals and spending limits'), onClick: () => c.openBudgets('plans') },
     { icon: 'exchange', tone: 'teal', title: 'Exchange rates', sub: tr('Convert currencies'), onClick: () => go('ExchangeRates') },
     { icon: 'crypto', tone: 'amber', title: 'Crypto market', sub: tr('Prices and watchlist'), onClick: () => go('CryptoMarket') },
@@ -40,7 +40,7 @@ export default function Menu({ c }) {
       <Icon name="chevron" size={16} />
     </button>
     <section className="menu-grid" aria-label={tr('Menu')}>
-      {items.map(it => <button type="button" key={it.title} className="card menu-tile" onClick={it.onClick}>
+      {items.map(it => <button type="button" key={it.title} data-guide={it.guide} className="card menu-tile" onClick={it.onClick}>
         <span className={`menu-tile-icon mt-${it.tone}`}><Icon name={it.icon} size={it.icon === 'limits' ? 26 : 22} strokeWidth={1.9} />{it.badge ? <i>{it.badge}</i> : null}</span>
         <strong>{tr(it.title)}</strong><small>{it.sub}</small>
       </button>)}

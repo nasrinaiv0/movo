@@ -1,5 +1,6 @@
 import useChatReading from './useChatReading';
 import { hasDeviceSpeech, startDeviceSpeech, setAudioSessionType } from '../lib/deviceSpeech';
+import { canAnimate } from '../lib/motion';
 import { usePlan } from '../lib/PlanContext';
 import Icon, { NasrinMark } from './Icon';
 import NasrinAIMessage from './NasrinAIMessage';
@@ -12,6 +13,7 @@ import { t as tr, rich, getLanguage } from '../lib/i18n';
 import { parseLogMessage } from '../lib/chatLog';
 import { money, shown, formatDate } from '../lib/format';
 import { Sheet, Tile } from './ui';
+import useNativePanelGlass from './useNativePanelGlass';
 import { MovoMark } from './MovoLogo';
 import { SubIcon } from '../screens/Subscriptions';
 import { catalogFor } from '../lib/subscriptions';
@@ -133,11 +135,28 @@ export function AIReportControl({ session, messageId }) {
 
 function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
   const [draft, setDraft] = useState('');
+  const hasDraft = Boolean(draft);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   useEffect(() => {
-    const timer = window.setInterval(() => setPlaceholderIndex((index) => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length), 2600);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (hasDraft) return undefined;
+    let timer;
+    const media = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const sync = () => {
+      window.clearInterval(timer);
+      if (document.hidden || !canAnimate()) return;
+      timer = window.setInterval(() => {
+        if (canAnimate() && document.activeElement !== inputRef.current) setPlaceholderIndex(index => (index + 1) % MOVO_PLACEHOLDER_EXAMPLES.length);
+      }, 5200);
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    media?.addEventListener?.('change', sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', sync);
+      media?.removeEventListener?.('change', sync);
+    };
+  }, [hasDraft]);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const pendingVoiceTextsRef = useRef([]);
@@ -947,8 +966,7 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
       {!threads.listStatus && !threads.deviceHistoryLoading && !threads.deviceHistoryError && !threads.rows.length && <p className="empty">{tr('No saved chats yet.')}</p>}
       {threads.listMore && <button type="button" className="link-button movo-ai-history-more" onClick={threads.loadMore}>{tr('More chats')}</button>}
     </Sheet>}
-    {consentOpen && <div className="movo-ai-consent-backdrop" role="presentation">
-      <div className="movo-ai-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="movo-ai-consent-title" aria-describedby="movo-ai-context-disclosure">
+    {consentOpen && <ConsentLayer>
         <span className="movo-ai-consent-mark" aria-hidden="true"><NasrinMark size={30} /></span>
         <h2 id="movo-ai-consent-title">{tr('Before you start')}</h2>
         <ul>
@@ -960,7 +978,18 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
         <p className="movo-ai-consent-reason" lang="en">{legalCore.aiConsentShort[0]}</p>
         {consentError && <p className="form-error" role="alert">{consentError}</p>}
         <div className="sheet-actions"><button type="button" className="secondary-button" disabled={consentSaving} onClick={() => { setConsentOpen(false); setConsentError(''); }}>{tr('Not now')}</button><button type="button" className="primary-button" disabled={consentSaving} onClick={accept} autoFocus>{tr('I understand')}</button></div>
-      </div>
-    </div>}
+    </ConsentLayer>}
   </section>;
+}
+
+/** The AI consent dialog; on iOS it opens over Apple's Liquid Glass like every sheet (components/useNativePanelGlass.js). */
+function ConsentLayer({ children }) {
+  const panelRef = useRef(null);
+  const backdropRef = useRef(null);
+  const capturing = useNativePanelGlass({ panelRef, backdropRef });
+  return <div ref={backdropRef} className="movo-ai-consent-backdrop" role="presentation" data-glass-capture={capturing ? '' : undefined}>
+    <div ref={panelRef} className="movo-ai-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="movo-ai-consent-title" aria-describedby="movo-ai-context-disclosure">
+      {children}
+    </div>
+  </div>;
 }

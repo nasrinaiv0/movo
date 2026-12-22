@@ -71,3 +71,18 @@ test('QR, local finance and outbox cannot silently downgrade to plaintext', () =
   expect(journal).toContain('opening.onupgradeneeded');
   expect(journal).toContain('tx.abort()');
 });
+
+// Cloudflare rewrites email links unless the origin says no-transform. The rewritten page no longer matches the release.
+test('public help and policy pages reach people exactly as released', () => {
+  const vercel = JSON.parse(fromRoot('vercel.json'));
+  const rule = vercel.headers.find(item => item.headers.some(header => /\bno-transform\b/.test(header.value)));
+  expect(rule.headers).toEqual([{ key: 'Cache-Control', value: 'public, max-age=0, must-revalidate, no-transform' }]);
+  const matches = new RegExp(`^${rule.source}$`);
+  for (const page of ['support', 'privacy', 'terms', 'security', 'account-deletion']) {
+    expect(`/${page}`).toMatch(matches);
+    expect(`/${page}.html`).toMatch(matches);
+    expect(fromRoot(`public/${page}.html`)).toMatch(/@nasrinai\.com/);
+  }
+  expect('/').not.toMatch(matches);
+  expect('/api/support').not.toMatch(matches);
+});

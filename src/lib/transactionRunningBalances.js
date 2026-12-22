@@ -86,16 +86,23 @@ export function buildTransactionRunningBalances({
       if (!account || !balances.has(id) || invalid.has(id)) continue;
       const delta = accountTransactionDelta(account, [routed], convertAmount);
       if (!Number.isFinite(delta)) { invalid.add(id); continue; }
-      const after = roundMoney(balances.get(id) + delta);
+      const before = balances.get(id);
+      const after = roundMoney(before + delta);
       if (!Number.isFinite(after)) { invalid.add(id); continue; }
       balances.set(id, after);
       const isCredit = account.account_type === 'card' && (accountStyles[id]?.cardKind || account.cardKind) === 'credit';
       const creditLimit = Number(accountStyles[id]?.creditLimit ?? account.creditLimit);
       const creditAvailable = isCredit && Number.isFinite(creditLimit) && creditLimit > 0;
+      // `before` is the same view just ahead of this event, so the detail sheet can show the pair without a
+      // second calculation (owner feedback on Build 1.0.25). Both use the account's own currency and rules.
       result.push({
+        accountId: id,
         accountName: account.name,
         currency: account.currency || 'PHP',
+        kind: creditAvailable ? 'credit' : 'balance',
         label: creditAvailable ? 'Credit left' : 'Balance after',
+        beforeLabel: creditAvailable ? 'Credit left before' : 'Balance before',
+        before: creditAvailable ? roundMoney(creditLimit + before) : before,
         value: creditAvailable ? roundMoney(creditLimit + after) : after,
       });
     }

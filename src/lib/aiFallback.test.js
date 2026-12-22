@@ -3,6 +3,10 @@ jest.mock('../../api/lib/aiBudget',()=>({reserveAI:async (...args)=>mockReserve(
 const mockReserve=jest.fn();
 beforeEach(()=>{mockReserve.mockResolvedValue(async()=>true);});
 
+// These route fixtures supply a matching live Auth row. Rejection paths use
+// the real PostgREST builder adapter in activeSession.test.js.
+jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
+
 
 // MOVO's fallback AI provider (api/nasrinai/openrouter-fallback.cjs) through the real chat route.
 jest.mock('@supabase/supabase-js', () => ({ createClient: (...args) => mockCreateClient(...args) }));

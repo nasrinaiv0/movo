@@ -85,6 +85,51 @@ const openProfile = (container) => {
   act(() => container.querySelector('.menu-hero').dispatchEvent(new MouseEvent('click', { bubbles: true })));
 };
 
+test('the recap waits through the Christmas fade, opens once and only marks activity read on Done', async () => {
+  window.localStorage.clear();
+  seedLocalRecords();
+  const container = document.createElement('div');
+  document.body.appendChild(container);
+  const seen = '2026-10-29T02:00:00.000Z';
+  const prefs = () => JSON.parse(readPreferenceFixture(null));
+  seedPreferenceFixture(null, JSON.stringify({ onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: seen }));
+  saveLocalTransactions([{ id:'away-fade', merchant:'Sample Cafe', amount:25, currency:'PHP',
+    transaction_type:'expense', category:'Food & drinks', account_id:loadLocalAccounts()[0].id,
+    occurred_at:'2026-10-29T03:00:00.000Z', created_at:'2026-10-29T03:00:00.000Z', source:'Manual' }]);
+  const splash = document.createElement('div');
+  splash.id = 'movo-splash';
+  splash.dataset.mode = 'brand';
+  splash.dataset.season = 'christmas';
+  document.body.prepend(splash);
+  const root = createRoot(container);
+  const recap = () => container.querySelectorAll('.recent-logs-sheet');
+  jest.useFakeTimers('modern');
+  jest.setSystemTime(new NativeDate(FIXED_TEST_NOW));
+  try {
+    await act(async () => { root.render(<React.StrictMode><App /></React.StrictMode>); });
+    expect(recap()).toHaveLength(0);
+    await act(async () => { jest.advanceTimersByTime(1100); });
+    expect(splash.classList.contains('leaving')).toBe(true);
+    expect(recap()).toHaveLength(0);
+    expect(prefs().logsSeenAt).toBe(seen);
+    await act(async () => { jest.advanceTimersByTime(301); });
+    expect(splash.isConnected).toBe(false);
+    expect(recap()).toHaveLength(1);
+    expect(recap()[0].textContent).toContain('Sample Cafe');
+    expect(prefs().logsSeenAt).toBe(seen);
+    clickButton(recap()[0], 'Done');
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(recap()).toHaveLength(0);
+    expect(Date.parse(prefs().logsSeenAt)).toBeGreaterThan(Date.parse(seen));
+  } finally {
+    await act(async () => { root.unmount(); });
+    splash.remove();
+    container.remove();
+    window.localStorage.clear();
+    jest.useRealTimers();
+  }
+});
+
 describe('MOVO finance frontend', () => {
   let container; let root;
   beforeEach(() => {
@@ -112,6 +157,34 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Recent Transactions');
     ['Food', 'Shopping', 'Bills', 'Transportation', 'Others'].forEach(label => expect(container.textContent).toContain(label));
     expect(container.querySelectorAll('.bottom-nav .nav-item')).toHaveLength(5);
+  });
+
+  test('desktop Home groups activity and planning without duplicating widgets or overriding customization', () => {
+    const prev = window.matchMedia;
+    const resize = desktop => {
+      act(() => root.unmount());
+      window.matchMedia = query => ({ matches: desktop && query === '(min-width: 1100px)', addEventListener() {}, removeEventListener() {} });
+      root = createRoot(container);
+      act(() => root.render(<App />));
+    };
+    try {
+      resize(true);
+      const ids = node => [...node.querySelectorAll('[data-box]')].map(b => b.dataset.box);
+      expect(ids(container.querySelector('.home-overview'))).toEqual(['balance', 'summary']);
+      expect(ids(container.querySelector('.home-activity'))).toEqual(['flow', 'recent', 'spending']);
+      expect(ids(container.querySelector('.home-planning'))).toEqual(['planning', 'budgets', 'subscriptions']);
+      expect(ids(container)).toHaveLength(8);
+      act(() => container.querySelector('.customize-button').click());
+      expect(container.querySelector('.home-overview')).toBeNull();
+      expect(container.querySelector('.edit-bar')).not.toBeNull();
+      resize(false);
+      expect(ids(container)).toEqual(['balance', 'summary', 'planning', 'flow', 'budgets', 'subscriptions', 'spending', 'recent']);
+      const prefs = JSON.parse(readPreferenceFixture(null));
+      seedPreferenceFixture(null, JSON.stringify({ ...prefs, layouts: { home: { order: ['recent', 'balance'], hidden: ['budgets'] } } }));
+      resize(true);
+      expect(ids(container).slice(0, 2)).toEqual(['recent', 'balance']);
+      expect(ids(container)).not.toContain('budgets');
+    } finally { window.matchMedia = prev; }
   });
 
   test('confirmed local backup refreshes Home, Wallet, Transactions and Menu with durable account-specific data', async () => {
@@ -651,11 +724,11 @@ describe('MOVO finance frontend', () => {
     openProfile(container);
     clickButton(container, 'Terms of Service');
     expect(container.querySelector('h1').textContent).toBe('Terms of Service');
-    expect(container.textContent).toContain('Effective date: December 1, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).toContain('Custom card-sticker artwork is processed and saved on your device');
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
-    expect(container.textContent).toContain('Effective date: December 7, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).not.toContain('not yet been published');
     expect(container.textContent).toContain('removal is not guaranteed on day 90');
     expect(container.textContent).toContain('Data Privacy Act of 2012');
@@ -785,17 +858,14 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).not.toContain('Expense Recorded');
   });
 
-  test('choosing a live search result opens its transaction', () => {
+  test('choosing a live search result opens its transaction', async () => {
     nav(container, 'Transactions');
     clickButton(container, 'Search');
     const input = container.querySelector('[aria-label="Filter transactions"]');
     act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(input, 'Netflix'); input.dispatchEvent(new Event('input', { bubbles: true })); });
     const row = Array.from(container.querySelectorAll('.search-row')).find(b => b.textContent.includes('Netflix'));
     expect(container.querySelector('.search-results').textContent).not.toContain('Puregold');
-    jest.useFakeTimers();
-    act(() => { row.click(); });
-    act(() => { jest.advanceTimersByTime(250); });
-    jest.useRealTimers();
+    await act(async () => { row.click(); await new Promise(resolve=>setTimeout(resolve,250)); });
     expect(container.querySelector('.search-overlay')).toBeNull();
     const details = container.querySelector('[aria-label="Transaction details"], .sheet');
     expect(details.textContent).toContain('Netflix');
@@ -804,6 +874,22 @@ describe('MOVO finance frontend', () => {
     const labels = Array.from(details.querySelectorAll('.tx-detail-list dt')).map(dt => dt.textContent);
     expect(labels).toContain('Spent');
     if (labels.includes('Logged')) expect(labels.indexOf('Logged')).toBe(labels.indexOf('Spent') + 1);
+  });
+
+  test('depth starts soft, follows the slider and can be reset', () => {
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
+    openProfile(container);
+    clickButton(container, 'Settings');
+    const row = Array.from(container.querySelectorAll('button.menu-row')).find(b => b.textContent.startsWith('Depth and shadows'));
+    expect(row.textContent).toContain('Soft · 30%');
+    act(() => row.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const slider = container.querySelector('input[aria-label="Depth and shadows"]');
+    act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(slider, '0'); slider.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Flat, 0%');
+    expect(JSON.parse(readPreferenceFixture(null)).depth).toBe(0);
+    clickButton(container, 'Reset depth');
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
   });
 
   test('liquid glass can be switched off and its clarity adjusted', () => {
@@ -881,7 +967,7 @@ describe('MOVO finance frontend', () => {
     expect(container.textContent).toContain('Logging works on this device. Sign in to ask NasrinAI about your money.');
     expect(container.querySelector('textarea#movo-ai-prompt')).not.toBeNull();
     clickButton(container, 'Sign in to MOVO');
-    expect(container.querySelector('h2').textContent).toBe('Sign in to MOVO');
+    expect(container.querySelector('h2').textContent).toBe('Sign in');
   });
 
   test('logs transactions typed in the chat, renders a card, and can undo without contacting NasrinAI', async () => {
@@ -1155,7 +1241,10 @@ describe('MOVO finance frontend', () => {
     expect(container.querySelector('[aria-label="Subscription summary"]').textContent).toContain('549');
     clickButton(container, 'Back');
     act(() => Array.from(container.querySelectorAll('.menu-tile')).find(tile => tile.querySelector('strong')?.textContent === 'Financial planning').click());
-    clickButton(container, 'Plans & limits');
+    const plans = container.querySelector('.fp-plans-limits');
+    expect(plans.querySelector('strong').textContent).toBe('Plans & limits');
+    expect(plans.querySelector('small').textContent).toBe('Savings goals and spending limits');
+    act(() => plans.click());
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     clickButton(container, 'Limits');
     expect(container.querySelector('[role="dialog"]').textContent).toContain('Account & merchant limits');
@@ -1333,13 +1422,11 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
   beforeEach(() => { window.__MOVO_SETUP_GATE__ = true; });
   afterEach(() => { act(() => root.unmount()); container.remove(); window.localStorage.clear(); delete window.__MOVO_SETUP_GATE__; });
 
-  test('without an acceptance the dashboard is covered and the bottom navigation is locked', async () => {
+  test('without an acceptance the dashboard is covered and navigation is absent', async () => {
     await start({ legalAccepted: '' });
     expect(agreement()).not.toBeNull();
-    expect(container.querySelector('.bottom-nav').classList.contains('is-locked')).toBe(true);
-    expect(navButtons().every(b => b.disabled)).toBe(true);
-    act(() => navButtons().find(b => b.getAttribute('aria-label') === 'Wallet').click());
-    expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Home');
+    expect(container.querySelector('.bottom-nav, .side-nav, .fold-nav')).toBeNull();
+    expect(navButtons()).toHaveLength(0);
     ['never connects to your bank', 'logos', 'delete your account'].forEach(text => expect(agreement().textContent).toContain(text));
   });
 
@@ -1365,24 +1452,147 @@ describe('setup gate: Terms and Privacy acceptance before the dashboard (owner, 
     expect(container.querySelector('.bottom-nav .nav-active')?.getAttribute('aria-label')).toBe('Wallet');
   });
 
+  test('a first acceptance starts a skippable live tour on the real forms, without saving examples', async () => {
+    await start({ legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '' });
+    const find = selector => container.querySelector(selector);
+    const tap = async selector => { await act(async () => find(selector).click()); };
+    const coach = () => find('.movo-app > .live-guide');
+    expect(coach()).toBeNull();
+    await tap('.setup-agreement-check input');
+    await tap('.setup-agreement-accept');
+    expect(coach().dataset.topic).toBe('bank');
+    expect(coach().textContent).toContain('Wallet');
+    expect(find('.live-guide-close').getAttribute('aria-label')).toBe('Close Interactive tour');
+    expect(find('.live-guide-foot button').getAttribute('aria-label')).toBe('Skip · Add a bank account');
+    const before = loadLocalAccounts();
+    await tap('.bottom-nav [data-nav-target="Wallet"]');
+    expect(coach().textContent).toContain('New account');
+    await tap('.header-add-action');
+    expect(coach().textContent).toContain('Bank account');
+    await tap('[data-guide-account="bank"]');
+    expect(find('.acct-institution-search')).not.toBeNull();
+    expect(coach().textContent).toContain('institution');
+    await tap('.acct-head .tx-round');
+    expect(loadLocalAccounts()).toEqual(before);
+    expect(coach().dataset.topic).toBe('card');
+    await tap('.live-guide-close');
+    expect(coach()).toBeNull();
+    expect(find('main').dataset.view).toBe('Wallet');
+    await tap('.bottom-nav [data-nav-target="Menu"]');
+    await tap('.header-settings-action');
+    await tap('[data-guide="tour"]');
+    expect(coach().dataset.topic).toBe('bank');
+    await act(async () => setInputValue(find('.live-guide-topic select'), '7'));
+    await tap('.live-guide-films button');
+    expect(coach()).toBeNull();
+    await tap('.movo-film header button:last-child');
+    expect(coach()?.dataset.topic).toBe('automation');
+    await act(async () => setInputValue(find('.live-guide-topic select'), '9'));
+    await tap('.bottom-nav [data-nav-target="Menu"]');
+    await tap('[data-guide="planning"]');
+    await tap('.live-guide-next');
+    await tap('.live-guide-next');
+    await tap('.fp-plans-limits');
+    expect(coach().textContent).toContain('Plans track');
+    await tap('[data-guide-budget="plans"]');
+    expect(coach().textContent).toContain('Limits warn');
+    await tap('[data-guide-budget="budgets"]');
+    expect(coach().textContent).toContain('Close to continue.');
+    await tap('.planning-limits-sheet .sheet-close');
+    expect(coach()).toBeNull();
+  });
+
+  test('a legal revision does not restart the live tour for returning members', async () => {
+    await start({ legalAccepted: '2026-11-06', legalAcceptedRevision: 'previous' });
+    await act(async () => container.querySelector('.setup-agreement-check input').click());
+    await act(async () => container.querySelector('.setup-agreement-accept').click());
+    expect(container.querySelector('.live-guide')).toBeNull();
+  });
+
   test('the Terms can be read from the agreement, which returns afterwards', async () => {
     await start({ legalAccepted: '' });
     act(() => Array.from(container.querySelectorAll('.setup-agreement-links button')).find(b => b.textContent.includes('Terms of Service')).click());
     expect(agreement()).toBeNull();
     expect(container.textContent).toContain('17. Accepting these terms during setup');
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(navButtons()).toHaveLength(0);
     act(() => container.querySelector('main .back-button').click());
     expect(agreement()).not.toBeNull();
   });
 
-  test('the free-month panel comes first, then the agreement', async () => {
-    await start({ legalAccepted: '', planWelcomeSeen: false });
+  test('new guests see a muted, skippable guide once, independently of setup and acceptance', async () => {
+    await start({ onboarded: false, tutorialSeen: false, legalAccepted: '', planWelcomeSeen: false });
+    const guide = container.querySelector('.movo-film');
+    expect(guide).not.toBeNull();
+    expect(guide.querySelector('video').muted).toBe(true);
+    expect(container.querySelector('.movo-intro, .setup-agreement, .plan-panel')).toBeNull();
+    expect(prefs().tutorialSeen).toBe(true);
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+    act(() => Array.from(guide.querySelectorAll('button')).find(b => b.textContent === 'Get started').click());
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(container.querySelector('.movo-film')).toBeNull();
+    act(() => container.querySelector('.intro-play').click());
+    expect(container.querySelector('.movo-film')).not.toBeNull();
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })));
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+  });
+
+  test('an interrupted first launch resumes at welcome and reading the footer never accepts', async () => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '' });
+    expect(container.querySelector('.movo-film')).toBeNull();
+    for (const name of ['Terms of Service', 'Privacy Policy']) {
+      const link = Array.from(container.querySelectorAll('.movo-intro button')).find(b => b.textContent === name);
+      expect(link).toBeTruthy();
+      act(() => link.click());
+      expect(container.querySelector('.movo-intro, .setup-agreement')).toBeNull();
+      expect(container.querySelector('.legal-nav [aria-current="page"]').textContent).toBe(name);
+      act(() => container.querySelector('main .back-button').click());
+      expect(container.querySelector('.movo-intro')).not.toBeNull();
+      expect(prefs().onboarded).toBe(false);
+      expect(prefs().legalAccepted).toBe('');
+    }
+  });
+
+  test.each(['Sign up', 'Sign in'])('the %s choice keeps its title and Back returns to Welcome', async name => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '' });
+    const choice = [...container.querySelectorAll('.intro-options button')].find(b => b.textContent === name);
+    act(() => choice.click());
+    expect(container.querySelector('#auth-title').textContent).toBe(name);
+    expect(container.querySelector('.auth-card input[type=checkbox], .setup-agreement, .movo-film')).toBeNull();
+    expect(container.querySelector('.bottom-fade')).toBeNull();
+    act(() => container.querySelector('.auth-card .setup-legal-links button').click());
+    expect(container.querySelector('.legal-nav [aria-current=page]').textContent).toBe('Terms of Service');
+    act(() => container.querySelector('main .back-button').click());
+    expect(container.querySelector('#auth-title').textContent).toBe(name);
+    act(() => container.querySelector('.auth-card button[aria-label="Back"]').click());
+    expect(container.querySelector('.movo-intro')).not.toBeNull();
+    expect(prefs().onboarded).toBe(false);
+    expect(prefs().legalAccepted).toBe('');
+  });
+
+  test('Skip skips optional setup only. Agreement comes before plans and is recorded only once', async () => {
+    await start({ onboarded: false, tutorialSeen: true, legalAccepted: '', planWelcomeSeen: false });
+    act(() => container.querySelector('.intro-skip').click());
+    expect(agreement()).not.toBeNull();
+    expect(container.querySelector('.plan-panel')).toBeNull();
+    expect(navButtons()).toHaveLength(0);
+    act(() => container.querySelector('.setup-agreement-check input').click());
+    act(() => container.querySelector('.setup-agreement-accept').click());
     expect(agreement()).toBeNull();
-    expect(container.querySelector('.plan-panel, [aria-label*="MOVO plans"], .plan-offer')).not.toBeNull();
-    expect(navButtons().every(b => b.disabled)).toBe(true);
+    expect(prefs().legalAcceptedRevision).toBe(LEGAL_VERSION);
+    const acceptedAt = prefs().legalAcceptedAt;
+    expect(container.querySelector('.plan-panel')).not.toBeNull();
     await act(async () => { container.querySelector('.plan-panel .sheet-close, .sheet-close, [aria-label="Close"]').click(); });
     expect(prefs().planWelcomeSeen).toBe(true);
-    expect(agreement()).not.toBeNull();
+    expect(agreement()).toBeNull();
+    expect(prefs().legalAcceptedAt).toBe(acceptedAt);
+  });
+
+  test('completed setup never reopens the guide for an older device missing tutorialSeen', async () => {
+    await start({ tutorialSeen: false, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
+    expect(container.querySelector('.movo-film, .movo-intro, .setup-agreement')).toBeNull();
   });
 
   test('an older acceptance asks again; the current one opens straight to the dashboard', async () => {

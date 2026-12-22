@@ -1,4 +1,4 @@
-import { monthKey } from './format';
+import { monthKey, getFormatLocale } from './format';
 import { isNativeApp } from './platform';
 import { limitName } from './spendingLimits';
 import { categoryId } from './categories';
@@ -94,7 +94,7 @@ export function buildSystemNotices({ txs = [], now = new Date(), subs = null, bu
   if (last.length) {
     const spent = last.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const earned = last.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    out.push({ id: `report-${monthKey(prev)}`, kind: 'System', cat: 'catReports', icon: 'chart', tone: 'teal', at: first.toISOString(), title: 'Monthly Summary Ready', body: '{month}: you spent {spent} and earned {earned}.', vars: { month: prev.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), spent: fmt(spent), earned: fmt(earned) } });
+    out.push({ id: `report-${monthKey(prev)}`, kind: 'System', cat: 'catReports', icon: 'chart', tone: 'teal', at: first.toISOString(), title: 'Monthly Summary Ready', body: '{month}: you spent {spent} and earned {earned}.', vars: { month: prev.toLocaleDateString(getFormatLocale(), { month: 'long', year: 'numeric' }), spent: fmt(spent), earned: fmt(earned) } });
   }
   // One money tip a week, from the person's own numbers.
   const tip = tips[0];
@@ -102,7 +102,7 @@ export function buildSystemNotices({ txs = [], now = new Date(), subs = null, bu
     const week = startOfWeek(now);
     out.push({ id: `tip-${week.toISOString().slice(0, 10)}`, kind: 'System', cat: 'catPromo', icon: 'spark', tone: 'green', at: week.toISOString(), title: 'Money tip', body: tip.key, vars: { ...(tip.vars || {}), ...Object.fromEntries(Object.entries(tip.money || {}).map(([k, v]) => [k, fmt(v)])) }, category: tip.category });
   }
-  // Sign-ins on other devices (the device list follows the account through preference sync).
+  // Sign-ins on other devices (the list comes from active provider sessions).
   devices.filter(d => d && d.id !== deviceId).slice(-10).forEach(d => {
     out.push({ id: `signin-${d.id}`, kind: 'Account', cat: 'catAccount', icon: 'shield', tone: 'orange', at: d.at, title: 'New sign-in', body: 'Your account was signed in on {device}.', vars: { device: d.label } });
   });

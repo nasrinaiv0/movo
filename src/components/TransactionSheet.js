@@ -66,7 +66,7 @@ export default function TransactionSheet({ reviewNote, actorLabel, currency = 'P
     <div className="tx-top">
       <button type="button" className="tx-round tx-close-compact" onClick={close} aria-label={tr('Close {name}', { name: label })}><Icon name="close" size={18} /></button>
       <div className="tx-seg" role="group" aria-label={tr('Transaction type')}>
-        {Object.keys(TYPE_LABEL).map(t => <button type="button" key={t} className={type === t ? 'selected' : ''} aria-pressed={type === t} onClick={() => setForm({ ...form, transaction_type: t })}>{tr(TYPE_LABEL[t])}</button>)}
+        {Object.keys(TYPE_LABEL).map(t => <button type="button" data-guide-type={t} key={t} className={type === t ? 'selected' : ''} aria-pressed={type === t} onClick={() => setForm({ ...form, transaction_type: t })}>{tr(TYPE_LABEL[t])}</button>)}
       </div>
       {onScan ? <button type="button" className="tx-round" onClick={onScan} aria-label={tr('Scan a receipt')}><Icon name="scan" size={18} /></button> : <span className="tx-round ghost" />}
     </div>
@@ -122,7 +122,7 @@ export default function TransactionSheet({ reviewNote, actorLabel, currency = 'P
     <div className="tx-meta">
       <label><span>{tr('Date')}</span><input type="date" required value={form.occurred_at} onChange={e => setForm({ ...form, occurred_at: e.target.value })} /></label>
       {form.time ? <label><span>{tr('Time')}</span><input type="time" step="1" aria-label={tr('Time')} value={form.time} onChange={e => setForm({ ...form, time: e.target.value })} /></label>
-        : <button type="button" className="tx-clock" onClick={() => setForm({ ...form, time: new Date().toTimeString().slice(0, 8) })} aria-label={tr('Time recorded automatically when saved, now {time}. Tap to set a time.', { time: now })}><span>{tr('Time · auto')}</span><b>{now}</b></button>}
+        : <button type="button" className="tx-clock" onClick={() => setForm({ ...form, time: new Date().toTimeString().slice(0, 8) })} aria-describedby="tx-clock-hint"><span>{tr('Time · auto')}</span><b>{now}</b><span id="tx-clock-hint" hidden>{tr('Time recorded automatically when saved, now {time}. Tap to set a time.', { time: now })}</span></button>}
     </div>
 
     {padOpen ? <div className="tx-pad" role="group" aria-label={tr('Amount keypad')}>

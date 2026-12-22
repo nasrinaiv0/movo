@@ -64,6 +64,19 @@ test('summary converts to the home currency and lists what renews within 7 days'
   expect(dayDiff('2026-10-30', '2026-11-07')).toBe(8);
 });
 
+test('service icons resolve for common spellings without matching other services', () => {
+  const { catalogFor } = require('./subscriptions');
+  expect(catalogFor('Claude')).toEqual(expect.objectContaining({ mark: 'claude', site: 'claude.ai' }));
+  expect(catalogFor('Gemini Pro')).toEqual(expect.objectContaining({ mark: 'googlegemini' }));
+  expect(catalogFor('iCloud+')).toEqual(expect.objectContaining({ mark: 'icloud' }));
+  expect(catalogFor('icloud')?.name).toBe('iCloud+');
+  expect(catalogFor('ChatGPT Business')).toEqual(expect.objectContaining({ color: '#10a37f', site: 'chatgpt.com' }));
+  expect(catalogFor(' instagram ')?.name).toBe('Instagram');
+  expect(catalogFor('Claude Max')).toBeUndefined();
+  expect(catalogFor('')).toBeUndefined();
+  expect(catalogFor('+++')).toBeUndefined();
+});
+
 test('catalog ids are unique, every mark exists and both US and Philippine services are listed', () => {
   const { CATALOG } = require('./subscriptions');
   const { BRAND_MARKS } = require('./brandMarks');

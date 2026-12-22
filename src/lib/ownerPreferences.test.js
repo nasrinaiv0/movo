@@ -1,5 +1,5 @@
 import { LEGACY_PREFERENCES, PREFERENCE_RECOVERY, preferenceScopeKey,
-  readPreferenceScope, savePreferenceScope } from './ownerPreferences';
+  readPreferenceScope, savePreferenceScope, saveAcknowledgedPreferenceScope } from './ownerPreferences';
 
 const defaults = { theme: 'system', subscriptions: [], archive: [], accountStyles: {}, profileName: '' };
 beforeEach(() => localStorage.clear());
@@ -95,4 +95,23 @@ test('legacy artwork beside safe settings is retained before any scope exists', 
   expect(JSON.parse(localStorage.getItem(PREFERENCE_RECOVERY))).toContainEqual({
     preferences: '{"theme":"dark"}', stickers: '[{"id":"unassigned-art"}]',
   });
+});
+
+test('an acknowledged base and working preferences survive restart and subsequent local edits in their owner only', () => {
+  const base = { subscriptions: [{ id: 'confirmed' }] };
+  saveAcknowledgedPreferenceScope('a', { ...defaults, ...base }, [], base, 'revision-1');
+  const working = { ...defaults, subscriptions: [...base.subscriptions, { id: 'offline' }] };
+  savePreferenceScope('a', working, []);
+  expect(readPreferenceScope(defaults, 'a')).toMatchObject({ prefs: working, sync: { base, updatedAt: 'revision-1' } });
+  expect(readPreferenceScope(defaults, 'b')).not.toHaveProperty('sync');
+  expect(readPreferenceScope(defaults, null)).not.toHaveProperty('sync');
+  expect(JSON.parse(localStorage.getItem(LEGACY_PREFERENCES))).not.toHaveProperty('sync');
+});
+test('a failed owner write cannot split the acknowledged base from its working preferences', () => {
+  const old = { subscriptions: [{ id: 'old' }] };
+  saveAcknowledgedPreferenceScope('a', { ...defaults, ...old }, [], old, 'revision-1');
+  const raw = localStorage.getItem(preferenceScopeKey('a'));
+  const storage = { getItem: key => localStorage.getItem(key), setItem: () => { throw Error('quota'); } };
+  expect(() => saveAcknowledgedPreferenceScope('a', defaults, [], { subscriptions: [] }, 'revision-2', storage)).toThrow('quota');
+  expect(localStorage.getItem(preferenceScopeKey('a'))).toBe(raw);
 });

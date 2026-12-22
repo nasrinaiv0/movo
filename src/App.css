@@ -300,10 +300,7 @@ h1, h2, h3, p { margin: 0; }
 .menu-row.danger { color: var(--red); }
 .muted-end { color: var(--muted); font-size: 11px; }
 .fineprint { margin: 18px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
-.toggle { position: relative; width: 50px; height: 30px; flex: none; border: 0; border-radius: 999px; background: rgba(120,128,145,.3); transition: background .2s; }
-.toggle span { position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.25); transition: transform .2s; }
-.toggle.on { background: #1fc16b; }
-.toggle.on span { transform: translateX(20px); }
+/* Switches: see components/Toggle.css. */
 .theme-segments { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .theme-segments button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-solid); font-size: 12px; color: var(--muted); }
 .theme-segments button.selected { border: 2px solid var(--accent); color: var(--text); }
@@ -424,11 +421,6 @@ button:disabled { cursor: not-allowed; }
 .sheet-actions > button { min-height: 50px; }
 button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-offset: 2px; }
 .chip-row button { transition-duration: .22s; }
-.toggle { width: 51px; height: 31px; box-shadow: none; }
-.toggle span { width: 27px; height: 27px; transition: transform .25s cubic-bezier(.3,.9,.4,1.2), width .15s; }
-.toggle:active span { width: 31px; }
-.toggle.on:active span { transform: translateX(16px); }
-.toggle.on span { transform: translateX(20px); }
 
 /* iOS squircle tiles & icon polish */
 .tile { border-radius: 28%; }
@@ -648,7 +640,6 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 
 /* smooth theme changes */
 .card, .bottom-nav, .sheet, .round-button, .account-row { transition: background-color .4s ease, border-color .4s ease, color .4s ease, box-shadow .4s ease, transform .16s var(--spring-bounce); }
-.toggle { transition: background-color .3s ease; }
 @media (hover: hover) { .round-button:hover, .quick-actions button:hover span, .mini-card:hover { transform: translateY(-1px); } .tx-row:hover, .menu-row:hover, .account-row:hover { background-color: rgba(120,128,145,.07); } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -773,12 +764,8 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .inline-legal-link { padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .legal-contact a { color: var(--accent-ink, var(--accent)); font-weight:600; }
 .legal-disclaimer { padding:0 5px; color:var(--muted); font-size:9.5px; line-height:1.6; }
-.auth-legal { display:flex; flex-direction:column; gap:8px; margin:0 0 18px; padding:12px; border:1px solid var(--line); border-radius:14px; background:var(--bg); }
-.auth-legal-check { display:flex !important; flex-direction:row !important; align-items:flex-start; gap:9px !important; color:var(--text); font-size:10px !important; line-height:1.55; font-weight:500 !important; }
-.auth-legal-check input { flex:none; width:16px; min-height:16px; height:16px; margin:2px 0 0; accent-color:var(--accent); }
-.auth-legal-links,.movo-ai-legal-links { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:10px; }
-.auth-legal-links button,.movo-ai-legal-links button { padding:3px 0; border:0; background:transparent; color: var(--accent-ink, var(--accent)); font-size:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
-.toggle:disabled,.toggle.disabled { opacity:.42; cursor:not-allowed; }
+.movo-ai-legal-links { display:flex; align-items:center; justify-content:center; gap:8px; color:var(--muted); font-size:10px; }
+.movo-ai-legal-links button { padding:3px 0; border:0; background:transparent; color: var(--accent-ink, var(--accent)); font-size:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .movo-ai-consent { display:flex; align-items:flex-start; gap:8px; color:var(--muted); font-size:9.5px; line-height:1.5; padding:2px 3px; }
 .movo-ai-consent input { flex:none; margin:2px 0 0; accent-color:var(--accent); }
 .movo-ai-consent label { cursor:pointer; }
@@ -906,7 +893,7 @@ button:focus-visible { outline: 3px solid rgba(var(--accent-rgb),.45); outline-o
 .movo-ai-consent { font-size: 11px; align-items: center; }
 .movo-ai-consent input { width: 18px; height: 18px; margin: 0; }
 .movo-ai-legal-links { padding-left: 29px; font-size: 11px; }
-.movo-ai-legal-links button, .auth-legal-links button { color: var(--muted); font-weight: 600; }
+.movo-ai-legal-links button { color: var(--muted); font-weight: 600; }
 .movo-ai-composer { position: sticky; z-index: 5; bottom: calc(92px + env(safe-area-inset-bottom)); align-items: center; padding: 6px 6px 6px 8px; border-radius: 22px; background: var(--card-solid); box-shadow: var(--shadow); }
 .movo-ai-composer textarea { font-size: 14px; resize: none; }
 .movo-ai-send { width: 44px; height: 44px; border-radius: 16px; color: var(--on-accent); }
@@ -1121,7 +1108,7 @@ button.account-tile:active { transform: scale(.98); }
 .format-pick .at-bottom b { font-size: 11px; }
 
 /* ===== Edit mode (Control Center style) ===== */
-.edit-bar { position: sticky; top: 64px; z-index: 25; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 10px 10px 16px; border-radius: 18px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); }
+.edit-bar { position: sticky; top: calc(64px + env(safe-area-inset-top, 0px)); z-index: 25; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 10px 10px 16px; border-radius: 18px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); }
 .edit-bar span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .edit-bar small { opacity: .7; font-size: 11px; }
 .edit-bar .primary-button { min-height: 40px; padding: 0 18px; border-radius: 12px; background: var(--bg); color: var(--text); }
@@ -1374,8 +1361,6 @@ button.account-tile:active { transform: scale(.98); }
 [dir="rtl"] .edit-grip { right: auto; left: -4px; }
 [dir="rtl"] .balance-art { right: auto; left: 0; transform: scaleX(-1); }
 [dir="rtl"] .balance-go { right: auto; left: 18px; }
-[dir="rtl"] .toggle.on span { transform: translateX(-20px); }
-[dir="rtl"] .toggle span { left: auto; right: 2px; }
 .tx-pad, .acct-pad { direction: ltr; }
 
 /* =====================================================================
@@ -1525,9 +1510,9 @@ button.account-tile:active { transform: scale(.98); }
    A fractional inset shadow is anti-aliased instead, giving a genuine 0.25px line on every screen. Box borders are
    removed and the hairline is painted by ::after; `position: relative` sits in :where() so any existing
    absolute, fixed or sticky positioning still wins. Doubled class beats the universal hairline rule above. */
-:where(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { position: relative; }
-.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { border-width: 0 !important; }
-.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .auth-legal, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: none; pointer-events: none; border: 0 !important; }
+:where(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { position: relative; }
+.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar) { border-width: 0 !important; }
+.movo-app.movo-app :is(.card, .account-row, .sheet-card, .round-button, .chip-row button, .month-pill, .theme-segments button, .movo-ai-welcome, .movo-ai-privacy, .movo-ai-message.assistant, .movo-ai-composer, .movo-ai-reset, .movo-ai-open-site, .movo-ai-signin, .movo-ai-thinking, .legal-intro, .legal-section, .legal-contact, .legal-nav, .wide-button, .sync-indicator, .app-alert, .hello.bubble, .tool-pill, .tool-seg, .bottom-nav, .mini-card, .edit-tool, .scenery-tile, .edit-tray-list button, .search-bar)::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: none; pointer-events: none; border: 0 !important; }
 .movo-app.movo-app :is(.theme-segments button.selected, .scenery-tile.selected)::after { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .movo-app.movo-app :is(.budget-empty, .customize-button, .edit-tray) { border-color: color-mix(in srgb, var(--line) 60%, transparent); }
 .movo-app.movo-app :is(.tx-row, .menu-row, .note-row, .detail-row, .field-row, .detail-list div) { border-bottom-width: 0 !important; box-shadow: inset 0 calc(var(--hair) * -1) 0 var(--line); }
@@ -2392,7 +2377,6 @@ button.account-tile:active { transform: scale(.98); }
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--field);
-  background-image: var(--acct-select-chevron, none);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -3759,7 +3743,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-head { display: grid; gap: 2px; margin: 0 2px 8px; font-size: 14px; font-weight: 700; }
 .movo-app .recent-logs-sheet .rl-head small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .movo-app .recent-logs-sheet .rl-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: var(--card-solid); box-shadow: inset 0 0 0 1px rgba(var(--red-rgb, 229, 72, 77), .22); }
+.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: color-mix(in srgb, var(--red) 8%, var(--card-solid)); }
 .movo-app .recent-logs-sheet .rl-failed-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .movo-app .recent-logs-sheet .rl-failed-icon { width: 40px; height: 40px; }
 .movo-app .recent-logs-sheet .rl-failed .tx-main { display: grid; min-width: 0; }
@@ -3775,7 +3759,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-fix-fields input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
 .movo-app .recent-logs-sheet .rl-fix-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .movo-app .recent-logs-sheet .rl-fix-actions > button { min-height: 48px; border-radius: 16px; }
-.movo-app .recent-logs-sheet .rl-logged { padding: 4px 6px; }
+.movo-app .recent-logs-sheet .rl-logged { padding: 4px clamp(6px, 10vw - 26px, 14px); }
 .movo-app .recent-logs-sheet .rl-empty { margin: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
 .movo-app .recent-logs-sheet .rl-done { width: 100%; min-height: 50px; margin-top: 4px; }
 @media (max-width: 360px) { .movo-app .recent-logs-sheet .rl-fix-fields { grid-template-columns: 1fr; } }
@@ -4655,7 +4639,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .cashback-rule .fp-main strong { font-size:14px; }
 .movo-app .cashback-rule .fp-main small { font-size:11px; }
 .movo-app .cashback-rule .legal-disclosure-check { flex:none; display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 2px 0 8px; font-size:12px; font-weight:600; }
-.movo-app .cashback-rule .legal-disclosure-check input { width:17px; height:17px; margin:0; accent-color:var(--accent); }
+.movo-app .cashback-rule .reward-auto { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; }
 .movo-app .cashback-rule-fields { display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr); gap:10px; min-width:0; }
 .movo-app .cashback-field { display:grid; align-content:start; gap:5px; min-width:0; color:var(--muted); font-size:11px; line-height:1.25; font-weight:600; }
 .movo-app .cashback-input { display:block; width:100%; min-width:0; height:40px; padding:0 10px; border:1px solid var(--line); border-radius:11px; outline:none; background:var(--field); color:var(--text); font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; appearance:none; -webkit-appearance:none; }
@@ -4849,7 +4833,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .scheduled-hero { grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); background:var(--card-solid); color:var(--text); border:1px solid var(--line); padding:clamp(13px,3.8vw,18px); }
 .movo-app .scheduled-hero-count { grid-template-columns:minmax(0,1fr) auto; gap:clamp(6px,2vw,12px); }
 .movo-app .scheduled-hero-count span { color:var(--muted); opacity:1; font-size:clamp(11px,3vw,13px); }
-.movo-app .scheduled-hero-count strong { color:var(--accent); font-size:clamp(28px,8vw,36px); }
+.movo-app .scheduled-hero-count strong { color:var(--accent-ink, var(--accent)); font-size:clamp(28px,8vw,36px); }
 .movo-app .scheduled-hero p { color:var(--muted); opacity:1; font-size:clamp(10px,2.9vw,12px); }
 .movo-app .scheduled-toolbar { flex-wrap:wrap; align-items:stretch; }
 .movo-app .scheduled-tabs { flex:1 1 150px; grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -7934,8 +7918,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
    (Apple HIG / WCAG 2.5.5). ::before is free on these controls (the hairline uses ::after). Screens never scroll
    sideways: a decorative layer (badge shine/sparkle) could leave the page 18px wider after a tab change. */
 .movo-app .screen { overflow-x: clip; }
-.movo-app :is(.plain-icon, .ram-bubble-link, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button, .toggle) { position: relative; }
-.movo-app :is(.plain-icon, .ram-bubble-link, .balance-go, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button, .toggle)::before {
+.movo-app :is(.plain-icon, .ram-bubble-link, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button) { position: relative; }
+.movo-app :is(.plain-icon, .ram-bubble-link, .balance-go, .section-title .link-button, .budget-head .link-button, .flow-ranges button, .chip-row button)::before {
   content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
 /* The billing-cycle picker is a 40px filter like its neighbours; its native select stays invisible and borderless. */
@@ -8158,11 +8142,11 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 /* ===== Setup agreement (owner, 2026-11-11) =====
    The setup agreement covers the dashboard until the Terms are accepted. */
 
-/* Setup gate: the bottom nav stays visible but closed until setup is finished. */
-.movo-app .bottom-nav.is-locked, .movo-app .side-nav.is-locked { opacity: .45; filter: saturate(.4); pointer-events: none; }
+/* Hide the inactive navigation so it can't cover setup on short screens. */
+.movo-app :is(.bottom-nav, .side-nav, .fold-nav).is-locked { visibility: hidden; pointer-events: none; }
 .movo-app .setup-agreement { position: fixed; inset: 0; z-index: 390; display: grid; place-items: center; overflow-y: auto; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--bg, #0b0d12); }
 .movo-app .setup-agreement-card { width: min(100%, 420px); display: grid; gap: 12px; justify-items: center; text-align: center; animation: tv-caption .5s ease-out both; }
-.movo-app .setup-agreement-mark { display: grid; place-items: center; width: 64px; height: 64px; }
+.movo-app .setup-agreement-mark { display: grid; place-items: center; }
 .movo-app .setup-agreement-card h2 { margin: 0; font-size: 24px; letter-spacing: -.01em; }
 .movo-app .setup-agreement-card > p { margin: 0; font-size: 14px; color: var(--muted); }
 .movo-app .setup-agreement-points { list-style: none; margin: 6px 0 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: start; }
@@ -8194,10 +8178,8 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 /* Back shows the page at once (App.js finishes nested entrance animations before paint as well). */
 .screen.enter-back, .screen.enter-back > * { animation: none; }
 
-/* ===== Top header buttons (owner, 2026-11-12) =====
-   Icons stand on the page: no capsule, border, ring or fill around the utility icons or the back button, and they
-   sit closer together (44px minimum touch areas). Only the Plus ("add") button keeps its filled circle.
-   Applies on the web and Android; the iPhone app's native top bar does the same in GlassChrome.swift. */
+/* Header actions share the chosen readable accent, including Back and Add.
+   Keep the full touch areas and keyboard outline without a button surface. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons) {
   background: none !important;
   border: 0 !important;
@@ -8215,15 +8197,17 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
 }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::before,
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill, .header-action-buttons)::after { display: none !important; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action) {
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  outline: 0;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  color: var(--accent-ink, var(--accent)) !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action)::after { display: none !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action) > svg { color: inherit !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action)::after { display: none !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.header-utility-group, .home-utility-pill) > :is(.round-button, .home-header-action) {
   --header-target: clamp(44px, 11vw, 48px);
   flex: 0 0 var(--header-target) !important;
@@ -8235,8 +8219,11 @@ html.movo-edge-swiping .movo-app main.screen { position: relative; z-index: 1; m
   max-height: var(--header-target) !important;
   border-radius: 50% !important;
 }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):active { opacity: .8; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):not(.accent):not(.header-add-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):active {
+  opacity: .8;
+  transform: none;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.screen-header, .sub-header) :is(.round-button, .back-button, .home-header-action):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: -4px; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .screen-header .header-actions { gap: 6px !important; column-gap: 6px !important; }
 
 /* Light mode with no scenery: an off-white ("milk white") page instead of cool grey. Tinted themes keep theirs. */
@@ -9389,17 +9376,15 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   min-width: var(--control-target);
   border-radius: 50%;
 }
+/* The Total Balance card has a fixed height. Its eye button keeps the full tap area but takes the room of its 20px icon,
+   so it no longer pushes the amount down onto the comparison pill. */
+.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }
 .ios-interface.ios-increase-contrast .movo-app {
   --sheet-border: 1px solid var(--muted);
 }
 .ios-interface.ios-increase-contrast .movo-app button:focus-visible { outline-width: 3px; }
 .ios-interface .movo-app :is(.wide-button, .sheet-actions > button, .confirm-actions > button, .settings-row, .menu-row) {
   height: auto; min-height: var(--control-height); white-space: normal; overflow-wrap: anywhere;
-}
-/* Keep the familiar switch track while providing a 44pt interaction area. */
-.ios-interface .movo-app .toggle::before {
-  content: ''; position: absolute; width: 100%; min-width: var(--control-target);
-  height: var(--control-target); left: 50%; top: 50%; transform: translate(-50%, -50%);
 }
 .ios-interface .movo-app.movo-app.movo-app .sheet-backdrop {
   top: var(--ios-viewport-top, 0px); bottom: auto;
@@ -9819,11 +9804,10 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.glass-on.glass-fx:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), var(--elev-3); }
 .glass-settings .glass-fx-row { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
-/* Home boxes use the flat edges of the main Menu tiles. */
+/* Home boxes share the Menu tiles' radius. Their surface and shadow come from Elevation.css. */
 .movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
   border: 0;
   border-radius: var(--r-card, 22px) !important;
-  box-shadow: none !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -9844,14 +9828,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .fp-home-glyph { flex: none; color: var(--accent-ink, var(--accent)); }
 .movo-app .fp-home-tile .stat-icon { background: none; color: var(--accent-ink, var(--accent)); width: 22px; height: 22px; }
 .movo-app .fp-home-tile .stat-icon .movo-icon { width: 18px; height: 18px; }
-
-/* ---- Home boxes: soft shadow beneath in light mode (owner, 2026-12-07) ----
-   Light surfaces sit on a near-white page, so the faint elev-1 shadow left them edgeless.
-   A short contact shadow plus a wide, low-opacity drop lifts each box; dark mode stays flat.
-   Replaces the flat "Menu tile" edge (box-shadow: none !important) for light mode only. */
-.movo-app.movo-app.theme-light main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
-  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 24px -12px rgba(16,24,40,.2) !important;
-}
 
 /* The browser's modal layer covers the full viewport, including MOVO navigation. */
 html:has(.web-update[open]) { overflow: hidden; }
@@ -9998,24 +9974,17 @@ html:has(.web-update[open]) { overflow: hidden; }
 }
 
 /* Keep the glyphs optically centered while the hit areas grow with the viewport. */
-.movo-app .screen-header .round-button::before { border-radius: inherit; }
 .movo-app .screen-header .notification-bell .red-dot { top: 6px; right: 7px; pointer-events: none; }
 .movo-app .screen-header .notification-bell > svg { transform-origin: 50% 20%; }
 .movo-app .screen-header .notification-bell:has(.red-dot) > svg path:first-child { fill: currentColor; fill-opacity: .14; }
-.movo-app .screen-header .round-button:is(:focus-visible, :active)::before { background: rgba(var(--accent-rgb), .1); }
 .movo-app .screen-header .header-utility-group .round-button > svg { stroke-width: 1.9; }
-.movo-app .screen-header .header-add-action { color: var(--on-accent); box-shadow: 0 3px 10px rgba(var(--accent-rgb), .2); }
-@media (hover: hover) {
-  .movo-app .screen-header .header-utility-group .round-button:hover::before { background: rgba(var(--accent-rgb), .09); }
-}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.ios-reduce-motion) .screen-header .notification-bell[data-bell-pulse] > svg {
     animation: movo-notification-ring .68s ease-in-out;
   }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) {
-    transition: transform .18s var(--spring), background-color .18s, box-shadow .18s;
-  }
-  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active { transform: scale(.92); }
+  /* Scale just the icon. The hit area stays fixed under the finger. */
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button) > svg { transition: scale .18s var(--spring); }
+  html:not(.ios-reduce-motion) .screen-header :is(.round-button, .back-button):active > svg { scale: .92; }
 }
 @keyframes movo-notification-ring {
   0%, 100% { transform: rotate(0); }
@@ -10043,6 +10012,23 @@ html:has(.web-update[open]) { overflow: hidden; }
    page is hidden and only the sheet's own content is drawn, on a transparent background. Everything else, including
    the sheet's sticky footers and fields, keeps its normal colours so text stays at its usual contrast. */
 .movo-app .sheet-backdrop[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
+/* Show native button labels only after UIKit confirms they are drawn.
+   WebKit retains the buttons, focus, VoiceOver, form actions and hit testing. */
+.ios-control-glass .movo-app.movo-app :is(.intro-options, .auth-card) button[data-native-action],
+.ios-control-glass .movo-app.movo-app .wallet-chip-bar > .chip-row > button[data-chip][data-native-filter] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transition: none !important;
+}
+.ios-control-glass .movo-app button[data-native-action] > svg { opacity: 0; }
+.ios-control-glass .movo-app button[data-native-action]:active { transform: none !important; }
+.ios-control-glass .wallet-chip-bar .chip-row:has([data-native-filter][aria-pressed="true"]) .chip-ind { opacity: 0; }
 html.native-sheet-glass, html.native-sheet-glass body, html.native-sheet-glass #root { background: transparent !important; }
 html.native-sheet-glass .movo-app.movo-app { visibility: hidden; }
 html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] {
@@ -10083,9 +10069,36 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 
-/* Quick add shares the sheet focus and Back handling. Its two surfaces float
-   above the dock. On iOS the native chrome yields to the modal web mirror. */
-.native-chrome .movo-app:has(.quick-add-sheet) nav.bottom-nav { display: grid !important; animation: none !important; }
+/* The iOS Quick Add mirror shares UIKit's 54pt dock, 46pt targets and 44pt
+   selection. Match the safe area so the center action stays put on handoff. */
+html.ios-interface {
+  --ios-home-inset: env(safe-area-inset-bottom, 0px);
+  --ios-dock-gap: max(6px, min(16px, var(--ios-home-inset)), calc(var(--ios-home-inset) - 18px));
+  --ios-dock-side: clamp(12px, var(--ios-dock-gap), 16px);
+}
+html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen {
+  padding-bottom: calc(68px + var(--ios-dock-gap));
+}
+html.ios-interface .movo-app nav.bottom-nav {
+  --nav-pad: 6px;
+  width: calc(100% - 2 * var(--ios-dock-side) - env(safe-area-inset-left) - env(safe-area-inset-right));
+  left: calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2);
+  height: 54px;
+  bottom: var(--ios-dock-gap);
+  border-radius: 27px;
+  padding-block: 4px;
+  border: 0;
+}
+html.ios-interface .movo-app nav.bottom-nav .nav-pill {
+  top: 5px;
+  bottom: 5px;
+  clip-path: inset(0 2px round 99px);
+  background-color: rgb(115 115 115 / .17);
+}
+html.ios-interface .movo-app.theme-dark nav.bottom-nav .nav-pill { background-color: rgb(255 255 255 / .18); }
+
+/* The sheet owns its close button. Keep the web mirror hidden while
+   the native bar yields to a modal to avoid two overlapping docks. */
 .bottom-nav .nav-center[aria-expanded="true"] .quick-add-glyph { visibility: hidden; }
 .movo-app.movo-app .sheet-backdrop.floating {
   background: linear-gradient(transparent 10%, rgb(8 18 29 / .22));
@@ -10095,6 +10108,10 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
   position: absolute; inset: 0; pointer-events: none; outline: none;
   --anchor-x: 50%; --anchor-y: calc(env(safe-area-inset-bottom) + 40px);
   --dock-top: calc(env(safe-area-inset-bottom) + 70px);
+}
+html.ios-interface .movo-app .quick-add-sheet {
+  --anchor-y: calc(var(--ios-dock-gap) + 27px);
+  --dock-top: calc(var(--ios-dock-gap) + 54px);
 }
 .movo-app .quick-add-options {
   position: absolute; bottom: calc(var(--dock-top) + 4px); left: 50%; transform: translateX(-50%);
@@ -10205,26 +10222,7 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 
 
-/* ===== Frosted header while scrolling (owner, 2026-12-14) =====
-   The pinned page header used to end in a 24px strip that faded from the page colour to clear. Over a scenery
-   picture that strip read as a pale band under the header. The header is now frosted glass instead: whatever
-   scrolls underneath is blurred behind a light tint of the page colour, with no strip, line or shadow below it;
-   the frost thins out over its last 14px instead of ending on an edge.
-   Home's picture header (home-hero) keeps its own background. */
-.movo-app.movo-app.movo-app .screen.is-scrolled > .screen-header:not(.home-hero),
-.movo-app.movo-app.movo-app .screen > .screen-header.is-scrolled:not(.home-hero) {
-  background: color-mix(in srgb, var(--bg) 74%, transparent) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
-  backdrop-filter: blur(20px) saturate(160%) !important;
-  box-shadow: none !important;
-  /* The frost thins out over the last 14px, so it never ends on a hard edge. */
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
-}
-.movo-app.movo-app.movo-app.has-scenery .screen.is-scrolled > .screen-header:not(.home-hero),
-.movo-app.movo-app.movo-app.has-scenery .screen > .screen-header.is-scrolled:not(.home-hero) {
-  background: color-mix(in srgb, var(--bg) 52%, transparent) !important;
-}
+/* The scrolled header's frost and utility lenses share a backdrop in LiquidGlass.css. */
 .movo-app.movo-app.movo-app .screen > .screen-header::after { display: none !important; }
 
 /* ===== Unfilled Plus and hairline-only edges (owner, 2026-12-14) =====
@@ -10359,8 +10357,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 /* ---------- The bottom bar's lens across MOVO, with no rim (owner, 2026-12-15) ----------
    The same Clarity lens (components/DockRefraction.js `useLiquidLens`, 100% refraction, 63 dispersion) on the
    floating controls that sit over moving content, and nowhere else:
-   - the header utility capsule (search, notifications, settings) on Home, Wallet, Transactions and Menu: a clear
-     capsule with no fill, no shadow and no rim; the scenery and the list scrolling beneath bend at its edge;
    - the selection in chip rows (ranges, filters, sort): while it moves it stretches, lifts over the labels as a clear
      lens and settles behind the new chip, like the bottom bar's highlight (lib/dockGlide.js `glideHighlight`).
    Not on cards, sheets, dialogs, fields, the chat composer or short messages: their text needs a solid or frosted
@@ -10369,12 +10365,6 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
    Safari keep their surfaces unchanged. Reduced motion skips the glide; reduced transparency or more contrast drops
    the lens (the map is never built). */
 @supports (backdrop-filter: url("#movo-lens")) {
-  .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header, .sub-header) .header-utility-group[data-lens] {
-    backdrop-filter: var(--lens-filter) !important;
-    background: transparent !important;
-    border: 0 !important;
-    box-shadow: none !important;
-  }
   /* The lens is on the unscaled core beside the stretching selection (`.chip-ind-core`, lib/dockGlide.js). Chromium
      does not round an SVG backdrop filter to the border radius, so the core is clipped to the pill. */
   .movo-app.movo-app.movo-app.web-glass.glass-on .chip-row > .chip-ind-core.is-on[data-lens] {
@@ -10537,15 +10527,415 @@ html.native-sheet-glass .movo-app.movo-app > .sheet-backdrop[data-glass-active] 
 }
 @keyframes movo-tab-arrive { from { transform: translateX(calc(.4 * var(--dx, 0px))); } }
 
-/* Mirror the safe-area dock during the native handoff and Quick add.
-   The side rail, top bar and non-Apple layouts keep their own geometry. */
-.ios-interface .movo-app.layout-phone:not(.layout-right-rail) { --dock-clearance: var(--native-dock-clearance, 76px); }
-.ios-interface.native-chrome .movo-app.layout-phone:not(.layout-right-rail) main.screen {
-  padding-bottom: calc(env(safe-area-inset-bottom) + var(--dock-clearance) + 20px);
+/* UIKit owns the pixels only after it confirms a complete native label.
+   Keep one accessible status region for VoiceOver and for bridge fallback. */
+.movo-app .notice-progress { display: flex; gap: 9px; align-items: center; justify-content: center; }
+.movo-app .toast .notice-progress { margin-top: 6px; font-size: .92em; }
+.movo-app .sync-indicator.over-composer { bottom: calc(var(--toast-lift, 224px) + env(safe-area-inset-bottom)); }
+.movo-app :is(.sync-indicator, .toast)[data-glass-notice] {
+  clip-path: inset(50%);
+  pointer-events: none;
+  animation: none;
 }
-.ios-interface .movo-app.layout-phone nav.bottom-nav {
-  --nav-pad: 4px;
-  height: 52px;
-  bottom: calc(8px + env(safe-area-inset-bottom));
+
+/* Transaction details, balance before and after (owner feedback on Build 1.0.25, 2026-12-21): one quiet row per
+   affected account, the before value, an arrow, then the after value. Flat field surface, no outline; values use
+   tabular figures and wrap under the account name at narrow widths or large text instead of widening the sheet.
+   Edit and Delete share one shape (equal width, height, radius, weight, no border or shadow); only the tint
+   differs, so neither reads as a heavier control. */
+.movo-app .tx-balance-change { display: grid; gap: 6px; margin-top: 10px; }
+.movo-app .tx-balance-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; padding: 10px 14px; border-radius: 16px; background: var(--field); }
+.movo-app .tx-balance-account { flex: 1 1 8em; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.movo-app .tx-balance-values { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
+.movo-app .tx-balance-cell { display: grid; gap: 1px; min-width: 0; text-align: end; }
+.movo-app .tx-balance-cell small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.movo-app .tx-balance-cell b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+.movo-app .tx-balance-arrow { flex: none; color: var(--muted); }
+.movo-app[dir="rtl"] .tx-balance-arrow, [dir="rtl"] .movo-app .tx-balance-arrow { transform: scaleX(-1); }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions { display: flex; gap: 10px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > :is(.secondary-button, .danger-button) {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 16px; border: 0 !important; border-radius: 16px;
+  box-shadow: none !important; font-size: 15px; font-weight: 600; line-height: 1.2;
 }
-.ios-interface .movo-app.layout-phone nav.bottom-nav .nav-item { min-height: 44px; height: 44px; }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > .danger-button { background: var(--danger-surface, var(--red-bg)) !important; color: var(--danger-ink, var(--red)) !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions > .danger-button :is(span, svg, .movo-icon) { color: var(--danger-ink, var(--red)) !important; }
+
+/* NasrinAI composer on iPhone (Build 1.0.25 feedback): the 0.25px hairline rule above only turns borders clear in
+   Chromium, so iPhone WebKit drew it around the message field and under the action bar, which read as an outline
+   and an underline. The composer and everything inside it carry no border, outline or ring; the field stays
+   recognisable by its own fill. Keyboard focus on its buttons keeps the shared focus-visible ring. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar, .movo-ai-shortcuts, .movo-ai-shortcuts button, .movo-ai-circle),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar)::before,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer :is(textarea, .movo-ai-composer-bar)::after {
+  border: 0 !important;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea:focus,
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer textarea:focus-visible {
+  -webkit-appearance: none; appearance: none; outline: 0 !important; box-shadow: none !important; background-clip: padding-box;
+}
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .movo-ai-composer:focus-within { outline: 0 !important; }
+
+/* Device preferences recovery (owner, 2026-12-21): Aries, thinking, sits above the title, and three soft accent
+   shapes drift slowly behind the text in an endless calm loop. Motion is transform-only and ease-in-out, has no
+   bounce or pulse, runs only inside this notice and stops with reduced motion; the text and the support link stay
+   on the plain surface above the shapes, so contrast is unchanged. */
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet > :not(.preference-recovery-art) { position: relative; z-index: 1; }
+.movo-app.movo-app.movo-app .sheet.preference-recovery-sheet > .sheet-close { position: absolute; z-index: 2; }
+.movo-app .preference-recovery-sheet .preference-recovery-aries { order: -1; flex: none; margin: 0 auto 6px; }
+.movo-app .preference-recovery-sheet .sheet-title { order: 0; }
+.movo-app .preference-recovery-sheet .preference-recovery-note { max-width: 34ch; }
+.movo-app .preference-recovery-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.movo-app .preference-recovery-art i {
+  position: absolute; display: block; border-radius: 50%;
+  background: color-mix(in srgb, var(--accent, #10a866) 16%, transparent);
+  will-change: transform;
+  animation: recovery-drift 16s ease-in-out infinite alternate;
+}
+.movo-app .preference-recovery-art i:nth-child(1) { width: 180px; height: 180px; top: -70px; left: -50px; }
+.movo-app .preference-recovery-art i:nth-child(2) { width: 130px; height: 130px; top: 18px; right: -40px; background: color-mix(in srgb, var(--accent, #10a866) 10%, transparent); animation-duration: 19s; animation-delay: -6s; }
+.movo-app .preference-recovery-art i:nth-child(3) { width: 220px; height: 220px; bottom: -130px; left: 30%; background: color-mix(in srgb, var(--accent, #10a866) 8%, transparent); animation-duration: 23s; animation-delay: -11s; }
+.movo-app.theme-dark .preference-recovery-art i { opacity: .8; }
+@keyframes recovery-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(22px, 14px, 0) scale(1.06); }
+  100% { transform: translate3d(-14px, 22px, 0) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .movo-app .preference-recovery-art i { animation: none; }
+}
+
+/* Reminder settings at narrow widths and large text (Build 1.0.25 feedback). The quiet-hours time fields were 13px,
+   and iOS zooms the page when a field under 16px takes focus, shifting the sheet under its own header; fields keep
+   the 16px floor like every other form. The day choices and quiet hours use as many columns as their text allows
+   (measured in em, so 130% text drops to one column instead of clipping), from "On due date" to "30 days before". */
+.movo-app.movo-app .reminder-settings-form .reminder-settings-quiet input[type="time"] { font-size: 16px; min-height: 44px; }
+.movo-app.movo-app .reminder-settings-days-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
+.movo-app.movo-app .reminder-settings-quiet { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); }
+.movo-app.movo-app .reminder-settings-form .reminder-settings-day { min-height: 44px; }
+
+/* Plan gate (owner, 2026-12-21): a locked feature is a centred, quiet card instead of a left-aligned box pinned
+   under the status bar: Aries, a Platinum pill, the title, one line and a single full-width action. It sits in the
+   middle of the space between the header and the dock, and three soft accent shapes drift slowly behind it
+   (transform only, ease-in-out, off with reduced motion), matching the recovery notice. */
+.movo-app .plan-gate {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: min(100%, 420px); margin: max(16px, calc(50svh - 250px)) auto 24px; padding: 24px 20px 20px;
+  border-radius: var(--r-card, 22px); background: var(--card-solid, var(--card)); text-align: center;
+  box-shadow: 0 18px 44px -18px rgba(16, 24, 40, .22);
+}
+.movo-app.theme-dark .plan-gate { box-shadow: 0 22px 50px -16px rgba(0, 0, 0, .6); }
+.movo-app .plan-gate > :not(.plan-gate-art) { position: relative; z-index: 1; }
+.movo-app .plan-gate-aries { flex: none; margin-bottom: 2px; }
+.movo-app .plan-gate-pill {
+  display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #10a866) 14%, transparent); color: var(--accent-ink, var(--accent));
+  font-size: 12px; font-weight: 650; letter-spacing: .02em;
+}
+.movo-app .plan-gate h2 { margin: 2px 0 0; font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; color: var(--text); overflow-wrap: anywhere; }
+.movo-app .plan-gate p { margin: 0; max-width: 32ch; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.movo-app.movo-app .plan-gate .plan-gate-action { width: 100%; min-height: 48px; margin-top: 10px; border-radius: 16px; }
+.movo-app .plan-gate-art { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.movo-app .plan-gate-art i {
+  position: absolute; display: block; border-radius: 50%; will-change: transform;
+  background: color-mix(in srgb, var(--accent, #10a866) 14%, transparent);
+  animation: recovery-drift 17s ease-in-out infinite alternate;
+}
+.movo-app .plan-gate-art i:nth-child(1) { width: 190px; height: 190px; top: -80px; left: -60px; }
+.movo-app .plan-gate-art i:nth-child(2) { width: 140px; height: 140px; top: 40px; right: -56px; background: color-mix(in srgb, var(--accent, #10a866) 9%, transparent); animation-duration: 21s; animation-delay: -7s; }
+.movo-app .plan-gate-art i:nth-child(3) { width: 240px; height: 240px; bottom: -150px; left: 22%; background: color-mix(in srgb, var(--accent, #10a866) 7%, transparent); animation-duration: 25s; animation-delay: -12s; }
+@media (prefers-reduced-motion: reduce) { .movo-app .plan-gate-art i { animation: none; } }
+
+/* Empty states (owner, 2026-12-21): every screen with nothing to list yet uses EmptyState: Aries in a mood that
+   fits, a title, one line and at most one full-width action, centred on a quiet card with the plan gate's slow
+   drift behind it. Same component on web, Android and iOS. */
+.movo-app.movo-app .empty-state-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  gap: 8px; margin-top: 12px; padding: 22px 20px 20px; border: 0;
+  background: var(--card-solid, var(--card)); text-align: center;
+}
+.movo-app.movo-app .empty-state-card > :not(.plan-gate-art) { position: relative; z-index: 1; }
+.movo-app .empty-state-card .empty-state-aries { flex: none; margin-bottom: 2px; }
+.movo-app.movo-app .empty-state-card h3 { margin: 0; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.movo-app.movo-app .empty-state-card p { margin: 0; max-width: 32ch; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.movo-app.movo-app .empty-state-card > .primary-button { width: 100%; max-width: 360px; min-height: 48px; margin-top: 8px; border-radius: 16px; }
+/* The gate's plan pill carries the plan's own metallic badge (owner, 2026-12-21). */
+.movo-app.movo-app .plan-gate-pill.has-badge { min-height: 30px; padding: 0 12px 0 5px; background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge { display: inline-flex; align-items: center; gap: 6px; }
+.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-text { font-size: 12.5px; font-weight: 650; }
+/* Owner, 2026-12-21: no fill in the gate's plan pill. The pill has no capsule, and the badge drops its dark tile,
+   rim, glow and sheen, leaving the bare Platinum mark beside the word. Other plan badges are unchanged. */
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge { min-height: 24px; padding: 0; background: none; box-shadow: none; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark { width: 22px; height: 22px; background: none; box-shadow: none; overflow: visible; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge { gap: 5px; }
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::before,
+.movo-app.movo-app.movo-app .plan-gate-pill.has-badge .plan-badge-mark::after { display: none; }
+
+/* MOVO guide controls (Build 1.0.25 feedback, all versions): the sound and expand buttons are bare accent icons
+   with no circle, fill, rim or shadow, as they already were in the iOS app; the 44px hit area and keyboard focus
+   ring stay. */
+.movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: var(--accent-ink, var(--accent));
+}
+.movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size)::before,
+.movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size)::after { display: none !important; }
+.movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Accent glass on three selectors (Build 1.0.25 feedback, all versions): Expense / Income / Transfer, Plans /
+   Limits and Terms / Privacy. The chosen segment is a translucent accent lens (tint and blur)
+   instead of a white tile, with the label in the accent ink; no border or ring. This is web material: the native
+   control-glass bridge stands down whenever a sheet is open, and the transaction type selector lives in one.
+   Reduce Transparency, in the system or the iOS app, gets a solid accent tint. */
+.movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
+  background: color-mix(in srgb, var(--accent, #10a866) 18%, transparent) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: 0 6px 16px -10px rgba(var(--accent-rgb), calc(.7 * var(--relief, .3))) !important;
+  border: 0 !important; color: var(--accent-ink, var(--accent)) !important;
+  transition: background-color .22s ease-out, color .22s ease-out, box-shadow .22s ease-out;
+}
+.movo-app.movo-app.movo-app.movo-app.theme-dark :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
+  background: color-mix(in srgb, var(--accent, #10a866) 26%, transparent) !important;
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, calc(.6 * var(--relief, .3))) !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
+    -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--accent, #10a866) 22%, var(--card-solid, #fff)) !important;
+  }
+}
+.ios-reduce-transparency .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--accent, #10a866) 22%, var(--card-solid, #fff)) !important;
+}
+
+/* ── Card style sheet sections (PR #512, 2026-12-21) ─────────────────────────
+   Finishes sit above a labelled sticker section with its count, so Gold,
+   Platinum and Silver no longer hide among 900+ stickers. */
+.sheet .style-section-title { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 0; }
+.sheet .style-section-count { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.sheet .style-section-title + .style-grid { margin-top: 10px; }
+
+/* ── Native Liquid Glass behind centred dialogs (PR #512, 2026-12-21) ─────────
+   Owner: "make all sheets use the native iOS glass effect". Confirmations and
+   the NasrinAI consent dialog follow the same capture → reveal → glass steps
+   as sheets (components/useNativePanelGlass.js); UIKit draws the dim and the
+   glass panel, so the web layer drops its own until the bridge falls back. */
+.movo-app :is(.confirm-layer, .movo-ai-consent-backdrop)[data-glass-capture] { opacity: 0 !important; pointer-events: none; }
+html.native-sheet-glass .movo-app.movo-app :is(.confirm-backdrop, .movo-ai-consent-backdrop)[data-glass-active] {
+  visibility: visible; background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+html.native-sheet-glass .movo-app.movo-app .confirm-backdrop[data-glass-active] + .confirm-dialog,
+html.native-sheet-glass .movo-app.movo-app .movo-ai-consent-backdrop[data-glass-active] > .movo-ai-consent-dialog {
+  background: transparent !important; box-shadow: none !important; border-color: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+
+/* Due reminder sheet, 2026-12-21 (owner request on #512): one amount with a
+   due chip, a flat "Pay from" list, a quiet split link, an advisory balance
+   hint and quiet secondary actions. Overrides the earlier reminder block. */
+.movo-app .scheduled-due-prompt .sheet-sub { margin: 2px 0 14px; }
+.movo-app .scheduled-due-prompt .reminder-fields { gap: 16px; }
+.movo-app .reminder-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.movo-app .scheduled-due-prompt .reminder-amount {
+  min-width: 0; font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.movo-app .reminder-due {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  color: var(--muted); background: var(--surface-2, rgba(120, 120, 128, .12));
+}
+.movo-app .reminder-due.is-today, .movo-app .reminder-due.is-soon { color: var(--accent-ink, var(--accent)); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.movo-app .reminder-due.is-overdue { color: var(--red, #d93025); background: color-mix(in srgb, var(--red, #d93025) 12%, transparent); }
+.movo-app .reminder-pay { display: grid; gap: 10px; min-width: 0; }
+.movo-app .reminder-pay-title { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.movo-app .reminder-pay .reminder-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+.movo-app .reminder-pay .reminder-split + .reminder-split { padding-top: 12px; border-top: 1px solid var(--line); }
+.movo-app .reminder-pay .reminder-split .acct-pick { min-height: 64px; padding: 10px 12px; }
+.movo-app .reminder-split-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.movo-app .reminder-split-amount {
+  display: flex; flex: 1 1 auto; align-items: center; gap: 8px; min-width: 0; min-height: 52px; margin: 0;
+  padding: 0 14px; border-radius: 16px; background: var(--tx-field, var(--field)); cursor: text;
+}
+.movo-app .reminder-split-amount > span { flex: none; font-size: 15px; font-weight: 600; color: var(--muted); }
+.movo-app .scheduled-due-prompt .reminder-split-amount input {
+  flex: 1 1 auto; width: 100%; min-width: 0; min-height: 50px; padding: 0; border: 0; background: transparent;
+  font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none;
+}
+.movo-app .reminder-split-amount:focus-within { background: color-mix(in srgb, var(--accent) 8%, var(--tx-field, var(--field))); }
+.movo-app .scheduled-due-prompt .reminder-split-amount input:focus { outline: 0; box-shadow: none; }
+.movo-app .scheduled-due-prompt .reminder-remove {
+  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.movo-app .reminder-hint { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.movo-app .reminder-hint svg { flex: none; }
+.movo-app .reminder-hint.is-error { color: var(--red, #d93025); }
+.movo-app .scheduled-due-prompt .reminder-add {
+  display: inline-flex; align-items: center; justify-self: start; gap: 6px; width: auto; min-height: 44px;
+  padding: 0 4px; border: 0; background: transparent; color: var(--accent-ink, var(--accent)); font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.movo-app .reminder-total { margin: 0; }
+.movo-app .reminder-confirm { display: grid; gap: 8px; }
+.movo-app .scheduled-due-prompt .reminder-confirm .primary-button { min-height: 52px; border-radius: 16px; font-size: 16px; }
+.movo-app .reminder-footnote { margin: 0; font-size: 12px; line-height: 1.4; color: var(--muted); text-align: center; }
+.movo-app .scheduled-due-prompt .reminder-issue { padding: 0; background: transparent; border-radius: 0; border-top: 1px solid var(--line); }
+.movo-app .scheduled-due-prompt .reminder-issue summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px;
+  list-style: none; font-size: 14px; font-weight: 500;
+}
+.movo-app .scheduled-due-prompt .reminder-issue summary::-webkit-details-marker { display: none; }
+.movo-app .reminder-issue-chevron { flex: none; color: var(--muted); transition: transform .2s ease-out; }
+.movo-app .reminder-issue[open] .reminder-issue-chevron { transform: rotate(90deg); }
+.movo-app .scheduled-due-prompt .reminder-issue-fields { padding: 0 0 12px; }
+.movo-app .scheduled-due-prompt .reminder-dismiss { gap: 8px; margin-top: -8px; }
+.movo-app .scheduled-due-prompt .reminder-dismiss button {
+  min-height: 44px; border: 0; border-radius: 14px; background: transparent; font-size: 14px; font-weight: 500; color: var(--muted);
+}
+.movo-app .scheduled-due-prompt :is(.reminder-add, .reminder-remove, .reminder-dismiss button):focus-visible,
+.movo-app .scheduled-due-prompt .reminder-issue summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) {
+  .movo-app .scheduled-due-prompt :is(.reminder-remove, .reminder-dismiss button):hover { background: var(--surface-2, rgba(120, 120, 128, .12)); }
+}
+@media (prefers-reduced-motion: reduce) { .movo-app .reminder-issue-chevron { transition: none; } }
+.movo-app:dir(rtl) .reminder-issue:not([open]) .reminder-issue-chevron { transform: scaleX(-1); }
+
+/* Logos without a backing tile (owner, 2026-12-21): bank, e-wallet, merchant,
+   subscription, coin and card-face logos and the MOVO mark fallback sit
+   directly on their surface. Icon-only placeholders keep their tinted tile. */
+.movo-app.movo-app :is(.acct-pick-logo, .acct-bank-logo, .acct-institution-option-logo, .note-icon):has(> img, > .brand-fallback),
+.movo-app.movo-app :is(.acct-pick-logo, .acct-bank-logo, .acct-institution-option-logo, .note-icon) > img,
+.movo-app.movo-app .credit-card.ccx .ccx-logo:has(img),
+.movo-app.movo-app :is(img.tile.tile-logo, img.scheduled-brand-logo, img.fp-credit-card-logo, .sub-icon.has-logo, .crypto-logo) {
+  background: none !important; box-shadow: none !important; border: 0 !important;
+}
+.movo-app.movo-app :is(img.tile.tile-logo, img.scheduled-brand-logo, img.fp-credit-card-logo) { padding: 2px; }
+.movo-app.movo-app .sub-icon.has-logo.fill { padding: 0; }
+
+/* ===== iPhone native bars: content clearance, 2026-12-21 =====
+   The compact iPhone tab bar (GlassChrome.swift) starts 55pt above the bottom safe-area edge and UIKit draws its
+   capsule about 10pt inside that. The older 68px + dock-gap padding was sized for the web dock, so the last row of
+   Transactions, Wallet, Profile and Stocks stopped against the capsule. Leave the bar's 55pt plus a 12pt gap.
+   Friends draws its own header with Back, so the native top bar steps aside there (nativeChrome.readChrome finds no
+   .screen-header); drop the 62pt reserved for that bar instead of leaving an empty band under the status bar. */
+html.ios-interface.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 67px);
+}
+html.ios-interface.native-chrome .movo-app .app-shell > main.screen:has(> .friends-workspace) {
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+}
+
+/* ===== Balance engraving in right-to-left, 2026-12-21 =====
+   The older .balance-art mirrors in RTL (see the [dir="rtl"] .balance-art rule); the engraving that replaced it did not,
+   so in Arabic its rising line ran under the "vs last month" chip, which sits on that side. Mirror it like the Money
+   Flow chart. `scale` leaves the movo-etch entrance, which animates `transform`, untouched. */
+.movo-app[dir="rtl"] .balance-card .balance-engraving,
+[dir="rtl"] .movo-app .balance-card .balance-engraving {
+  right: auto; left: 0; scale: -1 1;
+}
+
+/* ===== Add transaction "View all" hit area, 2026-12-21 =====
+   The text link beside Category measured 63×22pt (77×22 at the largest text size). Extend its touch area by 11pt
+   above and below without moving the row; below, it meets the category chips (about 39pt tall in a 402pt sheet). */
+.movo-app .tx-cats-head > button { position: relative; }
+.movo-app .tx-cats-head > button::after { content: ''; position: absolute; inset: -11px -8px; }
+
+/* ===== Frontend audit: sheets, touch areas, composited motion, 2026-12-21 =====
+   - The page behind an open sheet no longer scrolls (lib/scrollLock.js sets the class; Sheet holds it while open).
+     The page scrollbar is already hidden app-wide, so nothing shifts.
+   - Card deck dots keep their 20px look but reach 44px tall to the touch; NasrinAI shortcut chips are 36px tall
+     like other chips.
+   - The looping sweeps that moved `top` (the scanner line) and `background-position` (the System theme swatch) now
+     move with `transform`, so they run on the compositor without repainting. Timing, travel and look are unchanged;
+     both stay off with reduced motion. (The streak badge glint and shine still use `left`, but they are switched off
+     inside the app by the 2026-12 rim removal, so they never run.) */
+/* Only <html>: hiding body overflow too would make body its own scroller, and sticky headers would jump. */
+html.movo-scroll-locked { overflow: hidden; }
+.movo-app .sheet { overscroll-behavior: contain; }
+
+.movo-app .card-stack-dots button { position: relative; }
+.movo-app .card-stack-dots button::after { content: ''; position: absolute; inset: -12px -1px; }
+.movo-app .movo-ai-shortcuts button { height: 36px; }
+
+/* Scanner line: the line is drawn at the top of a transparent band from 8% to 88%, and the band moves by its own height. */
+.scan-line { top: 8%; bottom: 12%; height: auto; background: none; box-shadow: none; border-radius: 0; pointer-events: none; }
+.scan-line::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .95), transparent); box-shadow: 0 0 14px rgba(var(--accent-rgb), .7); }
+@media (prefers-reduced-motion: no-preference) { .scan-line { animation-name: scan-sweep-y; } }
+@keyframes scan-sweep-y { 0% { transform: translateY(0); opacity: .2; } 50% { transform: translateY(100%); opacity: 1; } 100% { transform: translateY(0); opacity: .2; } }
+
+/* System theme swatch: the day/night gradient sits on a wider layer that slides, instead of moving the background. */
+.movo-app.movo-app.movo-app .theme-segments .seg-system { animation: none; }
+.movo-app.movo-app.movo-app .theme-segments .seg-system::before {
+  content: ''; position: absolute; left: 0; top: -70%; width: 240%; height: 240%; pointer-events: none;
+  background: linear-gradient(115deg, #121318 0%, #262833 26%, #6f6a8f 44%, #c9b8d8 56%, #eceef4 74%, #fbfbfd 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .movo-app.movo-app.movo-app .theme-segments .seg-system::before { animation: seg-system-slide 9s ease-in-out infinite alternate; }
+}
+@keyframes seg-system-slide { from { transform: translateX(0); } to { transform: translateX(-58.3333%); } }
+/* Touch screens keep a tapped streak badge in place: the hover lift is for pointers that can hover. */
+@media (hover: none) { .streak-badges li:hover .streak-badge.earned { transform: none; } }
+
+/* =====================================================================
+   App audit, 2026-12-21: Profile overview amounts are never cut short.
+   Income and Expenses share a row while both amounts fit in full; at large text sizes or with a longer currency they
+   stack. Hiding digits behind "..." misstates money.
+   ===================================================================== */
+.movo-app .profile-overview .po-split { display: flex; flex-wrap: wrap; }
+.movo-app .profile-overview .po-stat { flex: 1 0 calc(50% - 5px); min-width: max-content; }
+.movo-app .profile-overview .po-text strong { overflow: visible; text-overflow: clip; }
+@media (max-width: 360px) { .movo-app .profile-overview .po-stat { flex-basis: 100%; } }
+
+/* =====================================================================
+   App audit, 2026-12-22: the schedule calendar arrows follow right-to-left.
+   ===================================================================== */
+[dir="rtl"] .movo-app .scheduled-calendar-head .round-button .movo-icon { transform: scaleX(-1); }
+
+/* =====================================================================
+   App audit, 2026-12-22: Financial planning and Scheduled at 320 px and at large text sizes. Whole amounts move to the
+   next line and names wrap; digits, dates and words are not split or cut off.
+   ===================================================================== */
+.movo-app .fp-hero .sub-hero-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.movo-app .fp-hero .sub-hero-row span { flex: 1 0 calc(33.3% - 6px); min-width: max-content; max-width: 100%; }
+.movo-app .fp-hero .sub-hero-row b { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.movo-app.movo-app .screen:is([data-view="FinancialPlanning"], [data-view="ScheduledTransactions"]) .fp-main :is(strong, small) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.movo-app .scheduled-obligation-row .fp-amount { flex-shrink: 0; }
+.movo-app .fp-credit-card .fp-credit-card-stats { display: flex; flex-wrap: wrap; }
+.movo-app .fp-credit-card .fp-credit-card-stats > span { flex: 1 0 auto; }
+.movo-app .fp-credit-card .fp-credit-card-stats b { white-space: nowrap; }
+@media (max-width: 359px) {
+  .movo-app .fp-hero .sub-hero-row { gap: 6px; }
+  .movo-app .fp-hero .sub-hero-row span { flex: 1 0 100%; min-width: 0; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .movo-app .fp-glance .fp-row { gap: 8px; padding-inline: 10px; }
+  .movo-app .fp-glance .fp-main strong { font-size: 13px; overflow-wrap: break-word; }
+  .movo-app .fp-glance .fp-amount { max-width: 36%; }
+  .movo-app .fp-glance .stat-icon { width: 30px; height: 30px; }
+}
+
+/* =====================================================================
+   One look for every visible dropdown, 2026-12-22. The browser put its own arrow against the edge and started the text
+   4px further in than the fields around it. MOVO draws the arrow, centred 24px from the edge like the calendar icon.
+   Dropdowns that lie invisibly over a drawn control, or already draw an arrow, keep their own.
+   ===================================================================== */
+.movo-app {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235c6270' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.theme-dark {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23b4bac6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.movo-app.movo-app select:where(:not([multiple], .home-period-select *, .film-controls *, .live-guide-topic *)) {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  padding-inline-end: 40px;
+  background-image: var(--select-arrow); background-repeat: no-repeat; background-size: 12px 12px;
+  background-position: right 18px center;
+}
+[dir="rtl"] .movo-app.movo-app.movo-app select:where(:not([multiple], [dir="ltr"], .home-period-select *, .film-controls *, .live-guide-topic *)) { background-position: left 18px center; }
+.movo-app .sheet-form input[type="date"]::-webkit-calendar-picker-indicator { opacity: .68; cursor: pointer; }
+/* The reminder group's title sits inside its box instead of across the top edge. */
+.movo-app .reminder-settings-form .reminder-settings-days legend { float: inline-start; width: 100%; margin-bottom: 8px; }
+.movo-app .reminder-settings-days-grid { clear: both; }

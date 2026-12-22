@@ -1,5 +1,6 @@
 'use strict';
 const { createClient } = require('@supabase/supabase-js');
+const activeSession = require('../_lib/activeSession');
 const { getPlan } = require('../lib/planAccess');
 const { platinumAccess } = require('../lib/platinum');
 
@@ -30,7 +31,7 @@ module.exports = async function handler(req, res) {
     if (!url || !anon || !service) throw new Error('unavailable');
     const auth = createClient(url, anon, options);
     const identify = async access => {
-      const { data, error } = await auth.auth.getUser(access);
+      const { data, error } = await activeSession(auth, access);
       return error || data?.user?.is_anonymous ? null : data?.user?.id;
     };
     const owner = await identify(sponsor);

@@ -175,6 +175,39 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertNotIn("dismissPlans(", agreement)
         self.assertEqual(agreement.count("tapIfVisible(accept,"), 1)
 
+    def test_guide_controls_are_checked_in_both_sizes_and_reading_mode(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        guide = source.split("case .guide:", 1)[1].split("case .walkthrough:", 1)[0]
+        for label in ("Enlarge video", "Restore video size", "Read the steps", "Watch the video tutorial"):
+            self.assertIn('web.buttons["' + label + '"]', guide)
+        self.assertLess(guide.index('attach("MOVO-guide-expanded")'), guide.index('attach("MOVO-guide-steps")'))
+        self.assertLess(guide.index('attach("MOVO-guide-steps")'), guide.index("tapIfVisible(start"))
+
+    def test_first_guide_frame_must_show_the_button_before_the_first_action(self):
+        # On iPad run 50708638760 the WebView announced Get started while
+        # the kept screen still showed the launch placeholders.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanning", 1)[0]
+        self.assertIn("try visibleGuide", polling)
+        after_capture = polling.split("try visibleGuide", 1)[1]
+        self.assertLess(after_capture.index("systemUptime < wait.deadline"),
+                        after_capture.index('attach("MOVO-first-launch-guide", screenshot:'))
+        self.assertIn("func testGuideLabelContrast", source)
+        self.assertEqual(source.count('attach("MOVO-first-launch-guide"'), 1)
+
+    def test_welcome_inspects_real_buttons_without_sending_any_credentials(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        welcome = source.split("case .walkthrough:", 1)[1].split("case .plans:", 1)[0]
+        self.assertIn("try checkWelcomeTitle", welcome)
+        self.assertIn('attach("MOVO-welcome")', welcome)
+        self.assertIn('attach("MOVO-sign-in")', welcome)
+        for name in ("Email me a code", "Continue with Apple", "Continue with Google"):
+            self.assertIn('web.buttons["' + name + '"]', welcome)
+            self.assertNotIn('tapIfVisible(web.buttons["' + name + '"]', welcome)
+        self.assertNotIn("typeText", welcome)
+        self.assertIn('web.buttons["Back"]', welcome)
+        self.assertIn('attach("MOVO-appearance")', source)
+
     def test_first_run_admission_uses_monotonic_bounded_waits(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
         polling = source.split("private func nextGuestStep", 1)[1].split("func testGuestPlanningAndDeepLinkEntitlementGate", 1)[0]
@@ -188,6 +221,39 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertNotIn("Date()", polling)
         self.assertIn("let overallDeadline = ProcessInfo.processInfo.systemUptime + 420", source)
         self.assertIn("overallDeadline: overallDeadline", source)
+
+    def test_dock_checks_rendered_icons_on_menu_and_wallet(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn("private func checkDockIcons(", source)
+        self.assertIn("try checkDockIcons(", source.split('attach("MOVO-compact-bottom-dock")', 1)[1].split("let settingsOpened", 1)[0])
+        self.assertIn("try checkDockIcons(", source.split('attach("MOVO-wallet-filters")', 1)[1].split("let cardsFrame", 1)[0])
+
+    def test_compact_dock_exercises_system_hit_testing_and_slides_to_wallet(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn('app.tabBars["movo.chrome.bottom"]', source)
+        self.assertIn("nativeMenu.isSelected", source)
+        self.assertIn("nativeMenu.press(forDuration:", source)
+        self.assertIn("thenDragTo: wallet", source)
+        self.assertIn("wallet.isSelected", source)
+        self.assertIn("XCTAssertGreaterThanOrEqual(tab.height, 44)", source.split("The bottom dock must", 1)[1])
+        self.assertLess(source.index("thenDragTo: wallet"), source.index("Wallet filter missing"))
+
+    def test_wallet_checks_the_pressed_filter_row_and_destination(self):
+        # The Wallet chips use aria-pressed. WebKit may export toggle controls
+        # outside XCUIElementQuery.buttons. Never tap a balance tile as a fallback.
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn('let wallet = compact ? nativeBar.buttons["Wallet"]', source)
+        self.assertIn('let nativeMenu = compact ? nativeBar.buttons["Menu"]', source)
+        wallet = source.split('let wallet = compact ?', 1)[1].split('let planning = web.buttons', 1)[0]
+        self.assertIn('web.descendants(matching: .any)', wallet)
+        self.assertIn('label == %@', wallet)
+        for title in ('"Cards"', '"Banks"', '"E-Wallets"'):
+            self.assertIn(title, wallet)
+        self.assertLess(wallet.index('XCTAssertLessThanOrEqual'), wallet.index('tapIfVisible(banks'))
+        self.assertLess(wallet.index('tapIfVisible(banks'), wallet.index('web.staticTexts["Bank Accounts"]'))
+        self.assertIn('attach("MOVO-wallet-filters")', wallet)
+        self.assertIn('attach("MOVO-wallet-banks")', wallet)
+        self.assertNotIn('coordinate(', wallet)
 
     def test_theme_navigation_checks_the_destination_before_the_icon_picker(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
@@ -227,7 +293,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         runner = mock.Mock(side_effect=[already_off, json.dumps(listed)])
         smoke.shutdown_device("phone", runner=runner)
         self.assertEqual(runner.call_args_list, [
-            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=90),
+            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=300),
             mock.call(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30),
         ])
 
@@ -249,6 +315,16 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                 smoke.shutdown_device("phone", runner=runner)
             runner.assert_called_once()
 
+    def test_shutdown_waits_five_minutes_but_a_timeout_still_fails(self):
+        udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
+        runner = mock.Mock(side_effect=smoke.SmokeFailure('timed out', timed_out=True))
+        with self.assertRaises(smoke.SmokeFailure):
+            smoke.shutdown_device(udid, runner=runner, timeout=smoke.SHUTDOWN_SECONDS)
+        runner.assert_called_once_with(["xcrun", "simctl", "shutdown", udid], timeout=300)
+        with mock.patch.object(smoke, 'shutdown_device', side_effect=smoke.SmokeFailure('timed out', timed_out=True)), \
+                mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]), mock.patch('sys.stderr'):
+            self.assertEqual(smoke.main(), 1)
+
     def test_shutdown_command_refuses_device_groups_and_passes_exact_udid(self):
         udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
         with mock.patch.object(smoke, 'shutdown_device') as shutdown:
@@ -258,7 +334,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             shutdown.assert_not_called()
             with mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]):
                 self.assertEqual(smoke.main(), 0)
-            shutdown.assert_called_once_with(udid)
+            shutdown.assert_called_once_with(udid, timeout=300)
 
     def test_shutdown_from_real_command_result_checks_the_selected_device(self):
         stopped = subprocess.CompletedProcess([], 149, '', 'Unable to shutdown device in current state: Shutdown')
@@ -390,6 +466,25 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("attempt-1/bootstrap-summary.txt", paths)
         self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
 
+    # iPhone 17 Pro Max, job 156753952051. The XCTest runner's waiter
+    # stalled in bootstrap. There was no app test case or suite yet.
+    stalled_waiter = (
+        "MOVOVisualAcceptance-Runner[24890:73765] [Default] Running tests...\n"
+        "Testing failed:\n\tMOVOVisualAcceptance-Runner (24890) encountered an error "
+        "(The test runner crashed while preparing to run tests: MOVOVisualAcceptance-Runner "
+        "at -[XCTWaiter(StallHandling) handleStalledWait:])\n** TEST FAILED **\nTesting started\n"
+    )
+
+    def test_stalled_xctest_waiter_can_reuse_the_same_build_once_before_tests(self):
+        status, commands, paths = self.run_xctest_attempts((65, self.stalled_waiter), (0, "** TEST SUCCEEDED **\n"))
+        self.assertIsNone(status)
+        self.assertEqual(["test", "test-without-building"],
+                         [command[-1] for command in commands if command[0] == "xcodebuild"])
+        self.assertIn("attempt-1/bootstrap-summary.txt", paths)
+        self.assertIn("attempt-2/native-attachments/acceptance.png", paths)
+        failed, _, _ = self.run_xctest_attempts((65, self.stalled_waiter), (65, self.stalled_waiter))
+        self.assertIn("failed on attempt 2", failed)
+
     def test_xctest_does_not_retry_after_an_assertion_or_app_crash(self):
         for log in (
             "Test Suite 'Acceptance' started at 05:50:52.\n" + self.preparation_exit,
@@ -398,6 +493,11 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             self.preparation_exit.replace("while preparing to run tests", "while running tests"),
             self.preparation_exit.replace("MOVOVisualAcceptance-Runner", "App"),
             self.preparation_exit.replace("signal kill", "signal abort"),
+            "Test Suite 'MOVOAcceptance' started.\n" + self.stalled_waiter,
+            "XCTAssertTrue failed\n" + self.stalled_waiter,
+            self.stalled_waiter.replace("handleStalledWait:", "otherCrash:"),
+            self.stalled_waiter.replace("MOVOVisualAcceptance-Runner (24890)", "App (24890)"),
+            self.stalled_waiter.replace("preparing to run tests", "running tests"),
             "Test Case '-[Acceptance testAppearance]' started.\nXCTAssertTrue failed\n" + self.bootstrap_exit,
             "Test case 'Acceptance.testAppearance()' failed on 'iPad'.\n" + self.bootstrap_exit,
             "MOVOAcceptance.swift:92: error: XCTFail failed\n" + self.bootstrap_exit,
@@ -462,6 +562,14 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             with self.assertRaises(smoke.SmokeFailure):
                 smoke.choose_iphone(old_duo, family)
 
+    def test_prefers_feedback_model_on_newest_runtime_when_installed(self):
+        import json
+        devices = {"devices": {"iOS 27.3": [
+            {"name": "iPhone 17", "udid": "other", "isAvailable": True, "state": "Booted"},
+            {"name": "iPhone 17 Pro Max", "udid": "test", "isAvailable": True},
+        ]}}
+        self.assertEqual("test", smoke.choose_iphone(json.dumps(devices))["udid"])
+
     def test_prefers_booted_iphone(self):
         devices = {
             "devices": {
@@ -483,7 +591,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             ["xcrun", "simctl", "boot", "device1"],
             ["xcrun", "simctl", "bootstatus", "device1", "-b"],
         ], [call.args[0] for call in runner.call_args_list])
-        self.assertEqual([90, 90, 450], [call.kwargs["timeout"] for call in runner.call_args_list])
+        self.assertEqual([300, 90, 450], [call.kwargs["timeout"] for call in runner.call_args_list])
 
     def test_failed_recovery_does_not_hide_a_failed_launch(self):
         runner = mock.Mock(side_effect=smoke.SmokeFailure("launch IPC timeout", timed_out=True))
@@ -492,6 +600,15 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=mock.Mock(), recovery=recovery)
         runner.assert_called_once()
         recovery.assert_called_once_with("device1")
+
+    def test_prefers_matching_runtime_over_newer_preview_and_older_default(self):
+        devices = {"devices": {
+            f"com.apple.CoreSimulator.SimRuntime.iOS-{key}": [
+                {"name": "iPhone 17", "udid": key, "isAvailable": True,
+                 "state": "Shutdown" if key == "27-2" else "Booted"}
+            ] for key in ("27-1", "27-2", "27-3")
+        }}
+        self.assertEqual("27-2", smoke.choose_iphone(json.dumps(devices))["udid"])
 
     def test_prefers_newest_ios_runtime_over_booted_older_one(self):
         devices = {"devices": {
@@ -531,7 +648,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=sleeper)
         self.assertEqual([
             mock.call(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
-            mock.call(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
+            mock.call(["xcrun", "simctl", "shutdown", "device1"], timeout=300),
             mock.call(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
             mock.call(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),
@@ -605,7 +722,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertEqual([
             mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
             mock.call.diagnose("device1", 1),
-            mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
+            mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=300),
             mock.call.runner(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call.runner(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
             mock.call.runner(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),

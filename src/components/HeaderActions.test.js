@@ -19,6 +19,14 @@ test('groups utility actions, keeps Plus separate, and preserves click handlers 
   act(() => root.unmount());
 });
 
+test('a count of zero shows no unread dot and never prints a 0', () => {
+  const el = document.createElement('div'); const root = createRoot(el);
+  act(() => root.render(<RootHeader title="Scheduled" onBell={() => {}} onSettings={() => {}} unread={0}
+    action={{ icon: 'plus', label: 'Add', onClick: () => {}, dot: 0 }} />));
+  expect(el.querySelector('.red-dot')).toBeNull();
+  expect([...el.querySelectorAll('button')].map(button => button.textContent).join('')).toBe('');
+  act(() => root.unmount());
+});
 
 test('page-specific wallet edit and quick action icons inherit adaptive currentColor', () => {
   const el = document.createElement('div'); const root = createRoot(el);

@@ -25,7 +25,8 @@ export async function assertOfflineSyncOwner(ownerId){
 }
 export async function fetchOfflineSyncCloud(ownerId){
  await assertOfflineSyncOwner(ownerId);
- const [financial_accounts,transactions]=await Promise.all([listAccounts(),listTransactions()]);
+ const [financial_accounts,transactions]=await Promise.all([listAccounts({ownerId}),listTransactions({ownerId})]);
+ await assertOfflineSyncOwner(ownerId);
  for(const row of [...financial_accounts,...transactions])if(row.user_id && row.user_id!==ownerId)throw Error('Cloud returned an unexpected account owner.');
  return {financial_accounts,transactions};
 }

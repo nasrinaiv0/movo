@@ -15,9 +15,6 @@
 .movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-greeting small {
   color: var(--text);
 }
-.movo-app.has-scenery .home-header:not(.home-hero-ink,.has-galaxy) .home-utility-pill button.home-header-action > .movo-icon {
-  color: color-mix(in srgb, var(--accent-ink) 38%, var(--text)) !important;
-}
 .movo-app .screen .balance-card.notched .balance-label .plain-icon {
   min-width: 44px;
   min-height: 44px;

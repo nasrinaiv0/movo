@@ -30,7 +30,7 @@ Google requires a single complete disclosure across every live version and locat
 | Photos / files | Optional receipts, QR uploads and generated files | Optional | Storage processor and local-only paths |
 | App activity > App interactions | Product instrumentation only if enabled | Verify | SDK inventory and debug logging |
 | App info and performance > Crash logs / diagnostics | Troubleshooting | Verify | Error logging data minimization |
-| Device or other IDs | Device-related identifiers for security, fraud and sync | Verify | Native APIs, notification, referrals, analytics |
+| Device or other IDs | Device-related identifiers for security, fraud and sync | Verify | Native APIs, notification, referrals, analytics. From 2026-12-22 the referral check sends a one-way code made from the app-scoped Android ID (fraud prevention, required for referral points only, kept after account deletion): declare Device or other IDs as collected before releasing that build |
 | Location | IP-derived approximate location or explicit profile fields | Verify | Do not claim precise location absent evidence |
 
 Review per row: collection, sharing, required/optional, account management/functionality/security/analytics purpose, encryption in transit, deletion requests, SDK subprocessors and processing region. A store payment processor collecting full payment credentials directly is different from MOVO processing billing entitlement metadata.

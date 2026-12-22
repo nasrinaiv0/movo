@@ -70,7 +70,7 @@ test('AI sharing can be withdrawn in Settings; enabling it opens chat consent wi
 
 
 describe('Settings header icon treatment', () => {
-  test('renders the back control as a circular header action using the accent theme', () => {
+  test('renders the shared Back action with an accessible icon', () => {
     const container = document.createElement('div'); document.body.appendChild(container);
     const root = createRoot(container);
     act(() => root.render(<Settings c={makeContext()} />));

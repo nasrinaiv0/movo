@@ -5,6 +5,7 @@ import { maskedMembershipNumber, safeLoyaltyPoints } from '../lib/loyaltyCards';
 import { PATTERN_HEIGHT, PATTERN_WIDTH, cardPattern } from '../lib/cardPatterns';
 import { t as tr } from '../lib/i18n';
 import './LoyaltySheet.css';
+import { getFormatLocale } from '../lib/format';
 
 /*
  * A membership or rewards card laid out like the merchant cards people carry (owner references, 2026-11-09):
@@ -18,7 +19,7 @@ export default memo(function LoyaltyCardFace({ card, show = true, estimate = 0 }
   const logo = loyaltyLogoUrl(card.name);
   const unit = card.pointsUnit || (card.type === 'tokens' ? 'tokens' : 'points');
   const label = loyaltyTypeLabel(card);
-  const value = show ? safeLoyaltyPoints(card.points).toLocaleString(undefined, { maximumFractionDigits: 2 }) : '••••';
+  const value = show ? safeLoyaltyPoints(card.points).toLocaleString(getFormatLocale(), { maximumFractionDigits: 2 }) : '••••';
   // The person's own program name wins; otherwise the merchant's program title, otherwise the card type.
   const program = card.program && card.program !== card.name ? card.program : palette.program || label;
   // Each card's own geometric pattern, the same everywhere the card appears.
@@ -60,7 +61,7 @@ export default memo(function LoyaltyCardFace({ card, show = true, estimate = 0 }
     </span>
     <span className="loyalty-card-footer">
       <span className="loyalty-card-points"><strong>{value}</strong><small>{unit}</small></span>
-      {!!estimate && <span className="loyalty-card-estimate">{show ? '+' + estimate.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '••••'} est.</span>}
+      {!!estimate && <span className="loyalty-card-estimate">{tr('{n} est.', { n: show ? '+' + estimate.toLocaleString(getFormatLocale(), { maximumFractionDigits: 2 }) : '••••' })}</span>}
     </span>
   </span>;
 });

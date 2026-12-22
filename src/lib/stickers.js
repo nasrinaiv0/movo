@@ -1,3 +1,4 @@
+import { stickerView } from './preferenceReplication';
 import { useEffect, useState } from 'react';
 import { WALLPAPERS } from './wallpapers';
 import { originalOnlyAssets, originalArtwork } from './assetRights';
@@ -207,12 +208,16 @@ const MAX_CUSTOM_STICKER_PIXELS = 24_000_000;
 const ALLOWED_CUSTOM_STICKER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
 let customList = [];
 let customGeneration = 0;
-try { customList = JSON.parse(localStorage.getItem(CUSTOM_KEY)) || []; } catch { customList = []; }
+let saveArtwork = null;
+let removals = [];
+// The previous unscoped working key is recovery-only. Never display its
+// contents before the authenticated owner is known.
 const listeners = new Set();
-const saveCustom = () => {
+const saveCustom = (removeId) => {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return false;
-    window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(customList));
+    if(saveArtwork)removals=saveArtwork(customList,removeId);
+    else window.localStorage.setItem(CUSTOM_KEY, JSON.stringify(customList));
     listeners.forEach(fn => fn(customList));
     return true;
   } catch { return false; }
@@ -227,7 +232,7 @@ export const removeCustomSticker = (id) => {
   const next = previous.filter(s => s.id !== id);
   if (next.length === previous.length) return true;
   customList = next;
-  if (!saveCustom()) {
+  if (!saveCustom(id)) {
     customList = previous;
     return false;
   }
@@ -236,17 +241,33 @@ export const removeCustomSticker = (id) => {
 
 /* Cross-device sync: read the list, replace it with a validated copy from the cloud, and hear about changes. */
 export const getCustomStickers = () => customList;
+export const removedStickerIds = () => removals;
+export function activateCustomStickers(list,save,removed=[]){
+  ++customGeneration;
+  saveArtwork=save;
+  removals=removed;
+  customList=stickerView(list);
+  listeners.forEach(fn=>fn(customList));
+}
+export function displaySyncedStickers(list,known){
+  const ids=new Set(known);
+  removals=removals.filter(id=>ids.has(id));
+  customList=stickerView(list);
+  listeners.forEach(fn=>fn(customList));
+}
 export const subscribeCustomStickers = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 // Clear only the runtime view if storage is unavailable during an identity change.
 // The persisted copy remains available for recovery and must not leak into the new view.
 export function resetCustomStickerView() {
   ++customGeneration;
+  saveArtwork=null;
+  removals=[];
   customList = [];
   listeners.forEach(fn => fn(customList));
 }
 export function replaceCustomStickers(list) {
   ++customGeneration;
-  const valid = (Array.isArray(list) ? list : []).filter(s => s && typeof s.id === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s.src || '')).slice(0, 40);
+  const valid = stickerView(Array.isArray(list)?list:[]);
   const previous = customList;
   customList = valid;
   if (!saveCustom()) { customList = previous; return false; }
@@ -312,9 +333,9 @@ export function addCustomSticker(file) {
         let lum = 0; let n = 0;
         for (let i = 0; i < px.length; i += 64) { lum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]; n += 1; }
         const baseName = String(file.name || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\.[^.]+$/, '').trim();
-        const sticker = { id: `custom-${Date.now()}`, name: baseName.slice(0, 24) || 'My sticker', src: canvas.toDataURL('image/jpeg', 0.92), ink: n && lum / n > 150 ? 'dark' : 'light', custom: true };
+        const sticker = { id: 'custom-'+(globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2)), name: baseName.slice(0, 24) || 'My sticker', src: canvas.toDataURL('image/jpeg', 0.92), ink: n && lum / n > 150 ? 'dark' : 'light', custom: true };
         const previous = customList;
-        customList = [sticker, ...previous].slice(0, 8);
+        customList = [sticker, ...previous];
         if (!saveCustom()) {
           customList = previous;
           throw new Error(tr('The sticker could not be saved on this device. Browser storage may be full or unavailable; remove a large sticker or free storage, then try again.'));

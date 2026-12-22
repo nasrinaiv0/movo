@@ -15,6 +15,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ios_toolchain import VERSION as SDK_VERSION
 from native_evidence import EvidenceError, fresh_capture_destination, require_png
 
 
@@ -82,8 +83,6 @@ def choose_iphone(simulator_json, family="iphone"):
         data = json.loads(simulator_json)
         phones = []
         for runtime, devices in data["devices"].items():
-            # Prefer the newest installed iOS runtime. The runner may ship older
-            # runtimes that don't match the selected Xcode version.
             match = re.search(r"(?:^|[.])iOS[- ](\d+)[._-](\d+)", runtime)
             version = tuple(map(int, match.groups())) if match else (-1, -1)
             for device in devices:
@@ -105,8 +104,11 @@ def choose_iphone(simulator_json, family="iphone"):
     return sorted(
         phones,
         key=lambda device: (
+            # Use the matching runtime ahead of any newer previews installed on the host.
+            device["_version"] != tuple(map(int, SDK_VERSION.split("."))),
             -device["_version"][0],
             -device["_version"][1],
+            device.get("name") != "iPhone 17 Pro Max",
             device.get("state") != "Booted",
             device.get("name", ""),
         ),
@@ -127,10 +129,15 @@ def settle_after_boot(booted_at, *, clock=time.monotonic, sleeper=time.sleep,
     return remaining
 
 
-def shutdown_device(device_id, *, runner=run_command):
+# One hosted shutdown can take minutes, both after the tests (ab230f21) and while recovering a simulator that has
+# already stopped answering (d5b2e35e: MOVO was never launched). It is still required, and a timeout still fails.
+SHUTDOWN_SECONDS = 300
+
+
+def shutdown_device(device_id, *, runner=run_command, timeout=SHUTDOWN_SECONDS):
     """XCTest can shut down the target before cleanup. Confirm the exact UDID in that case."""
     try:
-        runner(["xcrun", "simctl", "shutdown", device_id], timeout=90)
+        runner(["xcrun", "simctl", "shutdown", device_id], timeout=timeout)
     except SmokeFailure as error:
         if error.returncode != 149 or "Unable to shutdown device in current state: Shutdown" not in str(error):
             raise
@@ -154,7 +161,7 @@ def recover_stalled_simulator(device_id, *, runner=run_command):
 
 def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, evidence, *,
                                    require_duo=False, xcodebuild=subprocess.run, runner=run_command, sleeper=time.sleep):
-    """Retry one killed XCTest runner only during startup, before any suite or case starts."""
+    """Retry one killed or stalled XCTest runner only during startup, before any suite or case starts."""
     for attempt in (1, 2):
         attempt_dir = evidence / f"attempt-{attempt}"
         attempt_dir.mkdir(parents=True)
@@ -200,8 +207,10 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
             and status == 65
             and re.search(
                 r"^[ \t]*MOVOVisualAcceptance-Runner \(\d+\) encountered an error "
-                r".*Early unexpected exit, operation never finished bootstrapping"
-                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)\s*$",
+                r"(?:.*Early unexpected exit, operation never finished bootstrapping"
+                r".*Test crashed with signal kill (?:before establishing connection|while preparing to run tests)\.\)\)"
+                r"|\(The test runner crashed while preparing to run tests: MOVOVisualAcceptance-Runner "
+                r"at -\[XCTWaiter\(StallHandling\) handleStalledWait:\]\))\s*$",
                 output, re.MULTILINE,
             )
             and not re.search(
@@ -218,7 +227,7 @@ def run_xctest_with_bootstrap_retry(device_id, derived_data, result_root, eviden
                 (attempt_dir / "bootstrap-summary.txt").write_text(summary[:16384])
             except SmokeFailure as error:
                 print(f"::warning::Could not read the failed XCTest summary: {error}", flush=True)
-        print("::warning::XCTest runner was killed during startup. Restarting the selected simulator for one retry.",
+        print("::warning::XCTest runner failed during startup. Restarting the selected simulator for one retry.",
               flush=True)
         recover_stalled_simulator(device_id, runner=runner)
         sleeper(POST_BOOT_SETTLE_SECONDS)
@@ -486,7 +495,7 @@ def main():
         if not re.fullmatch(r"[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}", args.device):
             parser.error("An explicit simulator UDID is required")
         try:
-            shutdown_device(args.device)
+            shutdown_device(args.device, timeout=SHUTDOWN_SECONDS)
         except (SmokeFailure, OSError) as error:
             print(f"::error::{error}", file=sys.stderr)
             return 1

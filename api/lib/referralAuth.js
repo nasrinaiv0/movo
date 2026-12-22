@@ -1,4 +1,6 @@
 'use strict';
+const activeSession = require('../_lib/activeSession');
+
 const { createClient } = require('@supabase/supabase-js');
 
 const pointsEnabled = () => process.env.MOVO_REFERRAL_POINTS_ENABLED === 'true';
@@ -27,7 +29,7 @@ async function clients(req) {
   if (!url || !anon || !service) return { error: 'service_unavailable', status: 503 };
   const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
   const auth = createClient(url, anon, options), admin = createClient(url, service, options);
-  const { data, error } = await auth.auth.getUser(token);
+  const { data, error } = await activeSession(auth, token);
   if (error || !data?.user?.id) return { error: 'sign_in_required', status: 401 };
   const user = data.user;
   return { admin, userId: user.id, verified: !user.is_anonymous && Boolean(user.email_confirmed_at || user.phone_confirmed_at) };

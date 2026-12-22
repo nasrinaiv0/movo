@@ -14,8 +14,10 @@ export function usePlanEntitlement(session) {
   sessionRef.current = session;
   const pending = useRef(null);
   const cacheWrite = useRef(Promise.resolve());
-  const refresh = useCallback(async () => {
-    const session = sessionRef.current;
+  const refresh = useCallback(async (requestContext) => {
+    // Auth events can start hydration before React renders the new owner.
+    // Event listeners and store purchase callbacks must never supply identity.
+    const session = requestContext?.forSession || sessionRef.current;
     const id = session?.user?.id;
     if (!id || !session?.access_token) { checkedRef.current = null; setCheckedOwner(null); return null; }
     // Share concurrent startup/resume checks only for this exact session.

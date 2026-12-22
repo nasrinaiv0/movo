@@ -21,6 +21,10 @@ jest.mock('./lib/nativePurchases', () => ({
 jest.mock('./lib/hybridWorkspaceRecovery', () => ({
   recoverHybridWorkspace: jest.fn(() => new Promise(resolve => { mockReleaseRecovery = resolve; })),
 }));
+jest.mock('./lib/liveSessions',()=>({
+  ...jest.requireActual('./lib/liveSessions'),
+  readPulse:async owner=>({owner,session:'e'.repeat(64),version:null}),
+}));
 jest.mock('./lib/supabaseClient', () => ({
   supabaseConfigured: true,
   supabase: {
@@ -30,9 +34,9 @@ jest.mock('./lib/supabaseClient', () => ({
 }));
 jest.mock('./lib/financeRepository', () => ({
   getCurrentSession: jest.fn(), deleteMyAccount: jest.fn(), signOut: jest.fn(),
-  listAccounts: async () => [], listTransactions: async () => [],
+  listAccounts: jest.fn(async () => []), listTransactions: jest.fn(async () => []),
   listBudgets: async () => [], listAutomationInbox: async () => [],
-  loadPreferences: async () => null, savePreferences: async () => null, savePreferencesIfUnchanged: async () => ({ updated_at: 'saved' }),
+  loadPreferences: jest.fn(async () => null), savePreferences: async () => null, savePreferencesIfUnchanged: jest.fn(async () => ({ updated_at: 'saved' })),
   purgeArchivedAutomations: async () => null, listArchivedAutomations: async () => [],
 }));
 jest.mock('./lib/localAttachments', () => ({
@@ -48,11 +52,11 @@ jest.mock('./lib/billsRepository', () => ({ listBills: async () => [], listOccur
 // eslint-disable-next-line import/first
 import App from './App';
 // eslint-disable-next-line import/first
-import { saveOfflineWorkspace } from './lib/offlineWorkspaceStore';
+import { saveOfflineWorkspace, loadOfflineWorkspace } from './lib/offlineWorkspaceStore';
 // eslint-disable-next-line import/first
 import { recoverHybridWorkspace } from './lib/hybridWorkspaceRecovery';
 // eslint-disable-next-line import/first
-import { deleteMyAccount, getCurrentSession, signOut } from './lib/financeRepository';
+import { deleteMyAccount, getCurrentSession, signOut, listAccounts, listTransactions, loadPreferences, savePreferencesIfUnchanged } from './lib/financeRepository';
 // eslint-disable-next-line import/first
 import { removeLocalAttachments } from './lib/localAttachments';
 
@@ -69,7 +73,17 @@ const nav = (container, name) => click(container, name);
 describe('sign-in session handoff', () => {
   jest.setTimeout(15000);
   let container; let root;
-  const session = { user: { id: OWNER, email: 'owner@example.test' }, access_token: 'complete-session-token' };
+  async function finishRecovery(selector) {
+    await act(async()=>{mockReleaseRecovery();});
+    // The journal uses IndexedDB and finishes on a later task. Wait for the
+    // actual recovery outcome before testing controls or fallback actions.
+    for(let i=0;i<100&&!container.querySelector(selector);i+=1){
+      await act(async()=>{await new Promise(resolve=>setTimeout(resolve,10));});
+    }
+    expect(container.querySelector(selector)).not.toBeNull();
+  }
+  const token = signature => 'eyJhbGciOiJub25lIn0.' + btoa(JSON.stringify({session_id:'123e4567-e89b-42d3-a456-426614174080'})).replace(/=+$/,'') + '.' + signature;
+  const session = { expires_at: Math.floor(Date.now()/1000)+3600, user: { id: OWNER, email: 'owner@example.test' }, access_token: token('initial') };
   beforeEach(async () => {
     await clearHybridOwner(OWNER);
     localStorage.clear();
@@ -112,9 +126,33 @@ describe('sign-in session handoff', () => {
     expect(mockGetEntitlements).toHaveBeenCalledWith(session);
     await nav(container, 'Wallet');
     expect(container.textContent).toContain('₱5,000.00');
-    await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: 'renewed-token' }); await new Promise(resolve => setTimeout(resolve, 10)); });
+    await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: token('renewed') }); await new Promise(resolve => setTimeout(resolve, 10)); });
     expect(container.querySelector('.bottom-nav')).not.toBeNull();
-    expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: 'renewed-token' });
+    expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: token('renewed') });
+  });
+
+  test.each(['expired','unknown'])('a new device restores the server wallet when upload access is %s',async state=>{
+    if(state==='expired')mockGetEntitlements.mockResolvedValue({tier:'free',active:false});
+    else mockGetEntitlements.mockRejectedValue(new Error('Store unavailable'));
+    getCurrentSession.mockResolvedValue(session);
+    const account={id:ACCOUNT,name:'Existing bank',account_type:'bank',currency:'PHP',opening_balance:429.35};
+    const deposit={id:'123e4567-e89b-42d3-a456-426614174003',account_id:ACCOUNT,transaction_type:'income',
+      occurred_at:new Date().toISOString(),currency:'PHP',amount:80,merchant:'Pay'};
+    listAccounts.mockResolvedValue([account]);
+    listTransactions.mockResolvedValue([deposit]);
+    loadPreferences.mockResolvedValue({prefs:{theme:'dark',accent:'green'},stickers:[],updated_at:'rev-1'});
+    try{
+      await act(async()=>{mockAuthCallback('SIGNED_IN',session);await new Promise(resolve=>setTimeout(resolve,15));});
+      expect(container.querySelector('.bottom-nav')).toBeNull();
+      await finishRecovery('.bottom-nav');
+      expect(loadOfflineWorkspace(OWNER).working.transactions).toEqual([deposit]);
+      expect(container.querySelector('.movo-app.theme-dark')).not.toBeNull();
+      await nav(container,'Wallet');
+      expect(container.textContent).toContain('₱509.35');
+      expect(savePreferencesIfUnchanged).not.toHaveBeenCalled();
+    }finally{
+      listAccounts.mockResolvedValue([]);listTransactions.mockResolvedValue([]);loadPreferences.mockResolvedValue(null);
+    }
   });
 
   test('with no connection at all, the saved copy shows at once instead of waiting', async () => {
@@ -131,6 +169,23 @@ describe('sign-in session handoff', () => {
     }
   });
 
+  test('an expired offline session cannot open the saved owner copy', async () => {
+    const working = { financial_accounts: [{id:ACCOUNT,user_id:OWNER,name:'Private bank'}], transactions:[] };
+    saveOfflineWorkspace(OWNER,{version:2,owner:OWNER,baseline:working,working,dirty:false,lastConfirmedAt:'2026-11-10T00:00:00Z'});
+    const online = Object.getOwnPropertyDescriptor(window.navigator, 'onLine');
+    Object.defineProperty(window.navigator, 'onLine', { configurable:true, get:()=>false });
+    try {
+      await act(async()=>{ mockAuthCallback('SIGNED_IN',{...session,expires_at:1}); await new Promise(resolve=>setTimeout(resolve,10)); });
+      await finishRecovery('.movo-restore button');
+      expect(container.querySelector('.bottom-nav')).toBeNull();
+      expect(container.textContent).not.toContain('Private bank');
+      expect(container.querySelector('.movo-restore button')).not.toBeNull();
+    } finally {
+      if(online)Object.defineProperty(window.navigator,'onLine',online);
+      else delete window.navigator.onLine;
+    }
+  });
+
   test('a signed-in user in device mode can open account deletion without a cloud entitlement', async () => {
     const working = { financial_accounts: [], transactions: [] };
     saveOfflineWorkspace(OWNER, { version: 2, owner: OWNER, baseline: working, working, dirty: false, lastConfirmedAt: '2026-11-10T00:00:00Z' });
@@ -139,7 +194,7 @@ describe('sign-in session handoff', () => {
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
     try {
     await act(async () => { mockAuthCallback('SIGNED_IN', session); await new Promise(resolve => setTimeout(resolve, 10)); });
-    await act(async () => { mockReleaseRecovery(); });
+    await finishRecovery('.bottom-nav');
     await nav(container, 'Menu');
     await click(container, 'Settings');
     await click(container, 'Delete Account');
@@ -152,7 +207,7 @@ describe('sign-in session handoff', () => {
   test('a different owner cannot see another account cache while first cloud load is pending', async () => {
     const working = { financial_accounts: [{ id: ACCOUNT, user_id: OWNER, name: 'Private bank', account_type: 'bank' }], transactions: [] };
     saveOfflineWorkspace(OWNER, { version: 2, owner: OWNER, baseline: working, working, dirty: false, lastConfirmedAt: '2026-11-10T00:00:00Z' });
-    await act(async () => { mockAuthCallback('SIGNED_IN', { ...session, user: { id: 'different-owner' } }); await new Promise(resolve => setTimeout(resolve, 10)); });
+    await act(async () => { mockAuthCallback('SIGNED_IN', { ...session, user: { id: '623e4567-e89b-42d3-a456-426614174002' } }); await new Promise(resolve => setTimeout(resolve, 10)); });
     await act(async () => { mockReleaseRecovery(); });
     expect(container.querySelector('.movo-session-splash')).not.toBeNull();
     expect(container.textContent).not.toContain('Private bank');

@@ -13,8 +13,6 @@ export default [
   ["No-spend challenge","Hamon na walang gastos","تحدي عدم الإنفاق","零消费挑战","Reto sin gastos","Sfida senza spese","Spar-Challenge","Défi sans dépenses","Desafio sem gastos","支出ゼロチャレンジ","무지출 챌린지","बिना खर्च की चुनौती"],
   ["Future balance","Balanse sa hinaharap","الرصيد المتوقع","未来余额","Saldo futuro","Saldo futuro","Künftiger Kontostand","Solde futur","Saldo futuro","将来の残高","미래 잔액","भावी शेष राशि"],
   ["Living companion","Kasamang may buhay","الرفيق المتحرك","互动伙伴","Compañero animado","Compagno animato","Animierter Begleiter","Compagnon animé","Companheiro animado","動くパートナー","움직이는 친구","जीवंत साथी"],
-  ["Cost basis","Batayang halaga","أساس التكلفة","成本基础","Coste de adquisición","Costo di acquisto","Anschaffungskosten","Coût de base","Custo de aquisição","取得原価","취득 원가","लागत आधार"],
-  ["Crypto market","Merkado ng crypto","سوق العملات المشفرة","加密货币市场","Mercado de criptomonedas","Mercato delle criptovalute","Kryptomarkt","Marché des cryptomonnaies","Mercado de criptomoedas","暗号資産市場","암호화폐 시장","क्रिप्टो बाज़ार"],
   ["Gain / loss","Kita o lugi","ربح أو خسارة","盈亏","Ganancia o pérdida","Utile o perdita","Gewinn oder Verlust","Gain ou perte","Ganho ou perda","損益","손익","लाभ या हानि"],
   ["Through yesterday","Hanggang kahapon","حتى أمس","截至昨天","Hasta ayer","Fino a ieri","Bis gestern","Jusqu’à hier","Até ontem","昨日まで","어제까지","कल तक"],
   ["Same days last week","Kaparehong mga araw noong nakaraang linggo","الأيام نفسها من الأسبوع الماضي","上周同期","Mismos días de la semana pasada","Stessi giorni della scorsa settimana","Gleiche Tage der Vorwoche","Mêmes jours la semaine dernière","Mesmos dias da semana passada","先週の同じ曜日","지난주 같은 요일","पिछले हफ़्ते के यही दिन"],

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
 import Icon from '../components/Icon';
-import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction } from '../components/ui';
+import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction, ScrollEdge } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
 import { UpcomingList } from './Subscriptions';
 import { toDay } from '../lib/subscriptions';
@@ -21,8 +21,8 @@ import { GalaxyCollection, GalaxyCompanion } from '../components/GalaxyMascots';
 import { mascotTheme, resolveGalaxy } from '../lib/mascotTheme';
 import { PlushCollection, PlushPortrait, plushExpressionForMood, resolveHomeMascot } from '../components/PlushMascots';
 import { mascotMood, moodMessage } from '../lib/mascotMood';
-import { dayKey, money, monthLabel, shown } from '../lib/format';
-import { t as tr } from '../lib/i18n';
+import { dayKey, money, monthLabel, shown, getFormatLocale } from '../lib/format';
+import { t as tr, getLanguage } from '../lib/i18n';
 import { fontScaleOf } from '../lib/fontPrefs';
 import { usePlan } from '../lib/PlanContext';
 import { HERO_FEATURE, resolveHero } from '../lib/homeHero';
@@ -65,7 +65,22 @@ function toMascot(file) {
 }
 
 const SessionHome = React.lazy(()=>import('../companion/widgets/SessionHome'));
-export default function Home({ c }) {
+// Keep the columns independent so a tall chart or long list of bills
+// never leaves a gap in its neighbour. EditableBoxes owns the actual widgets.
+function desktopHome(slots) {
+  const byId = Object.fromEntries(slots.map(slot => [slot.key, slot]));
+  const { balance, summary, flow, recent, spending, planning, budgets, subscriptions, ...rest } = byId;
+  return <>
+    <div className="home-overview">{balance}{summary}</div>
+    <div className="home-columns">
+      <div className="home-activity">{flow}{recent}{spending}</div>
+      <div className="home-planning">{planning}{budgets}{subscriptions}</div>
+    </div>
+    {Object.values(rest)}
+  </>;
+}
+
+export default function Home({ c, desktop = false }) {
   const activity=usePersonal(c,'activities');
   const { announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
@@ -90,10 +105,11 @@ export default function Home({ c }) {
   }, []);
   const [mascotError, setMascotError] = useState('');
   const balanceShown = !(prefs.layouts?.home?.hidden || []).includes('balance');
-  const periodPill = (inBox) => <button type="button" className={`home-period-filter${inBox ? ` in-notch${fontScaleOf(prefs.fontSize) > 1 ? ' short' : ''}` : showPeriodOnTop ? '' : ' is-hidden'}`} aria-label={`${monthName(homeMonthKey)} · ${tr('Filter Home by month and year')}`} aria-haspopup="dialog" aria-hidden={!inBox && !showPeriodOnTop} tabIndex={inBox || showPeriodOnTop ? 0 : -1} onClick={() => setPeriodSheet(true)}>
+  const periodPill = (inBox) => <button type="button" className={`home-period-filter${inBox ? ` in-notch${fontScaleOf(prefs.fontSize) > 1 ? ' short' : ''}` : showPeriodOnTop ? '' : ' is-hidden'}`} aria-haspopup="dialog" aria-hidden={!inBox && !showPeriodOnTop} tabIndex={inBox || showPeriodOnTop ? 0 : -1} onClick={() => setPeriodSheet(true)}>
     <span className="home-period-icon"><Icon name="calendar" size={15} /></span>
     {/* Small phones and larger text sizes get the short month ("Nov 2026") so the pill never covers the balance's eye button. */}
     <span className="home-period-current"><span className="period-long">{monthName(homeMonthKey)}</span><span className="period-short">{monthLabel(homeMonthKey)}</span></span>
+    <span className="sr-only">{tr('Filter Home by month and year')}</span>
     <Icon name="chevron" size={13} className="home-period-chevron" />
   </button>;
   const file = useRef(null);
@@ -113,7 +129,7 @@ export default function Home({ c }) {
   };
   const selectedYear = Number((homeMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`).slice(0, 4));
   const selectedMonth = Number((homeMonthKey || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`).slice(5, 7));
-  const monthName = (key) => new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`));
+  const monthName = (key) => new Intl.DateTimeFormat(getLanguage().locale, { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`));
   const chooseMonth = (value) => setHomeMonthKey(`${selectedYear}-${String(value).padStart(2, '0')}`);
   const openMonthTransactions = (filter) => { c.setMonth?.(homeMonthKey); go('Transactions', { filter }); };
   const tiles = [
@@ -141,7 +157,7 @@ export default function Home({ c }) {
   const byAmount = [...breakdown.data].sort((a, b) => b.amount - a.amount);
   const recentFor = (size) => (size === 'M' ? recent : (homeMonthStats?.list || txs).filter(t => t.type !== 'transfer').slice(0, size === 'S' ? 2 : 8));
   const boxes = [
-    { id: 'balance', label: tr('Total balance'), styles: BALANCE_STYLES, node: ({ size, style }) => <NotchedBox className={`card balance-card notched size-${size}`} label={tr('Total balance')} corner={periodPill(true)}>
+    { id: 'balance', label: tr('Total balance'), styles: BALANCE_STYLES, node: ({ size, style }) => <NotchedBox rtl={getLanguage().dir === 'rtl'} className={`card balance-card notched size-${size}`} label={tr('Total balance')} corner={periodPill(true)}>
       <div className="balance-label"><span className="balance-label-text">{tr('Total Balance')}</span>
         <button type="button" className="plain-icon" aria-label={show ? tr('Hide balances') : tr('Show balances')} onClick={() => setShow(!show)}><Icon name="eye" size={18} /></button>
       </div>
@@ -153,7 +169,7 @@ export default function Home({ c }) {
       <button type="button" className="round-button balance-go" aria-label={tr('Open wallet')} onClick={() => go('Wallet')}><Icon name="chevron" size={20} /></button>
     </NotchedBox> },
     { id: 'summary', label: tr('Income, expenses & savings'), sizes: ['S', 'M'], node: ({ size }) => <section className={`stat-grid size-${size}`} aria-label={tr('Financial summary')}>
-      {tiles.map(t => <button type="button" className={`card stat-card is-link tint-${t.tone}${t.value ? '' : ' is-zero'}`} key={t.label} onClick={t.open} aria-label={tr('Open {label}', { label: t.label })}>
+      {tiles.map(t => <button type="button" className={`card stat-card is-link tint-${t.tone}${t.value ? '' : ' is-zero'}`} key={t.label} onClick={t.open}>
         <div className="stat-head"><span className={`stat-icon tone-${t.tone}`}><Icon name={t.icon} size={15} strokeWidth={2.2} /></span><span>{tr(t.label)}</span></div>
         <strong><Money value={t.value} show={show} /></strong>
         {size !== 'S' && <Trend value={t.delta} />}
@@ -168,7 +184,7 @@ export default function Home({ c }) {
         : <button type="button" className="budget-empty" onClick={() => go('Subscriptions')}><Icon name="refresh" size={20} /><span><strong>{tr('Track your subscriptions')}</strong><small>{tr('See every renewal before it charges.')}</small></span></button>}
     </section> },
     { id: 'spending', label: tr('Spending this month'), styles: SPENDING_STYLES, node: ({ size, style }) => <section aria-label={tr('Spending overview')}>
-      <SectionTitle action={tr('See All')} onAction={() => go('Transactions', { filter: 'Expenses' })} icon="chart">{tr('Spending')} This Month · {monthName(homeMonthKey)}</SectionTitle>
+      <SectionTitle action={breakdown.data.length > 0 && tr('See All')} onAction={() => go('Transactions', { filter: 'Expenses' })} icon="chart">{tr('Spending This Month')} · {monthName(homeMonthKey)}</SectionTitle>
       <div className={`card spending-card is-${style}`}>
         {!breakdown.data.length ? <p className="empty">{tr('Add expenses to see your category breakdown.')}</p>
           : style === 'bars' ? <CategoryBars data={size === 'S' ? byAmount.slice(0, 3) : byAmount} show={show} />
@@ -179,10 +195,10 @@ export default function Home({ c }) {
       </div>
     </section> },
     { id: 'recent', label: tr('Recent transactions'), node: ({ size }) => { const list = recentFor(size); return <section aria-label={tr('Recent transactions')}>
-      <SectionTitle action={tr('See All')} onAction={() => go('Transactions')} icon="list">{tr('Recent Transactions')}</SectionTitle>
+      <SectionTitle action={list.length > 0 && tr('See All')} onAction={() => go('Transactions')} icon="list">{tr('Recent Transactions')}</SectionTitle>
       <div className="card list-card">
         {list.map(t => <TransactionRow key={t.id} t={t} afterBalances={c.prefs?.showBalanceAfterTransaction !== false ? c.transactionBalances?.get(t.id) : undefined} show={show} refDate={refDate} onOpen={c.openTx} />)}
-        {!list.length && <EmptyAction text={tr('No transactions yet.')} action={tr('Add transaction')} onAction={() => c.setSheet({ name: 'transaction' })} />}
+        {!list.length && <EmptyAction text={tr('No transactions yet.')} action={tr('Add transaction')} onAction={() => c.openForm('expense')} />}
       </div>
     </section>; } },
   ];
@@ -196,10 +212,13 @@ export default function Home({ c }) {
     const homeLayout = prefs.layouts?.home || {};
     const hiddenBoxes = homeLayout.hidden || [];
     const firstBox = arrange(boxes.filter(b => b.node), homeLayout).find(b => !hiddenBoxes.includes(b.id));
+    // Explicit layout choices (including full-width cards) always take precedence.
+    const useColumns = desktop && !homeLayout.order?.length && !hiddenBoxes.length && !Object.keys(homeLayout.sizes || {}).length;
     const hoist = !!hero && !editing && firstBox?.id === 'balance';
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
     const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
       {!hoist && heroEdge}
+      {!(hero && !hoist) && <ScrollEdge />}
       <ChristmasBonnetContext.Provider value={ramOn && costume === 'christmas'}>
         {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
           onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
@@ -237,14 +256,14 @@ export default function Home({ c }) {
         <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
         <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
       </section>}
-      <EditableBoxes title={tr('Home')} boxes={boxes} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
+      <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? desktopHome : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}
     {!editing && <button type="button" className="customize-button" onClick={startEditing}><Icon name="edit" size={16} /> {tr('Customize Home')}</button>}
 
     {periodSheet && <Sheet title={tr('Filter Home by month and year')} onClose={() => setPeriodSheet(false)} label={tr('Filter Home by month and year')} className="home-period-sheet">
       <div className="home-period-options">
-        <label className="home-period-option"><span>{tr('Month')}</span><select aria-label={tr('Select Home month')} value={selectedMonth} onChange={e => chooseMonth(e.target.value)}>{Array.from({ length: 12 }, (_, i) => i + 1).map(m => <option key={m} value={m}>{new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2024, m - 1, 1))}</option>)}</select></label>
+        <label className="home-period-option"><span>{tr('Month')}</span><select aria-label={tr('Select Home month')} value={selectedMonth} onChange={e => chooseMonth(e.target.value)}>{Array.from({ length: 12 }, (_, i) => i + 1).map(m => <option key={m} value={m}>{new Intl.DateTimeFormat(getFormatLocale(), { month: 'long' }).format(new Date(2024, m - 1, 1))}</option>)}</select></label>
         <label className="home-period-option"><span>{tr('Year')}</span><select aria-label={tr('Select Home year')} value={selectedYear} onChange={e => setHomeMonthKey(`${e.target.value}-${String(selectedMonth).padStart(2, '0')}`)}>{Array.from(new Set([...homeYears, selectedYear])).sort((a, b) => b - a).map(y => <option key={y} value={y}>{y}</option>)}</select></label>
       </div>
     </Sheet>}

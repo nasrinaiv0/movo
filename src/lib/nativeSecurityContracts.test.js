@@ -40,7 +40,15 @@ test('vulnerability disclosure has a publicly deployable security.txt', () => {
 
 test('phone-automation device keys cannot be mirrored into native preferences', () => {
   const source = fromRoot('src/App.js');
-  expect(source).toContain('savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefs), getCustomStickers())');
+  expect(source).toContain('savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers(),localStorage,prefsSync.current.confirmed)');
+  expect(source).toContain('savePreferenceScope(previousOwner, sanitizeNativePreferenceCache(previous.prefs)');
+  expect(source).toContain('saveAcknowledgedPreferenceScope(userId,sanitizeNativePreferenceCache(next),snapshot.oversize?getCustomStickers():images,');
+  expect(source).toContain('const clean=sanitizeNativePreferenceCache(merged)');
+  expect(source).toContain('saveAcknowledgedPreferenceScope(owner,clean,art,remote.base,remote.stamp,localStorage,remote.stickerIds)');
+  expect(source).toContain('savePreferenceScope(owner,clean,art,localStorage,checkpointFor(remote))');
+  const owner=fromRoot('src/lib/ownerPreferences.js');
+  expect(owner).toContain('prefs:sanitizeNativePreferenceCache(value.prefs)');
+  expect(owner).toContain('base:cloudSafePreferences(value.confirmed.base)');
   expect(source).toContain('saveNativeAutomationKey');
   const vault = fromRoot('src/lib/nativeAutomationKey.js');
   expect(vault).toContain('delete clone.autoLogKey');

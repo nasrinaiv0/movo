@@ -1,3 +1,5 @@
+
+const activeSession = require('./_lib/activeSession');
 const { hasPlan } = require('./lib/planAccess');
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
@@ -106,7 +108,7 @@ module.exports = async function handler(req, res) {
     if (action === 'register') {
       const deviceKey = typeof body.deviceKey === 'string' ? body.deviceKey : '';
       if (!token || !KEY_RE.test(deviceKey)) return json(res, 400, { error: 'invalid_registration' });
-      const { data: authData, error: authError } = await api.auth.auth.getUser(token);
+      const { data: authData, error: authError, sessionHandle } = await activeSession(api.auth, token);
       if (authError || !authData?.user?.id) return json(res, 401, { error: 'sign_in_required' });
       if (!(await hasPlan(api.admin, authData.user.id, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
       const tokenHash = sha256(deviceKey);
@@ -121,6 +123,7 @@ module.exports = async function handler(req, res) {
       // The unique key arbitrates simultaneous first registrations. A retry
       // may change metadata but must never transfer or reactivate a credential.
       const metadata = {
+        session_handle: sessionHandle,
         label: body.platform === 'android' ? 'Android automation' : 'iOS Shortcuts',
         default_account_id: defaultAccountId
       };
@@ -149,7 +152,7 @@ module.exports = async function handler(req, res) {
         || (body.enabled !== undefined && typeof body.enabled !== 'boolean')) {
         return json(res, 400, { error: 'invalid_registration' });
       }
-      const { data: authData, error: authError } = await api.auth.auth.getUser(token);
+      const { data: authData, error: authError } = await activeSession(api.auth, token);
       const owner = authData?.user?.id;
       if (authError || !owner) return json(res, 401, { error: 'sign_in_required' });
       if (body.enabled === true && !(await hasPlan(api.admin, owner, 'pro_plus'))) return json(res, 403, { error: 'pro_plus_required' });
@@ -169,9 +172,14 @@ module.exports = async function handler(req, res) {
     const channel = automationSource(body.source);
     const source = SOURCES.has(channel) ? channel : 'notification';
     const fields = source === 'googlepay' ? 'user_id,active,default_account_id,google_pay_enabled' : 'user_id,active,default_account_id';
-    const { data: registered, error: tokenError } = await api.admin.from('movo_automation_tokens').select(fields).eq('token_hash', tokenHash).maybeSingle();
+    const { data: registered, error: tokenError } = await api.admin.from('movo_automation_tokens').select(fields + ',session_handle').eq('token_hash', tokenHash).maybeSingle();
     if (tokenError) throw tokenError;
     if (!registered?.active) return json(res, 401, { error: 'device_not_registered' });
+    if (registered.session_handle) {
+      const live = await api.admin.rpc('movo_automation_session_active', { p_token_hash: tokenHash });
+      if (live.error) throw live.error;
+      if (live.data !== true) return json(res, 401, { error: 'device_not_registered' });
+    }
     if (source === 'googlepay' && registered.google_pay_enabled !== true) {
       return json(res, 200, { success: false, ignored: true, reason: 'connector_disabled' });
     }

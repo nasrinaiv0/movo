@@ -138,6 +138,7 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
       if (pathname === '/index.html' || bundledFont || bundledScene || [
         '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
         '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
+        '/movo-welcome-v1.webp',
       ].includes(pathname) || /^\/(?:brands\/offline|shadow|wallpapers|mascot|ocr)\//.test(pathname)) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       }

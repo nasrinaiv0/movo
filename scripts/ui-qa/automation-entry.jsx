@@ -3,6 +3,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 import '../../src/AdaptiveLayout.css';
 import '../../src/Workspace.css';
 import AutoLogSheet from '../../src/components/AutoLogSheet';

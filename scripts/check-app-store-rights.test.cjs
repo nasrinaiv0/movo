@@ -40,6 +40,13 @@ test('App Store packaging removes unreviewed build copies, preserves repository 
     const copyVideo = () => fs.copyFileSync(path.join(__dirname, '../public', video), path.join(root, 'build', video));
     assert.throws(() => checkBundle(root), /missing or changed pinned media movo-guide-v3/);
     copyVideo();
+    for (const name of ['movo-welcome-v1.mp4', 'movo-welcome-v1.webp']) {
+      const file = path.join(root, 'build', name);
+      assert.throws(() => checkBundle(root), /missing or changed pinned media movo-welcome/);
+      fs.writeFileSync(file, 'changed');
+      assert.throws(() => checkBundle(root), /missing or changed pinned media movo-welcome/);
+      fs.copyFileSync(path.join(__dirname, '../public', name), file);
+    }
     assert.throws(() => checkBundle(root), /missing or changed pinned media shadow/);
     fs.cpSync(path.join(__dirname, '../public/shadow'), path.join(root, 'build/shadow'), { recursive: true });
     assert.throws(() => checkBundle(root), /missing or changed pinned media seasons/);

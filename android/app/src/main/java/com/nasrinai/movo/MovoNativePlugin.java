@@ -22,6 +22,7 @@ import java.io.FileOutputStream;
 import java.util.UUID;
 import android.os.Build;
 import android.os.PersistableBundle;
+import android.provider.Settings;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
@@ -39,6 +40,7 @@ import com.google.android.play.core.review.ReviewManagerFactory;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -299,6 +301,31 @@ public class MovoNativePlugin extends Plugin {
                 .build();
         generator.init(spec);
         return generator.generateKey();
+    }
+
+    /**
+     * One referral award per device (owner, 2026-12-22). ANDROID_ID belongs to this app's signing key and this device and
+     * stays the same when the app is removed and installed again. JavaScript receives a one-way hash of it. Without a
+     * value the call is rejected: a temporary one would count as a new device.
+     */
+    @PluginMethod
+    public void referralDevice(PluginCall call) {
+        try {
+            final String device = Settings.Secure.getString(getContext().getContentResolver(), Settings.Secure.ANDROID_ID);
+            if (device == null || device.length() < 8) {
+                call.reject("referral_device_unavailable");
+                return;
+            }
+            final byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(("movo-referral-device:v1:android:" + device).getBytes(StandardCharsets.UTF_8));
+            final StringBuilder id = new StringBuilder(digest.length * 2);
+            for (byte b : digest) id.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+            final JSObject result = new JSObject();
+            result.put("id", id.toString());
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("referral_device_unavailable");
+        }
     }
 
     /**

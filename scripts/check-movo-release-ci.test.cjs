@@ -164,7 +164,7 @@ test('each Apple simulator gets a fresh job and the shared gate fails if either 
   assert.ok(apple);
   assert.equal(apple.strategy.matrix.device,
     `\${{ inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}`);
-  assert.equal(apple['runs-on'], "${{ matrix.device == 'Duo' && 'xcode-27' || 'macos-26' }}");
+  assert.equal(apple['runs-on'], "xcode-27");
   assert.equal(apple['timeout-minutes'], 60);
   assert.equal(apple.strategy['fail-fast'], false);
   assert.ok(apple.name.startsWith('build-ios (${{ matrix.device }})'));

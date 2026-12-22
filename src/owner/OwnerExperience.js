@@ -186,7 +186,7 @@ export function SplashPreview({ value, season }) {
   const christmas = season?.id === 'christmas';
   return <div className={'occ-splash-preview' + (colors ? '' : ' system')} data-palette={colors ? 'owner' : undefined} style={splashStyle(colors)} data-season={season?.id || 'none'}>
     {season && !christmas && <SeasonalDecor season={season} className="occ-splash-decor" viewBox="200 0 200 100" aspect="xMidYMin meet" />}
-    <MovoMark animatePalette size={64} />
+    <MovoMark loading className="loading-mark" size={64} />
     <strong>{christmas ? DEFAULT_TITLE : ((value.enabled && value.title.trim()) || DEFAULT_TITLE)}</strong>
     <small>{christmas ? 'Merry Christmas' : ((value.enabled && value.tagline.trim()) || DEFAULT_TAGLINE)}</small>
   </div>;

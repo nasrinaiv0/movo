@@ -6,7 +6,8 @@
 # Usage: frost-header-simulator.sh <base-build-dir> <head-build-dir> <output-dir>
 set -euo pipefail
 BASE_BUILD="$1"; HEAD_BUILD="$2"; OUT="$3"
-WAIT_FOR_RENDER=14
+READY_LIMIT="${READY_LIMIT:-150}"
+SETTLE="${SETTLE:-20}"
 mkdir -p "$OUT"
 WORK="$(mktemp -d)"
 
@@ -18,9 +19,15 @@ qa_copy() { # $1 source build, $2 destination
   var theme = q.get('theme') === 'dark' ? 'dark' : 'light';
   var y = Math.max(0, Math.min(2000, Number(q.get('y')) || 0));
   var prefs = { theme: theme, scenery: 'snow-gray', onboarded: true, tutorialSeen: true, planWelcomeSeen: true,
-    logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-07', legalAcceptedRevision: '2026-12-07-r1' };
+    logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-22', legalAcceptedRevision: '2026-12-22-r1' };
   localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: prefs }));
-  addEventListener('load', function () { setTimeout(function () { scrollTo(0, y); }, 4000); });
+  // Once the app has drawn its screen: scroll, let the header settle, then tell the server this run can be captured.
+  var drawn = setInterval(function () {
+    if (!document.querySelector('main.screen[data-view="Home"]')) return;
+    clearInterval(drawn);
+    setTimeout(function () { scrollTo(0, y); }, 4000);
+    setTimeout(function () { fetch('/qa-ready?run=' + encodeURIComponent(q.get('run'))); }, 6000);
+  }, 250);
 })();
 JS
   # Load the seeding script before the app bundle (same origin, so the page's script policy allows it).
@@ -30,14 +37,15 @@ JS
 
 qa_copy "$BASE_BUILD" "$WORK/base"
 qa_copy "$HEAD_BUILD" "$WORK/head"
-python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>&1 &
+python3 -m http.server 8181 --bind 127.0.0.1 --directory "$WORK/base" >/dev/null 2>>"$WORK/requests.log" &
 BASE_PID=$!
-python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>&1 &
+python3 -m http.server 8182 --bind 127.0.0.1 --directory "$WORK/head" >/dev/null 2>>"$WORK/requests.log" &
 HEAD_PID=$!
 trap 'kill $BASE_PID $HEAD_PID 2>/dev/null || true' EXIT
 
-UDID="$(xcrun simctl list devices available --json | python3 -c '
+UDID="$(xcrun simctl list devices available --json | PYTHONPATH=scripts python3 -c '
 import json, re, sys
+from ios_toolchain import VERSION
 data = json.load(sys.stdin)["devices"]
 best = None
 for runtime, devices in data.items():
@@ -48,7 +56,7 @@ for runtime, devices in data.items():
     for d in devices:
         name = d.get("name", "")
         if name.startswith("iPhone") and "Duo" not in name and d.get("isAvailable", True):
-            rank = (version, "Pro" in name and "Max" not in name)
+            rank = (version == tuple(map(int, VERSION.split("."))), version, "Pro" in name and "Max" not in name)
             if best is None or rank > best[0]:
                 best = (rank, d["udid"], name, runtime)
 if not best:
@@ -57,15 +65,44 @@ print(best[1]); print(best[2], best[3], file=sys.stderr)
 ')"
 xcrun simctl boot "$UDID" 2>/dev/null || true
 xcrun simctl bootstatus "$UDID" -b
-sleep 20
+sleep "$SETTLE"
+
+# CoreSimulator on the hosted Xcode 27 image can take minutes per command, sometimes times out (POSIX 60) and
+# sometimes wedges: one capture once took 38 minutes and used up the job. A normal command needs under five. Stop
+# each one at CALL_LIMIT, restart the simulator and try once more; a second failure still fails the job.
+# macOS has no `timeout`, so perl arms the alarm and then becomes the command.
+CALL_LIMIT="${CALL_LIMIT:-420}"
+limited() { perl -e 'alarm shift; exec @ARGV or exit 127' "$CALL_LIMIT" "$@"; }
+# A fixed wait photographed blank pages whenever the simulator answered quickly, so each capture waits for its page.
+ready_count() { grep -cF "/qa-ready?run=${1##*run=} " "$WORK/requests.log" || true; }
+shoot() {
+  local before deadline
+  before="$(ready_count "$1")"
+  limited xcrun simctl openurl "$UDID" "$1" || return
+  deadline=$((SECONDS + READY_LIMIT))
+  until [ "$(ready_count "$1")" -gt "$before" ]; do
+    if [ "$SECONDS" -ge "$deadline" ]; then echo "the page was not drawn within ${READY_LIMIT}s"; return 1; fi
+    sleep 1
+  done
+  limited xcrun simctl io "$UDID" screenshot "$2"
+}
+# After a restart the simulator shows its Home screen, so the retry opens the page again before the screenshot.
+capture() {
+  shoot "$1" "$2" && return
+  echo "restarting the simulator after a failed or stalled call for $(basename "$2")"
+  rm -f "$2"
+  limited xcrun simctl shutdown "$UDID" || true
+  limited xcrun simctl boot "$UDID" || true
+  limited xcrun simctl bootstatus "$UDID" -b
+  sleep "$SETTLE"
+  shoot "$1" "$2"
+}
 
 for which in base head; do
   port=8181; [ "$which" = head ] && port=8182
   for theme in light dark; do
     for y in 0 260 330; do
-      xcrun simctl openurl "$UDID" "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y"
-      sleep "$WAIT_FOR_RENDER"
-      xcrun simctl io "$UDID" screenshot "$OUT/$which-$theme-$y.png"
+      capture "http://127.0.0.1:$port/?theme=$theme&y=$y&run=$which-$theme-$y" "$OUT/$which-$theme-$y.png"
       echo "captured $which-$theme-$y"
     done
   done

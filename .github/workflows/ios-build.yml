@@ -14,7 +14,7 @@ on:
         type: string
         required: false
       require_duo:
-        description: Require Xcode 27.1+ and an actual iPhone Duo simulator (fails if unavailable)
+        description: Require Xcode 27.2 and an actual iPhone Duo simulator (fails if unavailable)
         type: boolean
         default: false
   pull_request:
@@ -75,8 +75,7 @@ jobs:
     needs: prepare-branding
     if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.branding_sha == '' || needs.prepare-branding.result == 'success') }}
     name: build-ios (${{ matrix.device }})${{ matrix.variant == 'svg-candidate' && ' (svg-candidate)' || '' }}
-    # Only the manually requested, full-display Duo check needs Xcode 27.1+.
-    runs-on: ${{ matrix.device == 'Duo' && 'xcode-27' || 'macos-26' }}
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -90,6 +89,13 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ matrix.variant == 'svg-candidate' && github.event.pull_request.head.sha || github.sha }}
+      - name: Select stable Xcode 27.2 and verify simulator SDKs
+        env:
+          REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
+        run: |
+          args=(--simulator --watch-simulator)
+          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
+          python3 scripts/select-ios-toolchain.py "${args[@]}"
       - name: Prepare isolated exact SVG candidate
         if: matrix.variant == 'svg-candidate'
         uses: ./.github/actions/svg-candidate-acceptance
@@ -103,6 +109,7 @@ jobs:
         run: npx --yes npm@11.19.1 ci
       - name: Validate iOS distribution contract
         run: |
+          python3 scripts/apple-release/release.py tools
           node --test scripts/check-ios-release-readiness.test.cjs scripts/check-app-store-rights.test.cjs
           # Exercise the IPA metadata and packaging checks on macOS with no signing environment.
           node scripts/check-store-compliance.cjs apple build
@@ -132,15 +139,6 @@ jobs:
         run: npm run build:app-store
       - name: Copy the web app into the iOS project
         run: npx cap sync ios
-      - name: Select newest installed stable Xcode and report Duo toolchain availability
-        env:
-          REQUIRE_DUO: ${{ matrix.device == 'Duo' && 'true' || 'false' }}
-        run: |
-          args=()
-          if [[ "$REQUIRE_DUO" == "true" ]]; then args+=(--require-duo); fi
-          python3 scripts/select-ios-toolchain.py "${args[@]}"
-      - name: Show Xcode version
-        run: xcodebuild -version
       - name: Compile Apple Watch companion for watchOS Simulator (unsigned)
         if: matrix.device == 'iPhone'
         run: python3 scripts/apple-release/check_targets.py watch
@@ -151,7 +149,9 @@ jobs:
         env:
           MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + Apple Watch' || 'iPhone only' }}
         run: python3 scripts/apple-release/check_targets.py ios
-      - name: Compile for the iOS simulator (unsigned)
+      # Run the initial install with the same local simulator identity as
+      # XCTest. An unsigned Debug app has no Keychain access during cold boot.
+      - name: Compile for the iOS simulator (ad hoc, no team or profile)
         run: |
           set -o pipefail
           xcodebuild \
@@ -161,8 +161,13 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/movo-derived-data" \
-            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
             build | tail -n 200
+          app="$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app"
+          codesign --verify --strict "$app"
+          codesign --display --verbose=4 "$app" 2>&1 | grep -Fx 'Signature=adhoc'
       - name: Compile unsigned Release for physical iOS target
         if: matrix.device == 'iPhone'
         # This catches production-only Swift/Capacitor compilation defects; it is not a signed IPA.
@@ -234,18 +239,14 @@ jobs:
           DEVICE=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True))["udid"])')
           echo "MOVO_IPHONE_DEVICE=$DEVICE" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/movo-ios-smoke"
-          RESULT="$RUNNER_TEMP/movo-native-visual.xcresult"
-          set +e
-          xcodebuild -project ios/App/App.xcodeproj -scheme MOVOVisualAcceptance -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/movo-derived-data" -resultBundlePath "$RESULT" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= test > "$RUNNER_TEMP/movo-ios-smoke/native-visual.log" 2>&1
-          STATUS=$?
-          set -e
-          tail -n 120 "$RUNNER_TEMP/movo-ios-smoke/native-visual.log"
-          if [ -d "$RESULT" ]; then
-            xcrun xcresulttool export attachments --path "$RESULT" --output-path "$RUNNER_TEMP/movo-ios-smoke/native-attachments"
-          fi
+          STATUS=0
+          python3 scripts/ios-simulator-smoke.py xctest \
+            --device "$DEVICE" \
+            --derived-data "$RUNNER_TEMP/movo-derived-data" \
+            --results "$RUNNER_TEMP/movo-iphone-visual-results" \
+            --evidence "$RUNNER_TEMP/movo-ios-smoke" || STATUS=$?
           python3 scripts/verify_ios_web_bundle.py --bundle "$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app/public" --checkout "$(git rev-parse HEAD)" --pr-head "${{ github.event.pull_request.head.sha }}" --output "$RUNNER_TEMP/movo-ios-smoke/xctest-web-provenance.json"
           test "$STATUS" -eq 0
-          test -n "$(find "$RUNNER_TEMP/movo-ios-smoke/native-attachments" -type f -name '*.png' -print -quit)"
       - name: Upload simulator smoke-test screenshot
         if: always() && matrix.device == 'iPhone'
         uses: actions/upload-artifact@v4
@@ -309,6 +310,28 @@ jobs:
             Duo) test "$DUO_TEST" = success ;;
             *) exit 1 ;;
           esac
+      - name: Preserve unsigned iOS 27 device and simulator products
+        if: matrix.device == 'iPhone' && matrix.variant == 'baseline' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/movo-unsigned"
+          mkdir -p "$OUT"
+          device="$RUNNER_TEMP/movo-release-derived-data/Build/Products/Release-iphoneos/App.app"
+          simulator="$RUNNER_TEMP/movo-derived-data/Build/Products/Debug-iphonesimulator/App.app"
+          python3 scripts/apple-release/unsigned_builds.py "$device" "$simulator" > "$OUT/products.json"
+          ditto -c -k --keepParent "$device" "$OUT/MOVO-Device-Unsigned.zip"
+          ditto -c -k --keepParent "$simulator" "$OUT/MOVO-Simulator.zip"
+          cd "$OUT"
+          shasum -a 256 *.zip > SHA256SUMS
+      - name: Upload unsigned iOS products
+        if: matrix.device == 'iPhone' && matrix.variant == 'baseline' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: MOVO-iOS-27-unsigned
+          path: ${{ runner.temp }}/movo-unsigned/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
       - name: Collect bounded CoreSimulator failure diagnostics
         if: ${{ failure() && !cancelled() }}
         run: python3 scripts/ios_failure_diagnostics.py --output "$RUNNER_TEMP/movo-ios-failure-diagnostics"

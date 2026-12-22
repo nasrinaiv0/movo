@@ -399,6 +399,14 @@ export const CATALOG = [
     "chatgpt.com"
   ],
   [
+    "ChatGPT Business",
+    "AI Tools",
+    "#10a37f",
+    "",
+    "",
+    "chatgpt.com"
+  ],
+  [
     "Claude",
     "AI Tools",
     "#d97757",
@@ -1797,7 +1805,12 @@ export function summarize(subs, ref, toBase = (v) => v) {
   };
 }
 
-export const catalogFor = (name = '') => CATALOG.find(c => c.name.toLowerCase() === String(name).toLowerCase());
+// Case, spaces and symbols do not tell services apart: "icloud" and "iCloud" are both iCloud+.
+const catalogKey = (name) => String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const catalogFor = (name = '') => {
+  const key = catalogKey(name);
+  return key ? CATALOG.find(c => catalogKey(c.name) === key) : undefined;
+};
 
 
 /** Restore the exact previous renewal date when its payment transaction is reversed. */
