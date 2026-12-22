@@ -2,6 +2,7 @@ import UIKit
 import Capacitor
 import LocalAuthentication
 import Security
+import CryptoKit
 import StoreKit
 import UniformTypeIdentifiers
 import ImageIO
@@ -23,6 +24,7 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "secureSet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureGet", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "secureRemove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "referralDevice", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setAppIcon", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getAppIconState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "consumeWearRequest", returnType: CAPPluginReturnPromise),
@@ -270,6 +272,41 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         call.resolve()
+    }
+
+    // One referral award per device (owner, 2026-12-22). A random value of its own, in this device's Keychain only, which
+    // iOS currently keeps when the app is deleted. Sign-out must not remove it, so it is not an auth key. JavaScript
+    // receives a one-way hash. A read or write failure is reported: a temporary value would count as a new device.
+    private let referralDeviceQuery: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "com.nasrinai.movo.referral-device.v1",
+        kSecAttrAccount as String: "device"
+    ]
+
+    private func storedReferralDevice() -> (status: OSStatus, value: Data?) {
+        var query = referralDeviceQuery
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        return (status, item as? Data)
+    }
+
+    @objc func referralDevice(_ call: CAPPluginCall) {
+        var stored = storedReferralDevice()
+        if stored.status == errSecItemNotFound {
+            var add = referralDeviceQuery
+            add[kSecValueData as String] = Data(UUID().uuidString.utf8)
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            let added = SecItemAdd(add as CFDictionary, nil)
+            if added == errSecSuccess || added == errSecDuplicateItem { stored = storedReferralDevice() }
+        }
+        guard stored.status == errSecSuccess, let value = stored.value, !value.isEmpty else {
+            call.reject("referral_device_unavailable")
+            return
+        }
+        let digest = SHA256.hash(data: Data("movo-referral-device:v1:ios:".utf8) + value)
+        call.resolve(["id": digest.map { String(format: "%02x", $0) }.joined()])
     }
 
     @objc func secureRemove(_ call: CAPPluginCall) {

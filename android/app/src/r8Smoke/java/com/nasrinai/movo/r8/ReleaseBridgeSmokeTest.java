@@ -281,7 +281,7 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
 
     private void assertBridgeContracts() throws Exception {
         JSONObject result = asyncJs("(async () => {const C=window.Capacitor; const required={" +
-            "MovoNative:['secureSet','secureGet','secureRemove','installReferrer','requestReview','shareFriendInvite','copyFriendInvite']," +
+            "MovoNative:['secureSet','secureGet','secureRemove','installReferrer','referralDevice','requestReview','shareFriendInvite','copyFriendInvite']," +
             "MovoWindow:['getWindowLayout'],SystemBars:['setStyle'],MovoSpeech:['speak','stop']," +
             "LocalNotifications:['schedule','cancel','getPending','checkPermissions','requestPermissions','addListener']," +
             "App:['getLaunchUrl','addListener'],Preferences:['get','set','remove'],Browser:['open','close']," +
@@ -292,6 +292,9 @@ public final class ReleaseBridgeSmokeTest extends Instrumentation {
             "if(!(geometry.width>0 && geometry.height>0) || !Array.isArray(geometry.folds) || " +
             "Object.keys(geometry).sort().join(',')!=='folds,height,width') throw Error('Invalid read-only window geometry');" +
             "await C.nativePromise('SystemBars','setStyle',{style:'DARK',bar:'StatusBar'});" +
+            "const device=await C.nativePromise('MovoNative','referralDevice',{});" +
+            "const again=await C.nativePromise('MovoNative','referralDevice',{});" +
+            "if(!/^[0-9a-f]{64}$/.test(device.id) || device.id!==again.id) throw Error('Referral device is not stable');" +
             "await C.nativePromise('App','getLaunchUrl',{}); return {ok:true};})()");
         assertTrue(result.getBoolean("ok"));
     }

@@ -43,7 +43,7 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
 
   return <section className="rewards-directory" aria-label={tr("Philippine rewards preset directory")}>
     <div className="rewards-directory-heading">
-      <span><strong>{tr("Philippine reward presets")}</strong><small>{PH_REWARD_PRESETS.length} reference programs · editable values · not live rates</small></span>
+      <span><strong>{tr("Philippine reward presets")}</strong><small>{tr('{n} reference programs · editable values · not live rates', { n: PH_REWARD_PRESETS.length })}</small></span>
       <button type="button" className="rewards-expand-all" onClick={() => setExpanded(Object.fromEntries(PH_REWARD_GROUPS.map(g => [g.id,!allOpen])))}>{tr(allOpen ? 'Collapse all' : 'Expand all')}</button>
     </div>
     <div className="rewards-preset-filter" aria-label={tr("Filter reward presets")}>
@@ -59,10 +59,10 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
       const items = listed.filter(p=>p.group===group.id);
       if (!items.length) return null;
       const open = !!expanded[group.id];
-      return <section className="rewards-group" key={group.id} aria-label={group.name}>
+      return <section className="rewards-group" key={group.id} aria-label={tr(group.name)}>
         <button type="button" aria-expanded={open} aria-controls={'reward-group-'+group.id}
           className="rewards-group-toggle" onClick={()=>setExpanded(old=>({...old,[group.id]:!old[group.id]}))}>
-          <span><strong>{group.name}</strong><small>{tr('{count} programs',{count:items.length})}</small></span>
+          <span><strong>{tr(group.name)}</strong><small>{tr('{count} programs',{count:items.length})}</small></span>
           <Icon name="chevron-down" size={18} className="reward-chevron"/>
         </button>
         {open && <div id={'reward-group-'+group.id} className="rewards-preset-list">
@@ -73,10 +73,10 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
             <p>{preset.earning}</p>
             <small className="rewards-preset-redemption">{preset.redemption}</small>
             {preset.kind === 'cashback' && <label className="rewards-preset-account">
-              <span>Apply to</span>
+              <span>{tr('Apply to')}</span>
               <select aria-label={tr('Payment account for {name}',{name:preset.name})} value={target[preset.id]||''}
                 onChange={e=>setTarget(old=>({...old,[preset.id]:e.target.value}))}>
-                <option value="">Choose card / account</option>
+                <option value="">{tr('Choose card / account')}</option>
                 {paymentAccounts.map(a=><option value={a.id} key={a.id}>{a.institution_name || a.name} · {a.currency||'PHP'}</option>)}
               </select>
             </label>}
@@ -90,6 +90,6 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
     })}
     {!listed.length && <p className="form-note">{tr("No programs match your filter.")}</p>}
     </div>
-    <p className="rewards-preset-disclaimer">Rates are reference figures from the supplied Philippine rewards directory, not verified live merchant policies. The original merchant controls eligibility, limits, expiry and posting. No estimated amount increases spendable balances or confirmed points.</p>
+    <p className="rewards-preset-disclaimer">{tr('Rates are reference figures from the supplied Philippine rewards directory, not verified live merchant policies. The original merchant controls eligibility, limits, expiry and posting. No estimated amount increases spendable balances or confirmed points.')}</p>
   </section>;
 }

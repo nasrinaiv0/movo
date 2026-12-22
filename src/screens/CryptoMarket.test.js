@@ -156,3 +156,64 @@ test('hidden balances mask personal holdings and gains while keeping position co
     expect(portfolio.querySelector('.crypto-holding-actions button').disabled).toBe(false);
   } finally { act(() => root.unmount()); }
 });
+
+describe('when prices cannot be shown', () => {
+  let host, root, setPref;
+  const show = async (failure, prefs = {}) => {
+    setPref = jest.fn();
+    loadCryptoMarkets.mockReset().mockRejectedValue(failure);
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    await act(async () => root.render(<CryptoMarket c={{ base: 'PHP', prefs, setPref, go: jest.fn() }} />));
+  };
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  test('no approved feed: one notice, saved coins by name, no empty prices or dead controls', async () => {
+    await show(Object.assign(new Error('off'), { code: 'crypto_provider_not_configured' }), { cryptoWatchlist: ['btc-bitcoin', 'near-near-protocol'] });
+    expect(host.querySelectorAll('.mk-notice')).toHaveLength(1);
+    expect(host.querySelector('.crypto-watchlist').textContent).toContain('Bitcoin');
+    expect(host.querySelector('.crypto-watchlist').textContent).toContain('Near Protocol');
+    expect(host.textContent).not.toContain('—');
+    expect(host.textContent).not.toContain('temporarily unavailable');
+    expect(host.querySelector('.crypto-sort')).toBeNull();
+    expect(host.querySelector('.crypto-search')).toBeNull();
+    await act(async () => host.querySelector('.crypto-watchlist .crypto-star').click());
+    expect(setPref).toHaveBeenCalledWith('cryptoWatchlist', ['near-near-protocol']);
+  });
+
+  test('a temporary failure offers another try and is not described as prices being off', async () => {
+    await show(new Error('offline'));
+    expect(host.querySelector('.mk-notice')).toBeNull();
+    expect(host.querySelector('.crypto-error').textContent).toContain('temporarily unavailable');
+    const coin = { id: 'btc-bitcoin', name: 'Bitcoin', symbol: 'BTC', price: 100, rank: 1, change24h: 2, updatedAt: '2026-11-06T00:00:00Z' };
+    loadCryptoMarkets.mockResolvedValue({ coins: [coin] });
+    await act(async () => host.querySelector('.crypto-error button').click());
+    expect(host.querySelector('.crypto-error')).toBeNull();
+    expect(host.querySelector('.crypto-row-main').textContent).toContain('Bitcoin');
+  });
+
+  test('the portfolio does not claim to be linked to the market', async () => {
+    await show(Object.assign(new Error('off'), { code: 'crypto_provider_not_configured' }));
+    await act(async () => host.querySelectorAll('[role="tab"]')[1].click());
+    expect(host.querySelector('.crypto-portfolio-live')).toBeNull();
+    expect(host.querySelectorAll('.mk-notice')).toHaveLength(1);
+    expect(host.querySelector('.crypto-portfolio button')).toBeNull();
+  });
+});
+
+test('Back closes an open coin before it leaves the screen', async () => {
+  const { closeTopBackLayer } = require('../lib/backNavigation');
+  const go = jest.fn();
+  loadCryptoMarkets.mockReset().mockResolvedValue({ coins: [{ id: 'btc-bitcoin', name: 'Bitcoin', symbol: 'BTC', price: 100, rank: 1, change24h: 2, updatedAt: null }] });
+  loadCryptoHistory.mockResolvedValue({ points: [] });
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  await act(async () => root.render(<CryptoMarket c={{ base: 'PHP', prefs: {}, go }} />));
+  await act(async () => host.querySelector('.crypto-row-main').click());
+  await act(async () => { expect(closeTopBackLayer()).toBe(true); });
+  expect(host.querySelector('.crypto-detail')).toBeNull();
+  expect(closeTopBackLayer()).toBe(false);
+  await act(async () => host.querySelector('.crypto-row-main').click());
+  await act(async () => host.querySelector('.screen-header .back-button').click());
+  expect(go).not.toHaveBeenCalled();
+  expect(host.querySelector('.crypto-detail')).toBeNull();
+  act(() => root.unmount()); host.remove();
+});

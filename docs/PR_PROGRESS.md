@@ -1,3 +1,43 @@
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) dropdown arrows, main merged and the production check
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#dropdown-arrows-and-the-production-check). The owner merged #508, so main (691daa14) is merged here; this branch already had its code. Every visible dropdown shows one MOVO arrow in line with the calendar icon. A bell never prints a count. The support and policy pages ask Cloudflare not to rewrite them, which has failed the production check since #513. A simulator that stops answering gets five minutes to restart.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) schedule reminder days and referral migration
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#schedule-reminder-days). In the schedule form each reminder tick box fell onto the line below its label. It now uses the same day grid as Reminder settings. The "Due to log" number is readable in dark mode. The owner approved migration `20261222010000`, which is [applied and checked](engineering/updates/2026-12-21-pr512-feedback.md#referral-migration-applied-to-production).
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) surfaces, shading and depth
+
+Cards, sheets, keys, fields and selectors now follow one light source and four depth levels in `src/Elevation.css`, in light and dark. A review then restored the typing, chosen and keyboard-focus states the new layer had hidden, made the bill payment sheet readable in dark mode, and shades accent cards away from their text so none loses contrast. The owner then asked for a flatter look: Settings → Appearance → Depth and shadows adjusts it, starting at 30%. Active dropdowns now tint like other fields, and the iPhone Wallet balance card is evenly spaced again. Details and checks are in [the feedback update](engineering/updates/2026-12-21-pr512-feedback.md#surfaces-shading-and-depth).
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) blank header captures
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#blank-header-captures). Three of the twelve simulator header pictures were blank because the script did not wait for the page. It now waits for the page to report that it is drawn. No app change.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Exchange rates, Stocks and Crypto redesign
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#exchange-rates-stocks-and-crypto-redesign). The three market screens share one calmer design with a new chart and one-time motion. Crypto and Stocks have no prices because the server withholds them until the owner confirms the right to show each provider's data; the screens now say so once instead of showing dashes. No server setting changed.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) icons and remaining text
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#icons-and-remaining-text). 25 places that showed a fallback spark now show the right icon, about 150 more strings are translatable, and tracked exchange rates no longer break across lines. A new test checks every icon name.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) missing translations
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#missing-translations). 337 catalogue rows that were still English in every language now have all 11 translations. Exchange rates, Crypto, Stocks and the cashback status list are translatable for the first time (160 new rows). AI-drafted; no native speaker has reviewed them.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) referral points once per device
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#referral-points-once-per-device). A phone can trigger referral signup points once, ever: reinstalling, a second account or deleting the account does not reset it. Migration `20261222010000` was applied to the hosted database on 2026-12-22 with the owner's approval and checked. Three missing server settings and new app releases are still needed before anyone can receive points.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) QR code points without typing
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#qr-code-points-without-typing). On Android, the code from a friend's QR is added after the new member signs in and accepts the terms. Points still need the server's app check. The Privacy Policy says so and is dated December 22, so everyone is asked to accept once more.
+
+## 2026-12-22 — [#512](https://github.com/nasrinaiv0/movo/pull/512) smaller first download
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#smaller-first-download). QR code drawing loads only when a code is shown, so the main script is 39 kB (6%) smaller. An earlier note that landscape iPhone content sat under the native rail was wrong and is corrected.
+
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) larger wallet on Before you start
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#larger-wallet-on-before-you-start). The wallet icon on the agreement screen is three times bigger, as the owner asked.
@@ -12,7 +52,7 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.
 
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) iPhone and Android app UI audit
 
-Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, landscape content clears the native rail, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-pr512-feedback.md#iphone-and-android-app-ui-audit). Android headers stay below the status bar while scrolling, system bar icons follow MOVO's theme, and landscape clears a cutout on either side. On iPhone, the native header follows Arabic, and the overscroll colour, refused tab taps and dark launch are fixed. Chat messages no longer show through the composer, and Profile amounts are never cut. TypeScript, the strict build and 2,756 Jest tests pass; native changes still need the hosted jobs and a device.
 
 ## 2026-12-21 — [#512](https://github.com/nasrinaiv0/movo/pull/512) Frontend audit: sheets, touch areas, composited motion
 
@@ -159,6 +199,53 @@ Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testfli
 ## 2026-12-20 — Enforce live Supabase sessions and track account changes for Build 1.0.25
 
 Codex · [fix/testflight-1-0-25-20261220](engineering/updates/2026-12-20-testflight-1-0-25.md). Use explicit device sign-out, require an active user session at protected API routes and verify deletions and changes per owner.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture survives a stalled simulator
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-stalled-simulator-calls). One simulator command hung for most of 38 minutes and used up the job. Commands now stop after 7 minutes and the capture is retried once on a restarted simulator. QA script only; no app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) patched plist for the iOS tooling
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#plist-advisory-in-the-ios-tooling). A new `plist` advisory (GHSA-rwwr-mcmf-whxp) from the Capacitor CLI fails the dependency audit on every branch. Same override as #512: plist 5.2.2. Development tooling only; no app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) frosted header capture fits its time budget
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#frosted-header-capture-time-budget). On `d2ce4bd9` everything passed, including both iOS simulator jobs, except the Mobile Safari header capture, which exceeded 45 minutes (3–4 minutes per simulator command). Ported #512's fix: each simulator call retries once and the job may run 75 minutes. No app change.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) give the iPhone tab items their full height
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). [Run 50852077619](https://github.com/nasrinaiv0/movo/actions/runs/50852077619) on `6585a93` found the native Menu tab, then measured 25pt items: the 54pt UITabBar ended above the Home indicator and UIKit 27.2 squeezed them. The bar now spans to the screen bottom with a 55pt visible band, as on #512, and the test accepts UIKit's measured 10pt item inset while keeping the 44pt and bottom-gap checks. Hosted iPhone run pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) merge main, find the native tabs by label and calm the switches
+
+Claude · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#main-merge-native-tab-lookup-and-switch-motion). Merged main `f66656f7` (#513) without force pushing. The iPhone XCTest on `71501f0` failed because UIKit 27.2 omits UITabBarItem identifiers; the test now finds the compact bar's buttons by label inside the native tab bar, as on #512. Switches move with an ease-out curve instead of an overshoot. Passed TypeScript, the strict build and 2,604 tests in 342 suites locally. Hosted iOS runs pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) system tab tracking and clean launch transitions
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#system-tab-tracking-and-the-recap). Use UIKit tab items for the compact iPhone bar. Check a held slide from Menu to Wallet and keep the side rail. Keep the activity check pending until the splash leaves and prevent native glass from storing the loading screen. Passed the production build, 2,574 app tests, ten synthetic browser launches and 143 Python tests locally. Hosted navigation, screenshots and gesture checks pending.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) pin the iOS builder and verify the first guide frame
+
+Codex · [Evidence, files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#xcode-272-and-first-launch-readiness). Selected stable Xcode 27.2 for PRs, both signed iPhone targets, TestFlight, the companion and seasonal builds. Kept the protected environment, signing and artifact handoff. After [the iPad retry](https://github.com/nasrinaiv0/movo/actions/runs/50708638760) passed with loading placeholders in the first image, XCTest now waits for visible Get started text. Passed 92 Node tests, 142 Python tests and the wearable contract locally. Three macOS tests and the new simulator images need hosted verification.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) finish the card turn and cover the dock edge
+
+Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#the-bottom-edge-and-the-last-card-turn). [2ab1739](https://github.com/nasrinaiv0/movo/actions/runs/50705323818) passed ten workflows and 2,566 local tests. The iPhone 17 showed all five icons in their original positions and a 48 pt selection. Moved the fade under the lower 3 pt of the bar after finding a thin strip of text below Menu. On early WebKit video resets the original MOVO prints now complete their turn. Passed 136 focused UI cases and eight live turns over three automatic restarts. Check the new simulator captures and results before merge. Draft #504 shares dock code. Preserve separate approval for merge, deployment and Apple delivery.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) keep the five dock icons visible
+
+Codex · [Evidence, affected files and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md#keeping-the-dock-icons-visible). [6f09f0c](https://github.com/nasrinaiv0/movo/actions/runs/50702447169) passed ten workflows but its iPhone captures showed the new selection without icons. Separated the highlight from the compact button layer and kept web navigation available on a failed icon render. The new screenshot test checks the actual glyphs on Menu and Wallet. Passed 128 focused UI tests, 129 Node checks, 72 simulator harness tests and six browser runs on the synced package. Recheck both native renders on this commit. Main remains 13ec4c0. Drafts #493, #504 and #512 remain separate.
+
+## 2026-12-21 — [#508](https://github.com/nasrinaiv0/movo/pull/508) native guide sheet and larger dock selection
+
+Codex · [Files, validation, risks and rollback](engineering/updates/2026-12-21-guide-and-dock-glass.md). Added iOS material behind live guide controls and a larger native selection within the existing compact bar. The [previous revision](https://github.com/nasrinaiv0/movo/actions/runs/50675813618) passed all ten workflows. This follow-up passed 124 focused UI tests, 127 Node checks, 71 simulator harness tests, App Store web packaging and 81 layout measurements. The new iPhone and iPad renders and hosted results belong to the next revision. No signing, release workflow or production changes. Main remains `13ec4c0`. Drafts #493, #504 and #512 remain separate.
+
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) accent headers and selective iOS glass
+
+Codex · [Files, tests, risks and rollback](engineering/updates/2026-12-20-first-open-and-ios.md#accent-icons-and-selective-ios-button-glass). Integrated main 13ec4c0, kept bare accent icons and plain links, and confined native button glass to five account actions and the Wallet filter row. Removed the generic overlays implicated by [the contrast failure](https://github.com/nasrinaiv0/movo/actions/runs/50638318774). Passed 118 focused tests, 105 release checks, 70 smoke harness tests, 12 Watch checks and App Store web packaging. Reviewed the two browser renderings. Require fresh simulator and branch checks. Drafts #493 and #504 remain separate.
+
+On main, [run 50674368336](https://github.com/nasrinaiv0/movo/actions/runs/50674368336) built the iPhone + Apple Watch IPA and Apple accepted internal TestFlight upload 1.0.25 in the separate delivery job. Processing and availability remain unverified. This upload predates the new UI.
+
 ## 2026-12-21 — Finish the seven requested MOVO interface updates
 
 Codex · [feat/finish-movo-ui-guide](engineering/updates/2026-12-21-movo-ui-guide.md) · [Base 13ec4c04](https://github.com/nasrinaiv0/movo/commit/13ec4c0451f14254b151173aeb6d534269b14c19). Reconciled the December 16 audit with main. Added the live tour alongside the compact video, Friends animation, glass, responsive Home, wider switches, store QR codes and localized copy. Local production build, typecheck, 2,550 Jest tests, 68 smoke harness tests, 74 layout checks, four live walkthroughs and 136 QR decodes passed. The linked update includes screenshots, security, paths and rollback. Reviewed #493, #504, #508 and #512. Coordinate first use and switches with #508. Remote checks and physical devices remain separate gates.
@@ -202,6 +289,14 @@ Codex · `fix/apple-upload-readiness-20261220` · [Failure, change, verification
 ## 2026-12-20 — [#506](https://github.com/nasrinaiv0/movo/pull/506) solo App Store Connect option
 
 Codex · [Owner revision, tests and rollback](engineering/updates/2026-12-20-shared-apple-release.md#owner-revision--solo-upload-checkbox). One shared environment, optional owner dispatch, no mandatory deployment reviewer. Local tests passed (65 Node, 29 Python, two macOS skips). Hosted checks and actual delivery unverified. No changes to #493 or #504.
+
+## 2026-12-20 — [#508](https://github.com/nasrinaiv0/movo/pull/508) first launch, welcome cards and mobile controls
+
+Codex · [iPhone evidence and corrective checks](engineering/updates/2026-12-20-first-open-and-ios.md#keep-native-glass-off-live-labels). The simulator exposed blurred web labels under the original glass mask and confirmed that Banks is a switch in XCTest. Replaced the image mask with an unfilled stroke and added actual screenshot contrast checks. 53 focused tests, 14 release checks, 69 harness tests and 12 Watch checks passed. Verify the new rendering and the Wallet selection on both simulators.
+
+Codex · [Wallet test follow-up](engineering/updates/2026-12-20-first-open-and-ios.md#wallet-accessibility-on-the-simulator). [iPad XCTest on ad6b67f](https://github.com/nasrinaiv0/movo/actions/runs/50634848403/job/156241643073) could not find the Banks filter through the ordinary button query. Check the real row by name, position and effect. All 69 harness tests and six browser filter cases passed. The ad6b67f production build passed all 2,541 tests. Recheck both simulators on this follow-up.
+
+Codex · `feat/first-open-guide-20261219` · [Changes, checks, boundaries and rollback](engineering/updates/2026-12-20-first-open-and-ios.md). Muted first-run guide, monochrome Sign up and Sign in, profile-specific agreement, silent montage and three original MOVO card designs. Shared mobile switches, a lower iPhone dock and UIKit glass for iOS. App Store asset packaging, 28 local Node checks, 68 simulator harness tests, 15 card tests and browser setup checks passed. Hosted simulator checks, independent review and owner authorization remain separate. [#507](https://github.com/nasrinaiv0/movo/pull/507) passed all five workflows for internal TestFlight delivery. Drafts [#493](https://github.com/nasrinaiv0/movo/pull/493) and [#504](https://github.com/nasrinaiv0/movo/pull/504) stay separate.
 
 ## 2026-12-20 — Use apple-app-store-release for signing and delivery
 

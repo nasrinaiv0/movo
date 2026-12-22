@@ -2377,7 +2377,6 @@ button.account-tile:active { transform: scale(.98); }
   appearance: none;
   -webkit-appearance: none;
   background-color: var(--field);
-  background-image: var(--acct-select-chevron, none);
   color: var(--text);
   font: inherit;
   font-size: 16px;
@@ -3744,7 +3743,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-head { display: grid; gap: 2px; margin: 0 2px 8px; font-size: 14px; font-weight: 700; }
 .movo-app .recent-logs-sheet .rl-head small { font-size: 12px; font-weight: 500; color: var(--muted); }
 .movo-app .recent-logs-sheet .rl-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: var(--card-solid); box-shadow: inset 0 0 0 1px rgba(var(--red-rgb, 229, 72, 77), .22); }
+.movo-app .recent-logs-sheet .rl-failed { padding: 10px 12px; border-radius: var(--r-card, 22px); background: color-mix(in srgb, var(--red) 8%, var(--card-solid)); }
 .movo-app .recent-logs-sheet .rl-failed-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .movo-app .recent-logs-sheet .rl-failed-icon { width: 40px; height: 40px; }
 .movo-app .recent-logs-sheet .rl-failed .tx-main { display: grid; min-width: 0; }
@@ -3760,7 +3759,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .recent-logs-sheet .rl-fix-fields input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
 .movo-app .recent-logs-sheet .rl-fix-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .movo-app .recent-logs-sheet .rl-fix-actions > button { min-height: 48px; border-radius: 16px; }
-.movo-app .recent-logs-sheet .rl-logged { padding: 4px 6px; }
+.movo-app .recent-logs-sheet .rl-logged { padding: 4px clamp(6px, 10vw - 26px, 14px); }
 .movo-app .recent-logs-sheet .rl-empty { margin: 18px 0; text-align: center; color: var(--muted); font-size: 14px; }
 .movo-app .recent-logs-sheet .rl-done { width: 100%; min-height: 50px; margin-top: 4px; }
 @media (max-width: 360px) { .movo-app .recent-logs-sheet .rl-fix-fields { grid-template-columns: 1fr; } }
@@ -4834,7 +4833,7 @@ button.account-tile:active { transform: scale(.98); }
 .movo-app .scheduled-hero { grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr); background:var(--card-solid); color:var(--text); border:1px solid var(--line); padding:clamp(13px,3.8vw,18px); }
 .movo-app .scheduled-hero-count { grid-template-columns:minmax(0,1fr) auto; gap:clamp(6px,2vw,12px); }
 .movo-app .scheduled-hero-count span { color:var(--muted); opacity:1; font-size:clamp(11px,3vw,13px); }
-.movo-app .scheduled-hero-count strong { color:var(--accent); font-size:clamp(28px,8vw,36px); }
+.movo-app .scheduled-hero-count strong { color:var(--accent-ink, var(--accent)); font-size:clamp(28px,8vw,36px); }
 .movo-app .scheduled-hero p { color:var(--muted); opacity:1; font-size:clamp(10px,2.9vw,12px); }
 .movo-app .scheduled-toolbar { flex-wrap:wrap; align-items:stretch; }
 .movo-app .scheduled-tabs { flex:1 1 150px; grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -9377,6 +9376,9 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
   min-width: var(--control-target);
   border-radius: 50%;
 }
+/* The Total Balance card has a fixed height. Its eye button keeps the full tap area but takes the room of its 20px icon,
+   so it no longer pushes the amount down onto the comparison pill. */
+.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }
 .ios-interface.ios-increase-contrast .movo-app {
   --sheet-border: 1px solid var(--muted);
 }
@@ -9802,11 +9804,10 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app.glass-on.glass-fx:is(.layout-tablet, .layout-desktop) .sheet { box-shadow: var(--glass-rim), var(--glass-sheen), var(--elev-3); }
 .glass-settings .glass-fx-row { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 
-/* Home boxes use the flat edges of the main Menu tiles. */
+/* Home boxes share the Menu tiles' radius. Their surface and shadow come from Elevation.css. */
 .movo-app.movo-app main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
   border: 0;
   border-radius: var(--r-card, 22px) !important;
-  box-shadow: none !important;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -9827,14 +9828,6 @@ html.ios-interface.native-chrome .movo-app.movo-app.movo-app.movo-app .screen > 
 .movo-app .fp-home-glyph { flex: none; color: var(--accent-ink, var(--accent)); }
 .movo-app .fp-home-tile .stat-icon { background: none; color: var(--accent-ink, var(--accent)); width: 22px; height: 22px; }
 .movo-app .fp-home-tile .stat-icon .movo-icon { width: 18px; height: 18px; }
-
-/* ---- Home boxes: soft shadow beneath in light mode (owner, 2026-12-07) ----
-   Light surfaces sit on a near-white page, so the faint elev-1 shadow left them edgeless.
-   A short contact shadow plus a wide, low-opacity drop lifts each box; dark mode stays flat.
-   Replaces the flat "Menu tile" edge (box-shadow: none !important) for light mode only. */
-.movo-app.movo-app.theme-light main[data-view="Home"] :is(.card:not(.balance-card), .budget-empty):not(:where(.card *)) {
-  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 24px -12px rgba(16,24,40,.2) !important;
-}
 
 /* The browser's modal layer covers the full viewport, including MOVO navigation. */
 html:has(.web-update[open]) { overflow: hidden; }
@@ -10683,20 +10676,20 @@ html.ios-interface .movo-app .quick-add-sheet {
 .movo-app.movo-app.movo-app.movo-app .film-header :is(.film-sound, .film-size):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Accent glass on three selectors (Build 1.0.25 feedback, all versions): Expense / Income / Transfer, Plans /
-   Limits and Terms / Privacy. The chosen segment is a translucent accent lens (tint, blur and a soft top light)
+   Limits and Terms / Privacy. The chosen segment is a translucent accent lens (tint and blur)
    instead of a white tile, with the label in the accent ink; no border or ring. This is web material: the native
    control-glass bridge stands down whenever a sheet is open, and the transaction type selector lives in one.
    Reduce Transparency, in the system or the iOS app, gets a solid accent tint. */
 .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
   background: color-mix(in srgb, var(--accent, #10a866) 18%, transparent) !important;
   -webkit-backdrop-filter: blur(14px) saturate(170%); backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 6px 16px -10px color-mix(in srgb, var(--accent, #10a866) 70%, transparent) !important;
+  box-shadow: 0 6px 16px -10px rgba(var(--accent-rgb), calc(.7 * var(--relief, .3))) !important;
   border: 0 !important; color: var(--accent-ink, var(--accent)) !important;
   transition: background-color .22s ease-out, color .22s ease-out, box-shadow .22s ease-out;
 }
 .movo-app.movo-app.movo-app.movo-app.theme-dark :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
   background: color-mix(in srgb, var(--accent, #10a866) 26%, transparent) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 6px 16px -10px rgba(0, 0, 0, .6) !important;
+  box-shadow: 0 6px 16px -10px rgba(0, 0, 0, calc(.6 * var(--relief, .3))) !important;
 }
 @media (prefers-reduced-transparency: reduce) {
   .movo-app.movo-app.movo-app.movo-app :is(.tx-seg, .seg-control:has(> [data-guide-budget]), .legal-nav) > button.selected {
@@ -10884,3 +10877,52 @@ html.movo-scroll-locked { overflow: hidden; }
 .movo-app .profile-overview .po-stat { flex: 1 0 calc(50% - 5px); min-width: max-content; }
 .movo-app .profile-overview .po-text strong { overflow: visible; text-overflow: clip; }
 @media (max-width: 360px) { .movo-app .profile-overview .po-stat { flex-basis: 100%; } }
+
+/* =====================================================================
+   App audit, 2026-12-22: the schedule calendar arrows follow right-to-left.
+   ===================================================================== */
+[dir="rtl"] .movo-app .scheduled-calendar-head .round-button .movo-icon { transform: scaleX(-1); }
+
+/* =====================================================================
+   App audit, 2026-12-22: Financial planning and Scheduled at 320 px and at large text sizes. Whole amounts move to the
+   next line and names wrap; digits, dates and words are not split or cut off.
+   ===================================================================== */
+.movo-app .fp-hero .sub-hero-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.movo-app .fp-hero .sub-hero-row span { flex: 1 0 calc(33.3% - 6px); min-width: max-content; max-width: 100%; }
+.movo-app .fp-hero .sub-hero-row b { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.movo-app.movo-app .screen:is([data-view="FinancialPlanning"], [data-view="ScheduledTransactions"]) .fp-main :is(strong, small) { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; hyphens: auto; }
+.movo-app .scheduled-obligation-row .fp-amount { flex-shrink: 0; }
+.movo-app .fp-credit-card .fp-credit-card-stats { display: flex; flex-wrap: wrap; }
+.movo-app .fp-credit-card .fp-credit-card-stats > span { flex: 1 0 auto; }
+.movo-app .fp-credit-card .fp-credit-card-stats b { white-space: nowrap; }
+@media (max-width: 359px) {
+  .movo-app .fp-hero .sub-hero-row { gap: 6px; }
+  .movo-app .fp-hero .sub-hero-row span { flex: 1 0 100%; min-width: 0; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .movo-app .fp-glance .fp-row { gap: 8px; padding-inline: 10px; }
+  .movo-app .fp-glance .fp-main strong { font-size: 13px; overflow-wrap: break-word; }
+  .movo-app .fp-glance .fp-amount { max-width: 36%; }
+  .movo-app .fp-glance .stat-icon { width: 30px; height: 30px; }
+}
+
+/* =====================================================================
+   One look for every visible dropdown, 2026-12-22. The browser put its own arrow against the edge and started the text
+   4px further in than the fields around it. MOVO draws the arrow, centred 24px from the edge like the calendar icon.
+   Dropdowns that lie invisibly over a drawn control, or already draw an arrow, keep their own.
+   ===================================================================== */
+.movo-app {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%235c6270' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.theme-dark {
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23b4bac6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 4.25 4 4 4-4'/%3E%3C/svg%3E");
+}
+.movo-app.movo-app.movo-app select:where(:not([multiple], .home-period-select *, .film-controls *, .live-guide-topic *)) {
+  -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  padding-inline-end: 40px;
+  background-image: var(--select-arrow); background-repeat: no-repeat; background-size: 12px 12px;
+  background-position: right 18px center;
+}
+[dir="rtl"] .movo-app.movo-app.movo-app select:where(:not([multiple], [dir="ltr"], .home-period-select *, .film-controls *, .live-guide-topic *)) { background-position: left 18px center; }
+.movo-app .sheet-form input[type="date"]::-webkit-calendar-picker-indicator { opacity: .68; cursor: pointer; }
+/* The reminder group's title sits inside its box instead of across the top edge. */
+.movo-app .reminder-settings-form .reminder-settings-days legend { float: inline-start; width: 100%; margin-bottom: 8px; }
+.movo-app .reminder-settings-days-grid { clear: both; }

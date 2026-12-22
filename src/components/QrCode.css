@@ -1,0 +1,4 @@
+/* Holds the code's square while its drawing code arrives. */
+.movo-qr-wait { display: block; width: min(100%, 224px); aspect-ratio: 1; margin: auto; border-radius: 16px; background: #fff; }
+/* The loaded code rounds down the same way on low-density displays (ReferralSheet.css). */
+@media (max-resolution: 1.25dppx) { .referral-qr .movo-qr-wait { width: round(down, min(100%, 224px), 16px); } }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { t as tr } from '../lib/i18n';
+import { getFormatLocale } from '../lib/format';
 
 // Money amounts (₱1,234.50, PHP 250, -₱90, USD 12) and signed percentages are
 // highlighted; a leading minus or "+" colours them as money out or in.
@@ -33,7 +34,7 @@ function formatChartValue(value, series = {}) {
   const options = series.valueFormat === 'compact'
     ? { notation: 'compact', maximumFractionDigits: 1 }
     : { maximumFractionDigits: 1 };
-  const formatted = new Intl.NumberFormat(undefined, options).format(number);
+  const formatted = new Intl.NumberFormat(getFormatLocale(), options).format(number);
   const prefix = typeof series.valuePrefix === 'string' ? series.valuePrefix.slice(0, 8) : '';
   return prefix + formatted;
 }

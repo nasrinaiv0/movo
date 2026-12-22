@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { chatRequest, transactionShareCard } from '../lib/friendChat';
 import { newRecordId } from '../lib/recordId';
-import { money } from '../lib/format';
+import { money, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import Icon from './Icon';
 import FriendImportControls from './FriendImportControls';
@@ -32,7 +32,7 @@ function statusMessage(error) {
 
 function stamp(value) {
   const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, { hour: 'numeric', minute: '2-digit' }) : '';
+  return Number.isFinite(date.getTime()) ? date.toLocaleString(getFormatLocale(), { hour: 'numeric', minute: '2-digit' }) : '';
 }
 
 function SharedCard({ card }) {
@@ -285,12 +285,12 @@ export function FriendConversation({ session, friend, transactions = [], importA
   useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [friend.id]);
   // Date formatting for a whole history used to run on every keystroke.
   const stamps = useMemo(() => {
-    const day = new Intl.DateTimeFormat(undefined, { month:'short', day:'numeric', year:'numeric' });
-    const clock = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
+    const day = new Intl.DateTimeFormat(getFormatLocale(), { month:'short', day:'numeric', year:'numeric' });
+    const clock = new Intl.DateTimeFormat(getFormatLocale(), { hour:'numeric', minute:'2-digit' });
     return visibleThread?.messages?.map(message => {
       const date = new Date(message.createdAt);
       return Number.isFinite(date.getTime())
-        ? { day:day.format(date), time:clock.format(date), full:date.toLocaleString() }
+        ? { day:day.format(date), time:clock.format(date), full:date.toLocaleString(getFormatLocale()) }
         : { day:'', time:'', full:'' };
     });
   }, [visibleThread]);

@@ -122,3 +122,8 @@ test('native button height tracks Dynamic Type without persisting or accepting u
   stop = null;
   expect(height()).toBe('');
 });
+
+test('the Total Balance eye keeps its tap area without taking 44px from the fixed-height card', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../App.css'), 'utf8');
+  expect(css).toContain('.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }');
+});

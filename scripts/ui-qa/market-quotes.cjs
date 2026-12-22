@@ -66,6 +66,8 @@ async function measure(page, step) {
       if (size < (el.matches('input') ? 16 : 12)) issues.add(name + ' too small');
     }
     for (const el of [main, ...main.querySelectorAll('article,section,header,div,button,span,strong,small,p,time,output,h1,h2')]) {
+      // Rows the browser skips (content-visibility) keep their previous width until they come near the screen.
+      if (!el.checkVisibility({ contentVisibilityAuto: true })) continue;
       if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) issues.add(key(el) + ' clipping');
     }
     return { step, view: main.dataset.view, width: innerWidth, height: innerHeight, direction: main.closest('[dir]').dir,

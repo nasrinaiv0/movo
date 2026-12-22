@@ -1,4 +1,4 @@
-import { monthKey } from './format';
+import { monthKey, getFormatLocale } from './format';
 import { isNativeApp } from './platform';
 import { limitName } from './spendingLimits';
 import { categoryId } from './categories';
@@ -94,7 +94,7 @@ export function buildSystemNotices({ txs = [], now = new Date(), subs = null, bu
   if (last.length) {
     const spent = last.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const earned = last.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    out.push({ id: `report-${monthKey(prev)}`, kind: 'System', cat: 'catReports', icon: 'chart', tone: 'teal', at: first.toISOString(), title: 'Monthly Summary Ready', body: '{month}: you spent {spent} and earned {earned}.', vars: { month: prev.toLocaleDateString(undefined, { month: 'long', year: 'numeric' }), spent: fmt(spent), earned: fmt(earned) } });
+    out.push({ id: `report-${monthKey(prev)}`, kind: 'System', cat: 'catReports', icon: 'chart', tone: 'teal', at: first.toISOString(), title: 'Monthly Summary Ready', body: '{month}: you spent {spent} and earned {earned}.', vars: { month: prev.toLocaleDateString(getFormatLocale(), { month: 'long', year: 'numeric' }), spent: fmt(spent), earned: fmt(earned) } });
   }
   // One money tip a week, from the person's own numbers.
   const tip = tips[0];

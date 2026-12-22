@@ -1,7 +1,7 @@
 import React from 'react';
 import Icon from './Icon';
 import { MovoMark } from './MovoLogo';
-import MovoQrCode from './MovoQrCode';
+import MovoQrCode from './QrCode';
 import { t as tr } from '../lib/i18n';
 import './FriendsConnect.css';
 

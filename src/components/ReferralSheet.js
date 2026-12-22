@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import Icon from './Icon';
 import ReferralWithdrawal from './ReferralWithdrawal';
-import MovoQrCode from './MovoQrCode';
+import MovoQrCode from './QrCode';
 import { Sheet } from './ui';
 import { t as tr } from '../lib/i18n';
 import { isNativeApp, nativePlatform } from '../lib/platform';
-import { formatDate } from '../lib/format';
+import { formatDate, getFormatLocale } from '../lib/format';
 import { useConfirm } from './ConfirmDialog';
 import { useDocumentVisible } from '../lib/useDocumentVisible';
 import {
@@ -136,7 +136,8 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       const current = await getReferralStatus(session);
       setStatus(current);
       if (!verified && current.pendingNativeProof) setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
-      if (verified && !current.pendingNativeProof && !current.pendingReview) setNotice(tr('Referral verified. Your signup points are available.'));
+      if (verified === 'awarded') setNotice(tr('Referral verified. Your signup points are available.'));
+      if (verified === 'device_used') setNotice(tr('This device was already used for referral points, so no points were added.'));
     } catch {
       setNotice(tr('Could not verify the referral right now. Try again in MOVO.'));
     } finally { setVerifying(false); }
@@ -172,7 +173,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
         success: true,
         text: result.alreadyClaimed
           ? tr('Referral code already used.')
-          : tr('+{n} points added', { n: result.pointsAdded.toLocaleString() }),
+          : tr('+{n} points added', { n: result.pointsAdded.toLocaleString(getFormatLocale()) }),
       });
     } catch (error) {
       if(error?.code==='referral_code_already_used') setStatus(current=>current&&({...current,referralCodeUsed:true}));
@@ -211,7 +212,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
 
   if (redeemOpen) return <Sheet key="redeem" title={tr('Redeem points')} className="referral-sheet referral-v2-redeem-sheet" onClose={()=>setRedeemOpen(false)} center>
     <div className="referral-v2-options">
-      <div className="referral-v2-balance"><small>{tr('Referral points')}</small><strong>{points.toLocaleString()}</strong></div>
+      <div className="referral-v2-balance"><small>{tr('Referral points')}</small><strong>{points.toLocaleString(getFormatLocale())}</strong></div>
       {REFERRAL_REWARDS.map(reward=> <button type="button" className="referral-v2-option" key={reward.tier} disabled={!canRedeem || busy || claimingReward || status?.storePlanActive || points<reward.points} onClick={()=>usePoints(reward)}>
         <span className="referral-v2-option-icon"><Icon name="gift" size={20}/></span><span><strong>{tr(reward.name)}</strong><small>{tr('{n} points = 1 month of {plan}',{n:reward.points,plan:reward.name})}</small></span><Icon name="chevron" size={18}/>
       </button>)}
@@ -239,7 +240,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       </section>}
 
       {signedIn && showPoints && <div className="referral-stats" aria-label={tr('Referral points')} aria-busy={loading}>
-        <span><strong>{loading ? <Pending /> : Number(status.points || 0).toLocaleString()}</strong><small>{tr('Points')}</small></span>
+        <span><strong>{loading ? <Pending /> : Number(status.points || 0).toLocaleString(getFormatLocale())}</strong><small>{tr('Points')}</small></span>
         <span><strong>{loading ? <Pending /> : Number(status.referredUsers || 0)}</strong><small>{tr('Friends joined')}</small></span>
         <span><strong>{loading ? <Pending /> : Number(status.paidUpgrades || 0)}</strong><small>{tr('Friends subscribed')}</small></span>
       </div>}
@@ -259,7 +260,7 @@ function ReferralSheetContent({ session, entitlement, onClose, onSignIn, notify,
       {rewardFeedback && <p className="referral-reward-feedback" data-success={rewardFeedback.success} role="status">{rewardFeedback.text}</p>}
       {signedIn && status?.referralCodeUsed && !rewardFeedback && <p className="referral-note" role="status">{tr('Referral code already used.')}</p>}
       {signedIn && showPoints && !canRedeem && <p className="referral-note">{tr('Direct point redemption is available on Android and web.')}</p>}
-      {showPoints && <p className="referral-note">{tr('New members earn 20 points after adding a referral code and verifying in the MOVO app, plus 100 after their first confirmed paid subscription. Free trials do not earn the 100 points.')}</p>}
+      {showPoints && <p className="referral-note">{tr('New members earn 20 points after adding a referral code and verifying in the MOVO app, plus 100 after their first confirmed paid subscription. Free trials do not earn the 100 points.')} {tr('Points are given once per device.')}</p>}
       {pointsOn && Number(status.pendingReview || 0) > 0 && <p className="referral-note">{tr('Some referrals are waiting for a security review.')}</p>}
 
       <section className="referral-download" aria-label={tr('Download MOVO')}>

@@ -281,7 +281,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         runner = mock.Mock(side_effect=[already_off, json.dumps(listed)])
         smoke.shutdown_device("phone", runner=runner)
         self.assertEqual(runner.call_args_list, [
-            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=90),
+            mock.call(["xcrun", "simctl", "shutdown", "phone"], timeout=300),
             mock.call(["xcrun", "simctl", "list", "devices", "available", "--json"], timeout=30),
         ])
 
@@ -303,11 +303,11 @@ class IosSimulatorSmokeTests(unittest.TestCase):
                 smoke.shutdown_device("phone", runner=runner)
             runner.assert_called_once()
 
-    def test_final_shutdown_waits_longer_but_a_timeout_still_fails(self):
+    def test_shutdown_waits_five_minutes_but_a_timeout_still_fails(self):
         udid = '7A654C94-4A1D-4F23-8C91-662448C37039'
         runner = mock.Mock(side_effect=smoke.SmokeFailure('timed out', timed_out=True))
         with self.assertRaises(smoke.SmokeFailure):
-            smoke.shutdown_device(udid, runner=runner, timeout=smoke.FINAL_SHUTDOWN_SECONDS)
+            smoke.shutdown_device(udid, runner=runner, timeout=smoke.SHUTDOWN_SECONDS)
         runner.assert_called_once_with(["xcrun", "simctl", "shutdown", udid], timeout=300)
         with mock.patch.object(smoke, 'shutdown_device', side_effect=smoke.SmokeFailure('timed out', timed_out=True)), \
                 mock.patch('sys.argv', ['smoke', 'shutdown', '--device', udid]), mock.patch('sys.stderr'):
@@ -579,7 +579,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
             ["xcrun", "simctl", "boot", "device1"],
             ["xcrun", "simctl", "bootstatus", "device1", "-b"],
         ], [call.args[0] for call in runner.call_args_list])
-        self.assertEqual([90, 90, 450], [call.kwargs["timeout"] for call in runner.call_args_list])
+        self.assertEqual([300, 90, 450], [call.kwargs["timeout"] for call in runner.call_args_list])
 
     def test_failed_recovery_does_not_hide_a_failed_launch(self):
         runner = mock.Mock(side_effect=smoke.SmokeFailure("launch IPC timeout", timed_out=True))
@@ -636,7 +636,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         smoke.launch_with_cold_boot_retry("device1", "/tmp/App.app", runner=runner, sleeper=sleeper)
         self.assertEqual([
             mock.call(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
-            mock.call(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
+            mock.call(["xcrun", "simctl", "shutdown", "device1"], timeout=300),
             mock.call(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
             mock.call(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),
@@ -710,7 +710,7 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertEqual([
             mock.call.runner(["xcrun", "simctl", "launch", "device1", smoke.BUNDLE_ID], timeout=180),
             mock.call.diagnose("device1", 1),
-            mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=90),
+            mock.call.runner(["xcrun", "simctl", "shutdown", "device1"], timeout=300),
             mock.call.runner(["xcrun", "simctl", "boot", "device1"], timeout=90),
             mock.call.runner(["xcrun", "simctl", "bootstatus", "device1", "-b"], timeout=450),
             mock.call.runner(["xcrun", "simctl", "install", "device1", "/tmp/App.app"], timeout=180),

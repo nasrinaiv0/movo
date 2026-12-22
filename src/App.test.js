@@ -724,11 +724,11 @@ describe('MOVO finance frontend', () => {
     openProfile(container);
     clickButton(container, 'Terms of Service');
     expect(container.querySelector('h1').textContent).toBe('Terms of Service');
-    expect(container.textContent).toContain('Effective date: December 1, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).toContain('Custom card-sticker artwork is processed and saved on your device');
     clickButton(container, 'Privacy Policy');
     expect(container.querySelector('h1').textContent).toBe('Privacy Policy');
-    expect(container.textContent).toContain('Effective date: December 7, 2026');
+    expect(container.textContent).toContain('Effective date: December 22, 2026');
     expect(container.textContent).not.toContain('not yet been published');
     expect(container.textContent).toContain('removal is not guaranteed on day 90');
     expect(container.textContent).toContain('Data Privacy Act of 2012');
@@ -874,6 +874,22 @@ describe('MOVO finance frontend', () => {
     const labels = Array.from(details.querySelectorAll('.tx-detail-list dt')).map(dt => dt.textContent);
     expect(labels).toContain('Spent');
     if (labels.includes('Logged')) expect(labels.indexOf('Logged')).toBe(labels.indexOf('Spent') + 1);
+  });
+
+  test('depth starts soft, follows the slider and can be reset', () => {
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
+    openProfile(container);
+    clickButton(container, 'Settings');
+    const row = Array.from(container.querySelectorAll('button.menu-row')).find(b => b.textContent.startsWith('Depth and shadows'));
+    expect(row.textContent).toContain('Soft · 30%');
+    act(() => row.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const slider = container.querySelector('input[aria-label="Depth and shadows"]');
+    act(() => { const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set; setter.call(slider, '0'); slider.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0');
+    expect(slider.getAttribute('aria-valuetext')).toBe('Flat, 0%');
+    expect(JSON.parse(readPreferenceFixture(null)).depth).toBe(0);
+    clickButton(container, 'Reset depth');
+    expect(container.firstChild.style.getPropertyValue('--relief')).toBe('0.3');
   });
 
   test('liquid glass can be switched off and its clarity adjusted', () => {

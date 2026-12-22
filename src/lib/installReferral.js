@@ -7,7 +7,8 @@ import { normalizeReferralCode, pendingReferralCode, savePendingReferralCode, PE
  * Android phones to Google Play with referrer "utm_source=movo_referral&utm_medium=qr&movo_ref=M78038" (api/download.js).
  * On the first launch of the Android app, MOVO asks Google Play for that referrer once, keeps only a valid referral
  * code from it, and fills it in where a friend's code is entered (plans panel, Refer MOVO). Nothing is sent anywhere
- * here; the code only counts once the person signs in and the server accepts it.
+ * here. Once a new member signs in and accepts the terms, MOVO adds the code for them (owner, 2026-12-22: whoever
+ * installs through the QR code gets their points without typing it); the server decides whether it counts.
  * iPhone has no equivalent: its download page shows the code and copies it when tapped.
  */
 const CHECKED_KEY = 'movo.installReferrer.v1';
@@ -34,7 +35,7 @@ export async function captureInstallReferral() {
   try { window.localStorage.setItem(CHECKED_KEY, new Date().toISOString()); } catch { /* storage blocked */ }
   const code = referralFromInstallReferrer(referrer);
   if (!code || pendingReferralCode()) return null; // a code from a link the person opened themselves stays
-  savePendingReferralCode(code);
+  savePendingReferralCode(code, { submitAfterSignIn: true });
   try { window.dispatchEvent(new CustomEvent(PENDING_REFERRAL_EVENT, { detail: code })); } catch { /* no window */ }
   return code;
 }

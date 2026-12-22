@@ -1,6 +1,6 @@
 # MOVO on iPhone Duo
 
-2026-12-21 · Status: **approved by the owner, paused before any code.** The owner asked to finish the other open tasks first. Branch from #512 at `a2e12a83`.
+2026-12-21 · Status: **approved by the owner; resumed on 2026-12-22 after #512 was merged as 147a6d5f, which this branch now contains.**
 
 ## Intent
 

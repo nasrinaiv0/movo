@@ -7,6 +7,7 @@ import {useFriendsController} from '../../src/components/FriendsController';
 import {useFriendInbox} from '../../src/components/FriendMessages';
 import {ConfirmProvider,useConfirmController} from '../../src/components/ConfirmDialog';
 import '../../src/App.css';
+import '../../src/Elevation.css';
 const owner='11111111-1111-4111-8111-111111111111';
 const params=new URLSearchParams(location.search), theme=params.get('mode')==='dark'?'dark':'light';
 document.documentElement.dataset.theme=theme;

@@ -7,7 +7,7 @@ jest.mock('./platform', () => ({
 }));
 
 const { captureInstallReferral, referralFromInstallReferrer } = require('./installReferral');
-const { PENDING_REFERRAL_EVENT, pendingReferralCode } = require('./referrals');
+const { PENDING_REFERRAL_EVENT, pendingReferralCode, pendingReferralSubmission } = require('./referrals');
 
 const PLAY_REFERRER = 'utm_source=movo_referral&utm_medium=qr&movo_ref=M78038';
 
@@ -34,6 +34,8 @@ test('on Android the Google Play referrer fills in the friend’s code once, and
   window.addEventListener(PENDING_REFERRAL_EVENT, heard);
   await expect(captureInstallReferral()).resolves.toBe('M78038');
   expect(pendingReferralCode()).toBe('M78038');
+  // Added for the new member after sign-in, without another tap.
+  expect(pendingReferralSubmission()).toBe('M78038');
   expect(heard.mock.calls[0][0].detail).toBe('M78038');
   window.removeEventListener(PENDING_REFERRAL_EVENT, heard);
   // Asked once per install.

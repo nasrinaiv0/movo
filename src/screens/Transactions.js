@@ -182,13 +182,13 @@ export default function Transactions({ c }) {
 
       {txFilter === 'Transfers' && <section className="card transfer-card" aria-label={tr('Total transfers')}>
         <span className="tile tone-blue big"><Icon name="transfer" size={26} /></span>
-        <div><small>{tr('Total Transfers')}</small><div className="balance-amount md">{shown(show, money(monthStats.transfers))}</div><small>{monthStats.transferCount} transactions</small></div>
+        <div><small>{tr('Total Transfers')}</small><div className="balance-amount md">{shown(show, money(monthStats.transfers))}</div><small>{tr('{n} transactions', { n: monthStats.transferCount })}</small></div>
         <Bars values={monthStats.bars.slice(-6)} />
       </section>}
 
       {txFilter === 'Income' && <section className="card transfer-card income" aria-label={tr('Total income')}>
         <span className="tile tone-green big"><Icon name="arrowDown" size={26} /></span>
-        <div><small>{tr('Total Income')}</small><div className="balance-amount md">{shown(show, money(monthStats.income))}</div><small>{monthStats.incomeCount} transactions</small></div>
+        <div><small>{tr('Total Income')}</small><div className="balance-amount md">{shown(show, money(monthStats.income))}</div><small>{tr('{n} transactions', { n: monthStats.incomeCount })}</small></div>
       </section>}
 
     </div>
