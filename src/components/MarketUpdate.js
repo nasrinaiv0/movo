@@ -23,7 +23,7 @@ export default function MarketUpdate({ updatedAt, busy, stale, onRefresh }) {
       {valid && <time key={updatedAt} dateTime={updatedAt}>{formatMarketUpdate(updatedAt)}</time>}
     </div>
     <button type="button" className="round-button market-refresh-button" onClick={onRefresh}
-      disabled={busy} aria-label="Refresh crypto markets" aria-busy={busy}>
+      disabled={busy} aria-label={tr('Refresh crypto markets')} aria-busy={busy}>
       <span className="market-refresh-icon"><Icon name="refresh" size={23} /></span>
     </button>
   </div>;

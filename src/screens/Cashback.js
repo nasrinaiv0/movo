@@ -265,7 +265,7 @@ export default function Cashback({ c }) {
         <label>{tr('Source / promotion')}<input maxLength="100" value={form.source || ''} onChange={event => setForm({ ...form, source: event.target.value })} /></label>
         <label>{tr('Bank or e-wallet')}<select value={form.accountId || ''} onChange={event => setForm({ ...form, accountId: event.target.value })}><option value="">{tr('Choose account (optional)')}</option>{wallets.map(account => <option key={account.id} value={account.id}>{account.institution_name || account.name}</option>)}</select></label>
         <label>{tr('Date received')}<input type="date" value={form.date || today()} onChange={event => setForm({ ...form, date: event.target.value })} /></label>
-        <label>{tr('Status')}<select value={form.status || 'Received'} onChange={event => setForm({ ...form, status: event.target.value })}><option>Received</option><option>Pending</option><option>Redeemed</option></select></label>
+        <label>{tr('Status')}<select value={form.status || 'Received'} onChange={event => setForm({ ...form, status: event.target.value })}><option value="Received">{tr('Received')}</option><option value="Pending">{tr('Pending')}</option><option value="Redeemed">{tr('Redeemed')}</option></select></label>
         <button className="primary-button">{tr('Save cashback')}</button>
       </form>
     </Sheet>}

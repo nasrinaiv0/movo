@@ -43,7 +43,7 @@ export function StockLogo({ symbol }) {
 }
 
 export function formatStocksLastUpdate(iso, locale) {
-  if (!iso || !Number.isFinite(new Date(iso).getTime())) return 'Awaiting market data';
+  if (!iso || !Number.isFinite(new Date(iso).getTime())) return tr('Awaiting market data');
   return new Intl.DateTimeFormat(locale || undefined, {
     month: 'short', day: 'numeric', year: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
@@ -339,18 +339,18 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   return (
     <>
       <SubHeader
-        title="Stocks"
+        title={tr('Stocks')}
         className="stocks-market-header"
         onBack={() => c.go('Menu')}
         right={
           <div className="stock-update-header">
             <div className="stock-update-copy" role="status" aria-live="polite" aria-atomic="true">
-              <span>Last Update</span>
+              <span>{tr('Last Update')}</span>
               <time dateTime={lastUpdated || undefined}>{formatStocksLastUpdate(lastUpdated)}</time>
             </div>
             <button type="button" className="round-button stock-refresh-button" onClick={() => refresh(true)}
-              aria-label={loading ? 'Refreshing stock quotes' : 'Refresh stock quotes'}
-              title={loading ? 'Refreshing stock quotes' : 'Refresh stock quotes'}
+              aria-label={loading ? tr('Refreshing stock quotes') : tr('Refresh stock quotes')}
+              title={loading ? tr('Refreshing stock quotes') : tr('Refresh stock quotes')}
               disabled={loading}>
               <span className={loading ? 'stock-refresh-icon is-loading' : 'stock-refresh-icon'}>
                 <Icon name="refresh" size={18}/>
@@ -362,14 +362,14 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
       {supportsPrivateStockFeed() && <StockDataConnection connected={!!stockFeed} onConnect={onConnect} onDisconnect={onDisconnect} />}
       {selected ? (
         <section className="stock-detail">
-          <button type="button" className="stock-back" onClick={() => setSelected(null)}>‹ Back to watchlist</button>
+          <button type="button" className="stock-back" onClick={() => setSelected(null)}>‹ {tr('Back to watchlist')}</button>
           <div className="card stock-detail-card">
             <div className="stock-identity"><StockLogo symbol={selected.symbol}/><span>
               <strong>{selected.name || selected.symbol}</strong>
               <small>{selected.displaySymbol || selected.symbol}{selected.exchange ? ' · ' + selected.exchange : ''}</small>
             </span></div>
             <strong className="stock-detail-price">
-              {unlisted ? tr('Not publicly listed') : selectedLoading ? 'Loading quote…' : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
+              {unlisted ? tr('Not publicly listed') : selectedLoading ? tr('Loading quote…') : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
             </strong>
             {displayQuote && Number.isFinite(displayQuote.changePercent) && (
               <p className={'stock-change ' + (displayQuote.changePercent >= 0 ? 'up' : 'down')}>
@@ -388,10 +388,10 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
               ))}
             </div>
             {historyBusy ? <p role="status" className="stock-muted">{tr('Loading historical prices…')}</p> : history.length > 1 ? (
-              <svg className="stock-chart" viewBox="0 0 320 100" role="img" aria-label="Historical stock price chart">
+              <svg className="stock-chart" viewBox="0 0 320 100" role="img" aria-label={tr('Historical stock price chart')}>
                 <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-            ) : <p role="status" className="stock-muted">Historical prices unavailable.</p>}</>}
+            ) : <p role="status" className="stock-muted">{tr('Historical prices unavailable.')}</p>}</>}
           </div>
         </section>
       ) : (
@@ -399,11 +399,11 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
           <div className="stock-search">
             <Icon name="search" size={17}/>
             <input value={search} maxLength={80} onChange={e => setSearch(e.target.value)}
-              placeholder="Search global stocks by company or ticker" aria-label="Search global stocks"/>
+              placeholder={tr('Search global stocks by company or ticker')} aria-label={tr('Search global stocks')}/>
           </div>
           {search.trim() && (
             <section className="stock-results">
-              <div className="stock-section-title">{searching ? 'Searching…' : 'Search results'}</div>
+              <div className="stock-section-title">{searching ? tr('Searching…') : tr('Search results')}</div>
               {results.map(item => (
                 <div className="stock-row" key={item.id || item.symbol + item.exchange}>
                   <StockLogo symbol={item.symbol}/>
@@ -412,7 +412,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                     <strong>{item.name}</strong><small>{[item.symbol, item.exchange, item.country].filter(Boolean).join(' · ')}</small>
                   </button>
                   <button type="button" className="stock-add" onClick={() => toggle(item.id || item.symbol)}
-                    aria-label={saved.includes(item.id || item.symbol) ? 'Remove from watchlist' : 'Add to watchlist'}>
+                    aria-label={saved.includes(item.id || item.symbol) ? tr('Remove from watchlist') : tr('Add to watchlist')}>
                     {saved.includes(item.id || item.symbol) ? '✓' : '+'}
                   </button>
                 </div>
@@ -421,7 +421,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
             </section>
           )}
           <section className="stock-section">
-            <div className="stock-section-title">My Watchlist <span>{saved.length} tracked</span></div>
+            <div className="stock-section-title">{tr('My Watchlist')} <span>{tr('{count} tracked', { count: saved.length })}</span></div>
             {ordered.map(item => (
               <button type="button" className="stock-row stock-watch-row" key={item.symbol} onClick={() => setSelected(item)}>
                 <StockLogo symbol={item.symbol}/>
@@ -434,15 +434,15 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                 </span>
               </button>
             ))}
-            {loading && !watchQuotes.length && <p className="stock-muted">Loading watchlist…</p>}
-            {!loading && !ordered.length && <p className="stock-muted">Search for a company and add it to your watchlist.</p>}
+            {loading && !watchQuotes.length && <p className="stock-muted">{tr('Loading watchlist…')}</p>}
+            {!loading && !ordered.length && <p className="stock-muted">{tr('Search for a company and add it to your watchlist.')}</p>}
             {error && <p className="stock-muted">{error}</p>}
           </section>
-          <section className="stock-section stock-top-global" aria-label="Top 100 global companies by market capitalization">
-            <div className="stock-section-title">Top 100 Global Stocks <span>100 companies</span></div>
+          <section className="stock-section stock-top-global" aria-label={tr('Top 100 global companies by market capitalization')}>
+            <div className="stock-section-title">{tr('Top 100 Global Stocks')} <span>{tr('100 companies')}</span></div>
             <p className="stock-ranking-note">
-              Market-cap ranking snapshot: {new Date(TOP_GLOBAL_STOCKS_SNAPSHOT + 'T12:00:00Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}
-              {' · '}<a href={TOP_GLOBAL_STOCKS_SOURCE} target="_blank" rel="noreferrer noopener">Source</a>
+              {tr('Market-cap ranking snapshot: {date}', { date: new Date(TOP_GLOBAL_STOCKS_SNAPSHOT + 'T12:00:00Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) })}
+              {' · '}<a href={TOP_GLOBAL_STOCKS_SOURCE} target="_blank" rel="noreferrer noopener">{tr('Source')}</a>
               {' · '}{stockFeed ? tr('Open a company to load its closing prices.') : tr('Quotes load as you browse; delayed or unavailable listings show —.')}
             </p>
             <div className="stock-top-global-list">
@@ -450,7 +450,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                 <div className="stock-row stock-global-row" key={item.symbol}>
                   <span className="stock-global-rank">{item.rank}</span>
                   <button className="stock-global-detail" type="button" onClick={() => setSelected(item)}
-                    aria-label={'View ' + item.name + ' ' + item.symbol + ' stock details'}>
+                    aria-label={tr('View {name} {symbol} stock details', { name: item.name, symbol: item.symbol })}>
                     <StockLogo symbol={item.symbol}/>
                     <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
                   </button>
@@ -465,8 +465,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
             </div>
           </section>
           <p className="stock-disclaimer">
-            Market data may be delayed depending on exchange permissions and your provider plan.
-            Last Update reflects the latest successful quote retrieval. MOVO does not execute trades.
+            {tr('Market data may be delayed depending on exchange permissions and your provider plan. Last Update reflects the latest successful quote retrieval. MOVO does not execute trades.')}
           </p>
         </>
       )}
