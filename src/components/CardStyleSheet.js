@@ -1,4 +1,5 @@
 import { usePlan } from '../lib/PlanContext';
+import { PLAN_LABELS } from '../lib/planAccess';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from './Icon';
 import CardArt from './CardArt';
@@ -13,7 +14,7 @@ const ALL = [...WALLPAPER_THEMES, ...THEMES];
 
 const PAGE = 18;
 /* Display names follow the app language: collection names and palette/motif words are translated. */
-const nameOf = (t) => (t.storage || t.custom || t.video ? t.name : t.wallpaper ? `${tr(t.genre)} ${t.name.split(' ').pop()}` : `${tr(t.palette.n)} ${tr(t.motif.n)}`);
+const nameOf = (t) => (t.title ? tr(t.title) : t.storage || t.custom || t.video ? t.name : t.wallpaper ? `${tr(t.genre)} ${t.name.split(' ').pop()}` : `${tr(t.palette.n)} ${tr(t.motif.n)}`);
 
 export default function CardStyleSheet({ account, show, holder, current, onPick, onClose }) {
   const { can, requireFeature } = usePlan();
@@ -48,6 +49,7 @@ export default function CardStyleSheet({ account, show, holder, current, onPick,
     try { const s = await addCustomSticker(f); onPick(s.id); } catch (err) { setError(tr(err.message)); }
   };
   const mine = (t) => t.custom;
+  const locked = (t) => t.premium && !can('premiumStickers');
   return <Sheet title={tr('Card Style')} subtitle={tr('Pick a sticker. Your bank name, chip and number always stay clear.')} onClose={onClose} label={tr('Card style')}>
     <div className="style-preview"><CardArt key={current || 'classic'} a={account} show={show} holder={holder} styleId={current} /></div>
     <label className="style-search"><Icon name="search" size={18} /><input type="search" placeholder={tr('Search {n}+ stickers', { n: ALL.length })} aria-label={tr('Search card stickers')} value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE); }} /></label>
@@ -67,8 +69,8 @@ export default function CardStyleSheet({ account, show, holder, current, onPick,
     {list.length > 0 && <h3 className="mini-title style-section-title" id="style-stickers-title">{tr('Stickers')} <span className="style-section-count">{list.length}</span></h3>}
     {list.length > 0 && <div className="style-grid" role="list" aria-labelledby="style-stickers-title">
       {list.slice(0, limit).map(t => <div className="style-cell" role="listitem" key={t.id}>
-        <button type="button" className={`style-tile${current === t.id ? ' selected' : ''}`} onClick={() => { if (t.storage && !requireFeature('premiumStickers')) return; if (t.custom && !requireFeature('styleUploads')) return; onPick(t.id); }} aria-label={tr('{name} sticker', { name: nameOf(t) })} aria-pressed={current === t.id}>
-          <CardArt a={account} show={show} styleId={t.id} compact /><span>{nameOf(t)}</span>{current === t.id && <i className="style-check"><Icon name="check" size={14} strokeWidth={2.6} /></i>}
+        <button type="button" className={`style-tile${current === t.id ? ' selected' : ''}`} onClick={() => { if ((t.storage || t.premium) && !requireFeature('premiumStickers')) return; if (t.custom && !requireFeature('styleUploads')) return; onPick(t.id); }} aria-label={locked(t) ? tr('{name} ({plan})', { name: nameOf(t), plan: PLAN_LABELS.pro }) : tr('{name} sticker', { name: nameOf(t) })} aria-pressed={current === t.id}>
+          <CardArt a={account} show={show} styleId={t.id} compact styleSample /><span>{nameOf(t)}</span>{locked(t) && <i className="style-lock" aria-hidden="true"><Icon name="lock" size={11} /> {PLAN_LABELS.pro}</i>}{current === t.id && !locked(t) && <i className="style-check"><Icon name="check" size={14} strokeWidth={2.6} /></i>}
         </button>
         {mine(t) && <button type="button" className="style-remove" aria-label={tr('Remove {name}', { name: t.name })} onClick={async () => {
           if (!(await confirm({ title: tr('Remove this sticker?'), name: t.name, message: tr('Your uploaded sticker image is removed from MOVO.'), detail: tr('This cannot be undone.'), confirmLabel: tr('Remove'), danger: true }))) return;

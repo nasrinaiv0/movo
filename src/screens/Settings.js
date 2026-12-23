@@ -16,7 +16,7 @@ import { countryName } from '../lib/regions';
 import { mascotTheme } from '../lib/mascotTheme';
 import { SCENERIES, BACKGROUNDS, WINTER, SEASON_TILES, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
 import { effectiveScenery, seasonFor, seasonalOn } from '../lib/seasonalScenery';
-import { DEFAULT_SCENERY, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
+import { defaultScenery, GLOWS, HERO_FEATURE, ZODIAC, glowBackground, isPremiumHero, zodiacBackground } from '../lib/homeHero';
 import { enablePush, pushSupported, pushGranted } from '../lib/alerts';
 import { FONT_SIZES, FONT_STYLES, fontStyleOf } from '../lib/fontPrefs';
 import { DEFAULT_DEPTH, depthLabel, depthOf } from '../lib/depth';
@@ -529,7 +529,7 @@ export function HomeHeroPicker({ c }) {
   const shortList = SCENERIES.slice(0, PICKS);
   const chosen = current.startsWith('scenery:') && SCENERIES.find(sc => `scenery:${sc.id}` === current);
   if (chosen && !shortList.includes(chosen)) shortList.unshift(chosen);
-  const defaultThumb = SCENERIES.find(sc => sc.id === DEFAULT_SCENERY)?.thumb;
+  const defaultThumb = defaultScenery()?.thumb;
   return <section className="card pad hero-settings">
     <div className="seg-control hero-tabs" role="tablist" aria-label={tr('Home header style')}>
       {HERO_TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} onClick={() => setTab(key)}>{tr(label)}{key !== 'scenery' && !premium && <Icon name="lock" size={11} />}</button>)}

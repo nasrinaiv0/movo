@@ -208,7 +208,6 @@ export default function Wallet({ c }) {
     </div>
 
     {walletFilter === 'All' && <EditableBoxes title={tr('Wallet')} boxes={boxes} layout={prefs.layouts?.wallet} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), wallet: l })} />}
-    {walletFilter === 'All' && originalOnlyAssets() && accountsView.length > 0 && <BrandNotice />}
 
 
     {walletFilter === 'Cards' && (cards.length ? <div className="adaptive-wallet-cards">
@@ -298,5 +297,7 @@ export default function Wallet({ c }) {
     {addPick && <Sheet className="new-account-sheet" title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
       <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" data-guide-account={type} key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
     </Sheet>}
+    {/* Bank and card network icons show under every filter on iPhone, so the notice does too. */}
+    {originalOnlyAssets() && accountsView.length > 0 && <BrandNotice />}
   </>;
 }

@@ -2,6 +2,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import CardArt, { StickerArt } from './CardArt';
 import { THEMES } from '../lib/stickers';
+import { CARD_ART_THEMES } from '../lib/cardArt';
+import { PlanProvider } from '../lib/PlanContext';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -107,5 +109,56 @@ describe('the iPhone build, where bank logos and packaged pictures are withheld'
     const picture = render(<StickerArt theme={{ id: 'wp-x', wallpaper: true, ink: 'light', src: '/wallpapers/img/x.webp' }} />);
     expect(picture.el.querySelector('.sticker-art').getAttribute('src')).toMatch(/^data:image\/svg/);
     act(() => picture.root.unmount());
+  });
+
+  test("MOVO's own pictures are drawn as they are", () => {
+    const picture = CARD_ART_THEMES.find(theme => theme.genre === 'Scenery');
+    const { el, root } = render(<CardArt a={bank('BPI')} show styleId={picture.id} />);
+    expect(el.querySelector('img.sticker-art').getAttribute('src')).toBe(picture.src);
+    act(() => root.unmount());
+  });
+
+  test('a card shows its network by the icon Google serves, and by its short name when that is missing or unclear', () => {
+    const net = network => { const view = render(<CardArt a={bank('BPI')} show cardNetwork={network} />); return { ...view, mark: view.el.querySelector('.ccx-net') }; };
+    for (const [network, name, domain] of [['visa', 'Visa', 'visa.com'], ['mastercard', 'Mastercard', 'mastercard.com'], ['jcb', 'JCB', 'jcb-global.com']]) {
+      const { mark, root } = net(network);
+      expect(mark.getAttribute('aria-label')).toBe(name);
+      expect(mark.className).toBe(`ccx-net ccx-net-icon icon-${network}`);
+      const address = new URL(mark.querySelector('img').src);
+      expect([address.origin + address.pathname, address.searchParams.get('domain')]).toEqual(['https://www.google.com/s2/favicons', domain]);
+      act(() => mark.querySelector('img').dispatchEvent(new Event('error', { bubbles: true })));
+      expect(mark.querySelector('img, svg, i')).toBeNull(); // no drawn copy of the mark
+      expect(mark.textContent).toBe(name);
+      expect(mark.className).toBe('ccx-net ccx-net-name');
+      act(() => root.unmount());
+    }
+    for (const [network, name, word] of [['amex', 'American Express', 'Amex'], ['unionpay', 'UnionPay', 'UnionPay'], ['discover', 'Discover', 'Discover']]) {
+      const { mark, root } = net(network);
+      expect([mark.querySelector('img'), mark.textContent, mark.getAttribute('aria-label')]).toEqual([null, word, name]);
+      act(() => root.unmount());
+    }
+  });
+});
+
+describe('MOVO Premium pictures need Pro', () => {
+  const premium = CARD_ART_THEMES.find(theme => theme.premium);
+  const a = { id: 'b', name: 'BPI', institution_name: 'BPI', account_type: 'bank', balance: 1, currency: 'PHP' };
+  const art = (tier, props = {}) => {
+    const { el, root } = render(<PlanProvider entitlement={{ tier, active: true, expiresAt: '2099-01-01T00:00:00Z' }}><CardArt a={a} show styleId={premium.id} {...props} /></PlanProvider>);
+    const src = el.querySelector('img.sticker-art')?.getAttribute('src') || '';
+    act(() => root.unmount());
+    return src;
+  };
+  test('a card shows one only on Pro and above; a locked tile still previews it', () => {
+    expect(art('free')).toBe('');
+    expect(art('pro')).toBe(premium.src);
+    expect(art('pro_plus')).toBe(premium.src);
+    expect(art('free', { styleSample: true, compact: true })).toBe(premium.thumb);
+  });
+  test('on the free plan a full-size card shows the full picture, and Live stands still', () => {
+    const [picture, live] = ['Scenery', 'Live'].map(genre => CARD_ART_THEMES.find(theme => theme.genre === genre));
+    expect(art('free', { styleId: picture.id })).toBe(picture.src);
+    expect(art('free', { styleId: live.id })).toBe(live.src);
+    expect(art('free', { styleId: picture.id, compact: true })).toBe(picture.thumb);
   });
 });

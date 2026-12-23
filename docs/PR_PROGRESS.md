@@ -26,6 +26,10 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
 
+## 2026-12-23 — every card style on iPhone
+
+Claude · branch `feat/iphone-card-styles-20261222`, for [#504](https://github.com/nasrinaiv0/movo/pull/504) · [Evidence and rollback](engineering/updates/2026-12-22-iphone-card-styles.md). Card Style on iPhone now offers all eight categories, Live and Premium included, with 54 pictures and loops MOVO draws itself. Pictures chosen on the web keep their saved id and show a MOVO picture of the same category. Visa, Mastercard and JCB marks, and loyalty card colours, appear on iPhone. Full-size cards on the free plan are no longer drawn from the small tile picture, on any platform. No licensed or franchise art was added. Not merged or released.
+
 ## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
 
 Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.
