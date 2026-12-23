@@ -151,16 +151,18 @@ function payload(entry) {
   const view = entry.doc.defaultView;
   const sheet = view.getComputedStyle(entry.sheet);
   const backdrop = view.getComputedStyle(entry.backdrop);
-  const tint = parseColor(sheet.backgroundColor) || { hex: '#ffffff', alpha: 1 };
   const dim = parseColor(backdrop.backgroundColor) || { hex: '#000000', alpha: 0 };
   const app = entry.doc.querySelector('.movo-app');
   const appearance = app?.getAttribute('data-appearance');
+  const dark = appearance === 'dark' || (appearance === 'system' && app.classList.contains('theme-dark'));
+  // A sheet painted only with a gradient reports transparent black. Never tint the glass with that.
+  const own = parseColor(sheet.backgroundColor);
+  const tint = own && own.alpha > 0 ? own : { hex: dark ? '#1b1c1f' : '#f4f5f8' };
   return {
     id: entry.id, ...rectOf(entry.sheet),
     radius: parseFloat(sheet.borderTopLeftRadius) || 0,
     bottomRadius: parseFloat(sheet.borderBottomLeftRadius) || 0,
-    tint: tint.hex, tintAlpha: TINT_ALPHA, dim: dim.hex, dimAlpha: dim.alpha,
-    dark: appearance === 'dark' || (appearance === 'system' && app.classList.contains('theme-dark')),
+    tint: tint.hex, tintAlpha: TINT_ALPHA, dim: dim.hex, dimAlpha: dim.alpha, dark,
   };
 }
 

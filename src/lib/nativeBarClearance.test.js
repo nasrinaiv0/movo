@@ -14,8 +14,13 @@ describe('native bar clearance', () => {
     const rule = last('.native-chrome .movo-app.layout-phone .app-shell:has(> nav.bottom-nav) > main.screen', 'padding-bottom');
     const value = rule.nodes.filter(d => d.prop === 'padding-bottom').pop().value;
     expect(value).toContain('env(safe-area-inset-bottom)');
-    // GlassChrome pins the bar top 55pt above the safe-area edge; keep at least 10pt between it and the content.
-    expect(px(value)).toBeGreaterThanOrEqual(65);
+    // Keep at least 10pt between the bar's top edge in GlassChrome.swift and the content.
+    const swift = fs.readFileSync(path.join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    const rise = Number(swift.match(/barRise: CGFloat = (\d+)/)[1]);
+    const scale = Number(swift.match(/barScale: CGFloat = ([\d.]+)/)[1]);
+    expect(px(value)).toBeGreaterThanOrEqual(rise * scale + 10);
+    // UIKit's 54pt tab items must stay at least 44pt tall after the bar is scaled.
+    expect(54 * scale).toBeGreaterThanOrEqual(44);
   });
 
   it('lets Friends use the space of the hidden native top bar', () => {

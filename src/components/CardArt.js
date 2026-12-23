@@ -7,7 +7,7 @@ import { canAnimate } from '../lib/motion';
 import { EmvChip, Contactless } from './EmvChip';
 import BrandLogo, { MovoFallback } from './BrandLogo';
 import { t as tr } from '../lib/i18n';
-import { institutionLogoUrl } from '../lib/institutions';
+import { institutionLogoUrl, isKnownInstitution } from '../lib/institutions';
 import { cardFaceFor, cardTypeLabel, finishOf, movoFaceFor } from '../lib/cardFaces';
 import { MovoMark } from './MovoLogo';
 import { creditInfo } from '../lib/creditCard';
@@ -30,7 +30,8 @@ export const StickerArt = memo(function StickerArt({ theme, compact }) {
   const poster = useLocalStyleUrl(theme.wallpaper && isStyleFileKey(theme.src) ? theme.src : '', theme.src);
   const video = useLocalStyleUrl(theme.video && isStyleFileKey(theme.video) ? theme.video : '', theme.video);
   if (theme.custom) return <img className="sticker-art" src={theme.src} alt="" draggable="false" />;
-  if (originalOnlyAssets()) return <img className="sticker-art" src={originalArtwork(theme.id, theme.ink)} alt="" draggable="false" />;
+  // Only packaged pictures are withheld. MOVO's drawn styles below are its own artwork and look the same everywhere.
+  if (originalOnlyAssets() && theme.wallpaper) return <img className="sticker-art" src={originalArtwork(theme.id, theme.ink)} alt="" draggable="false" />;
   if (theme.wallpaper) {
     if (theme.video && !compact && canAnimate()) return video ? <video className="sticker-art" src={video} poster={poster || undefined} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" disablePictureInPicture /> : null;
     return local ? <img className="sticker-art" src={local} alt="" loading={local.startsWith('blob:') ? 'eager' : 'lazy'} decoding="async" draggable="false" /> : null;
@@ -255,7 +256,10 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
   // No fetchable institution logo (cash, unknown bank, merchant…) and no sticker: the card becomes a MOVO card.
   const [logoMissing, setLogoMissing] = useState(!institutionLogo);
   useEffect(() => { setLogoMissing(!institutionLogo); }, [institutionLogo]);
-  const movo = !theme && !remoteSticker && logoMissing ? movoFaceFor(styleId) : null;
+  // iPhone builds carry no bundled logo copies, so offline there is nothing to show. A bank MOVO knows keeps its own
+  // drawn card colours then, instead of turning green. Merchant stripes stay out: they copy a brand's look.
+  const keepsBankFace = originalOnlyAssets() && face && face.motif !== 'stripes' && (isKnownInstitution(a.institution_name) || isKnownInstitution(a.name));
+  const movo = !theme && !remoteSticker && logoMissing && !keepsBankFace ? movoFaceFor(styleId) : null;
   const typeLabel = cardTypeLabel(a, face);
   const cardInk = movo ? movo.ink : ink;
   return <div className={`credit-card ccx orientation-${orientation}${theme || remoteSticker ? ' has-sticker' : ' ccx-default'}${movo ? ` ccx-movo movo-${movo.key}` : ''} ink-${cardInk}`} style={movo ? { '--card-tint': movo.c2, '--card-tint-2': movo.c1, '--movo-mark': movo.mark } : face ? { '--card-tint': face.c2, '--card-tint-2': face.c1 } : undefined} aria-label={movo ? `${a.institution_name || a.name || tr('Account')} · MOVO` : undefined}>

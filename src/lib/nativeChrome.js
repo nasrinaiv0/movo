@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { isNativeApp } from './platform';
 import { MovoNative } from './native';
 import { applyIosInterface } from './iosInterface';
-import { iconPng, ICON_TIMEOUT_MS } from './nativeIcon';
+import { iconPng, ICON_TIMEOUT_MS, TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 
 export { ICON_TIMEOUT_MS, ORB_PX, iconMarkup } from './nativeIcon';
 
@@ -52,6 +52,9 @@ export function readChrome(doc = document) {
     top: {
       hidden: overlay || !header,
       half,
+      // Home's mascot and greeting sit on the bar's own line, so UIKit's blur waits until the page scrolls. A picture
+      // header stays pinned there and covers the page itself, so it needs no blur at all.
+      edge: !isHome ? undefined : header.closest('.home-hero-block, .home-hero') ? 'none' : 'scroll',
       title: isHome ? '' : (header?.querySelector('h1')?.textContent || '').trim(),
       back: !!back,
       backLabel: back?.getAttribute('aria-label') || 'Back',
@@ -150,27 +153,30 @@ export function startNativeChrome() {
     const styles = getComputedStyle(app || document.body);
     const dark = !!document.querySelector('.theme-dark') || root.classList.contains('theme-dark');
     const orb = { fill: toHex(styles.getPropertyValue('--accent').trim()) || '#10a866', ink: toHex(styles.getPropertyValue('--on-accent').trim()) || '#ffffff' };
-    // The Plus mirrors the web dock's colour for it: grey like the other icons, the accent while it is selected.
+    // The Plus is coloured like the other icons and in the accent while selected. UIKit's bottom bar colours its own
+    // icons (black or white on iOS 26), so there the Plus is a template too; the wide rail copies the web colour.
     const quickAddButton = state.buttons.tabs.find(b => b.classList.contains('nav-center'));
     const quickAddInk = quickAddButton ? toHex(getComputedStyle(quickAddButton.querySelector('.quick-add-glyph') || quickAddButton).color) : undefined;
     const ink = toHex(styles.getPropertyValue('--accent-ink').trim()) || orb.fill;
-    const quickAddPaint = { ink: quickAddInk || ink };
+    const bottom = state.dock.placement === 'bottom';
+    const quickAddPaint = { ink: quickAddInk || ink, ...(bottom && { mark: TAB_PLUS_MARK }) };
+    const tabSize = bottom ? TAB_ICON_PX : undefined;
     // Don't rasterize the dock underneath the first-run guide or an overlay.
     const visibleTabs = state.dock.hidden ? [] : state.dock.tabs;
     const [backIcon, actionIcons, tabIcons, activeIcons] = await Promise.all([
       iconPng(state.top.backSvg),
       Promise.all(state.top.actions.map(a => iconPng(a.svg))),
-      Promise.all(visibleTabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined))),
+      Promise.all(visibleTabs.map(t => iconPng(t.svg, t.original, t.quickAdd ? quickAddPaint : t.original ? orb : undefined, tabSize))),
       // The active tab shows the same filled glyph as the web dock.
-      Promise.all(visibleTabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive)))),
+      Promise.all(visibleTabs.map(t => (t.original || !t.svgActive ? undefined : iconPng(t.svgActive, false, undefined, tabSize)))),
     ]);
     const payload = {
       theme: state.appearance === 'system' && root.classList.contains('ios-system-appearance') ? 'system' : dark ? 'dark' : 'light',
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
-      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original, quickAdd: t.quickAdd, icon: tabIcons[i], iconActive: activeIcons[i] })) },
+      top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original && !(bottom && t.quickAdd), icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
     // An icon-only tab has no visible label to fall back to. Keep MOVO's web
@@ -248,8 +254,11 @@ export function startNativeChrome() {
       return;
     }
     const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
-    const target = select(buttons);
     const current = select(live.buttons);
+    // After a slow update the mirrored buttons are forgotten, but UIKit's bar stays on screen until iOS catches up.
+    // A tab is known by its name (checked below), so it still opens; page actions wait for a fresh mirror.
+    const forgotten = kind === 'tab' && !buttons.tabs.length && typeof label === 'string';
+    const target = forgotten ? current : select(buttons);
     const expectedLabel = kind === 'back' ? live.top.backLabel : kind === 'action' ? live.top.actions[index]?.label : kind === 'tab' ? live.dock.tabs[index]?.label : undefined;
     if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { refuse(); return; }
     if (typeof label === 'string' && label !== expectedLabel) { refuse(); return; }

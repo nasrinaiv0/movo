@@ -584,7 +584,7 @@ final class MOVOAcceptance: XCTestCase {
             for (index, tab) in tabFrames.enumerated() {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
-                XCTAssertLessThanOrEqual(tab.height, 54, "Keep the compact bar slimmer than a full-size tab bar")
+                XCTAssertLessThanOrEqual(tab.height, 50, "Keep the compact bar slimmer than UIKit's 62pt capsule")
                 for other in tabFrames.dropFirst(index + 1) {
                     // UIKit's accessibility focus rings extend beyond adjacent
                     // hit zones. Every item must have its own unobstructed
@@ -623,6 +623,9 @@ final class MOVOAcceptance: XCTestCase {
         let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
         let themeReady = settingsTheme.waitForExistence(timeout: 20)
         if themeReady { waitForSteadyFrame(settingsTheme) }
+        // Only Menu has this header button. Still there on another page means UIKit missed the page change (run 51216790972).
+        let staleHeader = app.buttons["movo.chrome.action.Settings"]
+        print("MOVO native header on Settings still shows Menu: \(staleHeader.exists)")
         let themeTapped = themeReady && tapIfVisible(settingsTheme, timeout: 5, whileCurrent: stillInSettings)
         if !themeTapped { attach("MOVO-appearance-action-not-ready") }
         XCTAssertTrue(themeTapped, "Appearance action missing")
@@ -655,6 +658,7 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
         attach("MOVO-app-icon-picker-guest")
+        print("MOVO native header on Appearance still shows Menu: \(staleHeader.exists)")
         // After capturing the scrolled picker, the actual navigation control may
         // be outside the viewport. Restore its visibility without bypassing it.
         // UIKit mirrors the web header when native chrome is active. Query the
@@ -749,6 +753,8 @@ final class MOVOAcceptance: XCTestCase {
         if !filterReady {
             attach("MOVO-wallet-filter-missing")
             print("MOVO Wallet accessibility tree:\n\(web.debugDescription)")
+            print("MOVO selected tab: Wallet \(wallet.isSelected), Menu \(nativeMenu.isSelected)")
+            print(chromeSummary(app, title: "Wallet"))
         }
         XCTAssertTrue(filterReady, "Wallet filter missing")
         waitForSteadyFrame(banks)
@@ -772,6 +778,30 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(web.staticTexts["Bank Accounts"].firstMatch.waitForExistence(timeout: 15),
                       "Banks filter did not change the Wallet contents")
         attach("MOVO-wallet-banks")
+        if compact {
+            // Home's mascot and greeting share the native buttons' centre line, and the header stays clear until it scrolls.
+            XCTAssertTrue(tapIfVisible(nativeBar.buttons["Home"], timeout: 15), "Home tab not reachable")
+            // The wording follows the clock ("Hello" from 22:00 to 05:00); HomeHeaderEdges.test.js checks every hour against this list.
+            let hello = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(Good morning|Good afternoon|Good evening|Hello).*")).firstMatch
+            XCTAssertTrue(hello.waitForExistence(timeout: 15), "Home greeting missing")
+            waitForSteadyFrame(hello)
+            attach("MOVO-home-rest")
+            let name = web.staticTexts["Friend"].firstMatch
+            let homeSettings = app.buttons["movo.chrome.action.Settings"]
+            XCTAssertTrue(name.exists && homeSettings.exists, "Home name or native header buttons missing")
+            let greeting = hello.frame.union(name.frame)
+            let metrics = "bar \(nativeBar.frame) tabs \(tabFrames) greeting \(greeting) settings \(homeSettings.frame)"
+            print("MOVO home header \(metrics)")
+            let note = XCTAttachment(string: metrics)
+            note.name = "MOVO-home-metrics"
+            note.lifetime = .keepAlways
+            add(note)
+            XCTAssertEqual(greeting.midY, homeSettings.frame.midY, accuracy: 4, "Home greeting is off the header buttons' line")
+            XCTAssertLessThanOrEqual(greeting.maxX, homeSettings.frame.maxX)
+            web.swipeUp(velocity: .slow)
+            waitForSteadyFrame(hello)
+            attach("MOVO-home-scrolled")
+        }
         XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
         XCTAssertTrue(tapIfVisible(planning, timeout: 15), "Financial Planning menu action missing")

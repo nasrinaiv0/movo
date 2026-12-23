@@ -3944,7 +3944,7 @@ function App() {
           const name = center ? tr('Quick add') : tr(label);
           return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onLostPointerCapture={e => { if (navHoldRef.current?.id === e.pointerId) cancelNav(e); }} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-expanded={center ? sheet?.name === 'quickAdd' : undefined} aria-label={name} title={name}>
             <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
-            {target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}
+            
           </button>;
         })}
       </nav> : <nav className={`${companion ? 'fold-nav' : 'side-nav'}${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
@@ -3955,7 +3955,7 @@ function App() {
             <span className="side-icon quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span>
           </button>;
           return <button type="button" key={label} data-nav-target={target} className={`side-item${active ? ' active' : ''}`} disabled={!setupDone} onClick={() => go(target)} aria-current={active ? 'page' : undefined} aria-label={tr(label)} title={tr(label)}>
-            <span className="side-icon">{center ? <NasrinMark size={20} /> : <Icon name={icon} size={22} strokeWidth={1.8} filled={active} />}{target === 'Home' && unread && <i className="nav-badge" aria-label={tr('New activity')} />}</span>
+            <span className="side-icon">{center ? <NasrinMark size={20} /> : <Icon name={icon} size={22} strokeWidth={1.8} filled={active} />}</span>
             <span className="side-label">{tr(label)}</span>
           </button>;
         })}

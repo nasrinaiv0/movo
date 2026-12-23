@@ -21,6 +21,19 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) 
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.
+
+## 2026-12-23 — [#515](https://github.com/nasrinaiv0/movo/pull/515) frozen iPhone header and tab bar
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
+
+## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.
+
+## 2026-12-22 — iPhone fixes from the owner's screenshots
+
+Claude · branch `fix/ios-loading-icon-and-glass-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md). The loading icon is one whole logo at a time (green, black, platinum). The month filter sheet follows the light theme. Home's header no longer blurs twice or doubles the month pill. Bottom bar icons are 28pt. NasrinAI's suggestions, shortcuts and send button use UIKit glass and follow the message box as it grows; attach and microphone are bare native icons. Second round: Google-fetched icons on iPhone, mascot and greeting on the native buttons' line, no red dot on the Home tab, a slimmer 54pt bottom bar, a Plus coloured by UIKit, and a plain Home header that scrolls away. The scaled bar keeps UIKit's own layout size, after hosted run 51107351692 found its frame too tall. Known banks keep their own card colours on iPhone. Real logos and picture styles stay withheld until the owner decides about rights. The Swift parts still need a hosted iPhone run. On `38b447a7` the iPad run passed; the iPhone run stopped at a new Home check that did not know the night greeting ("Hello", 22:00 to 05:00). The check now accepts every greeting and a new run is needed.
+
 ## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
 
 Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.

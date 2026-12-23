@@ -221,6 +221,23 @@ test('app and iOS transparency preferences prevent capture and retire an active 
   glass.release();
 });
 
+test('a sheet painted only with a gradient is tinted for its theme, never transparent black', async () => {
+  for (const [appearance, tint, dark] of [['light', '#f4f5f8', false], ['dark', '#1b1c1f', true]]) {
+    document.body.innerHTML = '';
+    const native = bridge();
+    configureSheetGlass({ platform: 'ios', bridge: native });
+    const { sheet, backdrop, app } = makeSheet();
+    app.setAttribute('data-appearance', appearance);
+    sheet.style.background = 'none';
+    sheet.style.backgroundColor = 'rgba(0, 0, 0, 0)';
+    const glass = openSheetGlass({ sheet, backdrop });
+    await flush();
+    expect(native.showSheetGlass.mock.calls[0][0]).toMatchObject({ tint, dark });
+    glass.release();
+    await flush();
+  }
+});
+
 test('captures the page, reveals the sheet, then puts the glass behind it with the sheet colours', async () => {
   const native = bridge();
   configureSheetGlass({ platform: 'ios', bridge: native });

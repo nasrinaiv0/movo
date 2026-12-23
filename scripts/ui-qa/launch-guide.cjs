@@ -163,7 +163,7 @@ async function run() {
         assert.equal(await page.locator('#movo-splash').evaluate(e=>getComputedStyle(e).backgroundColor),
           theme==='dark'?'rgb(15, 15, 15)':'rgb(245, 245, 248)');
         assert.equal(await page.locator('.mv-load-dots').count(),0);
-        assert.equal(await page.locator('.mv-wallet-palette path').first().evaluate(e=>getComputedStyle(e).animationName),'none');
+        assert.equal(await page.locator('.loading-mark').evaluate(mark=>{mark.getAnimations({subtree:true}).forEach(a=>{a.pause();a.currentTime=0;});return [...mark.querySelectorAll('.lm')].filter(e=>getComputedStyle(e).opacity==='1').map(e=>e.classList[1]).join();}),'lm-color');
         await fits('#movo-splash > svg:not(.movo-splash-decor)');
         if (width >= 768 && height >= 540) {
           const mark = await page.locator('#movo-splash > svg:not(.movo-splash-decor)').boundingBox();
