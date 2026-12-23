@@ -2,7 +2,7 @@ import fs from 'fs';
 import { buildFlow } from '../../components/MoneyFlow';
 import { financialFrame } from '../finance/frame';
 import { shiftDay } from '../units';
-import { appleIds, cardIds, destination, ids, mixParts, titleOf, widgetAccess } from './catalog';
+import { appleIds, cardIds, cleanConfig, destination, ids, mixParts, titleOf, widgetAccess } from './catalog';
 import { flowColumns, shares } from './detail';
 import { widgetModel } from './data';
 import { widgetPacket } from './packet';
@@ -98,11 +98,11 @@ test('no shop name can make the widget refuse the packet',()=>{
 test('a mixed widget carries only the parts a plan allows, each masked like a card of its own',()=>{
   const parts=['categories','flow','recent'];
   const open=packet({mix:{privacy:false,parts,shuffle:false}});
-  expect(open.rows).toEqual([{key:'mix',title:titleOf('mix'),accent:'leaf',theme:'system',style:'bars',sign:'leo',hidden:true}]);
+  expect(open.rows).toEqual([{key:'mix',title:titleOf('mix'),accent:'leaf',theme:'system',style:'bars',sign:'leo',hidden:true,tiles:[]}]);
   expect(open.mix.shuffle).toBe(false);
   expect(open.mix.rows.map(row=>row.key)).toEqual(['flow','recent','categories']);
   expect(open.mix.rows.every(row=>!row.hidden&&row.items.length>1)).toBe(true);
-  for(const row of packet({mix:{parts}}).mix.rows)expect(Object.keys(row)).toHaveLength(7);
+  for(const row of packet({mix:{parts}}).mix.rows)expect(Object.keys(row)).toHaveLength(8);
   for(const row of widgetPacket(c,f,{enabled:true,cards:{mix:{privacy:false}}},'leo',true,instant,true).mix.rows)expect(row.hidden).toBe(true);
   expect(packet({flow:{}}).mix).toBeNull();
   // Money Flow and the donut need a plan. A plan that ends takes them away and leaves what is free.
@@ -110,6 +110,33 @@ test('a mixed widget carries only the parts a plan allows, each masked like a ca
   expect(widgetAccess('mix',null,instant)).toBe(false);
   expect(packet({mix:{parts}},{entitlement:gold}).mix.rows.map(row=>row.key)).toEqual(['flow','recent']);
   expect(packet({mix:{}},{entitlement:gold}).mix.rows.map(row=>row.key)).toEqual(['flow','recent','planning','renewals']);
+});
+test('Week by category has seven days, today first, of the four usual categories or the ones a person chose',()=>{
+  const m=model('glance');
+  expect(m.tiles).toEqual([{key:'food',label:'Food'},{key:'bills',label:'Bills'},{key:'shopping',label:'Shopping'},{key:'transport',label:'Transport'}]);
+  expect(m.days.map(day=>day.label)).toEqual(['Today','Yesterday','May 11','May 10','May 9','May 8','May 7']);
+  expect(m.days[0]).toEqual({label:'Today',mark:'13',total:f.money(25000),height:21,
+    values:[f.money(25000),f.money(0),f.money(0),f.money(0)],shares:[100,0,0,0]});
+  // The tallest bar is the week's highest day, and a day without spending has none.
+  expect(m.days.map(day=>[day.mark,day.height])[5]).toEqual(['8',100]);
+  expect(m.days.filter(day=>!day.height).every(day=>day.shares.every(n=>n===0))).toBe(true);
+  expect(m.days[1].values[3]).toBe(f.money(8050));
+  expect([m.primary,m.secondary]).toEqual([f.money(25000),'Out · Today']);
+  // Rent on May 8 is in that day's total, and only its own category shows it: the bar leaves it open.
+  expect([m.days[5].total,m.days[5].shares]).toEqual([f.money(120000),[0,0,0,0]]);
+  const own=model('glance',{tiles:['health','housing','made up']});
+  expect(own.tiles.map(tile=>tile.key)).toEqual(['housing','health']);
+  expect(own.days[5].shares).toEqual([100,0]);
+  expect(cleanConfig(c,{tiles:Array(20).fill('food')},instant).tiles).toEqual(['food']);
+  expect(model('glance',{wallet:'gone'}).state).toBe('empty');
+});
+test('the categories of Week by category outlive its amounts, and say nothing about them',()=>{
+  const [row]=packet({glance:{}}).rows;
+  expect(row).toEqual({key:'glance',title:'Week by category',accent:'leaf',theme:'system',style:'bars',sign:'leo',hidden:true,
+    tiles:model('glance').tiles});
+  expect(packet({glance:{privacy:false}}).rows[0].days).toHaveLength(7);
+  for(const other of packet(everything({parts:mixParts})).rows)if(other.key!=='glance')expect(other.tiles).toEqual([]);
+  expect(widgetPacket(c,f,{enabled:true,cards:{glance:{}}},'leo',false,instant)).toBeNull();
 });
 test('the widget learns which mascots the plan includes, and nothing else about it',()=>{
   expect(packet({daily:{}}).signs).toHaveLength(12);
@@ -121,8 +148,9 @@ test('even the longest text in every card stays under the size the widget reads'
   const rows=f.rows.map(row=>({...row,merchant:long}));
   const obligations=Array.from({length:12},(_,i)=>({id:'x'+i,name:long,day:shiftDay(today,i),due:99999999999,sub:true}));
   const big={...f,rows,obligations,money:()=>'฿'+'9'.repeat(53)};
-  const data=widgetPacket(c,big,{enabled:true,cards:everything({names:true,parts:mixParts,period:'year'})},'leo',false,instant,true);
-  expect(data.rows).toHaveLength(26);
+  const tiles=['food','transport','housing','bills','shopping','health','personal_care','entertainment'];
+  const data=widgetPacket(c,big,{enabled:true,cards:everything({names:true,parts:mixParts,period:'year',tiles})},'leo',false,instant,true);
+  expect(data.rows).toHaveLength(27);
   expect(data.mix.rows).toHaveLength(mixParts.length);
   expect(new TextEncoder().encode(JSON.stringify(data)).length).toBeLessThan(49152);
 });

@@ -36,11 +36,11 @@ public final class MovoWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
                       let json = call.getString("packet") else { throw ProjectionError.unavailable }
                 let packet = try MOVOCardPacket.decode(Data(json.utf8))
                 try MOVOCardStore.save(packet)
-                WidgetCenter.shared.reloadTimelines(ofKind: MOVOCardStore.widgetKind)
+                WidgetCenter.shared.reloadAllTimelines()
                 call.resolve()
             } catch {
                 try? MOVOCardStore.clear()
-                WidgetCenter.shared.reloadTimelines(ofKind: MOVOCardStore.widgetKind)
+                WidgetCenter.shared.reloadAllTimelines()
                 call.reject("widget_unavailable")
             }
         }
@@ -50,10 +50,10 @@ public final class MovoWidgetsPlugin: CAPPlugin, CAPBridgedPlugin {
         Task { @MainActor in
             do {
                 try MOVOCardStore.clear()
-                WidgetCenter.shared.reloadTimelines(ofKind: MOVOCardStore.widgetKind)
+                WidgetCenter.shared.reloadAllTimelines()
                 call.resolve()
             } catch {
-                WidgetCenter.shared.reloadTimelines(ofKind: MOVOCardStore.widgetKind)
+                WidgetCenter.shared.reloadAllTimelines()
                 call.reject("widget_clear_failed")
             }
         }

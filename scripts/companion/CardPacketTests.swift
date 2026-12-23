@@ -19,25 +19,32 @@ enum CardPacketChecks {
         }
         // Every card except the mixed one, which needs its parts and has checks of its own below.
         let keys = MOVOCardPolicy.keys.filter { $0 != "mix" }
-        precondition(Set(keys).count == 25 && Set(MOVOCardPolicy.signs).count == 12)
+        precondition(Set(keys).count == 26 && Set(MOVOCardPolicy.signs).count == 12)
         let hidden: Row = ["key":"daily", "title":"Today", "theme":"system", "accent":"leaf",
-                           "sign":"libra", "style":"bars", "hidden":true]
+                           "sign":"libra", "style":"bars", "hidden":true, "tiles":[[String: Any]]()]
         var sample = hidden
         sample["hidden"] = false
         sample.merge(["primary":"₱12.09", "secondary":"", "detail":"", "points":[11,89],
-                      "estimate":false, "pose":"rest", "garden":false, "labels":["11","12"],
+                      "estimate":false, "pose":"rest", "garden":false, "labels":["11","12"], "days":[[String: Any]](),
                       "items":[["label":"In", "value":"₱12.09", "note":"", "symbol":"income", "tone":"in", "share":0]]] as Row) { _, new in new }
+        let tiles: [Row] = [["key":"food", "label":"Food"], ["key":"personal_care", "label":"Personal Care"]]
+        let days: [Row] = (0..<7).map { ["label":"Day \($0)", "mark":"\($0)", "total":"₱30", "height":80, "values":["₱12","₱0"], "shares":[40,0]] }
+        func glance(_ row: Row) -> Row {
+            row.merging(["key":"glance", "tiles":tiles, "days":days, "items":[Row]()] as Row) { $0 as? Bool == true ? $0 : $1 }
+        }
         let rows = keys.enumerated().map { i,key -> Row in
             var row = i < 12 ? hidden : sample
             row["key"] = key
             row["sign"] = MOVOCardPolicy.signs[i % 12]
+            if key == "glance" { row = glance(row) }
             return row
         }
         let check = try packet(rows)
-        precondition(check.rows.count == 25 && check.rows.last?.primary == "₱12.09")
+        precondition(check.rows.count == 26 && check.rows.last?.primary == "₱12.09")
         for row in check.rows {
-            precondition(row.masked.points == nil && row.masked.primary == nil && row.masked.items == nil && row.masked.labels == nil)
+            precondition(row.masked.points == nil && row.masked.primary == nil && row.masked.items == nil && row.masked.labels == nil && row.masked.days == nil)
             precondition(MOVOCardPolicy.url(row.key).lastPathComponent == row.key)
+            precondition(MOVOCardFace(row.key, .lapsed([row], signs: [])).url == MOVOCardPolicy.url(row.key))
         }
         precondition(MOVOCardPolicy.url("quick?amount=5").lastPathComponent == "gallery")
         invalid { _ = try packet([sample,hidden]) }
@@ -97,6 +104,66 @@ enum CardPacketChecks {
             row[field] = value
             invalid { _ = try packet([row]) }
         }
+
+        // Week by category: twelve known categories, seven days, and as many figures as tiles. The tiles outlive the amounts.
+        let full = glance(sample), open = try packet([full]).rows[0]
+        precondition(open.days?.count == 7 && open.masked.tiles.map(\.key) == ["food", "personal_care"] && open.masked.days == nil)
+        var quietGlance = hidden
+        quietGlance["key"] = "glance"; quietGlance["tiles"] = tiles
+        let quietRow = try packet([quietGlance]).rows[0]
+        precondition(quietRow.tiles.count == 2 && quietRow.days == nil)
+        let day = days[0]
+        for (field, value) in [("tiles", [Row]()), ("tiles", [tiles[0], tiles[0]]), ("tiles", [["key":"rent", "label":"Rent"]] as [Row]),
+                               ("tiles", [["key":"food", "label":""], tiles[1]] as [Row]), ("tiles", [tiles[0]]), ("days", [Row]()),
+                               ("days", Array(days.dropLast())), ("days", Array(repeating: day.merging(["values":["₱1"]]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["shares":[101,0]]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["shares":[60,41]]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["height":101]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["mark":"Wednesday"]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["shop":"x"]) { $1 }, count: 7)),
+                               ("days", Array(repeating: day.merging(["total":"<₱1"]) { $1 }, count: 7))] as [(String, Any)] {
+            var row = full
+            row[field] = value
+            invalid { _ = try packet([row]) }
+        }
+        for (field, value) in [("tiles", tiles), ("days", days)] as [(String, Any)] {
+            var row = sample
+            row[field] = value
+            invalid { _ = try packet([row]) }
+        }
+        // A widget with no card asks for its setup page. Quick add works without one, and a lapsed card is set up already.
+        precondition(MOVOCardFace("flow", .missing).url.absoluteString == "movo://widget/setup/flow")
+        precondition(MOVOCardFace("quick", .missing).url.absoluteString == "movo://widget/quick")
+        precondition(MOVOCardPolicy.setup("quick?amount=5").lastPathComponent == "gallery")
+        precondition(MOVOCardPolicy.log("personal_care").absoluteString == "movo://widget/log/personal_care")
+        for other in ["rent", "food?amount=5", "../quick", ""] { precondition(MOVOCardPolicy.log(other).lastPathComponent == "gallery") }
+        // Every tile has a picture and a colour, by the same twelve names.
+        precondition(MOVOCardPolicy.tiles.count == 12 && MOVOCardPolicy.tiles.keys.allSatisfy { MOVOCardPolicy.symbols[$0] != nil })
+        // A bar from the bottom up. What the drawn categories leave open is everything else.
+        let bar = MOVOWeek.parts([40, 0, 25, 35], places: 3)
+        precondition(bar.map(\.place) == [0, 2, nil] && bar.map(\.share) == [40, 25, 35])
+        precondition(MOVOWeek.parts([60, 40], places: 2).count == 2 && MOVOWeek.parts([0, 0], places: 2).map(\.share) == [100])
+        // The chosen day is kept until MOVO sends new figures.
+        precondition(MOVODayTurn.day(MOVODayTurn.text(3, issued: 900), issued: 900) == 3)
+        for (text, issued) in [(MOVODayTurn.text(3, issued: 900), 901), (nil, 900), ("900", 900), ("900 7", 900), ("900 -1", 900), ("x y", 900)] as [(String?, Int64)] {
+            precondition(MOVODayTurn.day(text, issued: issued) == 0)
+        }
+
+        // The previews in iOS's list of widgets: real layouts that would pass as cards, with dots for every amount.
+        let example = MOVOCardExample(word: { "·" + $0 }, title: { "Title " + $0 }, date: { "Dec \(20 + $0 % 10)" }, mark: { String(20 + $0 % 10) })
+        for key in ["glance", "flow", "categories", "recent", "planning", "renewals", "daily"] {
+            guard let card = example.card(key, look: nil) else { fatalError("No preview for " + key) }
+            precondition(card.title == "Title " + key && !card.hidden)
+            let amounts = [card.primary ?? ""] + (card.items ?? []).map(\.value) + (card.days ?? []).flatMap { [$0.total] + $0.values }
+            precondition(amounts.allSatisfy { $0 == "••••" } && (card.days ?? []).allSatisfy { $0.shares.reduce(0, +) == 100 })
+            let sheet = MOVOCardPacket(version: 2, issued: 900_000, expires: 1_020_000, rows: [card], signs: ["aries"])
+            let read = try MOVOCardPacket.decode(JSONEncoder().encode(sheet), now: now)
+            precondition(read.rows == [card])
+        }
+        precondition(example.card("mix", look: nil) == nil && example.card("bills", look: nil) == nil && MOVOCardExample.mix.allSatisfy { example.card($0, look: nil) != nil })
+        // The person's own colours, mascot and categories, still without an amount.
+        let own = example.card("glance", look: open)
+        precondition(own?.tiles == open.tiles && own?.sign == "libra" && own?.days?[0].values == ["••••", "••••"])
 
         // The mixed card: only its parts carry amounts, and each one can be hidden by itself.
         var shell = hidden, flow = sample, quiet = hidden
@@ -176,6 +243,6 @@ enum CardPacketChecks {
             let real = try MOVOCardPacket.decode(data, now: old.updated)
             print("Read", real.rows.count, "cards and", real.mix?.rows.count ?? 0, "parts from the app,", data.count, "bytes")
         }
-        print("Validated 26 cards, all signs, masked projections, action routes and bounded session data")
+        print("Validated 27 cards, all signs, masked projections, action routes and bounded session data")
     }
 }

@@ -2,6 +2,7 @@ import { t as tr } from '../../lib/i18n';
 import { categoryOf } from '../../lib/categories';
 import { coverage, flow, windowFor } from '../finance/frame';
 import { civilDay, safe, shiftDay, total } from '../units';
+import { tilesOf } from './catalog';
 import { dateParts, dateText, publicCategory, short } from './text';
 
 // The iPhone cards with a layout of their own: labelled lines and named bars, from the same figures as Home.
@@ -15,7 +16,7 @@ function near(day,today,locale) {
   const days=civilDay(day)-civilDay(today);
   return days===0?tr('Today'):days===-1?tr('Yesterday'):days===1?tr('Tomorrow'):dateText(day,locale);
 }
-
+const dayMark=(day,locale)=>dateParts(day,locale,{day:'numeric'}).find(part=>part.type==='day').value;
 /** Days, weeks or months ending today, as in Home's Money Flow. */
 export function flowColumns(rows,range,today,locale) {
   let keys,label,indexOf;
@@ -29,7 +30,7 @@ export function flowColumns(rows,range,today,locale) {
     const last=range==='week'?windowFor(today,'week')[0]:today;
     keys=Array.from({length:count},(_,i)=>shiftDay(last,(i-count+1)*step));
     label=range==='week'?day=>dateText(day,locale,{month:'numeric',day:'numeric'}):
-      day=>dateParts(day,locale,{day:'numeric'}).find(part=>part.type==='day').value;
+      day=>dayMark(day,locale);
     indexOf=day=>Math.floor((civilDay(day)-civilDay(keys[0]))/step);
   }
   const columns=keys.map(day=>({day,label:label(day),income:0,expense:0}));
@@ -72,6 +73,7 @@ const cards={
         symbol:row.type==='income'?'income':categoryOf(row.categoryId||row.category).primary,tone:row.type==='income'?'in':'out'});
     })};
   },
+  glance,
   bills:upcoming,
   renewals:upcoming,
   planning({c,f,money}) {
@@ -105,6 +107,21 @@ const cards={
       items:slices.map(([key,n],i)=>line(publicCategory(key),money(n),{note:(percent[i]||'<1')+'%',symbol:key,share:percent[i]}))};
   },
 };
+/** The last seven days, today first: what went out, and how much of it each chosen category took. */
+function glance({c,f,x,rows,money}) {
+  const locale=localeOf(c),keys=tilesOf(x);
+  const week=Array.from({length:7},(_,i)=>{
+    const day=shiftDay(f.today,-i),{current,spending}=flow(rows,day,day);
+    return {day,spending,sums:keys.map(key=>total(current.filter(row=>row.type==='expense'&&
+      categoryOf(row.categoryId||row.category).primary===key).map(row=>row.amount)))};
+  });
+  const most=Math.max(...week.map(day=>day.spending));
+  const days=week.map(({day,spending,sums})=>({label:short(near(day,f.today,locale),20),mark:short(dayMark(day,locale),8),
+    total:short(money(spending)),height:spending>0?Math.max(4,Math.round(spending*100/most)):0,values:sums.map(n=>short(money(n))),
+    // What the shares leave open is everything else.
+    shares:shares([...sums,Math.max(0,safe(spending-total(sums)))]).slice(0,-1)}));
+  return {primary:days[0].total,secondary:tr('Out')+' · '+tr('Today'),detail:'',points:[],items:[],days};
+}
 function upcoming({key,c,f,x,money}) {
   const list=coverage(f,30).bills.filter(b=>key==='bills'||b.sub);
   return {primary:money(total(list.map(b=>b.due))),secondary:tr('Next 30 days'),detail:'',points:[],

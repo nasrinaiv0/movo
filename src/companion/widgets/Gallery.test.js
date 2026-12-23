@@ -128,8 +128,8 @@ test('iPhone adds Financial planning and the mixed widget, and draws the detaile
   nativePlatform.mockReturnValue('ios');
   const c={...ctx,txs:records,toBase:n=>n};
   await act(async()=>root.render(<Gallery c={c} initial="flow" onClose={()=>{}}/>));
-  expect(node.querySelector('.wg-nav').textContent).toContain('2 / 26');
-  expect(cardIds()).toHaveLength(26);
+  expect(node.querySelector('.wg-nav').textContent).toContain('2 / 27');
+  expect(cardIds()).toHaveLength(27);
   // A new card hides its amounts, here too.
   expect(node.querySelector('.wd-face')).toBeNull();
   expect(node.querySelector('.wg-face').textContent).toContain('••••');
@@ -171,6 +171,36 @@ test('a mixed widget keeps at least one part, and remembers the parts and the sh
   expect(personal(c,'widgets').cards.mix).toMatchObject({shuffle:false,privacy:true});
   expect(personal(c,'widgets').cards.mix.parts).toHaveLength(2);
   expect(personal(c,'widgets').cards.mix.parts[0]).toBe('flow');
+});
+test('Week by category starts with four categories, takes eight at most, and a tap on a bar shows that day',async()=>{
+  nativePlatform.mockReturnValue('ios');
+  const c={...ctx,txs:records,toBase:n=>n};
+  await act(async()=>root.render(<Gallery c={c} initial="glance" onClose={()=>{}}/>));
+  const shown=()=>Array.from(node.querySelectorAll('.wd-picks > span'));
+  const bars=()=>Array.from(node.querySelectorAll('.wd-week button'));
+  const picks=()=>Array.from(node.querySelectorAll('.wg-parts button'));
+  const on=()=>picks().filter(b=>b.getAttribute('aria-pressed')==='true');
+  // Without amounts the categories stay: they still open an expense. The bars say nothing.
+  expect(shown().map(t=>t.firstChild.textContent)).toEqual(['Food','Bills','Shopping','Transport']);
+  expect(node.querySelector('.wd-face').textContent).not.toMatch(/250|80/);
+  expect(bars()).toHaveLength(0);
+  expect(node.querySelectorAll('.wd-week .wd-stack[data-empty]')).toHaveLength(7);
+  await click(at('Show amounts'));
+  expect(node.querySelector('.wd-head').textContent).toMatch(/330.*Out · Today/);
+  expect(shown()[0].textContent).toMatch(/250/);
+  // Seven days, today last and chosen. Its bar is 76% food and 24% transport, with nothing left over.
+  expect(bars()).toHaveLength(7);
+  expect(bars().map(b=>b.getAttribute('aria-pressed')==='true')).toEqual([false,false,false,false,false,false,true]);
+  expect(Array.from(bars()[6].querySelectorAll('i'),i=>i.style.flexGrow)).toEqual(['76','0','0','24','0']);
+  await click(bars()[5]);
+  expect(node.querySelector('.wd-head').textContent).toMatch(/Yesterday/);
+  expect(shown()[0].textContent).not.toMatch(/250/);
+  expect(picks()).toHaveLength(12);
+  for(const more of picks().slice(4,8))await click(more);
+  expect(on()).toHaveLength(8);
+  expect(picks().filter(b=>b.disabled)).toHaveLength(4);
+  await click(button('Save'));
+  expect(personal(c,'widgets').cards.glance.tiles).toHaveLength(8);
 });
 test('only the iPhone gallery says what to ask Siri',async()=>{
   await act(async()=>root.render(<Gallery c={ctx} initial="gallery" onClose={()=>{}}/>));

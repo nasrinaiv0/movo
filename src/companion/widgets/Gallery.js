@@ -8,9 +8,10 @@ import { allowances } from '../access';
 import { signFor } from '../Companion';
 import { useFrame } from '../finance/frame';
 import { storePersonal, usePersonal } from '../personal';
-import { accents, cardIds, categories, cleanConfig, dated, destination, detailed, mixParts, named, patterns, periods, ranges, scoped,
-  signs, sizes, themes, titleOf, widgetAccess } from './catalog';
+import { accents, cardIds, categories, cleanConfig, dated, destination, detailed, mixParts, mostTiles, named, patterns, periods, ranges, scoped,
+  signs, sizes, themes, tileIds, tilesOf, titleOf, widgetAccess } from './catalog';
 import { mixOf, widgetModel } from './data';
+import { publicCategory } from './text';
 import { privacyRequired, supportsWidgets, getSurfaceStatus } from './bridge';
 import Preview from './Preview';
 import { drawsDetail } from './DetailPreview';
@@ -41,19 +42,23 @@ function Switch({label,value,onChange,disabled=false}) {
   return <div className="wg-switch"><span>{label}</span><Toggle label={label} checked={value} disabled={disabled} onChange={onChange}/></div>;
 }
 
-/** The parts of a mixed widget. The last one stays: an empty widget has nothing to show. */
+/** Several to pick from. The last one stays: an empty widget has nothing to show. */
+function Picks({label,all,chosen,most=all.length,nameOf,onChange}) {
+  return <div className="wg-parts" role="group" aria-label={label}>{all.map(key=>{
+    const on=chosen.includes(key);
+    return <button type="button" key={key} aria-pressed={on} disabled={on?chosen.length===1:chosen.length>=most}
+        onClick={()=>onChange(all.filter(other=>other===key?!on:chosen.includes(other)))}>
+      {on&&<Icon name="check" size={15}/>}{nameOf(key)}</button>;
+  })}</div>;
+}
 function Parts({c,x,update}) {
-  const chosen=mixOf(c,x);
-  const flip=key=>update({parts:mixParts.filter(part=>part===key?!chosen.includes(key):chosen.includes(part))});
-  return <><div className="wg-parts" role="group" aria-label={titleOf('mix')}>
-    {mixParts.filter(key=>widgetAccess(key,c.entitlement)).map(key=>{
-      const on=chosen.includes(key);
-      return <button type="button" key={key} aria-pressed={on} disabled={on&&chosen.length===1} onClick={()=>flip(key)}>
-        {on&&<Icon name="check" size={15}/>}{titleOf(key)}</button>;
-    })}
-  </div>
+  return <><Picks label={titleOf('mix')} all={mixParts.filter(key=>widgetAccess(key,c.entitlement))} chosen={mixOf(c,x)}
+    nameOf={titleOf} onChange={parts=>update({parts})}/>
   <Switch label={tr('Shuffle')} value={x.shuffle} onChange={shuffle=>update({shuffle})}/></>;
 }
+const Tiles=({x,update})=><>
+  <Picks label={tr('Categories')} all={tileIds} chosen={tilesOf(x)} most={mostTiles} nameOf={publicCategory} onChange={tiles=>update({tiles})}/>
+  <p>{tr('Choose up to eight. The medium size shows the first four. Grey is everything else.')}</p></>;
 
 function Controls({id,f,c,x,update,protectedDevice}) {
   const field=(name,label,values)=><Field name={name} label={label} values={values} value={x[name]} onChange={update}/>;
@@ -67,6 +72,7 @@ function Controls({id,f,c,x,update,protectedDevice}) {
   const spans=ranges.map(key=>[key,{day:tr('Days'),week:tr('Weeks'),month:tr('Months')}[key]]);
   return <>
     {mix&&<Parts c={c} x={x} update={update}/>}
+    {id==='glance'&&<Tiles x={x} update={update}/>}
     <section className="wg-controls">
       {parts.some(key=>scoped.has(key))&&field('wallet',tr('Wallet'),[['',tr('All')],...(f?.accounts||[]).map(a=>[a.id,a.name])])}
       {(mix?parts.some(key=>dated.has(key)&&key!=='flow'):dated.has(id)&&!flow)&&field('period',tr('Period'),periods)}
@@ -99,7 +105,7 @@ function Controls({id,f,c,x,update,protectedDevice}) {
 }
 
 const addTip=()=>nativePlatform()==='ios'?
-  tr('Hold the Home Screen, tap Edit, then Add Widget. Choose MOVO and edit the widget to select a card.'):
+  tr('Hold the Home Screen, tap Edit, then Add Widget. Choose MOVO and swipe to the widget you want.'):
   tr('Hold the Home Screen, choose Widgets, then drag MOVO into place and select a card.');
 function Tips({active}) {
   return <details className="wg-tips"><summary>{tr('Add widget')}</summary>

@@ -4,9 +4,9 @@ import { cachedMarket } from '../../lib/crypto';
 import { normalizeCryptoHolding } from '../../lib/cryptoPortfolio';
 import { coverage, flow, groupSpending, windowFor } from '../finance/frame';
 import { civilDay, currencyText, digits, safe, shiftDay, total } from '../units';
-import { categories, cardIds, cleanConfig, dated, detailed, mixParts, scoped, signs, titleOf, widgetAccess } from './catalog';
+import { categories, cardIds, cleanConfig, dated, detailed, mixParts, scoped, signs, tilesOf, titleOf, widgetAccess } from './catalog';
 import { cardDetail } from './detail';
-import { publicCategory, short } from './text';
+import { publicCategory, short, tileName } from './text';
 
 const unit=(v,maximum)=>Math.max(0,Math.min(100,Math.round(v*100/Math.max(1,maximum))));
 const duration=(from,until)=>civilDay(until)-civilDay(from);
@@ -93,7 +93,7 @@ export function widgetContent(key,c,f,x,apple=false) {
     const detail=cardDetail(key,{c,f,x,rows:chosen,start,end,periodName,money});
     if(detail===null)return null;
     if(detail) {
-      const plain=key==='planning'?item(''):widgetContent(key,c,f,x);
+      const plain=['planning','glance'].includes(key)?item(''):widgetContent(key,c,f,x);
       return plain&&{...plain,...detail};
     }
   }
@@ -204,7 +204,8 @@ export function widgetModel(key,c,f,options,defaultSign,now=Date.now(),apple=det
   const x=cleanConfig(c,options,now);
   const title=titleOf(key);
   const sign=x.sign|| (signs.includes(defaultSign)?defaultSign:'aries');
-  const shell={key,title,sign,theme:x.theme,accent:x.accent,style:['calendar','heatmap'].includes(key)?'tiles':x.style,garden:key==='companion'&&x.garden};
+  const shell={key,title,sign,theme:x.theme,accent:x.accent,style:['calendar','heatmap'].includes(key)?'tiles':x.style,garden:key==='companion'&&x.garden,
+    ...(key==='glance'?{tiles:tilesOf(x).map(id=>({key:id,label:short(tileName(id),40)}))}:{})};
   if(!widgetAccess(key,c.entitlement,now))return {...shell,state:'locked'};
   if(!c.workspaceReady||!c.show||!c.profileCurrent()||!f||f.owner!==(c.session?.user?.id||null)||
       f.epoch!==c.workspaceEpoch||f.today!==c.today||f.code!==c.base)return {...shell,state:'hidden'};
@@ -219,6 +220,6 @@ export function widgetModel(key,c,f,options,defaultSign,now=Date.now(),apple=det
     const fx=f.converted||x.currency&&x.currency!==f.code;
     return {...shell,state:'ready',primary:short(info.primary),secondary:short(info.secondary),detail:short(info.detail,94),
       points,local:info.local,estimate:!!fx,asOf:fx?(c.fx?.live&&c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):f.rateDate||''):'',pose:key==='companion'&&coverage(f,7).remaining<0?'umbrella':'rest',
-      ...(apple?{items:info.items||[],labels:info.labels||[]}:{})};
+      ...(apple?{items:info.items||[],labels:info.labels||[],days:info.days||[]}:{})};
   } catch{return {...shell,state:'empty'};}
 }

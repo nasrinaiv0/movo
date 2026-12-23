@@ -66,3 +66,21 @@ enum MOVOMascotRule {
         [own, none] + MOVOCardPolicy.signs.filter { allowed?.contains($0) != false }
     }
 }
+
+/// The day chosen in Week by category. New figures from MOVO start at today again.
+enum MOVOWeek {
+    /// The parts of one bar from the bottom up. Without a place: everything outside the categories that are drawn.
+    static func parts(_ shares: [Int], places: Int) -> [(place: Int?, share: Int)] {
+        let drawn = shares.prefix(places), rest = 100 - drawn.reduce(0, +)
+        return drawn.enumerated().filter { $0.element > 0 }.map { ($0.offset, $0.element) } + (rest > 0 ? [(nil, rest)] : [])
+    }
+}
+
+enum MOVODayTurn {
+    static func text(_ day: Int, issued: Int64) -> String { String(issued) + " " + String(day) }
+    static func day(_ text: String?, issued: Int64) -> Int {
+        let parts = text?.split(separator: " ") ?? []
+        guard parts.count == 2, Int64(parts[0]) == issued, let day = Int(parts[1]), (0..<7).contains(day) else { return 0 }
+        return day
+    }
+}

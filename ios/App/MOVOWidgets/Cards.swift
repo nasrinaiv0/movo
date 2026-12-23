@@ -29,9 +29,8 @@ struct MOVOCardInk {
         guard !plain, let color = Self.categories[line.symbol] else { return soft }
         return Self.hex(color)
     }
-    func slice(_ line: MOVOCardLine, _ place: Int) -> Color {
-        if plain { return ink.opacity([1, 0.8, 0.64, 0.5, 0.38, 0.28][min(place, 5)]) }
-        return Self.hex(Self.categories[line.symbol] ?? 0x8E98AC)
+    func slice(_ category: String, _ place: Int) -> Color {
+        plain ? ink.opacity([1, 0.8, 0.64, 0.5, 0.38, 0.28][min(place, 5)]) : Self.hex(Self.categories[category] ?? 0x8E98AC)
     }
 }
 
@@ -109,7 +108,7 @@ struct MOVODonutPlot: View {
                 var path = Path()
                 path.addArc(center: CGPoint(x: size.width / 2, y: size.height / 2), radius: radius,
                             startAngle: .degrees(arc.lowerBound - 90), endAngle: .degrees(arc.upperBound - 90), clockwise: false)
-                ctx.stroke(path, with: .color(ink.slice(lines[place], place)), style: StrokeStyle(lineWidth: ring))
+                ctx.stroke(path, with: .color(ink.slice(lines[place].symbol, place)), style: StrokeStyle(lineWidth: ring))
             }
         }.widgetAccentable().privacySensitive().accessibilityHidden(true)
     }
@@ -168,7 +167,7 @@ struct MOVODonutLegend: View {
             ForEach(lines.indices, id: \.self) { place in
                 if place > 0 { Spacer(minLength: 1).frame(maxHeight: 12) }
                 HStack(spacing: 6) {
-                    Circle().fill(ink.slice(lines[place], place)).frame(width: 8, height: 8).widgetAccentable().accessibilityHidden(true)
+                    Circle().fill(ink.slice(lines[place].symbol, place)).frame(width: 8, height: 8).widgetAccentable().accessibilityHidden(true)
                     Text(verbatim: lines[place].label).lineLimit(1).frame(minWidth: 24, maxWidth: .infinity, alignment: .leading)
                     if amounts { MOVOAmount(text: lines[place].value, sizes: MOVOAmount.row).layoutPriority(1) }
                     Text(verbatim: lines[place].note).fontWeight(.semibold).fixedSize()

@@ -8,7 +8,7 @@ enum MOVOCardKind: String, CaseIterable, AppEnum {
     case daily, flow, worth, spending, recent, quick, assets, goals
     case limits, plans, bills, renewals, debt, emergency, payday, safe
     case investments, calendar, categories, heatmap, challenge, insights, forecast, companion
-    case planning, mix
+    case planning, mix, glance
     static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "MOVO")
     static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .daily: "Daily summary",
@@ -37,6 +37,7 @@ enum MOVOCardKind: String, CaseIterable, AppEnum {
         .companion: "Living companion",
         .planning: "Financial planning",
         .mix: "Mixed widget",
+        .glance: "Week by category",
     ]
 }
 
@@ -74,6 +75,13 @@ struct MOVOCardChoice: WidgetConfigurationIntent {
     var mascot: MOVOMascot?
 }
 
+/// For a widget that is always the same card.
+struct MOVOMascotChoice: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Mascot"
+    @Parameter(title: "Mascot")
+    var mascot: MOVOMascot?
+}
+
 struct MOVOEntry: TimelineEntry {
     let date: Date
     let kind: MOVOCardKind
@@ -85,6 +93,8 @@ struct MOVOEntry: TimelineEntry {
     /// The parts of a mixed widget that this entry shows.
     var parts: [MOVOCardFace] = []
     var shuffles = false
+    /// How many days back Week by category looks.
+    var day = 0
 
     /// iOS may draw an older entry again, for example after a change of wallpaper. Never with amounts past their time.
     var shown: MOVOCardFace {
@@ -94,11 +104,10 @@ struct MOVOEntry: TimelineEntry {
     }
 }
 
-struct MOVOTimeline: AppIntentTimelineProvider {
+/// What a MOVO widget shows, whichever entry of iOS's own list it came from.
+enum MOVOCardTimeline {
     /// iOS cannot say when the phone is unlocked, so a widget that was refreshed while it was locked asks again.
     private static let unlockRetry: TimeInterval = 15 * 60
-    /// What the widget gallery shows for a mixed widget that is not set up yet.
-    private static let sample = ["flow", "categories", "recent", "renewals"]
 
     private static func places(_ family: WidgetFamily) -> Int {
         switch family {
@@ -108,35 +117,51 @@ struct MOVOTimeline: AppIntentTimelineProvider {
         default: return 1
         }
     }
-    private func sign(_ choice: MOVOCardChoice, _ face: MOVOCardFace, _ file: MOVOCardFile) -> String? {
-        MOVOMascotRule.sign(choice.mascot?.id, card: face.card?.sign, allowed: file.signs)
+    private static func sign(_ mascot: MOVOMascot?, _ face: MOVOCardFace, _ file: MOVOCardFile) -> String? {
+        MOVOMascotRule.sign(mascot?.id, card: face.card?.sign, allowed: file.signs)
     }
 
-    func placeholder(in context: Context) -> MOVOEntry {
-        MOVOEntry(date: Date(), kind: .daily, face: MOVOCardFace(MOVOCardKind.daily.rawValue, .missing).preview)
+    /// iOS's list of widgets draws the real layouts from this, with dots for amounts.
+    private static var examples: MOVOCardExample {
+        func word(_ text: String) -> String { String(localized: String.LocalizationValue(text)) }
+        return MOVOCardExample(word: word, title: { key in
+            MOVOCardKind(rawValue: key).flatMap { MOVOCardKind.caseDisplayRepresentations[$0]?.title }.map { String(localized: $0) } ?? "MOVO"
+        }, date: { Date().addingTimeInterval(Double($0) * 86_400).formatted(.dateTime.month(.abbreviated).day()) },
+           mark: { Date().addingTimeInterval(Double($0) * 86_400).formatted(.dateTime.day()) })
     }
-    func snapshot(for configuration: MOVOCardChoice, in context: Context) async -> MOVOEntry {
-        // Widget gallery and StandBy previews never need real financial amounts.
-        let kind = configuration.card, file = MOVOCardStore.read()
+    static func example(_ kind: MOVOCardKind, _ family: WidgetFamily, file: MOVOCardFile = .missing, mascot: MOVOMascot? = nil) -> MOVOEntry {
+        let saved = MOVOCardFace(kind.rawValue, file), examples = Self.examples
+        func face(_ key: String, _ look: MOVOCard?) -> MOVOCardFace? {
+            examples.card(key, look: look).map { MOVOCardFace(part: $0, current: true) }
+        }
+        let parts = kind == .mix ? MOVOCardExample.mix.compactMap { face($0, nil) } : []
+        return MOVOEntry(date: Date(), kind: kind, face: face(kind.rawValue, saved.card) ?? saved.preview, sign: sign(mascot, saved, file),
+                         parts: Array(parts.prefix(places(family))), shuffles: !parts.isEmpty)
+    }
+
+    static func placeholder(_ kind: MOVOCardKind) -> MOVOEntry {
+        MOVOEntry(date: Date(), kind: kind, face: MOVOCardFace(kind.rawValue, .missing).preview)
+    }
+    static func snapshot(_ kind: MOVOCardKind, _ mascot: MOVOMascot?, _ context: TimelineProviderContext) -> MOVOEntry {
+        let file = MOVOCardStore.read()
+        if context.isPreview { return example(kind, context.family, file: file, mascot: mascot) }
+        // StandBy and other passing looks never need real financial amounts.
         let face = MOVOCardFace(kind.rawValue, file)
-        var entry = MOVOEntry(date: Date(), kind: kind, face: face.preview, sign: sign(configuration, face, file))
-        if kind == .mix {
-            var parts = Self.sample.map { MOVOCardFace($0, .missing).preview }
-            if case .current(let packet) = file, let mix = packet.mix { parts = mix.rows.map { MOVOCardFace(part: $0, current: true).preview } }
-            entry.parts = Array(parts.prefix(Self.places(context.family)))
+        var entry = MOVOEntry(date: Date(), kind: kind, face: face.preview, sign: sign(mascot, face, file))
+        if kind == .mix, case .current(let packet) = file, let mix = packet.mix {
+            entry.parts = mix.rows.prefix(places(context.family)).map { MOVOCardFace(part: $0, current: true).preview }
         }
         return entry
     }
 
-    func timeline(for configuration: MOVOCardChoice, in context: Context) async -> Timeline<MOVOEntry> {
-        let now = Date(), kind = configuration.card
-        let file = MOVOCardStore.read()
+    static func timeline(_ kind: MOVOCardKind, _ chosen: MOVOMascot?, _ context: TimelineProviderContext) -> Timeline<MOVOEntry> {
+        let now = Date(), file = MOVOCardStore.read()
         let face = MOVOCardFace(kind.rawValue, file)
-        let mascot = sign(configuration, face, file)
+        let mascot = sign(chosen, face, file)
         guard case .current(let packet) = file, face.current else {
             let entry = MOVOEntry(date: now, kind: kind, face: face, sign: mascot)
             if case .locked = file {
-                return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(Self.unlockRetry)))
+                return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(unlockRetry)))
             }
             return Timeline(entries: [entry], policy: .never)
         }
@@ -155,13 +180,38 @@ struct MOVOTimeline: AppIntentTimelineProvider {
         }
         let turn = MOVOCardStore.turn(), day = Calendar.current.ordinality(of: .day, in: .era, for: now) ?? 0
         let order = mix.map { shuffles ? MOVOMix.order($0.rows, day: day) : $0.rows } ?? []
+        let shownDay = kind == .glance ? MOVOCardStore.day(packet) : 0
         let entries = dates.map { date -> MOVOEntry in
-            let parts = MOVOMix.pick(order, places: Self.places(context.family), turn: MOVOMix.step(at: date) + turn, shuffle: shuffles)
+            let parts = MOVOMix.pick(order, places: places(context.family), turn: MOVOMix.step(at: date) + turn, shuffle: shuffles)
             return MOVOEntry(date: date, kind: kind, face: face, issued: packet.updated, expiry: packet.expiry, sign: mascot,
-                             parts: parts.map { MOVOCardFace(part: $0, current: true) }, shuffles: shuffles)
+                             parts: parts.map { MOVOCardFace(part: $0, current: true) }, shuffles: shuffles, day: shownDay)
         }
         // End explicitly without amounts. A refresh budget is not a privacy timer.
         return Timeline(entries: entries + [MOVOEntry(date: packet.expiry, kind: kind, face: face.lapsed, sign: mascot)], policy: .never)
+    }
+}
+
+/// The widget where Edit Widget picks the card.
+struct MOVOTimeline: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> MOVOEntry { MOVOCardTimeline.placeholder(.daily) }
+    func snapshot(for configuration: MOVOCardChoice, in context: Context) async -> MOVOEntry {
+        MOVOCardTimeline.snapshot(configuration.card, configuration.mascot, context)
+    }
+    func timeline(for configuration: MOVOCardChoice, in context: Context) async -> Timeline<MOVOEntry> {
+        MOVOCardTimeline.timeline(configuration.card, configuration.mascot, context)
+    }
+}
+
+/// A widget that is always the same card. Edit Widget changes only its mascot.
+struct MOVOOneCardTimeline: AppIntentTimelineProvider {
+    let kind: MOVOCardKind
+
+    func placeholder(in context: Context) -> MOVOEntry { MOVOCardTimeline.placeholder(kind) }
+    func snapshot(for configuration: MOVOMascotChoice, in context: Context) async -> MOVOEntry {
+        MOVOCardTimeline.snapshot(kind, configuration.mascot, context)
+    }
+    func timeline(for configuration: MOVOMascotChoice, in context: Context) async -> Timeline<MOVOEntry> {
+        MOVOCardTimeline.timeline(kind, configuration.mascot, context)
     }
 }
 
@@ -494,6 +544,32 @@ struct MOVOCardView: View {
         }
     }
 
+    // MARK: Week by category
+    /// The categories stay when the amounts go, so an expense can always be logged from here.
+    private func week(_ card: MOVOCard) -> some View {
+        let days = face.hidden ? [] : card.days ?? [], shown = days.indices.contains(entry.day) ? entry.day : 0
+        let tiles = family == .systemMedium ? Array(card.tiles.prefix(4)) : card.tiles
+        let columns = family == .systemMedium || tiles.count > 6 ? 4 : tiles.count > 4 ? 3 : 2
+        return VStack(alignment: .leading, spacing: big ? 12 : 5) {
+            HStack(spacing: 8) {
+                character(big ? 40 : 28)
+                VStack(alignment: .leading, spacing: 0) {
+                    if days.isEmpty {
+                        if big || !face.waiting { title.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8) }
+                        if face.waiting { hint }
+                    } else {
+                        MOVOAmount(text: (card.estimate == true ? "≈ " : "") + days[shown].total, sizes: big ? MOVOAmount.medium : MOVOAmount.small)
+                        (Text("Out") + Text(verbatim: " · " + days[shown].label)).font(.caption2).foregroundStyle(palette.soft)
+                            .lineLimit(1).minimumScaleFactor(0.8).privacySensitive()
+                    }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                if !days.isEmpty { hideButton }
+            }.frame(minHeight: big ? 40 : 30, maxHeight: big ? nil : 30)
+            MOVOWeekPlot(days: days, shown: shown, tiles: tiles, ink: palette).frame(maxHeight: .infinity)
+            MOVOWeekKeys(tiles: tiles, day: days.isEmpty ? nil : days[shown], columns: columns, big: big, ink: palette)
+        }
+    }
+
     // MARK: Mixed widget
     private func part(_ face: MOVOCardFace, _ room: MOVOCardBody.Room) -> some View {
         Link(destination: face.url) {
@@ -573,6 +649,7 @@ struct MOVOCardView: View {
             case .accessoryCircular, .accessoryRectangular, .accessoryInline: compact
             default:
                 if !parts.isEmpty { fitted(mixed) }
+                else if let card, card.key == "glance", !small { fitted(week(card)) }
                 else if let card, MOVOCardBody.draws(face) { fitted(detailed(card, small ? .square : big ? .tall : .wide)) }
                 else if small { fitted(square) }
                 else if big { fitted(tall) }
@@ -592,10 +669,47 @@ struct MOVOCompanionWidget: Widget {
             MOVOCardView(entry: entry)
         }
         .configurationDisplayName("MOVO")
-        .description("See a MOVO card at a glance.")
+        .description("Any MOVO card. Edit the widget to choose it.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
                             .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
+}
+
+// Each of these has its own page, name and preview when a person adds a widget. Their kinds must never change: iOS knows
+// the widgets people have placed by them.
+extension MOVOCardKind {
+    static let homeScreen: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
+    @MainActor func widget(_ name: LocalizedStringKey, _ about: LocalizedStringKey, _ sizes: [WidgetFamily] = MOVOCardKind.homeScreen) -> some WidgetConfiguration {
+        AppIntentConfiguration(kind: MOVOCardStore.kind(rawValue), intent: MOVOMascotChoice.self, provider: MOVOOneCardTimeline(kind: self)) { entry in
+            MOVOCardView(entry: entry)
+        }
+        .configurationDisplayName(name).description(about).supportedFamilies(sizes)
+    }
+}
+struct MOVOGlanceWidget: Widget {
+    // A square has one tap for the whole widget, so it cannot offer tiles.
+    var body: some WidgetConfiguration {
+        MOVOCardKind.glance.widget("Week by category", "A week of spending by category. Tap a category to log an expense.",
+                                   [.systemMedium, .systemLarge, .systemExtraLarge])
+    }
+}
+struct MOVOFlowWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.flow.widget("Money flow", "Money in and money out, by day, week or month.") }
+}
+struct MOVOCategoriesWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.categories.widget("Spending by category", "A ring chart of where your money goes.") }
+}
+struct MOVORecentWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.recent.widget("Recent transactions", "Your latest income and expenses.") }
+}
+struct MOVOPlanningWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.planning.widget("Financial planning", "Net worth, bills due, loans and goals in one place.") }
+}
+struct MOVORenewalsWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.renewals.widget("Subscriptions", "Subscriptions that renew in the next 30 days.") }
+}
+struct MOVOMixWidget: Widget {
+    var body: some WidgetConfiguration { MOVOCardKind.mix.widget("Mixed widget", "Several cards in one widget. Shuffle to change them.") }
 }
 
 @available(iOSApplicationExtension 18.0, *)
@@ -615,7 +729,15 @@ struct MOVOQuickControl: ControlWidget {
 @main
 #endif
 struct MOVOCompanionBundle: WidgetBundle {
+    // The order of the pages in iOS's list. A bundle takes ten entries at most.
     @WidgetBundleBuilder var body: some Widget {
+        MOVOGlanceWidget()
+        MOVOFlowWidget()
+        MOVOCategoriesWidget()
+        MOVORecentWidget()
+        MOVOPlanningWidget()
+        MOVORenewalsWidget()
+        MOVOMixWidget()
         MOVOCompanionWidget()
         MOVOActivityWidget()
         if #available(iOSApplicationExtension 18.0, *) { MOVOQuickControl() }

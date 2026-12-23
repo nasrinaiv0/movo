@@ -6,7 +6,11 @@ enum MOVOCardPolicy {
     static let keys = ["daily", "flow", "worth", "spending", "recent", "quick", "assets", "goals",
                        "limits", "plans", "bills", "renewals", "debt", "emergency", "payday", "safe",
                        "investments", "calendar", "categories", "heatmap", "challenge", "insights", "forecast", "companion",
-                       "planning", "mix"]
+                       "planning", "mix", "glance"]
+    /// The categories an expense can be logged in from a widget, with their short English names.
+    static let tiles = ["food": "Food", "transport": "Transport", "bills": "Bills", "shopping": "Shopping",
+                        "housing": "Housing & Home", "health": "Health", "entertainment": "Entertainment", "personal_care": "Personal Care",
+                        "travel": "Travel", "education": "Education", "financial": "Financial & Debt", "other": "Other"]
     static let signs = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio",
                         "sagittarius", "capricorn", "aquarius", "pisces"]
     static let sessions = ["shopping", "grocery", "travel", "challenge", "event", "savings"]
@@ -23,6 +27,14 @@ enum MOVOCardPolicy {
         let route = keys.contains(key) || ["income", "session"].contains(key) ? key : "gallery"
         // The route is one of the fixed ASCII literals above.
         return URL(string: "movo://widget/" + route)!
+    }
+    /// For a placed widget without a card. MOVO then opens the page where that card is set up, unless it already is.
+    static func setup(_ key: String) -> URL {
+        keys.contains(key) ? URL(string: "movo://widget/setup/" + key)! : url("gallery")
+    }
+    /// Opens an empty expense in one of the twelve categories. A link never carries an amount, a wallet or a name.
+    static func log(_ category: String) -> URL {
+        tiles[category] == nil ? url("gallery") : URL(string: "movo://widget/log/" + category)!
     }
 
     static func clean(_ value: String?, count: Int, blank: Bool = false) -> Bool {
@@ -52,11 +64,38 @@ struct MOVOCardLine: Codable, Hashable {
     }
 }
 
+/// A category in Week by category (`glance`). The person chose it, so it says nothing about what they spent.
+struct MOVOCardTile: Codable, Hashable {
+    let key, label: String
+
+    static let fields: Set<String> = ["key", "label"]
+    var valid: Bool { MOVOCardPolicy.tiles[key] != nil && MOVOCardPolicy.clean(label, count: 40) }
+}
+
+/// One day in Week by category (`glance`): how high its bar is beside the other days, and the amount and share of each tile.
+/// What the shares leave open is everything else spent that day.
+struct MOVOCardDay: Codable, Hashable {
+    let label, mark, total: String
+    let height: Int
+    let values: [String]
+    let shares: [Int]
+
+    static let fields: Set<String> = ["label", "mark", "total", "height", "values", "shares"]
+    func valid(tiles: Int) -> Bool {
+        MOVOCardPolicy.clean(label, count: 20) && MOVOCardPolicy.clean(mark, count: 8) && MOVOCardPolicy.clean(total, count: 54) &&
+            (0...100).contains(height) &&
+            values.count == tiles && values.allSatisfy({ MOVOCardPolicy.clean($0, count: 54) }) &&
+            shares.count == tiles && shares.allSatisfy((0...100).contains) && shares.reduce(0, +) <= 100
+    }
+}
+
 /// The only values shared with WidgetKit are already formatted display strings,
 /// normalized graph heights, localization, and a small set of artwork choices.
 struct MOVOCard: Codable, Hashable {
     let key, title, accent, theme, style, sign: String
     let hidden: Bool
+    /// Only `glance` has tiles. They stay when the amounts go.
+    let tiles: [MOVOCardTile]
     var primary: String?
     var secondary: String?
     var detail: String?
@@ -66,11 +105,13 @@ struct MOVOCard: Codable, Hashable {
     var garden: Bool?
     var items: [MOVOCardLine]?
     var labels: [String]?
+    /// Today first.
+    var days: [MOVOCardDay]?
 
-    static let fields: Set<String> = ["key", "title", "accent", "theme", "style", "sign", "hidden"]
-    static let details: Set<String> = ["primary", "secondary", "detail", "points", "estimate", "pose", "garden", "items", "labels"]
+    static let fields: Set<String> = ["key", "title", "accent", "theme", "style", "sign", "hidden", "tiles"]
+    static let details: Set<String> = ["primary", "secondary", "detail", "points", "estimate", "pose", "garden", "items", "labels", "days"]
     var masked: MOVOCard {
-        MOVOCard(key: key, title: title, accent: accent, theme: theme, style: style, sign: sign, hidden: true)
+        MOVOCard(key: key, title: title, accent: accent, theme: theme, style: style, sign: sign, hidden: true, tiles: tiles)
     }
 
     func validated(_ raw: [String: Any]) -> Bool {
@@ -78,16 +119,23 @@ struct MOVOCard: Codable, Hashable {
         guard MOVOCardPolicy.keys.contains(key), MOVOCardPolicy.signs.contains(sign),
               MOVOCardPolicy.clean(title, count: 80), ["leaf", "sky", "berry", "clay"].contains(accent),
               ["system", "light", "dark", "tinted", "transparent"].contains(theme),
-              ["bars", "line", "tiles"].contains(style) else { return false }
+              ["bars", "line", "tiles"].contains(style), tiles.allSatisfy(\.valid), Set(tiles.map(\.key)).count == tiles.count,
+              (key == "glance" ? 1...8 : 0...0).contains(tiles.count), Self.exactly(MOVOCardTile.fields, raw["tiles"]) else { return false }
         if hidden { return keys == Self.fields }
         guard keys == Self.fields.union(Self.details), let points, points.count <= 90,
               points.allSatisfy({ (0...100).contains($0) }), estimate != nil, garden != nil,
               let pose, ["rest", "umbrella"].contains(pose),
               let items, items.count <= 8, items.allSatisfy(\.valid),
-              let lines = raw["items"] as? [[String: Any]], lines.allSatisfy({ Set($0.keys) == MOVOCardLine.fields }),
+              Self.exactly(MOVOCardLine.fields, raw["items"]),
+              let days, days.count == (key == "glance" ? 7 : 0), days.allSatisfy({ $0.valid(tiles: tiles.count) }),
+              Self.exactly(MOVOCardDay.fields, raw["days"]),
               let labels, labels.count <= 14, labels.allSatisfy({ MOVOCardPolicy.clean($0, count: 8) }) else { return false }
         return MOVOCardPolicy.clean(primary, count: 54) && MOVOCardPolicy.clean(secondary, count: 54, blank: true) &&
             MOVOCardPolicy.clean(detail, count: 94, blank: true)
+    }
+    /// Every object in a list has these fields and no others.
+    private static func exactly(_ fields: Set<String>, _ list: Any?) -> Bool {
+        (list as? [[String: Any]])?.allSatisfy { Set($0.keys) == fields } ?? false
     }
     func poseIndex(at date: Date) -> Int {
         if key == "quick" { return 1 }
@@ -193,7 +241,7 @@ struct MOVOCardFace: Equatable {
     var hidden: Bool { card?.hidden != false }
     /// Quick add has no amount to wait for. Its two buttons always work.
     var waiting: Bool { !current && key != "quick" }
-    var url: URL { MOVOCardPolicy.url(key) }
+    var url: URL { card == nil && key != "quick" ? MOVOCardPolicy.setup(key) : MOVOCardPolicy.url(key) }
     /// For iOS previews, which need the look of the card and never an amount.
     var preview: MOVOCardFace { MOVOCardFace(key: key, card: card?.masked, current: true) }
     /// For the moment its time runs out.

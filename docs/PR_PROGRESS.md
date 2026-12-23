@@ -1,3 +1,7 @@
+## 2026-12-23 — MOVO widgets listed one by one on iPhone, and Week by category
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widget-list.md). iOS's Add Widget screen gets eight MOVO widgets with their own names and previews instead of one. Week by category is new, with MOVO's own graph: seven daily bars stacked by category. A tap on a bar shows that day, a tap on a category opens an empty expense. Hiding amounts now refreshes every widget. A Mac still has to compile the Swift drawing, and the Add Widget screen has not been seen yet. Not merged or released.
+
 ## 2026-12-23 — iPhone on/off settings use the system's own switch
 
 Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, checks and rollback](engineering/updates/2026-12-23-ios-system-switches.md). On iOS 17.4 and later the iPhone draws and animates every MOVO switch. The web, Android and older iPhones keep MOVO's drawing. Four on/off settings that were checkboxes are now switches. Scrolling from a switch cannot change it. The iPhone simulator still has to show the result. Not merged or released.

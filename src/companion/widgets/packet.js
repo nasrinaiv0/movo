@@ -32,10 +32,12 @@ export function widgetPacket(c,f,settings,fallback,protectedDevice=true,now=Date
     // A mixed widget has no figure of its own. Its parts carry theirs, each with its own check.
     const hidden=protectedDevice!==false||x.privacy||model.state!=='ready'||f.offline||key==='mix';
     const row={key,title,accent,theme,style,sign,hidden};
+    // The chosen categories say nothing about spending, so they stay when the amounts go.
+    if(apple)row.tiles=model.tiles||[];
     if(!hidden) {
       const {primary,secondary,detail,points,estimate,pose,garden}=model;
       Object.assign(row,{primary,secondary,detail,points,estimate,pose,garden});
-      if(apple)Object.assign(row,{items:model.items,labels:model.labels});
+      if(apple)Object.assign(row,{items:model.items,labels:model.labels,days:model.days});
     }
     return row;
   };

@@ -25,12 +25,26 @@ test('the widget has a picture for every symbol the app can send',()=>{
   const pictures=quoted(between(swift('CardPacket.swift'),'static let symbols = [','\n    ]').replace(/: "[^"]+"/g,'')).sort();
   assert.deepEqual(pictures,icons);
 });
-test('the widget knows every card, and only the iPhone knows the two of its own',()=>{
+test('the widget knows every card, and only the iPhone knows the three of its own',()=>{
   const routes=js('routes.js');
   const all=[...quoted(between(routes,'export const ids=[','];')),...quoted(between(routes,'export const appleIds=[','];'))];
-  assert.equal(all.length,26);
+  assert.equal(all.length,27);
   assert.deepEqual(Array.from(between(swift('Widgets.swift'),'enum MOVOCardKind: String, CaseIterable, AppEnum {','static let')
     .matchAll(/[a-z]+(?=[,\n])/g),m=>m[0]),all);
+});
+test('a category tile has one name on both sides of its link',()=>{
+  const tiles=Array.from(between(swift('CardPacket.swift'),'static let tiles = [',']').matchAll(/"([a-z_]+)": "/g),m=>m[1]).sort();
+  assert.deepEqual(tiles,quoted(between(js('routes.js'),'export const tileIds=[','];')).sort());
+});
+test('hiding amounts, signing out and new figures reach every widget, whichever entry of the list it came from',()=>{
+  for(const file of ['MovoWidgetsPlugin.swift','CardIntents.swift'])assert.doesNotMatch(swift(file),/reloadTimelines\(/);
+  assert.equal(swift('MovoWidgetsPlugin.swift').match(/reloadAllTimelines\(\)/g).length,4);
+  assert.equal(swift('CardIntents.swift').match(/reloadAllTimelines\(\)/g).length,1);
+  // The names iOS knows placed widgets by.
+  assert.match(swift('CardStore.swift'),/widgetKind = "MOVOCompanion"/);
+  const pages=Array.from(swift('Widgets.swift').matchAll(/MOVOCardKind\.([a-z]+)\.widget\(/g),m=>m[1]);
+  assert.deepEqual(pages,['glance','flow','categories','recent','planning','renewals','mix']);
+  assert(between(swift('Widgets.swift'),'@WidgetBundleBuilder var body: some Widget {','\n    }').match(/\w+\(\)/g).length<=10);
 });
 test('money in, money out and an overdue amount have the same colours in both',()=>{
   const phone=name=>Array.from(between(swift('Cards.swift'),'var '+name+': Color {','}').matchAll(/0x([0-9A-F]{6})/g),m=>m[1].toLowerCase());

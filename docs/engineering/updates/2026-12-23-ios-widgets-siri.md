@@ -40,9 +40,9 @@ In and Out use a dark green and a light red (light green and dark red at night).
 
 - Swift 6.2 on Linux compiles and runs the packet, mix, donut and mascot tests against the real packet.
 - Every card was drawn in the gallery style in small, medium, large and extra large, in light, dark and tinted. The gallery was then opened in a browser as the iPhone app, in light, dark, Arabic and the largest German text. Seven faults showed and are fixed: a cut first donut slice, names squeezed in a mixed widget, one white for every slice when tinted, icons lost on a tinted background, dark green income on a dark card, amounts repeated under the card, and a medium mixed preview taller than the real widget.
-- 402 test files with 3,193 tests, the type check, the strict build, the widget script tests and the release script tests pass on this work.
+- The full test suite, the type check, the strict build, the widget script tests and the release script tests pass. The [widget list](2026-12-23-ios-widget-list.md#checks) record has the counts for the finished branch.
 
-**Not proven yet:** the SwiftUI drawing (`Cards.swift`, `Widgets.swift`) and the Siri actions are only checked for syntax here. A Mac has to compile them. The companion workflow does that on a pull request and also draws 30 picture sheets. Nothing has run on a real iPhone.
+**Not proven yet:** the SwiftUI drawing (`Cards.swift`, `Widgets.swift`) and the Siri actions are only checked for syntax here. A Mac has to compile them. The companion workflow does that on a pull request and also draws the picture sheets. Nothing has run on a real iPhone.
 
 ## Rollback
 

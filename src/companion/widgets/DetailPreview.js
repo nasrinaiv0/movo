@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Icon from '../../components/Icon';
 import { t as tr } from '../../lib/i18n';
 import { categoryColor, lineIcons } from './looks';
@@ -8,7 +8,7 @@ import { FixedPose, Plot } from './Preview';
 const totals=new Set(['categories','bills','renewals']);
 const counts=(key,size)=>size!=='small'&&(totals.has(key)||(key==='flow'&&size==='medium'));
 const most={small:2,medium:3,large:6,extra:6};
-export const drawsDetail=m=>m.state==='ready'&&(m.items?.length>0||m.parts?.length>0);
+export const drawsDetail=m=>m.state==='ready'&&(m.items?.length>0||m.parts?.length>0||m.days?.length>0);
 
 function Bars({points,labels}) {
   return <span className="wd-bars" aria-hidden="true">
@@ -50,6 +50,33 @@ function Figures({items}) {
   </span>)}</span>;
 }
 
+/** A week of spending: a bar for each day, stacked by category, as Glance.swift draws it. A tap on a bar shows that day. */
+function Week({model:m,size,mascot,hide}) {
+  const [at,setAt]=useState(0);
+  const day=hide?null:m.days[at],shown=m.tiles.slice(0,size==='medium'?4:8),count=shown.length;
+  // An amount never breaks: long ones get wider columns. All seven days count, so that a tap moves nothing.
+  const longest=hide?0:Math.max(...m.days.flatMap(({values})=>values.slice(0,count).map(value=>value.length)));
+  const fits=longest>13||(longest>9&&count===4)?2:longest>9?3:4,columns=Math.min(count,fits,size==='medium'||count>6?4:count>4?3:2);
+  const stack=({height,shares})=>{
+    const left=100-shares.slice(0,count).reduce((a,b)=>a+b,0);
+    return <span className="wd-stack" style={{height:height+'%'}} data-empty={!height||undefined}>
+      {shown.map((tile,i)=><i key={tile.key} style={{flexGrow:shares[i],'--wd':categoryColor(tile.key)}} data-none={!shares[i]||undefined}/>)}
+      <i data-rest="" style={{flexGrow:left}} data-none={!left||undefined}/></span>;
+  };
+  return <>
+    <span className="wd-head">{mascot}<span><b dir="auto">{day?(m.estimate?'≈ ':'')+day.total:m.title}</b>
+      {day&&<small dir="auto">{tr('Out')} · {day.label}</small>}</span></span>
+    <span className="wd-week">{Array.from({length:7},(_,i)=>6-i).map(i=>{
+      const other=day&&m.days[i];
+      return other?<button type="button" key={i} aria-pressed={i===at} aria-label={other.label+', '+other.total} onClick={()=>setAt(i)}>
+        <span>{stack(other)}</span><small>{other.mark}</small></button>:<span key={i}><span>{stack({height:0,shares:[]})}</span></span>;
+    })}</span>
+    <span className="wd-picks" style={{'--wd-columns':columns}}>{shown.map((tile,i)=>
+      <span key={tile.key}><small><i style={{'--wd':categoryColor(tile.key)}}/><span dir="auto">{tile.label}</span></small>
+        <strong dir="auto">{day?day.values[i].replace(/\u00a0/g,' '):'••••'}</strong></span>)}</span>
+  </>;
+}
+
 /** One card, or one part of a mixed widget. */
 export function DetailBody({model:m,size,mascot,counted,short}) {
   const {key,items=[]}=m,small=size==='small',large=size==='large'||size==='extra';
@@ -69,8 +96,9 @@ export function DetailBody({model:m,size,mascot,counted,short}) {
   return <>{small&&key!=='recent'&&total}<span className="wd-lines" data-stacked={small||undefined}><Lines stacked={small} items={items.slice(0,most[size]-(small&&key!=='recent'?1:0))}/></span></>;
 }
 
-export default function DetailPreview({model:m,size}) {
+export default function DetailPreview({model:m,size,hide=false}) {
   const mascot=<FixedPose sign={m.sign} pose="rest"/>;
+  if(m.key==='glance'&&size!=='small')return <Week model={m} size={size} mascot={mascot} hide={hide}/>;
   if(m.parts) {
     const places={small:1,medium:2,large:3,extra:4}[size]||1;
     const shown=m.parts.slice(0,places);

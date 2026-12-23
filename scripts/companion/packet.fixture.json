@@ -11,6 +11,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱250.00",
    "secondary": "Expenses",
    "detail": "Income · ₱900.00",
@@ -22,7 +23,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "flow",
@@ -32,6 +34,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "−₱1,445.50",
    "secondary": "Apr 30 – May 13",
    "detail": "Income ₱900.00 · Expenses ₱3,144.50",
@@ -101,7 +104,8 @@
     "11",
     "12",
     "13"
-   ]
+   ],
+   "days": []
   },
   {
    "key": "worth",
@@ -111,6 +115,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱4,320.00",
    "secondary": "Net worth",
    "detail": "Assets ₱9,320.00 · Debt ₱5,000.00",
@@ -122,7 +127,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "spending",
@@ -132,6 +138,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱3,144.50",
    "secondary": "This year",
    "detail": "2026-01-01 – 2026-05-13",
@@ -155,7 +162,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "recent",
@@ -165,6 +173,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "−₱250.00",
    "secondary": "2026-05-13",
    "detail": "+₱900.00 · −₱80.50",
@@ -222,7 +231,8 @@
      "share": 0
     }
    ],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "quick",
@@ -232,6 +242,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "Add transaction",
    "secondary": "Expense · Income",
    "detail": "",
@@ -240,7 +251,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "assets",
@@ -250,6 +262,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱9,320.00",
    "secondary": "2026-05-13",
    "detail": "Net worth · ₱4,320.00",
@@ -260,7 +273,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "goals",
@@ -270,6 +284,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱500.00",
    "secondary": "/ ₱2,000.00",
    "detail": "",
@@ -280,7 +295,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "limits",
@@ -290,6 +306,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱1,750.00",
    "secondary": "Remaining · Food & Dining",
    "detail": "This month · ₱2,000.00",
@@ -300,7 +317,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "plans",
@@ -309,7 +327,8 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
   },
   {
    "key": "bills",
@@ -319,6 +338,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱11,189.25",
    "secondary": "Next 30 days",
    "detail": "",
@@ -368,7 +388,8 @@
      "share": 0
     }
    ],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "renewals",
@@ -378,6 +399,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱549.00",
    "secondary": "Next 30 days",
    "detail": "",
@@ -395,7 +417,8 @@
      "share": 0
     }
    ],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "debt",
@@ -405,6 +428,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱5,000.00",
    "secondary": "2026-05-13",
    "detail": "Net worth · ₱4,320.00",
@@ -413,7 +437,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "emergency",
@@ -422,7 +447,8 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
   },
   {
    "key": "payday",
@@ -431,7 +457,8 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
   },
   {
    "key": "safe",
@@ -441,6 +468,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱0.00",
    "secondary": "Per day · Next 7 days",
    "detail": "Bills · ₱10,949.00",
@@ -457,7 +485,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "investments",
@@ -466,7 +495,8 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
   },
   {
    "key": "calendar",
@@ -476,6 +506,7 @@
    "style": "tiles",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "5",
    "secondary": "2025-11-02",
    "detail": "Next 30 days · ₱11,189.25",
@@ -515,7 +546,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "categories",
@@ -525,6 +557,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱3,144.50",
    "secondary": "This year",
    "detail": "",
@@ -582,7 +615,8 @@
      "share": 7
     }
    ],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "heatmap",
@@ -592,6 +626,7 @@
    "style": "tiles",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱3,144.50",
    "secondary": "This year",
    "detail": "2026-01-01 – 2026-05-13",
@@ -635,7 +670,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "challenge",
@@ -645,6 +681,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "0",
    "secondary": "Days",
    "detail": "Through yesterday",
@@ -661,7 +698,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "insights",
@@ -670,7 +708,8 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
   },
   {
    "key": "forecast",
@@ -680,6 +719,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "-₱2,689.25",
    "secondary": "Estimate · Next 30 days",
    "detail": "Bills · ₱11,189.25",
@@ -719,7 +759,8 @@
    "pose": "rest",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "companion",
@@ -729,6 +770,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "Living companion",
    "secondary": "Upcoming bills",
    "detail": "2026-05-13",
@@ -737,7 +779,8 @@
    "pose": "umbrella",
    "garden": false,
    "items": [],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "planning",
@@ -747,6 +790,7 @@
    "style": "bars",
    "sign": "leo",
    "hidden": false,
+   "tiles": [],
    "primary": "₱4,320.00",
    "secondary": "Net worth",
    "detail": "",
@@ -804,7 +848,8 @@
      "share": 25
     }
    ],
-   "labels": []
+   "labels": [],
+   "days": []
   },
   {
    "key": "mix",
@@ -813,7 +858,172 @@
    "theme": "system",
    "style": "bars",
    "sign": "leo",
-   "hidden": true
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "glance",
+   "title": "Week by category",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [
+    {
+     "key": "food",
+     "label": "Food"
+    },
+    {
+     "key": "bills",
+     "label": "Bills"
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping"
+    },
+    {
+     "key": "transport",
+     "label": "Transport"
+    }
+   ],
+   "primary": "₱250.00",
+   "secondary": "Out · Today",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": [
+    {
+     "label": "Today",
+     "mark": "13",
+     "total": "₱250.00",
+     "height": 21,
+     "values": [
+      "₱250.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      100,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "Yesterday",
+     "mark": "12",
+     "total": "₱80.50",
+     "height": 7,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱80.50"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      100
+     ]
+    },
+    {
+     "label": "May 11",
+     "mark": "11",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 10",
+     "mark": "10",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 9",
+     "mark": "9",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 8",
+     "mark": "8",
+     "total": "₱1,200.00",
+     "height": 100,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 7",
+     "mark": "7",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
   }
  ],
  "signs": [
@@ -841,6 +1051,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "−₱1,445.50",
     "secondary": "Apr 30 – May 13",
     "detail": "Income ₱900.00 · Expenses ₱3,144.50",
@@ -910,7 +1121,8 @@
      "11",
      "12",
      "13"
-    ]
+    ],
+    "days": []
    },
    {
     "key": "recent",
@@ -920,6 +1132,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "−₱250.00",
     "secondary": "2026-05-13",
     "detail": "+₱900.00 · −₱80.50",
@@ -977,7 +1190,8 @@
       "share": 0
      }
     ],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "planning",
@@ -987,6 +1201,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱4,320.00",
     "secondary": "Net worth",
     "detail": "",
@@ -1044,7 +1259,8 @@
       "share": 25
      }
     ],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "categories",
@@ -1054,6 +1270,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱3,144.50",
     "secondary": "This year",
     "detail": "",
@@ -1111,7 +1328,8 @@
       "share": 7
      }
     ],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "renewals",
@@ -1121,6 +1339,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱549.00",
     "secondary": "Next 30 days",
     "detail": "",
@@ -1138,7 +1357,8 @@
       "share": 0
      }
     ],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "bills",
@@ -1148,6 +1368,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱11,189.25",
     "secondary": "Next 30 days",
     "detail": "",
@@ -1197,7 +1418,8 @@
       "share": 0
      }
     ],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "spending",
@@ -1207,6 +1429,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱3,144.50",
     "secondary": "This year",
     "detail": "2026-01-01 – 2026-05-13",
@@ -1230,7 +1453,8 @@
     "pose": "rest",
     "garden": false,
     "items": [],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "limits",
@@ -1240,6 +1464,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱1,750.00",
     "secondary": "Remaining · Food & Dining",
     "detail": "This month · ₱2,000.00",
@@ -1250,7 +1475,8 @@
     "pose": "rest",
     "garden": false,
     "items": [],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "goals",
@@ -1260,6 +1486,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱500.00",
     "secondary": "/ ₱2,000.00",
     "detail": "",
@@ -1270,7 +1497,8 @@
     "pose": "rest",
     "garden": false,
     "items": [],
-    "labels": []
+    "labels": [],
+    "days": []
    },
    {
     "key": "daily",
@@ -1280,6 +1508,7 @@
     "style": "bars",
     "sign": "leo",
     "hidden": false,
+    "tiles": [],
     "primary": "₱250.00",
     "secondary": "Expenses",
     "detail": "Income · ₱900.00",
@@ -1291,7 +1520,8 @@
     "pose": "rest",
     "garden": false,
     "items": [],
-    "labels": []
+    "labels": [],
+    "days": []
    }
   ]
  }

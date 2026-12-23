@@ -58,6 +58,15 @@ enum WidgetPictures {
     private static func waiting(_ kind: MOVOCardKind) -> Shot {
         Shot(name: kind.rawValue + "waiting", entries: Array(repeating: MOVOEntry(date: Date(), kind: kind, face: MOVOCardFace(kind.rawValue, .missing)), count: 3))
     }
+    /// After its hour: the tiles stay, the amounts do not.
+    private static func lapsed(_ packet: Written, _ kind: MOVOCardKind) -> Shot {
+        let face = Written.face(packet.rows[kind.rawValue], [:]).lapsed
+        return Shot(name: kind.rawValue + "lapsed", entries: Array(repeating: MOVOEntry(date: Date(), kind: kind, face: face, sign: "aries"), count: 3))
+    }
+    /// What iOS's own list of widgets shows before one is added.
+    private static func example(_ kind: MOVOCardKind) -> Shot {
+        Shot(name: kind.rawValue + "example", entries: [WidgetFamily.systemSmall, .systemMedium, .systemLarge].map { MOVOCardTimeline.example(kind, $0) })
+    }
     /// Each sheet is one picture for each phone.
     private static func sheets(_ packet: Written) -> [(name: String, shots: [Shot])] {[
         ("cards", [card(packet, .flow), card(packet, .recent, sign: "leo"), card(packet, .planning, sign: "virgo"),
@@ -69,6 +78,9 @@ enum WidgetPictures {
         ("others", [card(packet, .daily), card(packet, .goals, sign: "leo", theme: "dark", accent: "sky"),
                     card(packet, .worth, sign: "pisces", theme: "tinted", accent: "berry", changes: ["primary": "₱12,345,678.90"]),
                     waiting(.bills), waiting(.quick), card(packet, .companion, sign: "cancer")]),
+        ("glance", [card(packet, .glance), card(packet, .glance, sign: "leo", theme: "dark"), card(packet, .glance, sign: nil, theme: "tinted", accent: "berry"),
+                    lapsed(packet, .glance), waiting(.glance)]),
+        ("added", [example(.glance), example(.flow), example(.categories), example(.recent), example(.planning), example(.mix)]),
     ]}
 
     private struct Tile: View {

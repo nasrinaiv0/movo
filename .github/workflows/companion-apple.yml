@@ -34,7 +34,7 @@ jobs:
           set -euo pipefail
           xcodebuild -version
           swiftc -swift-version 5 -warnings-as-errors ios/App/MOVOWidgets/CardPacket.swift \
-            ios/App/MOVOWidgets/CardMix.swift scripts/companion/CardPacketTests.swift -o "$RUNNER_TEMP/packet"
+            ios/App/MOVOWidgets/CardMix.swift ios/App/MOVOWidgets/CardExample.swift scripts/companion/CardPacketTests.swift -o "$RUNNER_TEMP/packet"
           "$RUNNER_TEMP/packet" scripts/companion/packet.fixture.json
       - name: Prepare a fixture-free build of the PR head
         run: |
@@ -62,8 +62,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/widget-pictures"
           cp -R "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/MOVOWidgets.appex" "$bundle"
           (cd ios/App/MOVOWidgets && xcrun --sdk iphonesimulator swiftc -swift-version 5 -application-extension -D MOVO_PICTURES \
-            -target "$(uname -m)-apple-ios17.0-simulator" CardPacket.swift CardMix.swift CardStore.swift \
-            AllowanceAttributes.swift CardIntents.swift Cards.swift Widgets.swift LiveActivity.swift "$GITHUB_WORKSPACE/scripts/companion/WidgetPictures.swift" \
+            -target "$(uname -m)-apple-ios17.0-simulator" CardPacket.swift CardMix.swift CardStore.swift CardExample.swift \
+            AllowanceAttributes.swift CardIntents.swift Cards.swift Glance.swift Widgets.swift LiveActivity.swift "$GITHUB_WORKSPACE/scripts/companion/WidgetPictures.swift" \
             -o "$bundle/MOVOPictures")
           device=$(python3 -c 'import importlib.util,subprocess; s=importlib.util.spec_from_file_location("smoke","scripts/ios-simulator-smoke.py"); m=importlib.util.module_from_spec(s); s.loader.exec_module(m); print(m.choose_iphone(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"],text=True))["udid"])')
           xcrun simctl boot "$device" || true
@@ -74,7 +74,7 @@ jobs:
           draw arabic ar
           draw german de
           draw largest en largest
-          test "$(find "$RUNNER_TEMP/widget-pictures" -name '*.png' -size +20k | wc -l | tr -d ' ')" = 30
+          test "$(find "$RUNNER_TEMP/widget-pictures" -name '*.png' -size +20k | wc -l | tr -d ' ')" = 50
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: movo-widget-pictures

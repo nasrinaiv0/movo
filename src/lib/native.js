@@ -157,8 +157,8 @@ export function listenForAppUrls({ onAuth, onFriend, onWear, onWidget } = {}) {
     if (link.kind === 'log') window.location.hash = link.hash;
     if (link.kind === 'widget') {
       const at=Date.now();
-      if (lastWidget?.key===link.key && at-lastWidget.at<2000) return;
-      lastWidget={key:link.key,at};
+      if (lastWidget?.key===link.key && lastWidget.category===link.category && at-lastWidget.at<2000) return;
+      lastWidget={key:link.key,category:link.category,setup:link.setup,at};
       onWidget?.(lastWidget);
     }
     if (link.kind === 'wear') onWear?.(link.action);
