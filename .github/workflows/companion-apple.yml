@@ -53,13 +53,14 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build -quiet
           python3 scripts/companion/check_apple_bundle.py "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app"
       # The same views iOS draws, with made-up amounts, so a layout is seen before it ships.
+      # -application-extension makes the compiler honour the widget code's iOSApplicationExtension checks.
       - name: Draw the widgets on an iPhone Simulator
         run: |
           set -euo pipefail
           bundle="$RUNNER_TEMP/MOVOPictures.appex"
           mkdir -p "$RUNNER_TEMP/widget-pictures"
           cp -R "$RUNNER_TEMP/surface-build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/MOVOWidgets.appex" "$bundle"
-          (cd ios/App/MOVOWidgets && xcrun --sdk iphonesimulator swiftc -swift-version 5 -D MOVO_PICTURES \
+          (cd ios/App/MOVOWidgets && xcrun --sdk iphonesimulator swiftc -swift-version 5 -application-extension -D MOVO_PICTURES \
             -target "$(uname -m)-apple-ios17.0-simulator" CardPacket.swift CardStore.swift AllowanceAttributes.swift \
             CardIntents.swift Widgets.swift LiveActivity.swift "$GITHUB_WORKSPACE/scripts/companion/WidgetPictures.swift" \
             -o "$bundle/MOVOPictures")
