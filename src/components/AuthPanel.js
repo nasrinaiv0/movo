@@ -8,6 +8,8 @@ import AriesMascot from './AriesMascot';
 import { ZodiacSignInRow } from './ZodiacMascots';
 import LegalLinks from './LegalLinks';
 import Icon from './Icon';
+import CodeField from './CodeField';
+import { celebrateCode, readCodeBoxes } from '../lib/codeSuccess';
 import './AuthPanel.css';
 import { t as tr, rich } from '../lib/i18n';
 
@@ -28,6 +30,7 @@ export default function AuthPanel({ initialMode = 'signin', onBack, onAuthentica
   const [notice, setNotice] = useState('');
   const [wait, setWait] = useState(0);
   const codeRef = useRef(null);
+  const boxesRef = useRef(null);
   const verificationRef = useRef(false);
   const lastAttemptRef = useRef('');
 
@@ -122,8 +125,11 @@ export default function AuthPanel({ initialMode = 'signin', onBack, onAuthentica
     verificationRef.current = true;
     lastAttemptRef.current = fingerprint;
     setError(''); setBusy('verify');
+    // Read before waiting: an accepted code replaces this page with the opening screen at once.
+    const boxes = readCodeBoxes(boxesRef.current);
     try {
       const result = await verifyEmailCode(email, token);
+      if (result?.session?.user) celebrateCode(boxes);
       onAuthenticated?.(result?.session?.user ?? result?.user);
     } catch (cause) {
       const kind = authErrorCategory(cause);
@@ -168,14 +174,9 @@ export default function AuthPanel({ initialMode = 'signin', onBack, onAuthentica
       <label className="auth-field"><span>{tr('Email address')}</span><input type="email" autoComplete="email" inputMode="email" maxLength={254} placeholder="you@example.com" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <button className="auth-submit" type="submit" disabled={!!busy || unavailable} {...disabledProps}>{busy === 'send' ? tr('Sending…') : tr('Email me a code')}</button>
     </form> : <form className={`auth-form auth-code-form${busy === 'verify' ? ' auth-verifying' : ''}`} onSubmit={verify} noValidate>
-      {/* One real field (so the phone can fill the code from the message) drawn as six boxes. */}
       <label className="auth-field auth-otp-field"><span>{tr('Code from your email')}</span>
-        <span className={`auth-otp${error ? ' has-error' : ''}`}>
-          <input ref={codeRef} className="auth-code auth-otp-input" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} onChange={e => { setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 6)); setError(''); }} />
-          <span className="auth-otp-boxes" aria-hidden="true">
-            {[0, 1, 2, 3, 4, 5].map(i => <span key={i} style={{ '--i': i }} className={`auth-otp-box${code[i] ? ' filled' : ''}${i === Math.min(code.length, 5) ? ' active' : ''}`}>{code[i] ? <b key={code[i] + i}>{code[i]}</b> : null}</span>)}
-          </span>
-        </span>
+        <CodeField ref={boxesRef} inputRef={codeRef} pattern="[0-9]*" value={code} invalid={!!error} checking={busy === 'verify'}
+          onChange={digits => { setCode(digits); setError(''); }} />
       </label>
       <button className="auth-submit" type="submit" disabled={!!busy} aria-busy={busy === 'verify'}>{busy === 'verify' ? <><span className="auth-verifying-spinner" aria-hidden="true" />{tr('Checking…')}</> : action}</button>
       {notice && !error && <p className="auth-notice" role="status">{notice}</p>}

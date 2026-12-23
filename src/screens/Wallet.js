@@ -20,6 +20,8 @@ import { visibleLoyaltyCards, estimateLoyaltyRewards, estimatedLoyaltyTotals } f
 import { WALLET_FILTERS, WALLET_ACCOUNT_TYPES, matchesWalletAccountFilter } from '../lib/walletAccountFilters';
 import { loyaltyTypeLabel } from '../lib/loyaltyBranding';
 import { t as tr } from '../lib/i18n';
+import { originalOnlyAssets } from '../lib/assetRights';
+import { BrandNotice } from './Subscriptions';
 
 const FILTERS = WALLET_FILTERS;
 const typeOf = WALLET_ACCOUNT_TYPES;
@@ -295,5 +297,7 @@ export default function Wallet({ c }) {
     {addPick && <Sheet className="new-account-sheet" title={tr('New account')} onClose={() => setAddPick(false)} label={tr('New account')}>
       <div className="sheet-list">{ADD_CHOICES.map(([type, icon, title, sub]) => <button type="button" data-guide-account={type} key={type} className="sheet-card" onClick={() => { setAddPick(false); setSheet({ name: ['loyalty', 'membership', 'rewards', 'tokens', 'other_card'].includes(type) ? 'loyalty' : 'account', type: type === 'other_card' ? 'other' : type }); }}><Tile icon={icon} tone="blue" size={42} radius={13} /><span className="account-main"><strong>{tr(title)}</strong><small>{tr(sub)}</small></span><Icon name="chevron" size={16} /></button>)}</div>
     </Sheet>}
+    {/* Bank and card network icons show under every filter on iPhone, so the notice does too. */}
+    {originalOnlyAssets() && accountsView.length > 0 && <BrandNotice />}
   </>;
 }

@@ -239,10 +239,11 @@ function PlanningWorkspace({ c }) {
         const institution = card.institution_name || issuerBank?.institution_name || issuerBank?.name || card.name;
         const logoCandidates = institutionLogoCandidates(institution, { size: 64 });
         const network = c.prefs?.cardNetworks?.[card.id] || card.cardNetwork || card.network || card.card_network || '';
-        const networkLogo = cardNetworkLogoUrl(network, 64);
+        const visa = /^visa$/i.test(network);
+        const networkLogo = visa ? '' : cardNetworkLogoUrl(network, 64);
         const logoFallbacks = [...logoCandidates.slice(1), networkLogo].filter(Boolean);
         return <article className="card fp-goal fp-credit-card" key={card.id}>
-          <div className="fp-goal-head"><BrandLogo src={logoCandidates[0]} name={institution} fallbackSrcs={logoFallbacks} size={36} className="fp-credit-card-logo" fallback={<span className="stat-icon tone-red"><Icon name="card" size={17} /></span>} /><span className="fp-main"><strong>{institution}</strong><small>{tr('•••• {last4}', { last4: card.mask || '----' })}</small></span><span className="fp-amount"><b>{cash(metrics.outstandingAfterPayments, card.currency)}</b><small>{tr('Outstanding after payments')}{metrics.totalPayments > 0 ? ` · ${cash(metrics.totalPayments, card.currency)} ${tr('Payments applied')}` : ''}</small></span></div>
+          <div className="fp-goal-head"><BrandLogo src={logoCandidates[0]} name={institution} fallbackSrcs={logoFallbacks} size={36} className="fp-credit-card-logo" fallback={visa ? <span className="visa-word">VISA</span> : <span className="stat-icon tone-red"><Icon name="card" size={17} /></span>} /><span className="fp-main"><strong>{institution}</strong><small>{tr('•••• {last4}', { last4: card.mask || '----' })}</small></span><span className="fp-amount"><b>{cash(metrics.outstandingAfterPayments, card.currency)}</b><small>{tr('Outstanding after payments')}{metrics.totalPayments > 0 ? ` · ${cash(metrics.totalPayments, card.currency)} ${tr('Payments applied')}` : ''}</small></span></div>
           <div className="fp-credit-card-metrics">
             <div><small>{tr('Amount Spent')}</small><b>{cash(metrics.amountSpent, card.currency)}</b></div>
             <div><small>{tr('Amount After Interest')}</small><b>{cash(metrics.amountAfterInterest, card.currency)}</b><span>+ {cash(metrics.estimatedMonthlyInterest, card.currency)} {tr('Estimated interest')}</span></div>

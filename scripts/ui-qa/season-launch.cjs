@@ -65,15 +65,12 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
       }
     }
     await page.goto('http://localhost/owner?scene=winter');
-    const colours = await splash.locator('.mv-wallet-palette path').first().evaluate(path => {
-      const motion = path.getAnimations()[0];
-      motion.pause();
-      return [0, 700, 1400].map(time => {
-        motion.currentTime = time;
-        return getComputedStyle(path).fill;
-      });
-    });
-    assert.equal(new Set(colours).size, 3);
+    // One whole logo at a time: green, black, platinum.
+    const tops = await splash.locator('.loading-mark').evaluate(mark => [0, 2700, 4600].map(time => {
+      mark.getAnimations({ subtree: true }).forEach(motion => { motion.pause(); motion.currentTime = time; });
+      return [...mark.querySelectorAll('.lm')].filter(logo => getComputedStyle(logo).opacity === '1').pop().getAttribute('class');
+    }));
+    assert.deepEqual(tops, ['lm lm-color', 'lm lm-mono', 'lm lm-platinum']);
     const mark = splash.locator(':scope > svg:not(.movo-splash-decor)');
     for (const [width, height, min] of [[390,844,92],[768,1024,128],[1024,768,136],[1280,800,144],[1440,900,162]]) {
       await page.setViewportSize({ width, height });
@@ -86,7 +83,7 @@ const mime = { js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 
     await page.goto('http://localhost/owner?scene=summer');
     assert.equal(await splash.getAttribute('data-landscape'),null);
     assert.equal(await splash.getAttribute('data-mode'),'brand');
-    assert.equal(await splash.locator('.mv-wallet-palette path').first().evaluate(e=>e.getAnimations().length),0);
+    assert.equal(await splash.locator('.loading-mark').evaluate(e=>e.getAnimations({subtree:true}).length),0);
     console.log('Verified plain launch on phone and desktop with fresh or cached seasons, plus owner and reduced motion.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

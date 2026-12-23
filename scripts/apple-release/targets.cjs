@@ -1,8 +1,8 @@
 'use strict';
 
 // Only these two selections can ever enter the protected IPA pipeline.
-const combined = 'iPhone + Apple Watch';
-const phoneOnly = 'iPhone only';
+const combined = 'iPhone + iPad + Duo + Apple Watch';
+const phoneOnly = 'iPhone + iPad + Duo';
 const phone = 'com.nasrinai.movo';
 const watch = phone + '.watchkitapp';
 

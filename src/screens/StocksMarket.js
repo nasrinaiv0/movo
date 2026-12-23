@@ -1,6 +1,5 @@
 import './MarketLayout.css';
 import { quoteDigits } from './quotePrecision';
-import { thirdPartyArtworkAllowed } from '../lib/assetRights';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '../components/Icon';
 import MarketChart from '../components/MarketChart';
@@ -36,7 +35,7 @@ export function StockLogo({ symbol }) {
   const domain = logoDomain(symbol);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [domain]);
-  return thirdPartyArtworkAllowed() && domain && !failed ? (
+  return domain && !failed ? (
     <img
       className="stock-logo"
       src={'https://www.google.com/s2/favicons?domain=' + domain + '&sz=128'}

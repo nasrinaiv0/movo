@@ -51,6 +51,7 @@ const artwork = [
   ...Object.values(manifest.files).filter(clip),
   ...Object.values(manifest.files).filter(atlas),
   ...Object.values(manifest.files).filter(light),
+  ...filesIn('card-art').filter(name => /\.(?:webp|mp4)$/.test(name)),
   ...filesIn('wallpapers').filter(name => /\.(?:webp|jpg|png|mp4)$/.test(name)),
   ...filesIn('mascot').filter(name => /\.(?:jpg|png|bin)$/.test(name)),
   ...filesIn('ocr').filter(name => /\.(?:m?js|gz)$/.test(name)),

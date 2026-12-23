@@ -49,6 +49,14 @@ test('App Store packaging removes unreviewed build copies, preserves repository 
     }
     assert.throws(() => checkBundle(root), /missing or changed pinned media shadow/);
     fs.cpSync(path.join(__dirname, '../public/shadow'), path.join(root, 'build/shadow'), { recursive: true });
+    assert.throws(() => checkBundle(root), /missing or changed pinned media card-art/);
+    const art = path.join(root, 'build/card-art'), artSource = path.join(__dirname, '../public/card-art');
+    fs.cpSync(artSource, art, { recursive: true });
+    for (const name of ['premium-01.webp', 'characters-05-t.webp', 'live-03.mp4']) {
+      fs.appendFileSync(path.join(art, name), 'tampered');
+      assert.throws(() => checkBundle(root), /missing or changed pinned media card-art/);
+      fs.copyFileSync(path.join(artSource, name), path.join(art, name));
+    }
     assert.throws(() => checkBundle(root), /missing or changed pinned media seasons/);
     const scenes = path.join(root, 'build/seasons');
     fs.cpSync(path.join(__dirname, '../public/seasons'), scenes, { recursive: true });
@@ -69,6 +77,10 @@ test('App Store packaging removes unreviewed build copies, preserves repository 
     fs.writeFileSync(path.join(root, 'build/unknown.webp'), 'unlisted artwork');
     assert.throws(() => checkBundle(root), /unlisted media/);
     fs.unlinkSync(path.join(root, 'build/unknown.webp'));
+    fs.writeFileSync(path.join(art, 'premium-99.webp'), 'unlisted card picture');
+    assert.throws(() => checkBundle(root), /unlisted media card-art/);
+    fs.unlinkSync(path.join(art, 'premium-99.webp'));
+    assert.equal(checkBundle(root), true);
     fs.writeFileSync(path.join(root, 'build/brands/offline/reinserted.png'), 'not reviewed');
     assert.throws(() => checkBundle(root), /unreviewed assets remain/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }

@@ -353,7 +353,7 @@ class Contract(unittest.TestCase):
             self.assertFalse(list(directory.iterdir()))
 
     def test_phone_only_install_and_archive_have_no_watch_profile_or_requirement(self):
-        target = 'iPhone only'
+        target = 'iPhone + iPad + Duo'
         directory, work = self.temp / 'profiles', self.temp / 'movo-signing'
         env = dict.fromkeys(signing.SECRET_NAMES, base64.b64encode(b'fictional').decode())
         env['APPLE_TEAM_ID'] = TEAM
@@ -387,19 +387,19 @@ class Contract(unittest.TestCase):
             self.assertFalse(list(directory.iterdir()))
 
     def test_invalid_targets_never_select_iphone_signing(self):
-        for target in ['Apple Watch only', '', None, 'iPhone', 'unrecognized']:
+        for target in ['Apple Watch (test only)', '', None, 'iPhone', 'unrecognized']:
             with self.subTest(target=target), self.assertRaisesRegex(Held, 'target'):
                 signing.ipa_bundles(target)
 
     def test_phone_only_uses_the_iphone_sdk_and_reports_only_that_product(self):
         with patch.object(release, 'run', side_effect=[b'Xcode 27.2\nBuild version 27B52', b'27.2']) as run:
-            versions = release.tools('iPhone only')
+            versions = release.tools('iPhone + iPad + Duo')
         self.assertEqual(run.call_count, 2)
         self.assertIn('iphoneos', versions)
         self.assertNotIn('watchos', versions)
         with patch.object(release, 'run', side_effect=[b'Xcode 27.2\nBuild version 27B52', b'25.9']), \
                 self.assertRaises(Held):
-            release.tools('iPhone only')
+            release.tools('iPhone + iPad + Duo')
 
     def test_watch_job_runs_only_the_unsigned_simulator_build(self):
         with patch.object(check_targets, 'check_watch_product') as check, \
@@ -502,13 +502,13 @@ class Contract(unittest.TestCase):
             release.evidence(source, self.temp / 'unconfirmed', {**env, 'UPLOAD_REQUESTED':'true'}, {}, 3)
         self.assertNotIn('do-not-print', json.dumps(manifest))
         phone = self.temp / 'phone'
-        release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone only'}, {'xcode':'27.2'}, 3)
+        release.evidence(source, phone, {**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}, {'xcode':'27.2'}, 3)
         result = json.loads((phone / 'manifest.json').read_text())
-        self.assertEqual(result['buildTarget'], 'iPhone only')
+        self.assertEqual(result['buildTarget'], 'iPhone + iPad + Duo')
         self.assertNotIn('watchBundleId', result)
         self.assertEqual(result['signing']['verified'], [APP])
         self.assertNotIn(WATCH, json.dumps(result))
-        self.assertEqual(manifest['buildTarget'], 'iPhone + Apple Watch')
+        self.assertEqual(manifest['buildTarget'], 'iPhone + iPad + Duo + Apple Watch')
         self.assertEqual(manifest['watchBundleId'], WATCH)
 
     def test_summary_never_confuses_artifact_with_apple_acceptance(self):
@@ -527,8 +527,8 @@ class Contract(unittest.TestCase):
         self.assertIn('unconfirmed', text)
         self.assertNotIn('Accepted by Apple', text)
         self.assertIn('Disabled', summary({**env, 'UPLOAD_REQUESTED': 'false'}))
-        self.assertIn('Build target — iPhone only', summary({**env, 'MOVO_BUILD_TARGET': 'iPhone only'}))
-        self.assertIn('Build target — iPhone + Apple Watch', summary(env))
+        self.assertIn('Build target — iPhone + iPad + Duo\n', summary({**env, 'MOVO_BUILD_TARGET': 'iPhone + iPad + Duo'}))
+        self.assertIn('Build target — iPhone + iPad + Duo + Apple Watch\n', summary(env))
         self.assertIn('Review store declarations and applicable rights before upload', summary(env))
         self.assertNotIn('records — verified', summary({**env, 'EVIDENCE': 'verified'}))
         self.assertIn('Accepted by Apple', summary({**env, 'DELIVERY': 'success', 'ACCEPTED': 'true'}))
@@ -601,7 +601,7 @@ class ExportVerification(unittest.TestCase):
             self.verify(bundle)
 
     def test_inspection_requires_each_selected_signature_and_the_same_web_and_privacy_checks(self):
-        for mode, order in [('iPhone + Apple Watch', [WATCH, APP]), ('iPhone only', [APP])]:
+        for mode, order in [('iPhone + iPad + Duo + Apple Watch', [WATCH, APP]), ('iPhone + iPad + Duo', [APP])]:
             if WATCH not in order:
                 self.watch.parent.rename(self.work / 'outside-payload')
             profiles = {bundle: UUID for bundle in order}
@@ -616,7 +616,7 @@ class ExportVerification(unittest.TestCase):
                 self.assertEqual(count, 52)
 
     def test_exact_target_contents_for_both_ipa_variants(self):
-        paired, solo = 'iPhone + Apple Watch', 'iPhone only'
+        paired, solo = 'iPhone + iPad + Duo + Apple Watch', 'iPhone + iPad + Duo'
         self.assertEqual(release.app_paths(self.phone, paired), [(self.watch, WATCH), (self.phone, APP)])
         with self.assertRaises(Held):
             release.app_paths(self.phone, solo)
@@ -644,7 +644,7 @@ class ExportVerification(unittest.TestCase):
             self.blocked(APP, error, claims=claims)
         with patch.object(release, 'run', side_effect=[b'', Held('iPhone signature failure')]) as run:
             with self.assertRaisesRegex(Held, 'iPhone signature failure'):
-                release.inspect_ipa('fixture',self.work,TEAM,FINGERPRINT,{APP: UUID},'1.0','1000.1.1','iPhone only')
+                release.inspect_ipa('fixture',self.work,TEAM,FINGERPRINT,{APP: UUID},'1.0','1000.1.1','iPhone + iPad + Duo')
             self.assertEqual(run.call_args.args, ('codesign','--verify','--deep','--strict','--verbose=2',self.phone))
 
     def test_signature_extraction_and_decode_failures_are_distinct_and_private(self):

@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CONFIRM_MS, ICON_TIMEOUT_MS, ORB_PX, SYNC_DEADLINE_MS, iconMarkup, readChrome, startNativeChrome } from './nativeChrome';
+import { TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 import { MovoNative } from './native';
 
 jest.mock('./native', () => ({ MovoNative: { setChrome: jest.fn(), addListener: jest.fn() } }));
@@ -328,6 +329,40 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('the tabs still open while iOS has not answered an update for longer than the deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      MovoNative.setChrome.mockImplementation(() => new Promise(() => {})); // nothing reaches UIKit: the old bars stay up
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header"><h1>Menu</h1><div class="header-actions"><button class="round-button" aria-label="Settings"></button></div></header>';
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      const opened = jest.fn(); document.querySelector('.nav-item').onclick = opened;
+      const acted = jest.fn(); document.querySelector('.round-button').onclick = acted;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      tap({ kind: 'tab', index: 0 });
+      tap({ kind: 'action', index: 0, label: 'Settings' });
+      expect(opened).not.toHaveBeenCalled();
+      expect(acted).not.toHaveBeenCalled();
+      tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      expect(opened).toHaveBeenCalledTimes(1);
+      const again = () => tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      // UIKit's bar can still be drawn over a sheet, the lock screen or the setup gate. Nothing may open behind them.
+      const sheet = document.body.appendChild(document.createElement('section'));
+      for (const [name, modal] of [['sheet', 'true'], ['lock-screen', 'true'], ['log-prompt', null]]) {
+        sheet.className = name;
+        if (modal) sheet.setAttribute('aria-modal', modal); else sheet.removeAttribute('aria-modal');
+        again();
+      }
+      sheet.remove();
+      document.querySelector('nav.bottom-nav').classList.add('is-locked'); again();
+      document.querySelector('nav.bottom-nav').classList.remove('is-locked');
+      document.querySelector('.nav-item').disabled = true; again();
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
   test('first launch does not render the icon-only dock behind the guide', async () => {
     document.body.insertAdjacentHTML('beforeend', '<section class="movo-film" aria-modal="true"></section>');
     document.querySelector('.nav-item').innerHTML = '<svg><path d="M1 1h3v2z"/></svg>';
@@ -581,5 +616,37 @@ describe('native dock icons', () => {
     expect(markup).toContain('width="72" height="72"');
     expect(markup).toContain('fill="#000000"');
     expect(markup).not.toContain('<circle cx="20"');
+  });
+
+  test('bottom bar tabs are 28pt and their Plus grows with them', () => {
+    const markup = iconMarkup(mark(), { size: TAB_ICON_PX });
+    expect(TAB_ICON_PX).toBe(84);
+    expect(markup).toContain('width="84" height="84"');
+    const plus = iconMarkup(mark(), { original: true, orb: { ink: '#777777', mark: TAB_PLUS_MARK } });
+    expect(plus).toContain('x="4" y="4" width="32" height="32"');
+    expect(plus).toContain(`width="${ORB_PX}" height="${ORB_PX}"`);
+  });
+});
+
+test("UIKit colours the bottom bar's Plus like the other icons; the wide rail keeps the web colour", () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, 'nativeChrome.js'), 'utf8');
+  expect(source).toContain('original: t.original && !(bottom && t.quickAdd)');
+});
+
+describe("UIKit's blur under Home's header", () => {
+  const home = (header, wrap = html => html) => readChrome(page(`<main class="screen">${wrap(`<header class="screen-header home-header${header}"><div class="hello"><h1>Nasrin</h1></div></header>`)}</main>`)).top.edge;
+
+  test('waits for scrolling on Home, stays off under a pinned picture header and is untouched elsewhere', () => {
+    expect(home('')).toBe('scroll');
+    expect(home(' home-hero')).toBe('none');
+    expect(home('', html => `<div class="home-hero-block">${html}</div>`)).toBe('none');
+    expect(readChrome(page('<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>')).top.edge).toBeUndefined();
+  });
+
+  test('the native bar reads the setting and follows the page scroll', () => {
+    const swift = require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('headerEdge = top["edge"] as? String');
+    expect(swift).toContain('headerEdge == "none" || (headerEdge == "scroll" && resting)');
+    expect(swift).toContain('observe(\\.contentOffset)');
   });
 });

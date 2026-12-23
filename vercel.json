@@ -42,7 +42,7 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {
-      "source": "/wallpapers/(.*)",
+      "source": "/(wallpapers|card-art)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

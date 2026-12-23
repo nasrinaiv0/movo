@@ -137,8 +137,7 @@
         }
       }
 
-      /* The startup and session marks use the same local MOVO paths. A
-         discrete swap keeps the three inks exact even during long waits. */
+      /* The startup and session marks use the same local MOVO paths. */
       .movo-brand-splash:not([data-mode="brand"]) {
         box-sizing: border-box;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -154,27 +153,26 @@
       .movo-brand-splash:not([data-mode="brand"]) > svg.loading-mark {
         width: min(92px, 26vmin); height: auto; margin: 0;
       }
-      .loading-mark .mv-wallet-palette { opacity: 1; }
-      .loading-mark :is(.d, .mm-dark) { --first: #10a866; --next: #000000; --last: #bcc4ce; }
-      .loading-mark :is(.l, .mm-light) { --first: #bcc4ce; --next: #10a866; --last: #000000; }
-      .loading-mark :is(.m, .mm-mid) { --first: #000000; --next: #bcc4ce; --last: #10a866; }
-      .loading-mark path { stroke: #bcc4ce; stroke-width: 1.5; stroke-linejoin: round; paint-order: stroke fill; }
-      .loading-mark :is(path, circle) { fill: var(--first); }
+      /* Three whole logos in one place, one at a time: green, black, platinum
+         (owner, 2026-12-22). Each fades in over the one before it, so no frame
+         mixes their colours part by part. Green is the native launch image. */
+      .loading-mark :is(.lm-mono, .lm-platinum) { opacity: 0; }
       @media (prefers-reduced-motion: no-preference) {
-        html:not(.ios-reduce-motion) .loading-mark :is(path, circle) { animation: mv-wallet-inks 5.4s step-end infinite; }
-        html[data-movo-hidden] .loading-mark :is(path, circle) { animation-play-state: paused; }
+        html:not(.ios-reduce-motion) .loading-mark .lm-color { animation: mv-mark-color 5.4s linear infinite; }
+        html:not(.ios-reduce-motion) .loading-mark .lm-mono { animation: mv-mark-mono 5.4s linear infinite; }
+        html:not(.ios-reduce-motion) .loading-mark .lm-platinum { animation: mv-mark-platinum 5.4s linear infinite; }
+        html[data-movo-hidden] .loading-mark .lm { animation-play-state: paused; }
       }
-      @keyframes mv-wallet-inks {
-        0%, 100% { fill: var(--first); }
-        33.3333% { fill: var(--next); }
-        66.6667% { fill: var(--last); }
-      }
+      /* A covered logo leaves, so its edge never shows as a rim around the next one. */
+      @keyframes mv-mark-color { 0%, 35% { opacity: 1; } 35.01%, 94.99% { opacity: 0; } 95%, 100% { opacity: 1; } }
+      @keyframes mv-mark-mono { 0%, 30% { opacity: 0; } 35%, 68% { opacity: 1; } 68.01%, 100% { opacity: 0; } }
+      @keyframes mv-mark-platinum { 0%, 63% { opacity: 0; } 68%, 95% { opacity: 1; } 100% { opacity: 0; } }
     </style>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run Movo.</noscript>
     <div id="movo-splash" class="movo-brand-splash" role="status" aria-label="Loading MOVO">
-      <svg class="movo-mark loading-mark" viewBox="0 0 120 104" aria-hidden="true"><g class="mv-wallet-palette"><path class="d" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path class="l" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path class="m" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path class="m" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle class="l" cx="94" cy="76" r="5"/></g></svg>
+      <svg class="movo-mark loading-mark" viewBox="0 0 120 104" aria-hidden="true"><defs><linearGradient id="mv-lm-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="25%" stop-color="#fbe9f1"/><stop offset="50%" stop-color="#e8f8fb"/><stop offset="75%" stop-color="#fff7e6"/><stop offset="100%" stop-color="#ffffff"/></linearGradient><linearGradient id="mv-lm-mid" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eceef0"/><stop offset="20%" stop-color="#f1d3e2"/><stop offset="40%" stop-color="#cdeef2"/><stop offset="60%" stop-color="#f3e7c8"/><stop offset="80%" stop-color="#ddd6f1"/><stop offset="100%" stop-color="#e6e8ea"/></linearGradient><linearGradient id="mv-lm-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#b9bec2"/><stop offset="20%" stop-color="#b49aae"/><stop offset="40%" stop-color="#86b3b9"/><stop offset="60%" stop-color="#b9ab86"/><stop offset="80%" stop-color="#9a95b6"/><stop offset="100%" stop-color="#a3a8ac"/></linearGradient></defs><g class="lm lm-color"><path fill="#0b7a54" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path fill="#3dba78" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path fill="#10a866" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path fill="#10a866" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle fill="#3dba78" cx="94" cy="76" r="5"/></g><g class="lm lm-mono"><path fill="#2b2b2e" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path fill="#8a8a8a" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path fill="#555559" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path fill="#555559" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle fill="#8a8a8a" cx="94" cy="76" r="5"/></g><g class="lm lm-platinum"><path fill="url(#mv-lm-dark)" d="M26 10H94Q116 10 116 32V78Q116 100 94 100H26Q4 100 4 78V32Q4 10 26 10Z"/><path fill="url(#mv-lm-light)" d="M4 32Q4 10 26 10H34L60 46V56H10Q4 56 4 50Z"/><path fill="url(#mv-lm-mid)" d="M60 46L86 10H94Q116 10 116 32V50Q116 56 110 56H60Z"/><path fill="url(#mv-lm-mid)" d="M92 64H108Q120 64 120 76Q120 88 108 88H92Q80 88 80 76Q80 64 92 64Z"/><circle fill="url(#mv-lm-light)" cx="94" cy="76" r="5"/></g></svg>
       <span class="w">MOVO</span>
       <span class="s">Money Organizer &amp; Visual Outflow</span>
     </div>

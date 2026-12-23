@@ -1,7 +1,8 @@
 import { stickerView } from './preferenceReplication';
 import { useEffect, useState } from 'react';
 import { WALLPAPERS } from './wallpapers';
-import { originalOnlyAssets, originalArtwork } from './assetRights';
+import { CARD_ART_THEMES, standInArt } from './cardArt';
+import { originalOnlyAssets } from './assetRights';
 import { t as tr } from './i18n';
 
 /*
@@ -187,17 +188,24 @@ export const MOTIFS = [
 ];
 
 export const THEMES = MOTIFS.flatMap(m => PALETTES.map(p => ({ id: `${m.id}-${p.id}`, name: `${p.n} ${m.n}`, genre: p.mono ? 'Manga' : m.genre, motif: m, palette: p, ink: p.ink })));
-/* ---------- wallpaper stickers: raster art served from /public/wallpapers, sorted by category ---------- */
+/* ---------- picture styles: MOVO's own card art everywhere, plus the picture pack from /public/wallpapers where allowed ---------- */
 const counts = {};
-export const WALLPAPER_THEMES = WALLPAPERS.map(([key, genre, ink, title]) => {
+const PACK_THEMES = WALLPAPERS.map(([key, genre, ink, title]) => {
   const live = key.startsWith('l'); const dir = live ? 'live' : 'img';
   counts[genre] = (counts[genre] || 0) + 1;
-  return {
-    id: `wp-${key}`, name: (!originalOnlyAssets() && title) || `${genre} ${String(counts[genre]).padStart(2, '0')}`, genre: live ? 'Live' : genre, ink, wallpaper: true,
-    src: originalOnlyAssets() ? originalArtwork(key, ink) : `/wallpapers/${dir}/${key}.webp`, thumb: originalOnlyAssets() ? originalArtwork(key, ink) : `/wallpapers/${dir}/${key}-t.webp`, video: live && !originalOnlyAssets() ? `/wallpapers/${dir}/${key}.mp4` : undefined,
+  const theme = {
+    id: `wp-${key}`, name: `${genre} ${String(counts[genre]).padStart(2, '0')}`, genre: live ? 'Live' : genre, ink, wallpaper: true,
+    src: `/wallpapers/${dir}/${key}.webp`, thumb: `/wallpapers/${dir}/${key}-t.webp`, video: live ? `/wallpapers/${dir}/${key}.mp4` : undefined,
   };
+  // iPhone: a pack picture chosen on another device keeps its id and shows MOVO's own art of the same category.
+  return originalOnlyAssets() ? { ...standInArt(key, theme.genre), id: theme.id } : { ...theme, name: title || theme.name };
 });
-export const WALLPAPER_GENRES = [...new Set(WALLPAPER_THEMES.map(t => t.genre))].sort((a, b) => (a === 'Live' ? -1 : b === 'Live' ? 1 : 0));
+export const WALLPAPER_THEMES = originalOnlyAssets() ? CARD_ART_THEMES : [...PACK_THEMES, ...CARD_ART_THEMES];
+const FIRST = ['Premium', 'Live'];
+const place = genre => (FIRST.includes(genre) ? FIRST.indexOf(genre) : FIRST.length);
+export const WALLPAPER_GENRES = [...new Set(WALLPAPER_THEMES.map(t => t.genre))].sort((a, b) => place(a) - place(b));
+/** A picture style by its saved id, including pack ids this build shows with a stand-in. */
+export const pictureStyle = id => CARD_ART_THEMES.find(t => t.id === id) || PACK_THEMES.find(t => t.id === id) || null;
 
 export const defaultThemeFor = (id) => THEMES[hash(String(id || 'x')) % THEMES.length];
 
@@ -354,5 +362,5 @@ export function addCustomSticker(file) {
     }
   });
 }
-export const findSticker = (id, list = customList) => (id ? (list.find(s => s.id === id) || THEMES.find(t => t.id === id) || WALLPAPER_THEMES.find(t => t.id === id) || null) : null);
+export const findSticker = (id, list = customList) => (id ? (list.find(s => s.id === id) || THEMES.find(t => t.id === id) || pictureStyle(id)) : null);
 export { rng, hash };

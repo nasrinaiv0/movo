@@ -49,7 +49,7 @@ def build_watch(temp):
                '-destination', 'generic/platform=watchOS Simulator', 'SYMROOT=' + str(temp / 'build'),
                'OBJROOT=' + str(temp / 'intermediates'), 'CONFIGURATION_BUILD_DIR=' + str(products))
     check_watch_product(products)
-    return ('Apple Watch only · test-only. Verified MOVOWatch.app for watchOS Simulator. '
+    return ('Apple Watch · test-only. Verified MOVOWatch.app for watchOS Simulator. '
             'This companion depends on MOVO for iPhone. No iPhone archive, IPA or delivery.')
 
 
@@ -68,7 +68,7 @@ def check_ios_project(temp, target):
                '-derivedDataPath', derived, 'MOVO_BUILD=1')
     products = derived / 'Build/Products'
     if WATCH not in bundles:
-        require(not any(products.rglob('MOVOWatch.app')), 'iPhone only unexpectedly compiled MOVOWatch.')
+        require(not any(products.rglob('MOVOWatch.app')), 'The build without Apple Watch compiled MOVOWatch.')
     # Xcode also stages intermediate products beside App.app. Only the app
     # tree would enter Payload, so inspect that tree in a fresh directory.
     phone = temp / 'Payload/App.app'

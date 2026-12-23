@@ -1261,7 +1261,9 @@ describe('MOVO finance frontend', () => {
   });
 
   test('red dots clear once notifications have been seen, and row dots clear when each is opened', () => {
-    expect(container.querySelector('.bottom-nav .nav-badge')).not.toBeNull();
+    expect(container.querySelector('.round-button .red-dot')).not.toBeNull();
+    // The bell alone carries it: the owner removed the Home tab's dot (2026-12-22).
+    expect(container.querySelector('.bottom-nav .nav-badge')).toBeNull();
     clickButton(container, 'Notifications');
     const rowDots = container.querySelectorAll('.note-row .red-dot').length;
     expect(rowDots).toBeGreaterThan(0);

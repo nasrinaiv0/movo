@@ -9,7 +9,7 @@ After the approved release PR merges, open a production build below. Select **Ru
 | [Build Google Play Production AAB](https://github.com/nasrinaiv0/movo/actions/workflows/google-play-release.yml) | Signed `app-release.aab` |
 | [Build Apple Production IPA](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) | Signed `MOVO.ipa` for either iPhone choice. Watch alone is test-only. |
 
-On Apple, **Build target** defaults to **iPhone + Apple Watch**. Select **iPhone only** for the same iOS app without the companion or a Watch profile. Select **Apple Watch only** for a test-only watchOS Simulator build. MOVOWatch depends on MOVO for iPhone. Check the run summary for the test result. There is no Watch IPA.
+On Apple, the device list defaults to **iPhone + iPad + Duo + Apple Watch**. Select **iPhone + iPad + Duo** for the same iOS app without the companion or a Watch profile. MOVO is one app for all three, so there is no signed build for a single device. The **(test only)** choices check one device or all of them in the simulator, without signing. MOVOWatch depends on MOVO for iPhone. Check the run summary for the test result. There is no Watch IPA.
 
 For either [iPhone build](docs/app-store/GITHUB_IPA_RELEASE.md#each-release), **Reuse existing signing only** prevents certificate or profile creation and disables TestFlight delivery for that run.
 

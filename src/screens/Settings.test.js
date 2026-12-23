@@ -271,3 +271,28 @@ test('launch recognition is searchable and opens the exact owner-provided roster
     container.remove();
   }
 });
+
+test('each Appearance row in Settings opens its own section, and Theme opens the top', () => {
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const root = createRoot(container); const context = makeContext(false);
+  act(() => root.render(<Settings c={context} />));
+  const press = title => act(() => Array.from(container.querySelectorAll('.menu-row')).find(row => row.querySelector('strong')?.textContent === title).click());
+  for (const [title, section] of [['Liquid Glass', 'glass'], ['Depth and shadows', 'depth'], ['Text size & font', 'text'], ['Display & Layout', 'layout']]) {
+    press(title);
+    expect(context.go).toHaveBeenLastCalledWith('Appearance', { section });
+  }
+  press('Theme');
+  expect(context.go).toHaveBeenLastCalledWith('Appearance');
+
+  const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  const tops = { glass: 700, depth: 1100, text: 2000, layout: 2600 };
+  const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function read() { return { top: tops[this.dataset?.section] ?? 120, width: 0, height: 0 }; });
+  act(() => root.render(<Appearance c={context} visit={{ section: '' }} />));
+  expect(scrollTo).not.toHaveBeenCalled();
+  for (const [section, top] of Object.entries(tops)) {
+    act(() => root.render(<Appearance c={context} visit={{ section }} />));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, top - 120);
+  }
+  rect.mockRestore(); scrollTo.mockRestore();
+  act(() => root.unmount()); container.remove();
+});

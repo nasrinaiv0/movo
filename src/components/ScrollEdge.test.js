@@ -32,3 +32,10 @@ it('blurs more strongly toward the top and fades only the layers, never the cont
   const container = css.match(/\.movo-app \.screen-header > \.scroll-edge \{([^}]*)\}/)[1];
   expect(container).not.toMatch(/opacity|filter|mask/);
 });
+
+test("the iPhone app's header draws its own blur, so Home's web layers are off under it", () => {
+  const app = fs.readFileSync(path.join(__dirname, '../App.css'), 'utf8');
+  expect(app).toContain('.native-chrome main.screen .screen-header.home-header > .scroll-edge { display: none; }');
+  // The other screens hide their whole web header instead.
+  expect(app).toContain('.native-chrome main.screen .screen-header:not(.home-header),');
+});

@@ -141,7 +141,9 @@
 .ios-interface.ios-increase-contrast .movo-app.movo-app {
   --pop-bg: var(--ios-panel-bg, var(--card-solid)); --pop-top: var(--pop-bg); --pop-field: var(--ios-field-bg, var(--field)); --pop-rim: var(--muted);
 }
-.movo-app .sheet { --sheet-surface: linear-gradient(180deg, var(--pop-top), var(--pop-bg) 150px); }
+/* The gradient lies on the sheet's own colour: the iPhone glass reads background-color for its tint, and a gradient
+   alone reports transparent black there, which painted light sheets dark grey (owner, 2026-12-22). */
+.movo-app .sheet { --sheet-surface: linear-gradient(180deg, var(--pop-top), var(--pop-bg) 150px) var(--pop-bg); }
 .movo-app.movo-app.movo-app.movo-app .sheet.sheet.sheet.sheet { --card: var(--raised); --card-solid: var(--raised); }
 
 /* Raised: information, choices and keys. */

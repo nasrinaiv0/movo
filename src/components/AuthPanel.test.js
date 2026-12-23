@@ -38,6 +38,7 @@ describe('MOVO Google OAuth sign-in', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    document.querySelectorAll('.code-success').forEach(node => node.remove());
     jest.restoreAllMocks();
   });
 
@@ -148,6 +149,28 @@ describe('MOVO Google OAuth sign-in', () => {
     expect(onAuthenticated).toHaveBeenCalledWith({ id: 'u1' });
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 220)); });
     expect(verifyEmailCode).toHaveBeenCalledTimes(1);
+  });
+
+  test('an accepted code shows the success moment even after the page is replaced; a refused one does not', async () => {
+    let accept;
+    verifyEmailCode.mockReset();
+    verifyEmailCode.mockRejectedValueOnce(new Error('expired')).mockImplementationOnce(() => new Promise(resolve => { accept = resolve; }));
+    setValue(container.querySelector('input[type="email"]'), 'success@example.com');
+    await submit();
+    const field = () => container.querySelector('input[autocomplete="one-time-code"]');
+    setValue(field(), '654321');
+    await submit();
+    expect(container.querySelector('.auth-otp').className).toContain('has-error');
+    expect(document.querySelector('.code-success')).toBeNull();
+    setValue(field(), '123456');
+    await submit();
+    // MOVO swaps this page for the opening screen before the answer reaches it.
+    act(() => root.render(<p>Opening</p>));
+    await act(async () => { accept({ session: { user: { id: 'u1' } } }); });
+    expect(container.textContent).toBe('Opening');
+    expect(document.body.querySelector('.code-success svg')).not.toBeNull();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 950)); });
+    expect(document.querySelector('.code-success')).toBeNull();
   });
 
   test('a wrong auto-submitted OTP is not repeatedly retried without editing', async () => {

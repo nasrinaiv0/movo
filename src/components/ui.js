@@ -425,7 +425,7 @@ export function TransactionRow({ t, show, selected = false, refDate, chip, onOpe
       <BrandLogo src={t.type === 'transfer' ? null : merchantLogoUrl(t.merchant)} className="tile tile-logo" size={44} />
       {(() => { const c = categoryOf(t.type === 'income' || t.type === 'transfer' ? t.type : t.categoryId || t.category); return <span className={`tx-cat-badge tone-${c.tone}`} title={tr(c.label)} aria-hidden="true"><Icon name={c.icon} size={11} strokeWidth={2.4} /></span>; })()}
     </span>
-    <span className="tx-main"><strong>{t.merchant}</strong><small>{tag && <em className="tx-auto-tag">{tag}</em>}{meta}</small></span>
+    <span className="tx-main"><strong dir="auto">{t.merchant}</strong><small>{tag && <em className="tx-auto-tag">{tag}</em>}{meta}</small></span>
     <span className="tx-side">
       <b className={cls}>{shown(show, amountText)}</b>
       {Array.isArray(afterBalances) && afterBalances.length > 0 && <span className="tx-after-balances">

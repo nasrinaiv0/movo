@@ -205,6 +205,9 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private let actionsGlass = GlassSurface(radius: 22)
     private var actionButtons: [ChromeButton] = []
     private var contentHeight: NSLayoutConstraint!
+    private weak var pageScroll: UIScrollView?
+    private var pageScrollWatch: NSKeyValueObservation?
+    private var headerEdge: String?
     private var titleAfterBack: NSLayoutConstraint!
     private var titleAtEdge: NSLayoutConstraint!
     private var topLeft: NSLayoutConstraint!
@@ -230,6 +233,10 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var sideTop: NSLayoutConstraint!
 
     private let bottomBar = UITabBar()
+    /// UIKit always draws a 62pt tab capsule and has no height setting. Scaling the whole system bar evenly gives the
+    /// owner's slimmer 54pt one with UIKit's material and touch tracking intact, and 47pt targets.
+    private static let barScale: CGFloat = 0.87
+    private static let barRise: CGFloat = 55 // UIKit's own size: from the bar's top edge to the bottom safe area
     private struct TabArtwork: Equatable {
         let normal: String?
         let selected: String?
@@ -351,6 +358,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     init(host: UIView, scrollView: UIScrollView?, emit: @escaping ([String: Any]) -> Void) {
         self.host = host
         self.emit = emit
+        self.pageScroll = scrollView
         super.init()
         buildTopBar(in: host)
         buildDock(in: host)
@@ -373,6 +381,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             bottomBar.addInteraction(footerEdge)
         }
         #endif
+        pageScrollWatch = scrollView?.observe(\.contentOffset) { [weak self] _, _ in self?.updateHeaderEdge() }
         updateTypography()
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIAccessibility.boldTextStatusDidChangeNotification, object: nil)
@@ -386,6 +395,21 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         titleLabel.font = UIFont(descriptor: rounded, size: 0)
         contentHeight.constant = max(48, titleLabel.font.lineHeight + 12)
         host?.setNeedsLayout()
+    }
+
+    /// Home's mascot and greeting share this bar's line, and UIKit softens whatever lies under the bar even before
+    /// anyone scrolls. "scroll" waits until the page moves; "none" is for a picture header that stays pinned there.
+    private func updateHeaderEdge() {
+        guard let pageScroll else { return }
+        let resting = pageScroll.contentOffset.y + pageScroll.adjustedContentInset.top <= 4
+        let clear = headerEdge == "none" || (headerEdge == "scroll" && resting)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if pageScroll.topEdgeEffect.isHidden != clear { pageScroll.topEdgeEffect.isHidden = clear }
+            return
+        }
+        #endif
+        if topBlur.isHidden != clear { topBlur.isHidden = clear }
     }
 
     // MARK: Layout
@@ -470,14 +494,25 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         bottomBar.alpha = 0
         bottomBar.isHidden = true
         host.addSubview(bottomBar)
+        // `full` is the bar at UIKit's own size, which it keeps for layout. `footer` is what the scaled bar covers on
+        // screen, resting on the same bottom edge.
+        let full = UILayoutGuide()
+        let footer = UILayoutGuide()
+        host.addLayoutGuide(full)
+        host.addLayoutGuide(footer)
+        bottomBar.transform = CGAffineTransform(scaleX: Self.barScale, y: Self.barScale)
         NSLayoutConstraint.activate([
-            bottomBar.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
-            bottomBar.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
-            // The iOS 27.2 lens uses 4pt of internal padding on each edge.
-            // Reserve a 55pt visible capsule with 47pt controls. Give UIKit
-            // the real bottom inset exactly once on rotation and resizing.
-            bottomBar.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -55),
-            bottomBar.bottomAnchor.constraint(equalTo: host.bottomAnchor)
+            // Give UIKit the real bottom inset exactly once on rotation and resizing.
+            full.topAnchor.constraint(equalTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -Self.barRise),
+            full.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            footer.leadingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leadingAnchor),
+            footer.trailingAnchor.constraint(equalTo: host.safeAreaLayoutGuide.trailingAnchor),
+            footer.bottomAnchor.constraint(equalTo: host.bottomAnchor),
+            footer.heightAnchor.constraint(equalTo: full.heightAnchor, multiplier: Self.barScale),
+            bottomBar.centerXAnchor.constraint(equalTo: footer.centerXAnchor),
+            bottomBar.centerYAnchor.constraint(equalTo: footer.centerYAnchor),
+            bottomBar.widthAnchor.constraint(equalTo: footer.widthAnchor, multiplier: 1 / Self.barScale),
+            bottomBar.heightAnchor.constraint(equalTo: full.heightAnchor)
         ])
         dockScroll.translatesAutoresizingMaskIntoConstraints = false
         dockScroll.delaysContentTouches = false
@@ -625,6 +660,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         for bar in [topBar, sideBar] {
             setVisible(bar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
         }
+        headerEdge = top["edge"] as? String
+        updateHeaderEdge()
         titleLabel.text = top["title"] as? String ?? ""
         titleLabel.textColor = .label
         let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
@@ -735,6 +772,13 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         placeSelection(animated: moved)
     }
 
+    /// The same picture, larger by the factor the bar shrinks it, so icons keep their size and stay pixel-sharp.
+    private func barImage(_ image: UIImage?) -> UIImage? {
+        guard let image, let pixels = image.cgImage else { return image }
+        return UIImage(cgImage: pixels, scale: image.scale * Self.barScale, orientation: image.imageOrientation)
+            .withRenderingMode(image.renderingMode)
+    }
+
     private func applyBottomBar(_ tabs: [JSObject], active: Int, rtl: Bool) {
         // A bridge refresh can arrive mid-gesture. Retain the actual tab items
         // and avoid restarting UIKit's tracking when nothing has changed.
@@ -760,8 +804,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
                                     original: flag(tab["original"]))
             artwork.append(images)
             if !tabArtwork.indices.contains(index) || tabArtwork[index] != images {
-                item.image = chromeImage(images.normal, template: !images.original)
-                item.selectedImage = chromeImage(images.selected, template: !images.original) ?? item.image
+                item.image = barImage(chromeImage(images.normal, template: !images.original))
+                item.selectedImage = barImage(chromeImage(images.selected, template: !images.original)) ?? item.image
             }
             if item.accessibilityLabel != label {
                 item.accessibilityLabel = label

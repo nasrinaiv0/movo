@@ -6,6 +6,14 @@ Claude · branch `feat/realistic-mascots-20261223` · [State, failing tests and 
 
 Claude · branch `feat/realistic-mascots-20261223` · [Details, limits and rollback](engineering/updates/2026-12-23-realistic-mascots.md). A path-traced portrait of the MOVO 2.0 Aries with real hair, wool, a knitted scarf and clear eyes, plus the two scripts that make it. For the owner's review. The other eleven characters are not checked, and the app does not use the picture yet. Not merged.
 
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
+
+Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.
+
+## 2026-12-22 — device choices in Build Apple Production IPA
+
+Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. The called tests ask for no extra permission, and both workflow files pass a linter. Neither the new list nor its tests have run on GitHub yet.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) visual checks and build tool advisories
 
 Claude · [Package details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md) · [Companions](engineering/updates/2026-12-22-companion-look.md#checks). The visual checks bundle MOVO with their own tool, which did not know the new light files, so the first one failed. It now does. The same patched build packages as in #515 clear new advisories. The app is unchanged. Not merged, deployed or released.
@@ -29,6 +37,23 @@ Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) 
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.
+
+## 2026-12-23 — [#515](https://github.com/nasrinaiv0/movo/pull/515) frozen iPhone header and tab bar
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
+
+## 2026-12-23 — every card style on iPhone
+
+Claude · branch `feat/iphone-card-styles-20261222`, for [#504](https://github.com/nasrinaiv0/movo/pull/504) · [Evidence and rollback](engineering/updates/2026-12-22-iphone-card-styles.md). Card Style on iPhone now offers all eight categories, Live and Premium included, with 54 pictures and loops MOVO draws itself. Pictures chosen on the web keep their saved id and show a MOVO picture of the same category. Mastercard and JCB icons, the whole word Visa, and loyalty card colours appear on iPhone. Full-size cards on the free plan are no longer drawn from the small tile picture, on any platform. No licensed or franchise art was added. Not merged or released.
+
+## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.
+
+## 2026-12-22 — iPhone fixes from the owner's screenshots
+
+Claude · branch `fix/ios-loading-icon-and-glass-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md). The loading icon is one whole logo at a time (green, black, platinum). The month filter sheet follows the light theme. Home's header no longer blurs twice or doubles the month pill. Bottom bar icons are 28pt. NasrinAI's suggestions, shortcuts and send button use UIKit glass and follow the message box as it grows; attach and microphone are bare native icons. Second round: Google-fetched icons on iPhone, mascot and greeting on the native buttons' line, no red dot on the Home tab, a slimmer 54pt bottom bar, a Plus coloured by UIKit, and a plain Home header that scrolls away. The scaled bar keeps UIKit's own layout size, after hosted run 51107351692 found its frame too tall. Known banks keep their own card colours on iPhone. Real logos and picture styles stay withheld until the owner decides about rights. The Swift parts still need a hosted iPhone run. On `38b447a7` the iPad run passed; the iPhone run stopped at a new Home check that did not know the night greeting ("Hello", 22:00 to 05:00). The check now accepts every greeting and a new run is needed.
+
 ## 2026-12-22 — TestFlight upload confirmation on Xcode 27.2
 
 Claude · branch `fix/apple-upload-confirmation-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-upload-confirmation.md). Build 1.0.26 passed Apple's validation, then its upload was reported as failed or unconfirmed. The likely cause is a harmless line that the Xcode 27.2 upload tool logs as an error. That one line no longer fails a confirmed upload, and other failures now name the check that stopped them. Whether Apple has 1.0.26 must be checked in App Store Connect. Not merged, and no upload was made.

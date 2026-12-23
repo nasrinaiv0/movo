@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import Profile from './Profile';
+import Profile, { EditProfile } from './Profile';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -71,4 +71,26 @@ test('account rows add up the way Total Balance does: linked debit cards once, a
   expect(cards.textContent).toContain('2 accounts');
   expect(cards.textContent).toMatch(/[-−]₱1,500\.00/);
   act(() => root.unmount());
+});
+
+test('connected accounts name the sign-in the person really uses, Apple included', () => {
+  const rows = over => {
+    const el = document.createElement('div'); document.body.appendChild(el); const root = createRoot(el);
+    act(() => root.render(<EditProfile c={makeContext({ goBack: jest.fn(), ...over })} />));
+    const found = Object.fromEntries([...el.querySelectorAll('.ep-row')].map(row => [row.querySelector('strong').textContent, row.querySelector('em').textContent]));
+    act(() => root.unmount()); return found;
+  };
+  expect(rows({})).toMatchObject({ Google: 'Not connected', Apple: 'Not connected' });
+  expect(rows({ session: { user: { id: 'u1', email: 'person@example.com', app_metadata: { provider: 'apple' } } } })).toMatchObject({ Google: 'Not connected', Apple: 'Connected' });
+  expect(rows({ session: { user: { id: 'u1', email: 'person@example.com', app_metadata: { provider: 'google', providers: ['google', 'apple'] } } } })).toMatchObject({ Google: 'Connected', Apple: 'Connected' });
+  expect(rows({ supabaseConfigured: false })).toMatchObject({ Apple: 'Unavailable' });
+});
+
+test('the flag beside the phone number follows the chosen country', () => {
+  for (const [country, flag] of [['PH', '🇵🇭'], ['US', '🇺🇸'], [undefined, '🇵🇭']]) {
+    const el = document.createElement('div'); document.body.appendChild(el); const root = createRoot(el);
+    act(() => root.render(<EditProfile c={makeContext({ goBack: jest.fn(), prefs: { theme: 'system', accent: 'green', country } })} />));
+    expect(el.querySelector('.flag').textContent).toBe(flag);
+    act(() => root.unmount());
+  }
 });

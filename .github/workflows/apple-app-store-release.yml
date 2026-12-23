@@ -7,11 +7,15 @@ on:
         description: Build target
         type: choice
         required: false
-        default: iPhone + Apple Watch
+        default: iPhone + iPad + Duo + Apple Watch
         options:
-          - iPhone + Apple Watch
-          - iPhone only
-          - Apple Watch only
+          - iPhone + iPad + Duo + Apple Watch
+          - iPhone + iPad + Duo
+          - iPhone + iPad + Duo + Apple Watch (test only)
+          - iPhone (test only)
+          - iPad (test only)
+          - Duo (test only)
+          - Apple Watch (test only)
       upload_to_app_store_connect:
         description: Upload to App Store Connect (TestFlight Internal Only)
         type: boolean
@@ -24,7 +28,8 @@ on:
         default: false
 
 concurrency:
-  group: movo-apple-app-store-release-${{ github.ref }}
+  # A device test must not hold up a release.
+  group: movo-apple-app-store-release-${{ github.ref }}${{ contains(inputs.build_target, 'test only') && '-test' || '' }}
   cancel-in-progress: false
 
 permissions:
@@ -36,21 +41,21 @@ jobs:
   reject:
     if: >-
       github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
-      (inputs.upload_to_app_store_connect && (inputs.build_target == 'Apple Watch only' || inputs.reuse_only)) ||
-      (inputs.build_target != 'iPhone + Apple Watch' && inputs.build_target != 'iPhone only' && inputs.build_target != 'Apple Watch only')
+      (inputs.upload_to_app_store_connect && (contains(inputs.build_target, 'test only') || inputs.reuse_only)) ||
+      !contains(fromJSON('["iPhone + iPad + Duo + Apple Watch","iPhone + iPad + Duo","iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)","Apple Watch (test only)"]'), inputs.build_target)
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Internal TestFlight requires an iPhone target with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Internal TestFlight requires a signed target, not a test, with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   watch-test:
-    name: Apple Watch only (test-only companion for MOVO on iPhone)
+    name: Apple Watch (test-only companion for MOVO on iPhone)
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch only' && !inputs.upload_to_app_store_connect
+      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch (test only)' && !inputs.upload_to_app_store_connect
     runs-on: xcode-27
     permissions:
       contents: read
@@ -73,11 +78,28 @@ jobs:
           python3 scripts/test-wearable-contract.py
           python3 scripts/apple-release/check_targets.py watch
 
+  # The same simulator checks as every pull request, for the chosen devices. No signing, archive or delivery.
+  device-test:
+    name: Simulator test
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
+      github.ref == 'refs/heads/main' && !inputs.upload_to_app_store_connect &&
+      contains(fromJSON('["iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)"]'), inputs.build_target)
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ios-build.yml
+    with:
+      devices: >-
+        ${{ inputs.build_target == 'iPhone (test only)' && '["iPhone"]' || inputs.build_target == 'iPad (test only)' && '["iPad"]' ||
+        inputs.build_target == 'Duo (test only)' && '["Duo"]' || '["iPhone","iPad","Duo"]' }}
+      require_duo: ${{ contains(inputs.build_target, 'Duo') }}
+
   release:
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' && github.ref == 'refs/heads/main' &&
       (!inputs.upload_to_app_store_connect || !inputs.reuse_only) &&
-      (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only')
+      (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo')
     runs-on: xcode-27
     environment: apple-app-store-release
     timeout-minutes: 160
@@ -298,7 +320,7 @@ jobs:
     if: >-
       inputs.upload_to_app_store_connect && needs.release.outputs.requested == 'true' &&
       needs.release.outputs.artifact != '' && needs.release.outputs.digest != '' &&
-      (inputs.build_target == 'iPhone + Apple Watch' || inputs.build_target == 'iPhone only') &&
+      (inputs.build_target == 'iPhone + iPad + Duo + Apple Watch' || inputs.build_target == 'iPhone + iPad + Duo') &&
       !inputs.reuse_only && github.run_attempt == '1'
     environment: apple-app-store-release
     runs-on: xcode-27

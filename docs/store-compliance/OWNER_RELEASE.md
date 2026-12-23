@@ -6,7 +6,7 @@ Open [Google Play](https://github.com/nasrinaiv0/movo/actions/workflows/google-p
 
 ## Only the app needs signing
 
-Both production builds have defaults. On Apple, [Build target](../app-store/GITHUB_IPA_RELEASE.md#each-release) defaults to **iPhone + Apple Watch**. **iPhone only** needs just the iOS app profile. **Apple Watch only** tests the phone-dependent companion on the simulator SDK without a signing environment or a downloadable IPA.
+Both production builds have defaults. On Apple, [Build target](../app-store/GITHUB_IPA_RELEASE.md#each-release) defaults to **iPhone + iPad + Duo + Apple Watch**. **iPhone + iPad + Duo** needs just the iOS app profile. The **(test only)** choices check the selected devices on the simulator without a signing environment or a downloadable IPA.
 
 For either iPhone choice, **Reuse existing signing only** prevents certificate or profile creation and TestFlight delivery for that run. No worksheet, record, reviewer key or extra signature is needed for a download. GitHub checks the reviewed source, CI, store metadata and the existing platform credentials. The download itself gives no permission to upload or publish.
 
@@ -43,7 +43,7 @@ Compare the **upload certificate** SHA-256 in the download summary with the corr
 
 ## Internal TestFlight
 
-From a new owner dispatch on main, choose **iPhone only** or **iPhone + Apple Watch**. Check **Upload to App Store Connect (TestFlight Internal Only)** and leave **Reuse existing signing only** unchecked. Check applicable rights, privacy and export obligations. The separate TestFlight job verifies and delivers the exact IPA. Apple may require encryption answers or documents before testing. See [delivery review](../app-store/GITHUB_IPA_RELEASE.md#delivery-review).
+From a new owner dispatch on main, choose **iPhone + iPad + Duo** or **iPhone + iPad + Duo + Apple Watch**. Check **Upload to App Store Connect (TestFlight Internal Only)** and leave **Reuse existing signing only** unchecked. Check applicable rights, privacy and export obligations. The separate TestFlight job verifies and delivers the exact IPA. Apple may require encryption answers or documents before testing. See [delivery review](../app-store/GITHUB_IPA_RELEASE.md#delivery-review).
 
 ## Before delivery or submission
 

@@ -36,6 +36,12 @@ test('reduced transparency makes every card solid', () => {
   expect(css).toMatch(/\.ios-reduce-transparency [^{]*\{ --surface-a: 1; \}/);
 });
 
+test('a sheet keeps a solid colour under its gradient, because the iPhone glass is tinted from it', () => {
+  expect(css).toMatch(/--sheet-surface: linear-gradient\([^;]*150px\) var\(--pop-bg\);/);
+  const swift = fs.readFileSync(path.join(__dirname, '../ios/App/App/SheetGlass.swift'), 'utf8');
+  expect(swift).toContain('container.overrideUserInterfaceStyle = dark ? .dark : .light');
+});
+
 const luminance = rgb => rgb.map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
   .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
 const channels = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));

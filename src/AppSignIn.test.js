@@ -34,6 +34,7 @@ jest.mock('./lib/supabaseClient', () => ({
 }));
 jest.mock('./lib/financeRepository', () => ({
   getCurrentSession: jest.fn(), deleteMyAccount: jest.fn(), signOut: jest.fn(),
+  sendEmailCode: jest.fn(async () => ({})), verifyEmailCode: jest.fn(),
   listAccounts: jest.fn(async () => []), listTransactions: jest.fn(async () => []),
   listBudgets: async () => [], listAutomationInbox: async () => [],
   loadPreferences: jest.fn(async () => null), savePreferences: async () => null, savePreferencesIfUnchanged: jest.fn(async () => ({ updated_at: 'saved' })),
@@ -56,7 +57,7 @@ import { saveOfflineWorkspace, loadOfflineWorkspace } from './lib/offlineWorkspa
 // eslint-disable-next-line import/first
 import { recoverHybridWorkspace } from './lib/hybridWorkspaceRecovery';
 // eslint-disable-next-line import/first
-import { deleteMyAccount, getCurrentSession, signOut, listAccounts, listTransactions, loadPreferences, savePreferencesIfUnchanged } from './lib/financeRepository';
+import { deleteMyAccount, getCurrentSession, signOut, verifyEmailCode, listAccounts, listTransactions, loadPreferences, savePreferencesIfUnchanged } from './lib/financeRepository';
 // eslint-disable-next-line import/first
 import { removeLocalAttachments } from './lib/localAttachments';
 
@@ -129,6 +130,35 @@ describe('sign-in session handoff', () => {
     await act(async () => { mockAuthCallback('TOKEN_REFRESHED', { ...session, access_token: token('renewed') }); await new Promise(resolve => setTimeout(resolve, 10)); });
     expect(container.querySelector('.bottom-nav')).not.toBeNull();
     expect(mockGetEntitlements).toHaveBeenLastCalledWith({ ...session, access_token: token('renewed') });
+  });
+
+  test('an accepted email code shows its success moment over the opening screen without holding the account back', async () => {
+    const answer = {};
+    verifyEmailCode.mockImplementationOnce(() => new Promise(resolve => { answer.resolve = resolve; }));
+    const type = async (selector, value) => act(async () => {
+      const input = container.querySelector(selector);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const send = async () => act(async () => {
+      container.querySelector('.auth-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await act(async () => { mockAuthCallback('SIGNED_OUT', null); });
+    await type('.auth-form input[type="email"]', 'owner@example.test');
+    await send();
+    await type('input[autocomplete="one-time-code"]', '123456');
+    await send();
+    expect(document.querySelector('.code-success')).toBeNull();
+    // Supabase announces the session before the code request itself returns.
+    await act(async () => { mockAuthCallback('SIGNED_IN', session); await new Promise(resolve => setTimeout(resolve, 10)); });
+    expect(container.querySelector('.auth-card')).toBeNull();
+    expect(container.textContent).toContain('Preparing your secure MOVO space');
+    await act(async () => { answer.resolve({ session }); });
+    expect(document.querySelector('.code-success')).not.toBeNull();
+    expect(container.textContent).toContain('Preparing your secure MOVO space');
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 950)); });
+    expect(document.querySelector('.code-success')).toBeNull();
   });
 
   test.each(['expired','unknown'])('a new device restores the server wallet when upload access is %s',async state=>{
