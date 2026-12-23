@@ -87,3 +87,39 @@ test('an expense accepts the same free text as a budget and keeps it when the de
     expect(save.mock.calls[0][1]).toMatchObject({ category: 'የቤት ወጪ', amount: '35', merchant: 'Lunch' });
   } finally { act(() => root.unmount()); host.remove(); }
 });
+
+describe('one height for Expense, Income and Transfer (owner, 2026-12-23)', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'App.css'), 'utf8');
+  const phone = '.movo-app.movo-app.movo-app:not(.layout-tablet, .layout-desktop)';
+  const block = css.slice(css.indexOf('/* ---------- Add transaction keeps one height'));
+
+  test('the height follows the screen and never the transaction type', () => {
+    expect(block).toContain(`${phone} .sheet.tx-sheet { display: flex; flex-direction: column; height: var(--tx-height); }`);
+    expect(block).toMatch(/--tx-height: min\(\d+px, var\(--tx-room\)\);/);
+    expect(block).not.toMatch(/tone-(income|transfer|expense)/);
+  });
+
+  test('spare room goes around the amount, so the keypad, receipt and Save do not move', () => {
+    expect(block).toContain(`${phone} .sheet.tx-sheet > .tx-form { flex: 1 0 auto; }`);
+    expect(block).toContain(`${phone} .sheet.tx-sheet > .tx-form > .tx-amount { margin-block: auto; }`);
+    // Beside its keypad, the wide sheet reserves the room Expense needs for its categories.
+    expect(block).toMatch(/\.tx-form::before \{ content: ''; grid-column: 2; grid-row: 3 \/ span 4; height: \d+px; visibility: hidden; pointer-events: none; \}/);
+  });
+
+  test('the fields after Category keep their order, so only the space above them changes', async () => {
+    const container = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(container);
+    const order = async type => {
+      const form = { amount: '', merchant: '', transaction_type: type, category: NEEDS_REVIEW, occurred_at: '2026-12-23', time: '', account_id: '' };
+      await act(async () => root.render(<TransactionSheet key={type} form={form} setForm={jest.fn()} accounts={[]} cloudMode={false} onClose={jest.fn()} onSave={jest.fn()} currency="PHP" />));
+      const all = [...container.querySelector('.tx-form').children].map(node => node.className);
+      return all.slice(all.findIndex(name => name.startsWith('tx-meta')));
+    };
+    const expense = await order('expense');
+    expect(expense.slice(0, 2)).toEqual(['tx-meta', 'tx-pad']);
+    expect(await order('income')).toEqual(expense);
+    expect(await order('transfer')).toEqual(expense);
+    await act(async () => root.unmount());
+    container.remove();
+  });
+});

@@ -70,3 +70,28 @@ test('pages pin their header below the status bar, wide layouts clear a side cut
   expect(css('DeviceLayout.css')).toContain('--side-w: calc(var(--native-rail-width, 76px) + var(--safe-start, 0px));');
   expect(wide).toMatch(/padding-inline-end: max\(var\(--workspace-gutter\), var\(--safe-end\)\)/);
 });
+
+describe('the clock over the iPhone loading screen', () => {
+  const at = html => { document.body.innerHTML = html; return require('./systemBars').launchClockStyle(); };
+
+  test('is light on a dark loading screen, dark on a light one and the window decides otherwise', () => {
+    expect(at('<div id="movo-splash" style="--mv-splash-bg: #0f0f0f"></div>')).toBe('DARK');
+    expect(at('<div id="movo-splash" style="--mv-splash-bg: #f5f5f8"></div>')).toBe('LIGHT');
+    expect(at('<div id="movo-splash" data-season="christmas" style="--mv-splash-bg: #f5f5f8"></div>')).toBe('DARK');
+    expect(at('<div class="movo-session-splash" style="--mv-splash-bg: #0e1630"></div>')).toBe('DARK');
+    expect(at('<div id="movo-splash" class="leaving" style="--mv-splash-bg: #0f0f0f"></div>')).toBe('DEFAULT');
+    expect(at('<main></main>')).toBe('DEFAULT');
+  });
+
+  test('is set once, handed back after launch and never touched on Android or the web', () => {
+    let clock;
+    jest.isolateModules(() => { clock = require('./systemBars').syncLaunchClock; });
+    document.body.innerHTML = '<div id="movo-splash" data-season="christmas"></div>';
+    nativePlatform.mockReturnValue('android'); clock();
+    nativePlatform.mockReturnValue('web'); clock();
+    expect(SystemBars.setStyle).not.toHaveBeenCalled();
+    nativePlatform.mockReturnValue('ios'); clock(); clock();
+    document.body.innerHTML = '<main></main>'; clock(); clock();
+    expect(sent()).toEqual(['StatusBar:DARK', 'StatusBar:DEFAULT']);
+  });
+});

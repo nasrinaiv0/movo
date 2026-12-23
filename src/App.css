@@ -10944,12 +10944,9 @@ html.movo-scroll-locked { overflow: hidden; }
 .movo-app .reminder-settings-days-grid { clear: both; }
 
 /* =====================================================================
-   Home under the iPhone app's header, 2026-12-22 (owner screenshots). UIKit already blurs content that passes under its
-   bar. Home's web header stays in the page for its mascot and greeting, and its own scroll tint and blur ran as well,
-   which left a dark slab with a hard edge. The month pill then slid under the header buttons and looked like
-   a second capsule, so it fades out just before it reaches them.
+   Home under the iPhone app's header, 2026-12-22 (owner screenshots). The month pill slid under the header buttons and
+   looked like a second capsule, so it fades out just before it reaches them.
    ===================================================================== */
-.native-chrome main.screen .screen-header.home-header > .scroll-edge { display: none; }
 .movo-app .home-period-filter.in-notch { transition: opacity .18s ease-out, transform .2s ease-out, background-color .2s ease-out; }
 .native-chrome .movo-app .home-period-filter.in-notch[data-under-header] { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .movo-app .home-period-filter.in-notch { transition: none; } }
@@ -11024,10 +11021,25 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo
 }
 /* The Christmas bonnet fills the space above the ram's head, so the dressed ram is already centred. */
 .ios-interface.native-chrome .movo-app .home-header > .ram-mascot:has([data-christmas-bonnet]) { --ram-lift: 0%; }
-/* A plain header scrolls away under UIKit's bar and blur like the rest of the page. Sticking to the top, as on the web,
-   left the mascot and greeting floating over the cards because the iPhone bar draws no background behind them.
-   A picture header stays pinned: it covers what passes under it. */
-.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero) { position: relative; }
+/* The mascot and greeting stay in the header while the page scrolls (owner, 2026-12-23). `--home-pin` is exactly where the
+   header already rests, so nothing moves when it takes hold. UIKit cannot soften its edge here: it would soften the
+   mascot too (lib/nativeChrome.js sends "none"). The web header's own progressive blur does it, from the top of the
+   display down and behind the mascot. */
+.native-chrome .movo-app { --home-pin: calc(env(safe-area-inset-top, 0px) + var(--native-top-height, 62px)); }
+html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:not(.layout-right-rail) { --home-pin: calc(env(safe-area-inset-top, 0px) + var(--home-rise)); }
+.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero) { position: sticky; top: var(--home-pin); }
+.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero) > .scroll-edge { top: calc(-1 * var(--home-pin)); }
+/* Taller than a web header by the clock's height, so the full blur has to reach further down to hold behind the name. */
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(1) { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(2) { -webkit-mask-image: linear-gradient(#000 82%, transparent 97%); mask-image: linear-gradient(#000 82%, transparent 97%); }
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(3) { -webkit-mask-image: linear-gradient(#000 76%, transparent 93%); mask-image: linear-gradient(#000 76%, transparent 93%); }
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(4) { -webkit-mask-image: linear-gradient(#000 70%, transparent 89%); mask-image: linear-gradient(#000 70%, transparent 89%); }
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(5) { -webkit-mask-image: linear-gradient(#000 64%, transparent 85%); mask-image: linear-gradient(#000 64%, transparent 85%); }
+.native-chrome .movo-app .home-header:not(.home-hero) > .scroll-edge > i:nth-child(6) { background: linear-gradient(var(--edge-tint), var(--edge-tint) 62%, color-mix(in srgb, var(--bg) 34%, transparent) 84%, transparent); }
+/* Beside a rail the header is one column wide. Its blur still runs to both sides of the display, so no edge shows. */
+.native-chrome .movo-app:is(.layout-tablet, .layout-desktop, .layout-right-rail) main.screen > .screen-header.home-header:not(.home-hero) > .scroll-edge { inset-inline: -100vw; }
+.native-chrome .movo-app:is(.layout-tablet, .layout-desktop, .layout-right-rail) { overflow-x: clip; }
+.native-chrome .movo-app:is(.layout-tablet, .layout-desktop, .layout-right-rail) main.screen[data-view="Home"] { overflow-x: visible; }
 
 /* Card Style on iPhone (owner, 2026-12-22): the network's own fetched icon on a card, and the plan a locked picture needs. */
 .movo-app .style-lock { position: absolute; top: 6px; right: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10.5px; font-weight: 700; font-style: normal; line-height: 1.4; }
@@ -11099,3 +11111,169 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo
 .movo-app .update-sheet .update-sheet-actions { display: grid; gap: 4px; margin-top: 20px; }
 .movo-app .update-sheet .update-sheet-actions .primary-button { width: 100%; }
 .movo-app .update-sheet .update-sheet-later { min-height: 44px; justify-self: center; padding: 0 16px; font-weight: 600; color: var(--muted); }
+
+/* ---------- Add transaction keeps one height (owner, 2026-12-23) ----------
+   Expense has a Category block that Income and Transfer do not, so the sheet jumped at every switch. Its height is now
+   the same for all three (and never more than the screen allows). The room left over goes around the amount, so
+   the date, keypad, receipt and Save stay under the thumb. The keys share what Expense leaves free, 36-44px each, so
+   it fits without scrolling on a current phone. Anything taller, such as every category, scrolls inside. */
+.movo-app {
+  --tx-room: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  --tx-height: min(798px, var(--tx-room));
+  --tx-key: clamp(36px, calc((var(--tx-height) - 581px) / 5), 44px);
+}
+.ios-interface .movo-app { --tx-room: calc(100dvh - max(8px, env(safe-area-inset-top, 0px)) - max(8px, env(safe-area-inset-bottom, 0px))); }
+.movo-app.movo-app.movo-app:not(.layout-tablet, .layout-desktop) .sheet.tx-sheet { display: flex; flex-direction: column; height: var(--tx-height); }
+.movo-app.movo-app.movo-app:not(.layout-tablet, .layout-desktop) .sheet.tx-sheet > .tx-form { flex: 1 0 auto; }
+.movo-app.movo-app.movo-app:not(.layout-tablet, .layout-desktop) .sheet.tx-sheet > .tx-form > .tx-amount { margin-block: auto; }
+.movo-app.movo-app.movo-app:not(.layout-tablet, .layout-desktop) .tx-sheet .tx-pad .k { height: var(--tx-key); min-height: var(--tx-key); }
+.movo-app .tx-sheet .acct-pick, .movo-app .tx-sheet .tx-accounts.two .acct-pick { min-height: 58px; }
+.movo-app.movo-app .tx-sheet .tx-note { min-height: 46px; }
+/* A chosen account keeps its type and its money on one line, so choosing one does not make the row grow. */
+.movo-app .tx-sheet .tx-accounts:not(.two) .acct-pick-text { grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr); column-gap: 10px; }
+.movo-app .tx-sheet .tx-accounts:not(.two) .acct-pick-text > :is(small, strong) { grid-column: 1 / -1; }
+.movo-app .tx-sheet .tx-accounts:not(.two) .acct-pick-availability { margin-top: 0; }
+.movo-app .tx-sheet .tx-receipt { min-height: 54px; padding-block: 6px; border-radius: 16px; }
+.movo-app .tx-sheet .tx-receipt-thumb { width: 38px; height: 38px; }
+@container movo-transaction (max-width: 340px) { .movo-app .tx-sheet .tx-top > .tx-seg { width: 100%; max-width: none; } }
+/* Beside its keypad, the wide sheet reserves the Category block's room instead. */
+@media (min-width: 768px) {
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-pane, .has-fold) .tx-sheet .tx-form::before { content: ''; grid-column: 2; grid-row: 3 / span 4; height: 254px; visibility: hidden; pointer-events: none; }
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-pane, .has-fold) .tx-sheet .tx-form:not(:has(.tx-cats))::before { grid-row-end: span 3; }
+}
+
+/* Financial planning, compact (owner, 2026-12-23): the sections come first, a record's actions share one row, closed
+   records fold away, short fields sit in pairs and every control keeps a 44px target. */
+.movo-app .fp-sections { margin-block: 4px 12px; }
+.movo-app .fp-sections + :is(.section-title, .fp-bill-stats) { margin-top: 0; }
+.movo-app .fp-plans-limits { margin-block: 0 12px; padding: 12px; min-height: 60px; }
+.movo-app .fp-plans-limits .stat-icon { flex: none; width: 34px; height: 34px; }
+.movo-app .fp-plans-limits > span:nth-child(2) { gap: 2px; }
+.movo-app .fp-plans-limits strong { font-size: 14px; font-weight: 600; }
+.movo-app .fp-plans-limits small { font-size: 12px; }
+.movo-app :is(.fp-loan-card, .fp-goal, .fp-credit-card, .bills-list, .fp-bill-stats .stat-card) { border-radius: 18px; }
+.movo-app :is(.fp-main small, .fp-amount small, .fp-status) { font-size: 12px; }
+/* A figure never breaks between its digits; the words beside it wrap instead. */
+.movo-app.movo-app :is(.fp-glance, .fp-loan-card, .fp-goal, .fp-credit-card) .fp-amount { flex: none; max-width: none; }
+.movo-app.movo-app :is(.fp-glance, .fp-loan-card, .fp-goal, .fp-credit-card) .fp-amount b { overflow-wrap: normal; white-space: nowrap; }
+.movo-app :is(.fp-glance, .fp-loan-card, .fp-credit-card) .fp-amount small { max-width: 13em; margin-inline-start: auto; }
+.movo-app button.budget-empty { width: 100%; }
+/* With large text on a narrow screen the figure moves under the name instead of squeezing it. */
+.movo-app :is(.fp-glance, .fp-loan-card) .fp-row, .movo-app .fp-credit-card .fp-goal-head { flex-wrap: wrap; }
+.movo-app.movo-app :is(.fp-glance .fp-row, .fp-loan-card .fp-row, .fp-credit-card .fp-goal-head) > .fp-main { flex: 1 1 calc(92px * var(--font-scale, 1)); }
+.movo-app :is(.fp-glance, .fp-loan-card, .fp-credit-card) .fp-amount { margin-inline-start: auto; }
+.movo-app .fp-glance .fp-row { position: relative; padding-inline-end: 34px; }
+.movo-app .fp-glance .fp-row > .movo-icon:last-child { position: absolute; inset-inline-end: 12px; top: calc(50% - 7.5px); }
+.movo-app .fp-allocs li { flex-wrap: wrap; justify-content: flex-end; }
+.movo-app .fp-allocs li > span { flex: 1 1 calc(80px * var(--font-scale, 1)); white-space: normal; overflow-wrap: anywhere; }
+.movo-app .fp-plan-funding .fp-allocs li > span strong { white-space: normal; overflow-wrap: anywhere; }
+.movo-app.movo-app .fp-hero .balance-amount { font-size: min(calc(28px * var(--font-scale, 1)), 8.4vw); }
+.movo-app.movo-app .fp-hero .sub-hero-row b { flex: none; white-space: nowrap; }
+.movo-app .fp-status.is-active { color: var(--accent-ink, var(--accent)); }
+.movo-app .fp-loan-card .fp-main strong { white-space: normal; overflow-wrap: anywhere; }
+
+.movo-app .fp-record-foot { display: flex; flex-wrap: wrap-reverse; gap: 8px; padding: 0 12px 12px; }
+.movo-app .fp-loan-actions { display: flex; flex: 2 1 200px; gap: 8px; padding: 0; min-width: 0; }
+.movo-app.movo-app .fp-record-foot button { flex: 1 1 0; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 8px 12px; border-radius: 14px; font-size: 13px; line-height: 1.25; gap: 6px; }
+.movo-app.movo-app .fp-record-foot .fp-icon-action { flex: 0 0 44px; padding: 0; }
+.movo-app.movo-app .fp-record-foot > .owed-history { flex: 1 1 calc(100px * var(--font-scale, 1)); overflow-wrap: normal; justify-content: center; }
+.movo-app .fp-record-foot > .owed-history > svg:last-child { margin: 0; }
+.movo-app .fp-loan-actions:not(:has(.primary-button)) { flex: 0 0 auto; margin-inline-start: auto; }
+
+.movo-app .fp-closed { margin-bottom: 10px; }
+.movo-app .fp-closed > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 4px; border-radius: 12px; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.movo-app .fp-closed > summary::-webkit-details-marker { display: none; }
+.movo-app .fp-closed > summary b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.movo-app .fp-closed > summary svg { margin-inline-start: auto; transition: transform .2s ease-out; }
+.movo-app .fp-closed[open] > summary svg { transform: rotate(90deg); }
+[dir="rtl"] .movo-app .fp-closed:not([open]) > summary svg { transform: scaleX(-1); }
+.movo-app .fp-closed > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .movo-app .fp-closed > summary svg { transition: none; } }
+
+.movo-app .fp-goal { padding: 12px; }
+.movo-app .fp-goal-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.movo-app .fp-goal-foot > .form-note { flex: 1 1 120px; font-variant-numeric: tabular-nums; }
+.movo-app.movo-app .fp-goal-foot > button { flex: none; max-width: 100%; min-height: 44px; margin: 0; padding: 8px 16px; border-radius: 14px; font-size: 13px; }
+.movo-app .fp-plan-funding { border: 0; }
+.movo-app.movo-app :is(.fp-amount, .fp-allocs) .link-button { position: relative; min-height: 28px; padding-block: 0; }
+.movo-app :is(.fp-amount, .fp-allocs) .link-button::before { content: ''; position: absolute; inset: -8px -6px; }
+.movo-app .fp-allocs li, .movo-app .fp-plan-funding .fp-allocs li > :is(span strong, b, .link-button) { font-size: 12px; }
+.movo-app .fp-plan-funding .fp-allocs li > span small { font-size: 11px; }
+
+/* These share the app's secondary button: quiet in light, white in dark. */
+.movo-app.movo-app :is(.fp-record-foot > .owed-history, .bill-actions > .bill-skip-action, .fp-credit-card .fp-credit-card-actions > .secondary-button) { background: var(--surface-2); color: var(--text) !important; }
+.movo-app.movo-app.theme-dark :is(.fp-record-foot > .owed-history, .bill-actions > .bill-skip-action, .fp-credit-card .fp-credit-card-actions > .secondary-button) { background: #fff; color: #14161f !important; }
+
+/* Credit cards: readable figures and no boxes inside the box. */
+.movo-app .screen:has(.fp-credit-card) { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+.movo-app .fp-credit-card .fp-goal-head { display: flex; align-items: center; gap: 10px; }
+.movo-app .fp-credit-card .fp-goal-head .fp-credit-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
+.movo-app .fp-credit-card .fp-goal-head .fp-main strong { font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+.movo-app .fp-credit-card .fp-goal-head .fp-amount { text-align: end; }
+.movo-app .fp-credit-card .fp-goal-head .fp-amount b { font-size: 14px; }
+.movo-app .fp-credit-card :is(.fp-credit-card-metrics, .fp-credit-card-stats) { display: flex; flex-wrap: wrap; gap: 8px; }
+.movo-app .fp-credit-card .fp-credit-card-metrics > div { flex: 1 1 calc(96px * var(--font-scale, 1)); padding: 8px; }
+.movo-app .fp-credit-card .fp-credit-card-stats > span { flex: 1 1 calc(94px * var(--font-scale, 1)); gap: 6px; }
+.movo-app .fp-credit-card .fp-goal-head :is(.fp-main, .fp-amount) small { font-size: 12px; }
+.movo-app .fp-credit-card .fp-credit-card-metrics :is(small, span) { font-size: 11px; line-height: 1.3; }
+.movo-app .fp-credit-card .fp-credit-card-metrics b { font-size: 13px; }
+.movo-app .fp-credit-card .fp-credit-card-stats { padding: 0; border: 0; }
+.movo-app .fp-credit-card .fp-credit-card-stats b { font-size: 13px; }
+.movo-app .fp-credit-card .fp-credit-card-stats small { font-size: 11px; }
+.movo-app .fp-credit-card .fp-credit-card-actions { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(112px * var(--font-scale, 1))), 1fr)); }
+.movo-app.movo-app .fp-credit-card .fp-credit-card-actions .wide-button { min-height: 44px; padding: 8px 10px; border: 0; border-radius: 14px; font-size: 13px; }
+.movo-app .fp-credit-card .fp-credit-card-toggle { min-height: 44px; padding: 4px; border: 0; background: none; }
+.movo-app .fp-credit-card .fp-credit-card-toggle-meta { font-size: 11px; }
+.movo-app .fp-credit-card :is(.fp-credit-ledger-history, .fp-credit-spend-history) { border-top: 0; }
+.movo-app .fp-credit-log-summary { border: 0; }
+.movo-app.movo-app .fp-credit-log-form > .acct-pick { display: flex; gap: 10px; }
+.movo-app.movo-app .fp-credit-log-form :is(input, select):not([type="checkbox"]) { height: 48px; padding-inline: 14px; border-color: transparent; border-radius: 14px; font-size: 16px; }
+.movo-app.movo-app .fp-credit-log-form .acct-pick select { height: 100%; }
+/* The details are one grid, so Billing day and the interest rate sit side by side. */
+.movo-app .fp-credit-card .fp-credit-card-details { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(calc(120px * var(--font-scale, 1)), 30%)), 1fr)); align-items: end; gap: 12px 10px; }
+.movo-app .fp-credit-card .fp-credit-card-details > *, .movo-app .fp-credit-card .fp-credit-card-rate > small { grid-column: 1 / -1; }
+.movo-app .fp-credit-card .fp-credit-card-details > :is(.fp-credit-card-fields, .fp-credit-card-rate) { display: contents; }
+.movo-app .fp-credit-card .fp-credit-card-details label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.movo-app .fp-credit-log-summary small { font-size: 12px; }
+
+/* Bills */
+.movo-app .fp-bill-stats { gap: 8px; margin: 0 0 4px; }
+.movo-app .fp-bill-stats .stat-card { gap: 3px; padding: 10px 12px; }
+.movo-app .fp-bill-stats .stat-card > span { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.movo-app .bill-row-compact .bill-row-copy strong { font-size: 14px; font-weight: 600; }
+.movo-app .bill-row-compact .bill-row-meta { font-size: 12px; }
+.movo-app .bill-row-compact .bill-state { font-size: 12px; }
+.movo-app .bill-row-compact .bill-row-side { flex: none; max-width: 50%; }
+.movo-app .bill-row-compact .bill-row-amount { white-space: nowrap; font-size: 14px; font-weight: 700; }
+.movo-app.movo-app .bill-row-compact .bill-actions > button { flex: 1 1 96px; width: auto; min-width: 0; height: auto; min-height: 44px; justify-content: center; padding: 8px 12px; border-radius: 14px; font-size: 13px; text-align: center; white-space: normal; }
+
+/* Sheets: short fields in pairs until the text needs the full width. */
+.movo-app .sheet-form .fp-pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(130px * var(--font-scale, 1))), 1fr)); align-items: end; gap: 12px 10px; }
+.movo-app .sheet-form .fp-event-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 10px; min-width: 0; }
+.movo-app .sheet-form .fp-event-fields > label { flex: 1 1 calc(100px * var(--font-scale, 1)); min-width: 0; }
+.movo-app .sheet-form .fp-event-fields > label:first-child { flex: 2 1 calc(196px * var(--font-scale, 1)); }
+.movo-app.movo-app .sheet-form :is(.fp-pair, .fp-event-fields, .fp-credit-log-fields) :is(input, select) { height: calc(32px + 16px * var(--font-scale, 1)); padding-block: 0; }
+.movo-app .sheet-form .legal-disclosure-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; color: var(--text); }
+.movo-app .sheet-form .legal-disclosure-check > input[type="checkbox"] { flex: 0 0 20px; width: 20px; height: 20px; min-height: 20px; margin: 0; padding: 0; }
+.movo-app .sheet-form .legal-disclosure-check > span { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; }
+.movo-app .sheet-form .acct-pick-text :is(strong, em) { white-space: normal; overflow-wrap: anywhere; }
+.movo-app .fp-more-fields { display: block; min-width: 0; border-radius: 14px; }
+.movo-app .fp-more-fields > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: 14px; background: var(--field); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+.movo-app .fp-more-fields > summary::-webkit-details-marker { display: none; }
+.movo-app .fp-more-fields > summary svg { flex: none; color: var(--muted); transition: transform .2s ease-out; }
+.movo-app .fp-more-fields[open] > summary svg { transform: rotate(180deg); }
+.movo-app .fp-more-fields > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.movo-app .fp-more-fields > :not(summary) { margin: 12px 0 0; }
+@media (prefers-reduced-motion: reduce) { .movo-app .fp-more-fields > summary svg { transition: none; } }
+
+/* A wide primary button keeps its own ink: the shared button rule painted its label black on the accent colour. */
+.movo-app.movo-app.movo-app.movo-app.movo-app .primary-button.wide-button { background: var(--accent); color: var(--on-accent, #fff) !important; }
+
+/* iPhone draws an empty date field as a blank box, so MOVO adds the calendar. */
+.ios-interface .movo-app :is(.sheet-form, .fp-credit-card-fields) input[type="date"] {
+  padding-inline-end: 34px; background-repeat: no-repeat; background-size: 18px 18px; background-position: right 12px center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%235c6270' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.25' y='3.5' width='13.5' height='12.25' rx='3'/%3E%3Cpath d='M2.5 7.5h13M6 1.9v3M12 1.9v3'/%3E%3C/svg%3E");
+}
+.ios-interface .movo-app.theme-dark :is(.sheet-form, .fp-credit-card-fields) input[type="date"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23b4bac6' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.25' y='3.5' width='13.5' height='12.25' rx='3'/%3E%3Cpath d='M2.5 7.5h13M6 1.9v3M12 1.9v3'/%3E%3C/svg%3E"); }
+[dir="rtl"].ios-interface .movo-app :is(.sheet-form, .fp-credit-card-fields) input[type="date"], .ios-interface [dir="rtl"].movo-app :is(.sheet-form, .fp-credit-card-fields) input[type="date"] { background-position: left 12px center; }
+.ios-interface .movo-app :is(.sheet-form, .fp-credit-card-fields) input[type="date"]::-webkit-calendar-picker-indicator { display: none; }

@@ -46,6 +46,32 @@ export function syncSystemBars(dark, { behind = drawsBehindStatusBar, remeasure 
   ]).catch(() => { if (applied === key) applied = ''; }); // cosmetic: the next render tries again
 }
 
+/*
+ * iPhone, loading screen only. The clock follows the window's light or dark setting, but a loading screen has colours of
+ * its own (the holiday and owner screens are dark on a light phone), so its clock was black on black. Changing the
+ * window's setting instead would also change what "match the device" resolves to.
+ */
+let launchClock = ''; // unknown: public/splash.js may already have set it
+
+/** 'DARK' (light icons) or 'LIGHT' for the loading screen on show; 'DEFAULT' hands the clock back to the window. */
+export function launchClockStyle(doc = document) {
+  const screen = doc.querySelector('#movo-splash:not(.leaving), .movo-session-splash');
+  if (!screen) return SystemBarsStyle.Default;
+  if (screen.dataset.season === 'christmas') return SystemBarsStyle.Dark; // the whole picture is a night scene
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(getComputedStyle(screen).getPropertyValue('--mv-splash-bg').trim());
+  if (!hex) return SystemBarsStyle.Default;
+  const [r, g, b] = hex.slice(1).map(part => parseInt(part, 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128 ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+}
+
+export function syncLaunchClock(doc = document) {
+  if (nativePlatform() !== 'ios') return;
+  const style = launchClockStyle(doc);
+  if (style === launchClock) return;
+  launchClock = style;
+  SystemBars.setStyle({ style, bar: SystemBarType.StatusBar }).catch(() => { launchClock = ''; }); // cosmetic: tried again
+}
+
 export function useSystemBars(dark) {
   // Runs after every App render: the Home header, search and Quick add change the answer without a theme change.
   useEffect(() => { syncSystemBars(dark); });

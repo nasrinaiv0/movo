@@ -798,9 +798,12 @@ final class MOVOAcceptance: XCTestCase {
             add(note)
             XCTAssertEqual(greeting.midY, homeSettings.frame.midY, accuracy: 4, "Home greeting is off the header buttons' line")
             XCTAssertLessThanOrEqual(greeting.maxX, homeSettings.frame.maxX)
+            // The mascot and greeting stay in the header while the page moves under them (owner, 2026-12-23).
+            let restingGreeting = hello.frame
             web.swipeUp(velocity: .slow)
             waitForSteadyFrame(hello)
             attach("MOVO-home-scrolled")
+            XCTAssertEqual(hello.frame.midY, restingGreeting.midY, accuracy: 4, "Home greeting left the header while scrolling")
         }
         XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch

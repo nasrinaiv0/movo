@@ -26,6 +26,14 @@ class MainViewController: CAPBridgeViewController {
         let web = MovoWebView(frame: frame, configuration: configuration)
         web.scrollView.showsHorizontalScrollIndicator = false
         web.scrollView.showsVerticalScrollIndicator = false
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            // The loading screen fills the display, so UIKit must not soften its edges: over a dark holiday screen that
+            // drew a pale strip behind the clock. GlassChrome turns each edge on together with its bar.
+            web.scrollView.topEdgeEffect.isHidden = true
+            web.scrollView.bottomEdgeEffect.isHidden = true
+        }
+        #endif
         web.onDivisionChange = { [weak self] size, divisions in
             self?.movoNative.updateDivisions(size: size, frames: divisions)
             #if DEBUG && targetEnvironment(simulator)

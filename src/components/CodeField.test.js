@@ -89,11 +89,16 @@ describe('text fields use a hairline, never a line under the field (owner, 2026-
   });
   test('the last word on an active field is the 0.25px hairline', () => {
     const css = read('../App.css');
-    const block = css.slice(css.indexOf('/* ---------- Active field: one hairline all round'));
+    const from = css.indexOf('/* ---------- Active field: one hairline all round');
+    const to = css.indexOf('/* ----------', from + 1);
+    const block = css.slice(from, to);
     expect(css).toMatch(/--hair:\s*\.25px/);
     expect(block).toMatch(/:focus \{ border-color: color-mix/);
     expect(block).toMatch(/outline: var\(--hair\) solid/);
     expect(block).not.toMatch(/box-shadow|[1-9]px solid/);
+    // Nothing after it styles a field being typed in (the keyboard ring on a button or summary is something else).
+    const after = css.slice(to).replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]+:focus(?:-within)?(?!-visible)[^{}]*\{[^}]*\}/g) || [];
+    expect(after.filter(rule => /border|outline|box-shadow/.test(rule))).toEqual([]);
   });
   test.each(['../App.css', 'AuthPanel.css', 'CodeField.css'])('%s draws no thick inset line', file => {
     expect(read(file)).not.toMatch(/inset 0 -[1-9]\d*(\.\d+)?px(?: 0)? (?:var\(--accent|color-mix\(in srgb,\s*currentColor)/);

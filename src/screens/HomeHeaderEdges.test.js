@@ -71,8 +71,14 @@ describe('the iPhone app puts the mascot, greeting and native buttons on one lin
     expect(prop(last('.ram-stage', 'top'), 'top')).toBe('50%');
   });
 
-  test('a plain header scrolls away under the native bar instead of floating over the cards', () => {
-    const rule = rules.find(r => r.selector === '.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero)');
-    expect(prop(rule, 'position')).toBe('relative');
+  test('the mascot and greeting stay where they rest while the page scrolls, over the page\'s own blur', () => {
+    const header = '.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero)';
+    expect(prop(rules.find(r => r.selector === header), 'position')).toBe('sticky');
+    expect(prop(rules.find(r => r.selector === header), 'top')).toBe('var(--home-pin)');
+    // The same distance the header rests at: the page's top padding plus the header's own upward pull.
+    expect(prop(last('.layout-right-rail)', '--home-pin'), '--home-pin')).toBe('calc(env(safe-area-inset-top, 0px) + var(--home-rise))');
+    // The blur starts at the top of the display, and nothing hides it on iPhone.
+    expect(prop(rules.find(r => r.selector === `${header} > .scroll-edge`), 'top')).toBe('calc(-1 * var(--home-pin))');
+    expect(rules.filter(r => r.selector.includes('.home-header') && r.selector.includes('.scroll-edge') && prop(r, 'display') === 'none')).toEqual([]);
   });
 });

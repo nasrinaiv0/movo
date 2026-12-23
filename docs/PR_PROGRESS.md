@@ -1,3 +1,7 @@
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
+
+Claude · [Causes, sizes, checks and rollback](engineering/updates/2026-12-23-planning-and-iphone-fixes.md). The loading screen has no pale strip and a readable clock, the mascot stays in the Home header while scrolling, and Add transaction keeps one height for every type. Financial planning puts its tabs first, folds closed records and rare fields, and shows an example in every field. Collecting money can carry a receipt. The iPhone parts need the simulator run and a new app build to be seen.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) updates open in the middle of the screen
 
 Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md#updates-in-the-middle-of-the-screen). The owner's message and the new icon offer no longer sit under the Home header. Each opens once in a centred sheet, stays in Notifications, and goes out as a device alert when the person allows those. Not merged or released.
