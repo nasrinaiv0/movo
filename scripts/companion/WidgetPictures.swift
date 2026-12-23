@@ -42,13 +42,14 @@ enum WidgetPictures {
     ]
 
     private struct Tile: View {
+        @Environment(\.colorScheme) private var scheme
         let shot: Shot
         let family: WidgetFamily
         let size: CGSize
         var body: some View {
             let view = MOVOCardView(entry: shot.entry, size: family)
             view.padding(16).frame(width: size.width, height: size.height)
-                .background(view.fill, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .background(view.fill(scheme), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
     }
