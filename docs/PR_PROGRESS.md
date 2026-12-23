@@ -1,3 +1,7 @@
+## 2026-12-23 — Realistic companion pictures (Aries)
+
+Claude · branch `feat/realistic-mascots-20261223` · [Details, limits and rollback](engineering/updates/2026-12-23-realistic-mascots.md). A path-traced portrait of the MOVO 2.0 Aries with real hair, wool, a knitted scarf and clear eyes, plus the two scripts that make it. For the owner's review. The other eleven characters are not checked, and the app does not use the picture yet. Not merged.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) visual checks and build tool advisories
 
 Claude · [Package details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md) · [Companions](engineering/updates/2026-12-22-companion-look.md#checks). The visual checks bundle MOVO with their own tool, which did not know the new light files, so the first one failed. It now does. The same patched build packages as in #515 clear new advisories. The app is unchanged. Not merged, deployed or released.

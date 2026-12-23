@@ -23,6 +23,19 @@ Three.js draws and moves the companion on the phone. Blender does the part a pho
 
 The second step needs Python 3.10+, Playwright with Chromium, esbuild and ffmpeg with libwebp and libx264. Use `--chromium /path/to/chromium` to select an installed binary and `--signs aries leo` to run several groups at once. The context runs offline. Inspect both poses and motion, then copy only the approved WebPs to `src/assets/companion/`. Each fallback wave is two seconds and plays once. The small still images are also suitable for native widget timelines. Fixed widget atlases go in `src/assets/widget/`. Their tile size (256) is shared with `WidgetArt.java` and `Widgets.swift`, so change all three together. Run `python3 scripts/companion/widget_resources.py` after staging them. Widget code must never start WebGL.
 
+## Realistic portraits
+
+`scene.mjs` writes one posed character. `portrait.py` grows its coat and renders it with Cycles, Blender's path tracer, which is written in C++.
+
+```sh
+node --no-warnings scripts/mascot-rig/scene.mjs ../scene aries welcome 1.33
+python scripts/mascot-rig/portrait.py ../scene/aries-welcome.json ../aries.png --size 1600 --samples 256
+```
+
+It adds what the live model cannot draw on a phone: single hairs that follow the body, locks of wool, lashes, a scarf knitted from real yarn paths, and eyes with a dished iris behind a clear front. Use `--seconds` for a quick draft and `--crop` to look at one part. A full-size picture takes about a quarter of an hour on four processor cores.
+
+It is a picture tool. It does not run in the app, and the app does not download its output. The live 3D companion stays the only one that moves and responds to touch. The settings have been tuned on Aries only. Check scales, shells, manes and paired characters by eye before using them for another sign.
+
 ## Rendering choices
 
 The web app and its Capacitor hosts share Three.js. The direct renderer avoids another framework, uses a skinned mesh with procedural fabric shading and a separate contact shadow, and allocates small 3D props for the active gesture only. Geometry detail and backing resolution are bounded. Rendering runs only in a visible foreground view with animation enabled and no system conservation signal. Its resting cadence is capped. Strict motion settings, deferred startup, unavailable acceleration and context loss all have drawing fallbacks. Changing an expression reuses the same rig. A sign or material change releases the old renderer. No financial amounts, transaction text, images or user names enter a shader or asset URL.
