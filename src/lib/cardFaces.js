@@ -1,3 +1,5 @@
+import { originalOnlyAssets } from './assetRights';
+
 /*
  * Default card faces (used when no sticker is chosen), modelled on the owner's card mockups.
  * Colours are matched to the institution's name (colours only; the logo itself comes from its favicon).
@@ -43,10 +45,14 @@ const BY_BRAND = { red: F('#c0313b', '#6d0e16', '#ffaaaa'), teal: F('#108b80', '
 
 const hash = (s) => { let h = 2166136261; for (const ch of String(s || '')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
+// A shop's own coloured stripes are not redrawn on iPhone; the same face gets MOVO's soft waves instead.
+const waved = new Map();
+const withoutStripes = face => { if (!waved.has(face)) waved.set(face, { ...face, motif: 'waves' }); return waved.get(face); };
+
 export function cardFaceFor(a = {}) {
   const name = `${a.institution_name || ''} ${a.name || ''}`;
   const hit = BY_NAME.find(([re]) => re.test(name));
-  if (hit) return hit[1];
+  if (hit) return hit[1].stripes && originalOnlyAssets() ? withoutStripes(hit[1]) : hit[1];
   if (a.brand && BY_BRAND[a.brand]) return BY_BRAND[a.brand];
   return FALLBACK[hash(a.id || name) % FALLBACK.length];
 }

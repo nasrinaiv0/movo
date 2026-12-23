@@ -182,7 +182,7 @@ const CARD_NETWORK_DOMAINS = {
   mastercard: 'mastercard.com',
   'american express': 'americanexpress.com',
   amex: 'americanexpress.com',
-  discover: 'discover.com',
+  discover: 'discovercard.com',
   jcb: 'jcb-global.com',
   unionpay: 'unionpayintl.com',
 };

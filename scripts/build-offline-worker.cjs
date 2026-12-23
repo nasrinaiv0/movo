@@ -44,6 +44,7 @@ const shell = [
 const artwork = [
   ...filesIn('seasons').filter(name => /^\/seasons\/(winter|spring|summer|autumn)(?:-wide)?\.webp$/.test(name)),
   ...Object.values(manifest.files).filter(galaxy),
+  ...filesIn('card-art').filter(name => /\.(?:webp|mp4)$/.test(name)),
   ...filesIn('wallpapers').filter(name => /\.(?:webp|jpg|png|mp4)$/.test(name)),
   ...filesIn('mascot').filter(name => /\.(?:jpg|png|bin)$/.test(name)),
   ...filesIn('ocr').filter(name => /\.(?:m?js|gz)$/.test(name)),

@@ -85,3 +85,22 @@ test('each card carries its own geometric pattern with shadow depth, behind the 
   const patterns = [...html.matchAll(/<svg class="loyalty-card-pattern"[\s\S]*?<\/svg>/g)].map(m => m[0].replace(/id="[^"]+"|url\(#[^)]+\)/g, ''));
   expect(patterns[0]).not.toBe(patterns[1]);
 });
+
+describe('the iPhone app', () => {
+  const saved = process.env.REACT_APP_ASSET_POLICY;
+  beforeEach(() => { process.env.REACT_APP_ASSET_POLICY = 'original-only'; });
+  afterEach(() => { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; });
+
+  test('every listed merchant keeps its own card, and no card copies a shop’s coloured stripes', () => {
+    const fallback = loyaltyCardStyle('Some store nobody listed');
+    providers.forEach(name => {
+      const style = loyaltyCardStyle(name);
+      expect([name, style === fallback]).toEqual([name, false]);
+      expect([name, ['rings', 'band', 'foil', 'split'].includes(style.motif)]).toEqual([name, true]);
+      expect([name, contrast(style.ink, style.bg) >= 4.5, contrast(style.ink, style.accent) >= 4.5]).toEqual([name, true, true]);
+    });
+    const html = renderToStaticMarkup(<>{providers.map(name => <LoyaltyCardFace key={name} card={{ id: name, type: 'loyalty', name, points: '1' }} />)}</>);
+    expect(html).not.toContain('data-motif="stripes"');
+    [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].forEach(([, src]) => expect(src).toMatch(/^https:\/\/www\.google\.com\/s2\/favicons\?/));
+  });
+});

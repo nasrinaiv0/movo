@@ -1,4 +1,4 @@
-import { SCENERIES } from './scenery';
+import { SCENERIES, savedScenery } from './scenery';
 
 /*
  * Home header backgrounds (owner, 2026-11-12). The Home header stays pinned at the top with rounded lower corners
@@ -154,6 +154,9 @@ export const glowBackground = (glow) => {
   return `${celestialUrl} center top / cover no-repeat`;
 };
 
+/** The default header picture: the pack's mountains at dusk, or MOVO's own where the pack is not shown (iPhone). */
+export const defaultScenery = () => savedScenery(DEFAULT_SCENERY) || SCENERIES[0];
+
 /** True for choices that need Pro or Pro+. */
 export const isPremiumHero = (id) => /^(zodiac|glow):/.test(String(id || ''));
 
@@ -168,6 +171,6 @@ export function resolveHero(choice, { premium = false } = {}) {
   if (id.startsWith('zodiac:')) { const sign = ZODIAC.find(z => `zodiac:${z.id}` === id); if (sign) return { kind: 'zodiac', id, background: `${zodiacBackground(sign)} center top / cover no-repeat`, glow: ZODIAC_DRIFT }; }
   if (id.startsWith('glow:')) { const glow = GLOWS.find(g => `glow:${g.id}` === id); if (glow) return { kind: 'glow', id, background: glowBackground(glow), glow: glow.art ? CELESTIAL.glow : undefined }; }
   const sceneryId = id.startsWith('scenery:') ? id.slice(8) : DEFAULT_SCENERY;
-  const scenery = SCENERIES.find(s => s.id === sceneryId) || SCENERIES.find(s => s.id === DEFAULT_SCENERY) || SCENERIES[0];
+  const scenery = savedScenery(sceneryId) || defaultScenery();
   return scenery ? { kind: 'scenery', id: `scenery:${scenery.id}`, background: `url("${scenery.src}") center / cover no-repeat` } : null;
 }
