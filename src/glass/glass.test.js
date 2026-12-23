@@ -77,7 +77,7 @@ test('without the graphics support it needs, or with Liquid Glass off, the prese
   const view = createRoot(root);
   for (const on of [false, true]) {
     act(() => view.render(<div className="movo-app"><LensContext.Provider value={on}><GlassLayer /></LensContext.Provider></div>));
-    expect(root.querySelector('.glass-engine')).toBeNull();
+    expect(root.querySelector('[data-glass-engine]')).toBeNull();
   }
   act(() => view.unmount());
 });

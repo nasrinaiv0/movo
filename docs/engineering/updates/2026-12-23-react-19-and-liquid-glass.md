@@ -17,16 +17,28 @@ Date: 2026-12-23 · Branch: `spike/liquid-glass-20261223` (local sample, not pub
 - `scripts/liquid-glass-finish.cjs` sets the package's edge light, outline, colour split and press overshoot to zero after every install. It compares each file with its known hash first, so another version stops the install.
 - The first download grows by about 1.4 KB. The engine is a separate file, loaded only where it is used.
 
+## iPhone behaviours added
+
+- **Pull a sheet by its content** (web and Android, `src/lib/sheetPull.js`): once the content is at the top, pulling down moves the sheet and closes it past the same distance as the grabber. Content that is scrolled down scrolls first. A sheet with fields gives up to 64px and returns, so a stray pull cannot lose what was typed; its grabber and Close still dismiss it.
+- **Pull the grabber up:** the sheet gives up to 18px and returns. The iPhone app keeps its present sheets.
+- **Dropdowns open as a menu** (web and Android, `src/glass/SelectMenu.js` and `menuModel.js`): a press on any plain `<select>` opens a glass menu that grows out of the field, with a tick on the current choice. One listener in the app shell covers every screen, so the fields themselves are unchanged: the `<select>` keeps its value, name, validation and change handler. Arrow keys, Home, End, typing a first letter, Enter, Escape and Back work; opening a focused field from the keyboard still uses the browser's own list. iPhone and iPad browsers keep Apple's menu.
+- **The bottom bar's selection lifts into a lens while held** (web and Android, `src/glass/dockLens.js`): it follows the finger and enlarges the icon under it, then settles on the tab where the finger lifts. Letting go over the Plus opens its chooser and the selection goes back. `lib/dockGlide.js` still makes every decision; the engine only draws. The icons are drawn in the glass only while the bar is held, so at rest they are the page's own. A Gold or Platinum icon takes one plain tone of its foil while held, because the engine cannot draw patterns.
+- **The page behind a sheet is dimmed by a neutral filter** instead of a blue-grey colour. All glass shares one picture of the page, so the colour also tinted the bottom bar for a moment after a sheet closed.
+
+Two older faults fixed on the way: an empty grey circle was drawn at the top right of Add Account, and its "Enter institution manually" link was too dim in dark mode.
+
 ## Checked
 
 - Pictures of Home, Transactions, transaction detail, New account and Add transaction in light and dark, beside the present look.
 - Every frame of a sheet opening, being dragged and closing. A closing sheet carries its own fill, so its glass cannot trail behind it.
+- Real browser frames while a sheet opens and closes, in light and dark: the bar never goes missing, the closing sheet is solid from its first frame, and no grey gap shows before the glass appears in light. In dark a slight dip lasts about a tenth of a second here.
+- Holding and sliding along the bar in light, dark, Arabic, Gold and Platinum, and letting go over the Plus.
 - A press on a real button: it rises, follows, settles and leaves nothing behind. A focus change does not end it.
 
 ## Not checked yet
 
 - Real phones. This computer draws WebGL in software, so frame rate, battery use and Safari on iPhone need a real device. While a sheet is dragged its glass was one frame behind here.
-- The bottom bar's moving lens, chips, switches, sliders and menus still use MOVO's present code.
+- Chips, switches, sliders and the segmented control still use MOVO's present code.
 - Seasonal scenery and the animated mascot behind the glass.
 
 ## Rollback

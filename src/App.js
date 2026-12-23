@@ -56,6 +56,7 @@ import './LiquidGlass.css';
 import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
 import GlassLayer from './glass/GlassLayer';
+import SelectMenus from './glass/SelectMenu';
 import SessionDevices, {deviceName} from './components/SessionDevices';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
@@ -3877,8 +3878,8 @@ function App() {
   const screen = renderScreen(pageView);
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {webGlass && <GlassLayer appearance={resolved} clarity={clarity} />}
-    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: sceneryLayers }} />}
+    {webGlass && <><GlassLayer appearance={resolved} clarity={clarity} /><SelectMenus /></>}
+    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" data-lg-ignore="" style={{ backgroundImage: sceneryLayers }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}

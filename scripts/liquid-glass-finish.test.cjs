@@ -16,11 +16,13 @@ test('the installed package carries the MOVO finish and running it again changes
 
 test('no edge light, outline or colour split is left, and presses do not overshoot', () => {
   run();
-  const [scene, springs] = FILES.map(installed);
+  const [scene, springs, program] = FILES.map(installed);
   const material = scene.slice(scene.indexOf('// src/core/material.ts'), scene.indexOf('function Ye('));
   const values = [...material.matchAll(/\b(dispersion|shine|sheen|hairline): ([^,\n]+)/g)].map(match => match[2]);
   assert.equal(values.length, 10);
   assert.deepEqual([...new Set(values)], ['0']);
+  // The drawing program splits colour along `split` and the label spread, and draws its lines with `weight` and `glint`.
+  for (const zero of ['split=0.0;', 'seen=lensLabels(seen,at,vec2(0.0));', 'float weight=0.0;', 'float glint=0.0;']) assert.equal(program.split('*/' + zero).length - 1, 2, zero);
   const press = springs.slice(springs.indexOf('/*m0*/'), springs.indexOf('/*m3*/') + 60);
   assert.deepEqual([...press.matchAll(/dampingRatio: ([^,\n]+)/g)].map(match => match[1]), ['1', '1', '1', '1']);
 });

@@ -182,7 +182,7 @@ export function ConfirmDialog({ options, onFinish }) {
 
   const body = <div className={`confirm-layer${closing ? ' closing' : ''}`} data-glass-capture={capturing ? '' : undefined}>
     {/* A tap outside only cancels; it can never confirm. Ignored while the action runs. */}
-    <div ref={backdropRef} className="confirm-backdrop" aria-hidden="true" onClick={cancel} />
+    <div ref={backdropRef} className="confirm-backdrop" aria-hidden="true" data-lg-ignore="" onClick={cancel} />
     <section ref={dialogRef} className={`confirm-dialog${danger ? ' is-danger' : ''}`} role="alertdialog" aria-modal="true"
       aria-labelledby={titleId} aria-describedby={bodyId} tabIndex={-1}>
       <span className="confirm-icon" aria-hidden="true"><Icon name={icon || (danger ? 'trash' : 'info')} size={20} /></span>

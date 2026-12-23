@@ -2099,7 +2099,7 @@ button.account-tile:active { transform: scale(.98); }
 .acct-institution-option-logo { display: grid; place-items: center; width: 30px; height: 30px; flex: none; color: var(--muted); }
 .acct-institution-option-logo img { display: block; width: 28px; height: 28px; object-fit: contain; border-radius: 5px; }
 .acct-institution-options button small { opacity: .65; font-size: 11px; }
-.acct-manual-toggle { justify-self: start; padding: 5px 0; border: 0; color: var(--accent, #7aa7ff); background: transparent; text-align: left; cursor: pointer; }
+.acct-manual-toggle { justify-self: start; padding: 5px 0; border: 0; color: var(--accent-ink, var(--accent, #7aa7ff)); background: transparent; text-align: left; cursor: pointer; }
 .acct-institution .acct-input { width: 100%; }
 @media (max-width: 600px) {
   .acct-institution-options { max-height: min(26vh, 190px); }

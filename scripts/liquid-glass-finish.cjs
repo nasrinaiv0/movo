@@ -30,23 +30,34 @@ const FILES = [
       ['response: .14\n\t},\n\tsettle: {\n\t\tdampingRatio: .62,', 'response: .14\n\t},\n\tsettle: {\n\t\tdampingRatio: 1,'],
     ],
   },
+  { // The moving lens: no colour split and no line around it either. The drawing program is in the file twice.
+    file: CHUNKS + 'client-B89AOTJQ.js',
+    sha256: 'dae2722bf46f19c0d8e1d5e173e4e4ed58883c6e6ac6e3e2b52543c2d24163d2',
+    edits: [
+      ['split=mix(uParams.x*bodyPull,dispersion,lift);', 'split=0.0;', 2],
+      ['float weight=thumb?1.45+0.6*abs(f.n.y):1.35*lift;', 'float weight=0.0;', 2],
+      ['seen=lensLabels(seen,at,labelSpread);', 'seen=lensLabels(seen,at,vec2(0.0));', 2],
+      ['float glint=clamp(rim*catchLight*shown,0.0,1.0);', 'float glint=0.0;', 2],
+      ['seen*=1.0-inner*shown*(uOptics.x>0.5?0.23:0.15);', 'seen*=1.0;', 2],
+    ],
+  },
 ];
 const hash = text => createHash('sha256').update(text).digest('hex');
 
 /** The finished text of one file. Running it on an already finished file changes nothing. */
 function finish(text, { file, sha256, edits }) {
-  const swap = (all, from, to) => {
-    assert.equal(all.split(from).length, 2, `Expected exactly one match in ${file}: ${from}`);
-    return all.replace(from, () => to);
+  const swap = (all, from, to, times) => {
+    assert.equal(all.split(from).length - 1, times, `Expected ${times} match(es) in ${file}: ${from}`);
+    return all.split(from).join(to);
   };
   const mark = `/* MOVO finish: ${edits.length} changes */\n`;
   if (text.startsWith(mark)) {
-    const original = edits.reduceRight((all, [from], i) => all.replace(`/*m${i}*/${edits[i][1]}`, () => from), text.slice(mark.length));
+    const original = edits.reduceRight((all, [from], i) => all.split(`/*m${i}*/${edits[i][1]}`).join(from), text.slice(mark.length));
     assert.equal(hash(original), sha256, `Unexpected contents in ${file}`);
     return text;
   }
   assert.equal(hash(text), sha256, `Unexpected version of ${file}`);
-  return mark + edits.reduce((all, [from, to], i) => swap(all, from, `/*m${i}*/${to}`), text);
+  return mark + edits.reduce((all, [from, to, times = 1], i) => swap(all, from, `/*m${i}*/${to}`, times), text);
 }
 
 function run(root = path.resolve(__dirname, '..')) {

@@ -97,7 +97,7 @@ export default function SearchOverlay({ txs, show, refDate, opener, onOpen, onCl
   }, []);
 
   return <div ref={dialogRef} className={`search-overlay${closing ? ' closing' : ''}`} role="dialog" aria-modal="true" aria-label={tr('Search transactions')}>
-    <button type="button" className="search-scrim" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
+    <button type="button" className="search-scrim" data-lg-ignore="" aria-label={tr('Close search')} tabIndex={-1} onClick={() => close()} />
     <div className="search-panel">
       <div className="search-top">
         <label className="search-bar">

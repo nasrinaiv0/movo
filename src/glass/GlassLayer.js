@@ -15,9 +15,9 @@ export default function GlassLayer({ appearance, clarity = 0.5 }) {
     loadGlassEngine().then(kit => {
       if (gone) return;
       layer = mountGlass(kit, root, { appearance, tintAmount: 1 - clarity });
-      root.classList.add('glass-engine');
+      root.setAttribute('data-glass-engine', ''); // an attribute: React rewrites the shell's classes
     }).catch(() => { /* the present look stays */ });
-    return () => { gone = true; root.classList.remove('glass-engine'); layer?.destroy(); };
+    return () => { gone = true; root.removeAttribute('data-glass-engine'); layer?.destroy(); };
   }, [on, appearance, clarity]);
   return <span ref={mark} hidden data-lg-ignore="" />;
 }

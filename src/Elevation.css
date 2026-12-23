@@ -193,3 +193,6 @@
 .movo-app.movo-app .screen-header :is(.round-button, .back-button) .movo-icon { color: inherit; }
 .movo-app.movo-app .action-strip button:nth-child(2) .movo-icon { color: var(--accent-ink, var(--accent)); }
 .movo-app.movo-app.movo-app .ram-bubble { box-shadow: var(--depth-tile); }
+
+/* The empty twin that keeps a sheet's title centred takes its room but is never drawn. */
+.movo-app .tx-round.ghost { visibility: hidden; }

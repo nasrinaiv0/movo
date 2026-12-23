@@ -16,15 +16,17 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
   const held = new Map();
   let frame = 0;
 
+  const drop = (el, entry) => { entry.detach?.(); entry.surface.remove(); el.removeAttribute('data-glass'); };
   const sync = () => {
     frame = 0;
     const wanted = new Map();
     for (const part of parts) for (const el of root.querySelectorAll(part.match)) if (!wanted.has(el)) wanted.set(el, part);
-    for (const [el, entry] of held) if (wanted.get(el) !== entry.part) { entry.surface.remove(); el.removeAttribute('data-glass'); held.delete(el); }
+    for (const [el, entry] of held) if (wanted.get(el) !== entry.part) { drop(el, entry); held.delete(el); }
     for (const [el, part] of wanted) {
       if (held.has(el)) continue;
       el.setAttribute('data-glass', part.name);
-      held.set(el, { part, surface: scene.addSurface(el, part.options) });
+      const surface = scene.addSurface(el, { ...part.options, ...part.room?.(kit, el) });
+      held.set(el, { part, surface, detach: part.attach?.(kit, scene, el, surface) });
     }
   };
   const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
@@ -68,7 +70,7 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
       watch.disconnect();
       if (frame) cancelAnimationFrame(frame);
       letGo?.();
-      for (const [el, entry] of held) { entry.surface.remove(); el.removeAttribute('data-glass'); }
+      for (const [el, entry] of held) drop(el, entry);
       held.clear();
       scene.destroy();
     },
