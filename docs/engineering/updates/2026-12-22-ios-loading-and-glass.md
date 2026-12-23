@@ -62,3 +62,9 @@ Its iPad job was cancelled without a Mac.
 The run's recording passed through Home: the greeting and native buttons shared one centre, 86pt from the top. The ram's
 Christmas bonnet made its artwork taller, so the ram sat about 7pt high; the dressed ram is now centred on its own.
 Run 51113829587 on `a5553846` got no Mac in two attempts, so the corrected bar frame is still unproven on a simulator.
+
+Hosted run 51172209661 on `38b447a7` passed on iPad. On iPhone the app compiled, installed and passed every step up to
+Wallet, including the bar height and lens inset that had failed before, then stopped at the new Home check: "Home greeting
+missing". The cause was the check, not the app. It ran at 22:24 on the Mac and Home says "Hello" from 22:00 to 05:00, while
+the check only accepted greetings that begin with "Good". It now accepts all four greetings, and `HomeHeaderEdges.test.js`
+compares that list with the app's greeting for every hour. The Home captures and the greeting's line still need this new run.

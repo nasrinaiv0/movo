@@ -690,7 +690,8 @@ final class MOVOAcceptance: XCTestCase {
         if compact {
             // Home's mascot and greeting share the native buttons' centre line, and the header stays clear until it scrolls.
             XCTAssertTrue(tapIfVisible(nativeBar.buttons["Home"], timeout: 15), "Home tab not reachable")
-            let hello = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Good ")).firstMatch
+            // The wording follows the clock ("Hello" from 22:00 to 05:00); HomeHeaderEdges.test.js checks every hour against this list.
+            let hello = web.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(Good morning|Good afternoon|Good evening|Hello).*")).firstMatch
             XCTAssertTrue(hello.waitForExistence(timeout: 15), "Home greeting missing")
             waitForSteadyFrame(hello)
             attach("MOVO-home-rest")

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import postcss from 'postcss';
+import { timeGreeting } from './Home';
 
 const style = fs.readFileSync(path.join(__dirname, '..', 'App.css'), 'utf8');
 const rules = [];
@@ -52,6 +53,15 @@ describe('the iPhone app puts the mascot, greeting and native buttons on one lin
     expect(prop(last('.layout-right-rail)', '--home-bar'), '--home-bar')).toBe('var(--native-top-height, 54px)');
     expect(prop(last('.layout-right-rail)', '--home-line'), '--home-line')).toBe('calc((var(--home-bar) - 6px) / 2)');
     expect(prop(last('.home-header', 'grid-template-rows'), 'grid-template-rows')).toBe('var(--home-mascot) auto');
+  });
+
+  test('the simulator check recognises the greeting at every hour of the day', () => {
+    const swift = fs.readFileSync(path.join(process.cwd(), 'ios/App/UITests/MOVOAcceptance.swift'), 'utf8');
+    const pattern = swift.match(/let hello = .*"label MATCHES %@", "([^"]+)"/)[1];
+    const greetings = Array.from({ length: 24 }, (_, hour) => timeGreeting(new Date(2026, 11, 22, hour, 24)));
+    expect(new Set(greetings).size).toBe(4);
+    greetings.forEach(greeting => expect(`${greeting},`).toMatch(new RegExp(`^${pattern}$`)));
+    expect('Goodbye,').not.toMatch(new RegExp(`^${pattern}$`));
   });
 
   test('every mascot is centred in that row at the same height', () => {
