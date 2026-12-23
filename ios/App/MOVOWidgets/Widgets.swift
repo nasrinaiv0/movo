@@ -183,7 +183,8 @@ struct MOVOCardView: View {
     private var big: Bool { family == .systemLarge || family == .systemExtraLarge }
     private var card: MOVOCard? { face.card }
     private var theme: String { card?.theme ?? "system" }
-    private var dark: Bool { theme == "dark" || theme == "tinted" || (scheme == .dark && theme != "light") }
+    private func isDark(_ scheme: ColorScheme) -> Bool { theme == "dark" || theme == "tinted" || (scheme == .dark && theme != "light") }
+    private var dark: Bool { isDark(scheme) }
     private var color: Color {
         switch card?.accent {
         case "sky": return Color(red: 0.14, green: 0.36, blue: 0.69)
@@ -197,10 +198,11 @@ struct MOVOCardView: View {
         return dark ? .white : .black
     }
     private var tint: Color { dark ? .white : color }
-    var fill: Color {
+    /// The caller passes the scheme: outside `body` this view would read light mode, whatever the phone uses.
+    func fill(_ scheme: ColorScheme) -> Color {
         if theme == "transparent" { return .clear }
         if theme == "tinted" { return color }
-        return dark ? Color(red: 0.06, green: 0.13, blue: 0.11) : Color(red: 0.97, green: 0.99, blue: 0.97)
+        return isDark(scheme) ? Color(red: 0.06, green: 0.13, blue: 0.11) : Color(red: 0.97, green: 0.99, blue: 0.97)
     }
 
     @ViewBuilder private var title: some View {
@@ -227,6 +229,10 @@ struct MOVOCardView: View {
             Text(verbatim: primary).font(.title2.bold()).fixedSize()
             Text(verbatim: primary).font(.callout.bold()).fixedSize()
             Text(verbatim: primary).font(.caption.bold()).fixedSize()
+            // Large text must not turn a visible amount into dots, so these sizes do not grow with it.
+            Text(verbatim: primary).font(.system(size: 14, weight: .bold)).fixedSize()
+            Text(verbatim: primary).font(.system(size: 11, weight: .bold)).fixedSize()
+            Text(verbatim: primary).font(.system(size: 9, weight: .bold)).fixedSize()
             Text(verbatim: "••••")
         }.monospacedDigit().privacySensitive().widgetAccentable()
     }
@@ -239,7 +245,7 @@ struct MOVOCardView: View {
     @ViewBuilder private func plot(_ height: CGFloat? = nil) -> some View {
         let chart = CardPlot(values: points, mode: card?.style ?? "bars",
                              paired: ["flow", "worth", "daily"].contains(face.key), color: tint).privacySensitive()
-        if points.count == 1 { chart.frame(height: 10) }
+        if points.count == 1 { chart.frame(height: 10).flipsForRightToLeftLayoutDirection(true) }
         else if let height { chart.frame(height: height) }
         else { chart.frame(minHeight: 40, maxHeight: .infinity) }
     }
@@ -264,22 +270,27 @@ struct MOVOCardView: View {
         }
     }
 
-    private func entryButton(_ route: String, _ name: LocalizedStringKey, _ symbol: String) -> some View {
+    /// Without words the button keeps its name for VoiceOver.
+    private func entryButton(_ route: String, _ name: LocalizedStringKey, _ symbol: String, words: Font?) -> some View {
         Link(destination: MOVOCardPolicy.url(route)) {
             Group {
-                if small { Label(name, systemImage: symbol).labelStyle(.iconOnly).font(.title2) }
-                else { Label(name, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+                if let words { Label(name, systemImage: symbol).font(words.weight(.semibold)).lineLimit(1).fixedSize() }
+                else { Label(name, systemImage: symbol).labelStyle(.iconOnly).font(.title2) }
             }
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 60)
             .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }.foregroundStyle(tint)
     }
-    private var entryButtons: some View {
+    private func entryRow(_ words: Font?) -> some View {
         HStack(spacing: 8) {
-            entryButton("quick", "Expense", "minus")
-            entryButton("income", "Income", "plus")
+            entryButton("quick", "Expense", "minus", words: words)
+            entryButton("income", "Income", "plus", words: words)
         }
+    }
+    @ViewBuilder private var entryButtons: some View {
+        if small { entryRow(nil) }
+        else { ViewThatFits(in: .horizontal) { entryRow(.subheadline); entryRow(.footnote); entryRow(nil) } }
     }
 
     /// The amount, or what to do when there is none.
@@ -287,7 +298,10 @@ struct MOVOCardView: View {
         VStack(alignment: .leading, spacing: 3) {
             number
             if face.waiting { hint }
-            else if !secondary.isEmpty { Text(verbatim: secondary).font(.caption).lineLimit(small ? 1 : 2).privacySensitive() }
+            else if !secondary.isEmpty {
+                // Never cut: a figure that loses its end reads as another figure. Without room the whole line goes.
+                Text(verbatim: secondary).font(.caption).lineLimit(big ? 3 : nil).privacySensitive()
+            }
         }
     }
 
@@ -358,12 +372,11 @@ struct MOVOCardView: View {
                 HStack(spacing: 12) {
                     amount.frame(maxWidth: .infinity, alignment: .leading)
                     character(points.isEmpty ? 140 : 104)
-                }.frame(maxHeight: points.isEmpty && detail.isEmpty ? .infinity : nil)
+                }.frame(maxHeight: points.count < 2 ? .infinity : nil)
                 if !points.isEmpty { plot() }
                 if !detail.isEmpty {
                     Text(verbatim: detail).font(.footnote).lineLimit(4).privacySensitive()
                 }
-                if points.count < 2 && !(points.isEmpty && detail.isEmpty) { Spacer(minLength: 0) }
             }
         }
     }
@@ -384,7 +397,7 @@ struct MOVOCardView: View {
         // Past this size words push the amount out of the widget. iOS reads the whole card aloud at any size.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .widgetURL(face.url)
-        .containerBackground(for: .widget) { fill }
+        .containerBackground(for: .widget) { fill(scheme) }
     }
 }
 

@@ -35,6 +35,19 @@ The owner wants people to add MOVO widgets to the iPhone Home Screen in square, 
 - Two older tests changed on purpose: `release.test.cjs` and `scripts/check-movo-release-ci.test.cjs` list the options in the run form, which now has four. The second one also checks that the widgets box is a plain yes or no, optional and off. The server found that second list, because the local run had left that test file out.
 - Swift: `CardPacketTests.swift` compiles and passes. The widget files pass a syntax check here. Only a Mac can compile them, in the companion and iPhone workflows on this pull request.
 - The companion workflow now draws the real layouts on an iPhone simulator with made-up amounts and keeps the pictures as **movo-widget-pictures**. The first Mac run compiled the app, the watch app and the widgets, then stopped at the drawing tool. That tool is built apart from the app, so the compiler skipped the widget code's iOS 18 checks. It now gets `-application-extension`, as the widget itself does.
+- The first pictures (light, dark, Arabic, German and the largest text, on two iPhone sizes) showed faults no compiler finds. They are fixed:
+
+  | Seen in the pictures | Now |
+  | --- | --- |
+  | Square card at normal text size: "₱34,000.00 of ₱50,…" | The line wraps, or goes as a whole. A figure is never cut |
+  | Largest text: a visible net worth became "••••" | It is drawn smaller; dots mean hidden again |
+  | Largest text: "Expe…" and "Inco…" | Both buttons use smaller words together, then only the signs; VoiceOver keeps the names |
+  | Large savings card: lower half empty | The amount and character take the room; the bar and goal name sit at the bottom |
+  | Arabic: the progress bar filled from the left | It fills from the right |
+  | Dark mode: white text on a pale card | Only the picture tool was wrong. It asked for the background outside the view, where the phone's mode is unknown |
+
+- The iPhone loading pictures were all taken before WebKit had drawn anything. The test now waits for the first drawn frame.
+- `ios-build.yml` runs the iPhone and iPad jobs one after the other. Side by side, GitHub twice dropped the iPad job after 15 minutes because no Mac was free.
 - **Not proven here:** a signed build with widgets, the shared group on a real phone, StandBy, tinted Home Screens and VoiceOver. No Apple setting was changed.
 
 - The iPhone simulator run now also photographs the loading screen on the first launch and on a return, for the [loading strip fix](2026-12-23-planning-and-iphone-fixes.md#loading-screen-without-the-pale-strip).

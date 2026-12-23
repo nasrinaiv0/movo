@@ -15,14 +15,31 @@ final class MOVOAcceptance: XCTestCase {
         return screenshot
     }
 
-    /// The loading screen as iOS draws it, from the first frame on. A person checks that nothing pale lies over its top edge.
+    /// The loading screen as iOS draws it. A person checks that nothing pale lies over its top edge.
+    /// WebKit shows plain white until its first frame, for seconds on a busy simulator, so wait for that frame first.
     @MainActor
     private func attachLoading(_ name: String) {
         guard UIDevice.current.userInterfaceIdiom == .phone else { return }
-        for frame in 1...6 {
-            attach("\(name)-\(frame)")
-            Thread.sleep(forTimeInterval: 0.3)
+        let started = ProcessInfo.processInfo.systemUptime
+        var frame = XCUIScreen.main.screenshot()
+        while !isDrawn(frame), ProcessInfo.processInfo.systemUptime - started < 30 {
+            Thread.sleep(forTimeInterval: 0.05)
+            frame = XCUIScreen.main.screenshot()
         }
+        print("MOVO first drawn frame after \(ProcessInfo.processInfo.systemUptime - started)s, drawn \(isDrawn(frame))")
+        attach("\(name)-1", screenshot: frame)
+        for number in 2...6 {
+            Thread.sleep(forTimeInterval: 0.2)
+            attach("\(name)-\(number)")
+        }
+    }
+
+    /// Anything darker than white below the clock. The light loading screen is #f5f5f8.
+    private func isDrawn(_ screenshot: XCUIScreenshot) -> Bool {
+        let width = 40, height = 80
+        guard let image = screenshot.image.cgImage,
+              let pixels = try? grayscale(image, width: width, height: height) else { return false }
+        return pixels.dropFirst(width * height / 8).contains { $0 < 250 }
     }
 
     private func grayscale(_ image: CGImage, width: Int, height: Int) throws -> [UInt8] {

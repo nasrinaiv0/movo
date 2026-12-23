@@ -94,7 +94,9 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 2
+      # GitHub drops a job that no Mac takes within about 15 minutes. One at a time, the second is queued only once
+      # the first is done, so it cannot expire behind it.
+      max-parallel: 1
       matrix:
         device: ${{ inputs.devices && fromJSON(inputs.devices) || inputs.require_duo && inputs.duo_only && fromJSON('["Duo"]') || inputs.require_duo && fromJSON('["iPhone","iPad","Duo"]') || fromJSON('["iPhone","iPad"]') }}
         variant: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 347 && github.event.pull_request.head.repo.full_name == github.repository && fromJSON('["baseline","svg-candidate"]') || fromJSON('["baseline"]') }}
