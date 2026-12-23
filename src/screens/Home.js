@@ -4,7 +4,6 @@ import BalanceEngraving from '../components/BalanceEngraving';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
-import AppIconOffer from '../components/AppIconOffer';
 import Icon from '../components/Icon';
 import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction, ScrollEdge } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
@@ -82,7 +81,6 @@ function desktopHome(slots) {
 
 export default function Home({ c, desktop = false }) {
   const activity=usePersonal(c,'activities');
-  const { announcement = null, dismissAnnouncement } = c;
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
@@ -249,12 +247,6 @@ export default function Home({ c, desktop = false }) {
         <div className={`box-slot size-${sizeOf(firstBox, homeLayout)}`}>{firstBox.node({ size: sizeOf(firstBox, homeLayout), style: styleOf(firstBox, homeLayout) })}</div>
       </div> : header}
       {!editing && show && !!activity?.id && <React.Suspense fallback={null}><SessionHome c={c}/></React.Suspense>}
-      {announcement && !editing && <section className={`card home-announcement tone-${announcement.tone}`} aria-label={announcement.title || tr('Announcement')}>
-        <span className="home-announcement-icon" aria-hidden="true"><Icon name={announcement.tone === 'celebrate' ? 'gift' : announcement.tone === 'notice' ? 'info' : 'spark'} size={20} /></span>
-        <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
-        <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
-      </section>}
-      {!editing && <AppIconOffer appIcon={prefs.appIcon} fireworks={c.iconFireworks} />}
       <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? desktopHome : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}

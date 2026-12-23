@@ -1,3 +1,7 @@
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) updates open in the middle of the screen
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md#updates-in-the-middle-of-the-screen). The owner's message and the new icon offer no longer sit under the Home header. Each opens once in a centred sheet, stays in Notifications, and goes out as a device alert when the person allows those. Not merged or released.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
 
 Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards. The app icon is bigger and the same size on every platform, with thin one-colour fireworks behind the wallet that the owner can turn off in the owner console. Platinum has a cleaner white and ice blue blend. The Apple and Google sign-in logos match in height.

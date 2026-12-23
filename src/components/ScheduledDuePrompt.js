@@ -20,7 +20,7 @@ const shift = (date, days) => { const value=new Date(`${date}T12:00:00Z`); value
 const money2 = value => Number(value || 0).toLocaleString(getFormatLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nonce = () => window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export default function ScheduledDuePrompt({ session, receiptContext, accountsView = [], subscriptions = [], cardStyles = {}, cardPayments = {}, onSubscriptionLog, onCreditCardLog, onLogged, showBalance = true }) {
+export default function ScheduledDuePrompt({ session, receiptContext, accountsView = [], subscriptions = [], cardStyles = {}, cardPayments = {}, onSubscriptionLog, onCreditCardLog, onLogged, onOpenChange, showBalance = true }) {
   const [entry,setEntry]=useState(null);
   const [attachment,setAttachment]=useState({});
   const [retry,setRetry]=useState(null);
@@ -37,6 +37,9 @@ export default function ScheduledDuePrompt({ session, receiptContext, accountsVi
   const dismissedThisSession=useRef(new Set());
   const submitting=useRef(false);
   const accounts=accountsView.filter(a=>!a.is_archived&&['bank','e_wallet','cash'].includes(a.account_type));
+  // Tells the app when this reminder is on screen, so an update sheet never opens under or over it.
+  const promptOpen=!!(entry||retry);
+  useEffect(()=>{if(!promptOpen||!onOpenChange)return undefined;onOpenChange(true);return()=>onOpenChange(false);},[promptOpen,onOpenChange]);
   const loadDue = useCallback(async (markShown=true) => {
     const date=today();
     const userId=session?.user?.id;

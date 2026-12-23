@@ -100,7 +100,7 @@ export function activeAnnouncement(config, today, dismissed = '') {
   if (!a.enabled || !a.body) return null;
   if (a.startsOn && today < a.startsOn) return null;
   if (a.endsOn && today > a.endsOn) return null;
-  // A new save by the owner (new updated_at) shows the card again even if the previous one was dismissed.
+  // A new save by the owner (new updated_at) shows the message again even if the previous one was dismissed.
   const version = config?.versions?.announcement || `${a.title}|${a.body}`;
   if (dismissed === version) return null;
   return { ...a, version };

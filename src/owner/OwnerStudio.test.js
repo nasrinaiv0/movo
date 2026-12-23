@@ -80,7 +80,7 @@ test('App experience: choose a holiday theme with a preview and publish it', asy
 test('App experience: an announcement needs a message, and a conflicting save is reported', async () => {
   const request = jest.fn().mockRejectedValue(Object.assign(new Error('setting_changed_reload'), { status: 409 }));
   const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
-  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Home announcement');
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Announcement');
   click(card.querySelector('input[type=checkbox]'));
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).not.toHaveBeenCalled();

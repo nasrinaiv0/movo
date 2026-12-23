@@ -29,10 +29,21 @@ The owner asked to take the 3D mascots out of #504, move them to the next pull r
 Owner console, App experience, Holiday theme: **Fireworks behind the app icon**. It is on until the owner turns it off, and can be turned on again.
 
 - **Stored** as `iconFireworks` in the existing `seasonal_theme` setting, so no database change is needed. A row without it means on. Older app versions ignore it.
-- **Website:** the icon for new home screen shortcuts and the pictures in Settings follow as soon as the setting loads. Shortcuts that people already added keep their picture until the browser refreshes it.
-- **iPhone and Android:** both looks of every icon are in the app. A phone that shows the other look gets a small card on Home, and one tap switches it. The app never switches by itself: iPhone shows a system message at every change, developers report App Review refusals for icons that change without a request, and some Android launchers move the icon. Closing the card keeps the current icon until the owner changes the setting again.
+- **Website:** the icon for new home screen shortcuts and the pictures in Settings follow when MOVO reads the setting: at launch, on return, and within about 15 minutes while it is open. Shortcuts that people already added keep their picture until the browser refreshes it.
+- **iPhone and Android:** both looks of every icon are in the app. A phone that shows the other look asks once in the middle of the screen, and one tap switches it (see [Updates in the middle of the screen](#updates-in-the-middle-of-the-screen)). The app never switches by itself: iPhone shows a system message at every change, developers report App Review refusals for icons that change without a request, and some Android launchers move the icon. "Not now" keeps the current icon, and that look is not offered by itself again. The offer stays in Notifications for as long as the phone shows the other look.
 - **Not covered:** the watch and store pictures change only with an app update, and app versions before this one have no plain icons.
 - **Never remove an Android launcher alias that has shipped.** Android remembers which one is on. Deleting it in a later version would leave MOVO without an icon on that phone.
+
+## Updates in the middle of the screen
+
+The owner asked never to change the header for updates, and to show them in the middle in a tidy sheet, as a device notification and as an in-app notification. This covers the owner's message (owner console, App experience, **Announcement**) and the new icon. Both were cards under the Home header.
+
+- **Sheet** (`components/UpdateSheet.js`): a picture, a title, the text and one main button. It opens on Home about a second after Home is ready, one update at a time, the owner's message first. It waits for anything else that is open or about to open: setup, App Lock, the guide, a bill reminder, another sheet. If one of those opens first, the update steps aside and comes back later without counting as seen.
+- **Notifications:** each update is also a notice with the unread dot, kept while the update applies. Opening the icon notice opens the sheet again. Hiding balances hides amounts, not these texts.
+- **Device alert:** uses the alerts people already turn on in Settings, with quiet hours and the "NasrinAI Updates" switch respected. MOVO sends it from the phone when it opens or returns and first hears of the update. It cannot arrive while MOVO is closed, because MOVO has no push service.
+- An update is new on a device when that device first sees it, so a message saved days ago is not skipped as old.
+- Closing a message is remembered for that saved version on that device, as before. Saving a new version shows it again.
+- Nothing is stored in the account and no database change is needed.
 
 ## Sign-in logos
 
@@ -42,8 +53,8 @@ The Apple logo had empty space around it, so it looked smaller than Google's. Bo
 
 - Icon, store picture, App Store packaging, offline worker and seasonal generator tests pass on the new files.
 - Every icon was viewed with iPhone, circle and rounded masks, down to 29 pixels.
-- The Android icon switch runs in Java with all ten icons, including a refused change, a rollback and a stale launcher. The Home card, the picker, the owner switch and the website icons have component tests.
-- Not checked: the icon and the one-tap switch on a real phone's home screen.
+- The Android icon switch runs in Java with all ten icons, including a refused change, a rollback and a stale launcher. The update sheet, the picker, the owner switch and the website icons have component tests. The sheet, both notices and reopening from Notifications were also run in the packaged app in light, dark, Arabic, landscape and the largest text on a 320-pixel phone.
+- Not checked: the icon, the one-tap switch and the device alert on a real phone.
 
 ## Rollback
 

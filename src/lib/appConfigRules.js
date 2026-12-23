@@ -7,7 +7,7 @@
  * never break MOVO: anything unreadable falls back to DEFAULTS.
  *
  *   seasonal_theme  public  Holiday artwork and mascot accessories (lib/seasonalThemes.js).
- *   announcement    public  One dismissible message card on Home, shown exactly as the owner wrote it.
+ *   announcement    public  One message in the middle of the screen and in Notifications, exactly as the owner wrote it.
  *   review_prompt   public  When the phone apps may ask for a store rating (lib/reviewPrompt.js), inside the stores'
  *                           own limits (Apple allows at most 3 requests a year).
  *   loading_screen  public  The launch (loading) screen: its name line, tagline, colours and holiday decorations, applied
