@@ -1,3 +1,7 @@
+## 2026-12-22 — device choices in Build Apple Production IPA
+
+Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. The called tests ask for no extra permission, and both workflow files pass a linter. Neither the new list nor its tests have run on GitHub yet.
+
 ## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) visual checks and build tool advisories
 
 Claude · [Package details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md) · [Companions](engineering/updates/2026-12-22-companion-look.md#checks). The visual checks bundle MOVO with their own tool, which did not know the new light files, so the first one failed. It now does. The same patched build packages as in #515 clear new advisories. The app is unchanged. Not merged, deployed or released.

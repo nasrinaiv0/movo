@@ -15,8 +15,8 @@ from xml.parsers.expat import ExpatError
 
 APP = 'com.nasrinai.movo'
 WATCH = APP + '.watchkitapp'
-COMBINED = 'iPhone + Apple Watch'
-PHONE_ONLY = 'iPhone only'
+COMBINED = 'iPhone + iPad + Duo + Apple Watch'
+PHONE_ONLY = 'iPhone + iPad + Duo'
 ATTEST = 'com.apple.developer.devicecheck.appattest-environment'
 PUBLIC_ENTITLEMENTS = frozenset({'application-identifier', 'com.apple.developer.team-identifier',
                                  'get-task-allow', 'beta-reports-active', 'keychain-access-groups', ATTEST})
