@@ -4,6 +4,7 @@ import { nativeAuthenticate } from '../../lib/native';
 import { t as tr } from '../../lib/i18n';
 import { unlockProfile } from './protection';
 import { MovoMark } from '../../components/MovoLogo';
+import '../companion.css';
 
 export default function ProfileGate({owner, logout}) {
   const { confirm, element } = useConfirmController();

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import Stage from '../companion/Stage';
 import Icon from './Icon';
 import PlushBlink from './PlushBlink';
 import { FestivePortrait } from './ChristmasBonnet';
@@ -61,6 +60,8 @@ const portraits = {
 const collection = ZODIAC.map(({ id, name }) => ({
   id, name, portraits: portraits[id], style: `plush:${id}`, requiresPlus: id !== 'aries',
 }));
+/** The calm picture of one sign, or Aries. */
+export const plushPicture = sign => (collection.find(item => item.id === sign) || collection[0]).portraits.calm;
 const EXPRESSIONS = [['calm', 'Calm'], ['happy', 'Happy'], ['concerned', 'Concerned']];
 
 const standard = new Set(['aries','taurus','gemini','cancer','leo']);
@@ -92,7 +93,7 @@ export function PlushPortrait({ mascot, expression = 'calm', angry = false, lazy
   </span>;
 }
 
-export function PlushCollection({ prefs, equipped, canUsePremium, plan, onApply, onCancel, onOpenPlans }) {
+export function PlushCollection({ equipped, canUsePremium, plan, onApply, onCancel, onOpenPlans }) {
   const [preview, setPreview] = useState(equipped || collection[0]);
   const [expression, setExpression] = useState('calm');
   const isCurrent = equipped?.id === preview.id;
@@ -100,9 +101,7 @@ export function PlushCollection({ prefs, equipped, canUsePremium, plan, onApply,
 
   return <div className="plush-picker">
     <figure className="plush-stage" aria-live="polite" aria-atomic="true">
-      <div className="plush-stage-art" key={preview.id}><Stage sign={preview.id} prefs={prefs} action={expression === 'concerned' ? 'sad' : expression === 'calm' ? 'welcome' : 'happy'}>
-        <PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink={prefs?.companionMode !== 'studio'} />
-      </Stage></div>
+      <div className="plush-stage-art" key={preview.id}><PlushPortrait key={expression} mascot={preview} expression={expression} lookAt blink /></div>
       <figcaption>
         <strong>{tr(preview.name)}</strong>
         <span className="plush-stage-tier">{preview.requiresPlus ? (standard.has(preview.id) ? PLAN_LABELS.pro : PLAN_LABELS.pro_plus) : tr('Free')}</span>

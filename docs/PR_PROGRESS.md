@@ -1,3 +1,7 @@
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
 
 Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.

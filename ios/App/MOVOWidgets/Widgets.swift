@@ -86,7 +86,7 @@ struct MOVOTimeline: AppIntentTimelineProvider {
 }
 
 struct MOVOPose: View {
-    /// Six square poses in a 3 by 2 sheet, drawn by scripts/mascot-rig/poses.py.
+    /// Six square poses in a 3 by 2 sheet, made by scripts/companion/widget_poses.py.
     private static let tile = 256
     let sign: String
     let index: Int

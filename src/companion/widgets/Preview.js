@@ -2,7 +2,7 @@ import React from 'react';
 import Icon from '../../components/Icon';
 import { t as tr } from '../../lib/i18n';
 import { PLAN_LABELS } from '../../lib/planAccess';
-import { stills } from '../poses';
+import { plushPicture } from '../../components/PlushMascots';
 import { atlases, poseFor, poseStyle } from './poses';
 import { accents, widgetTier } from './catalog';
 
@@ -38,7 +38,7 @@ export function FixedPose({sign,pose}) {
     return ()=>{mounted=false;image.onload=null;};
   },[sign]);
   const style=ready===sign?poseStyle(sign,pose):
-    {backgroundImage:'url('+(stills[sign]||stills.aries)+')',backgroundSize:'contain'};
+    {backgroundImage:'url('+plushPicture(sign)+')',backgroundSize:'contain'};
   return <span className="wg-pose" aria-hidden="true" style={style}/>;
 }
 

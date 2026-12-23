@@ -59,7 +59,6 @@ import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
 import { Sheet, SubHeader, BellActivity, TransactionBalanceChange } from './components/ui';
 import ReconnectSyncPrompt from './components/ReconnectSyncPrompt';
-import { PLAN_LABELS } from './lib/planAccess';
 import { startAndroidPower } from './companion/androidPower';
 import Home from './screens/Home';
 import Wallet from './screens/Wallet';
@@ -228,7 +227,7 @@ const DEFAULTS = {
   theme: 'system', glass: true, clarity: 55, glassEffect: false, depth: DEFAULT_DEPTH, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'app', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: true, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
-  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', companionMode: 'classic', companionName: '', companionAccent: 'leaf', mascotPaused: false, appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
+  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram',  mascotPaused: false, appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
 };
 const NO_SECTION = { section: '' };
 const ROOT_FOR = { ScheduledTransactions: 'Menu', Archive: 'Menu', FinancialPlanning: 'Menu', Cashback: 'Menu', ExchangeRates: 'Menu', CryptoMarket: 'Menu', StocksMarket: 'Menu', Home: 'Home', Notifications: 'Home', NotificationDetail: 'Home', NotificationSettings: 'Home', Wallet: 'Wallet', Transactions: 'Transactions', NasrinAI: 'NasrinAI', Menu: 'Menu', Profile: 'Menu', Friends: 'Menu', FriendConversation: 'Menu', FriendProfile: 'Menu', FriendsProfile: 'Menu', FriendsDiscovery: 'Menu', FriendsInvite: 'Menu', FriendsJoin: 'Menu', FriendsSettings: 'Menu', FriendSummary: 'Menu', Subscriptions: 'Menu', Settings: 'Menu', Appearance: 'Menu', EditProfile: 'Menu', HelpCenter: 'Menu', TermsOfService: 'Menu', PrivacyPolicy: 'Menu' };
@@ -511,9 +510,9 @@ function App() {
   const keepPremiumStyles = can('premiumStickers');
   useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
   const [burst, setBurst] = useState(null);
-  const celebrate = useCallback((label, badge, action) => {
+  const celebrate = useCallback((label, badge) => {
     if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch) return;
-    setBurst({ id: Date.now(), label, badge, action, epoch: preferenceEpoch });
+    setBurst({ id: Date.now(), label, badge, epoch: preferenceEpoch });
   }, [preferenceOwner, preferenceEpoch]);
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
@@ -1872,7 +1871,7 @@ function App() {
     const dup = editingId ? null : findDuplicate({ merchant: draft.merchant, amount, type, date: occurred_at, account_id: draft.account_id, currency: txCurrency, transfer_to_account_id: draft.transfer_to_account_id, ref: draft.ref || '' }, rawTxs);
     const sig = JSON.stringify([type, amount, draft.merchant.trim().toLowerCase(), draft.occurred_at,
       draft.account_id, draft.transfer_to_account_id, txCurrency, draft.ref, dup?.id]);
-    if (dup && dupAck.current !== sig) { if (prefs.companionMode === 'studio') celebrate(tr('Save again to log it anyway.'), null, 'duplicate'); dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
+    if (dup && dupAck.current !== sig) { dupAck.current = sig; setError(`${dupText(dup)} ${tr('Save again to log it anyway.')}`); return false; }
     dupAck.current = '';
     const submission={epoch:authEpoch.current};
     const visible=captureOperation(session);
@@ -1955,7 +1954,7 @@ function App() {
           setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
           notify(written.local ? (editingId ? tr('Transaction updated.') : tr('Transaction saved.'))
             : editingId ? tr('Transaction updated in your MOVO account.') : tr('Transaction saved to your MOVO account.'));
-          if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
+          if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
           if (written.local) {
             const recordId = transactionRow.id;
             const ownerId = session.user.id;
@@ -1995,7 +1994,7 @@ function App() {
         if (!editingId) markFresh(row.id);
         setRawTxs(cur => editingId ? cur.map(x => x.id === editingId ? transactionRow : x) : addLedgerRows(cur,[transactionRow]));
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Transaction updated on this device.') : tr('Saved on this device only.'));
-        if (!editingId) { celebrate(undefined, null, type); maybeAskForReview(rawTxs.length + 1); }
+        if (!editingId) { celebrate(); maybeAskForReview(rawTxs.length + 1); }
       }
       if (paidSub && subscriptionNextDue) {
         if (online && session?.user?.id && savedTransaction?.id) {
@@ -4059,7 +4058,7 @@ function App() {
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'profiles' && c.openProfiles && c.workspaceReady && sheet.epoch === preferenceEpoch &&
         <ProfileSwitcher key={preferenceEpoch} c={c} close={() => setSheet(null)} />}
-      {(sheet?.name === 'planOffer' || welcomePlans) && <PlanOffer onVerified={tier => { if (prefs.companionMode === 'studio') celebrate(PLAN_LABELS[tier], null, 'upgrade'); }} session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
+      {(sheet?.name === 'planOffer' || welcomePlans) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !locked && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
@@ -4250,7 +4249,7 @@ function App() {
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
       {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
-      <LoggedBurst plan={plan} scene={scene} prefs={prefs} premium={premiumMascots} action={burst?.action} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
+      <LoggedBurst scene={scene} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}
           onSync={(always) => { if (always) setPref('autoSyncOnReconnect', true); syncNow(); }}

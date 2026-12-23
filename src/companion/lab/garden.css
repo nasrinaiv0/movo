@@ -2,7 +2,7 @@
 .lab-garden > svg { display:block; width:100%; height:auto; }
 .lab-garden .garden-actor { position:absolute; width:30%; aspect-ratio:1; min-width:44px; min-height:44px; top:34%; left:28%; display:grid; padding:0; border:0; place-items:center; background:none; border-radius:50%; }
 .lab-garden .garden-actor::before { content:''; position:absolute; bottom:5%; left:17%; width:69%; height:12%; border-radius:50%; background:radial-gradient(ellipse,#2a4c3999,transparent 72%); }
-.lab-garden .companion-portrait,.lab-garden .companion-stage,.lab-garden .companion-portrait > * { width:100% !important; max-height:100%; position:relative; }
+.lab-garden .companion-portrait,.lab-garden .companion-portrait > * { width:100% !important; max-height:100%; position:relative; }
 .lab-garden + .lab-meta { margin-top:-12px; }
 .lab-garden + .lab-meta [aria-pressed="true"] { text-decoration:underline; }
 .lab-garden + .lab-meta button:disabled,.money-lab .world-check:has(input:disabled) { color:var(--muted); cursor:default; }

@@ -88,7 +88,7 @@ export default function Garden({c,f,go,access}){
       <GardenArt season={season} night={night} earned={e} chosen={chosen}/>
       <button type="button" className="garden-actor" aria-label={tr('Play with your companion')} onClick={()=>tap(n=>n+1)}>
         <Companion prefs={c.prefs} premium={c.can('premiumMascots')} plan={c.plan} action={action}
-          play={play} size={184} suspended={mode==='suspended'}/>
+          size={184}/>
       </button>
     </section>
     <div className="lab-meta"><span>{calendar[seasons.indexOf(season)]} · {night?tr('Night'):tr('Day')}</span>

@@ -57,7 +57,7 @@ function Controls({id,f,c,x,update,protectedDevice}) {
       {['goals','emergency','plans'].includes(id)&&field('goal',tr('Savings goal'),[['',id==='emergency'?tr('Choose a goal'):tr('Auto')],...goals])}
       {id==='payday'&&<label className="wg-field"><span>{tr('Date')}</span>
         <input type="date" min={c.today} value={x.payday} onChange={e=>update({payday:e.target.value})}/></label>}
-      {field('sign',tr('3D companion'),[['',tr('Current')],...signs.slice(0,access.signs).map(s=>[s,makeTitle(s)])])}
+      {field('sign',tr('Plush Zodiac'),[['',tr('Current')],...signs.slice(0,access.signs).map(s=>[s,makeTitle(s)])])}
       {field('theme',tr('Background'),themes)}
       {['spending','assets','categories','challenge','insights','safe','forecast'].includes(id)&&field('style',tr('Graph style'),patterns)}
       <div className="wg-field"><span>{tr('Accent color')}</span>

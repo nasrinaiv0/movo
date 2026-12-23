@@ -41,7 +41,6 @@ async function test(){
         await page.waitForTimeout(480);
         const widthDiff=await dialog.evaluate(e=>e.scrollWidth-e.clientWidth);
         assert.ok(widthDiff<2,name+' overflows horizontally at '+width);
-        if(reduced)assert.equal(await page.locator('.companion-stage canvas').count(),0);
         await page.screenshot({path:path.join(output,name+'-'+width+'.png')});
       };
       await open('machine');

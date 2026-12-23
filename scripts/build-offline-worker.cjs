@@ -28,9 +28,6 @@ function asset(name) {
 // Keep them in the digest-verified artwork cache on demand. First launch and
 // worker upgrades should not depend on downloading every premium outfit.
 const atlas = name => /^\/static\/media\/atlas_[a-z]+\.[a-f0-9]+\.webp$/.test(name);
-const clip = name => /^\/static\/media\/atelier-[a-z]+-wave\.[a-f0-9]+\.webp$/.test(name);
-// How soft light falls on each 3D companion. It loads only when that companion is shown.
-const light = name => /^\/static\/media\/light-[a-z]+\.[a-f0-9]+\.bin$/.test(name);
 const galaxy = name => /^\/static\/media\/galaxy-[a-z-]+\.[a-f0-9]+\.webp$/.test(name);
 const shell = [
   '/index.html', '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
@@ -43,14 +40,12 @@ const shell = [
   ...filesIn('brands/offline').filter(name => /\.(?:png|jpg|svg|webp)$/.test(name)),
   ...Object.values(manifest.files).filter(name =>
     /^\/static\/(?:js|css|media)\/[\w.-]+\.(?:js|css|woff2?|ttf|png|svg|webp)$/.test(name) &&
-    !atlas(name) && !galaxy(name) && !clip(name) && !/^\/static\/(?:js|css)\/movo-owner\./.test(name)),
+    !atlas(name) && !galaxy(name) && !/^\/static\/(?:js|css)\/movo-owner\./.test(name)),
 ];
 const artwork = [
   ...filesIn('seasons').filter(name => /^\/seasons\/(winter|spring|summer|autumn)(?:-wide)?\.webp$/.test(name)),
   ...Object.values(manifest.files).filter(galaxy),
-  ...Object.values(manifest.files).filter(clip),
   ...Object.values(manifest.files).filter(atlas),
-  ...Object.values(manifest.files).filter(light),
   ...filesIn('card-art').filter(name => /\.(?:webp|mp4)$/.test(name)),
   ...filesIn('wallpapers').filter(name => /\.(?:webp|jpg|png|mp4)$/.test(name)),
   ...filesIn('mascot').filter(name => /\.(?:jpg|png|bin)$/.test(name)),

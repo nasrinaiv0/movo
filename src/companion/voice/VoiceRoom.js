@@ -166,7 +166,7 @@ export default function VoiceRoom({c,initial,onClose,onReview}) {
   return <Sheet title={tr('Voice companion')} className="voice-room" onClose={()=>{stop();onClose();}}>
     <div className="voice-stage">
       <Companion prefs={c.prefs} premium={c.can?.('premiumMascots')} plan={c.plan} action={mode} size={116}
-        label={status} suspended={!data}/>
+        label={status}/>
       <div><strong role="status">{status}</strong>
         <p>{tr('Local speech only. History clears when you close this screen.')}</p>
         {data?.offline && <small>{tr('Offline copy')}</small>}

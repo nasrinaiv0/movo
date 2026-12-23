@@ -4,7 +4,6 @@
  *   node scripts/card-art/render.cjs                 every picture and loop
  *   node scripts/card-art/render.cjs premium-01 ...  only these
  *   node scripts/card-art/render.cjs --draft <dir>   small pictures for a quick look
- *   --characters <dir>                               the companions photographed by characters.cjs, for characters-*
  *   --stills                                         pictures only, leaving the Live loops as they are
  * Needs Playwright's Chromium and ffmpeg. Look at the result, then run pin.cjs to record the new files.
  */
@@ -17,6 +16,7 @@ const { COMMON, SCENES } = require('./scenes.glsl.js');
 
 const ROOT = path.resolve(__dirname, '../..');
 const OUT = path.join(ROOT, 'public/card-art');
+const PLUSH = path.join(ROOT, 'src/assets/plush-zodiac');
 const FULL = [1284, 810], THUMB = [428, 270], LIVE = [856, 540], LIVE_FRAMES = 192, LIVE_FPS = 24, SUPERSAMPLE = 2;
 
 const page$ = async browser => {
@@ -45,15 +45,16 @@ const page$ = async browser => {
       const c = out.getContext('2d'); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(canvas, 0, 0, w, h);
       return out.toDataURL('image/png').split(',')[1];
     };
-    /* Stands a companion on its backdrop: cropped to what is drawn, right of centre, feet on the soft floor shadow. */
+    /* Stands a plush mascot on its backdrop: cropped to what is drawn, right of centre, feet on the soft floor shadow.
+       The plush pictures are 320px, so the figure stays under 500px: a card is shown at about 1,050px, where it is still sharp. */
     window.place = async (backdrop, character) => {
-      const load = data => new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = 'data:image/png;base64,' + data; });
+      const load = data => new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = 'data:image/webp;base64,' + data; });
       const [back, figure] = [await load(backdrop), await load(character)];
       const probe = document.createElement('canvas'); probe.width = figure.width; probe.height = figure.height;
       const p = probe.getContext('2d'); p.drawImage(figure, 0, 0); const { data } = p.getImageData(0, 0, probe.width, probe.height);
       let [x0, y0, x1, y1] = [probe.width, probe.height, 0, 0];
       for (let i = 3; i < data.length; i += 4) if (data[i] > 8) { const at = (i - 3) / 4, x = at % probe.width, y = Math.floor(at / probe.width); x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
-      const scale = Math.min(690 / (y1 - y0), 640 / (x1 - x0)), w = (x1 - x0) * scale, h = (y1 - y0) * scale;
+      const scale = Math.min(500 / (y1 - y0), 520 / (x1 - x0)), w = (x1 - x0) * scale, h = (y1 - y0) * scale;
       const out = document.createElement('canvas'); out.width = back.width; out.height = back.height;
       const c = out.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(back, 0, 0); c.drawImage(figure, x0, y0, x1 - x0, y1 - y0, 887 - w / 2, 772 - h, w, h);
       return out.toDataURL('image/png').split(',')[1];
@@ -71,7 +72,6 @@ const encode = (png, file, [w, h], quality) => execFileSync('ffmpeg', ['-v', 'er
 async function main() {
   const args = process.argv.slice(2);
   const draft = args[0] === '--draft' ? args.splice(0, 2)[1] : '';
-  const characters = args[0] === '--characters' ? args.splice(0, 2)[1] : '';
   const stills = args[0] === '--stills' && Boolean(args.shift());
   const names = args.length ? args : Object.keys(SCENES);
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-card-art-'));
@@ -88,9 +88,8 @@ async function main() {
         const png = path.join(temp, name + '.png');
         await shot(FULL, SUPERSAMPLE, 0, png);
         if (scene.sign) {
-          if (!characters) throw Error(name + ' needs --characters <dir> (see characters.cjs)');
           const read = file => fs.readFileSync(file).toString('base64');
-          fs.writeFileSync(png, Buffer.from(await page.evaluate(([a, b]) => window.place(a, b), [read(png), read(path.join(characters, scene.sign + '.png'))]), 'base64'));
+          fs.writeFileSync(png, Buffer.from(await page.evaluate(([a, b]) => window.place(a, b), [read(png), read(path.join(PLUSH, scene.sign + '-happy.webp'))]), 'base64'));
         }
         encode(png, path.join(OUT, name + '.webp'), FULL, 93); encode(png, path.join(OUT, name + '-t.webp'), THUMB, 88);
         if (scene.live && !stills) {

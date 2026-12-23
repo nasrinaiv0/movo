@@ -16,7 +16,7 @@ const opts=new URLSearchParams(location.search);
 const lang=setLanguage(opts.get('lang')||'en');
 const theme=opts.has('dark')?'dark':'light';
 const layout=innerWidth>=1024?'desktop':innerWidth>=768?'tablet':'phone';
-const c={lang,entitlement,plan:'pro_plus',prefs:{companionMode:'studio',mascotPaused:opts.has('paused')},
+const c={lang,entitlement,plan:'pro_plus',prefs:{mascotPaused:opts.has('paused')},
   show:true,workspaceReady:true,workspaceEpoch:1,profileCurrent:()=>true,can:()=>true,base:'PHP',today:now};
 const f={owner:null,epoch:1,code:c.base,today:now,cash:2245700,assets:8400000,debt:200000,worth:8200000,
   reserved:1000000,plans:[],loans:[{original:500000,remaining:200000,id:"test-loan",name:"Test loan"}],budgets:[{category:'Dining',name:'Dining',limit:900000,left:753000,spent:147000}],

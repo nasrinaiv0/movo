@@ -118,7 +118,7 @@ async function test(){
       await dial.locator('input[type=number]').fill('2400');
       await dial.locator('.owed-attach').scrollIntoViewIfNeeded();
       await snap('sent');
-      await inputFile(path.resolve('src/assets/companion/atelier-aries-rest.webp'));
+      await inputFile(path.resolve('src/assets/plush-zodiac/aries.webp'));
       await dial.locator('form button.primary-button').last().click();
       await dial.waitFor({state:'detached'});
       const advance=page.locator('.fp-loan-card').filter({hasText:'Example advance'});

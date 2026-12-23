@@ -1,27 +1,21 @@
 import React, { useEffect } from 'react';
 import { GalaxyPortrait, Particles } from './GalaxyMascots';
 import { PlushPortrait, resolveHomeMascot } from './PlushMascots';
-import Companion from '../companion/Companion';
 import { MovoMark } from './MovoLogo';
 import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 
 /** A short, calm "saved" moment with the Movo wallet mark, shown when a transaction is logged. */
-export default function LoggedBurst({ id, label, badge, onDone, scene, prefs, premium, plan, action = 'expense' }) {
-  const studio = prefs?.companionMode === 'studio' && !badge;
+export default function LoggedBurst({ id, label, badge, onDone, scene }) {
   useEffect(() => {
     if (!id) return undefined;
-    const timer = setTimeout(onDone, canAnimate() ? (badge || studio ? 2600 : 1500) : 900);
+    const timer = setTimeout(onDone, canAnimate() ? (badge ? 2600 : 1500) : 900);
     return () => clearTimeout(timer);
-  }, [id, badge, onDone, studio]);
+  }, [id, badge, onDone]);
   if (!id) return null;
   if (badge) return <div key={id} className="logged-burst badge-burst" role="status" aria-live="polite">
     <span className={`streak-badge earned unlocking tier-${badge.tier || 'standard'}`} style={{ '--badge': badge.color }}><MovoMark size={38} tone="white" /></span>
     <strong>{label}</strong>
-  </div>;
-  if (studio) return <div key={id} className="logged-burst studio-moment" role="status" aria-live="polite">
-    <Companion plan={plan} prefs={prefs} premium={premium} action={action} size={144} />
-    <strong>{label || tr('Transaction logged')}</strong>
   </div>;
   const plush = scene && resolveHomeMascot(scene.style, true).plush;
   return <div key={id} className="logged-burst" role="status" aria-live="polite">

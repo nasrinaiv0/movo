@@ -260,7 +260,7 @@ vec3 scene(vec2 p,float t){vec3 col=ramp(hex(0x0f1c46),hex(0x0a1230),hex(0x05081
   for(int k=0;k<3;k++){float f=float(k);float y=.36-.115*f+.02*sin(p.x*3.+f*2.);vec2 o=orb(t+f*.33,.10);float n=fbm(vec2(p.x*(1.9+.5*f)+f*5.+o.x,p.y*5.2+o.y));float m=ss(y+.10,y-.06,p.y+(n-.5)*.24);vec3 b=mix(hex(0x5a76b8),hex(0x101a3e),f/2.);b*=.72+.75*n;b+=hex(0xdfe8ff)*.18*ss(.10,.0,abs(p.y+(n-.5)*.24-y-.02))*bump(p.x,1.1,.5);col=mix(col,b,m*.94);}
   return col;}` };
 
-/* ---------- Characters: soft studio backdrops. MOVO's own 3D companions are placed on top by characters.cjs ---------- */
+/* ---------- Characters: soft studio backdrops. MOVO's plush zodiac mascots are placed on top by render.cjs ---------- */
 const studio = (a, b, kind) => `
 vec3 scene(vec2 p,float t){vec2 c=vec2(1.095,.50);float d=length((p-c)*vec2(1.,1.05));vec3 A0=hex(${a}),B0=hex(${b});vec3 col=mix(A0,B0,ss(.05,1.05,d));col=mix(col,B0*.80,.55*ss(.55,-.05,p.x));
   ${['float r=.43;float ring=ss(.003,-.003,abs(length(p-c)-r)-.0045)+.6*ss(.003,-.003,abs(length(p-c)-r-.075)-.0025);col=mix(col,vec3(1.),.34*ring);col=mix(col,vec3(1.),.10*ss(.002,-.002,length(p-c)-r));',

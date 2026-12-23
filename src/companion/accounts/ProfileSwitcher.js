@@ -74,7 +74,7 @@ export default function ProfileSwitcher({c, close}) {
     beforeSwitch: async () => {
       flushSync(()=>setMask(true));
       if (canAnimate() && !c.prefs.mascotPaused && !document.documentElement.classList.contains('movo-low-power')) {
-        await new Promise(resolve=>setTimeout(resolve,c.prefs.companionMode==='studio'?1050:160));
+        await new Promise(resolve=>setTimeout(resolve,160));
       }
       latest.current.prepareProfileSwitch();
       await clearSurfaces();
@@ -141,7 +141,7 @@ export default function ProfileSwitcher({c, close}) {
               await purchaseStoreProduct(item,c.session);
               const entitlement=await c.refreshEntitlement();
               if (editionOf(entitlement)!=='platinum') throw new Error('unavailable');
-              if (options.alive()) { c.celebrate('Platinum 2.0',null,'upgrade'); close(); }
+              if (options.alive()) { c.celebrate('Platinum 2.0'); close(); }
             })}>Platinum 2.0 · {STORE_PRODUCT_BY_ID[item.productIdentifier].period==='annual'?tr('Annual'):tr('Monthly')} · {item.priceString}</button>)}
           <p>{tr('Each sign-in keeps its own records and subscription.')}</p>
           {profiles.slots.length>1 && <>

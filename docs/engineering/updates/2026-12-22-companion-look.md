@@ -2,6 +2,8 @@
 
 Claude · [#504](https://github.com/nasrinaiv0/movo/pull/504) · 22 December 2026 · Draft, not merged, deployed or released
 
+> **2026-12-23:** the owner moved the 3D companions out of #504. They are parked in draft [#516](https://github.com/nasrinaiv0/movo/pull/516). See [what #504 shows instead](2026-12-23-plush-mascots-and-app-icon.md).
+
 The owner asked for 3D companions that are cuter, more normal, less bloated and not shiny, and for Blender and three.js to be used together. A picture of a matte vinyl bear was given for style only. The twelve MOVO characters stay original and are still drawn from code. The 3D companion stays optional and off by default.
 
 ## What changed

@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 final class WidgetArt {
-    // Six square poses in a 3 by 2 sheet, drawn by scripts/mascot-rig/poses.py.
+    // Six square poses in a 3 by 2 sheet, made by scripts/companion/widget_poses.py.
     private static final int TILE = 256;
     private static final int[] POSES = {
         R.drawable.atlas_aries, R.drawable.atlas_taurus, R.drawable.atlas_gemini, R.drawable.atlas_cancer, R.drawable.atlas_leo, R.drawable.atlas_virgo,

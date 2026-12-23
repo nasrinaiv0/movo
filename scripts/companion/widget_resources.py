@@ -1,4 +1,4 @@
-"""Stage compact existing 3D poses and native labels. No credentials or production IDs."""
+"""Stage the plush mascot poses (widget_poses.py) and native labels. No credentials or production IDs."""
 import argparse
 from html import escape
 import json
@@ -38,7 +38,7 @@ def poses():
         yield name, data
 
 def android():
-    yield ANDROID / 'drawable-nodpi/mascot_aries_rest.webp', (ROOT / 'src/assets/companion/atelier-aries-rest.webp').read_bytes()
+    yield ANDROID / 'drawable-nodpi/mascot_aries_rest.webp', (ROOT / 'src/assets/plush-zodiac/aries.webp').read_bytes()
     for name, data in poses():
         yield ANDROID / 'drawable-nodpi' / name, data
     for lang in LANGUAGES:
