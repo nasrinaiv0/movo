@@ -1,5 +1,6 @@
 import { startControlGlass } from './nativeControlGlass';
 import { iconPng } from './nativeIcon';
+import { CHAT_SHORTCUT_LABELS, MOVO_FINANCIAL_SUGGESTIONS } from './movoPrompts';
 
 jest.mock('./nativeIcon', () => ({ iconPng: jest.fn() }));
 
@@ -263,4 +264,122 @@ test('a declined, failed or stale acknowledgement cannot hide the Wallet labels'
   await flush();
   expect(last().controls).toEqual([]);
   expect(wallet.hasAttribute('data-native-filter')).toBe(false);
+});
+
+describe('NasrinAI', () => {
+  const boxes = { suggestion: 300, shortcut: 80, circle: 34 };
+  function showChat({ draft = '', extra = '' } = {}) {
+    const rows = MOVO_FINANCIAL_SUGGESTIONS.map(({ label }) => `<button data-k="suggestion"><span>${label}</span><svg></svg></button>`).join('');
+    const chips = ['Expense', 'Income', 'Transfer', 'Scan receipt'].map(label => `<button data-k="shortcut"><svg></svg>${label}</button>`).join('');
+    app.innerHTML = `<section class="movo-ai-chat"><div class="movo-ai-welcome"><div class="movo-ai-suggestions">${rows}</div></div>
+      <article class="movo-ai-message"><p>Private balance 98,765</p><button class="link-button">Private reply</button></article>
+      <form class="movo-ai-composer"><div class="movo-ai-shortcuts">${chips}${extra}</div><textarea>${draft}</textarea>
+      <div class="movo-ai-composer-bar"><button data-k="circle" class="movo-ai-circle movo-ai-attach"><svg></svg></button>
+      <button data-k="circle" class="movo-ai-circle" aria-pressed="false"><svg></svg></button>
+      <button data-k="circle" class="movo-ai-circle movo-ai-send" ${draft ? '' : 'disabled'}><svg></svg></button></div></form></section>`;
+    app.style.cssText = '--accent: #086b3a; --on-accent: #ffffff; --accent-ink: #0a7a44';
+    app.querySelector('.movo-ai-shortcuts').getBoundingClientRect = () => ({ left: 10, right: 370, top: 500, width: 360, height: 36 });
+    const seen = {};
+    for (const node of app.querySelectorAll('button[data-k]')) {
+      const kind = node.dataset.k, i = seen[kind] = (seen[kind] ?? -1) + 1, width = boxes[kind];
+      const left = kind === 'suggestion' ? 20 : 10 + i * (width + 6), top = kind === 'suggestion' ? 100 + i * 60 : kind === 'shortcut' ? 500 : 600;
+      node.getBoundingClientRect = () => ({ left, top, right: left + width, width, height: kind === 'suggestion' ? 50 : 34 });
+    }
+  }
+
+  test('its fixed buttons become native; the draft, replies and a half-faded shortcut never do', async () => {
+    showChat({ draft: 'Private draft 4321' });
+    stop = startControlGlass(bridge);
+    await flush();
+    expect(last().controls.map(c => c.kind)).toEqual(['suggestion', 'suggestion', 'suggestion', 'suggestion', 'shortcut', 'shortcut', 'shortcut', 'circle', 'circle', 'send']);
+    expect(last().controls.map(c => c.title)).toEqual(expect.arrayContaining(['Briefing', 'Expense', 'Income', 'Transfer']));
+    expect(last().controls.at(-1)).toMatchObject({ fill: '#086b3a', ink: '#ffffff', enabled: true });
+    expect(JSON.stringify(messages())).not.toMatch(/Private|4321|98,765|Scan receipt/);
+    expect(app.querySelector('.movo-ai-send').hasAttribute('data-native-action')).toBe(true);
+    app.dispatchEvent(new Event('scroll'));
+    expect(app.querySelector('[data-native-action]')).toBeNull();
+  });
+
+  test('an empty message shows Send as unavailable and a listening microphone as active', async () => {
+    showChat();
+    stop = startControlGlass(bridge);
+    await flush();
+    expect(last().controls.at(-1)).toMatchObject({ kind: 'send', enabled: false });
+    app.querySelector('.movo-ai-circle[aria-pressed]').setAttribute('aria-pressed', 'true');
+    await flush();
+    expect(last().controls.at(-2)).toMatchObject({ kind: 'circle', selected: true, glyph: '#0a7a44' });
+  });
+
+  test('unknown shortcut text, a spinner and a wrapped suggestion stay on the web page', async () => {
+    showChat();
+    app.querySelector('.movo-ai-shortcuts button').lastChild.textContent = 'Private account';
+    app.querySelector('.movo-ai-attach').innerHTML = '<span class="spinner"></span>';
+    app.querySelector('.movo-ai-suggestions span').getBoundingClientRect = () => ({ height: 60 });
+    stop = startControlGlass(bridge);
+    await flush();
+    expect(last().controls.map(c => c.kind)).toEqual(['shortcut', 'shortcut', 'circle', 'send']);
+    expect(JSON.stringify(messages())).not.toMatch(/Private/);
+  });
+
+  test('the shortcuts follow the message box as it grows, with no other change to the page', async () => {
+    const watched = new Map();
+    window.ResizeObserver = class {
+      constructor(callback) { this.callback = callback; }
+      observe(node) { watched.set(node, this.callback); }
+      unobserve(node) { watched.delete(node); }
+      disconnect() { watched.clear(); }
+    };
+    try {
+      showChat({ draft: 'Private draft' });
+      stop = startControlGlass(bridge);
+      await flush();
+      const composer = app.querySelector('.movo-ai-composer');
+      const chip = app.querySelector('.movo-ai-shortcuts button');
+      expect(last().controls.find(c => c.title === 'Expense').y).toBe(500);
+      chip.getBoundingClientRect = () => ({ left: 10, right: 90, top: 440, width: 80, height: 34 });
+      watched.get(composer)();
+      await flush();
+      expect(last().controls.find(c => c.title === 'Expense').y).toBe(440);
+      app.innerHTML = '';
+      await flush();
+      expect(watched.has(composer)).toBe(false);
+    } finally { delete window.ResizeObserver; }
+  });
+
+  test('Wallet filters stay native beside an open chat', async () => {
+    showChat();
+    app.insertAdjacentHTML('afterbegin', '<div class="wallet-chip-bar"><div class="chip-row">' + ['All', 'Cards', 'Banks', 'E-Wallets', 'Others'].map(n => `<button data-chip aria-pressed="false">${n}</button>`).join('') + '</div></div>');
+    app.querySelectorAll('[data-chip]').forEach((node, i) => { node.getBoundingClientRect = () => ({ left: 8 + i * 60, top: 40, width: 56, height: 34 }); });
+    stop = startControlGlass(bridge);
+    await flush();
+    expect(last().controls.filter(c => c.kind === 'filter')).toHaveLength(5);
+    expect(last().controls.filter(c => c.kind === 'suggestion')).toHaveLength(4);
+  });
+
+  test('a suggestion partly under the composer is left alone', async () => {
+    showChat();
+    const rows = [...app.querySelectorAll('.movo-ai-suggestions button')];
+    const nodes = [...app.querySelectorAll('button[data-k]')];
+    document.elementFromPoint = (x, y) => (y > 300 && y < 400 ? app : nodes.find(node => {
+      const box = node.getBoundingClientRect();
+      return x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
+    }));
+    try {
+      stop = startControlGlass(bridge);
+      await flush();
+      expect(rows.map(row => row.hasAttribute('data-native-action'))).toEqual([true, true, true, false]);
+    } finally { delete document.elementFromPoint; }
+  });
+
+  test('the native allowlists match the app and the Swift limit', () => {
+    const read = file => require('fs').readFileSync(require('path').join(__dirname, file), 'utf8');
+    const block = read('../App.js').match(/const chatShortcuts = \[([\s\S]*?)\n {2}\];/)[1];
+    expect([...block.matchAll(/label: '([^']+)'/g)].map(m => m[1])).toEqual(CHAT_SHORTCUT_LABELS);
+    const swift = read('../../ios/App/App/ControlGlass.swift');
+    expect(swift).toContain('(1...20).contains(items.count)');
+    expect(swift).toContain('kind == "circle" && fill == nil ? UIButton.Configuration.plain()');
+    for (const kind of ['suggestion', 'shortcut', 'circle', 'send']) expect(swift).toContain(`"${kind}"`);
+    // Every shortcut and suggestion plus the three composer buttons must fit in one message.
+    expect(CHAT_SHORTCUT_LABELS.length + MOVO_FINANCIAL_SUGGESTIONS.length + 3).toBeLessThanOrEqual(20);
+  });
 });

@@ -1,6 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import CardArt from './CardArt';
+import CardArt, { StickerArt } from './CardArt';
+import { THEMES } from '../lib/stickers';
 
 global.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -64,4 +65,47 @@ test('without a plan, cards are landscape, but the Portrait format sample still 
   const sample = render(<CardArt a={a} show orientation="portrait" formatSample />);
   expect(sample.el.querySelector('.credit-card').className).toContain('orientation-portrait');
   act(() => sample.root.unmount());
+});
+
+describe('the iPhone build, where bank logos and packaged pictures are withheld', () => {
+  const saved = process.env.REACT_APP_ASSET_POLICY;
+  beforeEach(() => { process.env.REACT_APP_ASSET_POLICY = 'original-only'; });
+  afterEach(() => { if (saved === undefined) delete process.env.REACT_APP_ASSET_POLICY; else process.env.REACT_APP_ASSET_POLICY = saved; });
+  const bank = name => ({ id: name, name, institution_name: name, account_type: 'bank', balance: 1, currency: 'PHP' });
+
+  test('each known bank shows its Google icon, and keeps its own drawn card colours when that icon cannot load', () => {
+    const tints = ['BPI', 'Security Bank', 'GoTyme Bank'].map(name => {
+      const { el, root } = render(<CardArt a={bank(name)} show />);
+      const card = el.querySelector('.credit-card');
+      expect(card.className).not.toContain('ccx-movo');
+      expect(el.querySelector('.ccx-name').textContent).toBe(name);
+      const logo = el.querySelector('.ccx-logo img');
+      expect(logo.src).toMatch(/^https:\/\/www\.google\.com\/s2\/favicons\?/);
+      act(() => logo.dispatchEvent(new Event('error', { bubbles: true })));
+      expect(el.querySelector('img')).toBeNull();
+      expect(el.querySelector('.ccx-logo svg.movo-mark')).not.toBeNull();
+      expect(card.className).not.toContain('ccx-movo');
+      const tint = card.style.getPropertyValue('--card-tint');
+      act(() => root.unmount());
+      return tint;
+    });
+    expect(new Set(tints).size).toBe(3);
+  });
+
+  test('unknown names stay MOVO green and a merchant colour scheme is not copied', () => {
+    for (const name of ['Tiny Rural Bank', '7-Eleven']) {
+      const { el, root } = render(<CardArt a={bank(name)} show />);
+      expect(el.querySelector('.credit-card').className).toContain('movo-green');
+      act(() => root.unmount());
+    }
+  });
+
+  test("MOVO's drawn styles look as they do on the web; a packaged picture stays replaced", () => {
+    const drawn = render(<CardArt a={bank('BPI')} show styleId={THEMES[0].id} />);
+    expect(drawn.el.querySelector('svg.sticker-art')).not.toBeNull();
+    act(() => drawn.root.unmount());
+    const picture = render(<StickerArt theme={{ id: 'wp-x', wallpaper: true, ink: 'light', src: '/wallpapers/img/x.webp' }} />);
+    expect(picture.el.querySelector('.sticker-art').getAttribute('src')).toMatch(/^data:image\/svg/);
+    act(() => picture.root.unmount());
+  });
 });

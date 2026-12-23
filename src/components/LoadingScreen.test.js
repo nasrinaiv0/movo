@@ -2,6 +2,7 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import fs from 'fs';
 import path from 'path';
+import { LOADING_TONES, LOGO_TONES } from './MovoLogo';
 import LoadingScreen from './LoadingScreen';
 import { loadingScreenFor } from '../lib/loadingScreen';
 import { t } from '../lib/i18n';
@@ -57,12 +58,24 @@ test('the first frame and the session agree on decorative loading marks and priv
       const signal = surface.querySelector('svg');
       expect(surface.getAttribute('role')).toBe('status');
       expect(signal.getAttribute('aria-hidden')).toBe('true');
-      expect(signal.querySelector('.mv-wallet-palette path')).toBeTruthy();
+      // Three whole logos, each in its own colours only: green, black, platinum (owner, 2026-12-22).
+      const marks = [...signal.querySelectorAll('.lm')];
+      expect(marks.map(mark => mark.getAttribute('class'))).toEqual(['lm lm-color', 'lm lm-mono', 'lm lm-platinum']);
+      marks.forEach((mark, i) => {
+        const shapes = [...mark.querySelectorAll('path, circle')];
+        expect(shapes).toHaveLength(5);
+        const tone = LOGO_TONES[LOADING_TONES[i]];
+        const paint = key => tone.metal ? tone.metal[key] : tone[key];
+        const drawn = shapes.map(shape => {
+          const url = /^url\(#(.+)\)$/.exec(shape.getAttribute('fill'));
+          return url ? [...signal.querySelector('[id="' + url[1] + '"]').children].map(stop => stop.getAttribute('stop-color')) : shape.getAttribute('fill');
+        });
+        expect(drawn).toEqual(['dark', 'light', 'mid', 'mid', 'light'].map(paint));
+        expect(shapes.some(shape => shape.hasAttribute('stroke'))).toBe(false);
+      });
       expect(signal.textContent).toBe('');
     }
     act(() => root.render(<LoadingScreen theme="light" status="Loading…" />));
-    const inks=[...node.querySelectorAll('path, circle')].map(el=>el.getAttribute('fill'));
-    expect([...new Set(inks)].sort()).toEqual(['#000000','#10a866','#bcc4ce']);
     expect(node.querySelector('.mv-sk, .mv-sk-nav')).toBeNull();
     expect(node.querySelector('.movo-splash-status').textContent).toBe('Loading…');
   } finally { act(() => root.unmount()); }

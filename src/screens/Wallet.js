@@ -20,6 +20,8 @@ import { visibleLoyaltyCards, estimateLoyaltyRewards, estimatedLoyaltyTotals } f
 import { WALLET_FILTERS, WALLET_ACCOUNT_TYPES, matchesWalletAccountFilter } from '../lib/walletAccountFilters';
 import { loyaltyTypeLabel } from '../lib/loyaltyBranding';
 import { t as tr } from '../lib/i18n';
+import { originalOnlyAssets } from '../lib/assetRights';
+import { BrandNotice } from './Subscriptions';
 
 const FILTERS = WALLET_FILTERS;
 const typeOf = WALLET_ACCOUNT_TYPES;
@@ -206,6 +208,7 @@ export default function Wallet({ c }) {
     </div>
 
     {walletFilter === 'All' && <EditableBoxes title={tr('Wallet')} boxes={boxes} layout={prefs.layouts?.wallet} editing={editing} onEdit={() => setEditing(true)} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), wallet: l })} />}
+    {walletFilter === 'All' && originalOnlyAssets() && accountsView.length > 0 && <BrandNotice />}
 
 
     {walletFilter === 'Cards' && (cards.length ? <div className="adaptive-wallet-cards">

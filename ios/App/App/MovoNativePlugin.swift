@@ -212,6 +212,10 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     // unavailable until the device is unlocked. No iCloud Keychain/backup sync.
     private let authService = "com.nasrinai.movo.auth.v1"
 
+    /// Keychain and Face ID answers come from other processes and can take seconds. Capacitor runs every plugin call on
+    /// one serial queue, so waiting there froze the native header and tab bar. They keep their own order here instead.
+    private let deviceQueue = DispatchQueue(label: "com.nasrinai.movo.device-calls", qos: .userInitiated)
+
     private func authQuery(_ key: String) -> [String: Any] {
         return [
             kSecClass as String: kSecClassGenericPassword,
@@ -230,7 +234,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         return key
     }
 
-    @objc func secureGet(_ call: CAPPluginCall) {
+    @objc func secureGet(_ call: CAPPluginCall) { deviceQueue.async { self.readSecure(call) } }
+
+    private func readSecure(_ call: CAPPluginCall) {
         guard let key = authKey(call) else { return }
         var query = authQuery(key)
         query[kSecReturnData as String] = true
@@ -247,7 +253,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func secureSet(_ call: CAPPluginCall) {
+    @objc func secureSet(_ call: CAPPluginCall) { deviceQueue.async { self.writeSecure(call) } }
+
+    private func writeSecure(_ call: CAPPluginCall) {
         guard let key = authKey(call) else { return }
         guard let value = call.getString("value") else {
             call.reject("invalid_secure_auth_value")
@@ -292,7 +300,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         return (status, item as? Data)
     }
 
-    @objc func referralDevice(_ call: CAPPluginCall) {
+    @objc func referralDevice(_ call: CAPPluginCall) { deviceQueue.async { self.readReferralDevice(call) } }
+
+    private func readReferralDevice(_ call: CAPPluginCall) {
         var stored = storedReferralDevice()
         if stored.status == errSecItemNotFound {
             var add = referralDeviceQuery
@@ -309,7 +319,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["id": digest.map { String(format: "%02x", $0) }.joined()])
     }
 
-    @objc func secureRemove(_ call: CAPPluginCall) {
+    @objc func secureRemove(_ call: CAPPluginCall) { deviceQueue.async { self.deleteSecure(call) } }
+
+    private func deleteSecure(_ call: CAPPluginCall) {
         guard let key = authKey(call) else { return }
         let status = SecItemDelete(authQuery(key) as CFDictionary)
         if status == errSecSuccess || status == errSecItemNotFound {
@@ -419,7 +431,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func biometricStatus(_ call: CAPPluginCall) {
+    @objc func biometricStatus(_ call: CAPPluginCall) { deviceQueue.async { self.readBiometricStatus(call) } }
+
+    private func readBiometricStatus(_ call: CAPPluginCall) {
         let context = LAContext()
         var error: NSError?
         let available = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error)

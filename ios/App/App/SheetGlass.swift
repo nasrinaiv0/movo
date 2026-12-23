@@ -65,6 +65,8 @@ final class SheetGlass {
               !UIAccessibility.isReduceTransparencyEnabled,
               image.size.width.rounded() == web.bounds.width.rounded() else { return false }
         let container = UIView(frame: web.bounds)
+        // The material follows MOVO's own light or dark theme, not the iPhone's.
+        container.overrideUserInterfaceStyle = dark ? .dark : .light
         let page = UIImageView(image: image)
         page.frame = container.bounds
         page.contentMode = .scaleToFill

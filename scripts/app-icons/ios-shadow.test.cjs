@@ -38,8 +38,8 @@ test('the launch storyboard and privacy cover use the local MOVO mark and preser
   assert.match(scene, /UIImage\(named: "MOVOLoadingMark"\)/);
   assert.ok(scene.includes('cover.isOpaque = true'));
   const mark = fs.readFileSync(path.join(assets, 'MOVOLoadingMark.imageset', 'MOVOLoadingMark.svg'), 'utf8');
-  assert.deepEqual([...new Set(mark.match(/#[\da-f]{6}/gi))].sort(), ['#000000', '#10a866', '#bcc4ce']);
-  assert.doesNotMatch(mark, /<image|<script|href=|<text/i);
+  assert.deepEqual([...new Set(mark.match(/#[\da-f]{6}/gi))].sort(), ['#0b7a54', '#10a866', '#3dba78']);
+  assert.doesNotMatch(mark, /<image|<script|href=|<text|stroke/i);
   const entries = catalog('Splash.imageset');
   assert.deepEqual(entries.map(entry => entry.scale).sort(), ['1x', '2x', '3x']);
   for (const { filename } of entries) {
