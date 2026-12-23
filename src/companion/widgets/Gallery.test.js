@@ -2,7 +2,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Gallery from './Gallery';
 import * as bridge from './bridge';
-import { ids } from './catalog';
+import { cardIds, ids } from './catalog';
+import { nativePlatform } from '../../lib/platform';
 import { personal } from '../personal';
 import { dayKey } from '../../lib/format';
 import { poseFor, poseStyle } from './poses';
@@ -12,10 +13,12 @@ jest.mock('./bridge',()=>{
   const actual=jest.requireActual('./bridge');
   return {...actual,supportsWidgets:jest.fn(),getSurfaceStatus:jest.fn()};
 });
+jest.mock('../../lib/platform',()=>({...jest.requireActual('../../lib/platform'),nativePlatform:jest.fn()}));
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let root, node;
 beforeEach(()=>{
   localStorage.clear();
+  nativePlatform.mockReturnValue('web');
   bridge.supportsWidgets.mockReturnValue(false);
   bridge.getSurfaceStatus.mockResolvedValue({});
   node=document.createElement('div');
@@ -113,4 +116,67 @@ test('enter, resume and end a private spending session without any financial wri
   await click(button('End session'));
   expect(personal(c,'activities')).toEqual({});
   expect(node.querySelector('progress')).toBeNull();
+});
+
+const at=label=>node.querySelector('button[aria-label="'+label+'"]');
+const records=[
+  {id:'a',type:'expense',amount:250,date:dayKey(new Date()),account_id:'cash',category:'food',merchant:'Private shop'},
+  {id:'b',type:'income',amount:900,date:dayKey(new Date()),account_id:'cash',category:'income',merchant:'Employer'},
+  {id:'c',type:'expense',amount:80,date:dayKey(new Date()),account_id:'cash',category:'transport',merchant:'Jeepney'},
+];
+test('iPhone adds Financial planning and the mixed widget, and draws the detailed cards',async()=>{
+  nativePlatform.mockReturnValue('ios');
+  const c={...ctx,txs:records,toBase:n=>n};
+  await act(async()=>root.render(<Gallery c={c} initial="flow" onClose={()=>{}}/>));
+  expect(node.querySelector('.wg-nav').textContent).toContain('2 / 26');
+  expect(cardIds()).toHaveLength(26);
+  // A new card hides its amounts, here too.
+  expect(node.querySelector('.wd-face')).toBeNull();
+  expect(node.querySelector('.wg-face').textContent).toContain('••••');
+  await click(at('Show amounts'));
+  expect(node.querySelectorAll('.wd-bars > i')).toHaveLength(14);
+  const range=node.querySelector('option[value="week"]').closest('select');
+  await act(async()=>{Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(range,'month');
+    range.dispatchEvent(new Event('change',{bubbles:true}));});
+  expect(node.querySelectorAll('.wd-bars > i')).toHaveLength(12);
+  await click(button('Save'));
+  expect(personal(c,'widgets').cards.flow).toMatchObject({range:'month',privacy:false,names:false});
+});
+test('names of shops stay off until the switch, and the web has no such switch',async()=>{
+  const c={...ctx,txs:records,toBase:n=>n};
+  await act(async()=>root.render(<Gallery c={c} initial="recent" onClose={()=>{}}/>));
+  await click(at('Show amounts'));
+  expect(at('Show names of shops and bills')).toBeNull();
+  expect(node.querySelector('.wd-face')).toBeNull();
+  nativePlatform.mockReturnValue('ios');
+  await act(async()=>root.render(<Gallery key="ios" c={c} initial="recent" onClose={()=>{}}/>));
+  await click(at('Show amounts'));
+  expect(node.querySelector('.wd-lines').textContent).toMatch(/Food & Dining/);
+  expect(node.querySelector('.wd-lines').textContent).not.toMatch(/Private shop/);
+  await click(at('Show names of shops and bills'));
+  expect(node.querySelector('.wd-lines').textContent).toMatch(/Private shop/);
+});
+test('a mixed widget keeps at least one part, and remembers the parts and the shuffle',async()=>{
+  nativePlatform.mockReturnValue('ios');
+  const c={...ctx,txs:records,toBase:n=>n};
+  await act(async()=>root.render(<Gallery c={c} initial="mix" onClose={()=>{}}/>));
+  const parts=()=>Array.from(node.querySelectorAll('.wg-parts button'));
+  const on=()=>parts().filter(b=>b.getAttribute('aria-pressed')==='true');
+  expect(parts()).toHaveLength(10);
+  while(on().length>1)await click(on()[0]);
+  expect(on()[0].disabled).toBe(true);
+  await click(parts().find(b=>b.textContent==='Money flow'));
+  await click(at('Shuffle'));
+  await click(button('Save'));
+  expect(personal(c,'widgets').cards.mix).toMatchObject({shuffle:false,privacy:true});
+  expect(personal(c,'widgets').cards.mix.parts).toHaveLength(2);
+  expect(personal(c,'widgets').cards.mix.parts[0]).toBe('flow');
+});
+test('only the iPhone gallery says what to ask Siri',async()=>{
+  await act(async()=>root.render(<Gallery c={ctx} initial="gallery" onClose={()=>{}}/>));
+  expect(node.querySelector('.wg-siri')).toBeNull();
+  nativePlatform.mockReturnValue('ios');
+  await act(async()=>root.render(<Gallery key="ios" c={ctx} initial="gallery" onClose={()=>{}}/>));
+  expect(node.querySelector('.wg-siri').getAttribute('lang')).toBe('en');
+  expect(node.querySelectorAll('.wg-siri li')).toHaveLength(6);
 });

@@ -5,10 +5,20 @@ enum ProjectionError: Error { case unavailable }
 enum MOVOCardPolicy {
     static let keys = ["daily", "flow", "worth", "spending", "recent", "quick", "assets", "goals",
                        "limits", "plans", "bills", "renewals", "debt", "emergency", "payday", "safe",
-                       "investments", "calendar", "categories", "heatmap", "challenge", "insights", "forecast", "companion"]
+                       "investments", "calendar", "categories", "heatmap", "challenge", "insights", "forecast", "companion",
+                       "planning", "mix"]
     static let signs = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio",
                         "sagittarius", "capricorn", "aquarius", "pisces"]
     static let sessions = ["shopping", "grocery", "travel", "challenge", "event", "savings"]
+    static let tones = ["plain", "in", "out", "alert"]
+    /// The picture beside a line, by the name src/companion/widgets/detail.js gives it.
+    static let symbols = [
+        "food": "fork.knife", "transport": "car.fill", "housing": "house.fill", "bills": "bolt.fill", "shopping": "bag.fill",
+        "health": "cross.case.fill", "personal_care": "scissors", "entertainment": "ticket.fill", "travel": "airplane",
+        "education": "book.fill", "financial": "building.columns.fill", "other": "square.grid.2x2.fill",
+        "income": "arrow.down.left", "wallet": "wallet.pass.fill", "layers": "square.stack.3d.up.fill", "calendar": "calendar",
+        "bank": "building.columns.fill", "person": "person.fill", "target": "target", "renew": "arrow.triangle.2.circlepath",
+    ]
     static func url(_ key: String) -> URL {
         let route = keys.contains(key) || ["income", "session"].contains(key) ? key : "gallery"
         // The route is one of the fixed ASCII literals above.
@@ -29,6 +39,19 @@ enum MOVOCardPolicy {
     }
 }
 
+/// One line of a card, such as a transaction, a planning figure or a slice of the donut.
+struct MOVOCardLine: Codable, Hashable {
+    let label, value, note, symbol, tone: String
+    let share: Int
+
+    static let fields: Set<String> = ["label", "value", "note", "symbol", "tone", "share"]
+    var valid: Bool {
+        MOVOCardPolicy.clean(label, count: 40) && MOVOCardPolicy.clean(value, count: 54) &&
+            MOVOCardPolicy.clean(note, count: 40, blank: true) && MOVOCardPolicy.tones.contains(tone) &&
+            (symbol.isEmpty || MOVOCardPolicy.symbols[symbol] != nil) && (0...100).contains(share)
+    }
+}
+
 /// The only values shared with WidgetKit are already formatted display strings,
 /// normalized graph heights, localization, and a small set of artwork choices.
 struct MOVOCard: Codable, Hashable {
@@ -41,14 +64,17 @@ struct MOVOCard: Codable, Hashable {
     var estimate: Bool?
     var pose: String?
     var garden: Bool?
+    var items: [MOVOCardLine]?
+    var labels: [String]?
 
     static let fields: Set<String> = ["key", "title", "accent", "theme", "style", "sign", "hidden"]
-    static let details: Set<String> = ["primary", "secondary", "detail", "points", "estimate", "pose", "garden"]
+    static let details: Set<String> = ["primary", "secondary", "detail", "points", "estimate", "pose", "garden", "items", "labels"]
     var masked: MOVOCard {
         MOVOCard(key: key, title: title, accent: accent, theme: theme, style: style, sign: sign, hidden: true)
     }
 
-    func validated(keys: Set<String>) -> Bool {
+    func validated(_ raw: [String: Any]) -> Bool {
+        let keys = Set(raw.keys)
         guard MOVOCardPolicy.keys.contains(key), MOVOCardPolicy.signs.contains(sign),
               MOVOCardPolicy.clean(title, count: 80), ["leaf", "sky", "berry", "clay"].contains(accent),
               ["system", "light", "dark", "tinted", "transparent"].contains(theme),
@@ -56,7 +82,10 @@ struct MOVOCard: Codable, Hashable {
         if hidden { return keys == Self.fields }
         guard keys == Self.fields.union(Self.details), let points, points.count <= 90,
               points.allSatisfy({ (0...100).contains($0) }), estimate != nil, garden != nil,
-              let pose, ["rest", "umbrella"].contains(pose) else { return false }
+              let pose, ["rest", "umbrella"].contains(pose),
+              let items, items.count <= 8, items.allSatisfy(\.valid),
+              let lines = raw["items"] as? [[String: Any]], lines.allSatisfy({ Set($0.keys) == MOVOCardLine.fields }),
+              let labels, labels.count <= 14, labels.allSatisfy({ MOVOCardPolicy.clean($0, count: 8) }) else { return false }
         return MOVOCardPolicy.clean(primary, count: 54) && MOVOCardPolicy.clean(secondary, count: 54, blank: true) &&
             MOVOCardPolicy.clean(detail, count: 94, blank: true)
     }
@@ -74,32 +103,50 @@ struct MOVOCard: Codable, Hashable {
     }
 }
 
+/// The parts of a mixed widget, each with its own choice to show or hide amounts.
+struct MOVOCardMix: Codable, Hashable {
+    let shuffle: Bool
+    let rows: [MOVOCard]
+}
+
 struct MOVOCardPacket: Codable, Hashable {
     let version: Int
     let issued, expires: Int64
     let rows: [MOVOCard]
+    /// The mascots this person's plan includes.
+    let signs: [String]
+    var mix: MOVOCardMix?
     var updated: Date { Date(timeIntervalSince1970: Double(issued) / 1000) }
     var expiry: Date { Date(timeIntervalSince1970: Double(expires) / 1000) }
 
     static func decode(_ data: Data, now: Date = Date()) throws -> MOVOCardPacket {
         guard data.count <= 49152,
-              let dictionary = try JSONSerialization.jsonObject(with: data) as? [String:Any],
-              Set(dictionary.keys) == ["version", "issued", "expires", "rows"],
-              let raw = dictionary["rows"] as? [[String:Any]], (1...24).contains(raw.count)
+              let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              Set(raw.keys).union(["mix"]) == ["version", "issued", "expires", "rows", "signs", "mix"]
         else { throw ProjectionError.unavailable }
         let packet = try JSONDecoder().decode(MOVOCardPacket.self, from: data)
-        guard packet.version == 1, MOVOCardPolicy.current(packet.issued, packet.expires, now: now),
-              Set(packet.rows.map(\.key)).count == raw.count, packet.rows.count == raw.count,
-              zip(packet.rows, raw).allSatisfy({ $0.0.validated(keys: Set($0.1.keys)) })
+        guard packet.version == 2, MOVOCardPolicy.current(packet.issued, packet.expires, now: now),
+              valid(packet.rows, raw["rows"]), !packet.signs.isEmpty, packet.signs.allSatisfy(MOVOCardPolicy.signs.contains),
+              packet.rows.contains(where: { $0.key == "mix" }) == (packet.mix != nil)
         else { throw ProjectionError.unavailable }
+        if let mix = packet.mix {
+            guard let parts = raw["mix"] as? [String: Any], Set(parts.keys) == ["shuffle", "rows"],
+                  valid(mix.rows, parts["rows"]), !mix.rows.contains(where: { $0.key == "mix" })
+            else { throw ProjectionError.unavailable }
+        }
         return packet
+    }
+    private static func valid(_ cards: [MOVOCard], _ value: Any?) -> Bool {
+        guard let raw = value as? [[String: Any]], (1...MOVOCardPolicy.keys.count).contains(raw.count),
+              cards.count == raw.count, Set(cards.map(\.key)).count == raw.count else { return false }
+        return zip(cards, raw).allSatisfy { $0.0.validated($0.1) }
     }
 }
 
 /// What the shared folder holds when a widget asks. iOS cannot open the file while the phone is locked.
 enum MOVOCardFile {
     case missing, locked
-    case lapsed([MOVOCard])
+    case lapsed([MOVOCard], signs: [String])
     case current(MOVOCardPacket)
 
     static func read(_ data: Data, now: Date = Date()) -> MOVOCardFile {
@@ -107,7 +154,16 @@ enum MOVOCardFile {
         // After its hour only the look of a card is left: its title, colours and mascot. Never an amount.
         guard let old = try? JSONDecoder().decode(MOVOCardPacket.self, from: data),
               let packet = try? MOVOCardPacket.decode(data, now: old.updated) else { return .missing }
-        return .lapsed(packet.rows.map(\.masked))
+        return .lapsed(packet.rows.map(\.masked), signs: packet.signs)
+    }
+
+    /// The mascots a widget may use. Nil while nothing can be read: the choice made earlier then stays as it is.
+    var signs: [String]? {
+        switch self {
+        case .missing, .locked: return nil
+        case .lapsed(_, let signs): return signs
+        case .current(let packet): return packet.signs
+        }
     }
 }
 
@@ -118,6 +174,7 @@ struct MOVOCardFace: Equatable {
     let card: MOVOCard?
     let current: Bool
 
+    init(part card: MOVOCard, current: Bool) { self.init(key: card.key, card: card, current: current) }
     private init(key: String, card: MOVOCard?, current: Bool) {
         self.key = key
         self.card = card
@@ -126,7 +183,7 @@ struct MOVOCardFace: Equatable {
     init(_ key: String, _ file: MOVOCardFile) {
         switch file {
         case .missing, .locked: self.init(key: key, card: nil, current: false)
-        case .lapsed(let cards): self.init(key: key, card: cards.first { $0.key == key }?.masked, current: false)
+        case .lapsed(let cards, _): self.init(key: key, card: cards.first { $0.key == key }?.masked, current: false)
         case .current(let packet):
             let card = packet.rows.first { $0.key == key }
             self.init(key: key, card: card, current: card != nil)

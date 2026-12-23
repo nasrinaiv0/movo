@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { personal } from '../personal';
+import { destination, detailed, widgetAccess } from './catalog';
 import { validLaunch } from './routes';
 
 // A public link opens a review or a navigation surface in the already active
@@ -10,12 +11,15 @@ export default function useWidgetLaunch(c,request,consume,ready) {
     if(!validLaunch(request,c.workspaceEpoch)){consume(null);return;}
     if(!ready||document.hidden||!c.profileCurrent())return;
     consume(null);
+    let cards;
+    try{cards=personal(c,'widgets')?.cards||{};}catch{return;}
     if(request.key==='quick'||request.key==='income'){
-      let config;
-      try{config=personal(c,'widgets')?.cards?.quick;}catch{return;}
-      c.blankEntry(request.key==='income'?'income':'expense',config?.wallet);
+      c.blankEntry(request.key==='income'?'income':'expense',cards.quick?.wallet);
       return;
     }
-    c.openGallery(request.key);
+    // On iPhone a card in use opens its own screen. One that is not set up, not in the plan or hidden opens its gallery page.
+    const used=detailed()&&c.show&&(cards[request.key]||cards.mix);
+    if(used&&request.key!=='mix'&&widgetAccess(request.key,c.entitlement))destination(request.key,c,cards[request.key]);
+    else c.openGallery(request.key);
   },[c,request,consume,ready]);
 }

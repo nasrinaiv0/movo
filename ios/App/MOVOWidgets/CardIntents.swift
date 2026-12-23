@@ -13,6 +13,18 @@ struct HideMOVOAmounts: AppIntent {
     }
 }
 
+/// Shows other parts in a mixed widget. iOS draws the tapped widget again when this ends.
+@available(iOS 17.0, *)
+struct ShuffleMOVOMix: AppIntent {
+    static var title: LocalizedStringResource = "Shuffle"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        try MOVOCardStore.shuffle()
+        return .result()
+    }
+}
+
 @available(iOS 18.0, *)
 enum MOVOControlDestination: String, AppEnum {
     case quick

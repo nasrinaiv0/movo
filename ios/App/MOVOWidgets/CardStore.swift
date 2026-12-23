@@ -43,6 +43,19 @@ enum MOVOCardStore {
         catch let error as CocoaError where error.code == .fileNoSuchFile { return }
     }
 
+    /// How often Shuffle was tapped, in its own small file. It says nothing about the person or their records.
+    private static func turns() throws -> URL {
+        try location().deletingLastPathComponent().appendingPathComponent("mix-turn", isDirectory: false)
+    }
+    static func turn() -> Int {
+        guard let url = try? turns(), let text = try? String(contentsOf: url, encoding: .utf8), let count = Int(text),
+              (0..<1_000_000).contains(count) else { return 0 }
+        return count
+    }
+    static func shuffle() throws {
+        try Data(String((turn() + 1) % 1_000_000).utf8).write(to: turns(), options: .atomic)
+    }
+
     /// A Home Screen action can only reduce disclosure. If the phone races this
     /// action, never copy any values or a stale card list back into the group.
     static func hide() throws { try clear() }

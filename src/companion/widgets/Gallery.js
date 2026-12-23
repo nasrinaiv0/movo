@@ -8,11 +8,12 @@ import { allowances } from '../access';
 import { signFor } from '../Companion';
 import { useFrame } from '../finance/frame';
 import { storePersonal, usePersonal } from '../personal';
-import { accents, categories, cleanConfig, dated, destination, ids, patterns, periods, scoped, signs,
-  sizes, themes, widgetAccess } from './catalog';
-import { widgetModel } from './data';
+import { accents, cardIds, categories, cleanConfig, dated, destination, detailed, mixParts, named, patterns, periods, ranges, scoped,
+  signs, sizes, themes, titleOf, widgetAccess } from './catalog';
+import { mixOf, widgetModel } from './data';
 import { privacyRequired, supportsWidgets, getSurfaceStatus } from './bridge';
 import Preview from './Preview';
+import { drawsDetail } from './DetailPreview';
 import SessionForm from './SessionForm';
 import { useSession, endTime } from './useSession';
 import './gallery.css';
@@ -40,6 +41,20 @@ function Switch({label,value,onChange,disabled=false}) {
   return <div className="wg-switch"><span>{label}</span><Toggle label={label} checked={value} disabled={disabled} onChange={onChange}/></div>;
 }
 
+/** The parts of a mixed widget. The last one stays: an empty widget has nothing to show. */
+function Parts({c,x,update}) {
+  const chosen=mixOf(c,x);
+  const flip=key=>update({parts:mixParts.filter(part=>part===key?!chosen.includes(key):chosen.includes(part))});
+  return <><div className="wg-parts" role="group" aria-label={titleOf('mix')}>
+    {mixParts.filter(key=>widgetAccess(key,c.entitlement)).map(key=>{
+      const on=chosen.includes(key);
+      return <button type="button" key={key} aria-pressed={on} disabled={on&&chosen.length===1} onClick={()=>flip(key)}>
+        {on&&<Icon name="check" size={15}/>}{titleOf(key)}</button>;
+    })}
+  </div>
+  <Switch label={tr('Shuffle')} value={x.shuffle} onChange={shuffle=>update({shuffle})}/></>;
+}
+
 function Controls({id,f,c,x,update,protectedDevice}) {
   const field=(name,label,values)=><Field name={name} label={label} values={values} value={x[name]} onChange={update}/>;
   const goals=['goals','emergency','plans'].includes(id)?['goals','plans'].filter(area=>area===id||id==='emergency')
@@ -47,10 +62,15 @@ function Controls({id,f,c,x,update,protectedDevice}) {
   const groups=id==='limits'?f?.budgets.map(b=>b.category):f?.rows.filter(t=>t.type==='expense').map(t=>t.category);
   const codes=KNOWN_CURRENCIES.filter(k=>c.fx?.live&&c.fx?.rates?.[k]>0&&k!==c.base);
   const access=allowances(c.entitlement);
+  const apple=detailed(),mix=id==='mix',parts=mix?mixOf(c,x):[id];
+  const flow=apple&&parts.includes('flow');
+  const spans=ranges.map(key=>[key,{day:tr('Days'),week:tr('Weeks'),month:tr('Months')}[key]]);
   return <>
+    {mix&&<Parts c={c} x={x} update={update}/>}
     <section className="wg-controls">
-      {scoped.has(id)&&field('wallet',tr('Wallet'),[['',tr('All')],...(f?.accounts||[]).map(a=>[a.id,a.name])])}
-      {dated.has(id)&&field('period',tr('Period'),periods)}
+      {parts.some(key=>scoped.has(key))&&field('wallet',tr('Wallet'),[['',tr('All')],...(f?.accounts||[]).map(a=>[a.id,a.name])])}
+      {(mix?parts.some(key=>dated.has(key)&&key!=='flow'):dated.has(id)&&!flow)&&field('period',tr('Period'),periods)}
+      {flow&&field('range',titleOf('flow'),spans)}
       {(categories.has(id)||id==='limits')&&field('category',tr('Category'),[['',tr('All')],...[...new Set(groups||[])].filter(Boolean).map(name=>[name,tr(name)])])}
       {!['payday','challenge','quick','companion'].includes(id)&&
         field('currency',tr('Currency'),[['',c.base],...codes.map(code=>[code,code])])}
@@ -70,6 +90,7 @@ function Controls({id,f,c,x,update,protectedDevice}) {
     </section>
     {id==='companion'&&<Switch label={tr('Garden')} value={x.garden} onChange={garden=>update({garden})}/>}
     {id==='insights'&&<Switch label={tr('Same days last week')} value={x.insights} onChange={insights=>update({insights})}/>}
+    {apple&&parts.some(key=>named.has(key))&&<Switch label={tr('Show names of shops and bills')} value={x.names} onChange={names=>update({names})}/>}
     <Switch label={tr('Show amounts')} value={!protectedDevice&&!x.privacy} disabled={protectedDevice}
       onChange={show=>update({privacy:!show})}/>
     <p>{protectedDevice?tr('Protected accounts always hide widget data.'):
@@ -87,8 +108,18 @@ function Tips({active}) {
     <p>{tr('Widgets show the active account. Open MOVO to refresh. Amounts expire within one hour.')}</p>
   </details>;
 }
+// Spoken as written: the phrases of MOVOAppShortcuts in ios/App/App/MOVOAppIntents.swift are English only.
+const siri=['Show my money flow in MOVO','Show my recent transactions in MOVO','Show my spending breakdown in MOVO',
+  'Show my upcoming renewals in MOVO','Show my financial planning in MOVO','Hide my balances in MOVO'];
+function SiriTips() {
+  return <details className="wg-tips"><summary>{tr('Ask Siri')}</summary>
+    <p>{tr('Say these in English. Siri opens the page in MOVO and never reads your amounts aloud.')}</p>
+    <ul className="wg-siri" lang="en" dir="ltr">{siri.map(phrase=><li key={phrase}>“{phrase}”</li>)}</ul>
+  </details>;
+}
 
 export default function Gallery({c,initial,onClose,actorLabel}) {
+  const ids=cardIds(),count=ids.length;
   const settings=usePersonal(c,'widgets');
   const [session,setSession]=useState(initial==='session');
   const current=useSession(c);
@@ -110,6 +141,9 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
   const x=cleanConfig(c,draft);
   const model=id?widgetModel(id,c,f,x,sign):null;
   const checked=!!(settings?.enabled&&active);
+  const hide=protectedDevice||x.privacy;
+  // The card itself already says it all.
+  const drawn=!!model&&!hide&&drawsDetail(model);
   useEffect(()=>{
     let running=true;
     getSurfaceStatus().then(value=>{if(running)setDevice(value||{});});
@@ -158,7 +192,7 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
       {active&&<Switch label={tr('Home Screen')} value={checked} onChange={enabled=>save({enabled})}
         disabled={!settings||!ids.some(key=>cards[key]&&allowed.includes(key))}/>}
       {active&&!Object.keys(cards).length&&<p>{tr('Save a card before turning on widgets.')}</p>}
-      <div className="wg-nav wg-gallery-links"><Tips active={active}/>
+      <div className="wg-nav wg-gallery-links"><Tips active={active}/>{detailed()&&<SiriTips/>}
         <button type="button" onClick={()=>{setSession(true);focus();}}>
           {tr('Spending session')}{current?' · '+endTime(c,current.expires):''}<Icon name="chevron" size={16}/>
         </button>
@@ -169,7 +203,7 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
       </div>
       </>:<div className="wg-nav">
         <button type="button" onClick={()=>pick('')}><Icon name="back" size={18}/>{tr('Widget gallery')}</button>
-        <span>{ids.indexOf(id)+1} / 24</span>
+        <span>{ids.indexOf(id)+1} / {count}</span>
       </div>}
       {error&&<p role="alert">{error}</p>}
       {saved&&<p role="status">{saved}</p>}
@@ -188,11 +222,11 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
         <div className="wg-tabs wg-size" role="group" aria-label={tr('Preview')}>
           {sizes.map(key=><button type="button" key={key} aria-pressed={key===size} onClick={()=>setSize(key)}>{names()[key]}</button>)}
         </div>
-        <Preview model={model} size={size} hide={(protectedDevice||x.privacy)&&model.state==='ready'}/>
+        <Preview model={model} size={size} hide={hide&&model.state==='ready'}/>
         {model.state==='locked'?<button className="secondary-button" type="button" onClick={c.openPlans}>{tr('View plans')}</button>:<>
           {model.state==='ready'&&<div className="wg-more">
-            <div><span>{tr('Preview')} · {tr('On this device')}</span><b dir="auto">{model.primary}</b></div>
-            {model.local?.map(([name,n],i)=><div key={i}><span dir="auto">{name}</span><b dir="auto">{n}</b></div>)}
+            {!drawn&&<div><span>{tr('Preview')} · {tr('On this device')}</span><b dir="auto">{model.primary}</b></div>}
+            {!drawn&&model.local?.map(([name,n],i)=><div key={i}><span dir="auto">{name}</span><b dir="auto">{n}</b></div>)}
             {model.estimate&&<small>{tr('Estimate')} · {tr('Exchange rates')} {model.asOf}</small>}
           </div>}
           <Controls id={id} f={f} c={c} x={x} update={change} protectedDevice={protectedDevice}/>
@@ -204,11 +238,11 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
           {id==='quick'?<div className="wg-actions">
             <button type="button" className="secondary-button" onClick={()=>go('expense')}>{tr('Expense')}</button>
             <button type="button" className="secondary-button" onClick={()=>go('income')}>{tr('Income')}</button>
-          </div>:<button type="button" className="link-button" onClick={()=>go()}>{tr('View')} · {model.title}</button>}
+          </div>:id!=='mix'&&<button type="button" className="link-button" onClick={()=>go()}>{tr('View')} · {model.title}</button>}
         </>}
         <div className="wg-foot">
-          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+23)%24])}>{tr('Previous')}</button>
-          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+1)%24])}>{tr('Next')}</button>
+          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+count-1)%count])}>{tr('Previous')}</button>
+          <button type="button" onClick={()=>pick(ids[(ids.indexOf(id)+1)%count])}>{tr('Next')}</button>
         </div>
       </>}
     </div>

@@ -12,8 +12,8 @@ const projectPath = 'ios/App/App.xcodeproj';
 const groupKey = 'com.apple.security.application-groups';
 const preview = { extension: APP + '.simulator.cards', group: 'group.invalid.movo.simulator', simulator:true };
 const languages = ['en','fil','ar','zh','es','it','de','fr','pt','ja','ko','hi'];
-const shared = ['CardPacket.swift','CardStore.swift','AllowanceAttributes.swift','CardIntents.swift'];
-const sources = [...shared,'Widgets.swift','LiveActivity.swift'];
+const shared = ['CardPacket.swift','CardMix.swift','CardStore.swift','AllowanceAttributes.swift','CardIntents.swift'];
+const sources = [...shared,'Cards.swift','Widgets.swift','LiveActivity.swift'];
 const plugin = 'MovoWidgetsPlugin.swift';
 const quoted = JSON.stringify;
 
@@ -33,12 +33,16 @@ function parameters(input) {
 }
 
 function nativeResources(dir) {
-  const titles = fs.readFileSync(path.join(root,'src/companion/widgets/catalog.js'),'utf8')
-    .split('export const labels=()=>({')[1].split('});')[0];
-  const list = Array.from(titles.matchAll(/tr\('([^']+)'\)/g), m=>m[1]);
-  assert.equal(list.length,24);
+  const catalog = fs.readFileSync(path.join(root,'src/companion/widgets/catalog.js'),'utf8');
+  const titles = name => Array.from(catalog.split('export const '+name+'=()=>({')[1].split('});')[0]
+    .matchAll(/tr\('([^']+)'\)/g), m=>m[1]);
+  const list = [...titles('labels'),...titles('appleLabels')];
+  assert.equal(list.length,26);
+  const signs = catalog.split('export const signs=[')[1].split('];')[0].match(/[a-z]+/g).map(id=>id[0].toUpperCase()+id.slice(1));
+  assert.equal(signs.length,12);
   const keys = [...new Set([...list,'Expense','Income','Remaining','Spending','Savings','Hide balances',
-    'Widget gallery','Add transaction','Open MOVO to see this card','See a MOVO card at a glance.','MOVO'])];
+    'Widget gallery','Add transaction','Open MOVO to see this card','See a MOVO card at a glance.','MOVO',
+    ...signs,'Mascot','As in MOVO','No mascot','Shuffle'])];
   const regions=[];
   for (const code of languages) {
     const locale = code==='en' ? {} : JSON.parse(fs.readFileSync(path.join(root,'src/i18n/locales',code+'.json')));

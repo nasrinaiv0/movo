@@ -121,6 +121,7 @@ import SearchOverlay from './components/SearchOverlay';
 import TransactionSheet from './components/TransactionSheet';
 import ShortcutReview from './components/ShortcutReview';
 import useShortcutInbox from './lib/useShortcutInbox';
+import { openShortcutPage } from './lib/shortcutPages';
 import { readShortcutDraft, shortcutForm, shortcutAccounts, validShortcutAccounts } from './lib/shortcutDraft';
 import AccountSheet from './components/AccountSheet';
 import AccountDetailsSheet from './components/AccountDetailsSheet';
@@ -3767,7 +3768,7 @@ function App() {
       if (!c.workspaceReady) return;
       if (request.kind === 'widgetQuick') { c.blankEntry('expense'); return; }
       if (request.kind === 'scanner') { c.openScanner(); return; }
-      if (request.kind === 'planning') { go('FinancialPlanning'); return; }
+      if (openShortcutPage(request.kind, c)) return;
       if (request.kind === 'accounts') { if (c.openProfiles) c.openProfiles(); else go('Profile'); return; }
       if (['voiceRoom','ask','spending','allowance','bills'].includes(request.kind)) {
         c.openVoice(request.kind, request.question);

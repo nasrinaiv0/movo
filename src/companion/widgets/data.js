@@ -1,21 +1,17 @@
 import { t as tr } from '../../lib/i18n';
 import { categoryMatches } from '../../lib/spendingLimits';
-import { categoryOf } from '../../lib/categories';
 import { cachedMarket } from '../../lib/crypto';
 import { normalizeCryptoHolding } from '../../lib/cryptoPortfolio';
 import { coverage, flow, groupSpending, windowFor } from '../finance/frame';
 import { civilDay, currencyText, digits, safe, shiftDay, total } from '../units';
-import { categories, cleanConfig, dated, ids, labels, scoped, signs, widgetAccess } from './catalog';
+import { categories, cardIds, cleanConfig, dated, detailed, mixParts, scoped, signs, titleOf, widgetAccess } from './catalog';
+import { cardDetail } from './detail';
+import { publicCategory, short } from './text';
 
 const unit=(v,maximum)=>Math.max(0,Math.min(100,Math.round(v*100/Math.max(1,maximum))));
 const duration=(from,until)=>civilDay(until)-civilDay(from);
 const labelPeriod=p=>({today:tr('Today'),week:tr('This week'),month:tr('This month'),lastMonth:tr('Last month'),year:tr('This year')})[p];
 const minus='−';
-const short=(text,length=54)=>typeof text==='string'?Array.from(text.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu,' ')).slice(0,length).join(''):'';
-const publicCategory=entry=>{
-  const cat=categoryOf(entry);
-  return tr(cat?.custom?'Other':cat?.label||'Other');
-};
 
 // Avoid floating multiplication and double-rounding for fractional crypto units and FX.
 function parts(value) {
@@ -83,7 +79,7 @@ function challenge(frame,rows) {
   const last7=Array.from({length:7},(_,i)=>shiftDay(frame.today,i-7));
   return item(String(count)+(count===3660?'+':''),tr('Days'),last7.map(day=>day>=first&&!days.has(day)?1:0),tr('Through yesterday'));
 }
-export function widgetContent(key,c,f,x) {
+export function widgetContent(key,c,f,x,apple=false) {
   const money=formatter(c,f,x.currency);
   if(scoped.has(key)&&x.wallet&&!f.accounts.some(a=>a.id===x.wallet))return null;
   const rows=scoped.has(key)&&x.wallet?f.rows.filter(r=>r.wallet===x.wallet):f.rows;
@@ -93,6 +89,14 @@ export function widgetContent(key,c,f,x) {
   const [start,end]=windowFor(f.today,period);
   const periodName=labelPeriod(period);
   const income=tr('Income'),expenses=tr('Expenses');
+  if(apple) {
+    const detail=cardDetail(key,{c,f,x,rows:chosen,start,end,periodName,money});
+    if(detail===null)return null;
+    if(detail) {
+      const plain=key==='planning'?item(''):widgetContent(key,c,f,x);
+      return plain&&{...plain,...detail};
+    }
+  }
   switch(key) {
     case 'daily': {
       const day=flow(chosen,f.today,f.today);
@@ -187,23 +191,34 @@ export function widgetContent(key,c,f,x) {
   }
 }
 
-export function widgetModel(key,c,f,options,defaultSign,now=Date.now()) {
-  if(!ids.includes(key))throw new Error('widget');
+/** The parts of a mixed widget that this person may see: their own choice, or a balanced start. */
+export function mixOf(c,x,now=Date.now()) {
+  const allowed=keys=>keys.filter(key=>widgetAccess(key,c.entitlement,now));
+  const own=allowed(x.parts);
+  if(own.length)return own;
+  const start=allowed(['flow','recent','planning','categories','renewals']);
+  return start.length>1?start:allowed(mixParts).slice(0,5);
+}
+export function widgetModel(key,c,f,options,defaultSign,now=Date.now(),apple=detailed()) {
+  if(!cardIds(apple).includes(key))throw new Error('widget');
   const x=cleanConfig(c,options,now);
-  const title=labels()[key];
+  const title=titleOf(key);
   const sign=x.sign|| (signs.includes(defaultSign)?defaultSign:'aries');
   const shell={key,title,sign,theme:x.theme,accent:x.accent,style:['calendar','heatmap'].includes(key)?'tiles':x.style,garden:key==='companion'&&x.garden};
   if(!widgetAccess(key,c.entitlement,now))return {...shell,state:'locked'};
   if(!c.workspaceReady||!c.show||!c.profileCurrent()||!f||f.owner!==(c.session?.user?.id||null)||
       f.epoch!==c.workspaceEpoch||f.today!==c.today||f.code!==c.base)return {...shell,state:'hidden'};
+  if(key==='mix')return {...shell,state:'ready',primary:'',secondary:'',detail:'',points:[],shuffle:x.shuffle,
+    parts:mixOf(c,x,now).map(part=>widgetModel(part,c,f,x,sign,now,apple))};
   try {
-    const info=widgetContent(key,c,f,x);
+    const info=widgetContent(key,c,f,x,apple);
     if(!info)return {...shell,state:'empty'};
     const max=Math.max(1,...info.points);
     const points=info.points.length===1&&['limits','plans','goals','companion','emergency'].includes(key)?info.points:
-      info.points.map(n=>unit(n,max));
+      info.points.map(n=>apple&&n>0?Math.max(1,unit(n,max)):unit(n,max));
     const fx=f.converted||x.currency&&x.currency!==f.code;
     return {...shell,state:'ready',primary:short(info.primary),secondary:short(info.secondary),detail:short(info.detail,94),
-      points,local:info.local,estimate:!!fx,asOf:fx?(c.fx?.live&&c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):f.rateDate||''):'',pose:key==='companion'&&coverage(f,7).remaining<0?'umbrella':'rest'};
+      points,local:info.local,estimate:!!fx,asOf:fx?(c.fx?.live&&c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):f.rateDate||''):'',pose:key==='companion'&&coverage(f,7).remaining<0?'umbrella':'rest',
+      ...(apple?{items:info.items||[],labels:info.labels||[]}:{})};
   } catch{return {...shell,state:'empty'};}
 }

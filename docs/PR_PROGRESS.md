@@ -1,3 +1,7 @@
+## 2026-12-23 — iPhone widgets with real layouts, a mixed widget and more Siri pages
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widgets-siri.md). Money flow, recent transactions, planning, the spending donut and renewals get their own layouts, and a mixed widget combines them with a shuffle button. Names of shops stay off until the person turns them on. Siri opens eight more pages and can hide balances, never reads amounts. A Mac still has to compile the Swift drawing. Not merged or released.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
 
 Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default, which two release tests now check. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. The widgets compile on a hosted Mac, and their first pictures led to five layout fixes. No signed build with widgets exists yet, and no real phone has shown one.
