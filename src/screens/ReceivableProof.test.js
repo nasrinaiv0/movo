@@ -163,7 +163,7 @@ test.each(['owner','epoch','lock'])('a change of %s while awaiting the posting d
 });
 test('settled receivables accept proof in both directions without any ledger write',async()=>{
   repo.listReceivables.mockResolvedValue([{...row,status:'settled',outstanding_amount:0}]);
-  await render();expect(action('Collect').disabled).toBe(true);
+  await render();expect(action('Collect')).toBeUndefined();
   await click(action('Receipts'));
   for(const [label,target] of [['Attach sent receipt','opening'],['Attach received receipt',event]]){
     await choose(label);await click(action('Save receipt'));

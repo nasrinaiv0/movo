@@ -439,3 +439,4 @@ body:has(.occ-plan-dialog[open]){overflow:hidden}
 .occ-root .occ-activity :is(th,td) { white-space:normal; overflow-wrap:anywhere; padding-inline:4px }
 .occ-root .occ-activity th[scope=row] { text-transform:none; font-size:inherit; text-align:start }
 .occ-root .occ-records td:first-child { white-space:normal; overflow-wrap:anywhere }
+.occ-icon-toggle img{flex:none;border-radius:23%}

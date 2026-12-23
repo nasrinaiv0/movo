@@ -3,18 +3,19 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
 const path = require('node:path');
-const { res, checkIcon } = require('./android-launcher.cjs');
+const { res, checkIcon, checkPlainIcon } = require('./android-launcher.cjs');
 const read = p => fs.readFileSync(path.join(res, p), 'utf8');
 
-test('default launcher matches Shadow HD for every density, mask and Android version', () => {
-  checkIcon('ic_launcher', 'ic_launcher_background', '9f3f382082792f9fb9aed3c3e20a11871eedf4b9ed0fbbdec5ec785549bd656c');
+test('default launcher matches the reviewed icon for every density, mask and Android version', () => {
+  checkIcon('ic_launcher');
+  checkPlainIcon('ic_launcher');
   assert.match(read('values/ic_launcher_background.xml'), /#FFFFFF/i);
 });
 
-test('API 33 themed layer retains its single-colour vector and canonical proportions', () => {
+test('API 33 themed layer retains its single-colour vector and the same size as the colour icon', () => {
   const mono = read('drawable/ic_launcher_monochrome.xml');
-  assert.match(mono, /android:scaleX="0\.48" android:scaleY="0\.48"/);
-  assert.match(mono, /android:translateX="24\.24" android:translateY="27\.6"/);
+  assert.match(mono, /android:scaleX="0\.5014" android:scaleY="0\.5014"/);
+  assert.match(mono, /android:translateX="23\.91" android:translateY="26\.42"/);
   assert.match(mono, /android:fillColor="#FFFFFFFF" android:fillType="evenOdd"/);
   assert.doesNotMatch(mono, /#20000000|#30000000/);
 });
@@ -42,15 +43,20 @@ test('launcher aliases never disable MainActivity or carry auth filters; exactly
   assert.match(activity,/android:host="auth-callback"/);
   assert.match(activity,/android:host="wear-log"/);
   const aliases=[...manifest.matchAll(/<activity-alias\s[\s\S]*?<\/activity-alias>/g)].map(m=>m[0]);
-  assert.equal(aliases.length,5);
-  for (const [i,name] of ['Default','Bronze','Silver','Gold','Platinum'].entries()){
+  assert.equal(aliases.length,10);
+  const java=fs.readFileSync(path.join(res,'../java/com/nasrinai/movo/LauncherIconSelection.java'),'utf8');
+  const suffixes=java.match(/SUFFIXES = \{([^}]+)\}/)[1].match(/\w+/g);
+  // Android remembers the enabled alias by name, so the order and every shipped name stay.
+  assert.deepEqual(suffixes,['Default','Bronze','Silver','Gold','Platinum','Plain','BronzePlain','SilverPlain','GoldPlain','PlatinumPlain']);
+  for (const [i,name] of suffixes.entries()){
     const alias=aliases[i];
     assert.ok(alias.includes('android:name="com.nasrinai.movo.Launcher'+name+'"'));
     assert.ok(alias.includes('android:targetActivity="com.nasrinai.movo.MainActivity"'));
     assert.ok(alias.includes('android:enabled="'+(i===0)+'"'));
     assert.match(alias,/android.intent.category.LAUNCHER/);
     assert.doesNotMatch(alias,/android.intent.action.VIEW|android:host=/);
-    const id=i===0?'ic_launcher':'movo_icon_'+name.toLowerCase();
+    const badge=name.replace(/Plain$|^Default$/,'').toLowerCase();
+    const id=(badge?'movo_icon_'+badge:'ic_launcher')+(i<5?'':'_plain');
     assert.ok(alias.includes('android:icon="@mipmap/'+id+'"'));
     assert.ok(alias.includes('android:roundIcon="@mipmap/'+id+'_round"'));
   }

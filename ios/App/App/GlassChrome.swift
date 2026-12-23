@@ -207,7 +207,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var contentHeight: NSLayoutConstraint!
     private weak var pageScroll: UIScrollView?
     private var pageScrollWatch: NSKeyValueObservation?
-    private var headerEdge: String?
+    /// "none" until the web app describes a header: a loading screen has none and keeps its own edge.
+    private var headerEdge: String? = "none"
     private var titleAfterBack: NSLayoutConstraint!
     private var titleAtEdge: NSLayoutConstraint!
     private var topLeft: NSLayoutConstraint!
@@ -382,6 +383,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
         #endif
         pageScrollWatch = scrollView?.observe(\.contentOffset) { [weak self] _, _ in self?.updateHeaderEdge() }
+        updateHeaderEdge()
         updateTypography()
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIAccessibility.boldTextStatusDidChangeNotification, object: nil)
@@ -397,8 +399,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         host?.setNeedsLayout()
     }
 
-    /// Home's mascot and greeting share this bar's line, and UIKit softens whatever lies under the bar even before
-    /// anyone scrolls. "scroll" waits until the page moves; "none" is for a picture header that stays pinned there.
+    /// UIKit softens whatever lies under the bar even before anyone scrolls. "scroll" waits until the page moves; "none"
+    /// is for a page whose own header stays pinned there, like Home's, and for a loading screen, which has no header.
     private func updateHeaderEdge() {
         guard let pageScroll else { return }
         let resting = pageScroll.contentOffset.y + pageScroll.adjustedContentInset.top <= 4
@@ -410,6 +412,15 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
         #endif
         if topBlur.isHidden != clear { topBlur.isHidden = clear }
+    }
+
+    /// The lower edge comes and goes with the tab bar. An ordinary sheet only fades the bar out, so the page behind it
+    /// keeps its edge; a loading screen or lock has no bar to soften for.
+    private func updateFooterEdge(barHidden: Bool, fade: Bool) {
+        #if compiler(>=6.2)
+        guard #available(iOS 26.0, *), let pageScroll, !barHidden || !fade else { return }
+        if pageScroll.bottomEdgeEffect.isHidden != barHidden { pageScroll.bottomEdgeEffect.isHidden = barHidden }
+        #endif
     }
 
     // MARK: Layout
@@ -734,6 +745,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         bottomBar.isHidden = !systemBar
         dockGlass.isHidden = systemBar
         let fade = (dock["transition"] as? String) == "fade"
+        updateFooterEdge(barHidden: hidden, fade: fade)
         setVisible(bottomBar, systemBar && !hidden, fade: fade)
         setVisible(dockGlass, !systemBar && !hidden, fade: fade)
         // Keep the last complete images during the fade. The bridge skips

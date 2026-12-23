@@ -16,6 +16,11 @@ on:
           - iPad (test only)
           - Duo (test only)
           - Apple Watch (test only)
+      include_widgets:
+        description: Include the Home Screen widgets. Needs the App Group set up in Apple Developer first.
+        type: boolean
+        required: false
+        default: false
       upload_to_app_store_connect:
         description: Upload to App Store Connect (TestFlight Internal Only)
         type: boolean
@@ -42,20 +47,22 @@ jobs:
     if: >-
       github.ref != 'refs/heads/main' || github.repository != 'nasrinaiv0/movo' ||
       (inputs.upload_to_app_store_connect && (contains(inputs.build_target, 'test only') || inputs.reuse_only)) ||
+      (inputs.include_widgets && contains(inputs.build_target, 'test only')) ||
       !contains(fromJSON('["iPhone + iPad + Duo + Apple Watch","iPhone + iPad + Duo","iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)","Apple Watch (test only)"]'), inputs.build_target)
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Reject untrusted source or unknown target without requesting credentials
         run: |
-          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Internal TestFlight requires a signed target, not a test, with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
+          echo "[Release run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) blocked for $GITHUB_SHA. Select reviewed main in nasrinaiv0/movo and a listed build target. Home Screen widgets and Internal TestFlight require a signed target, not a test, with Reuse existing signing only unchecked." >> "$GITHUB_STEP_SUMMARY"
           exit 1
 
   watch-test:
     name: Apple Watch (test-only companion for MOVO on iPhone)
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch (test only)' && !inputs.upload_to_app_store_connect
+      github.ref == 'refs/heads/main' && inputs.build_target == 'Apple Watch (test only)' && !inputs.upload_to_app_store_connect &&
+      !inputs.include_widgets
     runs-on: xcode-27
     permissions:
       contents: read
@@ -83,7 +90,7 @@ jobs:
     name: Simulator test
     if: >-
       github.event_name == 'workflow_dispatch' && github.repository == 'nasrinaiv0/movo' &&
-      github.ref == 'refs/heads/main' && !inputs.upload_to_app_store_connect &&
+      github.ref == 'refs/heads/main' && !inputs.upload_to_app_store_connect && !inputs.include_widgets &&
       contains(fromJSON('["iPhone + iPad + Duo + Apple Watch (test only)","iPhone (test only)","iPad (test only)","Duo (test only)"]'), inputs.build_target)
     permissions:
       contents: read
@@ -112,6 +119,7 @@ jobs:
       requested: ${{ steps.identity.outputs.requested }}
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
+      MOVO_INCLUDE_WIDGETS: ${{ inputs.include_widgets }}
       CI: 'true'
       REACT_APP_MOVO_SEASONAL_BRANDING: 'false'
     defaults:
@@ -143,7 +151,8 @@ jobs:
           node scripts/check-ios-release-readiness.cjs
           node <<'JS'
           const fs = require('node:fs');
-          require('./scripts/apple-release/targets.cjs').ipaBundles(process.env.MOVO_BUILD_TARGET);
+          const {ipaBundles, widgetsSelected} = require('./scripts/apple-release/targets.cjs');
+          ipaBundles(process.env.MOVO_BUILD_TARGET, widgetsSelected(process.env));
           if (process.env.GITHUB_RUN_ATTEMPT !== '1') throw Error('Start a fresh production workflow.');
           const project = fs.readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
           const versions = [...project.matchAll(/MARKETING_VERSION = (\d+(?:\.\d+){1,2});/g)];
@@ -240,7 +249,7 @@ jobs:
           node scripts/check-store-compliance.cjs apple build
           # Capacitor regenerates CapApp-SPM/Package.swift. Reviewed project,
           # source, gates and lockfiles must remain identical to the dispatch.
-          git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch docs/app-store docs/store-compliance || {
+          git diff --quiet HEAD -- scripts .github/workflows package.json package-lock.json ios/App/App.xcodeproj ios/App/App ios/App/MOVOWatch ios/App/MOVOWidgets src/assets/widget docs/app-store docs/store-compliance || {
             echo "::error::Reviewed release inputs changed during build or sync."
             exit 1
           }
@@ -327,6 +336,7 @@ jobs:
     timeout-minutes: 60
     env:
       MOVO_BUILD_TARGET: ${{ inputs.build_target }}
+      MOVO_INCLUDE_WIDGETS: ${{ inputs.include_widgets }}
       VERSION: ${{ needs.release.outputs.version }}
       BUILD_NUMBER: ${{ needs.release.outputs.number }}
       APP_ID: ${{ needs.release.outputs.app }}

@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { combined, phone:bundle, watch, ipaBundles } = require('./targets.cjs');
+const { combined, phone:bundle, watch, widget, widgetsSelected, ipaBundles } = require('./targets.cjs');
 const origin = 'https://api.appstoreconnect.apple.com';
 
 function numeric(version) {
@@ -202,10 +202,11 @@ function requested(raw, highest) {
   return raw;
 }
 
-function checkBuildTarget(manifest,target=combined) {
-  const bundles = ipaBundles(target);
+function checkBuildTarget(manifest,target=combined,widgets=false) {
+  const bundles = ipaBundles(target,widgets);
   if (manifest.buildTarget !== target || manifest.bundleId !== bundle ||
       manifest.watchBundleId !== (bundles.includes(watch) ? watch : undefined) ||
+      manifest.widgetBundleId !== (widgets ? widget : undefined) ||
       JSON.stringify(manifest.signing?.verified) !== JSON.stringify(bundles)) {
     throw Error('Verified IPA does not match the selected build target.');
   }
@@ -215,7 +216,7 @@ function verifyArtifact(env, target, number) {
   const dir = path.join(env.RUNNER_TEMP, 'movo-ipa');
   const file = path.join(dir, 'MOVO.ipa');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-  checkBuildTarget(manifest, target);
+  checkBuildTarget(manifest, target, widgetsSelected(env));
   const internal = env.UPLOAD_REQUESTED === 'true';
   if (!['true','false'].includes(env.UPLOAD_REQUESTED) ||
       manifest.distribution !== 'app-store-connect' || manifest.uploadRequested !== internal ||
@@ -235,7 +236,7 @@ function verifyArtifact(env, target, number) {
 
 async function main(env, command, execute = spawnSync) {
   const {MOVO_BUILD_TARGET:target=combined} = env;
-  ipaBundles(target);
+  ipaBundles(target,widgetsSelected(env));
   const upload = command === 'upload';
   if (!['plan','prepare','validate','upload'].includes(command) ||
       (upload && (!env.MOVO_BUILD_TARGET || env.UPLOAD_REQUESTED !== 'true' ||

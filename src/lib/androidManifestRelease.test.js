@@ -49,7 +49,7 @@ describe('Android release deep-link routing', () => {
 
   test('neither source manifest nor Gradle declares a permissive or credential-bearing callback', () => {
     expect(manifest).toContain('android:exported="true"');
-    expect(filters).toHaveLength(11); // five launchers, four VIEW and two widget actions
+    expect(filters).toHaveLength(16); // ten launcher icons, four VIEW and two widget actions
     for (const name of ['CONFIGURE','UPDATE']) {
       const widget = filters.filter(f=>f.includes('android.appwidget.action.APPWIDGET_'+name));
       expect(widget).toHaveLength(1);
@@ -57,14 +57,14 @@ describe('Android release deep-link routing', () => {
     }
     expect(manifest).toMatch(/<receiver android:name="\.MovoWidgetProvider"[^>]*android:exported="false"/);
     const launchers = filters.filter(f => f.includes('android.intent.category.LAUNCHER'));
-    expect(launchers).toHaveLength(5);
+    expect(launchers).toHaveLength(10);
     for (const f of launchers) {
       expect(f).toContain('android.intent.action.MAIN');
       expect(f).not.toMatch(/android.intent.action.VIEW|<data|android.intent.category.BROWSABLE/);
     }
     const aliases = [...manifest.matchAll(/<activity-alias\s([\s\S]*?)<\/activity-alias>/g)].map(m => m[1]);
-    expect(aliases).toHaveLength(5);
-    for (const [i,suffix] of ['Default','Bronze','Silver','Gold','Platinum'].entries()) {
+    expect(aliases).toHaveLength(10);
+    for (const [i,suffix] of ['Default','Bronze','Silver','Gold','Platinum','Plain','BronzePlain','SilverPlain','GoldPlain','PlatinumPlain'].entries()) {
       expect(aliases[i]).toContain('android:name="com.nasrinai.movo.Launcher'+suffix+'"');
       expect(aliases[i]).toContain('android:targetActivity="com.nasrinai.movo.MainActivity"');
       expect(aliases[i]).toContain('android:enabled="'+(i===0)+'"');

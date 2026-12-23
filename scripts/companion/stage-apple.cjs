@@ -38,7 +38,7 @@ function nativeResources(dir) {
   const list = Array.from(titles.matchAll(/tr\('([^']+)'\)/g), m=>m[1]);
   assert.equal(list.length,24);
   const keys = [...new Set([...list,'Expense','Income','Remaining','Spending','Savings','Hide balances',
-    'Widget gallery','Add transaction','MOVO'])];
+    'Widget gallery','Add transaction','Open MOVO to see this card','See a MOVO card at a glance.','MOVO'])];
   const regions=[];
   for (const code of languages) {
     const locale = code==='en' ? {} : JSON.parse(fs.readFileSync(path.join(root,'src/i18n/locales',code+'.json')));
@@ -56,8 +56,10 @@ function nativeResources(dir) {
   return {regions,images};
 }
 
-function configure(project, base, config) {
-  const {extension,group,simulator}=config;
+// Also used by the App Store build, after scripts/apple-release/project.cjs has set its signing. There `release` leaves
+// the Watch as it was configured (or left out) and signs the widget with the same distribution identity as the app.
+function addWidgets(project, base, config) {
+  const {extension,group,simulator=false,release=false}=config;
   const {uuid:projectID,firstProject:pbx} = project.getFirstProject();
   const object = project.hash.project.objects;
   const targets=pbx.targets.map(({value})=>object.PBXNativeTarget[value]);
@@ -65,8 +67,8 @@ function configure(project, base, config) {
   const host=targets.find(t=>t.name==='App');
   const watch=targets.find(t=>t.name==='MOVOWatch');
   const embeds=host.buildPhases.map(x=>object.PBXCopyFilesBuildPhase[x.value]).filter(Boolean);
-  assert.equal(embeds.length,1);
-  assert.equal(object.PBXBuildFile[embeds[0].files[0].value].fileRef,watch.productReference);
+  if(!release||host.dependencies.length)assert.equal(embeds.length,1);
+  for(const embed of embeds)assert.equal(object.PBXBuildFile[embed.files[0].value].fileRef,watch.productReference);
   const hostSources=host.buildPhases.map(x=>object.PBXSourcesBuildPhase[x.value]).find(Boolean);
   const hostConfigs=object.XCConfigurationList[host.buildConfigurationList].buildConfigurations
     .map(item=>object.XCBuildConfiguration[item.value||item]);
@@ -117,7 +119,7 @@ function configure(project, base, config) {
   assert(!info.MOVOSharedSuite && !info.NSSupportsLiveActivities);
   Object.assign(info,{MOVOSharedSuite:'$(MOVO_APP_GROUP)',NSSupportsLiveActivities:true});
   fs.writeFileSync(infoPath,plist.build(info));
-  const watchConfigs=object.XCConfigurationList[watch.buildConfigurationList].buildConfigurations;
+  const watchConfigs=release?[]:object.XCConfigurationList[watch.buildConfigurationList].buildConfigurations;
   for(const item of watchConfigs) {
     const h=object.XCBuildConfiguration[item.value||item].buildSettings;
     assert.equal(h.PRODUCT_BUNDLE_IDENTIFIER,APP+'.watchkitapp');
@@ -158,6 +160,7 @@ function configure(project, base, config) {
         target.DEVELOPMENT_TEAM='"$(MOVO_TEAM)"';
         target.PROVISIONING_PROFILE_SPECIFIER='"$('+profile+')"';
       }
+      if(release)settings.CODE_SIGN_IDENTITY='"Apple Distribution"';
     }
     return insert('XCBuildConfiguration',{name,buildSettings:settings},name+' Widget');
   });
@@ -188,7 +191,7 @@ function stage(dest, params) {
   const file=path.join(dir,projectPath,'project.pbxproj');
   const project=xcode.project(file);
   project.parseSync();
-  configure(project,path.join(dir,'ios/App'),config);
+  addWidgets(project,path.join(dir,'ios/App'),config);
   fs.writeFileSync(file,project.writeSync());
   const pins=path.join(dir,projectPath,'project.xcworkspace/xcshareddata/swiftpm');
   fs.mkdirSync(pins,{recursive:true});
@@ -202,7 +205,7 @@ function stage(dest, params) {
   return dir;
 }
 
-module.exports={stage,parameters,preview,groupKey};
+module.exports={stage,parameters,preview,groupKey,addWidgets,nativeResources};
 if(require.main===module){
   const [, ,mode,dest]=process.argv;
   assert(dest&&['--simulator','--device-project'].includes(mode)&&process.argv.length===4,

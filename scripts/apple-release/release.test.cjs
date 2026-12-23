@@ -51,7 +51,7 @@ test('the release step outputs the owner selection and does not auto-upload when
 test('manual, opt-in, serialized and scoped to protected main, with pinned actions', () => {
   assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch']);
   const inputs = workflow.on.workflow_dispatch.inputs;
-  assert.deepEqual(Object.keys(inputs), ['build_target', 'upload_to_app_store_connect', 'reuse_only']);
+  assert.deepEqual(Object.keys(inputs), ['build_target', 'include_widgets', 'upload_to_app_store_connect', 'reuse_only']);
   assert.equal(inputs.build_target.description, 'Build target');
   assert.equal(inputs.build_target.type, 'choice');
   assert.equal(inputs.build_target.default, 'iPhone + iPad + Duo + Apple Watch');

@@ -35,6 +35,7 @@ const output = process.env.QA_OUTPUT || '/tmp/movo-loan-ui';
       const receiving = dialog.locator('#loan-receiving-account');
       const payment = dialog.locator('#loan-payment-account');
       const proceeds = dialog.locator('input[type="checkbox"]').first();
+      await dialog.locator('.fp-more-fields > summary').click();
       await dialog.locator('input[maxlength="120"]').first().fill('Synthetic loan');
       await dialog.locator('input[type="number"]').first().fill('5000');
       assert.equal(await proceeds.isChecked(),false);

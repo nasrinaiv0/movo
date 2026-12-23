@@ -136,7 +136,8 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
       const bundledFont = /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(pathname);
       const bundledScene = /^\/seasons\/(?:(?:winter|spring|summer|autumn)(?:-small|-wide)?\.webp|christmas-wide\.webp|air\.css|(?:blossoms|crescent|fireworks|flurries|hearts|lanterns|leaves|lights|moon|north-star|sand|tumbleweed)\.svg)$/.test(pathname);
       if (pathname === '/index.html' || bundledFont || bundledScene || [
-        '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
+        '/splash.js', '/scrollbars.css', '/manifest.json', '/manifest-plain.json', '/favicon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png',
+        '/icon-512-plain.png', '/icon-maskable-512-plain.png', '/apple-touch-icon-plain.png',
         '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
         '/movo-welcome-v1.webp',
       ].includes(pathname) || /^\/(?:brands\/offline|shadow|wallpapers|card-art|mascot|ocr)\//.test(pathname)) {

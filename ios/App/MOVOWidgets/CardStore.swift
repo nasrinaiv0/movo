@@ -12,9 +12,10 @@ enum MOVOCardStore {
         return base.appendingPathComponent("companion-v1.json", isDirectory: false)
     }
 
-    static func read() -> MOVOCardPacket? {
-        guard let url = try? location(), let data = try? Data(contentsOf: url) else { return nil }
-        return try? MOVOCardPacket.decode(data)
+    static func read() -> MOVOCardFile {
+        guard let url = try? location() else { return .missing }
+        if let data = try? Data(contentsOf: url) { return .read(data) }
+        return FileManager.default.fileExists(atPath: url.path) ? .locked : .missing
     }
 
     static func save(_ packet: MOVOCardPacket) throws {

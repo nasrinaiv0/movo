@@ -28,7 +28,7 @@ import { canUseFeatureInMode, effectiveAccessPlan, effectivePlan } from './lib/p
 import { loggedAt } from './lib/loggedAt';
 import { closeTopBackLayer, createScreenTrail, hasBackLayer, listenForDeviceBack } from './lib/backNavigation';
 import { startEdgeSwipeBack } from './lib/edgeSwipeBack';
-import { appIconById, appIconUnlocked } from './lib/appIcons';
+import { appIconById, appIconUnlocked, applyWebIcons, iconFireworksOn, nativeIconName } from './lib/appIcons';
 import { setNativeAppIcon } from './lib/native';
 import PlanOffer from './components/PlanOffer';
 import { activateNativeReferral, pendingReferralSubmission, submitPendingReferral } from './lib/referrals';
@@ -179,7 +179,9 @@ import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
 import { activateCustomStickers, clearCustomStickers, displaySyncedStickers, getCustomStickers, removedStickerIds, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
-import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
+import { useAppConfig } from './lib/appConfig';
+import { useAppUpdates } from './components/useAppUpdates';
+import UpdateSheet from './components/UpdateSheet';
 import { activeSeason, snowEnabled } from './lib/seasonalThemes';
 import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
@@ -518,8 +520,10 @@ function App() {
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
   const reviewGateRef = useRef({ ready: false, sheet: false });
-  // Owner-managed settings (lib/appConfig.js): holiday theme, Home announcement and the rating request rules.
+  // Owner-managed settings (lib/appConfig.js): holiday theme, announcement and the rating request rules.
   const { config: appConfig, launchPending } = useAppConfig();
+  const iconFireworks = iconFireworksOn(appConfig.seasonal_theme);
+  useEffect(() => { if (!isNativeApp()) applyWebIcons(iconFireworks); }, [iconFireworks]);
   const reviewRulesRef = useRef(null);
   reviewRulesRef.current = reviewRules(appConfig.review_prompt);
   const maybeAskForReview = useCallback((records) => {
@@ -569,11 +573,13 @@ function App() {
   useEffect(() => {
     if (!authReady || preferenceOwner !== (session?.user?.id || null)) return;
     const icon = appIconById(prefs.appIcon);
-    if (icon.id === 'default') { if (isNativeApp()) setNativeAppIcon(null); return; }
-    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { setNativeAppIcon(icon.native); return; }
-    setNativeAppIcon(null);
+    // Either look of the right icon may stay. Only the person changes the look (AppIconOffer).
+    const reconcile = wanted => setNativeAppIcon(nativeIconName(wanted, iconFireworks), nativeIconName(wanted, !iconFireworks));
+    if (icon.id === 'default') { if (isNativeApp()) reconcile(icon); return; }
+    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { reconcile(icon); return; }
+    reconcile(appIconById('default'));
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
-  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
+  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs, iconFireworks]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -1520,23 +1526,21 @@ function App() {
   }, [budgets, spendingLimitList, txs]);
   /* ---------- subscriptions (saved on this device) and NasrinAI's daily briefing ---------- */
   const subscriptions = useMemo(() => (Array.isArray(prefs.subscriptions) ? prefs.subscriptions.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.id) : []), [prefs.subscriptions]);
-  // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
-  // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
+  // Holiday theme set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
+  // holiday decorations off in Settings → Appearance.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
   /* The background follows the seasons unless the person picked one (owner, 2026-12-14). Seasonal landscapes are still images. */
   const seasonalScene = seasonalOn(prefs);
   const sceneryId = effectiveScenery(prefs);
   const snowOn = !seasonalScene && snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor, prefs.fallingSnow, isWinter(prefs.scenery));
-  const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
-  const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
+  // Updates (components/useAppUpdates.js): the owner's message and a new icon look. In the middle of the screen, in
+  // Notifications and as a device alert; never a card on Home.
+  const updates = useAppUpdates({ appConfig, todayKey, appIcon: prefs.appIcon, fireworks: iconFireworks, check: view });
+  const [duePromptOpen, setDuePromptOpen] = useState(false);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
   const splashVisible=useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, (authReady||!!startupProblem)&&!launchPending);
-  const dismissAnnouncement = useCallback(version => {
-    setAnnouncementDismissed(version);
-    try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
-  }, []);
   const subSummary = useMemo(() => summarizeSubscriptions(subscriptions, new Date(`${todayKey}T12:00:00`), toBase), [subscriptions, toBase, todayKey]);
   const plans = useMemo(() => (prefs.plans || []).map(p => { const currency = p.currency || 'PHP'; const target = p.target ?? p.target_amount ?? p.amount; const saved = p.saved ?? p.saved_amount ?? 0; return { ...p, target: toBase(Number(target) || 0, currency), saved: toBase(Number(saved) || 0, currency), fundingAllocations: (Array.isArray(p.fundingAllocations) ? p.fundingAllocations : []).map(a => ({ ...a, amount: toBase(Number(a.amount) || 0, a.currency || currency), currency: base })), due: p.due || p.due_date || p.target_date || p.date || '', currency: base }; }), [prefs.plans, toBase, base]);
   const briefing = useMemo(() => buildBriefing({ txs, refDate, deltas, budgets: budgetList, plans, subs: subSummary }), [txs, refDate, deltas, budgetList, plans, subSummary]);
@@ -1578,7 +1582,7 @@ function App() {
     return ()=>{live=false;clearInterval(timer);};
   },[session?.user?.id,authReady,prefs.notifications]);
   const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: allowTips ? briefing.tips : [], devices: signInNotices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, signInNotices, deviceId, plan, allowTips]);
-  const allNotifications = useMemo(() => buildNotifications(txs, systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat))), [txs, systemNotices]);
+  const allNotifications = useMemo(() => buildNotifications(txs, [...systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat)), ...updates.notices]), [txs, systemNotices, updates.notices]);
   const notifications = useMemo(() => {
     if (!prefs.notifications || !prefs.inapp) return [];
     return allNotifications.filter(n => {
@@ -1800,7 +1804,11 @@ function App() {
     if (!['TermsOfService', 'PrivacyPolicy'].includes(view)) setLegalReturnView(view);
     go(next);
   }, [view, go]);
-  const openNotification = (n) => { setActiveNotificationId(n.id); setPref('readIds', Array.from(new Set([...prefs.readIds, n.id]))); go('NotificationDetail'); };
+  const openNotification = (n) => {
+    setPref('readIds', Array.from(new Set([...prefs.readIds, n.id])));
+    if (n.action === 'appIcon') { updates.openIcon(); return; }
+    setActiveNotificationId(n.id); go('NotificationDetail');
+  };
   const openTx = (t) => setSheet({ name: 'tx', id: t.id });
   const openForm = (type = 'expense', accountId = '') => { setError(''); setForm(f => ({ ...f, transaction_type: type, account_id: accountId || f.account_id, occurred_at: today(), time: '', source: '', ref: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null })); setSheet({ name: 'transaction', type }); };
   const openGrocery = () => { setError(''); setSheet({ name: 'grocery' }); };
@@ -2971,7 +2979,7 @@ function App() {
   }, [notifications, show, locked, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
 
   /* ---------- app lock: on open, and again after MOVO has been in the background for a minute ---------- */
-  reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet };
+  reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet || !!updates.kind };
   const friendIdentity = session?.user?.id || 'guest';
   useEffect(() => { setSelectedFriend(null); }, [friendIdentity, locked]);
   const friendsRoutes = { chats: 'Friends', list: 'Friends', chat: 'FriendConversation', detail: 'FriendProfile', profile: 'FriendsProfile', search: 'FriendsDiscovery', invite: 'FriendsInvite', join: 'FriendsJoin', settings: 'FriendsSettings' };
@@ -3587,7 +3595,7 @@ function App() {
       savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
     },
     celebrate, today: todayKey,
-    openDeleteAccount, season, announcement, dismissAnnouncement,
+    openDeleteAccount, season, iconFireworks,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
     openLiveGuide: () => setTourEpoch(preferenceEpoch),
     openFriends: () => go('Friends'),
@@ -3719,6 +3727,12 @@ function App() {
     !sheet && !locked && !SETUP_READING.has(view) && !guideOpen;
   const showRecoveryNotice = startupReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
+  const showCloudPlanNotice = cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey;
+  const showWebUpdate = webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet;
+  // An update waits until nothing else is open or about to open, then takes its turn.
+  const clearForUpdates = startupReady && setupDone && workspaceChosen && prefs.planWelcomeSeen && !welcomePlans && !locked && !guideOpen &&
+    !showTour && !touring && !showSetupAgreement && !showRecoveryNotice && !showCloudPlanNotice && !showWebUpdate && !duePromptOpen &&
+    !sheet && !pendingLog && !confirmDialog && !searchOpen && !wearLogRequested && !widgetRequest;
 
   const formAccounts = accountsView.filter(a => !a.is_archived);
   const reviewInput = request => {
@@ -3866,7 +3880,7 @@ function App() {
         </div>}
         {error && !modalSheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>
-        {can('automation') && setupDone && <ScheduledDuePrompt key={[session?.user?.id,preferenceEpoch,c.workspaceReady].join('/')} receiptContext={c} showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
+        {can('automation') && setupDone && <ScheduledDuePrompt key={[session?.user?.id,preferenceEpoch,c.workspaceReady].join('/')} receiptContext={c} showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onOpenChange={setDuePromptOpen} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
       {listView && <aside key={`list-${listView}`} ref={listColumnRef} className={`screen list-column${listScrolled ? ' is-scrolled' : ''}`} aria-label={tr(listView)} onScroll={e => { listScroll.current = e.currentTarget.scrollTop; setListScrolled(listScroll.current > 6); }}
@@ -4064,7 +4078,7 @@ function App() {
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !locked && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
       {guideOpen && !locked && <MovoGuide firstLaunch={firstGuide} initialChapter={typeof replayGuide === 'string' ? replayGuide : undefined} onDone={closeGuide} />}
-      {cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
+      {showCloudPlanNotice && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
       {/* A new scope starts with an unchecked agreement, before any automatic plan offer. */}
@@ -4274,12 +4288,13 @@ function App() {
     </div>
     {/* Sheets are portaled outside the shell. Keep their coach in the same stacking context. */}
     {touring && authReady && setupDone && !locked && <LiveGuide view={view} sheet={sheet}
-      paused={!!guideOpen || welcomePlans || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || (webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet)}
+      paused={!!guideOpen || welcomePlans || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || showWebUpdate}
       hasAccounts={cloudMode || formAccounts.length > 0} hasBank={formAccounts.some(a => a.account_type === 'bank')}
       accountType={accountForm.account_type} credit={accountForm.cardKind === 'credit'} transactionType={form.transaction_type}
       canAutomate={automationAvailable && cloudMode} cloud={cloudMode}
       onWatch={setReplayGuide} onClose={closeLiveGuide} />}
-    {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
+    <UpdateSheet updates={updates} clear={clearForUpdates} onHome={view === 'Home'} />
+    {showWebUpdate && !guideOpen && !pendingLog && !showRecoveryNotice && (
       <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />
     )}
     {showRecoveryNotice && <Sheet center inline className="preference-recovery-sheet" title={tr('Device preferences recovery')} onClose={() => setRecoveryNoticeDismissed(true)}>

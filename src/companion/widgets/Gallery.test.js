@@ -1,16 +1,23 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Gallery from './Gallery';
+import * as bridge from './bridge';
 import { ids } from './catalog';
 import { personal } from '../personal';
 import { dayKey } from '../../lib/format';
 import { poseFor, poseStyle } from './poses';
 import { signs } from './catalog';
 
+jest.mock('./bridge',()=>{
+  const actual=jest.requireActual('./bridge');
+  return {...actual,supportsWidgets:jest.fn(),getSurfaceStatus:jest.fn()};
+});
 global.IS_REACT_ACT_ENVIRONMENT = true;
 let root, node;
 beforeEach(()=>{
   localStorage.clear();
+  bridge.supportsWidgets.mockReturnValue(false);
+  bridge.getSurfaceStatus.mockResolvedValue({});
   node=document.createElement('div');
   document.body.appendChild(node);
   root=createRoot(node);
@@ -46,6 +53,19 @@ test('all 24 cards can be previewed, configured and saved, without publishing or
   expect(c.openForm).not.toHaveBeenCalled();
   expect(c.blankEntry).not.toHaveBeenCalled();
   expect(c.txs).toEqual([]);
+});
+test('one button takes a card to the Home Screen, and later saves keep the person\'s own switch',async()=>{
+  bridge.supportsWidgets.mockReturnValue(true);
+  bridge.getSurfaceStatus.mockResolvedValue({widget:true});
+  await act(async()=>root.render(<Gallery c={ctx} initial="bills" onClose={()=>{}}/>));
+  expect(button('Save')).toBeFalsy();
+  await click(button('Show on Home Screen'));
+  expect(personal(ctx,'widgets')).toMatchObject({enabled:true,cards:{bills:{privacy:true}}});
+  expect(node.querySelector('[role=status]').textContent).toMatch(/^Hold the Home Screen/);
+  expect(button('Show on Home Screen')).toBeFalsy();
+  await click(button('Save'));
+  expect(node.querySelector('[role=status]').textContent).toBe('Saved on this device');
+  expect(personal(ctx,'widgets').enabled).toBe(true);
 });
 test('downgrade removes the controls without deleting preferences, a protected guest cannot share values',async()=>{
   await draw(ctx);

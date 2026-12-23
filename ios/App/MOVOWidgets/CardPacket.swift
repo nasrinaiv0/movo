@@ -96,6 +96,53 @@ struct MOVOCardPacket: Codable, Hashable {
     }
 }
 
+/// What the shared folder holds when a widget asks. iOS cannot open the file while the phone is locked.
+enum MOVOCardFile {
+    case missing, locked
+    case lapsed([MOVOCard])
+    case current(MOVOCardPacket)
+
+    static func read(_ data: Data, now: Date = Date()) -> MOVOCardFile {
+        if let packet = try? MOVOCardPacket.decode(data, now: now) { return .current(packet) }
+        // After its hour only the look of a card is left: its title, colours and mascot. Never an amount.
+        guard let old = try? JSONDecoder().decode(MOVOCardPacket.self, from: data),
+              let packet = try? MOVOCardPacket.decode(data, now: old.updated) else { return .missing }
+        return .lapsed(packet.rows.map(\.masked))
+    }
+}
+
+/// One placed widget. The key is always the card the person picked, so an expired, cleared or locked file can hide what
+/// it shows but never turn it into another card.
+struct MOVOCardFace: Equatable {
+    let key: String
+    let card: MOVOCard?
+    let current: Bool
+
+    private init(key: String, card: MOVOCard?, current: Bool) {
+        self.key = key
+        self.card = card
+        self.current = current
+    }
+    init(_ key: String, _ file: MOVOCardFile) {
+        switch file {
+        case .missing, .locked: self.init(key: key, card: nil, current: false)
+        case .lapsed(let cards): self.init(key: key, card: cards.first { $0.key == key }?.masked, current: false)
+        case .current(let packet):
+            let card = packet.rows.first { $0.key == key }
+            self.init(key: key, card: card, current: card != nil)
+        }
+    }
+
+    var hidden: Bool { card?.hidden != false }
+    /// Quick add has no amount to wait for. Its two buttons always work.
+    var waiting: Bool { !current && key != "quick" }
+    var url: URL { MOVOCardPolicy.url(key) }
+    /// For iOS previews, which need the look of the card and never an amount.
+    var preview: MOVOCardFace { MOVOCardFace(key: key, card: card?.masked, current: true) }
+    /// For the moment its time runs out.
+    var lapsed: MOVOCardFace { MOVOCardFace(key: key, card: card?.masked, current: false) }
+}
+
 /// A session holds no ledger keys, credentials, free text from records or user identity.
 /// A local, short-lived random UUID distinguishes the single active session.
 struct MOVOSessionDisplay: Codable, Hashable {

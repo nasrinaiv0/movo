@@ -25,11 +25,11 @@ const accounts = [
 ];
 
 let root, host;
-async function renderPrompt() {
+async function renderPrompt(props = {}) {
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => { root.render(<ScheduledDuePrompt session={{ user: { id: 'user-1' } }} accountsView={accounts} />); });
+  await act(async () => { root.render(<ScheduledDuePrompt session={{ user: { id: 'user-1' } }} accountsView={accounts} {...props} />); });
   for (let i = 0; i < 5 && !document.querySelector('.scheduled-due-prompt'); i += 1) {
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
   }
@@ -53,6 +53,15 @@ describe('due bill reminder sheet', () => {
     expect(sheet.querySelectorAll('.primary-button')).toHaveLength(1);
     expect(sheet.querySelectorAll('.secondary-button:not(.reminder-issue-fields *)')).toHaveLength(0);
     expect(sheet.querySelector('#reminder-pay-title').textContent).toBe('Pay from');
+  });
+
+  it('tells the app when it opens and closes, so an update never opens over it', async () => {
+    const onOpenChange = jest.fn();
+    const sheet = await renderPrompt({ onOpenChange });
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+    await act(async () => { sheet.querySelector('.sheet-close').click(); await new Promise(resolve => setTimeout(resolve, 300)); });
+    expect(document.querySelector('.scheduled-due-prompt')).toBeNull();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
   it('warns, without blocking, when the account holds less than the split', async () => {

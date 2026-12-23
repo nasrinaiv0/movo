@@ -45,43 +45,50 @@ struct MOVOCardChoice: WidgetConfigurationIntent {
 
 struct MOVOEntry: TimelineEntry {
     let date: Date
-    let card: MOVOCard?
-    let issued: Date?
-    let expiry: Date?
+    let kind: MOVOCardKind
+    let face: MOVOCardFace
+    var issued: Date?
+    var expiry: Date?
 
-    static func empty(at date: Date) -> MOVOEntry {
-        MOVOEntry(date: date, card: nil, issued: nil, expiry: nil)
-    }
-    var visible: MOVOCard? {
+    /// iOS may draw an older entry again, for example after a change of wallpaper. Never with amounts past their time.
+    var shown: MOVOCardFace {
         let now = Date()
-        guard let expiry, let issued, now >= issued, now < expiry else { return nil }
-        return card
+        guard face.current, let issued, let expiry else { return face }
+        return now >= issued && now < expiry ? face : face.lapsed
     }
 }
 
 struct MOVOTimeline: AppIntentTimelineProvider {
-    func placeholder(in context: Context) -> MOVOEntry { .empty(at: Date()) }
+    /// iOS cannot say when the phone is unlocked, so a widget that was refreshed while it was locked asks again.
+    private static let unlockRetry: TimeInterval = 15 * 60
+
+    func placeholder(in context: Context) -> MOVOEntry {
+        MOVOEntry(date: Date(), kind: .daily, face: MOVOCardFace(MOVOCardKind.daily.rawValue, .missing).preview)
+    }
     func snapshot(for configuration: MOVOCardChoice, in context: Context) async -> MOVOEntry {
         // Widget gallery and StandBy previews never need real financial amounts.
-        guard let row = MOVOCardStore.read()?.rows.first(where: { $0.key == configuration.card.rawValue }) else {
-            return .empty(at: Date())
-        }
-        let date = Date()
-        return MOVOEntry(date: date, card: row.masked, issued: date, expiry: date.addingTimeInterval(3600))
+        let kind = configuration.card
+        return MOVOEntry(date: Date(), kind: kind, face: MOVOCardFace(kind.rawValue, MOVOCardStore.read()).preview)
     }
 
     func timeline(for configuration: MOVOCardChoice, in context: Context) async -> Timeline<MOVOEntry> {
-        let now = Date()
-        guard let packet = MOVOCardStore.read(), let row = packet.rows.first(where: { $0.key == configuration.card.rawValue }) else {
-            return Timeline(entries: [.empty(at: now)], policy: .never)
+        let now = Date(), kind = configuration.card
+        let file = MOVOCardStore.read()
+        let face = MOVOCardFace(kind.rawValue, file)
+        guard case .current(let packet) = file, face.current else {
+            let entry = MOVOEntry(date: now, kind: kind, face: face)
+            if case .locked = file {
+                return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(Self.unlockRetry)))
+            }
+            return Timeline(entries: [entry], policy: .never)
         }
         var dates = [now]
-        if row.key == "companion", !row.hidden,
+        if kind == .companion, !face.hidden,
            let nextHour = Calendar.current.dateInterval(of: .hour, for: now)?.end,
            nextHour > now && nextHour < packet.expiry { dates.append(nextHour) }
-        let entries = dates.map { MOVOEntry(date: $0, card: row, issued: packet.updated, expiry: packet.expiry) }
-        // End explicitly with a blank entry. A refresh budget is not a privacy timer.
-        return Timeline(entries: entries + [.empty(at: packet.expiry)], policy: .never)
+        let entries = dates.map { MOVOEntry(date: $0, kind: kind, face: face, issued: packet.updated, expiry: packet.expiry) }
+        // End explicitly without amounts. A refresh budget is not a privacy timer.
+        return Timeline(entries: entries + [MOVOEntry(date: packet.expiry, kind: kind, face: face.lapsed)], policy: .never)
     }
 }
 
@@ -158,18 +165,27 @@ private struct CardPlot: View {
 }
 
 struct MOVOCardView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var placed
     @Environment(\.colorScheme) private var scheme
-    let entry: MOVOEntry
+    private let entry: MOVOEntry
+    private let face: MOVOCardFace
+    private let size: WidgetFamily?
 
-    private var row: MOVOCard? { entry.visible }
-    private var hidden: Bool { row?.hidden != false }
-    private var dark: Bool {
-        row?.theme == "dark" || row?.theme == "tinted" ||
-          (scheme == .dark && row?.theme != "light")
+    /// Only scripts/companion/WidgetPictures.swift passes a size. On a phone iOS sets it.
+    init(entry: MOVOEntry, size: WidgetFamily? = nil) {
+        self.entry = entry
+        self.size = size
+        face = entry.shown
     }
+
+    private var family: WidgetFamily { size ?? placed }
+    private var small: Bool { family == .systemSmall }
+    private var big: Bool { family == .systemLarge || family == .systemExtraLarge }
+    private var card: MOVOCard? { face.card }
+    private var theme: String { card?.theme ?? "system" }
+    private var dark: Bool { theme == "dark" || theme == "tinted" || (scheme == .dark && theme != "light") }
     private var color: Color {
-        switch row?.accent {
+        switch card?.accent {
         case "sky": return Color(red: 0.14, green: 0.36, blue: 0.69)
         case "berry": return Color(red: 0.49, green: 0.22, blue: 0.49)
         case "clay": return Color(red: 0.60, green: 0.27, blue: 0.15)
@@ -177,35 +193,57 @@ struct MOVOCardView: View {
         }
     }
     private var ink: Color {
-        if row?.theme == "transparent" { return Color.primary }
+        if theme == "transparent" { return Color.primary }
         return dark ? .white : .black
     }
     private var tint: Color { dark ? .white : color }
-    private var fill: Color {
-        if row?.theme == "transparent" { return .clear }
-        if row?.theme == "tinted" { return color }
+    var fill: Color {
+        if theme == "transparent" { return .clear }
+        if theme == "tinted" { return color }
         return dark ? Color(red: 0.06, green: 0.13, blue: 0.11) : Color(red: 0.97, green: 0.99, blue: 0.97)
     }
-    private var primary: String {
-        guard !hidden, let value = row?.primary else { return "••••" }
-        return (row?.estimate == true ? "≈ " : "") + value
+
+    @ViewBuilder private var title: some View {
+        if let text = card?.title {
+            Text(verbatim: text)
+        } else if let name = MOVOCardKind.caseDisplayRepresentations[entry.kind]?.title {
+            Text(name)
+        }
     }
-    private var title: String { row?.title ?? "MOVO" }
-    private var url: URL { MOVOCardPolicy.url(row?.key ?? "gallery") }
-    private var small: Bool { family == .systemSmall }
-    private var big: Bool { family == .systemLarge || family == .systemExtraLarge }
+    private var primary: String {
+        guard !face.hidden, let value = card?.primary else { return "••••" }
+        return (card?.estimate == true ? "≈ " : "") + value
+    }
+    private var points: [Int] { face.hidden ? [] : card?.points ?? [] }
+    private var secondary: String { face.hidden ? "" : card?.secondary ?? "" }
+    private var detail: String { face.hidden ? "" : card?.detail ?? "" }
 
     private func character(_ size: CGFloat) -> some View {
-        MOVOPose(sign: row?.sign ?? "aries", index: row?.poseIndex(at: entry.date) ?? 0, size: size)
+        MOVOPose(sign: card?.sign ?? "aries", index: card?.poseIndex(at: entry.date) ?? 0, size: size)
     }
     private var number: some View {
         ViewThatFits(in: .horizontal) {
+            if big { Text(verbatim: primary).font(.largeTitle.bold()).fixedSize() }
             Text(verbatim: primary).font(.title2.bold()).fixedSize()
             Text(verbatim: primary).font(.callout.bold()).fixedSize()
             Text(verbatim: primary).font(.caption.bold()).fixedSize()
-            Text("••••")
-        }.monospacedDigit().privacySensitive()
+            Text(verbatim: "••••")
+        }.monospacedDigit().privacySensitive().widgetAccentable()
     }
+    /// Opening MOVO is the one thing that brings a card back, whatever the reason it has nothing to show.
+    private var hint: some View {
+        Text("Open MOVO to see this card").font(.caption).foregroundStyle(ink.opacity(0.76))
+            .lineLimit(3).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+    }
+    /// One value is a progress bar. More are a chart, which may use the room that is left.
+    @ViewBuilder private func plot(_ height: CGFloat? = nil) -> some View {
+        let chart = CardPlot(values: points, mode: card?.style ?? "bars",
+                             paired: ["flow", "worth", "daily"].contains(face.key), color: tint).privacySensitive()
+        if points.count == 1 { chart.frame(height: 10) }
+        else if let height { chart.frame(height: height) }
+        else { chart.frame(minHeight: 40, maxHeight: .infinity) }
+    }
+
     @ViewBuilder private var compact: some View {
         switch family {
         case .accessoryCircular:
@@ -213,75 +251,139 @@ struct MOVOCardView: View {
         case .accessoryInline:
             HStack(spacing: 2) {
                 character(15)
-                Text(verbatim: title).lineLimit(1)
+                title.lineLimit(1)
             }
         default:
             HStack {
                 character(39)
                 VStack(alignment: .leading) {
-                    Text(verbatim: title).font(.caption2).lineLimit(1)
+                    title.font(.caption2).lineLimit(1)
+                    if face.key != "quick" { number }
+                }
+            }
+        }
+    }
+
+    private func entryButton(_ route: String, _ name: LocalizedStringKey, _ symbol: String) -> some View {
+        Link(destination: MOVOCardPolicy.url(route)) {
+            Group {
+                if small { Label(name, systemImage: symbol).labelStyle(.iconOnly).font(.title2) }
+                else { Label(name, systemImage: symbol).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 60)
+            .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }.foregroundStyle(tint)
+    }
+    private var entryButtons: some View {
+        HStack(spacing: 8) {
+            entryButton("quick", "Expense", "minus")
+            entryButton("income", "Income", "plus")
+        }
+    }
+
+    /// The amount, or what to do when there is none.
+    private var amount: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            number
+            if face.waiting { hint }
+            else if !secondary.isEmpty { Text(verbatim: secondary).font(.caption).lineLimit(small ? 1 : 2).privacySensitive() }
+        }
+    }
+
+    private var square: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 6) {
+                title.font(.subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                character(36)
+            }
+            Spacer(minLength: 4)
+            if face.key == "quick" { entryButtons }
+            else {
+                // With large text the amount wins over the chart.
+                ViewThatFits(in: .vertical) {
+                    if !points.isEmpty {
+                        VStack(alignment: .leading, spacing: 5) { amount; plot(18) }
+                    }
+                    amount
                     number
                 }
             }
         }
     }
 
-    private var regular: some View {
-        VStack(alignment: .leading, spacing: small ? 4 : 9) {
-            HStack(spacing: 6) {
-                Text(verbatim: title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                Spacer(minLength: 0)
-                if !hidden && !small {
-                    Button(intent: HideMOVOAmounts()) {
-                        Label("Hide balances", systemImage: "eye.slash").labelStyle(.iconOnly)
-                    }.buttonStyle(.plain).frame(minWidth: 32, minHeight: 32)
-                }
-                if small { character(36) }
-            }
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    if row == nil {
-                        Text("Widget gallery").font(.caption)
-                    } else if row?.key == "quick" {
-                        HStack {
-                            Link(destination: MOVOCardPolicy.url("quick")) {
-                                Label("Expense", systemImage: "minus.circle.fill").labelStyle(.iconOnly)
-                            }
-                            Link(destination: MOVOCardPolicy.url("income")) {
-                                Label("Income", systemImage: "plus.circle.fill").labelStyle(.iconOnly)
-                            }
-                        }.font(.title2).foregroundStyle(tint)
-                    } else {
-                        number
-                        if !hidden, let text = row?.secondary, !text.isEmpty {
-                            Text(verbatim: text).font(.caption).privacySensitive().lineLimit(2)
-                        }
-                    }
-                }
-                Spacer(minLength: 0)
-                if !small { character(big ? 108 : 72) }
-            }
-            if !hidden, let row, let points = row.points, !points.isEmpty {
-                CardPlot(values: points, mode: row.style, paired: ["flow", "worth", "daily"].contains(row.key), color: tint)
-                    .frame(maxHeight: big ? 78 : 25).privacySensitive()
-            }
-            if !hidden, let text = row?.detail, !text.isEmpty, big {
-                Text(verbatim: text).font(.footnote).fixedSize(horizontal: false, vertical: true).privacySensitive()
-            }
+    private var header: some View {
+        HStack(spacing: 8) {
+            title.font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
-            if !hidden, let date = entry.issued {
-                Text(date, style: .time).font(.caption2.monospacedDigit()).foregroundStyle(ink.opacity(0.76))
+            if !face.hidden {
+                if let date = entry.issued {
+                    Text(date, style: .time).font(.caption2.monospacedDigit()).foregroundStyle(ink.opacity(0.76)).lineLimit(1)
+                }
+                Button(intent: HideMOVOAmounts()) {
+                    Label("Hide balances", systemImage: "eye.slash").labelStyle(.iconOnly).font(.footnote)
+                        .frame(width: 44, height: 28, alignment: .trailing).contentShape(Rectangle())
+                }.buttonStyle(.plain)
             }
-        }.foregroundStyle(ink)
+        }.frame(minHeight: 28)
     }
+
+    private var wide: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            header
+            HStack(spacing: 12) {
+                if face.key == "quick" { entryButtons }
+                else {
+                    ViewThatFits(in: .vertical) {
+                        if !points.isEmpty {
+                            VStack(alignment: .leading, spacing: 5) { amount; plot(22) }
+                        }
+                        amount
+                        number
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                character(76)
+            }.frame(maxHeight: .infinity)
+        }
+    }
+
+    private var tall: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            if face.key == "quick" {
+                character(150).frame(maxWidth: .infinity, maxHeight: .infinity)
+                entryButtons
+            } else {
+                HStack(spacing: 12) {
+                    amount.frame(maxWidth: .infinity, alignment: .leading)
+                    character(points.isEmpty ? 140 : 104)
+                }.frame(maxHeight: points.isEmpty && detail.isEmpty ? .infinity : nil)
+                if !points.isEmpty { plot() }
+                if !detail.isEmpty {
+                    Text(verbatim: detail).font(.footnote).lineLimit(4).privacySensitive()
+                }
+                if points.count < 2 && !(points.isEmpty && detail.isEmpty) { Spacer(minLength: 0) }
+            }
+        }
+    }
+
+    private func fitted(_ content: some View) -> some View {
+        content.foregroundStyle(ink).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
     var body: some View {
         Group {
             switch family {
             case .accessoryCircular, .accessoryRectangular, .accessoryInline: compact
-            default: regular
+            case .systemSmall: fitted(square)
+            case .systemMedium: fitted(wide)
+            default: fitted(tall)
             }
         }
-        .widgetURL(url)
+        // Past this size words push the amount out of the widget. iOS reads the whole card aloud at any size.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .widgetURL(face.url)
         .containerBackground(for: .widget) { fill }
     }
 }
@@ -292,7 +394,7 @@ struct MOVOCompanionWidget: Widget {
             MOVOCardView(entry: entry)
         }
         .configurationDisplayName("MOVO")
-        .description("Widget gallery")
+        .description("See a MOVO card at a glance.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
                             .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
@@ -311,7 +413,9 @@ struct MOVOQuickControl: ControlWidget {
     }
 }
 
+#if !MOVO_PICTURES
 @main
+#endif
 struct MOVOCompanionBundle: WidgetBundle {
     @WidgetBundleBuilder var body: some Widget {
         MOVOCompanionWidget()

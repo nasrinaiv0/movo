@@ -6,6 +6,22 @@ Claude · branch `feat/realistic-mascots-20261223` · [State, failing tests and 
 
 Claude · branch `feat/realistic-mascots-20261223` · [Details, limits and rollback](engineering/updates/2026-12-23-realistic-mascots.md). A path-traced portrait of the MOVO 2.0 Aries with real hair, wool, a knitted scarf and clear eyes, plus the two scripts that make it. For the owner's review. The other eleven characters are not checked, and the app does not use the picture yet. Not merged.
 
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
+
+Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. No signed build with widgets exists yet, and no real phone has shown one.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
+
+Claude · [Causes, sizes, checks and rollback](engineering/updates/2026-12-23-planning-and-iphone-fixes.md). The loading screen has no pale strip and a readable clock, the mascot stays in the Home header while scrolling, and Add transaction keeps one height for every type. Financial planning puts its tabs first, folds closed records and rare fields, and shows an example in every field. Collecting money can carry a receipt. The iPhone parts need the simulator run and a new app build to be seen.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) updates open in the middle of the screen
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md#updates-in-the-middle-of-the-screen). The owner's message and the new icon offer no longer sit under the Home header. Each opens once in a centred sheet, stays in Notifications, and goes out as a device alert when the person allows those. Not merged or released.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards. The app icon is bigger and the same size on every platform, with thin one-colour fireworks behind the wallet that the owner can turn off in the owner console. Platinum has a cleaner white and ice blue blend. The Apple and Google sign-in logos match in height.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
 
 Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.

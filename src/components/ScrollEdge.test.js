@@ -33,9 +33,13 @@ it('blurs more strongly toward the top and fades only the layers, never the cont
   expect(container).not.toMatch(/opacity|filter|mask/);
 });
 
-test("the iPhone app's header draws its own blur, so Home's web layers are off under it", () => {
+test("on iPhone only one blur is drawn: UIKit's on other screens, Home's own behind its floating mascot", () => {
   const app = fs.readFileSync(path.join(__dirname, '../App.css'), 'utf8');
-  expect(app).toContain('.native-chrome main.screen .screen-header.home-header > .scroll-edge { display: none; }');
+  // Home's header stays in place while scrolling (owner, 2026-12-23), so its web blur is on and starts at the display's top.
+  expect(app).toContain('.native-chrome .movo-app main.screen > .screen-header.home-header:not(.home-hero) > .scroll-edge { top: calc(-1 * var(--home-pin)); }');
+  expect(app).not.toMatch(/\.home-header > \.scroll-edge \{ display: none/);
+  // UIKit's own blur is off under it; it would soften the mascot as well.
+  expect(fs.readFileSync(path.join(__dirname, '../lib/nativeChrome.js'), 'utf8')).toContain("pinned(header) ? 'none' : 'scroll'");
   // The other screens hide their whole web header instead.
   expect(app).toContain('.native-chrome main.screen .screen-header:not(.home-header),');
 });

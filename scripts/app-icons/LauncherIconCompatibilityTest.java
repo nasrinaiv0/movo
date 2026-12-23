@@ -5,7 +5,7 @@ import java.util.Arrays;
 /** Synthetic OEM failure modes; not evidence of a physical manufacturer's launcher. */
 public final class LauncherIconCompatibilityTest {
     static final class Fake implements LauncherIconSelection.Components {
-        final boolean[] state = {true,false,false,false,false};
+        final boolean[] state = new boolean[LauncherIconSelection.COUNT]; { state[0] = true; }
         boolean unsupportedBatch, stale, denyBatch, failDisable;
         int orderedWrites;
         public boolean enabled(int i) { return state[i]; }

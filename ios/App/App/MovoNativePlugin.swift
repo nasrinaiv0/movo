@@ -427,7 +427,10 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Alternate home-screen icons compiled from Assets.xcassets.
-    private static let alternateIcons: Set<String> = ["AppIcon-Bronze", "AppIcon-Silver", "AppIcon-Gold", "AppIcon-Platinum"]
+    private static let alternateIcons: Set<String> = [
+        "AppIcon-Bronze", "AppIcon-Silver", "AppIcon-Gold", "AppIcon-Platinum",
+        "AppIcon-Plain", "AppIcon-Bronze-Plain", "AppIcon-Silver-Plain", "AppIcon-Gold-Plain", "AppIcon-Platinum-Plain",
+    ]
 
 
     // Auth credentials are persisted only in the device-bound Keychain and

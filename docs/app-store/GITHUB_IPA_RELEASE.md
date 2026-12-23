@@ -2,7 +2,7 @@
 
 [Open the workflow](https://github.com/nasrinaiv0/movo/actions/workflows/apple-app-store-release.yml) in Safari after this change reaches main. Request Desktop Website if GitHub hides an admin control. GitHub supplies the Mac. No Xcode installation, local certificate export or manual encoding is needed.
 
-The three Apple jobs select stable **Xcode 27.2 (27B52)** on `xcode-27`. Check the selected SDKs in the run summary and the signed artifact’s `toolchain` in `manifest.json`. If the pinned installation disappears from the runner, verify the [runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) before changing the pin. Delivery downloads and verifies the same IPA.
+The Apple jobs select stable **Xcode 27.2 (27B52)** on `xcode-27`. Check the selected SDKs in the run summary and the signed artifact’s `toolchain` in `manifest.json`. If the pinned installation disappears from the runner, verify the [runner inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) before changing the pin. Delivery downloads and verifies the same IPA.
 
 ## Each release
 
@@ -29,6 +29,23 @@ Follow these steps for either signed IPA.
 
 **Visibility.** Signed-in readers of this public repository can download retained artifacts. An IPA includes public signing certificates and embedded profiles. Confirm this policy before dispatch. Never include confidential data in the app.
 
+## Home Screen widgets
+
+**Include the Home Screen widgets** is off by default. Off, the build is exactly what it was before widgets existed. On, both signed targets also contain `PlugIns/MOVOWidgets.appex` (`com.nasrinai.movo.widgets`, iOS 17 or later, iPhone and iPad).
+
+Do this once in [Apple Developer](https://developer.apple.com/account/resources/identifiers/list), as the Account Holder or an Admin, before the first run with the box ticked:
+
+1. [Register an App Group](https://developer.apple.com/help/account/identifiers/register-an-app-group/) named `group.com.nasrinai.movo`.
+2. Open the identifier `com.nasrinai.movo`, turn on [App Groups](https://developer.apple.com/help/account/identifiers/enable-app-capabilities/), tap **Configure**, select that group and save. Keep App Attest and everything else as it is.
+3. [Register an App ID](https://developer.apple.com/help/account/identifiers/register-an-app-id/) for iOS with the explicit bundle ID `com.nasrinai.movo.widgets`. Turn on App Groups and select the same group. It needs nothing else.
+4. Start the run with **Include the Home Screen widgets** ticked and **Reuse existing signing only** unticked, so that Apple can issue the two profiles.
+
+Step 2 makes the current App profile invalid. The next signed run of any kind therefore needs **Reuse existing signing only** unticked, also without widgets. A build without widgets still signs after that: it accepts a profile that lists the group, and checks that the app itself does not use it.
+
+The run stops before signing if App Groups is off for either identifier, and names the one to fix. It also stops if the finished app has a missing, extra or changed extension, another group, a Watch app that joined the group, missing translations or artwork, or an extension without its privacy manifest. `manifest.json` lists `widgetBundleId` and `appGroup`. The box does nothing for device tests and is refused there.
+
+Install the first build with widgets over the existing app, not after deleting it, and check that sign-in, App Lock and saved records still open. To go back, run without the box: people's widgets disappear from the Home Screen and nothing else changes.
+
 ## Once per team
 
 Open [Settings → Environments](https://github.com/nasrinaiv0/movo/settings/environments) and select [apple-app-store-release](https://github.com/nasrinaiv0/movo/settings/environments/31181914152/edit). Under Selected branches and tags allow only the branch main. Disable administrator bypass. Preserve required reviewers with self-review prevention if configured. Protect main with PRs and strict, up-to-date web and finance checks. Review workflow and dependency changes before merging.
@@ -43,7 +60,7 @@ Check [Actions secrets](https://github.com/nasrinaiv0/movo/settings/secrets/acti
 | APPLE_TEAM_ID | Ten characters in [Developer account → Membership details](https://developer.apple.com/account). Different from the issuer UUID. |
 | MOVO_DISTRIBUTION_KEY | Existing RSA-2048 signing private key as unencrypted multiline PEM, protected by GitHub environment storage. See migration below. |
 
-Confirm the existing MOVO store record and iOS identifier `com.nasrinai.movo` in [Apple Developer](https://developer.apple.com/account/resources/identifiers/list). The app requires production App Attest. The combined build also requires `com.nasrinai.movo.watchkitapp` as its companion with the same team and matching App ID prefix. This project has no separate Watch extension or App Groups. Do not add identifiers to work around a mismatch. The workflow requests an App Store profile only for each selected device target. The two iPhone modes share one build number history.
+Confirm the existing MOVO store record and iOS identifier `com.nasrinai.movo` in [Apple Developer](https://developer.apple.com/account/resources/identifiers/list). The app requires production App Attest. The combined build also requires `com.nasrinai.movo.watchkitapp` as its companion with the same team and matching App ID prefix. The Watch app has no separate extension and no App Group. App Groups belongs only to the app and its [Home Screen widgets](#home-screen-widgets). Do not add identifiers to work around a mismatch. The workflow requests an App Store profile only for each selected device target. The two iPhone modes share one build number history.
 
 ## Signing key migration and renewal
 
@@ -99,6 +116,7 @@ Export a separate App Store eligible build by leaving the upload option unchecke
 - **Apple 401/403** — Check team key, issuer, original multiline .p8, Apple roles, access and agreements. Confirm the right environment. Never print the token.
 - **Apple signing stopped** — Read the reason in **Summary**. If a registration is missing or appears more than once, open [Identifiers](https://developer.apple.com/account/resources/identifiers/list) on the same Apple team. Look for the exact name shown in the error. The iPhone ID is `com.nasrinai.movo` and the Watch ID is `com.nasrinai.movo.watchkitapp`. Check the API key's access if you can see both in the portal. For a prefix mismatch, compare the existing App ID prefix and the team under **Membership details** with the team used for GitHub signing. Stop if they differ. Preserve both registrations and the signing key. A second run with the same settings will not resolve a mismatch.
 - **Certificate conversion failed** — Check the operation and category in the job log. The simulator workflow runs the certificate request, export and import with a temporary identity. Resolve any failing fixture on that runner before checking the protected identity. Never paste a password, private key or raw conversion output into an issue.
+- **App Groups is off for …** — Do the [Home Screen widgets](#home-screen-widgets) steps for the identifier it names, then start a new run with **Reuse existing signing only** unticked.
 - **Profile or archive held** — Check the selected IDs, signing key custody, expiry, production App Attest and device SDKs. For a combined build, also check Watch pairing and its profile. Check portal inventory before authorizing issuance. Never strip the Watch from a signed IPA or silently switch targets.
 - **Apple Watch test failed** — Check the watchOS Simulator SDK, the MOVOWatch compile output, platform, companion settings and privacy checks. A signing key cannot fix this test job.
 - **Invalid signed entitlements plist** — Confirm the Mac fixture passed and the verifier requested XML from `codesign`. Its default display can be human-readable. Keep signed claims private. A decoding error alone cannot establish that an entitlement or certificate is wrong.

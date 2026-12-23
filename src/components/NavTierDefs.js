@@ -9,8 +9,8 @@ import { canAnimate } from '../lib/motion';
  * they stay still. The glow is a CSS drop-shadow (App.css "Plan-coloured nav icon"). One set per theme for contrast.
  */
 export const NAV_TIER_PAINTS = {
-  'plat-dark': { base: ['#f4f6f9', '#dfe5ec'], clouds: ['#f6c6dc', '#bdeff5', '#f6e2b2', '#d6ccf6'] },
-  'plat-light': { base: ['#5a6774', '#46525f'], clouds: ['#a0708f', '#3c8f9e', '#94804c', '#7067a3'] },
+  'plat-dark': { base: ['#f4f6f9', '#dfe5ec'], clouds: ['#ffffff', '#c2e6fa', '#c9dcfb', '#d9d5f8'] },
+  'plat-light': { base: ['#5a6774', '#46525f'], clouds: ['#5f7f9c', '#3f86a8', '#5674a6', '#6f6ca6'] },
   'gold-dark': { base: ['#f8db8a', '#e9bb55'], clouds: ['#fff0bf', '#d99a2b', '#ffe08f', '#f3c467'] },
   'gold-light': { base: ['#b48424', '#946414'], clouds: ['#d4a443', '#7f5409', '#c7962f', '#e0b65a'] },
 };

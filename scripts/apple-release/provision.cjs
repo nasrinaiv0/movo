@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { credentials, jwt, rows } = require('./connect.cjs');
-const { combined, phone, watch, ipaBundles } = require('./targets.cjs');
+const { combined, phone, watch, widget, group, widgetsSelected, ipaBundles } = require('./targets.cjs');
 const origin = 'https://api.appstoreconnect.apple.com';
 class Blocked extends Error {}
 function requireOK(ok, reason) { if (!ok) throw new Blocked(reason); }
@@ -110,10 +110,10 @@ async function certificate(api, id, auth, write, list=rows, post=create) {
   requireOK(matches(result,id,Date.now()),'Issued certificate does not match the approved key, team or validity period.');
   return result;
 }
-async function targets(api,list=rows,team,buildTarget) {
+async function targets(api,list=rows,team,buildTarget,widgets=false) {
   checkTeam(team);
   const result = [];
-  for (const identifier of ipaBundles(buildTarget)) {
+  for (const identifier of ipaBundles(buildTarget,widgets)) {
     const records = await list(api,'/v1/bundleIds',{
       'filter[identifier]':identifier, 'fields[bundleIds]':'identifier,platform,seedId', limit:200
     });
@@ -130,14 +130,25 @@ async function targets(api,list=rows,team,buildTarget) {
     requireOK(attributes.seedId, 'Apple registration for '+identifier+' is missing its App ID prefix. Check Identifiers.');
     requireOK(attributes.seedId === team, 'App ID prefix for '+identifier+' differs from APPLE_TEAM_ID. Verify the Apple team and existing prefix before signing.');
     requireOK(!result.some(app=>app.id === id), 'Apple returned the same resource for iPhone and Watch. Check both registrations.');
-    result.push({identifier,id});
+    // The app and its widgets share one App Group. The Watch never joins it.
+    result.push(widgets && identifier !== watch ? {identifier,id,grouped:true} : {identifier,id});
   }
   return result;
+}
+const portalStep = identifier => 'In Apple Developer, open Identifiers, choose '+identifier+', turn on App Groups and select '+
+  group+' under Configure. Then start a new build with Reuse existing signing only unticked.';
+// Apple would still issue a profile without the group, and it could not sign the widgets. Say what to turn on first.
+async function sharing(api,target,list=rows) {
+  if (!target.grouped) return;
+  const listed = await list(api,'/v1/bundleIds/'+target.id+'/bundleIdCapabilities',{});
+  requireOK(listed.some(item=>item?.attributes?.capabilityType === 'APP_GROUPS'),
+    'App Groups is off for '+target.identifier+'. '+portalStep(target.identifier));
 }
 function compatible(profile, target, team, leaf) {
   if (profile.attributes.profileType !== 'IOS_APP_STORE' || profile.attributes.profileState !== 'ACTIVE' ||
       !(Date.parse(profile.attributes.expirationDate)>Date.now())) return false;
-  const result = spawnSync('python3',['scripts/apple-release/profile_check.py',target.identifier,team,leaf],{
+  const result = spawnSync('python3',['scripts/apple-release/profile_check.py',target.identifier,team,leaf,
+    ...(target.grouped ? ['grouped'] : [])],{
     input:Buffer.from(profile.attributes.profileContent,'base64'),timeout:30000,env:{PATH:process.env.PATH}
   });
   requireOK([0,2].includes(result.status),'Cannot verify Apple profile contents.');
@@ -147,38 +158,43 @@ async function provisioning(api,target,cert,team,list=rows,post=create,check=com
   const leaf = crypto.createHash('sha1').update(Buffer.from(cert.attributes.certificateContent,'base64')).digest('hex').toUpperCase();
   const records = await list(api,'/v1/bundleIds/'+target.id+'/profiles',{limit:200});
   for (const profile of records) if (check(profile,target,team,leaf)) return profile.attributes.profileContent;
-  requireOK(!api.reuseOnly, 'No compatible existing App Store profile for '+target.identifier+'. No profile created.');
+  requireOK(!api.reuseOnly, 'No compatible existing App Store profile for '+target.identifier+'. No profile created.'+
+    (target.grouped ? ' '+portalStep(target.identifier) : ''));
+  await sharing(api,target,list);
   const profile = await post(api,{type:'profiles',attributes:{
     profileType:'IOS_APP_STORE',name:'MOVO '+target.identifier+' '+cert.id+' '+Date.now()
   },relationships:{bundleId:{data:{type:'bundleIds',id:target.id}},certificates:{data:[{type:'certificates',id:cert.id}]}}});
-  requireOK(check(profile,target,team,leaf),'Apple returned an incompatible profile for '+target.identifier);
+  requireOK(check(profile,target,team,leaf),'Apple returned an incompatible profile for '+target.identifier+
+    (target.grouped ? '. '+portalStep(target.identifier) : ''));
   return profile.attributes.profileContent;
 }
-function profileEnvironment(inventory,buildTarget) {
-  const required = ipaBundles(buildTarget);
+function profileEnvironment(inventory,buildTarget,widgets=false) {
+  const required = ipaBundles(buildTarget,widgets);
   const profiles = inventory.profiles;
-  requireOK(inventory.buildTarget === buildTarget && profiles && Object.keys(profiles).length === required.length &&
+  requireOK(inventory.buildTarget === buildTarget && (inventory.widgets ?? false) === widgets && profiles && Object.keys(profiles).length === required.length &&
     required.every(bundle => typeof profiles[bundle] === 'string' && profiles[bundle].trim()),
     'Signing inventory does not match the requested IPA target.');
   const result = {APPLE_APP_PROVISIONING_PROFILE_BASE64:profiles[phone]};
   if (required.includes(watch)) result.APPLE_WATCH_PROVISIONING_PROFILE_BASE64 = profiles[watch];
+  if (widgets) result.APPLE_WIDGET_PROVISIONING_PROFILE_BASE64 = profiles[widget];
   return result;
 }
 
 async function run(env,mode) {
   const {MOVO_BUILD_TARGET:buildTarget=combined} = env;
-  ipaBundles(buildTarget);
+  const widgets = widgetsSelected(env);
+  ipaBundles(buildTarget,widgets);
   const id = identity(env);
   const file = path.join(env.RUNNER_TEMP,'movo-provision.json');
   if (mode === 'prepare') {
     requireOK([undefined,'true','false'].includes(env.MOVO_REUSE_ONLY), 'Invalid signing reuse option.');
     const api = {...credentials(env),reuseOnly:env.MOVO_REUSE_ONLY === 'true'};
-    const apps = await targets(api,rows,id.team,buildTarget);
+    const apps = await targets(api,rows,id.team,buildTarget,widgets);
     const cert = await certificate(api,id,env.MOVO_ISSUE_FOR_SPKI,true);
     const profiles = {};
     for (const target of apps) profiles[target.identifier] = await provisioning(api,target,cert,id.team);
     // No private material crosses the dependency installation boundary.
-    const data = JSON.stringify({buildTarget,cert,profiles});
+    const data = JSON.stringify({buildTarget,widgets,cert,profiles});
     fs.writeFileSync(file,data,{mode:0o600,flag:'wx'});
     fs.appendFileSync(env.GITHUB_OUTPUT,'digest='+crypto.createHash('sha256').update(data).digest('hex')+'\n');
     return;
@@ -188,7 +204,7 @@ async function run(env,mode) {
   requireOK(crypto.createHash('sha256').update(data).digest('hex')===env.PROVISION_DIGEST,'Signing inventory changed.');
   const inventory = JSON.parse(data);
   const {cert} = inventory;
-  const profiles = profileEnvironment(inventory,buildTarget);
+  const profiles = profileEnvironment(inventory,buildTarget,widgets);
   requireOK(matches(cert,id,Date.now()),'Certificate expired or no longer matches the private key.');
   const {p12,password} = packageIdentity(id,cert,env.RUNNER_TEMP);
   const child = Object.fromEntries(['HOME','PATH','LANG','DEVELOPER_DIR','RUNNER_TEMP','GITHUB_OUTPUT','GITHUB_STEP_SUMMARY',
@@ -196,7 +212,7 @@ async function run(env,mode) {
     .map(k=>[k,env[k]]));
   const signed = spawnSync('python3',['scripts/apple-release/release.py','sign'],{stdio:'inherit',env:{
     ...child, APPLE_DISTRIBUTION_CERTIFICATE_BASE64:p12.toString('base64'),APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD:password,
-    MOVO_BUILD_TARGET:buildTarget,...profiles
+    MOVO_BUILD_TARGET:buildTarget,MOVO_INCLUDE_WIDGETS:String(widgets),...profiles
   }});
   requireOK(signed.status===0,'Archive, signing or verification failed.');
 }
@@ -219,4 +235,4 @@ if (require.main===module) run(process.env,process.argv[2]).catch(e=>{
     '**Apple signing stopped** — '+reason+'\n\n');
   process.exitCode=1;
 });
-module.exports={identity,matches,certificate,targets,provisioning,compatible,packageIdentity,signingOpenSSL,profileEnvironment};
+module.exports={identity,matches,certificate,targets,sharing,provisioning,compatible,packageIdentity,signingOpenSSL,profileEnvironment};
