@@ -11048,9 +11048,11 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:
 /* Mastercard's icon is a white square. Only its two circles are shown, so no tile sits on the card. */
 .movo-app .credit-card.ccx .ccx-net-icon.icon-mastercard { width: 17cqw; height: 11cqw; overflow: hidden; }
 .movo-app .credit-card.ccx .ccx-net-icon.icon-mastercard img { width: 22cqw; height: 22cqw; margin: -5.6cqw -2.4cqw; -webkit-mask-image: radial-gradient(23.8% 23.8% at 34.6% 50.4%, #000 97%, transparent 100%), radial-gradient(23.8% 23.8% at 63.7% 50.4%, #000 97%, transparent 100%); mask-image: radial-gradient(23.8% 23.8% at 34.6% 50.4%, #000 97%, transparent 100%), radial-gradient(23.8% 23.8% at 63.7% 50.4%, #000 97%, transparent 100%); }
-.movo-app .credit-card.ccx.ink-light .ccx-net-icon.icon-visa img { filter: brightness(0) invert(1); }
 .movo-app .credit-card.ccx .ccx-net-name { font-size: 5.2cqw; font-style: normal; font-weight: 800; letter-spacing: 0; }
 .movo-app .credit-card.ccx.orientation-portrait .ccx-net-name { font-size: 5.6cqw; }
 .movo-app .credit-card.ccx.orientation-portrait .ccx-net-icon img { width: 13cqw; height: 13cqw; }
 .movo-app .credit-card.ccx.orientation-portrait .ccx-net-icon.icon-mastercard { width: 18.5cqw; height: 12cqw; }
 .movo-app .credit-card.ccx.orientation-portrait .ccx-net-icon.icon-mastercard img { width: 24cqw; height: 24cqw; margin: -6.1cqw -2.6cqw; }
+/* Visa is written out where its fetched icon would be only a V (owner, 2026-12-23). */
+.movo-app .visa-word { color: #1a1f71; font-size: 13px; font-weight: 900; font-style: italic; letter-spacing: -.02em; line-height: 1; }
+.movo-app.theme-dark .visa-word { color: #fff; }
