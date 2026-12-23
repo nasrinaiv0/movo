@@ -1,8 +1,9 @@
 """Every MOVO app icon, at one size, with one-colour fireworks behind the wallet.
 
-    python3 scripts/app-icons/launcher-icons.py            write the icons
-    python3 scripts/app-icons/launcher-icons.py --plain    the same icons without fireworks
+    python3 scripts/app-icons/launcher-icons.py
 
+Each icon has a plain twin without the light. The owner console decides which one MOVO offers
+(iconFireworks in lib/appConfigRules.js), so both must be in every build.
 Needs Pillow 13.0.0. The supplied Shadow HD masters and transparent marks are read, never changed.
 Pins are reviewed separately: launcher-icons.json holds the approved bytes, and --pin rewrites it.
 """
@@ -11,6 +12,7 @@ import json
 import math
 import random
 import struct
+from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -33,12 +35,16 @@ WALLET = (.1875, .248, .8125, .752)
 # The share of a maskable web icon that Android shows: 72dp of the 82.5dp it is drawn at.
 MASKABLE = 72 / 82.5
 
-# One firework colour per tile, and how strongly it shows.
-FIREWORKS = dict(color=((16, 168, 102), .50), mono=((120, 124, 128), .42), white=((236, 238, 240), .42),
-                 bronze=((214, 140, 92), .55), silver=((196, 204, 212), .48), gold=((236, 190, 84), .52),
-                 platinum=((206, 214, 226), .50))
-# Bursts behind the wallet: centre x, centre y, radius (shares of the visible tile) and rays.
-BURSTS = ((.665, .195, .180, 18), (.270, .175, .135, 14), (.315, .825, .140, 16), (.755, .850, .115, 12))
+# One firework colour per tile, and how strongly it shows. Faint on purpose (owner, 2026-12-23).
+FIREWORKS = dict(color=((16, 150, 92), .40), mono=((110, 114, 118), .34), white=((236, 238, 240), .32),
+                 bronze=((222, 152, 104), .42), silver=((204, 212, 220), .36), gold=((240, 198, 98), .38),
+                 platinum=((214, 222, 234), .36))
+# Bursts around the wallet: centre x, centre y, radius (shares of the visible tile) and sparks.
+BURSTS = ((.175, .150, .165, 26), (.795, .140, .200, 30), (.190, .880, .150, 24), (.815, .885, .165, 26),
+          (.500, .945, .085, 16))
+# Small stars between them: centre x, centre y and radius.
+STARS = ((.405, .070, .020), (.535, .125, .013), (.355, .140, .010), (.050, .345, .015), (.955, .400, .013),
+         (.045, .690, .012), (.955, .700, .016), (.365, .905, .014), (.640, .900, .012), (.655, .965, .010))
 
 
 def fireworks(size, inset=0.0):
@@ -46,35 +52,98 @@ def fireworks(size, inset=0.0):
     scale = 4 if size <= 512 else 2
     big = size * scale
     tile = big * (1 - 2 * inset)
-    at = lambda x, y: (big * inset + x * tile, big * inset + y * tile)
     light = Image.new('L', (big, big))
     draw = ImageDraw.Draw(light)
     dice = random.Random(2026)
-    for cx, cy, radius, rays in BURSTS:
-        for ray in range(rays):
-            angle = 2 * math.pi * (ray + dice.uniform(-.16, .16)) / rays
-            reach = radius * ((1, .74)[ray % 2] + dice.uniform(-.05, .05))
-            steps = 90
-            for step in range(steps + 1):
-                t = .26 + .74 * step / steps
-                # Sparks fall a little as they fly.
-                x, y = at(cx + math.cos(angle) * reach * t, cy + math.sin(angle) * reach * t + .10 * radius * t * t)
-                thick = tile * radius * (.014 + .022 * t)
-                if step == steps:
-                    thick = tile * radius * .060
-                draw.ellipse((x - thick, y - thick, x + thick, y + thick), fill=round(255 * min(1, .25 + .85 * t)))
+
+    def spark(cx, cy, angle, start, end, thick, level):
+        # A thin streak that is finest where it starts.
+        along = (math.cos(angle), math.sin(angle))
+        points = []
+        for reach, half in ((start, thick * .35), (end, thick)):
+            x, y = big * inset + (cx + along[0] * reach) * tile, big * inset + (cy + along[1] * reach) * tile
+            points.append(((x - along[1] * half * tile, y + along[0] * half * tile),
+                           (x + along[1] * half * tile, y - along[0] * half * tile), (x, y, half * tile)))
+        (a, b, _), (c, d, (x, y, half)) = points
+        draw.polygon((a, b, d, c), fill=level)
+        draw.ellipse((x - half, y - half, x + half, y + half), fill=level)
+
+    for cx, cy, radius, sparks in BURSTS:
+        thin = .0022 + .0045 * radius
+        for index in range(sparks):
+            angle = 2 * math.pi * (index + dice.uniform(-.14, .14)) / sparks
+            reach = radius * ((1, .80)[index % 2] + dice.uniform(-.06, .04))
+            # Each spark is a long streak, a short one and a dot, like light breaking up as it flies.
+            spark(cx, cy, angle, reach * (.20, .34)[index % 2], reach * .60, thin * .8, 200)
+            spark(cx, cy, angle, reach * .67, reach * .85, thin, 255)
+            spark(cx, cy, angle, reach * .955, reach * .96, thin * 1.15, 255)
+    for cx, cy, radius in STARS:
+        for index in range(8):
+            spark(cx, cy, math.pi * index / 4, radius * .28, radius * (1, .62)[index % 2], .0021, 255)
     return light.resize((size, size), LANCZOS)
 
 
+# Platinum is one cool family, white to ice blue to a hint of violet (owner, 2026-12-23). The supplied
+# version mixed rose, aqua, yellow and lilac, which turned olive and brown on the dark half.
+PLATINUM_FLAP = ((255, 255, 255), (244, 250, 255), (223, 240, 255), (224, 233, 255), (239, 233, 253))
+PLATINUM_BODY = ((181, 220, 244), (169, 205, 246), (177, 195, 246), (198, 196, 240))
+
+
+def sheen(size, stops):
+    """A soft blend of `stops` across the wallet, from its top left to its bottom right."""
+    left, top, right, bottom = WALLET
+    small = Image.new('RGB', (128, 128))
+    for y in range(128):
+        for x in range(128):
+            along = .62 * ((x + .5) / 128 - left) / (right - left) + .38 * ((y + .5) / 128 - top) / (bottom - top)
+            place = max(0, min(1, along)) * (len(stops) - 1)
+            index = min(int(place), len(stops) - 2)
+            ease = (place - index) ** 2 * (3 - 2 * (place - index))
+            small.putpixel((x, y), tuple(round(a + (b - a) * ease) for a, b in zip(stops[index], stops[index + 1])))
+    return small.resize((size, size), Image.Resampling.BICUBIC)
+
+
+def platinum(silver):
+    """Platinum from the silver artwork, which has the same shape and the same shading without colour."""
+    colours = silver.convert('RGB')
+    grey = colours.convert('L')
+
+    def metal(curve, stops):
+        return ImageChops.multiply(Image.merge('RGB', (grey.point(curve),) * 3), sheen(silver.width, stops))
+
+    def above(low, high):
+        return grey.point(lambda v: max(0, min(255, round((v - low) * 255 / (high - low)))))
+
+    flap = metal(lambda v: round(255 - (255 - v) / 2), PLATINUM_FLAP)
+    body = metal(lambda v: min(255, round(v * 1.36)), PLATINUM_BODY)
+    # The tile and the shadow are darker than any part of the wallet and stay as they are.
+    result = Image.composite(Image.composite(flap, body, above(146, 170)), colours, above(40, 80))
+    if silver.mode == 'RGBA':
+        result.putalpha(silver.getchannel('A'))
+    return result
+
+
+@lru_cache(None)
+def artwork(path, tone):
+    with Image.open(ROOT / path.format('silver' if tone == 'platinum' else tone)) as source:
+        source.load()
+        return platinum(source) if tone == 'platinum' else source.copy()
+
+
+def master(tone):
+    return artwork('scripts/app-icons/shadow/{}/ios-app-icon-1024.png', tone).convert('RGB')
+
+
+def mark(tone):
+    return artwork('public/shadow/{}-mark.png', tone).convert('RGBA')
+
+
 def tile_colour(tone):
-    with Image.open(ROOT / f'scripts/app-icons/shadow/{tone}/ios-app-icon-1024.png') as master:
-        return master.getpixel((2, 2))
+    return master(tone).getpixel((2, 2))
 
 
-def backdrop(tone, size, inset=0.0, lit=True):
+def backdrop(tone, size, inset=0.0):
     flat = Image.new('RGB', (size, size), tile_colour(tone))
-    if not lit:
-        return flat
     colour, strength = FIREWORKS[tone]
     glow = fireworks(size, inset).point(lambda v: round(v * strength))
     return Image.composite(Image.new('RGB', flat.size, colour), flat, glow)
@@ -97,12 +166,10 @@ def placed(source, size, share):
 
 def tile(tone, size, share=SHARE, inset=0.0, lit=True):
     """The opaque icon: the supplied master, larger, with the light added only where its tile shows."""
-    with Image.open(ROOT / f'scripts/app-icons/shadow/{tone}/ios-app-icon-1024.png') as master:
-        art = placed(master.convert('RGB'), size, share)
+    art = placed(master(tone), size, share)
     if not lit:
         return art
-    with Image.open(ROOT / f'public/shadow/{tone}-mark.png') as mark:
-        cover = placed(mark.convert('RGBA').getchannel('A'), size, share)
+    cover = placed(mark(tone).getchannel('A'), size, share)
     flat = Image.new('RGB', art.size, tile_colour(tone))
     back = backdrop(tone, size, inset)
     free = Image.merge('RGB', (ImageChops.invert(cover),) * 3)
@@ -112,8 +179,7 @@ def tile(tone, size, share=SHARE, inset=0.0, lit=True):
 
 def foreground(tone):
     """Android's 108dp layer at 4 pixels per dp. Launchers show the 72dp in the middle."""
-    with Image.open(ROOT / f'public/shadow/{tone}-mark.png') as mark:
-        layer = placed(mark.convert('RGBA'), 432, SHARE * 72 / 108)
+    layer = placed(mark(tone), 432, SHARE * 72 / 108)
     solid = layer.getchannel('A').load()
     for y in range(432):
         for x in range(432):
@@ -137,34 +203,48 @@ def png(image):
     return data.getvalue()
 
 
-def icons(lit=True):
+def web_icons(large, maskable, end=''):
+    files = {f'public/{name}{end}.png': png(large.resize((size, size), LANCZOS))
+             for name, size in {'icon-512': 512, 'apple-touch-icon': 180}.items()}
+    files[f'public/icon-maskable-512{end}.png'] = png(maskable)
+    return files
+
+
+def icons():
     files = {}
     for tone in ('color', 'bronze', 'silver', 'gold', 'platinum'):
-        large = tile(tone, 1024, lit=lit)
+        large, plain = tile(tone, 1024), tile(tone, 1024, lit=False)
         title = '' if tone == 'color' else '-' + tone.title()
         name = 'AppIcon-512@2x.png' if tone == 'color' else f'AppIcon{title}.png'
         files[f'{IOS}AppIcon{title}.appiconset/{name}'] = png(large)
+        files[f'{IOS}AppIcon{title}-Plain.appiconset/AppIcon{title}-Plain.png'] = png(plain)
         files[f'public/shadow/{tone}.png'] = png(large.resize((192, 192), LANCZOS))
+        files[f'public/shadow/{tone}-plain.png'] = png(plain.resize((192, 192), LANCZOS))
         name = 'ic_launcher' if tone == 'color' else 'movo_icon_' + tone
         for density, size in DENSITIES.items():
             small = large.resize((size, size), LANCZOS)
             files[f'{RES}mipmap-{density}/{name}.png'] = png(small)
             files[f'{RES}mipmap-{density}/{name}_round.png'] = png(circular(small))
+        # Only Android 7 reads these. One size is enough: the system scales it.
+        small = plain.resize((192, 192), LANCZOS)
+        files[f'{RES}mipmap-xxxhdpi/{name}_plain.png'] = png(small)
+        files[f'{RES}mipmap-xxxhdpi/{name}_plain_round.png'] = png(circular(small))
         files[f'{RES}drawable-xxxhdpi/{name}_foreground.png'] = png(foreground(tone))
-        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(backdrop(tone, 432, 18 / 108, lit))
+        files[f'{RES}drawable-xxxhdpi/{name}_backdrop.png'] = png(backdrop(tone, 432, 18 / 108))
         if tone == 'color':
             files['store/apple-icon.png'] = files[f'{IOS}AppIcon.appiconset/AppIcon-512@2x.png']
-            for target, size in {'icon-512': 512, 'icon-192': 192, 'apple-touch-icon': 180}.items():
-                files[f'public/{target}.png'] = png(large.resize((size, size), LANCZOS))
             files['store/google-play-icon.png'] = png(large.resize((512, 512), LANCZOS).convert('RGBA'))
-            files['public/icon-maskable-512.png'] = png(
-                tile('color', 512, SHARE * MASKABLE, (1 - MASKABLE) / 2, lit))
-            # Rays are noise at 32 pixels, so a browser tab gets the wallet alone.
-            tab = files['public/favicon.png'] = png(tile('color', 1024, lit=False).resize((32, 32), LANCZOS))
+            inset = (1 - MASKABLE) / 2
+            files['public/icon-192.png'] = files['public/shadow/color.png']
+            files |= web_icons(large, tile('color', 512, SHARE * MASKABLE, inset))
+            files |= web_icons(plain, tile('color', 512, SHARE * MASKABLE, inset, lit=False), '-plain')
+            # Sparks are noise at 32 pixels, so a browser tab gets the wallet alone.
+            tab = files['public/favicon.png'] = png(plain.resize((32, 32), LANCZOS))
             files['public/favicon.ico'] = struct.pack(
                 '<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 24, len(tab), 22) + tab
+    files['public/shadow/platinum-mark.png'] = png(mark('platinum'))
     for tone in ('mono', 'white'):
-        files[f'public/shadow/{tone}.png'] = png(tile(tone, 1024, lit=lit).resize((192, 192), LANCZOS))
+        files[f'public/shadow/{tone}.png'] = png(tile(tone, 1024).resize((192, 192), LANCZOS))
     # The watch app is a separate package with its own copy.
     files['android/wear/src/main/res/drawable-xxxhdpi/ic_wear.png'] = files[RES + 'mipmap-xxxhdpi/ic_launcher_round.png']
     if len(files['store/google-play-icon.png']) > 1024 * 1024:
@@ -174,11 +254,10 @@ def icons(lit=True):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--plain', action='store_true', help='leave the fireworks out')
     parser.add_argument('--pin', action='store_true', help='record the reviewed bytes')
     parser.add_argument('--out', type=Path, default=ROOT)
     args = parser.parse_args()
-    made = icons(lit=not args.plain)
+    made = icons()
     for path, data in made.items():
         (args.out / path).parent.mkdir(parents=True, exist_ok=True)
         (args.out / path).write_bytes(data)

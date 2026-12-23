@@ -2,14 +2,18 @@ package com.nasrinai.movo;
 
 /** Launcher-only state machine; the real Activity is never disabled. */
 final class LauncherIconSelection {
-    private static final String[] SUFFIXES = {"Default", "Bronze", "Silver", "Gold", "Platinum"};
+    // Each icon, then the same five without fireworks. Append only: Android remembers which alias is on by its name.
+    private static final String[] SUFFIXES = {"Default", "Bronze", "Silver", "Gold", "Platinum",
+        "Plain", "BronzePlain", "SilverPlain", "GoldPlain", "PlatinumPlain"};
+    private static final String[] NAMES = {"default", "AppIcon-Bronze", "AppIcon-Silver", "AppIcon-Gold", "AppIcon-Platinum",
+        "AppIcon-Plain", "AppIcon-Bronze-Plain", "AppIcon-Silver-Plain", "AppIcon-Gold-Plain", "AppIcon-Platinum-Plain"};
     static final int COUNT = SUFFIXES.length;
     interface Components { boolean enabled(int i); void set(int i, boolean enabled); void batch(int selected); boolean resolves(int selected); }
     static String className(int i) { return "com.nasrinai.movo.Launcher" + SUFFIXES[i]; }
-    static String name(int i) { return i == 0 ? "default" : "AppIcon-" + SUFFIXES[i]; }
+    static String name(int i) { return NAMES[i]; }
     static int index(String name) {
-        if (name == null || name.isEmpty() || name.equals("default")) return 0;
-        for (int i=1;i<COUNT;i++) if (("AppIcon-"+SUFFIXES[i]).equals(name)) return i;
+        if (name == null || name.isEmpty()) return 0;
+        for (int i=0;i<COUNT;i++) if (NAMES[i].equals(name)) return i;
         throw new IllegalArgumentException("Unknown MOVO app icon");
     }
     static synchronized int confirmed(Components components) {

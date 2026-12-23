@@ -5,6 +5,7 @@ import { Browser } from '@capacitor/browser';
 import { Preferences } from '@capacitor/preferences';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { isNativeApp, nativePlatform } from './platform';
+import { NATIVE_ICON_NAMES } from './appIcons';
 
 /*
  * iOS app services. Every function here is a no-op (or returns the web answer) outside the app, so the website
@@ -247,7 +248,8 @@ export async function nativeAuthenticate(reason) {
 // movo-autolog-key, allowlisted by MovoNativePlugin.swift); auth tokens in lib/nativeSecureAuthStorage.js.
 
 /**
- * Native app: switch to a compiled badge icon. Null restores the standard icon.
+ * Native app: switch to a compiled icon (nativeIconName in lib/appIcons.js). `orKeep` names a second icon that may
+ * stay if it is the one in use: the same icon with or without fireworks, which only the person switches.
  * Serialize calls so a later owner/entitlement reconciliation cannot be overtaken by an older request.
  */
 export async function getNativeAppIconState() {
@@ -256,16 +258,17 @@ export async function getNativeAppIconState() {
     const state = await MovoNative.getAppIconState();
     if (typeof state?.supported !== 'boolean') return null;
     const name = state.name;
-    return { supported: state.supported, name: ['default', 'AppIcon-Bronze', 'AppIcon-Silver', 'AppIcon-Gold', 'AppIcon-Platinum'].includes(name) ? name : null };
+    return { supported: state.supported, name: NATIVE_ICON_NAMES.includes(name) ? name : null };
   } catch { return null; } // Older native bridge or temporarily unavailable; preserve existing switch contract.
 }
 let iconSwitch = Promise.resolve(false);
-export function setNativeAppIcon(name) {
+export function setNativeAppIcon(name, orKeep) {
   if (!isNativeApp()) return Promise.resolve(false);
   iconSwitch = iconSwitch.then(async () => {
     try {
       const state = await getNativeAppIconState();
       if (state?.supported === false) return false;
+      if (orKeep && state?.name === orKeep) return true;
       const result = await MovoNative.setAppIcon({ name: name || null });
       return result?.name === (name || 'default');
     } catch { return false; }

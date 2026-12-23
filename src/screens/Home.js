@@ -4,6 +4,7 @@ import BalanceEngraving from '../components/BalanceEngraving';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './Home.css';
 import NotchedBox from '../components/NotchedBox';
+import AppIconOffer from '../components/AppIconOffer';
 import Icon from '../components/Icon';
 import { Chips, IconButton, UtilityGroup, SectionTitle, Sparkline, MiniBars, Donut, Legend, TransactionRow, Money, Sheet, Trend, EmptyAction, ScrollEdge } from '../components/ui';
 import EditableBoxes, { arrange, sizeOf, styleOf } from '../components/EditableBoxes';
@@ -253,6 +254,7 @@ export default function Home({ c, desktop = false }) {
         <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
         <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
       </section>}
+      {!editing && <AppIconOffer appIcon={prefs.appIcon} fireworks={c.iconFireworks} />}
       <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? desktopHome : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}

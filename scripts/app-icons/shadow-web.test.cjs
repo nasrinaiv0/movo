@@ -21,6 +21,10 @@ test('browser and installed web app select the reviewed icons', () => {
   // Android crops only the maskable file, so the others keep their full tile.
   assert.deepEqual(manifest.icons.map(i => i.purpose), [undefined, undefined, 'maskable']);
   assert.deepEqual(read('public/icon-192.png'), read('public/shadow/color.png'));
+  // The same web app without the fireworks (owner console).
+  const plain = JSON.parse(read('public/manifest-plain.json'));
+  assert.deepEqual(plain.icons.map(i => i.src), ['shadow/color-plain.png', 'icon-512-plain.png', 'icon-maskable-512-plain.png']);
+  assert.deepEqual({ ...plain, icons: plain.icons.map((icon, i) => ({ ...icon, src: manifest.icons[i].src })) }, manifest);
   const play = read('store/google-play-icon.png');
   assert.deepEqual([play.readUInt32BE(16), play.readUInt32BE(20), play[25]], [512, 512, 6]);
   assert.ok(play.length <= 1024 * 1024);
@@ -32,12 +36,12 @@ test('all Shadow HD masters and public exports keep their pinned identities', ()
     assert.equal(hash('scripts/app-icons/shadow/' + tone + '/ios-app-icon-1024.png'), digest);
   }
   const pins = require('./shadow-web.json');
-  assert.equal(Object.keys(pins).length, 9);
+  assert.equal(Object.keys(pins).length, 8);
   for (const [name, digest] of Object.entries(pins)) assert.equal(hash('public/' + name), digest, name);
 });
 
 test('every generated icon has its reviewed bytes, on the web, in both stores, on iPhone, Android and the watch', () => {
   const pins = require('./launcher-icons.json');
-  assert.equal(Object.keys(pins).length, 81);
+  assert.equal(Object.keys(pins).length, 105);
   for (const [name, digest] of Object.entries(pins)) assert.equal(hash(name), digest, name);
 });

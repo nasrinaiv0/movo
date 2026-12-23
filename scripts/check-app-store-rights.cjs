@@ -21,7 +21,7 @@ const PINNED_MEDIA = Object.freeze({
   // Default tiles and marks never change during a seasonal launcher override.
   ...Object.fromEntries(Object.entries(require('./app-icons/shadow-web.json')).filter(([name]) => name.startsWith('shadow/'))),
   ...Object.fromEntries(Object.entries(require('./app-icons/launcher-icons.json')).map(([name, hash]) => [name.replace(/^public\//, ''), hash])
-    .filter(([name]) => name.startsWith('shadow/') || name === 'icon-maskable-512.png')),
+    .filter(([name]) => name.startsWith('shadow/') || name === 'icon-maskable-512.png' || /^[a-z0-9-]+-plain\.png$/.test(name))),
   // Card pictures and Live loops drawn by scripts/card-art. No photo, stock file or outside picture goes in.
   ...require('./card-art/files.json'),
   // Original generated landscapes and hand-coded weather and festival details.

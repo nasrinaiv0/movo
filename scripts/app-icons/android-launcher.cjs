@@ -51,4 +51,25 @@ function checkIcon(id) {
   }
   assert.deepEqual(actual.sort(), expected.sort(), id);
 }
-module.exports = { res, checkIcon };
+/** The same icon without fireworks: one legacy size, and the shared wallet over a flat colour. */
+function checkPlainIcon(id) {
+  const files = [];
+  for (const [suffix, type] of [['', 2], ['_round', 6]]) {
+    const png = `mipmap-xxxhdpi/${id}_plain${suffix}.png`;
+    const data = fs.readFileSync(path.join(res, png));
+    assert.deepEqual([data.readUInt32BE(16), data.readUInt32BE(20), data[25]], [192, 192, type], png);
+    assert.equal(createHash('sha256').update(data).digest('hex'), pins['android/app/src/main/res/' + png], png);
+    files.push(png);
+    for (const api of [26, 33]) {
+      const name = `mipmap-anydpi-v${api}/${id}_plain${suffix}.xml`;
+      const lit = fs.readFileSync(path.join(res, `mipmap-anydpi-v${api}/${id}${suffix}.xml`), 'utf8');
+      const colour = id === 'ic_launcher' ? 'ic_launcher_plain' : 'movo_icon_plain';
+      assert.equal(fs.readFileSync(path.join(res, name), 'utf8'), lit.replace(`@drawable/${id}_backdrop`, `@color/${colour}`), name);
+      files.push(name);
+    }
+  }
+  const actual = fs.readdirSync(res).filter(dir => /^(mipmap|drawable)(-|$)/.test(dir))
+    .flatMap(dir => fs.readdirSync(path.join(res, dir)).filter(file => path.parse(file).name.startsWith(id + '_plain')).map(file => `${dir}/${file}`));
+  assert.deepEqual(actual.sort(), files.sort(), id);
+}
+module.exports = { res, checkIcon, checkPlainIcon };

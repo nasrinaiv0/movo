@@ -35,7 +35,7 @@ def export(source, root):
             files['scripts/app-icons/shadow/' + master] = archive.read(master)
             if tone == 'christmas':
                 files['public/shadow/christmas.png'] = archive.read('christmas/web-pwa-192.png')
-            else:
+            elif tone != 'platinum':  # launcher-icons.py draws that one from silver
                 files[f'public/shadow/{tone}-mark.png'] = scaled(archive, tone, 512)
         files['public/email-mark.png'] = scaled(archive, 'color', 192)
         for name, data in files.items():

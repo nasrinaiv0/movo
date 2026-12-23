@@ -11,10 +11,13 @@ const assets = path.join(root, 'Assets.xcassets');
 const catalog = set => JSON.parse(fs.readFileSync(path.join(assets, set, 'Contents.json'))).images;
 const digest = data => createHash('sha256').update(data).digest('hex');
 
-test('the default icon and all four iOS alternatives use the exact reviewed opaque exports', () => {
+test('the default icon and all nine iOS alternatives use the exact reviewed opaque exports', () => {
   const project = fs.readFileSync(path.join(root, '../App.xcodeproj/project.pbxproj'), 'utf8');
-  for (const kind of ['Color', 'Bronze', 'Silver', 'Gold', 'Platinum']) {
-    const name = kind === 'Color' ? 'AppIcon' : 'AppIcon-' + kind;
+  const swift = fs.readFileSync(path.join(root, 'MovoNativePlugin.swift'), 'utf8').match(/alternateIcons: Set<String> = \[([^\]]+)\]/)[1];
+  const badges = ['Bronze', 'Silver', 'Gold', 'Platinum'];
+  const alternatives = ['Plain', ...badges, ...badges.map(kind => kind + '-Plain')].map(kind => 'AppIcon-' + kind);
+  assert.deepEqual(swift.match(/AppIcon[\w-]+/g).sort(), [...alternatives].sort());
+  for (const name of ['AppIcon', ...alternatives]) {
     const set = name + '.appiconset';
     const entries = catalog(set);
     assert.equal(entries.length, 1);
@@ -23,10 +26,11 @@ test('the default icon and all four iOS alternatives use the exact reviewed opaq
     const png = fs.readFileSync(path.join(assets, set, filename));
     assert.equal(digest(png), pins[path.posix.join('ios/App/App/Assets.xcassets', set, filename)], name);
     assert.equal(png[25], 2, 'Apple icons must be RGB without alpha');
-    const setting = kind === 'Color' ? 'APPICON_NAME' : 'ALTERNATE_APPICON_NAMES';
+    const setting = name === 'AppIcon' ? 'APPICON_NAME' : 'ALTERNATE_APPICON_NAMES';
     const lines = project.split('\n').filter(line => line.includes('ASSETCATALOG_COMPILER_' + setting + ' = '));
     assert.equal(lines.length, 2);
-    assert.ok(lines.every(line => line.includes(name)), name + ' must remain enabled in Debug and Release');
+    // Whole names: AppIcon-Gold-Plain must not stand in for a missing AppIcon-Gold.
+    assert.ok(lines.every(line => line.match(/AppIcon[\w-]*/g).includes(name)), name + ' must remain enabled in Debug and Release');
   }
 });
 

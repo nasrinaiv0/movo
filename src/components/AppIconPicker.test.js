@@ -53,7 +53,7 @@ test('native rejection does not save a false selection; default remains usable',
   expect(el.textContent).toContain('This device could not change the app icon.');
   setNativeAppIcon.mockResolvedValue(true);
   await act(async () => option(el, 'MOVO').click());
-  expect(setNativeAppIcon).toHaveBeenLastCalledWith(null);
+  expect(setNativeAppIcon).toHaveBeenLastCalledWith('default');
   expect(c.setPref).toHaveBeenCalledWith('appIcon', 'default');
   cleanup();
 });
@@ -92,5 +92,18 @@ test('ordinary icon previews opt into depth without changing icon selection sema
     '/icon-192.png', '/shadow/bronze.png', '/shadow/silver.png', '/shadow/gold.png', '/shadow/platinum.png',
   ]);
   expect(option(el, 'Bronze').classList.contains('locked')).toBe(true);
+  cleanup();
+});
+
+test('with the fireworks off, the picker shows and installs the plain icons', async () => {
+  isNativeApp.mockReturnValue(true); setNativeAppIcon.mockReset(); setNativeAppIcon.mockResolvedValue(true);
+  const c = { prefs: { appIcon: 'default' }, setPref: jest.fn(), plan: 'pro_plus', iconFireworks: false };
+  const { el, cleanup } = render(c);
+  expect([...el.querySelectorAll('.app-icon-preview img')].map(img => img.getAttribute('src'))).toEqual(
+    ['color', 'bronze', 'silver', 'gold', 'platinum'].map(tone => `/shadow/${tone}-plain.png`));
+  await act(async () => option(el, 'Platinum').click());
+  expect(setNativeAppIcon).toHaveBeenLastCalledWith('AppIcon-Platinum-Plain');
+  await act(async () => option(el, 'MOVO').click());
+  expect(setNativeAppIcon).toHaveBeenLastCalledWith('AppIcon-Plain');
   cleanup();
 });

@@ -8075,8 +8075,8 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
    an iridescent rim and one slow light sweep, and the Pro+ action a pearlescent face. The sweep runs every 6s with a
    long rest (no pulsing), and nothing moves with reduced motion. */
 .movo-app .plan-badge-mark.tone-platinum { position: relative; overflow: hidden; background: linear-gradient(145deg, #2a2c2f, #131416 70%); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 12px -2px rgba(190,220,235,.45); }
-.movo-app .plan-badge-mark.tone-platinum::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from 200deg, #f1d3e2, #cdeef2, #f3e7c8, #ddd6f1, #e6e8ea, #f1d3e2); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
-.movo-app .plan-badge-mark.tone-platinum::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.55) 47%, rgba(205,238,242,.35) 52%, rgba(241,211,226,.3) 56%, transparent 64%); transform: translateX(-90%); animation: plat-sweep 6s ease-out 1s infinite; pointer-events: none; }
+.movo-app .plan-badge-mark.tone-platinum::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from 200deg, #ffffff, #cfe8f8, #b9d3f5, #d2d2f5, #eef4fa, #ffffff); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+.movo-app .plan-badge-mark.tone-platinum::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 38%, rgba(255,255,255,.55) 47%, rgba(205,232,248,.35) 52%, rgba(214,214,246,.3) 56%, transparent 64%); transform: translateX(-90%); animation: plat-sweep 6s ease-out 1s infinite; pointer-events: none; }
 .movo-app .plan-badge-mark.tone-platinum > .movo-mark { position: relative; z-index: 1; }
 @keyframes plat-sweep { 0% { transform: translateX(-90%); } 22%, 100% { transform: translateX(90%); } }
 @media (prefers-reduced-motion: reduce) { .movo-app .plan-badge-mark.tone-platinum::after { animation: none; display: none; } }
@@ -8107,7 +8107,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.movo-app .nav-accent-options button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 12px; border-radius: 14px; background: var(--field); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; }
 .movo-app.movo-app .nav-accent-options button.selected { background: color-mix(in srgb, var(--accent) 14%, var(--field)); }
 .movo-app .nav-accent-swatch { flex: none; width: 16px; height: 16px; border-radius: 50%; }
-.movo-app .nav-accent-swatch.swatch-platinum { background: conic-gradient(from 200deg, #f1d3e2, #cdeef2, #f3e7c8, #ddd6f1, #e6e8ea, #f1d3e2); box-shadow: none; }
+.movo-app .nav-accent-swatch.swatch-platinum { background: conic-gradient(from 200deg, #ffffff, #cfe8f8, #b9d3f5, #d2d2f5, #eef4fa, #ffffff); box-shadow: none; }
 .movo-app .nav-accent-swatch.swatch-gold { background: linear-gradient(135deg, #f8dc8c, #e3b04a 55%, #a87618); }
 .movo-app .nav-accent-swatch.swatch-app { background: var(--accent); }
 /* Light themes: a deeper steel so the active platinum tab stands apart from the grey inactive ones. */
@@ -11098,3 +11098,11 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.movo-app.movo
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .auth-otp-box.filled { border-color: color-mix(in srgb, var(--accent-ink, var(--accent)) 34%, transparent) !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .auth-otp.has-error .auth-otp-box { border-color: color-mix(in srgb, #e5484d 45%, transparent) !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .auth-otp-glide { border-color: var(--accent-ink, var(--accent)) !important; }
+
+/* ---------- New app icon card on Home (owner, 2026-12-23) ----------
+   Shown on phones only, when the owner turns the icon's fireworks on or off (components/AppIconOffer.js). */
+.movo-app .app-icon-offer .app-icon-preview { flex: 0 0 auto; }
+.movo-app.movo-app .app-icon-offer-use { justify-self: start; min-height: 44px; margin-top: 6px; padding: 0 18px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink, var(--accent)); font: inherit; font-size: 14px; font-weight: 600; transition: transform .16s ease-out; }
+.movo-app.movo-app .app-icon-offer-use:active { transform: scale(.97); }
+.movo-app.movo-app .app-icon-offer-use:disabled { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .movo-app.movo-app .app-icon-offer-use { transition: none; } }

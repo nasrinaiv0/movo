@@ -11,6 +11,7 @@ import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, launchSeason, loading
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
 import { dayKey } from '../lib/format';
+import { APP_ICONS, iconFireworksOn, iconPicture } from '../lib/appIcons';
 import OwnerWebRelease from './OwnerWebRelease';
 
 /*
@@ -171,6 +172,12 @@ function HolidayTheme({ setting, request, refresh, today }) {
     <CostumeCalendar value={value} set={set} published={setting?.value} live={live} draftLive={draftLive} disabled={busy} />
     <label className="occ-check occ-snow-toggle"><input type="checkbox" checked={value.snow === true} onChange={e => set({ snow: e.target.checked })} /> Falling snow on Home and other pages</label>
     <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow stays off with automatic seasonal scenery and reduced motion. People can turn it off in Settings.</p>
+    <label className="occ-check occ-icon-toggle">
+      <input type="checkbox" checked={iconFireworksOn(value)} onChange={e => set({ iconFireworks: e.target.checked })} />
+      <img src={iconPicture(APP_ICONS[0], iconFireworksOn(value))} alt="" width="40" height="40" />
+      Fireworks behind the app icon
+    </label>
+    <p className="occ-chart-note">{iconFireworksOn(setting?.value) ? 'Live: fireworks' : 'Live: plain icon'}. The website follows right away. Apple and Google do not let an app change its own icon silently, so phones show a card on Home and each person switches with one tap. The watch and store pictures change with an app update.</p>
     <label className="occ-check occ-profile-toggle">
       <input type="checkbox" checked={value.profileDecorations === true} onChange={e => set({ profileDecorations: e.target.checked })} />
       Holiday decorations on Home profile photos

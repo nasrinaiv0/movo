@@ -28,7 +28,7 @@ import { canUseFeatureInMode, effectiveAccessPlan, effectivePlan } from './lib/p
 import { loggedAt } from './lib/loggedAt';
 import { closeTopBackLayer, createScreenTrail, hasBackLayer, listenForDeviceBack } from './lib/backNavigation';
 import { startEdgeSwipeBack } from './lib/edgeSwipeBack';
-import { appIconById, appIconUnlocked } from './lib/appIcons';
+import { appIconById, appIconUnlocked, applyWebIcons, iconFireworksOn, nativeIconName } from './lib/appIcons';
 import { setNativeAppIcon } from './lib/native';
 import PlanOffer from './components/PlanOffer';
 import { activateNativeReferral, pendingReferralSubmission, submitPendingReferral } from './lib/referrals';
@@ -519,6 +519,8 @@ function App() {
   const reviewGateRef = useRef({ ready: false, sheet: false });
   // Owner-managed settings (lib/appConfig.js): holiday theme, Home announcement and the rating request rules.
   const { config: appConfig, launchPending } = useAppConfig();
+  const iconFireworks = iconFireworksOn(appConfig.seasonal_theme);
+  useEffect(() => { if (!isNativeApp()) applyWebIcons(iconFireworks); }, [iconFireworks]);
   const reviewRulesRef = useRef(null);
   reviewRulesRef.current = reviewRules(appConfig.review_prompt);
   const maybeAskForReview = useCallback((records) => {
@@ -568,11 +570,13 @@ function App() {
   useEffect(() => {
     if (!authReady || preferenceOwner !== (session?.user?.id || null)) return;
     const icon = appIconById(prefs.appIcon);
-    if (icon.id === 'default') { if (isNativeApp()) setNativeAppIcon(null); return; }
-    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { setNativeAppIcon(icon.native); return; }
-    setNativeAppIcon(null);
+    // Either look of the right icon may stay. Only the person changes the look (AppIconOffer).
+    const reconcile = wanted => setNativeAppIcon(nativeIconName(wanted, iconFireworks), nativeIconName(wanted, !iconFireworks));
+    if (icon.id === 'default') { if (isNativeApp()) reconcile(icon); return; }
+    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { reconcile(icon); return; }
+    reconcile(appIconById('default'));
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
-  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
+  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs, iconFireworks]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -3586,7 +3590,7 @@ function App() {
       savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
     },
     celebrate, today: todayKey,
-    openDeleteAccount, season, announcement, dismissAnnouncement,
+    openDeleteAccount, season, announcement, dismissAnnouncement, iconFireworks,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
     openLiveGuide: () => setTourEpoch(preferenceEpoch),
     openFriends: () => go('Friends'),
