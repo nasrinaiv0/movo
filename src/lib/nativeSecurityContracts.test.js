@@ -81,3 +81,16 @@ test('financial list cache ciphertext is never restored into native Preferences 
   expect(fromRoot('src/lib/offlineReadCache.js')).toContain('encryptFinancialCache');
   expect(fromRoot('src/lib/financeCacheCrypto.js')).toContain("name: 'AES-GCM'");
 });
+test('slow Keychain and Face ID answers cannot hold up the native header and tab bar', () => {
+  // Capacitor runs every plugin call on one serial queue. A call that waits for another process there froze both bars.
+  const swift = fromRoot('ios/App/App/MovoNativePlugin.swift');
+  expect(swift).toContain('private let deviceQueue = DispatchQueue(label:');
+  const methods = swift.split(/\n(?= {4}(?:@objc )?(?:private )?func )/).slice(1);
+  const waits = methods.filter(m => /SecItem\w+\(|canEvaluatePolicy|storedReferralDevice\(\)/.test(m));
+  expect(waits.length).toBeGreaterThanOrEqual(6);
+  waits.forEach(m => expect(m).toMatch(/^ {4}private func /));
+  for (const [name, worker] of [['secureGet', 'readSecure'], ['secureSet', 'writeSecure'], ['secureRemove', 'deleteSecure'],
+    ['referralDevice', 'readReferralDevice'], ['biometricStatus', 'readBiometricStatus']]) {
+    expect(swift).toContain(`@objc func ${name}(_ call: CAPPluginCall) { deviceQueue.async { self.${worker}(call) } }`);
+  }
+});

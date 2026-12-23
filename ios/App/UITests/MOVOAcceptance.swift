@@ -558,6 +558,9 @@ final class MOVOAcceptance: XCTestCase {
         let stillInSettings = { settingsTheme.exists && !allThemes.exists && !iconHeading.exists }
         let themeReady = settingsTheme.waitForExistence(timeout: 20)
         if themeReady { waitForSteadyFrame(settingsTheme) }
+        // Only Menu has this header button. Still there on another page means UIKit missed the page change (run 51216790972).
+        let staleHeader = app.buttons["movo.chrome.action.Settings"]
+        print("MOVO native header on Settings still shows Menu: \(staleHeader.exists)")
         let themeTapped = themeReady && tapIfVisible(settingsTheme, timeout: 5, whileCurrent: stillInSettings)
         if !themeTapped { attach("MOVO-appearance-action-not-ready") }
         XCTAssertTrue(themeTapped, "Appearance action missing")
@@ -590,6 +593,7 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(iconHeading.isHittable, "App icon picker not visible")
         attach("MOVO-app-icon-picker-guest")
+        print("MOVO native header on Appearance still shows Menu: \(staleHeader.exists)")
         // After capturing the scrolled picker, the actual navigation control may
         // be outside the viewport. Restore its visibility without bypassing it.
         // UIKit mirrors the web header when native chrome is active. Query the
@@ -664,6 +668,8 @@ final class MOVOAcceptance: XCTestCase {
         if !filterReady {
             attach("MOVO-wallet-filter-missing")
             print("MOVO Wallet accessibility tree:\n\(web.debugDescription)")
+            print("MOVO selected tab: Wallet \(wallet.isSelected), Menu \(nativeMenu.isSelected)")
+            print(chromeSummary(app, title: "Wallet"))
         }
         XCTAssertTrue(filterReady, "Wallet filter missing")
         waitForSteadyFrame(banks)

@@ -68,3 +68,32 @@ Wallet, including the bar height and lens inset that had failed before, then sto
 missing". The cause was the check, not the app. It ran at 22:24 on the Mac and Home says "Hello" from 22:00 to 05:00, while
 the check only accepted greetings that begin with "Good". It now accepts all four greetings, and `HomeHeaderEdges.test.js`
 compares that list with the app's greeting for every hour. The Home captures and the greeting's line still need this new run.
+
+## Frozen native bars, 2026-12-23
+
+Hosted run 51216790972 on `54a61200` passed on iPad and failed on iPhone: "Wallet filter missing". The recording and timed log show why.
+
+- 59.0s: Settings opens. The native header still says Menu on Settings, on Appearance and on the way back.
+- 63.7s: `nativeChrome.js` stops waiting (4.2s) and shows the web header again, underneath the native one.
+- 83.5s: a slide on the native bar selects Wallet. The page stays on Menu.
+- 86.2s: every held update arrives at once, and the bar jumps back to Menu.
+
+Two faults, neither from the slimmer bar:
+
+1. **A visible bar ignored taps.** After the deadline the page forgets its mirrored buttons, and each tab tap was refused until iOS caught up. A tab tap now opens the tab with the same name. It is still refused under a sheet, the lock screen or the setup gate, on a disabled tab, and with another name or none. Header actions still wait for a fresh update.
+2. **One slow call could freeze both bars.** Capacitor runs every plugin call on one serial queue, so `setChrome` waits for whatever is ahead of it. MOVO's Keychain and Face ID calls ask another process and waited there. They now run in order on a queue of their own (`deviceQueue` in `MovoNativePlugin.swift`). Queries, key names and accessibility are unchanged.
+
+**What is proven.** The freeze and the refused tap are in the recording. The built page was replayed with a pretend bridge that has one serial queue, as Capacitor does:
+
+| Replay | Result |
+| --- | --- |
+| Queue blocked for 27s from the Settings tap, old build | Same as the recording: doubled header, Wallet selected, Menu open |
+| Same block, fixed build | Wallet opens and stays open |
+| The session check's Keychain read, already waiting when Settings is tapped, takes 27s, fixed page code | The same frozen header; Wallet opens |
+| A Keychain read made after Settings opened takes 20s | No frozen header on Settings |
+
+**What is not proven.** The failed run kept no log of native calls, so the call that stalled is not named. The Keychain read is the likely one: with Menu idle, it and an in-memory Preferences read were the only calls seen in the replay, and it matches the recording. Other plugins still share the queue. `MOVOAcceptance` now prints on every run whether the native header is stale on Settings and on Appearance, so a pass that hides a freeze can be seen. No check is looser. Keychain and Face ID need a look on a real iPhone.
+
+`nativeChrome.test.js` and `nativeSecurityContracts.test.js` cover both changes and fail without them. Checked here: 368 suites and 2,846 tests, typecheck, strict web build, `build:app-store` with its audit, and the 78 simulator script tests.
+
+Rollback: revert the commit. No stored value changes.

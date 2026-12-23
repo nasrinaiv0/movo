@@ -250,8 +250,11 @@ export function startNativeChrome() {
       return;
     }
     const select = b => kind === 'back' ? b.back : kind === 'action' ? b.actions[index] : kind === 'tab' ? b.tabs[index] : null;
-    const target = select(buttons);
     const current = select(live.buttons);
+    // After a slow update the mirrored buttons are forgotten, but UIKit's bar stays on screen until iOS catches up.
+    // A tab is known by its name (checked below), so it still opens; page actions wait for a fresh mirror.
+    const forgotten = kind === 'tab' && !buttons.tabs.length && typeof label === 'string';
+    const target = forgotten ? current : select(buttons);
     const expectedLabel = kind === 'back' ? live.top.backLabel : kind === 'action' ? live.top.actions[index]?.label : kind === 'tab' ? live.dock.tabs[index]?.label : undefined;
     if (!target?.isConnected || target !== current || target.disabled || target.getAttribute('aria-disabled') === 'true') { refuse(); return; }
     if (typeof label === 'string' && label !== expectedLabel) { refuse(); return; }

@@ -1,3 +1,7 @@
+## 2026-12-23 — [#515](https://github.com/nasrinaiv0/movo/pull/515) frozen iPhone header and tab bar
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
+
 ## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
 
 Claude · [Details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md). New advisories for two build-only packages turned the CI check red on every branch. `domutils`, `css-select` and `postcss-selector-parser` move to patched versions. The built website is the same. Users were not exposed. Not merged or released.

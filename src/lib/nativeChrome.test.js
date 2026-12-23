@@ -329,6 +329,40 @@ describe('native bridge startup and fallback', () => {
     }
   });
 
+  test('the tabs still open while iOS has not answered an update for longer than the deadline', async () => {
+    jest.useFakeTimers();
+    try {
+      stop = startNativeChrome(); await flush();
+      MovoNative.setChrome.mockImplementation(() => new Promise(() => {})); // nothing reaches UIKit: the old bars stay up
+      document.querySelector('main.screen').innerHTML = '<header class="screen-header"><h1>Menu</h1><div class="header-actions"><button class="round-button" aria-label="Settings"></button></div></header>';
+      await flush(); jest.advanceTimersByTime(60); await flush();
+      jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
+      expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
+      const opened = jest.fn(); document.querySelector('.nav-item').onclick = opened;
+      const acted = jest.fn(); document.querySelector('.round-button').onclick = acted;
+      tap({ kind: 'tab', index: 0, label: 'A tab that is no longer there' });
+      tap({ kind: 'tab', index: 0 });
+      tap({ kind: 'action', index: 0, label: 'Settings' });
+      expect(opened).not.toHaveBeenCalled();
+      expect(acted).not.toHaveBeenCalled();
+      tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      expect(opened).toHaveBeenCalledTimes(1);
+      const again = () => tap({ kind: 'tab', index: 0, label: document.querySelector('.nav-item').getAttribute('aria-label') });
+      // UIKit's bar can still be drawn over a sheet, the lock screen or the setup gate. Nothing may open behind them.
+      const sheet = document.body.appendChild(document.createElement('section'));
+      for (const [name, modal] of [['sheet', 'true'], ['lock-screen', 'true'], ['log-prompt', null]]) {
+        sheet.className = name;
+        if (modal) sheet.setAttribute('aria-modal', modal); else sheet.removeAttribute('aria-modal');
+        again();
+      }
+      sheet.remove();
+      document.querySelector('nav.bottom-nav').classList.add('is-locked'); again();
+      document.querySelector('nav.bottom-nav').classList.remove('is-locked');
+      document.querySelector('.nav-item').disabled = true; again();
+      expect(opened).toHaveBeenCalledTimes(1);
+    } finally { stop?.(); stop = null; jest.useRealTimers(); }
+  });
+
   test('first launch does not render the icon-only dock behind the guide', async () => {
     document.body.insertAdjacentHTML('beforeend', '<section class="movo-film" aria-modal="true"></section>');
     document.querySelector('.nav-item').innerHTML = '<svg><path d="M1 1h3v2z"/></svg>';
