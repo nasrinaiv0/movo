@@ -16,6 +16,10 @@ const ridge = count => t => {
   return [.9 + .13 * groove, .5 + .5 * groove];
 };
 
+// A lock of hair is darker at its root, where the locks above it lie.
+const root = dark => t => { const k = Math.min(1, t / .62); return [1, dark + (1 - dark) * k * k * (3 - 2 * k)]; };
+const [strandRoot, fleeceRoot] = [root(.66), root(.84)];
+
 // Soft light worked out in Blender: one byte per point for the full and the light model of a sign.
 const studioLight = new Map();
 // How much of that shade is used. All of it looks dirty on pale wool.
@@ -68,11 +72,11 @@ function build(sign, low, accent, costume) {
     const scale = s.scale || 1;
     // Fuzz thins out around the eyes and nose, so nothing pokes over them.
     let length = (s.fur ?? look.fur ?? 0) * scale;
-    if (length && look.kind !== 3) for (const o of bare) length *= Math.min(1, Math.max(0, (distance(o, p) + .5) / (length < 1.5 ? 3 : 7)));
+    if (length && look.kind !== 3 && look.kind !== 7) for (const o of bare) length *= Math.min(1, Math.max(0, (distance(o, p) + .5) / (length < 1.5 ? 3 : 7)));
     // Shade falls towards the coat's own warm colour instead of grey.
     shaded.set(rgb.r * ao ** .8, rgb.g * ao, rgb.b * ao ** 1.12);
     position.push(...p); normal.push(...n); color.push(shaded.x, shaded.y, shaded.z);
-    finish.push(look.rough, look.kind || 0, s.eye ?? (look.metal ? 9 : 0));
+    finish.push(look.rough, look.kind || 0, s.eye ?? (look.metal ? 9 : s.hem || look.fleece ? 1 : 0));
     cloth.push(...uv);
     fur.push(length, look.curl || 0, (look.grain || 1) / scale, look.clump || 0);
     strand.push(look.comb || 0);
@@ -108,7 +112,7 @@ function build(sign, low, accent, costume) {
             held.set(o.shape.joint, (held.get(o.shape.joint) || 0) + own[k]);
           });
         } else distance(s.body, p, n);
-        emit(s, look, p, n, rgb, look.kind === 3 ? [Math.asin(uy) * s.radii[1], Math.atan2(ux, uz) / 6.2832, r] : [ux, uy, uz], 1, held);
+        emit(s, look, p, n, rgb, look.kind === 3 || look.kind === 7 ? [Math.asin(uy) * s.radii[1], Math.atan2(ux, uz) / 6.2832, r] : [ux, uy, uz], 1, held);
       }
       faces = [];
       for (let i = 0; i < ball.index.length; i += 3) {
@@ -118,7 +122,7 @@ function build(sign, low, accent, costume) {
     } else {
       const horn = look.kind === 1, thick = Math.max(...s.points.map(p => p[3]));
       const rows = Math.round((s.points.length - 1) * (s.rows || 5) * (low ? .5 : 1));
-      const tube = sweep(s.points, { rows, sides: low ? 8 : thick > 7 ? 16 : thick > 3 ? 11 : 7, flat: s.flat, face: s.face, cap: s.cap, ridge: horn && s.rings ? ridge(s.rings) : null });
+      const tube = sweep(s.points, { rows, sides: s.sides ? Math.max(6, Math.round(s.sides * (low ? .7 : 1))) : low ? 8 : thick > 7 ? 16 : thick > 3 ? 11 : 7, flat: s.flat, face: s.face, cap: s.cap, ridge: horn && s.rings ? ridge(s.rings) : look.fleece ? fleeceRoot : look.kind === 7 ? strandRoot : null });
       for (let i = 0; i < tube.position.length / 3; i++) {
         const at = i * 3;
         emit(s, look, tube.position.slice(at, at + 3), tube.normal.slice(at, at + 3), base, [tube.uv[i * 2], tube.uv[i * 2 + 1], thick], tube.shade[i]);

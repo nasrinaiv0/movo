@@ -6,15 +6,19 @@
  *   grain  strands per millimetre
  *   clump  how strongly strands gather into tufts
  *   comb   how far the tips fall with gravity
- *   kind   detail drawn on the skin itself: 1 horn, 2 leather, 3 knit, 4 eye, 5 fish scales
+ *   kind   detail drawn on the skin itself: 1 horn, 2 leather, 3 knit, 4 eye, 5 fish scales, 6 stitched cloth, 7 hair drawn along a lock, 8 scales along a tail
  */
 export const surfaces = {
-  wool: { fur: 2.5, curl: 1, grain: .66, clump: .5, comb: .05, rough: .95 },
-  mane: { fur: 1.9, curl: .1, grain: .9, clump: .2, comb: .3, rough: .92 },
-  coat: { fur: .95, curl: .05, grain: 1.25, clump: .05, comb: .3, rough: .9 },
-  velour: { fur: .7, curl: .05, grain: 1.35, clump: 0, comb: .2, rough: .9 },
+  wool: { fur: 2.8, curl: 1, grain: .74, clump: .35, comb: .1, rough: .95, kind: 7, fleece: true },
+  mane: { fur: 1.5, curl: .1, grain: 1, clump: .15, comb: .3, rough: .92, kind: 7 },
+  coat: { fur: 2.5, curl: .1, grain: .82, clump: .16, comb: .6, rough: .9 },
+  paw: { fur: .7, curl: .05, grain: 1.3, clump: 0, comb: .3, rough: .9 },
+  velour: { fur: 1.1, curl: .05, grain: 1.05, clump: 0, comb: .35, rough: .9 },
   felt: { fur: .8, curl: .1, grain: 1.2, clump: .05, comb: .2, rough: .9 },
   knit: { fur: .7, curl: .5, grain: 1, clump: .1, comb: 0, rough: .95, kind: 3 },
+  cloth: { rough: .92, kind: 6 },
+  fin: { fur: .5, curl: .05, grain: 1.2, clump: 0, comb: .2, rough: .92, kind: 7 },
+  mail: { rough: .8, kind: 8 },
   shell: { rough: .84 },
   scale: { rough: .84, kind: 5 },
   satin: { rough: .84 },

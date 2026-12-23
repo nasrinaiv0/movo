@@ -28,6 +28,13 @@ const common = `
     edge = loop * (1. - .75 * smoothstep(.22, .5, abs(y)));
     return edge;
   }
+  // Hair lying along a lock: long streaks that wander a little.
+  float tress() {
+    float s = texture(grain, vec3(vCloth.x * .0042 + .3, vCloth.y * (.5 + .062 * vCloth.z) + .012 * sin(vCloth.x * .17), .21)).r;
+    s = .74 + .40 * smoothstep(.12, .72, s);
+    // Wool is soft and frizzy, so its streaks are faint.
+    return vFinish.z > .5 ? mix(1., s, .38) : s;
+  }
   vec2 weave() { return vec2(vCloth.x * .30, vCloth.y * floor(6.2832 * vCloth.z * .22 + .5)); }
 `;
 const varyings = 'attribute vec3 finish; attribute vec3 cloth; varying vec3 vFinish; varying vec3 vCloth; varying vec3 vRest;\n';
@@ -69,27 +76,38 @@ export function skinMaterial(lids) {
           float edge; float loop = stitch(weave(), edge);
           height = loop * 1.;
           diffuseColor.rgb *= .62 + .45 * loop;
-        } else if (kind == 5) {
-          // Overlapping fish scales, laid around each rounded shape. Quiet, so they read as texture and not as a net.
-          vec2 at = vec2(atan(vCloth.x, vCloth.z) * 5.2, asin(clamp(vCloth.y, -1., 1.)) * 7.6);
+        } else if (kind == 5 || kind == 8) {
+          // Overlapping fish scales, laid around a rounded shape or in rows along a tail.
+          vec2 at = kind == 8 ? vec2(vCloth.y * floor(.86 * vCloth.z + .5), vCloth.x * .155)
+            : vec2(atan(vCloth.x, vCloth.z) * 5.2, asin(clamp(vCloth.y, -1., 1.)) * 7.6);
           float line = floor(at.y); at.x += .5 * mod(line, 2.);
           vec2 f = fract(at) - vec2(.5, 0.);
           float rise = f.y - (.5 - sqrt(max(0., .25 - f.x * f.x)));
           float tile = rise < 0. ? 1. : smoothstep(-.05, .42, rise);
-          height = tile * .16;
-          diffuseColor.rgb *= .92 + .11 * tile;
+          height = tile * (kind == 8 ? .5 : .16);
+          diffuseColor.rgb *= kind == 8 ? .74 + .30 * tile : .92 + .11 * tile;
+          if (kind == 8) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .70, .48), .34 * smoothstep(.80, .97, tile) * step(0., rise));
+        } else if (kind == 7) {
+          float hair = tress();
+          height = hair * .5;
+          diffuseColor.rgb *= hair;
+        } else if (kind == 6) {
+          // Woven cloth. A hemmed piece has running stitches along both edges.
+          float thread = texture(grain, vRest * .24).r;
+          height = thread * .10;
+          diffuseColor.rgb *= .88 + .18 * thread;
+          if (vFinish.z > .5) {
+            float across = abs(cos(vCloth.y * 6.2832)), run = fract(vCloth.x * .21);
+            float seam = (1. - smoothstep(.035, .06, abs(across - .82))) * smoothstep(.10, .18, run) * (1. - smoothstep(.70, .78, run));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80, .69, .47), seam);
+          }
         } else if (kind == 4) {
-          vec2 e = vCloth.xy; float r = length(e * vec2(1., .94) - vec2(0., -.02));
+          vec2 e = vCloth.xy; float r = length(e);
           vec2 lid = lids[clamp(int(vFinish.z + .5) - 1, 0, 3)];
           vec3 skin = diffuseColor.rgb;
-          float soft = fwidth(e.y) + .012, round = fwidth(r) + .012;
-          // White, shaded under the lid and into the corners.
-          vec3 eye = vec3(.93, .91, .88) * (.74 + .26 * smoothstep(.98, .25, e.y)) * (1. - .4 * smoothstep(.84, 1.04, length(e)));
-          float ray = texture(grain, vec3(atan(e.y, e.x) * 1.15, r * .35, .61)).r;
-          vec3 iris = mix(vec3(.030, .013, .008), vec3(.27, .115, .045), smoothstep(.30, -.62, e.y)) * (.72 + .5 * ray);
-          iris *= mix(1., .3, smoothstep(.63, .73, r));
-          iris = mix(vec3(.007, .005, .005), iris, smoothstep(.50 - round, .50 + round, r));
-          eye = mix(iris, eye, smoothstep(.75 - round, .75 + round, r));
+          float soft = fwidth(e.y) + .012;
+          // A dark bead with a thin warm rim, lit from below like polished wood.
+          vec3 eye = mix(vec3(.016, .010, .009), vec3(.085, .036, .018), smoothstep(.5, .98, r) * smoothstep(.2, -.9, e.y));
           float cut = mix(1.06, -.62, lid.x) + lid.y * e.x + mix(-.30, .30, lid.x) * e.x * e.x;
           float lash = smoothstep(cut - .13 - soft, cut - .13 + soft, e.y);
           lidded = smoothstep(cut - soft, cut + soft, e.y);
@@ -103,8 +121,8 @@ export function skinMaterial(lids) {
       .replace('#include <opaque_fragment>', `
         if (kind == 4) {
           // One small round highlight and a faint bounce, the same in both eyes.
-          float shine = 1. - smoothstep(.150, .190, length(vCloth.xy - vec2(-.20, .33)));
-          shine += .28 * (1. - smoothstep(.05, .11, length(vCloth.xy - vec2(.20, -.27))));
+          float shine = 1. - smoothstep(.17, .23, length(vCloth.xy - vec2(-.30, .38)));
+          shine += .22 * (1. - smoothstep(.06, .15, length(vCloth.xy - vec2(.30, -.36))));
           outgoingLight = mix(outgoingLight, vec3(1., .985, .96), clamp(shine, 0., 1.) * (1. - lidded));
         }
         #include <opaque_fragment>`);
@@ -147,10 +165,11 @@ export function furMaterial() {
         float cover = smoothstep(-blur, blur, body) * smoothstep(1.06, .92, h);
         if (cover < .06) discard;
         diffuseColor.a *= cover;
-        // Long hair is dark at the root. Short fuzz barely shades itself, so faces stay soft.
-        float deep = smoothstep(1.2, 4., vFur.x);
+        // Long hair is dark at the root. Short fuzz shades itself less, so faces stay soft.
+        float deep = smoothstep(.5, 3.6, vFur.x);
         hairShade = mix(mix(.93, .52, deep), mix(1.01, 1.05, deep), smoothstep(0., .95, h)) * mix(1., .70 + .38 * smoothstep(.15, .7, tuft), vFur.w);
-        diffuseColor.rgb *= mix(mix(vec3(1.), diffuseColor.rgb * .75 + .25, deep), vec3(1.), smoothstep(.0, .8, h)) * hairShade * mix(1., .93 + .14 * hair.g, .15 + .6 * deep);
+        diffuseColor.rgb *= mix(mix(vec3(1.), diffuseColor.rgb * .75 + .25, deep), vec3(1.), smoothstep(.0, .8, h)) * hairShade * mix(1., .80 + .40 * hair.g, .35 + .5 * deep);
+        if (vFinish.y > 6.5) diffuseColor.rgb *= tress();
         if (vFinish.y > 2.5 && vFinish.y < 3.5) { float edge; diffuseColor.rgb *= .5 + .62 * stitch(weave(), edge); }`)
       .replace('#include <opaque_fragment>', `
         float back = 1. - max(0., dot(normal, normalize(vViewPosition)));

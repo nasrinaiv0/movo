@@ -1,3 +1,7 @@
+## 2026-12-23 — 3D companion redesign after the plush zodiac (parked)
+
+Claude · branch `feat/realistic-mascots-20261223` · [State, failing tests and what is left](engineering/updates/2026-12-23-realistic-mascots.md#redesign-after-the-plush-zodiac-started-then-parked). Aries and Leo have new animal bodies with visible hooves, paws and toes. The other ten keep the previous design. 21 companion tests fail until the shapes, limits and stored light are finished. Paused at the owner's request; MOVO 2.0 goes first with its current companions. Not for merging yet.
+
 ## 2026-12-23 — Realistic companion pictures (Aries)
 
 Claude · branch `feat/realistic-mascots-20261223` · [Details, limits and rollback](engineering/updates/2026-12-23-realistic-mascots.md). A path-traced portrait of the MOVO 2.0 Aries with real hair, wool, a knitted scarf and clear eyes, plus the two scripts that make it. For the owner's review. The other eleven characters are not checked, and the app does not use the picture yet. Not merged.
