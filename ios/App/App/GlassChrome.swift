@@ -207,14 +207,31 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var contentHeight: NSLayoutConstraint!
     private weak var pageScroll: UIScrollView?
     private var pageScrollWatch: NSKeyValueObservation?
-    private var headerEdge: String?
+    /// "none" until the web app describes a header: a loading screen has none and keeps its own edge.
+    private var headerEdge: String? = "none"
     private var titleAfterBack: NSLayoutConstraint!
     private var titleAtEdge: NSLayoutConstraint!
     private var topLeft: NSLayoutConstraint!
     private var topRight: NSLayoutConstraint!
+    private var topLeftAtMiddle: NSLayoutConstraint!
+    private var topRightAtMiddle: NSLayoutConstraint!
+    private var topHalf: String?
     private var railLeft: NSLayoutConstraint!
     private var railRight: NSLayoutConstraint!
     private var railOnRight = false
+    /// Back and the page's buttons above the tabs, while a closed iPhone Duo keeps its bars at the side. The same two
+    /// controls move here from the header: a second copy would double every VoiceOver entry.
+    private let sideBar = ChromeTopBar()
+    private let sideStack = UIStackView()
+    private var buttonsAtSide = false
+    private var headerButtonConstraints: [NSLayoutConstraint] = []
+    private var sideButtonConstraints: [NSLayoutConstraint] = []
+    private var actionInsets: [NSLayoutConstraint] = []
+    private var railRegionTop: NSLayoutConstraint!
+    private var railRegionBottom: NSLayoutConstraint!
+    private var railRegionMiddle: NSLayoutConstraint!
+    private var railRegionEnd: NSLayoutConstraint!
+    private var sideTop: NSLayoutConstraint!
 
     private let bottomBar = UITabBar()
     /// UIKit always draws a 62pt tab capsule and has no height setting. Scaling the whole system bar evenly gives the
@@ -232,6 +249,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private let dockScroll = UIScrollView()
     private var bottomConstraints: [NSLayoutConstraint] = []
     private var railConstraints: [NSLayoutConstraint] = []
+    private var railInSafeArea: [NSLayoutConstraint] = []
     private var bottomStackConstraints: [NSLayoutConstraint] = []
     private var railStackConstraints: [NSLayoutConstraint] = []
     private var railPlacement = false
@@ -240,7 +258,102 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private var activeTab = -1
     private var showSelection = false
 
-    var railWidth: CGFloat { railPlacement ? 76 : 0 }
+    var railWidth: CGFloat { railPlacement ? railSpace : 0 }
+    /// UIKit's own region for a side bar on an iPhone Duo; the glass sits in it instead of beside the safe area.
+    var barRegion: CGRect? { didSet { placeRail() } }
+    /// Room the side bar takes from the safe area's edge, with a gap before the content.
+    private var railSpace: CGFloat {
+        guard let host, let region = barRegion else { return 76 }
+        let safe = host.safeAreaInsets
+        // The region's own side: the web reply that moves the rail arrives a moment after UIKit's.
+        let used = region.midX > host.bounds.midX ? host.bounds.width - region.minX - safe.right : region.maxX - safe.left
+        return max(0, used + 8)
+    }
+
+    private func placeRail() {
+        guard let host else { return }
+        let safe = host.safeAreaInsets
+        let left = barRegion.map { $0.minX - safe.left } ?? 6
+        let right = barRegion.map { $0.maxX - (host.bounds.width - safe.right) } ?? -6
+        let space = railPlacement ? railSpace : 0
+        // Assign only changes: this also runs from layout.
+        for (constraint, constant) in [(railLeft, left), (railRight, right),
+                                       (topLeft, railOnRight ? 0 : space), (topRight, railOnRight ? -space : 0)] {
+            if let constraint, constraint.constant != constant { constraint.constant = constant }
+        }
+        placeRailVertically()
+    }
+
+    /// On an iPhone Duo UIKit's region starts below the camera, so the tabs stay inside it. Closed, they rest at its
+    /// end and the page's buttons at its start, so changing screen never moves a tab.
+    private func placeRailVertically() {
+        guard let host, let top = railRegionTop, let bottom = railRegionBottom, let middle = railRegionMiddle,
+              let end = railRegionEnd, let sideTop else { return }
+        var wanted: [NSLayoutConstraint] = railPlacement ? railInSafeArea : []
+        var side = false
+        if railPlacement, let region = barRegion {
+            for constraint in [top, sideTop] where constraint.constant != region.minY { constraint.constant = region.minY }
+            for constraint in [bottom, end] where constraint.constant != region.maxY { constraint.constant = region.maxY }
+            if middle.constant != region.midY { middle.constant = region.midY }
+            side = host.traitCollection.horizontalSizeClass == .compact
+            wanted = side ? [top, end] : [top, bottom, middle]
+        }
+        movePageButtons(toSide: side)
+        let all: [NSLayoutConstraint] = railInSafeArea + [top, bottom, middle, end]
+        NSLayoutConstraint.deactivate(all.filter { item in item.isActive && !wanted.contains { $0 === item } })
+        NSLayoutConstraint.activate(wanted.filter { !$0.isActive })
+    }
+
+    private func movePageButtons(toSide side: Bool) {
+        guard side != buttonsAtSide else { return }
+        buttonsAtSide = side
+        titleAfterBack.isActive = false
+        NSLayoutConstraint.deactivate(headerButtonConstraints + sideButtonConstraints)
+        if side {
+            for view in [backButton, actionsGlass] as [UIView] { view.removeFromSuperview() }
+            placeSideButtons()
+        } else {
+            topBar.addSubview(backButton)
+            topBar.addSubview(actionsGlass)
+        }
+        actionsStack.axis = side ? .vertical : .horizontal
+        actionsGlass.layer.cornerRadius = side ? 31 : 22
+        let insets: [CGFloat] = side ? [10, -10, 10, -10] : [0, 0, 4, -4]
+        for (constraint, inset) in zip(actionInsets, insets) { constraint.constant = inset }
+        NSLayoutConstraint.activate(side ? sideButtonConstraints : headerButtonConstraints)
+        placeTitle()
+    }
+
+    /// The side stack holds only what the page shows. UIStackView collapses a hidden item by forcing its height to 0,
+    /// which contradicts these controls' own 44pt: UIKit then drops layout rules for good and the buttons drift apart
+    /// (hosted Duo run 51067458600).
+    private func placeSideButtons() {
+        guard buttonsAtSide else { return }
+        let shown = ([backButton, actionsGlass] as [UIView]).filter { !$0.isHidden }
+        for (index, view) in shown.enumerated() where sideStack.arrangedSubviews.firstIndex(of: view) != index {
+            sideStack.insertArrangedSubview(view, at: index)
+        }
+    }
+
+    private func setShown(_ view: UIView, _ shown: Bool) {
+        if buttonsAtSide && !shown { view.removeFromSuperview() }
+        view.isHidden = !shown
+    }
+
+    /// The title follows Back in the header and starts at the edge when Back is absent or at the side.
+    private func placeTitle() {
+        let afterBack = !backButton.isHidden && !buttonsAtSide
+        guard titleAfterBack.isActive != afterBack || titleAtEdge.isActive == afterBack else { return }
+        NSLayoutConstraint.deactivate([afterBack ? titleAtEdge : titleAfterBack])
+        NSLayoutConstraint.activate([afterBack ? titleAfterBack : titleAtEdge])
+    }
+
+    /// Where the side controls ended up, for the simulator's geometry report.
+    var sideFrames: [CGRect] {
+        guard railPlacement else { return [] }
+        return [dockGlass.frame] + (buttonsAtSide ? [sideBar.frame] : [])
+    }
+
     var topBarHeight: CGFloat { contentHeight.constant + 6 }
 
     init(host: UIView, scrollView: UIScrollView?, emit: @escaping ([String: Any]) -> Void) {
@@ -270,6 +383,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
         #endif
         pageScrollWatch = scrollView?.observe(\.contentOffset) { [weak self] _, _ in self?.updateHeaderEdge() }
+        updateHeaderEdge()
         updateTypography()
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIContentSizeCategory.didChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateTypography), name: UIAccessibility.boldTextStatusDidChangeNotification, object: nil)
@@ -285,8 +399,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         host?.setNeedsLayout()
     }
 
-    /// Home's mascot and greeting share this bar's line, and UIKit softens whatever lies under the bar even before
-    /// anyone scrolls. "scroll" waits until the page moves; "none" is for a picture header that stays pinned there.
+    /// UIKit softens whatever lies under the bar even before anyone scrolls. "scroll" waits until the page moves; "none"
+    /// is for a page whose own header stays pinned there, like Home's, and for a loading screen, which has no header.
     private func updateHeaderEdge() {
         guard let pageScroll else { return }
         let resting = pageScroll.contentOffset.y + pageScroll.adjustedContentInset.top <= 4
@@ -298,6 +412,15 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         }
         #endif
         if topBlur.isHidden != clear { topBlur.isHidden = clear }
+    }
+
+    /// The lower edge comes and goes with the tab bar. An ordinary sheet only fades the bar out, so the page behind it
+    /// keeps its edge; a loading screen or lock has no bar to soften for.
+    private func updateFooterEdge(barHidden: Bool, fade: Bool) {
+        #if compiler(>=6.2)
+        guard #available(iOS 26.0, *), let pageScroll, !barHidden || !fade else { return }
+        if pageScroll.bottomEdgeEffect.isHidden != barHidden { pageScroll.bottomEdgeEffect.isHidden = barHidden }
+        #endif
     }
 
     // MARK: Layout
@@ -323,12 +446,15 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         actionsStack.spacing = 0
 
         backButton.addTarget(self, action: #selector(tapBack), for: .touchUpInside)
+        backButton.accessibilityIdentifier = "movo.chrome.back"
 
         let content = UILayoutGuide()
         topBar.addLayoutGuide(content)
         contentHeight = content.heightAnchor.constraint(equalToConstant: 48)
         topLeft = topBar.leftAnchor.constraint(equalTo: host.safeAreaLayoutGuide.leftAnchor)
         topRight = topBar.rightAnchor.constraint(equalTo: host.safeAreaLayoutGuide.rightAnchor)
+        topLeftAtMiddle = topBar.leftAnchor.constraint(equalTo: host.centerXAnchor)
+        topRightAtMiddle = topBar.rightAnchor.constraint(equalTo: host.centerXAnchor)
         titleAfterBack = titleLabel.leadingAnchor.constraint(equalTo: backButton.trailingAnchor, constant: 12)
         titleAtEdge = titleLabel.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 20)
         NSLayoutConstraint.activate([
@@ -345,20 +471,25 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             topBlur.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
             topBlur.bottomAnchor.constraint(equalTo: topBar.bottomAnchor),
 
+            titleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: topBar.trailingAnchor, constant: -16),
+            titleAtEdge
+        ])
+        headerButtonConstraints = [
             backButton.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 16),
             backButton.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-
-            titleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
             titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: actionsGlass.leadingAnchor, constant: -10),
-            titleAtEdge,
-
             actionsGlass.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -16),
-            actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            actionsGlass.centerYAnchor.constraint(equalTo: content.centerYAnchor)
+        ]
+        // Both controls keep these in either place: top, bottom, leading, trailing.
+        actionInsets = [
             actionsStack.topAnchor.constraint(equalTo: actionsGlass.contentView.topAnchor),
             actionsStack.bottomAnchor.constraint(equalTo: actionsGlass.contentView.bottomAnchor),
             actionsStack.leadingAnchor.constraint(equalTo: actionsGlass.contentView.leadingAnchor, constant: 4),
             actionsStack.trailingAnchor.constraint(equalTo: actionsGlass.contentView.trailingAnchor, constant: -4)
-        ])
+        ]
+        NSLayoutConstraint.activate(headerButtonConstraints + actionInsets)
     }
 
     private func buildDock(in host: UIView) {
@@ -443,11 +574,18 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         fittingRail.priority = UILayoutPriority(999)
         railConstraints = [
             dockGlass.widthAnchor.constraint(equalToConstant: 64),
-            dockGlass.centerYAnchor.constraint(equalTo: host.safeAreaLayoutGuide.centerYAnchor),
-            dockGlass.topAnchor.constraint(greaterThanOrEqualTo: host.safeAreaLayoutGuide.topAnchor, constant: 8),
-            dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8),
             fittingRail
         ]
+        railInSafeArea = [
+            dockGlass.centerYAnchor.constraint(equalTo: host.safeAreaLayoutGuide.centerYAnchor),
+            dockGlass.topAnchor.constraint(greaterThanOrEqualTo: host.safeAreaLayoutGuide.topAnchor, constant: 8),
+            dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.safeAreaLayoutGuide.bottomAnchor, constant: -8)
+        ]
+        railRegionTop = dockGlass.topAnchor.constraint(greaterThanOrEqualTo: host.topAnchor)
+        railRegionBottom = dockGlass.bottomAnchor.constraint(lessThanOrEqualTo: host.topAnchor)
+        railRegionMiddle = dockGlass.centerYAnchor.constraint(equalTo: host.topAnchor)
+        railRegionEnd = dockGlass.bottomAnchor.constraint(equalTo: host.topAnchor)
+        buildSideBar(in: host)
         // 54pt shell, 46pt targets and a 48pt selection. Preserve the rail insets.
         bottomStackConstraints = [
             fittingWidth, dockStack.heightAnchor.constraint(equalTo: dockScroll.frameLayoutGuide.heightAnchor),
@@ -470,12 +608,38 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         NSLayoutConstraint.activate(bottomConstraints + bottomStackConstraints)
     }
 
+    private func buildSideBar(in host: UIView) {
+        sideBar.translatesAutoresizingMaskIntoConstraints = false
+        sideBar.alpha = 0
+        host.addSubview(sideBar)
+        sideStack.translatesAutoresizingMaskIntoConstraints = false
+        sideStack.axis = .vertical
+        sideStack.alignment = .center
+        sideStack.spacing = 8
+        sideBar.addSubview(sideStack)
+        sideTop = sideBar.topAnchor.constraint(equalTo: host.topAnchor)
+        let empty = sideStack.heightAnchor.constraint(equalToConstant: 0)
+        empty.priority = .fittingSizeLevel
+        NSLayoutConstraint.activate([
+            sideTop, empty,
+            sideBar.centerXAnchor.constraint(equalTo: dockGlass.centerXAnchor),
+            sideBar.widthAnchor.constraint(equalToConstant: 64),
+            sideStack.topAnchor.constraint(equalTo: sideBar.topAnchor),
+            sideStack.bottomAnchor.constraint(equalTo: sideBar.bottomAnchor),
+            sideStack.leadingAnchor.constraint(equalTo: sideBar.leadingAnchor),
+            sideStack.trailingAnchor.constraint(equalTo: sideBar.trailingAnchor)
+        ])
+        // A short region makes the tabs scroll rather than run under these buttons.
+        sideButtonConstraints = [dockGlass.topAnchor.constraint(greaterThanOrEqualTo: sideBar.bottomAnchor, constant: 8)]
+    }
+
     // MARK: Updates from the web app
 
     func apply(theme: String?, accent hex: String?, top: JSObject?, dock: JSObject?) {
         if let theme = theme {
             let style: UIUserInterfaceStyle = theme == "system" ? .unspecified : theme == "dark" ? .dark : .light
             topBar.overrideUserInterfaceStyle = style
+            sideBar.overrideUserInterfaceStyle = style
             bottomBar.overrideUserInterfaceStyle = style
             dockGlass.overrideUserInterfaceStyle = style
             host?.window?.overrideUserInterfaceStyle = style // status bar, keyboard and pickers follow MOVO's theme
@@ -497,7 +661,16 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     }
 
     private func applyTop(_ top: JSObject) {
-        setVisible(topBar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
+        // An open iPhone Duo shows a list beside its detail: the bar covers only the page's half.
+        let half = top["half"] as? String
+        if half != topHalf {
+            topHalf = half
+            NSLayoutConstraint.deactivate([topLeft, topRight, topLeftAtMiddle, topRightAtMiddle])
+            NSLayoutConstraint.activate([half == "right" ? topLeftAtMiddle : topLeft, half == "left" ? topRightAtMiddle : topRight])
+        }
+        for bar in [topBar, sideBar] {
+            setVisible(bar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
+        }
         headerEdge = top["edge"] as? String
         updateHeaderEdge()
         titleLabel.text = top["title"] as? String ?? ""
@@ -505,12 +678,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         let ink = (top["ink"] as? String).flatMap { UIColor(hex: $0) } ?? accent
         let hasBack = flag(top["back"])
         backTarget = hasBack ? top["backTarget"] as? String : nil
-        backButton.isHidden = !hasBack
-        if titleAfterBack.isActive != hasBack {
-            titleAfterBack.isActive = false
-            titleAtEdge.isActive = !hasBack
-            titleAfterBack.isActive = hasBack
-        }
+        setShown(backButton, hasBack)
+        placeTitle()
         backButton.configure(image: UIImage(systemName: readsRightToLeft ? "chevron.right" : "chevron.left") ?? chromeImage(top["backIcon"] as? String), label: top["backLabel"] as? String ?? "Back", showDot: false, tint: ink)
 
         backButton.isEnabled = !flag(top["backDisabled"])
@@ -534,26 +703,26 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             button.accessibilityIdentifier = "movo.chrome.action." + (action["label"] as? String ?? "")
         }
         actionsStack.isHidden = actions.isEmpty
-        actionsGlass.isHidden = actions.isEmpty
+        setShown(actionsGlass, !actions.isEmpty)
+        placeSideButtons()
     }
 
     private func applyDock(_ dock: JSObject) {
         let rtl = (dock["direction"] as? String) == "rtl"
         let placement = dock["placement"] as? String
-        let vertical = placement == "leading" || placement == "right"
-        // A physical right edge stays put when labels switch reading direction.
+        let vertical = placement == "leading" || placement == "left" || placement == "right"
+        // Physical left and right edges stay put when labels switch reading direction.
         let right = placement == "right" || (placement == "leading" && rtl)
         if vertical != railPlacement || right != railOnRight {
             NSLayoutConstraint.deactivate([railLeft, railRight])
-            NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railStackConstraints)
+            NSLayoutConstraint.deactivate(bottomConstraints + bottomStackConstraints + railConstraints + railInSafeArea + railStackConstraints)
             railPlacement = vertical
             railOnRight = right
             updateDockShape()
             dockStack.axis = vertical ? .vertical : .horizontal
             dockStack.spacing = vertical ? 6 : 0
             dockStack.distribution = vertical ? .fill : .fillEqually
-            topLeft.constant = vertical && !right ? railWidth : 0
-            topRight.constant = right ? -railWidth : 0
+            placeRail()
             if vertical {
                 NSLayoutConstraint.activate(railConstraints + railStackConstraints)
                 if right { railRight.isActive = true } else { railLeft.isActive = true }
@@ -576,6 +745,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         bottomBar.isHidden = !systemBar
         dockGlass.isHidden = systemBar
         let fade = (dock["transition"] as? String) == "fade"
+        updateFooterEdge(barHidden: hidden, fade: fade)
         setVisible(bottomBar, systemBar && !hidden, fade: fade)
         setVisible(dockGlass, !systemBar && !hidden, fade: fade)
         // Keep the last complete images during the fade. The bridge skips
@@ -586,6 +756,9 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             applyBottomBar(tabs, active: active, rtl: rtl)
             return
         }
+        // An open iPhone Duo has seven items and a closed one five. Remove the spare ones, as the header does: hiding
+        // them in the stack contradicts their 44pt.
+        while tabButtons.count > tabs.count { tabButtons.removeLast().removeFromSuperview() }
         while tabButtons.count < tabs.count {
             let button = ChromeButton(size: 50, flexible: true)
             button.tag = tabButtons.count
@@ -594,13 +767,12 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             dockStack.addArrangedSubview(button)
         }
         for (index, button) in tabButtons.enumerated() {
-            guard index < tabs.count else { button.isHidden = true; continue }
             let tab = tabs[index]
             button.isEnabled = !flag(tab["disabled"])
             let isActive = index == active
-            let template = !flag(tab["original"])
+            // The Plus takes the same system tint as the tabs around it.
+            let template = flag(tab["quickAdd"]) || !flag(tab["original"])
             let icon = chromeImage((isActive ? tab["iconActive"] : tab["icon"]) as? String ?? tab["icon"] as? String, template: template)
-            button.isHidden = false
             button.configure(image: icon, label: tab["label"] as? String, showDot: flag(tab["badge"]), tint: isActive ? accent : .secondaryLabel)
             button.accessibilityIdentifier = "movo.chrome.tab." + (tab["label"] as? String ?? "")
             button.accessibilityTraits = isActive ? [.button, .selected] : .button

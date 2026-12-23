@@ -1,8 +1,9 @@
+import { minor } from '../companion/units';
 import { dayKey } from './format';
 import { KNOWN_CURRENCIES } from './fx';
-import { guessCategory, NEEDS_REVIEW } from './categories';
+import { categoryId, guessCategory, NEEDS_REVIEW } from './categories';
 import { parseMessage } from './automationInputs/messageText';
-import { parseVoice } from './automationInputs/voice';
+import { spokenEntry } from '../companion/voice/spoken';
 import { cleanText } from './automationInputs/payment';
 import { t as tr } from './i18n';
 
@@ -20,7 +21,7 @@ export function readShortcutDraft(request, now = new Date()) {
   let source = 'siri_shortcut';
   if (kind === 'voice') {
     if (typeof request.text !== 'string' || request.text.length > 300) return invalid;
-    parsed = parseVoice(request.text, now);
+    parsed = spokenEntry(request.text, now);
   } else if (ALERTS.includes(kind)) {
     if (typeof request.text !== 'string' || request.text.length > 600) return invalid;
     if (kind === 'applepay-alerts' && !/\b(?:apple\s+pay|wallet payment)\b/i.test(request.text)) return invalid;
@@ -47,16 +48,23 @@ export function readShortcutDraft(request, now = new Date()) {
       merchant: transfer ? tr('Transfer') : field(request.merchant, 160),
       accountHint: transfer ? from : field(request.account, 100), toHint: transfer ? to : '',
       currency, occurredAt,
+      ...(['income','expense'].includes(kind) && (request.note || request.category) ? {
+        note: field(request.note,250), category: categoryId(field(request.category,50)) || '',
+      } : {}),
     };
   } else return invalid;
 
   if (!parsed.ok || !parsed.merchant || !(parsed.amount > 0 && parsed.amount < 100000000)) return invalid;
+  if (parsed.currency) {
+    try { minor(parsed.amount,parsed.currency); } catch { return invalid; }
+  }
   const date = Date.parse(parsed.occurredAt);
   if (!Number.isFinite(date) || date > now.getTime() + 86400000 || date < now.getTime() - 366 * 86400000) return invalid;
   return {
     ok: true, source, type: parsed.type, amount: parsed.amount, currency: parsed.currency || '',
     merchant: parsed.type === 'transfer' ? tr('Transfer') : parsed.merchant,
     accountHint: parsed.accountHint || '', toHint: parsed.toHint || '',
+    ...(kind === 'voice' || parsed.note || parsed.category ? { note:parsed.note||'', category:parsed.category||'' } : {}),
     occurredAt: parsed.occurredAt, ref: parsed.reference || '', transferCategory: parsed.transfer === true,
   };
 }
@@ -85,12 +93,12 @@ export function shortcutForm(draft, accounts, { memory, categorySuggestions, aut
   const to = draft.type === 'transfer' ? uniqueAccount(choices, draft.toHint) : null;
   const date = new Date(draft.occurredAt);
   const category = draft.transferCategory ? 'transfer'
-    : autoCategory && draft.type === 'expense' ? guessCategory(draft.merchant, { memory, categorySuggestions }) : NEEDS_REVIEW;
+    : draft.category || (autoCategory && draft.type === 'expense' ? guessCategory(draft.merchant, { memory, categorySuggestions }) : NEEDS_REVIEW);
   return {
     transaction_type: draft.type, merchant: draft.merchant, amount: String(draft.amount), category,
     account_id: from?.id || '',
     transfer_to_account_id: to && to.id !== from?.id && (!from || to.currency === from.currency) ? to.id : '',
-    occurred_at: dayKey(date), time: date.toTimeString().slice(0, 8), note: '', source: draft.source, ref: draft.ref,
+    occurred_at: dayKey(date), time: date.toTimeString().slice(0, 8), note: draft.note || '', source: draft.source, ref: draft.ref,
     payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null,
   };
 }
@@ -99,6 +107,9 @@ export function validShortcutAccounts(form, accounts, currency) {
   const choices = shortcutAccounts(accounts, currency);
   const from = choices.find(a => a.id === form.account_id);
   if (!from) return false;
-  if (form.transaction_type !== 'transfer') return true;
+  if (form.amount != null) {
+    try { if (minor(form.amount,from.currency) <= 0) return false; } catch { return false; }
+  }
+  if (form.transaction_type !== 'transfer') return ['expense','income'].includes(form.transaction_type);
   return choices.some(a => a.id === form.transfer_to_account_id && a.id !== from.id && a.currency === from.currency);
 }

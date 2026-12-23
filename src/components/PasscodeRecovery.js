@@ -2,6 +2,8 @@ import React, { useRef, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { lockState, setPasscode, validPasscode } from '../lib/appLock';
 import { t as tr } from '../lib/i18n';
+import { celebrateCode, readCodeBoxes } from '../lib/codeSuccess';
+import CodeField from './CodeField';
 
 /**
  * Device App Lock recovery, NOT a Supabase account-password reset.
@@ -20,6 +22,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
   const [busy, setBusy] = useState(false);
   const [lastSent, setLastSent] = useState(0);
   const verified = useRef(false);
+  const boxesRef = useRef(null);
 
   const eligible = Boolean(originalOwner.current);
   const validEmail = email.trim().toLowerCase();
@@ -52,6 +55,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
     event.preventDefault();
     if (busy || !/^\d{6,8}$/.test(code)) return;
     setBusy(true); setError('');
+    const boxes = readCodeBoxes(boxesRef.current);
     try {
       const { data, error: otpError } = await supabase.auth.verifyOtp({
         email: validEmail, token: code, type: 'email',
@@ -66,6 +70,7 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
       }
       verified.current = true;
       setCode(''); setStep('new');
+      celebrateCode(boxes);
     } catch {
       verified.current = false;
       setCode('');
@@ -114,9 +119,8 @@ export default function PasscodeRecovery({ account, onCancel, onRecovered, onRes
         <form onSubmit={checkCode} className="lock-recovery-form">
           <p className="lock-recovery-caption">{tr('Enter the one-time code sent to {email}.', { email: validEmail })}</p>
           <label htmlFor="movo-recovery-otp">{tr('Verification code')}</label>
-          <input id="movo-recovery-otp" type="text" required inputMode="numeric"
-            pattern="[0-9]{6,8}" maxLength={8} autoComplete="one-time-code"
-            value={code} disabled={busy} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} />
+          <CodeField ref={boxesRef} id="movo-recovery-otp" required pattern="[0-9]{6,8}" maxLength={8}
+            value={code} disabled={busy} checking={busy} invalid={!!error} onChange={digits => { setCode(digits); setError(''); }} />
           <button className="primary-button" type="submit" disabled={busy || !/^\d{6,8}$/.test(code)}>
             {busy ? tr('Verifying…') : tr('Verify code')}
           </button>

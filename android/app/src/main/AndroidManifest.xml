@@ -2,8 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="com.android.vending.BILLING" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -59,6 +63,22 @@
             </intent-filter>
 
         </activity>
+
+        <!-- The chooser displays public titles only. No new external VIEW route. -->
+        <activity android:name=".WidgetChooserActivity"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.Alert"
+            android:excludeFromRecents="true" android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <receiver android:name=".MovoWidgetProvider" android:label="@string/widget_gallery"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/movo_widget" />
+        </receiver>
 
         <!-- One selectable launcher entry; the real MainActivity and its deep links remain enabled. -->
         <activity-alias
@@ -125,6 +145,78 @@
             android:label="@string/app_name"
             android:icon="@mipmap/movo_icon_platinum"
             android:roundIcon="@mipmap/movo_icon_platinum_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- The same five without fireworks (owner console). Never remove an alias that has shipped: Android remembers which
+             one is on, so deleting it would leave MOVO without an icon on that phone. -->
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherPlain"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/ic_launcher_plain"
+            android:roundIcon="@mipmap/ic_launcher_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherBronzePlain"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_bronze_plain"
+            android:roundIcon="@mipmap/movo_icon_bronze_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherSilverPlain"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_silver_plain"
+            android:roundIcon="@mipmap/movo_icon_silver_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherGoldPlain"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_gold_plain"
+            android:roundIcon="@mipmap/movo_icon_gold_plain_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.nasrinai.movo.LauncherPlatinumPlain"
+            android:targetActivity="com.nasrinai.movo.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:icon="@mipmap/movo_icon_platinum_plain"
+            android:roundIcon="@mipmap/movo_icon_platinum_plain_round">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

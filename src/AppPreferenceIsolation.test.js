@@ -807,6 +807,28 @@ describe('account preference isolation through real App auth transitions', () =>
     } finally { native.mockRestore(); key.mockRestore(); global.fetch = originalFetch; }
   });
 
+  test('the phone automation key follows the signed-in account and is released at sign-out', async () => {
+    const native = jest.spyOn(platform, 'isNativeApp').mockReturnValue(true);
+    const select = jest.spyOn(keyVault, 'selectAutomationOwner').mockImplementation(() => {});
+    try {
+      await auth(A);
+      expect(select).toHaveBeenLastCalledWith(A);
+      await auth(B);
+      expect(select).toHaveBeenLastCalledWith(B);
+      await auth(null);
+      expect(select).toHaveBeenLastCalledWith(null);
+    } finally { native.mockRestore(); select.mockRestore(); }
+  });
+
+  test('the workspace is ready for saving again after the same person signs in a second time', async () => {
+    await auth(A);
+    for (let i = 0; i < 15 && !visibleNav(); i++) await settle();
+    await auth(A, sessionToken('123e4567-e89b-42d3-a456-426614174077'));
+    for (let i = 0; i < 15 && !mockContext.workspaceReady; i++) await settle();
+    expect(mockContext.workspaceReady).toBe(true);
+    expect(mockContext.profileCurrent()).toBe(true);
+  });
+
   test('opening Android automation verifies the existing vault key with automatic link logging off', async () => {
     const native = jest.spyOn(platform, 'isNativeApp').mockReturnValue(true);
     const android = jest.spyOn(platform, 'nativePlatform').mockReturnValue('android');

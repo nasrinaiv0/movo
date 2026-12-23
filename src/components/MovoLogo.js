@@ -9,14 +9,14 @@ export const LOGO_TONES = {
   bronze: { light: '#efbd8f', mid: '#cd8a52', dark: '#8f5729' },
   silver: { light: '#f2f4f7', mid: '#bcc4ce', dark: '#7f8996' },
   gold: { light: '#f8dc8c', mid: '#e3b04a', dark: '#a87618' },
-  // Platinum (owner, 2026-11-11): a platinum base with a holographic, iridescent sheen (rose, aqua, champagne, lilac
-  // over silver), not a flat lavender. The flat tones are the fallback; the mark itself is drawn with the prismatic
-  // gradients in `metal`, the only tone that uses gradients.
-  platinum: { light: '#fbfbfa', mid: '#d8dadc', dark: '#8e9397',
+  // Platinum (owner, 2026-12-23): white metal with one cool sheen, ice blue to a hint of violet. The earlier rose, aqua,
+  // champagne and lilac mix turned olive and brown on the dark half. The same colours are in launcher-icons.py. The flat
+  // tones are the fallback; the mark itself is drawn with the gradients in `metal`, the only tone that uses gradients.
+  platinum: { light: '#f7fbff', mid: '#cfdbee', dark: '#7a90ba',
     metal: {
-      light: ['#ffffff', '#fbe9f1', '#e8f8fb', '#fff7e6', '#ffffff'],
-      mid: ['#eceef0', '#f1d3e2', '#cdeef2', '#f3e7c8', '#ddd6f1', '#e6e8ea'],
-      dark: ['#b9bec2', '#b49aae', '#86b3b9', '#b9ab86', '#9a95b6', '#a3a8ac'],
+      light: ['#ffffff', '#f4faff', '#dff0ff'],
+      mid: ['#dfeaf6', '#cbdcf0', '#cad2ee', '#d9d8f0'],
+      dark: ['#7da2bf', '#7593bd', '#7a88b9', '#8a88b6'],
     } },
 };
 

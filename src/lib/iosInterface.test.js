@@ -127,3 +127,23 @@ test('the Total Balance eye keeps its tap area without taking 44px from the fixe
   const css = require('fs').readFileSync(require('path').join(__dirname, '../App.css'), 'utf8');
   expect(css).toContain('.ios-interface .movo-app.movo-app .balance-card .balance-label .plain-icon { margin: calc((20px - var(--control-target)) / 2); }');
 });
+
+test('an iPhone Duo host places the bars; anything else leaves today\'s layout', () => {
+  const root = document.createElement('div');
+  applyIosInterface({ windowBars: { placement: 'left', inset: 82, top: 174 } }, root);
+  expect(root.dataset.iosBars).toBe('left');
+  expect(root.style.getPropertyValue('--ios-bar-inset')).toBe('82px');
+  expect(root.style.getPropertyValue('--ios-bar-top')).toBe('174px');
+  for (const top of [undefined, -4, 9000, 'red']) {
+    applyIosInterface({ windowBars: { placement: 'left', inset: 82, top } }, root);
+    expect(root.style.getPropertyValue('--ios-bar-top')).toBe('0px');
+  }
+  for (const windowBars of [undefined, null, { placement: 'leading', inset: 82 }, { placement: 'top', inset: 0 },
+    { placement: 'right' }, { placement: 'right', inset: -1 }, { placement: 'right', inset: 900 }]) {
+    applyIosInterface({ windowBars: { placement: 'bottom', inset: 0 } }, root);
+    applyIosInterface({ windowBars }, root);
+    expect(root.dataset.iosBars).toBeUndefined();
+    expect(root.style.getPropertyValue('--ios-bar-inset')).toBe('');
+    expect(root.style.getPropertyValue('--ios-bar-top')).toBe('');
+  }
+});

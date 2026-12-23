@@ -9,7 +9,7 @@ import { originalOnlyAssets } from './assetRights';
  * artwork, mascot or logo file is reproduced (logos only come from the curated favicon list).
  *   rings   — concentric rings in a corner (coffee houses)
  *   band    — a diagonal band across the right side (supermarkets, fuel, pharmacies, retail)
- *   stripes — thin parallel stripes along the top (convenience stores, drugstores)
+ *   stripes — thin parallel stripes along the top (convenience stores, drugstores; not on iPhone, see NO_STRIPES)
  *   foil    — a metallic edge and corner flourish (premium and "gold" memberships)
  *   split   — a two-tone face divided on the diagonal (fast food, airlines, toys)
  * Text sits on the motif too, so `ink` must stay readable on both `bg` and `accent`.
@@ -49,6 +49,12 @@ const STYLES = Object.freeze({
   'mcdonald’s': { bg: '#c8102e', ink: '#ffffff', trim: '#ffc72c', accent: '#a50d26', motif: 'split', logo: 'mcdonalds.com' },
   'mang inasal': { bg: '#0b6b3a', ink: '#ffffff', trim: '#ffd200', accent: '#0a5a31', motif: 'split', logo: 'manginasal.com' },
 });
+// Coloured stripes are part of how these shops dress their own cards, so the iPhone app draws another MOVO motif.
+const NO_STRIPES = Object.freeze({
+  '7-eleven': Object.freeze({ ...STYLES['7-eleven'], accent: '#e4efe6', motif: 'rings' }),
+  'mercury drug suki': Object.freeze({ ...STYLES['mercury drug suki'], accent: '#f6e6e1', motif: 'rings' }),
+  'puregold perks': Object.freeze({ ...STYLES['puregold perks'], motif: 'band' }),
+});
 const DEFAULT = Object.freeze({ bg: '#105f47', ink: '#ffffff', trim: '#9fd6bd', accent: '#0d4f3b', motif: 'rings' });
 const key = name => String(name || '').trim().toLowerCase().replace(/'/g, '’');
 
@@ -57,7 +63,7 @@ export const loyaltyTypeLabel = card => card?.type === 'other'
   : ({ loyalty: 'Loyalty', membership: 'Membership', rewards: 'Rewards', tokens: 'Tokens' }[card?.type] || 'Membership');
 
 export function loyaltyCardStyle(name) {
-  return originalOnlyAssets() ? DEFAULT : STYLES[key(name)] || DEFAULT;
+  return (originalOnlyAssets() && NO_STRIPES[key(name)]) || STYLES[key(name)] || DEFAULT;
 }
 
 export function loyaltyLogoUrl(name) {

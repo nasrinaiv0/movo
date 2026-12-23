@@ -1,8 +1,8 @@
 /* New release copy uses explicit English fallback pending native-language review. */
 export default [
-  ['Actions for {name}', 'Mga aksyon para sa {name}', 'إجراءات {name}', '{name} 的操作', 'Acciones de {name}', 'Azioni per {name}', 'Aktionen für {name}', 'Actions pour {name}', 'Ações de {name}', '{name} の操作', '{name} 작업', '{name} के लिए कार्रवाइयां'],
-  ['Amount for account {number}', 'Halaga sa account {number}', 'مبلغ الحساب {number}', '账户 {number} 的金额', 'Importe de la cuenta {number}', 'Importo del conto {number}', 'Betrag für Konto {number}', 'Montant du compte {number}', 'Valor da conta {number}', '口座 {number} の金額', '계좌 {number} 금액', 'खाता {number} की राशि'],
-  ['Debt', 'Utang', 'دين', '债务', 'Deuda', 'Debito', 'Schuld', 'Dette', 'Dívida', '借入', '부채', 'कर्ज़'],
+  ["Actions for {name}","Mga aksyon para sa {name}","إجراءات {name}","{name} 的操作","Acciones de {name}","Azioni per {name}","Aktionen für {name}","Actions pour {name}","Ações de {name}","{name} の操作","{name} 작업","{name} के लिए कार्रवाइयां"],
+  ["Amount for account {number}","Halaga sa account {number}","مبلغ الحساب {number}","账户 {number} 的金额","Importe de la cuenta {number}","Importo del conto {number}","Betrag für Konto {number}","Montant du compte {number}","Valor da conta {number}","口座 {number} の金額","계좌 {number} 금액","खाता {number} की राशि"],
+  ["Debt","Utang","دين","债务","Deuda","Debito","Schuld","Dette","Dívida","借入","부채","कर्ज़"],
   [
     "Delete loan or debt",
     "Delete loan or debt",

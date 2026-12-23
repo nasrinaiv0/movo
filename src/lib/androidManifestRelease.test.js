@@ -49,16 +49,22 @@ describe('Android release deep-link routing', () => {
 
   test('neither source manifest nor Gradle declares a permissive or credential-bearing callback', () => {
     expect(manifest).toContain('android:exported="true"');
-    expect(filters).toHaveLength(9); // five fixed launcher aliases plus four VIEW routes
+    expect(filters).toHaveLength(16); // ten launcher icons, four VIEW and two widget actions
+    for (const name of ['CONFIGURE','UPDATE']) {
+      const widget = filters.filter(f=>f.includes('android.appwidget.action.APPWIDGET_'+name));
+      expect(widget).toHaveLength(1);
+      expect(widget[0]).not.toMatch(/android.intent.action.VIEW|<data|BROWSABLE/);
+    }
+    expect(manifest).toMatch(/<receiver android:name="\.MovoWidgetProvider"[^>]*android:exported="false"/);
     const launchers = filters.filter(f => f.includes('android.intent.category.LAUNCHER'));
-    expect(launchers).toHaveLength(5);
+    expect(launchers).toHaveLength(10);
     for (const f of launchers) {
       expect(f).toContain('android.intent.action.MAIN');
       expect(f).not.toMatch(/android.intent.action.VIEW|<data|android.intent.category.BROWSABLE/);
     }
     const aliases = [...manifest.matchAll(/<activity-alias\s([\s\S]*?)<\/activity-alias>/g)].map(m => m[1]);
-    expect(aliases).toHaveLength(5);
-    for (const [i,suffix] of ['Default','Bronze','Silver','Gold','Platinum'].entries()) {
+    expect(aliases).toHaveLength(10);
+    for (const [i,suffix] of ['Default','Bronze','Silver','Gold','Platinum','Plain','BronzePlain','SilverPlain','GoldPlain','PlatinumPlain'].entries()) {
       expect(aliases[i]).toContain('android:name="com.nasrinai.movo.Launcher'+suffix+'"');
       expect(aliases[i]).toContain('android:targetActivity="com.nasrinai.movo.MainActivity"');
       expect(aliases[i]).toContain('android:enabled="'+(i===0)+'"');
@@ -96,9 +102,16 @@ describe('Android works on every device (2026-11-17)', () => {
     expect(features).toEqual({ 'android.hardware.camera': 'false', 'android.hardware.camera.autofocus': 'false', 'android.hardware.microphone': 'false' });
   });
 
+  test('profile protection uses the public strong biometric API with a compatibility gate', () => {
+    const plugin = readFileSync(path.resolve(__dirname, '../../android/app/src/main/java/com/nasrinai/movo/MovoNativePlugin.java'), 'utf8');
+    expect(plugin).toContain('BiometricManager.Authenticators.BIOMETRIC_STRONG');
+    expect(plugin).toMatch(/SDK_INT < (?:30|Build.VERSION_CODES.R)/);
+    expect(manifest).not.toMatch(/android.hardware.(?:fingerprint|biometrics)/);
+  });
+
   test('no location, contacts, storage or phone permissions are requested', () => {
     expect(permissions).toEqual(['android.permission.CAMERA', 'android.permission.INTERNET', 'android.permission.MODIFY_AUDIO_SETTINGS',
-      'android.permission.RECORD_AUDIO', 'com.android.vending.BILLING']);
+      'android.permission.RECORD_AUDIO', 'android.permission.USE_BIOMETRIC', 'com.android.vending.BILLING']);
   });
 });
 

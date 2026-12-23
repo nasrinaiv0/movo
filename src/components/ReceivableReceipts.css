@@ -1,0 +1,37 @@
+.movo-app .owed-history,.movo-app .owed-controls :is(a,button) {
+  min-width:0; min-height:48px; display:flex; align-items:center; gap:8px; color:var(--accent-ink);
+  background:none; border:0; font-size:14px; font-weight:600; text-align:start; text-decoration:none;
+  padding:6px 10px; border-radius:12px; overflow-wrap:anywhere;
+}
+.movo-app .owed-history { width:100%; padding:8px 16px; justify-content:start; margin-top:-6px; }
+.movo-app .owed-history > svg:last-child { margin-inline-start:auto; color:var(--muted); }
+.movo-app .owed-attach { text-align:start; color:var(--accent-ink); border:0; width:100%; }
+.movo-app .owed-attach .tx-receipt-text strong { white-space:normal; overflow-wrap:anywhere; }
+.movo-app .owed-attach svg,.movo-app .owed-controls svg { flex-shrink:0; }
+.movo-app .owed-proof-list,.movo-app .owed-payment,.movo-app .owed-preview { display:grid; gap:10px; min-width:0; overflow-wrap:anywhere; }
+.movo-app .owed-payment { padding:14px; border-radius:var(--r-card,22px); gap:4px; background:color-mix(in srgb,var(--text) 5%,transparent); }
+.movo-app .owed-payment h3,.movo-app .owed-controls { display:flex; align-items:center; margin:0; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.movo-app .owed-payment h3 { font-size:16px; font-variant-numeric:tabular-nums; }
+.movo-app .owed-payment small { color:var(--muted); font-size:13px; }
+.movo-app .owed-file { min-width:0; }
+.movo-app .owed-file > .owed-controls:first-child { flex-wrap:nowrap; }
+.movo-app .owed-file button[aria-label] { flex-shrink:0; }
+.movo-app .owed-file button[aria-label] { justify-content:center; min-width:48px; color:var(--muted); }
+.movo-app .owed-preview img,.movo-app .owed-preview canvas { max-width:100%; height:auto; margin-inline:auto; border-radius:10px; }
+/* Keep long names and translations inside a narrow sheet. */
+.movo-app .owed-picker { min-width:0; grid-template-columns:minmax(0,1fr); }
+.movo-app .owed-picker .tx-receipt.has-file {
+  display:grid; grid-template-columns:44px minmax(0,1fr) 48px; gap:8px 10px; cursor:default;
+}
+.movo-app .owed-picker .tx-receipt-text { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere; }
+.movo-app .owed-picker .tx-receipt.has-file .tx-receipt-text { grid-column:2/-1; }
+.movo-app .owed-picker .tx-receipt-replace { grid-column:1/3; min-width:0; min-height:48px; margin:0; overflow-wrap:anywhere; }
+.movo-app .owed-picker .tx-receipt-remove { margin:0; width:48px; height:48px; background:var(--card-solid); }
+.movo-app .owed-payment .owed-attach { min-height:48px; justify-content:center; padding:8px 12px; gap:8px;
+  background:color-mix(in srgb,var(--accent-ink) 9%,transparent); margin-top:6px; border-radius:12px; }
+.movo-app .owed-payment .owed-attach .tx-receipt-thumb { width:20px; height:22px; background:none; border-radius:0; }
+.movo-app .owed-payment .owed-attach > svg,.movo-app .owed-payment .owed-attach small { display:none; }
+.movo-app .owed-payment .owed-attach .tx-receipt-text { flex:0 1 auto; }
+.movo-app .owed-payment .owed-attach strong { color:var(--accent-ink); font-size:14px; }
+.movo-app .owed-payment :disabled,.movo-app .owed-controls :disabled { opacity:.55; }
+.movo-app .owed-history:active,.movo-app .owed-controls button:active { background:color-mix(in srgb,var(--accent-ink) 10%,transparent); }

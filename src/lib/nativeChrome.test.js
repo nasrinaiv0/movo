@@ -320,7 +320,7 @@ describe('native bridge startup and fallback', () => {
       expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.title).toBe('Appearance');
       jest.advanceTimersByTime(SYNC_DEADLINE_MS); await flush();
       expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
-      expect(MovoNative.setChrome).toHaveBeenCalledWith({ top: { hidden: true }, dock: { hidden: true } });
+      expect(MovoNative.setChrome).toHaveBeenCalledWith({ top: { hidden: true, edge: 'none' }, dock: { hidden: true } });
       acknowledge({}); await flush();
       expect(document.documentElement.classList.contains('native-chrome')).toBe(false);
     } finally {
@@ -537,6 +537,18 @@ test.each(['ltr', 'rtl'])('the Duo rail stays on the physical right in %s and hi
   expect(readChrome(doc).dock.hidden).toBe(true);
 });
 
+test.each(['ltr', 'rtl'])('a Duo bar on the left stays left in %s, and a detail column keeps the bars', direction => {
+  const doc = page(`<div class="movo-app layout-right-rail rail-left has-columns" dir="${direction}">
+    <main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main>
+    <nav class="side-nav"><button class="active" data-nav-target="Transactions" aria-label="Transactions"></button></nav>
+    <div class="detail-column"><section class="sheet tx-detail-sheet" role="region"></section></div></div>`);
+  expect(readChrome(doc)).toMatchObject({ overlay: false, top: { hidden: false, half: direction === 'rtl' ? 'right' : 'left' }, dock: { placement: 'left', hidden: false } });
+  doc.querySelector('.movo-app').classList.add('list-first');
+  expect(readChrome(doc).top.half).toBe(direction === 'rtl' ? 'left' : 'right');
+  doc.querySelector('.movo-app').classList.remove('has-columns');
+  expect(readChrome(doc).top.half).toBeUndefined();
+});
+
 test('an ordinary sheet lets the bars fade, steps them back as it closes, and full dialogs still hide them at once', () => {
   const base = `<main class="screen"><header class="screen-header root"><h1>Transactions</h1></header></main><nav class="bottom-nav"><button class="nav-item"></button></nav>`;
   let s = readChrome(page(`${base}<section class="sheet sheet-center tx-detail-sheet" aria-modal="true"></section>`));
@@ -624,11 +636,31 @@ test("UIKit colours the bottom bar's Plus like the other icons; the wide rail ke
 describe("UIKit's blur under Home's header", () => {
   const home = (header, wrap = html => html) => readChrome(page(`<main class="screen">${wrap(`<header class="screen-header home-header${header}"><div class="hello"><h1>Nasrin</h1></div></header>`)}</main>`)).top.edge;
 
-  test('waits for scrolling on Home, stays off under a pinned picture header and is untouched elsewhere', () => {
+  test('stays off under a pinned Home header, waits for scrolling where it is not pinned and is untouched elsewhere', () => {
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = '.home-header { position: sticky; }'; // as App.css pins it on iPhone (HomeHeaderEdges.test.js)
+    expect(home('')).toBe('none');
+    style.remove();
     expect(home('')).toBe('scroll');
     expect(home(' home-hero')).toBe('none');
     expect(home('', html => `<div class="home-hero-block">${html}</div>`)).toBe('none');
     expect(readChrome(page('<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>')).top.edge).toBeUndefined();
+  });
+
+  test('stays off while MOVO is loading, so no pale strip covers the loading screen', () => {
+    const wallet = '<main class="screen"><header class="screen-header"><h1>Wallet</h1></header></main>';
+    expect(readChrome(page('')).top.edge).toBe('none');
+    expect(readChrome(page(`<div id="movo-splash"></div>${wallet}`)).top.edge).toBe('none');
+    expect(readChrome(page(`<div class="movo-session-splash"></div>${wallet}`)).top.edge).toBe('none');
+    // An ordinary sheet only fades the bar out: the page behind it keeps its edge instead of flashing.
+    expect(readChrome(page(`${wallet}<div class="sheet" role="dialog" aria-modal="true"></div>`)).top.edge).toBeUndefined();
+    const read = file => require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App', file), 'utf8');
+    const web = read('MainViewController.swift');
+    expect(web).toContain('web.scrollView.topEdgeEffect.isHidden = true'); // before the first page has loaded
+    expect(web).toContain('web.scrollView.bottomEdgeEffect.isHidden = true');
+    const chrome = read('GlassChrome.swift');
+    expect(chrome).toContain('private var headerEdge: String? = "none"');
+    expect(chrome).toContain('guard #available(iOS 26.0, *), let pageScroll, !barHidden || !fade else { return }');
   });
 
   test('the native bar reads the setting and follows the page scroll', () => {

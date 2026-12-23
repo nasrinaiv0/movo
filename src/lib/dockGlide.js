@@ -165,7 +165,9 @@ export function glideDockPill(pill, to) {
   const from = Number.parseInt(pill.dataset.glideAt ?? pill.style.getPropertyValue('--idx'), 10);
   pill.dataset.glideAt = String(to);
   pill.style.setProperty('--idx', String(to));
-  if (pill.classList.contains('hidden')) return;
+  // The release has already re-anchored the lens. Reading computed width
+  // now would force layout of the entire newly mounted page before paint.
+  if (from === to || pill.classList.contains('hidden') || !glideAllowed()) return;
   // The bar's highlight slides by whole widths (`translateX(calc(var(--idx) * ±100%))`).
   const rtl = typeof getComputedStyle === 'function' && getComputedStyle(pill).direction === 'rtl';
   // The used width, unrounded (the slide is a percentage of it), so the stretch pivots exactly on the tab's edge.

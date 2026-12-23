@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { financialPosition, goalProgress } from './accounting';
 import { billsSummary } from './bills';
 import { listBillPayments, listOccurrences } from './billsRepository';
@@ -29,7 +29,9 @@ export function planningSummary({ accounts = [], loans = [], receivables = [], g
   const live = allocations.filter(a => a.status === 'allocated');
   const activePlans = planGoalData(plans, planAllocations, toBase);
   const position = financialPosition({
-    accounts: accounts.map(a => ({ ...a, balance: toBase(Number(a.balance) || 0, a.currency), liability_balance: a.account_type === 'card' && a.cardKind === 'credit' ? toBase(creditCardOutstanding(a), a.currency) : a.liability_balance, card_kind: a.account_type === 'card' ? (a.cardKind === 'credit' ? 'credit' : a.cardKind === 'debit' ? 'debit' : 'unknown') : undefined })),
+    accounts: accounts.map(a => ({ ...a, balance: toBase(Number(a.balance) || 0, a.currency),
+      available_balance: a.available_balance == null ? undefined : toBase(Number(a.available_balance), a.currency),
+      liability_balance: a.account_type === 'card' && a.cardKind === 'credit' ? toBase(creditCardOutstanding(a), a.currency) : a.liability_balance, card_kind: a.account_type === 'card' ? (a.cardKind === 'credit' ? 'credit' : a.cardKind === 'debit' ? 'debit' : 'unknown') : undefined })),
     loans: loans.map(l => ({ ...l, outstanding_balance: toBase(Number(l.outstanding_principal) || 0, l.currency) })),
     receivables: receivables.map(r => ({ ...r, outstanding_balance: toBase(Number(r.outstanding_amount) || 0, r.currency) })),
     goalAllocations: [
@@ -57,53 +59,72 @@ export function planningSummary({ accounts = [], loans = [], receivables = [], g
   };
 }
 
-export default function usePlanning(c) {
+const empty = { loans: [], receivables: [], goals: [], allocations: [], planAllocations: [], occurrences: [], payments: [] };
+export default function usePlanning(c, horizon = 62, readOnlyBills = null) {
   // A subscriber offline keeps their records (owner, 2026-11-12): the lists come from the last copy kept on this device
   // (lib/offlineReadCache.js) while the account's device copy is in use.
   const offline = !c.cloudMode && !!c.deviceCopyAccess;
   const cloud = !!c.cloudMode || offline;
-  const [data, setData] = useState({ loans: [], receivables: [], goals: [], allocations: [], planAllocations: [], occurrences: [], payments: [] });
-  const [loaded, setLoaded] = useState(!cloud);
-  const [error, setError] = useState('');
-
+  // Match the owner during render, before effects run, even when a previous
+  // request finishes after sign-out, reauthentication or an A → B → A switch.
+  const owner = c.session?.user?.id || null;
+  const epoch = c.workspaceEpoch;
+  const ready = c.workspaceReady !== false;
+  const requestedDay = readOnlyBills ? c.today : null;
+  const scope = useMemo(() => ({ owner, epoch, cloud, offline, ready, horizon, readOnlyBills, requestedDay }),
+    [owner, epoch, cloud, offline, ready, horizon, readOnlyBills, requestedDay]);
+  const [snapshot, setSnapshot] = useState(null);
+  const current = snapshot?.scope === scope ? snapshot : null;
+  const data = current?.data || empty;
+  const loaded = ready && (!cloud || !!current);
+  const error = current?.error || '';
+  const generation = useRef(0);
+  const active = useRef(scope);
   const reload = useCallback(async () => {
-    if (!cloud) { setLoaded(true); return; }
-    const today = todayKey();
-    setError('');
+    if (!cloud || !ready || active.current !== scope) return;
+    const request = ++generation.current;
+    const today = requestedDay || todayKey();
     const requests = await Promise.allSettled([
       listLoans(), listReceivables(), listGoals(),
-      listOccurrences(shift(today, 62), shift(today, -62)),
+      readOnlyBills ? readOnlyBills(owner,today,shift(today,horizon)) : listOccurrences(shift(today, horizon), shift(today, -62)),
       listBillPayments(`${shift(today, -62)}T00:00:00Z`), listPlanAllocations(),
     ]);
+    if (generation.current !== request) return;
     const values = requests.map(result => result.status === 'fulfilled' ? (result.value || []) : []);
-    const [loans, receivables, goals, occurrences, payments, planAllocations] = values;
+    const [loans, receivables, goals, billResult, payments, planAllocations] = values;
+    const occurrences = readOnlyBills ? billResult.rows || [] : billResult;
+    const cachedBills = !!readOnlyBills && !!billResult.offline;
     const goalAllocationResults = await Promise.allSettled((goals || []).map(goal => listGoalAllocations(goal.id)));
     const allocations = goalAllocationResults.flatMap(result => result.status === 'fulfilled' ? (result.value || []) : []);
-    const failed = requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
-    setData({ loans, receivables, goals, allocations, planAllocations, occurrences, payments });
-    setError(failed
+    const failed = (readOnlyBills && !Array.isArray(billResult?.rows)) || requests.some(result => result.status === 'rejected') || goalAllocationResults.some(result => result.status === 'rejected');
+    if (generation.current !== request) return;
+    setSnapshot({ scope, data: { loans, receivables, goals, allocations, planAllocations, occurrences, payments, cachedBills },
+      error: failed
       ? (offline ? tr('Some records have not been saved on this device yet. They appear once you are back online.')
         : tr('Some financial data could not be loaded. Check your connection and database setup, then tap refresh. Your records have not been changed.'))
-      : '');
-    setLoaded(true);
-  }, [cloud, offline]);
+      : '' });
+  }, [cloud, offline, ready, scope, horizon, owner, requestedDay, readOnlyBills]);
 
   useEffect(() => {
-    reload().catch(error => {
-      setError(error?.message || tr('Financial data could not be loaded. Please refresh.'));
-      setLoaded(true);
+    active.current = scope;
+    const promise = reload();
+    const request = generation.current;
+    promise.catch(() => {
+      if (generation.current === request) setSnapshot({ scope, data: empty, error: tr('Financial data could not be loaded. Please refresh.') });
     });
-  }, [reload, c.accountsView]);
+    return () => { active.current = null; generation.current += 1; };
+  }, [reload, scope, c.accountsView]);
 
   const accounts = useMemo(() => planningAccounts(c.accountsView || []), [c.accountsView]);
   const toBase = c.toBase;
-  const today = todayKey();
-  const subscriptionData = useMemo(() => subscriptionBillData(c.subscriptions || [], today, shift(today, 62)), [c.subscriptions, today]);
+  const today = requestedDay || todayKey();
+  const subscriptionData = useMemo(() => subscriptionBillData(c.subscriptions || [], today, shift(today, horizon)), [c.subscriptions, today, horizon]);
   const integrations = useMemo(() => ({
     occurrences: [...data.occurrences, ...subscriptionData.occurrences],
     payments: [...data.payments, ...subscriptionData.payments],
   }), [data.occurrences, data.payments, subscriptionData]);
   const plans = useMemo(() => planGoalData(c.plans || [], data.planAllocations, toBase || ((v) => v)), [c.plans, data.planAllocations, toBase]);
   const summary = useMemo(() => planningSummary({ ...data, ...integrations, plans: c.plans || [], accounts, toBase: toBase || ((v) => v), today }), [data, integrations, c.plans, accounts, toBase, today]);
-  return { ...data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline };
+  return useMemo(() => ({ ...data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline }),
+    [data, accounts, plans, subscriptionData, summary, loaded, error, reload, cloud, offline]);
 }

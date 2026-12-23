@@ -8,5 +8,5 @@ export default function ShortcutReview({ initial, inputCurrency, accounts, base,
   const [form, setForm] = useState(initial);
   const choices = shortcutAccounts(accounts, inputCurrency);
   const currency = inputCurrency || choices.find(a => a.id === form.account_id)?.currency || base;
-  return <TransactionSheet {...props} form={form} setForm={setForm} accounts={choices} currency={currency} />;
+  return <TransactionSheet {...props} reviewNote={!!initial.note} form={form} setForm={setForm} accounts={choices} currency={currency} />;
 }

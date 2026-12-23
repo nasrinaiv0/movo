@@ -76,6 +76,8 @@ jobs:
         run: npx cap sync android
       - name: Verify canonical Android launcher and native splash resources
         run: node --test scripts/app-icons/android-launcher.test.cjs scripts/app-icons/android-badge-icons.test.cjs
+      - name: Verify compact companion poses and widget translations
+        run: python3 scripts/companion/widget_resources.py --check
       - name: Verify Android launcher switch safety policy (host Java)
         shell: bash
         run: |

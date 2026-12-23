@@ -1,15 +1,14 @@
 import React, { useRef, useState } from 'react';
 import Icon from './Icon';
-import { APP_ICONS, appIconById, appIconLockReason, appIconsAvailable } from '../lib/appIcons';
+import { APP_ICONS, appIconById, appIconLockReason, appIconsAvailable, iconPicture, nativeIconName } from '../lib/appIcons';
 import { setNativeAppIcon } from '../lib/native';
 import { isNativeApp } from '../lib/platform';
 import { t as tr } from '../lib/i18n';
 
 /** The MOVO mark in an icon's colours on its tile, as it appears on the home screen. */
-export function AppIconPreview({ icon, size = 60 }) {
+export function AppIconPreview({ icon, size = 60, fireworks = true }) {
   return <span className={`app-icon-preview icon-${icon.id}`} style={{ '--app-icon': `${size}px`, background: icon.bg }} aria-hidden="true">
-    <img src={(process.env.PUBLIC_URL || '') + (icon.id === 'default' ? '/icon-192.png' : '/shadow/' + icon.tone + '.png')}
-      alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} />
+    <img src={iconPicture(icon, fireworks)} alt="" style={{ width: '100%', height: '100%', borderRadius: 'inherit' }} />
   </span>;
 }
 
@@ -19,7 +18,7 @@ export function AppIconPreview({ icon, size = 60 }) {
  * its launcher icon; the browser only saves the preference.
  */
 export default function AppIconPicker({ c }) {
-  const { prefs, setPref } = c;
+  const { prefs, setPref, iconFireworks } = c;
   const plan = c.subscriptionPlan || c.plan;
   const [message, setMessage] = useState('');
   const pending = useRef(false);
@@ -36,7 +35,7 @@ export default function AppIconPicker({ c }) {
     setBusy(true);
     setMessage('');
     try {
-      const changed = await setNativeAppIcon(icon.native);
+      const changed = await setNativeAppIcon(nativeIconName(icon, iconFireworks));
       if (changed) setPref('appIcon', icon.id);
       else setMessage(tr('This device could not change the app icon.'));
     } catch {
@@ -52,7 +51,7 @@ export default function AppIconPicker({ c }) {
         const lock = appIconLockReason(icon, prefs.streak, plan);
         return <button type="button" role="radio" aria-checked={current === icon.id} disabled={busy} key={icon.id}
           className={`app-icon-option${current === icon.id ? ' selected' : ''}${lock ? ' locked' : ''}`} onClick={() => choose(icon)}>
-          <span className="app-icon-frame"><AppIconPreview icon={icon} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
+          <span className="app-icon-frame"><AppIconPreview icon={icon} fireworks={iconFireworks} />{lock && <span className="app-icon-lock"><Icon name="lock" size={12} strokeWidth={2.4} /></span>}</span>
           <strong>{tr(icon.name)}</strong>
           <small>{current === icon.id ? tr(native ? 'In use' : 'Saved') : !lock ? tr('Unlocked') : lock.kind === 'plan' ? tr('Gold or Platinum') : tr('{n}-day streak', { n: lock.days })}</small>
         </button>;

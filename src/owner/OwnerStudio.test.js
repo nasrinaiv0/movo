@@ -80,7 +80,7 @@ test('App experience: choose a holiday theme with a preview and publish it', asy
 test('App experience: an announcement needs a message, and a conflicting save is reported', async () => {
   const request = jest.fn().mockRejectedValue(Object.assign(new Error('setting_changed_reload'), { status: 409 }));
   const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
-  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Home announcement');
+  const card = [...node.querySelectorAll('.occ-studio-card')].find(c => c.querySelector('h3').textContent === 'Announcement');
   click(card.querySelector('input[type=checkbox]'));
   await act(async () => { button(card, 'Save and publish').click(); });
   expect(request).not.toHaveBeenCalled();
@@ -241,6 +241,24 @@ test('costumes can be previewed, discarded and independently saved without chang
   await act(async () => button(card, 'Save and publish').click());
   expect(request).toHaveBeenCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: version,
     value: { ...initial, mascotCostumes: ['eid', 'halloween'] } });
+});
+
+test('the owner can turn the fireworks behind the app icon off and on again', async () => {
+  const request = jest.fn().mockResolvedValue({ ok: true, updatedAt: '2026-12-23T05:00:00.000Z' });
+  const node = render(<OwnerExperience payload={{ status: 'ready', settings: settings() }} request={request} refresh={jest.fn()} />);
+  const card = node.querySelector('#owner-holiday-theme');
+  const toggle = card.querySelector('.occ-icon-toggle input');
+  const picture = () => card.querySelector('.occ-icon-toggle img').getAttribute('src');
+  expect(toggle.checked).toBe(true);
+  expect(picture()).toBe('/icon-192.png');
+  click(toggle);
+  expect(picture()).toBe('/shadow/color-plain.png');
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request).toHaveBeenLastCalledWith({ action: 'config_set', key: 'seasonal_theme', expectedUpdatedAt: null,
+    value: { ...DEFAULTS.seasonal_theme, iconFireworks: false } });
+  click(toggle);
+  await act(async () => { button(card, 'Save and publish').click(); });
+  expect(request.mock.calls.at(-1)[0].value.iconFireworks).toBe(true);
 });
 
 test('Home preview keeps the regular greeting and no holiday art for every theme', () => {

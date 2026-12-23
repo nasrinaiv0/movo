@@ -10,7 +10,7 @@ export default function QuickAddSheet({ onLog, onChat, onClose }) {
   const actions = useRef(null);
   useLayoutEffect(() => {
     const panel = actions.current.parentElement;
-    const dock = document.querySelector('nav.bottom-nav');
+    const dock = document.querySelector('nav.bottom-nav, .side-buttons nav.side-nav');
     const plus = dock?.querySelector('.nav-center');
     if (!plus) return undefined;
     const align = () => {

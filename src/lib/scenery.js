@@ -1,7 +1,7 @@
 import snowRed from '../assets/snow-red.webp';
 import snowGreen from '../assets/snow-green.webp';
 import snowGray from '../assets/snow-gray.webp';
-import { WALLPAPER_THEMES } from './stickers';
+import { WALLPAPER_THEMES, pictureStyle } from './stickers';
 import { SEASON_SCENES } from './seasonalScenery';
 
 /*
@@ -15,6 +15,8 @@ export const WINTER = [
 ].map(scene => ({ ...scene, thumb: scene.src }));
 export const isWinter = id => WINTER.some(scene => scene.id === id);
 export const SCENERIES = WALLPAPER_THEMES.filter(t => t.genre === 'Scenery');
+/** A Scenery picture by saved id, also when this build shows it with MOVO's own stand-in. */
+export const savedScenery = id => { const theme = pictureStyle(id); return theme?.genre === 'Scenery' ? theme : null; };
 export const BACKGROUNDS = [...WINTER, ...SEASON_SCENES, ...SCENERIES];
 export const SEASON_TILES = SEASON_SCENES;
 export const PHOTO = 'photo';
@@ -29,7 +31,7 @@ export const saveSceneryPhoto = (url) => { try { if (url) localStorage.setItem(K
 export function scenerySrc(id, photo = '') {
   if (!id) return '';
   if (id === PHOTO) return /^data:image\/jpeg;base64,/.test(photo) ? photo : '';
-  return BACKGROUNDS.find(s => s.id === id)?.src || '';
+  return (BACKGROUNDS.find(s => s.id === id) || savedScenery(id))?.src || '';
 }
 
 /** Veil opacity for a visibility setting from 0 (barely there) to 100 (vivid); never fully clear, for legibility. */

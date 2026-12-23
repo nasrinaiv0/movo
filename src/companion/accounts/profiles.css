@@ -1,0 +1,15 @@
+.profile-vault { display: grid; gap: 16px; padding-block: 4px 18px; font-size: .96rem; line-height: 1.45; }
+.profile-vault p { margin: 0; font-size: .9rem; color: var(--muted); }
+.profile-vault-head, .profile-vault li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.profile-vault ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.profile-vault li { padding: 12px; background: var(--field); border-radius: var(--r-card,22px); flex-wrap: wrap; gap: 4px 10px; }
+.profile-vault li[aria-current] { background: color-mix(in srgb,var(--accent) 12%,var(--card-solid)); }
+.profile-vault .profile-initial { display: grid; place-items: center; width: 40px; aspect-ratio: 1; font-weight: 700; color: #fff; background: #176348; border-radius: 50%; }
+.profile-vault strong { flex: 1 1 55%; min-width: 0; overflow-wrap: anywhere; }
+.profile-vault button { min-height: 44px; }
+.profile-vault li button { color: var(--accent-ink); font-size: .9rem; font-weight: 600; }
+.profile-vault label { display: grid; gap: 5px; }
+.profile-vault input { min-width: 0; font: inherit; min-height: 48px; padding-inline: 14px; background: var(--field); border-radius: 14px; }
+.profile-transition { box-sizing: border-box; position: fixed; z-index: 2147483647; inset: 0; background: #eff8f2; color: #194a36; display: grid; justify-items: center; align-content: center; gap: 14px; text-align: center; padding: 20px; font: 600 1rem system-ui,sans-serif; }
+body:has(.profile-transition) .movo-app { visibility: hidden !important; }
+@media (prefers-color-scheme: dark) { .profile-transition { background: #14291f; color: #e4ffec; } }

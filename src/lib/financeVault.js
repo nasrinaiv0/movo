@@ -55,7 +55,8 @@ function unbase64(str, maxBytes) {
   return Uint8Array.from(atob(str), c => c.charCodeAt(0));
 }
 function legacyKey(name) {
-  return name === 'movo.local.accounts.v1' || name === 'movo.local.transactions.v1' ||
+  return /^movo\.companion\.v1\.(?:guest|[0-9a-f-]{36})$/i.test(name) ||
+    name === 'movo.local.accounts.v1' || name === 'movo.local.transactions.v1' ||
     /^movo\.offline\.workspace\.v2\.[0-9a-f-]{36}$/i.test(name);
 }
 export function isSensitiveLocalKey(name) { return legacyKey(String(name)); }
@@ -128,6 +129,9 @@ function readLocalCopies(storage, logicalKey) {
   const scope = 'local:' + logicalKey;
   const encrypted = storage.getItem(destination);
   const legacy = storage.getItem(logicalKey);
+  // This namespace has never existed in plaintext. An unsealed value
+  // cannot opt a customer into financial modeling or external display.
+  if (legacy !== null && logicalKey.startsWith('movo.companion.v1.')) throw new Error('unsealed_companion_state');
   const raw = encrypted ?? legacy;
   const current = raw === null ? null : parseLocal(raw, scope, encrypted !== null);
   if (encrypted !== null && legacy !== null && JSON.stringify(parseLocal(legacy, scope)) !== JSON.stringify(current))

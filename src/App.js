@@ -1,3 +1,8 @@
+import { clearSurfaces, supportsWidgets } from './companion/widgets/bridge';
+import useWidgetLaunch from './companion/widgets/launch';
+import { useProfileGate } from './companion/accounts/protection';
+import ProfileGate from './companion/accounts/ProfileGate';
+import { maskEmail } from './lib/emailPrivacy';
 import { sameProviderLogin } from './lib/authIdentity';
 import { watchWebAppUpdates } from './lib/webAppUpdate';
 import WebUpdateDialog, { OTHER_DIALOG } from './components/WebUpdateDialog';
@@ -23,7 +28,7 @@ import { canUseFeatureInMode, effectiveAccessPlan, effectivePlan } from './lib/p
 import { loggedAt } from './lib/loggedAt';
 import { closeTopBackLayer, createScreenTrail, hasBackLayer, listenForDeviceBack } from './lib/backNavigation';
 import { startEdgeSwipeBack } from './lib/edgeSwipeBack';
-import { appIconById, appIconUnlocked } from './lib/appIcons';
+import { appIconById, appIconUnlocked, applyWebIcons, iconFireworksOn, nativeIconName } from './lib/appIcons';
 import { setNativeAppIcon } from './lib/native';
 import PlanOffer from './components/PlanOffer';
 import { activateNativeReferral, pendingReferralSubmission, submitPendingReferral } from './lib/referrals';
@@ -45,6 +50,7 @@ import { appScrollTop, scrollAppTo } from './lib/appScroll';
 import './screens/Settings.css';
 import './Workspace.css';
 import './Responsive.css';
+import './DuoLayout.css';
 import './LiquidGlass.css';
 import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
@@ -53,6 +59,7 @@ import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
 import { Sheet, SubHeader, BellActivity, TransactionBalanceChange } from './components/ui';
 import ReconnectSyncPrompt from './components/ReconnectSyncPrompt';
+import { startAndroidPower } from './companion/androidPower';
 import Home from './screens/Home';
 import Wallet from './screens/Wallet';
 import ScheduledDuePrompt from './components/ScheduledDuePrompt';
@@ -77,6 +84,7 @@ import CardArt from './components/CardArt';
 import AccountTile from './components/AccountTile';
 import LoggedBurst from './components/LoggedBurst';
 import { useLayout } from './lib/layout';
+import { columnRecord, hasDetailColumn, listBeside, sheetAfterEdit } from './lib/duoColumns';
 import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
@@ -151,6 +159,7 @@ import { checkedWorkspace } from './lib/checkedWorkspace';
 import { unsyncedChangeCount } from './lib/unsyncedChanges';
 import { ConfirmProvider, deleteRecord, useConfirmController } from './components/ConfirmDialog';
 import { lazyScreen, preloadScreens } from './lib/lazyScreen';
+import { minor } from './companion/units';
 import { newRecordId } from './lib/recordId';
 import { CLOUD_READ_TIMEOUT_MS, CLOUD_WRITE_TIMEOUT_MS, isNetworkFailure, withTimeout } from './lib/networkFailure';
 import { deviceList, isRevoked, readPulse, samePulse } from './lib/liveSessions';
@@ -169,7 +178,9 @@ import { collectDeviceFiles, preserveDeviceCopy } from './lib/deviceCleanup';
 import { activateCustomStickers, clearCustomStickers, displaySyncedStickers, getCustomStickers, removedStickerIds, replaceCustomStickers, resetCustomStickerView, subscribeCustomStickers } from './lib/stickers';
 import { apiUrl, isNativeApp, nativePlatform } from './lib/platform';
 import { noteActiveDay, readReviewState, requestStoreReview, reviewRules, shouldAskForReview, writeReviewState } from './lib/reviewPrompt';
-import { ANNOUNCEMENT_DISMISSED, activeAnnouncement, useAppConfig } from './lib/appConfig';
+import { useAppConfig } from './lib/appConfig';
+import { useAppUpdates } from './components/useAppUpdates';
+import UpdateSheet from './components/UpdateSheet';
 import { activeSeason, snowEnabled } from './lib/seasonalThemes';
 import SnowLayer from './components/SnowLayer';
 import { ChristmasBonnetContext } from './components/ChristmasBonnet';
@@ -178,7 +189,7 @@ import { loadingScreenFor } from './lib/loadingScreen';
 import { useLaunchSplash } from './lib/useLaunchSplash';
 import LoadingScreen from './components/LoadingScreen';
 import StatusNotice from './components/StatusNotice';
-import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey } from './lib/nativeAutomationKey';
+import { nativeAutomationKey, sanitizeNativePreferenceCache, saveNativeAutomationKey, selectAutomationOwner } from './lib/nativeAutomationKey';
 import { recordPaymentAttempt } from './lib/paymentAttempts';
 import { createBill } from './lib/billsRepository';
 // Small and opened from the dock, so it ships with the shell and opens on the first frame.
@@ -186,6 +197,7 @@ import QuickAddSheet from './components/QuickAddSheet';
 
 
 /* Loaded on demand (lib/lazyScreen.js): none of these is needed for the first screen; all are preloaded once idle. */
+const ProfileSwitcher = lazyScreen(() => import('./companion/accounts/ProfileSwitcher'));
 const FinancialPlanning = lazyScreen(() => import('./screens/FinancialPlanning'));
 const Cashback = lazyScreen(() => import('./screens/Cashback'));
 const ScheduledTransactions = lazyScreen(() => import('./screens/ScheduledTransactions'));
@@ -193,6 +205,10 @@ const ExchangeRates = lazyScreen(() => import('./screens/ExchangeRates'));
 const CryptoMarket = lazyScreen(() => import('./screens/CryptoMarket'));
 const StocksMarket = lazyScreen(() => import('./screens/StocksMarket'));
 const Archive = lazyScreen(() => import('./screens/Archive'));
+const MoneyLab = React.lazy(() => import('./companion/lab/Lab'));
+const WidgetGallery = React.lazy(() => import('./companion/widgets/Gallery'));
+const WidgetPublisher = React.lazy(() => import('./companion/widgets/Publisher'));
+const VoiceRoom = React.lazy(() => import('./companion/voice/VoiceRoom'));
 const NasrinAIChat = lazyScreen(() => import('./components/NasrinAIChat'));
 const TermsOfService = lazyScreen(() => import('./screens/Legal'), { pick: 'TermsOfService' });
 const PrivacyPolicy = lazyScreen(() => import('./screens/Legal'), { pick: 'PrivacyPolicy' });
@@ -213,8 +229,9 @@ const DEFAULTS = {
   theme: 'system', glass: true, clarity: 55, glassEffect: false, depth: DEFAULT_DEPTH, scenery: '', sceneryVisibility: 45, accent: 'green', customColor: '#13b45f', navAccent: 'app', showBalance: true, showBalanceAfterTransaction: true, compact: false, fontStyle: 'default', fontSize: 'default', categoryColors: true, iconColors: true,
   notifications: true, push: false, email: false, inapp: true, cloudSyncEnabled: true, autoSyncOnReconnect: true, catTransactions: true, catAccount: true, catAi: true, catPromo: true, catReports: true,
   biometrics: true, cloudSync: true, localStorage: false, autocat: true, profileName: '', phone: '', location: '', readIds: [], notifSeenAt: '', logsSeenAt: '', subsSeen: '', quietOn: false, quietStart: '22:00', quietEnd: '07:00', pushed: [], devices: [], streak: null, cardStyles: {},
-  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram', appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
+  accountStyles: {}, accountQrCodes: {}, accountQrPending: {}, membershipCards: [], loyaltyRewardRules: {}, layouts: {}, budgets: [], plans: [], spendingLimits: [], subscriptions: [], archive: [], briefing: true, briefingDay: '', onboarded: false, tutorialSeen: false, legalAccepted: '', legalAcceptedRevision: '', legalAcceptedAt: '', homeHero: 'plain', homeHeroDefaultNone: true, seasonalDecor: true, cloudPlanNoticeDay: '', mascot: '', mascotStyle: 'ram',  mascotPaused: false, appIcon: 'default', autoLog: false, autoLogKey: '', autoLogAccount: '', language: '', currency: 'PHP', country: '', cryptoWatchlist: ['btc-bitcoin', 'eth-ethereum', 'sol-solana'], stockWatchlist: ['AAPL', 'MSFT', 'NVDA'], cryptoAlerts: [], cryptoHoldings: [], fxPairs: ['USD:PHP', 'EUR:PHP', 'SGD:PHP', 'JPY:PHP', 'GBP:PHP', 'AUD:PHP'],
 };
+const NO_SECTION = { section: '' };
 const ROOT_FOR = { ScheduledTransactions: 'Menu', Archive: 'Menu', FinancialPlanning: 'Menu', Cashback: 'Menu', ExchangeRates: 'Menu', CryptoMarket: 'Menu', StocksMarket: 'Menu', Home: 'Home', Notifications: 'Home', NotificationDetail: 'Home', NotificationSettings: 'Home', Wallet: 'Wallet', Transactions: 'Transactions', NasrinAI: 'NasrinAI', Menu: 'Menu', Profile: 'Menu', Friends: 'Menu', FriendConversation: 'Menu', FriendProfile: 'Menu', FriendsProfile: 'Menu', FriendsDiscovery: 'Menu', FriendsInvite: 'Menu', FriendsJoin: 'Menu', FriendsSettings: 'Menu', FriendSummary: 'Menu', Subscriptions: 'Menu', Settings: 'Menu', Appearance: 'Menu', EditProfile: 'Menu', HelpCenter: 'Menu', TermsOfService: 'Menu', PrivacyPolicy: 'Menu' };
 // Screens reachable while setup is unfinished (see setupDone in App).
 const SETUP_SCREENS = new Set(['Home', 'Sign in', 'TermsOfService', 'PrivacyPolicy']);
@@ -337,10 +354,10 @@ function App() {
     if (pill) { glideDockPill(pill, lastTab.current); pill.classList.toggle('hidden', root === 'NasrinAI'); }
   }, []);
   useLayoutEffect(() => { syncNavToView(); }, [view, syncNavToView]);
-  // Hold and slide on the bottom bar (owner, 2026-12-15): the finger held on the bar, and when a slide was released
-  // (its click is then not a second tap).
+  // Keep the current contact and the last release that already selected a
+  // destination. A compatibility click must not activate that tab twice.
   const navHoldRef = useRef(null);
-  const navSlidAtRef = useRef(null);
+  const navReleaseRef = useRef(null);
   const viewRef = useRef('Home');
   const [motion, setMotion] = useState('fade');
   const [scrolled, setScrolled] = useState(false);
@@ -420,7 +437,8 @@ function App() {
   const openedFriendInvite = useRef('');
   const [inbox, setInbox] = useState([]); // phone automations that could not be logged (cloud only)
   const [pendingLog, setPendingLog] = useState(null);
-  const [wearLogRequested, setWearLogRequested] = useState(false); // no watch financial data
+  const [widgetRequest,setWidgetRequest]=useState(null);
+  const [wearLogRequested, setWearLogRequested] = useState(''); // one of WEAR_ACTIONS; no watch financial data
   const [automationStatus, setAutomationStatus] = useState('idle');
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
@@ -457,7 +475,7 @@ function App() {
     if (key === 'autoLogKey' && isNativeApp()) {
       // Never activate a new shortcut device key until Keychain/Keystore
       // confirms it is durably protected on this device.
-      saveNativeAutomationKey(value).then(apply).catch(() =>
+      saveNativeAutomationKey(value, capturedOwner).then(apply).catch(() =>
         setError(tr('Could not save. Please try again.')));
       return;
     }
@@ -489,17 +507,22 @@ function App() {
       setPreferencePersistenceWarning(false);
     } catch { setPreferencePersistenceWarning(true); }
   }, [prefs, preferenceOwner, stickerTick]);
-  const layout = useLayout();
+  const measured = useLayout();
   // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
   const keepPremiumStyles = can('premiumStickers');
   useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
   const [burst, setBurst] = useState(null);
-  const celebrate = useCallback((label, badge) => setBurst({ id: Date.now(), label, badge }), []);
+  const celebrate = useCallback((label, badge) => {
+    if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch) return;
+    setBurst({ id: Date.now(), label, badge, epoch: preferenceEpoch });
+  }, [preferenceOwner, preferenceEpoch]);
   // Rate MOVO (lib/reviewPrompt.js): after a new record is saved, at a good moment, the phone apps ask the store's own
   // rating dialog to appear. It waits for the save celebration to finish and never shows over a sheet or the lock.
   const reviewGateRef = useRef({ ready: false, sheet: false });
-  // Owner-managed settings (lib/appConfig.js): holiday theme, Home announcement and the rating request rules.
+  // Owner-managed settings (lib/appConfig.js): holiday theme, announcement and the rating request rules.
   const { config: appConfig, launchPending } = useAppConfig();
+  const iconFireworks = iconFireworksOn(appConfig.seasonal_theme);
+  useEffect(() => { if (!isNativeApp()) applyWebIcons(iconFireworks); }, [iconFireworks]);
   const reviewRulesRef = useRef(null);
   reviewRulesRef.current = reviewRules(appConfig.review_prompt);
   const maybeAskForReview = useCallback((records) => {
@@ -508,6 +531,7 @@ function App() {
   }, []);
   const endBurst = useCallback(() => setBurst(null), []);
   const dupAck = useRef('');
+  const shortcutWrite = useRef(null);
   const notify = useCallback(msg => {
     window.clearTimeout(toastTimer.current);
     // A second save can have identical wording. Give it a full presentation.
@@ -548,11 +572,13 @@ function App() {
   useEffect(() => {
     if (!authReady || preferenceOwner !== (session?.user?.id || null)) return;
     const icon = appIconById(prefs.appIcon);
-    if (icon.id === 'default') { if (isNativeApp()) setNativeAppIcon(null); return; }
-    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { setNativeAppIcon(icon.native); return; }
-    setNativeAppIcon(null);
+    // Either look of the right icon may stay. Only the person changes the look (AppIconOffer).
+    const reconcile = wanted => setNativeAppIcon(nativeIconName(wanted, iconFireworks), nativeIconName(wanted, !iconFireworks));
+    if (icon.id === 'default') { if (isNativeApp()) reconcile(icon); return; }
+    if (appIconUnlocked(icon, prefs.streak, subscriptionPlan)) { reconcile(icon); return; }
+    reconcile(appIconById('default'));
     if (entitlementReady || !session?.user) setPrefs(p => ({ ...p, appIcon: 'default' }));
-  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs]);
+  }, [prefs.appIcon, prefs.streak, subscriptionPlan, entitlementReady, authReady, session?.user?.id, preferenceOwner, setPrefs, iconFireworks]);
   useEffect(() => {
     if (syncedCopyRef.current?.transactions===rawTxs) syncedCopyRef.current=null;
     if (cloudMode) {
@@ -590,6 +616,7 @@ function App() {
         prefsSync.current.confirmed=restored.confirmed;
         preferenceBlockedRef.current.delete(owner);
         preferenceRecoveryRef.current.delete(owner);
+        clearSurfaces().catch(()=>{});
         ++preferenceEpochRef.current;
         prefsRef.current = restored.prefs;
         setPrefsState(restored.prefs);
@@ -1085,6 +1112,7 @@ function App() {
 
   /* iOS app: the native Liquid Glass top bar and dock mirror the web header and dock (no-op on the web). */
   useEffect(() => startIosInterface(), []);
+  useEffect(() => startAndroidPower(), []);
   // The coach highlights the actual DOM buttons. Temporarily use the web
   // controls where iOS would otherwise replace them with native ones.
   useEffect(() => touring ? undefined : startNativeChrome(), [touring]);
@@ -1105,14 +1133,16 @@ function App() {
         setError(`${tr('Sign-in could not be completed. Please try again.')} (${safeNativeOAuthStage('exchange')})`);
       });
     },
-    onWear: () => setWearLogRequested(true),
+    onWear: setWearLogRequested,
+    onWidget: request => setWidgetRequest({...request,epoch:preferenceOwnerRef.current?preferenceEpochRef.current:null}),
   }), []);
 
   /* One-shot Apple Watch requests arrive only through the native iPhone bridge. */
-  useEffect(() => listenForWearActions(() => setWearLogRequested(true)), []);
+  useEffect(() => listenForWearActions(setWearLogRequested), []);
 
   const activatePreferenceOwner = useCallback((nextOwner) => {
       if (preferenceOwnerRef.current !== nextOwner) {
+        clearSurfaces().catch(()=>{});
         ++preferenceEpochRef.current;
         const previousOwner = preferenceOwnerRef.current;
         const previous = { prefs: prefsRef.current, stickers: getCustomStickers(), confirmed:prefsSync.current.confirmed, removed:removedStickerIds() };
@@ -1176,6 +1206,7 @@ function App() {
       livePulse.current=null;syncedCopyRef.current=null;
       refreshAttempt.current={failures:0,after:0};
       cloudAuthUserRef.current=owner;sessionRef.current=next;
+      if(isNativeApp())selectAutomationOwner(owner);
       if(!owner)logoutRef.current=false;
       setStartupProblem(null);setAuthReady(false);
       if(replaced){
@@ -1494,27 +1525,27 @@ function App() {
   }, [budgets, spendingLimitList, txs]);
   /* ---------- subscriptions (saved on this device) and NasrinAI's daily briefing ---------- */
   const subscriptions = useMemo(() => (Array.isArray(prefs.subscriptions) ? prefs.subscriptions.filter(s => s && typeof s === 'object' && typeof s.name === 'string' && s.id) : []), [prefs.subscriptions]);
-  // Holiday theme and announcement set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
-  // holiday decorations off in Settings → Appearance. A dismissed announcement stays dismissed on this device only.
+  // Holiday theme set by the owner (lib/seasonalThemes.js, lib/appConfig.js); people can turn the
+  // holiday decorations off in Settings → Appearance.
   const season = useMemo(() => (prefs.seasonalDecor === false ? null : activeSeason(appConfig.seasonal_theme, todayKey)), [prefs.seasonalDecor, appConfig.seasonal_theme, todayKey]);
   /* The background follows the seasons unless the person picked one (owner, 2026-12-14). Seasonal landscapes are still images. */
   const seasonalScene = seasonalOn(prefs);
   const sceneryId = effectiveScenery(prefs);
   const snowOn = !seasonalScene && snowEnabled(appConfig.seasonal_theme, prefs.seasonalDecor, prefs.fallingSnow, isWinter(prefs.scenery));
-  const [announcementDismissed, setAnnouncementDismissed] = useState(() => { try { return localStorage.getItem(ANNOUNCEMENT_DISMISSED) || ''; } catch { return ''; } });
-  const announcement = useMemo(() => activeAnnouncement(appConfig, todayKey, announcementDismissed), [appConfig, todayKey, announcementDismissed]);
+  // Updates (components/useAppUpdates.js): the owner's message and a new icon look. In the middle of the screen, in
+  // Notifications and as a device alert; never a card on Home.
+  const updates = useAppUpdates({ appConfig, todayKey, appIcon: prefs.appIcon, fireworks: iconFireworks, check: view });
+  const [duePromptOpen, setDuePromptOpen] = useState(false);
   // The owner's loading screen (lib/loadingScreen.js): drawn here while the session opens, and saved on the device so
   // public/splash.js shows it from the very first frame of the next launch.
   const loadingScreen = useMemo(() => loadingScreenFor(appConfig, todayKey, { decor: prefs.seasonalDecor !== false }), [appConfig, todayKey, prefs.seasonalDecor]);
   const splashVisible=useLaunchSplash(appConfig, todayKey, prefs.seasonalDecor !== false, (authReady||!!startupProblem)&&!launchPending);
-  const dismissAnnouncement = useCallback(version => {
-    setAnnouncementDismissed(version);
-    try { localStorage.setItem(ANNOUNCEMENT_DISMISSED, version); } catch { /* private mode: dismissed for this visit */ }
-  }, []);
   const subSummary = useMemo(() => summarizeSubscriptions(subscriptions, new Date(`${todayKey}T12:00:00`), toBase), [subscriptions, toBase, todayKey]);
   const plans = useMemo(() => (prefs.plans || []).map(p => { const currency = p.currency || 'PHP'; const target = p.target ?? p.target_amount ?? p.amount; const saved = p.saved ?? p.saved_amount ?? 0; return { ...p, target: toBase(Number(target) || 0, currency), saved: toBase(Number(saved) || 0, currency), fundingAllocations: (Array.isArray(p.fundingAllocations) ? p.fundingAllocations : []).map(a => ({ ...a, amount: toBase(Number(a.amount) || 0, a.currency || currency), currency: base })), due: p.due || p.due_date || p.target_date || p.date || '', currency: base }; }), [prefs.plans, toBase, base]);
   const briefing = useMemo(() => buildBriefing({ txs, refDate, deltas, budgets: budgetList, plans, subs: subSummary }), [txs, refDate, deltas, budgetList, plans, subSummary]);
-  const [locked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
+  const profileLocked = useProfileGate(session?.user?.id);
+  const [deviceLocked, setLocked] = useState(() => lockState().enabled && process.env.NODE_ENV !== 'test');
+  const locked = deviceLocked || profileLocked;
   const briefingScopeReady = authReady && !locked && matchesWorkspace(session?.user?.id || null, preferenceOwner, offlineOwnerId, cloudMode);
   const briefingActions = useBriefingActions({
     owner: preferenceOwner, generation: preferenceEpoch, today: todayKey,
@@ -1550,7 +1581,7 @@ function App() {
     return ()=>{live=false;clearInterval(timer);};
   },[session?.user?.id,authReady,prefs.notifications]);
   const systemNotices = useMemo(() => buildSystemNotices({ txs, now: new Date(`${todayKey}T12:00:00`), subs: subSummary, budgets: budgetList, spendingLimits: spendingLimitList, bills: cloudBills, billOccurrences: cloudBillOccurrences, tips: allowTips ? briefing.tips : [], devices: signInNotices, deviceId, fmt: (v, cur) => money(v, cur) }), [txs, todayKey, subSummary, budgetList, spendingLimitList, cloudBills, cloudBillOccurrences, briefing.tips, signInNotices, deviceId, plan, allowTips]);
-  const allNotifications = useMemo(() => buildNotifications(txs, systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat))), [txs, systemNotices]);
+  const allNotifications = useMemo(() => buildNotifications(txs, [...systemNotices.filter(n => can('insights') || !['catReports','catAi'].includes(n.cat)), ...updates.notices]), [txs, systemNotices, updates.notices]);
   const notifications = useMemo(() => {
     if (!prefs.notifications || !prefs.inapp) return [];
     return allNotifications.filter(n => {
@@ -1594,6 +1625,8 @@ function App() {
 
   /* ---------- actions ---------- */
   const [planTab, setPlanTab] = useState('overview');
+  const [appearanceVisit, setAppearanceVisit] = useState(NO_SECTION); // which Appearance section a Settings row asked for
+  const [planVisit, setPlanVisit] = useState(0); // asking for a tab also works while planning is already open
   // Device Back (lib/backNavigation.js): the screens visited, and a flag while Back itself is moving between them.
   const screenTrailRef = useRef(null);
   if (!screenTrailRef.current) screenTrailRef.current = createScreenTrail();
@@ -1645,12 +1678,14 @@ function App() {
     if (!setupDoneRef.current && !SETUP_SCREENS.has(next)) return;
     if (params.filter) setTxFilter(params.filter);
     if (['FriendSummary', 'FriendConversation', 'FriendProfile'].includes(next) && params.friend) setSelectedFriend(params.friend);
-    if (next === 'FinancialPlanning') setPlanTab(params.tab || 'overview');
+    if (next === 'FinancialPlanning') { setPlanTab(params.tab || 'overview'); setPlanVisit(visit => visit + 1); }
+    if (next === 'Appearance') setAppearanceVisit(params.section ? { section: params.section } : NO_SECTION);
     const prev = viewRef.current; const dPrev = DEPTH[prev] ?? 0; const dNext = DEPTH[next] ?? 0;
     // A return to the page below (device Back, swipe, or an on-screen back arrow to the previous page).
     const isBack = prev !== next && (backMoveRef.current || swipeBackRef.current || screenTrailRef.current.peek() === next);
+    const priorScroll = appScrollTop();
     if (prev !== next) {
-      const memo = scrollMemoRef.current; memo.delete(prev); memo.set(prev, appScrollTop());
+      const memo = scrollMemoRef.current; memo.delete(prev); memo.set(prev, priorScroll);
       while (memo.size > 20) memo.delete(memo.keys().next().value);
     }
     setMotion(dNext > dPrev ? 'push' : dNext < dPrev ? 'pop' : (ORDER[next] ?? 0) > (ORDER[prev] ?? 0) ? 'tab-right' : (ORDER[next] ?? 0) < (ORDER[prev] ?? 0) ? 'tab-left' : 'fade');
@@ -1659,7 +1694,7 @@ function App() {
       const snaps = pageSnapsRef.current; const main = document.querySelector('main.screen');
       if (main) {
         snaps.delete(prev);
-        snaps.set(prev, { node: main.cloneNode(true), className: main.className.replace(/\benter-\S+/g, '').trim(), scroll: appScrollTop() });
+        snaps.set(prev, { node: main.cloneNode(true), className: main.className.replace(/\benter-\S+/g, '').trim(), scroll: priorScroll });
         while (snaps.size > 6) snaps.delete(snaps.keys().next().value);
       }
     }
@@ -1671,7 +1706,7 @@ function App() {
     viewRef.current = next;
     setSheet(null); setError(''); setView(next);
     if (next !== 'Settings') setQuery('');
-    scrollAppTo(0);
+    if (priorScroll) scrollAppTo(0);
   }, []);
   // An on-screen back arrow that returns to the screen the person came from (e.g. Profile opened from Settings goes back
   // to Settings), or to `fallback` when there is no earlier screen. go() treats the trail's top as a return.
@@ -1681,7 +1716,36 @@ function App() {
    * previous screen, then to Home; from Home with nothing open it leaves the app as usual.
    */
   const sheetOpenRef = useRef(false);
-  sheetOpenRef.current = !!sheet;
+  // iPhone Duo, open: a selected record sits beside its list, so it is not an open sheet for Back or alerts.
+  // Half-folded, a list and its detail already keep to their own halves; other screens use the pane layout.
+  const layout = measured.book && setupDone && !locked && (hasDetailColumn(view) || listBeside(view, ROOT_FOR[view])) ? measured.book : measured;
+  const columnsOpen = layout.columns === true && setupDone && !locked;
+  const listDetail = columnsOpen && hasDetailColumn(view);
+  const listView = columnsOpen ? listBeside(view, ROOT_FOR[view]) : null;
+  const record = listDetail ? columnRecord(sheet) : null;
+  const modalSheet = record && ['tx', 'cardDetails'].includes(sheet.name) ? null : sheet;
+  sheetOpenRef.current = !!modalSheet;
+  const listDetailRef = useRef(false);
+  listDetailRef.current = listDetail;
+  const closeEditSheet = () => setSheet(open => (listDetailRef.current ? sheetAfterEdit(open) : null));
+  // Another record starts at its top.
+  const recordKey = record ? `${record.kind}:${record.id}` : '';
+  useLayoutEffect(() => { const column = document.querySelector('.detail-column'); if (column) column.scrollTop = 0; }, [recordKey]);
+  // Folding on a list moves it from its own column to the page, and back: keep the place either way.
+  const listScroll = useRef(0);
+  const listColumnRef = useRef(null);
+  const [listScrolled, setListScrolled] = useState(false);
+  const lastListView = useRef(null);
+  useLayoutEffect(() => {
+    const previous = lastListView.current; lastListView.current = listView;
+    if (previous === listView) return;
+    if (listView && listColumnRef.current) {
+      if (!previous && viewRef.current === listView) listScroll.current = appScrollTop();
+      else if (previous) listScroll.current = 0;
+      listColumnRef.current.scrollTop = listScroll.current;
+      setListScrolled(listScroll.current > 6);
+    } else if (previous && viewRef.current === previous) scrollAppTo(listScroll.current);
+  }, [listView]);
   const deviceBack = useCallback(() => {
     // Any open sheet first (each one registers itself, wherever its state lives), then App-level ones.
     if (closeTopBackLayer()) return true;
@@ -1739,7 +1803,11 @@ function App() {
     if (!['TermsOfService', 'PrivacyPolicy'].includes(view)) setLegalReturnView(view);
     go(next);
   }, [view, go]);
-  const openNotification = (n) => { setActiveNotificationId(n.id); setPref('readIds', Array.from(new Set([...prefs.readIds, n.id]))); go('NotificationDetail'); };
+  const openNotification = (n) => {
+    setPref('readIds', Array.from(new Set([...prefs.readIds, n.id])));
+    if (n.action === 'appIcon') { updates.openIcon(); return; }
+    setActiveNotificationId(n.id); go('NotificationDetail');
+  };
   const openTx = (t) => setSheet({ name: 'tx', id: t.id });
   const openForm = (type = 'expense', accountId = '') => { setError(''); setForm(f => ({ ...f, transaction_type: type, account_id: accountId || f.account_id, occurred_at: today(), time: '', source: '', ref: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null })); setSheet({ name: 'transaction', type }); };
   const openGrocery = () => { setError(''); setSheet({ name: 'grocery' }); };
@@ -1777,6 +1845,8 @@ function App() {
     e.preventDefault();
     if(submittingTransaction.current?.epoch===authEpoch.current)return false;
     setError('');
+    if (locked || !setupDone || busy || !briefingScopeReady || preferenceEpoch !== preferenceEpochRef.current ||
+        preferenceOwnerRef.current !== (session?.user?.id || null)) return false;
     if (cloudMode && !can('cloudWrite')) { setError(tr('Cloud records are read-only. Use local mode or upgrade to Gold.')); return false; }
     const amount = positiveMoney(draft.amount); const type = draft.transaction_type;
     if (!draft.merchant.trim() || !Number.isFinite(amount)) { setError(tr('Enter a description and a valid positive amount.')); return false; }
@@ -1788,8 +1858,9 @@ function App() {
     // balance would be re-converted at each day's rate (audit 2026-11-23).
     if (type === 'transfer' && !sameTransferCurrency(formAccounts, draft.account_id, draft.transfer_to_account_id)) { setError(tr('Transfers move money between accounts in the same currency. For another currency, record an expense from one account and an income in the other.')); return false; }
     if (sheet?.name === 'shortcutReview') {
-      if (locked || !setupDone || busy || !can('automation') || !safeCloudAccess
-        || sheet.epoch !== preferenceEpochRef.current || preferenceOwnerRef.current !== session?.user?.id) {
+      const manual = sheet.manualReview && draft.source === 'Manual' && ['income','expense'].includes(type);
+      if (locked || !setupDone || busy || shortcutWrite.current || (!manual && (!can('automation') || !safeCloudAccess))
+        || sheet.epoch !== preferenceEpochRef.current || preferenceOwnerRef.current !== (session?.user?.id || null)) {
         setError(tr('Could not save. Please try again.')); return false;
       }
       if (!validShortcutAccounts(draft, formAccounts, sheet.currency)) {
@@ -1815,6 +1886,7 @@ function App() {
     if(!visible())return false;
     submittingTransaction.current=submission;
     ++localRevision.current;
+    if (sheet?.name === 'shortcutReview') shortcutWrite.current = sheet;
     setBusy(true);
     let uploadedReceiptPath = '';
     const oldReceiptPath = draft.receipt_path_to_delete || (draft.receipt_file ? draft.receipt_path : '');
@@ -1822,7 +1894,7 @@ function App() {
     // account's device copy and uploads automatically on reconnect.
     let online = cloudMode;
     // A new record gets its UUID here, so the cloud save and any device fallback describe the same record.
-    const newId = editingId ? null : newRecordId();
+    const newId = editingId ? null : (sheet?.name === 'shortcutReview' ? sheet.recordId : newRecordId());
     try {
       let receiptPath = draft.receipt_path || null;
       if (draft.receipt_file) {
@@ -1961,7 +2033,7 @@ function App() {
       }
       if(!visible())return false;
       if (sheet?.name !== 'shortcutReview') setForm({ ...draft, merchant: '', amount: '', note: '', time: '', occurred_at: today(), source: '', ref: '', subscriptionPaymentId: '', payment_reference: '', receipt_note: '', receipt_path: '', receipt_path_to_delete: '', receipt_file: null });
-      setSheet(null); return true;
+      closeEditSheet(); return true;
     } catch (err) {
       if(!visible())return false;
       if (uploadedReceiptPath && supabase) await supabase.storage.from('movo-receipts').remove([uploadedReceiptPath]).catch(() => {});
@@ -1969,6 +2041,7 @@ function App() {
       setError(err?.message || (editingId ? tr('Could not update this transaction. Check the details and try again.') : tr('Could not save this transaction. Check the selected account and try again.')));
       return false;
     } finally {
+      if (shortcutWrite.current === sheet) shortcutWrite.current = null;
       if(submittingTransaction.current===submission)submittingTransaction.current=null;
       if(visible())setBusy(false);
     }
@@ -2211,7 +2284,7 @@ function App() {
         notify(cloudMode ? tr('No connection. Saved on this device; it uploads automatically when you are back online.') : editingId ? tr('Account updated on this device.') : tr('Account saved on this device only.'));
       }
       setAccountForm(BLANK_ACCOUNT);
-      setSheet(null);
+      closeEditSheet();
     } catch (cause) { if(!current())return false; setError(cause?.message === tr('This record is not on this device yet. Try again when you are back online.') ? cause.message : editingId ? tr('Could not update account. Please review the details and try again.') : tr('Could not add account. Please review the details and try again.')); }
     finally { if(current())setBusy(false); }
   };
@@ -2402,6 +2475,8 @@ function App() {
     setBusy(true); setError('');
     try {
       const files = collectDeviceFiles(ownerId, { accounts: [...localAccounts, ...cloudAccounts], transactions: rawTxs, prefs: prefsRef.current, workspace: ownerId ? loadOfflineWorkspace(ownerId) : null });
+      await clearSurfaces();
+      if(preferenceOwnerRef.current!==ownerId||preferenceEpochRef.current!==epoch)throw new Error('account_changed');
       if (cloudMode && session?.user) await deleteAllCloudData(ownerId);
       if (preferenceOwnerRef.current !== ownerId || preferenceEpochRef.current !== epoch) throw new Error('account_changed');
       await Promise.all([
@@ -2438,6 +2513,8 @@ function App() {
     let accountDeleted = false;
     try {
       const files = collectDeviceFiles(ownerId, { accounts: [...localAccounts, ...cloudAccounts], transactions: rawTxs, prefs: prefsRef.current, workspace: loadOfflineWorkspace(ownerId) });
+      await clearSurfaces();
+      if(!stillOwnsDeviceSession())return;
       await deleteMyAccount(ownerId);
       accountDeleted = true;
       if (!stillOwnsDeviceSession()) return;
@@ -2463,7 +2540,7 @@ function App() {
             if (!stillOwnsDeviceSession()) return;
             const nativeCleanup = await Promise.allSettled([
               ...keys.filter(key => key.startsWith('movo.') && !preserveDeviceCopy(key, ownerId)).map(key => Preferences.remove({ key })),
-              saveNativeAutomationKey(''),
+              saveNativeAutomationKey('', ownerId),
             ]);
             results.push(...nativeCleanup);
           } catch { results.push({ status: 'rejected' }); }
@@ -2586,33 +2663,61 @@ function App() {
     } catch { if(current())setPendingLog(entry); }
   }, [accountsView, cloudMode, cloudWrite, notify, rawTxs, celebrate, createAutomated, categoryMemory, session, captureOperation]);
   /* ---------- logging from the NasrinAI chat (parsed on this device; see lib/chatLog.js) ---------- */
+  const chatScope = useRef(null);
+  useLayoutEffect(() => {
+    chatScope.current = { epoch:preferenceEpoch, accounts:accountsView, rows:rawTxs,
+      ready:briefingScopeReady && show && setupDone && can('fullAI') && (!cloudMode || can('cloudWrite')) };
+    return () => { chatScope.current = null; };
+  });
   const logFromChat = useCallback(async (entries, force = false) => {
-    const current=captureOperation(session);
-    if(!current())throw Error('session_changed');
+    // Reviewing needs the chat on screen. Once a record is being written, only a changed session may stop it: a
+    // saved record must still appear when the person leaves the chat or MOVO.
+    const sameSession = captureOperation(session);
+    const current = () => sameSession() && chatScope.current?.ready && chatScope.current.epoch === preferenceEpoch
+      && preferenceEpochRef.current === preferenceEpoch && preferenceOwnerRef.current === (session?.user?.id || null)
+      && !document.hidden && viewRef.current === 'NasrinAI';
+    if (!current() || !entries.length) return null;
     const open = accountsView.filter(a => !a.is_archived);
-    if (!open.length) throw new Error('account_required');
-    const saved = []; const skipped = [];
-    let online = cloudMode;
-    for (const e of entries) {
-      if(!current())throw Error('session_changed');
-      const account = matchAccount(e.accountHint || '', open);
+    const drafts = entries.map(e => {
+      const choices = open.filter(a => !e.currency || a.currency === e.currency);
+      const account = matchAccount(e.accountHint || '', choices);
       if (!account) throw new Error('account_required');
-      const currency = account?.currency || e.currency || base;
+      const currency = account.currency || base;
+      if (!['expense', 'income'].includes(e.type) || minor(e.amount, currency) <= 0 ||
+          !e.merchant?.trim() || /[\u202a-\u202e\u2066-\u2069]/.test(e.merchant)) throw new Error('invalid_draft');
       const stamp = new Date(e.date); const now = new Date();
       stamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-      const payload = { merchant: e.merchant, amount: e.amount, currency, transaction_type: e.type, category: e.category, account_id: account?.id || 'local', occurred_at: stamp.toISOString(), note: tr('Logged from NasrinAI chat') };
-      const dup = force ? null : findDuplicate(payload, [...saved, ...rawTxs]);
+      const payload = { merchant: e.merchant, amount: e.amount, currency, transaction_type: e.type, category: e.category,
+        account_id: account.id, occurred_at: stamp.toISOString(), note: tr('Logged from NasrinAI chat') };
+      return { e, payload, account, stamp };
+    });
+    const approved = await confirm({
+      title: force ? tr('Log this payment?') : tr('Review transactions'),
+      name: session?.user ? maskEmail(session.user.email) : tr('On this device'),
+      message: <>{drafts.map(({ e, payload, account, stamp }, index) => <span key={index} style={{display:'block',marginBlock:'0.6em'}}>
+        {e.type === 'expense' ? tr('Expense') : tr('Income')} · <bdi>{money(payload.amount,payload.currency)} {payload.currency}</bdi>
+        <br/><bdi>{e.merchant}</bdi> · <bdi>{account.name}</bdi> · {dayKey(stamp)}
+      </span>)}</>, confirmLabel: force ? tr('Log anyway') : tr('Save'),
+    });
+    if (!approved || !current() || !drafts.every(({account}) => chatScope.current.accounts.some(
+      a => a.id === account.id && !a.is_archived && a.name === account.name && a.currency === account.currency))) return null;
+    const saved = []; const skipped = [];
+    let online = cloudMode;
+    for (const { e, payload, account } of drafts) {
+      if (!current()) break;
+      const dup = force ? null : findDuplicate(payload, [...saved, ...chatScope.current.rows]);
       if (dup) { skipped.push({ ...payload, id: `dup-${skipped.length}-${dup.id}`, duplicateOf: dup, entry: e, accountName: account?.name || '' }); continue; }
       const id = newRecordId();
       // Offline-first: once the cloud cannot be reached, the rest of the entries are saved on the device copy.
       const written = online ? await createLocalFirst({ ...payload, id }) : { offline: true };
-      if(!current())throw Error('session_changed');
+      if(!sameSession())throw Error('session_changed');
       if (written.offline) online = false;
-        const row = written.offline ? { ...payload, id, source: 'Manual' } : written.row;
+      const row = written.offline ? { ...payload, id, source: 'Manual' } : written.row;
       if(written.offline) if(session?.user?.id) await persistHybridLocalRows(session.user.id,'transactions',[row]);
-      if(!current())throw Error('session_changed');
+      if(!sameSession())throw Error('session_changed');
       saved.push({ ...row, accountName: account?.name || '' });
     }
+    if (!sameSession()) return null;
     if (saved.length) {
       saved.forEach(r => markFresh(r.id));
       setRawTxs(cur => addLedgerRows(cur,saved));
@@ -2620,7 +2725,7 @@ function App() {
       celebrate();
     } else if (skipped.length) notify(dupText(skipped[0].duplicateOf));
     return [...saved, ...skipped];
-  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, rawTxs, celebrate, captureOperation]);
+  }, [accountsView, cloudMode, createLocalFirst, session, base, notify, preferenceEpoch, confirm, celebrate, captureOperation]);
   /* Chat shortcuts: one tap to log, scan or read a MOVO section; summaries are worked out on this device. */
   const chatSummary = (range) => {
     const label = range === 'today' ? tr('Today') : tr('This month');
@@ -2873,7 +2978,7 @@ function App() {
   }, [notifications, show, locked, prefs.push, prefs.notifications, prefs.pushed, prefs.quietOn, prefs.quietStart, prefs.quietEnd, setPref]);
 
   /* ---------- app lock: on open, and again after MOVO has been in the background for a minute ---------- */
-  reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet };
+  reviewGateRef.current = { ready: setupDone && !locked, sheet: !!sheet || !!updates.kind };
   const friendIdentity = session?.user?.id || 'guest';
   useEffect(() => { setSelectedFriend(null); }, [friendIdentity, locked]);
   const friendsRoutes = { chats: 'Friends', list: 'Friends', chat: 'FriendConversation', detail: 'FriendProfile', profile: 'FriendsProfile', search: 'FriendsDiscovery', invite: 'FriendsInvite', join: 'FriendsJoin', settings: 'FriendsSettings' };
@@ -2948,12 +3053,16 @@ function App() {
   }, []);
   const unlock = useCallback(() => setLocked(false), []);
   // Watch handoffs cannot bypass setup, sign-in or local App Lock. They wait
-  // until the phone is ready and the person explicitly saves a manual entry.
+  // until the phone is ready. They open a blank entry or a page; only the person saves.
   useEffect(() => {
     if (!wearLogRequested || !authReady || locked || !setupDone || sheet || view === 'Sign in') return;
-    setWearLogRequested(false);
-    setSheet({ name: 'transaction', type: 'expense' });
-  }, [wearLogRequested, authReady, locked, setupDone, sheet, view]);
+    setWearLogRequested('');
+    // A page's own open form is not in `sheet`. Drop the request: never leave what the person is typing.
+    if (['bills', 'ask'].includes(wearLogRequested) && document.querySelector(OTHER_DIALOG)) return;
+    if (wearLogRequested === 'bills') go('FinancialPlanning', { tab: 'bills' });
+    else if (wearLogRequested === 'ask') go('NasrinAI');
+    else setSheet({ name: 'transaction', type: wearLogRequested === 'income' ? 'income' : 'expense' });
+  }, [wearLogRequested, authReady, locked, setupDone, sheet, view, go]);
 
   /* ---------- "While you were away": what was logged since MOVO was last open, and automations that failed ---------- */
   // Checked once the app is ready, and again when MOVO comes back after 2+ minutes in the background (cloud records
@@ -3283,6 +3392,9 @@ function App() {
         throw Object.assign(new Error('offline_changes_not_saved'), { userMessage: tr('Your changes on this device could not be saved, so you are still logged in. Free some storage or export your records, then try again.') });
       pendingLocalDataRef.current = null;
     }
+    // Home screen cards must be gone before the session ends.
+    await clearSurfaces();
+    if(owner!==cloudAuthUserRef.current||authEpoch.current!==cycle||logoutRef.current)throw Error('session_changed');
     logoutRef.current=true;
     ++cloudLoadEpochRef.current;syncActiveRef.current=null;
     syncMonitor.current?.stop();
@@ -3444,12 +3556,50 @@ function App() {
 
   const openFriendSummary = friend => go('FriendSummary', { friend: { ...friend, owner: friendIdentity } });
   const c = {
-    openDeleteAccount, season, announcement, dismissAnnouncement,
+    openLab: (key='index') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch || busy || document.hidden) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      setSheet({name:'moneyLab',key,epoch:preferenceEpoch});
+    },
+    openGallery: (key='gallery') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      setSheet({name:'widgetGallery',key,epoch:preferenceEpoch});
+    },
+    blankEntry: (type,wallet) => {
+      if(!briefingScopeReady||!setupDone||preferenceEpochRef.current!==preferenceEpoch||busy||document.hidden)return;
+      if(wallet&&!accountsView.some(a=>a.id===wallet&&!a.is_archived)){notify(tr('Choose an account'));return;}
+      if(!['expense','income'].includes(type))return;
+      dupAck.current='';
+      setError('');
+      setForm({merchant:'',amount:'',transaction_type:type,category:type==='income'?'Income':'food:groceries',
+        account_id:wallet||'',transfer_to_account_id:'',occurred_at:today(),time:'',note:'',source:'',ref:'',
+        payment_reference:'',receipt_note:'',receipt_path:'',receipt_path_to_delete:'',receipt_file:null});
+      setSheet({name:'transaction',type});
+    },
+    openVoice: (kind='voiceRoom', question='') => {
+      if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
+      if (!show) { notify(tr('Show balances to use this tool.')); return; }
+      const input = typeof question === 'string' && question.length<=300 && !/[\p{Cc}<>\u202a-\u202e\u2066-\u2069]/u.test(question) ? question.trim() : '';
+      setSheet({name:'voiceRoom',epoch:preferenceEpoch,kind,question:input});
+    },
+    openProfiles: isNativeApp() && !!session?.user && briefingScopeReady ? () => setSheet({name:'profiles',epoch:preferenceEpoch}) : null,
+    endActiveProfile: () => performSignOut('local', session?.user?.id, authEpoch.current),
+    profileCurrent: () => preferenceOwnerRef.current === preferenceOwner && preferenceEpochRef.current === preferenceEpoch,
+    prepareProfileSwitch: () => {
+      if (preferenceOwnerRef.current !== preferenceOwner || preferenceEpochRef.current !== preferenceEpoch ||
+          !briefingScopeReady || busy || localPersistenceWarning || preferencePersistenceWarning || syncActiveRef.current ||
+          cloudWritesInFlight.current || uploadsInFlightRef.current || pendingLocalDataRef.current ||
+          preferenceBlockedRef.current.has(preferenceOwner)) throw new Error('pending_changes');
+      savePreferenceScope(preferenceOwner, sanitizeNativePreferenceCache(prefsRef.current), getCustomStickers());
+    },
+    celebrate, today: todayKey,
+    openDeleteAccount, season, iconFireworks,
     profileHoliday: appConfig.seasonal_theme?.profileDecorations === true ? season?.id : undefined,
     openLiveGuide: () => setTourEpoch(preferenceEpoch),
     openFriends: () => go('Friends'),
     saveProfilePhoto: profilePhoto.savePhoto,
-    workspaceRevision, workspaceReady:authReady, workspaceEpoch:preferenceEpoch,
+    workspaceRevision, workspaceReady:authReady&&briefingScopeReady&&setupDone, workspaceEpoch:preferenceEpoch,
     refreshFinance: () => (session?.user && prefs.cloudSyncEnabled !== false ? refreshCloud(session.user) : Promise.resolve()),
     recordCardPayment, rawTxs, subscriptionPlan,
     entitlement, entitlementReady, refreshEntitlement, can, plan, openPlans: () => setSheet({ name: 'planOffer' }), startAccount, openGuide: () => setReplayGuide(true), setupDone, openBackup: () => setSheet({ name: 'financeBackup' }),
@@ -3478,7 +3628,7 @@ function App() {
     fx,
     refreshFx,
     show, setShow, prefs, setPref, stats, deltas, txs, transactionBalances, accountsView, accountsByType, recordCreditSpend, refDate, homeRefDate, homeMonthKey: activeHomeMonth, setHomeMonthKey, homeYears, user, unread, go, goBack, session, cloudMode, supabaseConfigured,
-    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
+    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, columnTxId: record?.kind === 'tx' ? record.id : undefined, columnAccountId: record?.kind === 'account' ? record.id || selectedCard?.id : undefined, columnView: listView ? view : undefined, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
     walletFilter, setWalletFilter, selectedCard, setSelectedCardId, openForm, openGrocery, openTransferTo, openEditAccount,
     txFilter, setTxFilter, month: activeMonth, setMonth, months, sortKey, setSortKey, monthTxs, monthStats, expanded, setExpanded, search, setSearch,
     openSearch: (event) => { searchOpener.current = event.currentTarget; setSearchOpen(true); },
@@ -3525,13 +3675,14 @@ function App() {
     mq?.addEventListener?.('change', onChange);
     return () => mq?.removeEventListener?.('change', onChange);
   }, [fontScale, fontStack, prefs.fontStyle]);
-  // Bottom navigation (owner, 2026-11-12): the tapped tab is marked active on touch-down without a React render (see
-  // pressNav) and painted before the new screen renders, so a heavy screen (Home, Wallet) never freezes the bar on
-  // slower phones. Measured on a 4x-throttled mobile Chromium: the bar answered in 90-220 ms, now 11-23 ms, and the
-  // screen still appears about as fast. Tests and reduced motion switch at once.
+  // Press feedback starts on pointerdown. Commit Android's selection in the
+  // release event, without queuing a frame and timer behind the WebView.
   const goTab = (target) => {
-    if (!setupDoneRef.current || ROOT_FOR[viewRef.current] === target || !canAnimate()) { go(target); return; }
-    // Let the touch-down marking paint first, then render the screen in one go (no slower concurrent render).
+    if (nativePlatform() === 'android' || !setupDoneRef.current || ROOT_FOR[viewRef.current] === target || !canAnimate()) {
+      go(target);
+      return;
+    }
+    // Preserve the browser's paint opportunity for the web glass effect.
     requestAnimationFrame(() => setTimeout(() => go(target), 0));
   };
   // Keep the same form and page mounted. Older browsers without modal-aware CSS use one pane.
@@ -3548,7 +3699,9 @@ function App() {
   // Navigation uses the theme unless a paid member explicitly chooses their plan colour.
   const navTier = prefs.navAccent === 'plan' && entitlement?.source !== 'trial' ? ({ pro_plus: 'platinum', pro: 'gold' }[subscriptionPlan] || '') : '';
   const webGlass = nativePlatform() !== 'ios';
-  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${layout.mode}${layout.rightRail ? ' layout-right-rail' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+  // A closed iPhone Duo has room beside the camera for the phone's five tabs under the page's own buttons.
+  const sideTabs = !!layout.rightRail && !!layout.bars && !layout.columns;
+  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${listDetail || listView ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${sideTabs ? ' side-buttons' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}` : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
     + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3573,31 +3726,59 @@ function App() {
     !sheet && !locked && !SETUP_READING.has(view) && !guideOpen;
   const showRecoveryNotice = startupReady && setupDone && prefs.planWelcomeSeen && !locked && !guideOpen && !sheet &&
     !recoveryNoticeDismissed && preferenceOwner === null && hasUnassignedPreferences();
+  const showCloudPlanNotice = cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey;
+  const showWebUpdate = webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet;
+  // An update waits until nothing else is open or about to open, then takes its turn.
+  const clearForUpdates = startupReady && setupDone && workspaceChosen && prefs.planWelcomeSeen && !welcomePlans && !locked && !guideOpen &&
+    !showTour && !touring && !showSetupAgreement && !showRecoveryNotice && !showCloudPlanNotice && !showWebUpdate && !duePromptOpen &&
+    !sheet && !pendingLog && !confirmDialog && !searchOpen && !wearLogRequested && !widgetRequest;
 
   const formAccounts = accountsView.filter(a => !a.is_archived);
+  const reviewInput = request => {
+    if (!c.workspaceReady || !c.profileCurrent() || busy || document.hidden) return;
+    const draft = readShortcutDraft(request);
+    if (!draft.ok) { notify(tr('No clear transaction found. Check the amount and description.')); return; }
+    const basic = ['expense','income','voice'].includes(request.kind) && ['expense','income'].includes(draft.type);
+    if (!basic && (!can('automation') || !safeCloudAccess)) { c.openAutoLog(); return; }
+    if (!shortcutAccounts(formAccounts, draft.currency).length) {
+      notify(draft.currency ? tr('Choose an account in {currency}.', { currency: draft.currency })
+        : tr('Add an account or card in Wallet first, then log this transaction.'));
+      return;
+    }
+    dupAck.current = '';
+    setError('');
+    const initial = shortcutForm(draft, formAccounts, { memory: categoryMemory, categorySuggestions, autoCategory: prefs.autocat !== false });
+    const manualReview = basic && (!can('automation') || !safeCloudAccess || request.inApp === true);
+    if (manualReview) initial.source = 'Manual';
+    setSheet({ name:'shortcutReview', initial, currency:draft.currency, epoch:preferenceEpoch, manualReview, recordId:newRecordId() });
+  };
+  useWidgetLaunch(c,widgetRequest,setWidgetRequest,c.workspaceReady&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
+    !showRecoveryNotice&&!busy&&!modalSheet&&!pendingLog&&!logsCheck&&!confirmDialog&&!wearLogRequested&&view!=='Sign in'&&
+    (!session?.user||entitlementReady));
   useShortcutInbox({
     enabled: nativePlatform() === 'ios' && authReady,
     epoch: preferenceEpoch,
-    ready: startupReady && setupDone && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
-      && !busy && !sheet && !pendingLog && !confirmDialog && !wearLogRequested && view !== 'Sign in'
+    ready: startupReady && c.workspaceReady && !locked && !guideOpen && !showTour && !showSetupAgreement && !showRecoveryNotice && !welcomePlans
+      && !busy && !modalSheet && !pendingLog && !confirmDialog && !wearLogRequested && !widgetRequest && view !== 'Sign in'
       && preferenceOwner === (session?.user?.id || null)
-      && (!session?.user || (entitlementReady && safeCloudAccess)),
+      && (!session?.user || (entitlementReady && (safeCloudAccess || !cloudMode))),
     onRequest: request => {
       if (preferenceEpochRef.current !== preferenceEpoch || preferenceOwnerRef.current !== preferenceOwner || sheetOpenRef.current) return;
+      if (!c.workspaceReady) return;
+      if (request.kind === 'widgetQuick') { c.blankEntry('expense'); return; }
       if (request.kind === 'scanner') { c.openScanner(); return; }
-      if (request.kind === 'setup' || !can('automation')) { c.openAutoLog(); return; }
-      if (request.kind === 'scheduled') { go('ScheduledTransactions'); return; }
-      const draft = readShortcutDraft(request);
-      if (!draft.ok) { notify(tr('No clear transaction found. Check the amount and description.')); return; }
-      if (!shortcutAccounts(formAccounts, draft.currency).length) {
-        notify(draft.currency ? tr('Choose an account in {currency}.', { currency: draft.currency })
-          : tr('Add an account or card in Wallet first, then log this transaction.'));
+      if (request.kind === 'planning') { go('FinancialPlanning'); return; }
+      if (request.kind === 'accounts') { if (c.openProfiles) c.openProfiles(); else go('Profile'); return; }
+      if (['voiceRoom','ask','spending','allowance','bills'].includes(request.kind)) {
+        c.openVoice(request.kind, request.question);
         return;
       }
-      dupAck.current = '';
-      setError('');
-      const initial = shortcutForm(draft, formAccounts, { memory: categoryMemory, categorySuggestions, autoCategory: prefs.autocat !== false });
-      setSheet({ name: 'shortcutReview', initial, currency: draft.currency, epoch: preferenceEpoch });
+      if (request.kind === 'setup' || (!['expense','income','voice'].includes(request.kind) && !can('automation'))) {
+        c.openAutoLog();
+        return;
+      }
+      if (request.kind === 'scheduled') { go('ScheduledTransactions'); return; }
+      reviewInput(request);
     },
   });
 
@@ -3615,7 +3796,11 @@ function App() {
   const showNavigation=authReady&&setupDone&&!splashVisible&&!launchPending&&!locked&&!guideOpen&&!showTour&&!showSetupAgreement&&
     !showRecoveryNotice&&!SETUP_READING.has(view)&&!logoutRef.current&&(!session?.user||offlineOwnerId===session.user.id);
   const syncInProgress = busy || syncState.status === 'checking';
-  const detailTx = sheet?.name === 'tx' ? txs.find(t => t.id === sheet.id) : null;
+  if (profileLocked && authReady && session?.user) return <div className={rootClass} style={rootStyle}>
+    <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
+  </div>;
+  const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
+  const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === sheet.id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
     setPref('membershipCards', visibleLoyaltyCards(prefs).filter(card => card.id !== id));
@@ -3625,15 +3810,15 @@ function App() {
     setSheet(null);
     notify(tr('Membership or rewards removed.'));
   };
-  const accountChoice = sheet?.name === 'cardDetails' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
+  const accountChoice = sheet?.name === 'cardDetails' || record?.kind === 'account' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
 
-  const screen = (() => {
+  const renderScreen = name => {
     // Keep Home unmounted during setup, including a blocked preference read.
     // The storage alert and Retry action remain available outside this screen.
     if (!setupDone && !SETUP_READING.has(view)) return null;
-    switch (view) {
+    switch (name) {
       case 'Wallet': return <Wallet c={c} />;
-      case 'FinancialPlanning': return <FinancialPlanning c={c} />;
+      case 'FinancialPlanning': return <FinancialPlanning key={planVisit} c={c} />;
       case 'Cashback': return <Cashback c={c} />;
       case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <><SubHeader title={tr('Scheduled')} onBack={() => goBack('Menu')} /><PlanGate plan="Platinum" planId="pro_plus" title="Scheduled automation" body="Platinum unlocks scheduled logging and device automations." action="View plans" onAction={c.openAutoLog} /></>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;
@@ -3658,41 +3843,47 @@ function App() {
       case 'Subscriptions': return <Subscriptions c={c} />;
       case 'EditProfile': return <EditProfile c={c} />;
       case 'Settings': return <Settings c={c} onOpenWebUpdate={webUpdate ? () => setDeferredWebUpdate(null) : undefined} />;
-      case 'Appearance': return <Appearance c={c} />;
+      case 'Appearance': return <Appearance c={c} visit={appearanceVisit} />;
       case 'Notifications': return <Notifications c={c} />;
       case 'NotificationDetail': return <NotificationDetail c={c} />;
       case 'NotificationSettings': return <NotificationSettings c={c} />;
       case 'TermsOfService': return <TermsOfService c={c} />;
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
-      case 'NasrinAI': return <NasrinAIChat session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
+      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }
-  })();
+  };
+  const screen = listView === view ? <div className="column-empty">
+    <AriesMascot state="thinking" size={88} />
+    <p>{tr('Choose an item from the list.')}</p>
+  </div> : renderScreen(view);
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
     {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: sceneryLayers }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
-      <main className={`screen enter-${motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
+      <main className={`screen enter-${listView ? 'fade' : motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
         inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || !!guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
           <button type="button" className="retry-save" onClick={retryLocalPersistence}>{tr('Retry save')}</button>
         </div>}
-        {preferenceIssue&&!locked&&!sheet&&<div className="app-alert storage-warning" role="status">
+        {preferenceIssue&&!locked&&!modalSheet&&<div className="app-alert storage-warning" role="status">
           <span>{preferenceIssue==='capacity'?tr('Settings or artwork exceed cloud storage limits. Your saved copies are preserved.'):
             preferenceIssue==='review'?tr('Cloud settings need review. Your device copy has been preserved.'):
               tr('Settings are saved on this device. Cloud sync will retry automatically.')}</span>
           <button type="button" onClick={retrySettings}>{tr('Retry')}</button>
         </div>}
-        {error && !sheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
+        {error && !modalSheet && <div className="app-alert" role="alert">{error}<button type="button" aria-label={tr('Dismiss error')} onClick={() => setError('')}><Icon name="close" size={16} /></button></div>}
         <BellActivity.Provider value={bellActivity}>{screen}</BellActivity.Provider>
-        {can('automation') && setupDone && <ScheduledDuePrompt showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
+        {can('automation') && setupDone && <ScheduledDuePrompt key={[session?.user?.id,preferenceEpoch,c.workspaceReady].join('/')} receiptContext={c} showBalance={show} session={session} accountsView={accountsView} subscriptions={subscriptions} cardStyles={prefs.accountStyles || {}} cardPayments={prefs.creditCardPayments || {}} onSubscriptionLog={logSubscription} onCreditCardLog={logCreditCardPayment} onOpenChange={setDuePromptOpen} onLogged={() => session?.user ? refreshCloud(session.user) : Promise.resolve()} />}
       </main>
 
+      {listView && <aside key={`list-${listView}`} ref={listColumnRef} className={`screen list-column${listScrolled ? ' is-scrolled' : ''}`} aria-label={tr(listView)} onScroll={e => { listScroll.current = e.currentTarget.scrollTop; setListScrolled(listScroll.current > 6); }}
+        inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>{renderScreen(listView)}</aside>}
       {showNavigation && !fullConversation && <div className={`bottom-fade${view === 'NasrinAI' ? ' chat' : ''}`} aria-hidden="true" />}
       {navTier && <NavTierDefs />}
       {showNavigation && (layout.mode === 'phone' && !companion && !layout.rightRail ? !fullConversation && <nav className={`bottom-nav${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
@@ -3709,13 +3900,16 @@ function App() {
           // Touch-down: the highlight slides and the tapped tab turns active at once, before any React render; the
           // effect on `view` below puts the bar back in step if the screen does not change.
           const pressNav = (e) => {
-            if (center || e.button > 0 || navHoldRef.current) return;
+            if (e.button > 0 || e.isPrimary === false || navHoldRef.current) return;
+            // A fresh contact is never the compatibility click from the last slide.
+            navReleaseRef.current = null;
+            if (center) return;
             const button = e.currentTarget; const bar = button.parentElement; const pill = bar?.querySelector('.nav-pill');
             const items = Array.from(bar?.querySelectorAll('.nav-item') || []); const idx = items.indexOf(button);
             // Hold and slide (owner, 2026-12-15): the drop lifts under the finger and follows it while it stays down.
             if (pill && holdDockPill(pill, items, e.clientX)) {
               try { button.setPointerCapture?.(e.pointerId); } catch { /* the drop still follows within the tab */ }
-              navHoldRef.current = { id: e.pointerId, x: e.clientX, over: idx, moved: false, pill, items };
+              navHoldRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, over: idx, moved: false, pill, items };
             } else if (pill && idx >= 0) { glideDockPill(pill, idx); pill.classList.remove('hidden'); }
             items.forEach(item => item.classList.toggle('nav-active', item === button));
           };
@@ -3740,8 +3934,13 @@ function App() {
             const plus = dest === 'NasrinAI';
             // Released over the Plus: Quick add opens and the drop goes back to the tab it came from.
             releaseDockPill(hold.pill, plus ? undefined : hold.over);
-            if (!hold.moved) return; // a tap: its click opens the tab as before
-            navSlidAtRef.current = performance.now();
+            const touchTap = e.pointerType === 'touch' && nativePlatform() === 'android';
+            if (!hold.moved && !touchTap) return;
+            navReleaseRef.current = performance.now();
+            if (touchTap && !hold.moved && Math.abs(e.clientY - hold.y) > 14) {
+              syncNavToView();
+              return;
+            }
             if (plus) { syncNavToView(); setSheet({ name: 'quickAdd' }); } else if (dest) goTab(dest);
           };
           const cancelNav = (e) => {
@@ -3749,13 +3948,17 @@ function App() {
             if (hold && hold.id === e.pointerId) { navHoldRef.current = null; releaseDockPill(hold.pill); }
             syncNavToView();
           };
-          const clickNav = () => {
-            if (clickEndsSlide(performance.now(), navSlidAtRef.current)) return; // the slide already chose
+          const clickNav = (e) => {
+            // Keyboard and assistive activation have no pointer press. Consume
+            // only the mouse-compatible click paired with this release.
+            const released = navReleaseRef.current;
+            navReleaseRef.current = null;
+            if (e.detail > 0 && clickEndsSlide(performance.now(), released)) return;
             if (center) setSheet({ name: 'quickAdd' }); else goTab(target);
           };
           // The centre Plus opens Quick add (log a transaction or chat with NasrinAI) instead of a screen (owner, 2026-12-14).
           const name = center ? tr('Quick add') : tr(label);
-          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-expanded={center ? sheet?.name === 'quickAdd' : undefined} aria-label={name} title={name}>
+          return <button type="button" key={label} data-nav-target={target} className={`nav-item${center ? ' nav-center' : ''}${active ? ' nav-active' : ''}`} disabled={!setupDone} onPointerDown={pressNav} onPointerMove={slideNav} onPointerUp={releaseNav} onPointerCancel={cancelNav} onLostPointerCapture={e => { if (navHoldRef.current?.id === e.pointerId) cancelNav(e); }} onClick={clickNav} onContextMenu={e => e.preventDefault()} aria-current={active && !center ? 'page' : undefined} aria-haspopup={center ? 'dialog' : undefined} aria-expanded={center ? sheet?.name === 'quickAdd' : undefined} aria-label={name} title={name}>
             <span className="nav-icon">{center ? <span className="quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span> : <><Icon name={icon} size={29} strokeWidth={1.8} className="nav-glyph-off" /><Icon name={icon} size={29} strokeWidth={1.8} filled className="nav-glyph-on" /></>}</span>
             
           </button>;
@@ -3764,23 +3967,36 @@ function App() {
         <span className="side-brand"><MovoMark size={30} /><span>MOVO</span></span>
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';
+          if (center && sideTabs) return <button type="button" key={label} data-nav-target={target} className="side-item nav-center" disabled={!setupDone} onClick={() => setSheet({ name: 'quickAdd' })} aria-haspopup="dialog" aria-expanded={sheet?.name === 'quickAdd'} aria-label={tr('Quick add')} title={tr('Quick add')}>
+            <span className="side-icon quick-add-glyph"><Icon name="plus" size={27} strokeWidth={2.2} /></span>
+          </button>;
           return <button type="button" key={label} data-nav-target={target} className={`side-item${active ? ' active' : ''}`} disabled={!setupDone} onClick={() => go(target)} aria-current={active ? 'page' : undefined} aria-label={tr(label)} title={tr(label)}>
             <span className="side-icon">{center ? <NasrinMark size={20} /> : <Icon name={icon} size={22} strokeWidth={1.8} filled={active} />}</span>
             <span className="side-label">{tr(label)}</span>
           </button>;
         })}
-        <span className="side-spacer" />
+        {!sideTabs && <><span className="side-spacer" />
         <button type="button" className="side-item side-add" disabled={!setupDone} onClick={() => openForm('expense')} title={tr('Add transaction')}><span className="side-icon"><Icon name="plus" size={22} strokeWidth={2} /></span><span className="side-label">{tr('Add transaction')}</span></button>
-        <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button>
+        <button type="button" className={`side-item${view === 'Settings' ? ' active' : ''}`} disabled={!setupDone} onClick={() => go('Settings')} title={tr('Settings')}><span className="side-icon"><Icon name="gearSolid" size={22} /></span><span className="side-label">{tr('Settings')}</span></button></>}
       </nav>)}
 
       {sheet?.name === 'quickAdd' && <QuickAddSheet onLog={() => openForm('expense')} onChat={() => { setSheet(null); go('NasrinAI'); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'grocery' && <GrocerySheet currency={base} accounts={accountsView} showBalance={show} draft={prefs.groceryDraft} onSaveDraft={saveGroceryDraft} onLogExpense={logGroceryExpense} onClose={() => setSheet(null)} />}
-      {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview
+      {supportsWidgets() && <React.Suspense fallback={null}><WidgetPublisher c={c} key={preferenceEpoch}/></React.Suspense>}
+      {sheet?.name==='moneyLab' && c.workspaceReady && show && sheet.epoch===preferenceEpoch &&
+        <React.Suspense fallback={null}><MoneyLab c={c} key={preferenceEpoch+'/'+base} actorLabel={actorLabel}
+          initial={sheet.key} onClose={()=>setSheet(null)}/></React.Suspense>}
+      {sheet?.name==='widgetGallery' && c.workspaceReady && show && sheet.epoch===preferenceEpoch &&
+        <React.Suspense fallback={null}><WidgetGallery c={c} key={preferenceEpoch} actorLabel={actorLabel}
+          initial={sheet.key} onClose={()=>setSheet(null)}/></React.Suspense>}
+      {sheet?.name === 'voiceRoom' && c.workspaceReady && show && sheet.epoch === preferenceEpoch &&
+        <React.Suspense fallback={null}><VoiceRoom key={preferenceEpoch} c={c} initial={sheet} onClose={() => setSheet(null)}
+          onReview={text => reviewInput({ kind:'voice', text, inApp:true })} /></React.Suspense>}
+      {sheet?.name === 'shortcutReview' && !locked && sheet.epoch === preferenceEpoch && <ShortcutReview actorLabel={actorLabel}
         initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
         categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}
         cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { dupAck.current = ''; setSheet(null); setError(''); }} />}
-      {sheet?.name === 'transaction' && <TransactionSheet categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { setSheet(null); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { closeEditSheet(); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}
@@ -3836,7 +4052,7 @@ function App() {
         />;
       })()}
 
-      {sheet?.name === 'account' && <AccountSheet base={base} country={prefs.country || 'PH'} qrCode={prefs.accountQrCodes?.[sheet?.id] || ''} qrCodeDisplay={accountQrDisplay[sheet?.id] || ''} accounts={accountsView} form={accountForm} setForm={setAccountForm} editing={!!sheet.id} cloudMode={cloudMode} busy={busy} error={error} onSave={saveAccount} onSelectLoyalty={type => { setAccountForm(BLANK_ACCOUNT); setSheet({ name: 'loyalty', type }); }} onAddBank={sheet.id ? undefined : () => { setError(''); setAccountForm({ ...BLANK_ACCOUNT, account_type: 'bank' }); setSheet({ name: 'account', type: 'bank' }); }} onClose={() => { setSheet(null); setError(''); setAccountForm(BLANK_ACCOUNT); }} />}
+      {sheet?.name === 'account' && <AccountSheet base={base} country={prefs.country || 'PH'} qrCode={prefs.accountQrCodes?.[sheet?.id] || ''} qrCodeDisplay={accountQrDisplay[sheet?.id] || ''} accounts={accountsView} form={accountForm} setForm={setAccountForm} editing={!!sheet.id} cloudMode={cloudMode} busy={busy} error={error} onSave={saveAccount} onSelectLoyalty={type => { setAccountForm(BLANK_ACCOUNT); setSheet({ name: 'loyalty', type }); }} onAddBank={sheet.id ? undefined : () => { setError(''); setAccountForm({ ...BLANK_ACCOUNT, account_type: 'bank' }); setSheet({ name: 'account', type: 'bank' }); }} onClose={() => { closeEditSheet(); setError(''); setAccountForm(BLANK_ACCOUNT); }} />}
 
       {sheet?.name === 'actions' && <Sheet title={tr('Quick actions')} onClose={() => setSheet(null)}>
         <div className="sheet-menu">
@@ -3854,12 +4070,14 @@ function App() {
         onPick={code => { setPref('language', code); setSheet(null); }} />}
       {sheet?.name === 'country' && <CountrySheet value={prefs.country} locale={lang.locale} onPick={([code, language, currency]) => { setPrefs(cur => ({ ...cur, country: code, language, currency })); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet?.name === 'currency' && <CurrencySheet value={base} fx={fx} locale={lang.locale} onPick={(code) => { setPref('currency', code); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet?.name === 'profiles' && c.openProfiles && c.workspaceReady && sheet.epoch === preferenceEpoch &&
+        <ProfileSwitcher key={preferenceEpoch} c={c} close={() => setSheet(null)} />}
       {(sheet?.name === 'planOffer' || welcomePlans) && <PlanOffer session={session} entitlement={entitlement} currency={base} cloudMode={safeCloudAccess} onOpenCloudSettings={() => { setPref('planWelcomeSeen', true); setSheet(null); go('Settings'); }} feature={sheet?.feature} onRefresh={refreshEntitlement} onOpenTerms={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('TermsOfService'); }} onOpenPrivacy={() => { setPref('planWelcomeSeen', true); setSheet(null); openLegal('PrivacyPolicy'); }} onClose={() => { setPref('planWelcomeSeen', true); setSheet(null); }} onSignIn={() => { setPref('planWelcomeSeen', true); setSheet(null); startAccount('signin'); }} onPlans={() => { setPref('planWelcomeSeen', true); setSheet({ name: 'planUsage' }); }} />}
       {sheet?.name === 'financeBackup' && <FinanceBackupSheet c={c} onClose={() => setSheet(null)} />}
       {sheet?.name === 'planUsage' && <UsageSheet c={c} onClose={() => setSheet(null)} />}
       {showTour && !locked && !guideOpen && <Walkthrough onOpenLegal={openLegal} onGuide={() => setReplayGuide(true)} onDone={finishTour} onAccount={startAccount} onImport={importDataFile} />}
       {guideOpen && !locked && <MovoGuide firstLaunch={firstGuide} initialChapter={typeof replayGuide === 'string' ? replayGuide : undefined} onDone={closeGuide} />}
-      {cloudPlanNotice && startupReady && setupDone && !welcomePlans && !locked && !sheet && prefs.cloudPlanNoticeDay !== todayKey && <CloudPlanNotice
+      {showCloudPlanNotice && <CloudPlanNotice
         onPlans={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); setSheet({ name: 'planOffer', feature: 'cloudWrite' }); }}
         onClose={() => { setCloudPlanNotice(false); setPref('cloudPlanNoticeDay', todayKey); }} />}
       {/* A new scope starts with an unchecked agreement, before any automatic plan offer. */}
@@ -3876,7 +4094,8 @@ function App() {
         title: tr('Reset MOVO on this device?'), icon: 'trash', danger: true, verify: 'DELETE', confirmLabel: tr('Reset'),
         message: tr('This removes the lock and all MOVO data stored here. Data saved to your account returns after you sign in.'),
         detail: tr('This cannot be undone.'),
-        action: () => {
+        action: async () => {
+          await clearSurfaces();
           invalidateChatHistoryWrites();
           const wipe = (store) => { try { Object.keys(store).filter(k => k.startsWith('movo.')).forEach(k => store.removeItem(k)); } catch { /* storage unavailable */ } };
           wipe(localStorage); wipe(sessionStorage); signOut().catch(() => {}).finally(() => window.location.reload());
@@ -3944,6 +4163,7 @@ function App() {
       </Sheet>}
 
       {accountChoice && <AccountDetailsSheet
+        column={listDetail}
         account={accountChoice}
         accounts={accountsView}
         transactions={txs}
@@ -3967,7 +4187,11 @@ function App() {
         onOpenAccount={id => { setSelectedCardId(id); setSheet({ name: 'cardDetails', id }); }}
       />}
 
-      {detailTx && <Sheet title="" center onClose={() => setSheet(null)} label={tr('Transaction details')} className="tx-detail-sheet">
+      {listDetail && !detailTx && !accountChoice && <aside className="detail-column is-empty" aria-label={tr(view === 'Wallet' ? 'Account details' : 'Transaction details')}>
+        <AriesMascot state="thinking" size={88} />
+        <p>{tr(view === 'Wallet' ? 'Select an account to see its details.' : 'Select a transaction to see its details.')}</p>
+      </aside>}
+      {detailTx && <Sheet title="" center column={listDetail} onClose={() => setSheet(null)} label={tr('Transaction details')} className="tx-detail-sheet">
         {/* Transaction details (owner, 2026-11-12): a solid, centered pop-up. The name and amount lead, signed by type,
             with its type as a chip; one card holds the rest, including when it was spent and when it was logged. */}
         <div className={`tx-detail-hero type-${detailTx.type}`}>
@@ -4009,7 +4233,7 @@ function App() {
         const replacement = newKey();
         // Persist the replacement BEFORE revoking the old automation device.
         if (isNativeApp()) {
-          try { await saveNativeAutomationKey(replacement); }
+          try { await saveNativeAutomationKey(replacement, preferenceOwner); }
           catch { notify(tr('Could not save. Please try again.')); return; }
         }
         if (oldKey) {
@@ -4022,7 +4246,7 @@ function App() {
             if (!response.ok) throw new Error('revoke_failed');
           } catch {
             if (isNativeApp()) {
-              try { await saveNativeAutomationKey(oldKey); }
+              try { await saveNativeAutomationKey(oldKey, preferenceOwner); }
               catch {
                 setAutomationStatus('error');
                 notify(tr('Could not register this device'));
@@ -4039,7 +4263,7 @@ function App() {
       }} />}
       {sheet?.name === 'recentLogs' && <RecentLogsSheet transactionBalances={transactionBalances} showBalanceAfterTransaction={prefs.showBalanceAfterTransaction !== false} logs={txs.filter(t => rawIds.has(t.id) && logStamp(t) > sheet.since)} failed={inbox} accounts={formAccounts} show={show} refDate={refDate} onOpen={openTx} onLog={logInboxItem} onDismiss={dismissInboxItem} onClose={closeRecentLogs} />}
       {searchOpen && <SearchOverlay txs={txs} show={show} refDate={refDate} opener={searchOpener.current} onOpen={openTx} onClose={() => setSearchOpen(false)} />}
-      <LoggedBurst scene={scene} id={burst?.id} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
+      <LoggedBurst scene={scene} id={burst?.epoch === preferenceEpoch && !locked ? burst?.id : null} label={burst?.label} badge={burst?.badge} onDone={endBurst} />
       {restoredConnection && !!session?.user?.id && !cloudMode && prefs.cloudSyncEnabled !== false && (prefs.autoSyncOnReconnect !== true || autoSyncFailed) && !reconnectDeferred && (
         <ReconnectSyncPrompt busy={busy} count={unsyncedChangeCount(loadOfflineWorkspace(session.user.id))}
           onSync={(always) => { if (always) setPref('autoSyncOnReconnect', true); syncNow(); }}
@@ -4063,12 +4287,13 @@ function App() {
     </div>
     {/* Sheets are portaled outside the shell. Keep their coach in the same stacking context. */}
     {touring && authReady && setupDone && !locked && <LiveGuide view={view} sheet={sheet}
-      paused={!!guideOpen || welcomePlans || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || (webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet)}
+      paused={!!guideOpen || welcomePlans || showRecoveryNotice || !!pendingLog || !!confirmDialog || searchOpen || showWebUpdate}
       hasAccounts={cloudMode || formAccounts.length > 0} hasBank={formAccounts.some(a => a.account_type === 'bank')}
       accountType={accountForm.account_type} credit={accountForm.cardKind === 'credit'} transactionType={form.transaction_type}
       canAutomate={automationAvailable && cloudMode} cloud={cloudMode}
       onWatch={setReplayGuide} onClose={closeLiveGuide} />}
-    {webUpdate && webUpdate.revision !== deferredWebUpdate && canShowWebUpdate && !sheet && !guideOpen && !pendingLog && !showRecoveryNotice && (
+    <UpdateSheet updates={updates} clear={clearForUpdates} onHome={view === 'Home'} />
+    {showWebUpdate && !guideOpen && !pendingLog && !showRecoveryNotice && (
       <WebUpdateDialog key={webUpdate.revision} update={webUpdate} onDefer={setDeferredWebUpdate} />
     )}
     {showRecoveryNotice && <Sheet center inline className="preference-recovery-sheet" title={tr('Device preferences recovery')} onClose={() => setRecoveryNoticeDismissed(true)}>

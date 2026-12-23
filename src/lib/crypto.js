@@ -3,7 +3,13 @@ import { apiUrl } from './platform';
 import { createMarketFeed } from './marketFeed';
 
 const feed = createMarketFeed(apiUrl('/api/crypto'), 'crypto', 3 * 60_000);
-export const clearCryptoCache = feed.clear;
+const quotes = new Map();
+export const clearCryptoCache = () => { quotes.clear(); feed.clear(); };
+feed.onDisabled(()=>quotes.clear());
+export function cachedMarket(quote,now=Date.now()) {
+  const item=quotes.get(quote);
+  return item && now>=item.at && now-item.at<15*60000 ? item : null;
+}
 
 function finite(value) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
@@ -19,7 +25,10 @@ function normalizeMarket(payload) {
 }
 export async function loadCryptoMarkets(quote = 'PHP', options = {}) {
   const payload = await feed.request({ action: 'markets', quote: String(quote).toUpperCase(), limit: '100' }, options);
-  return { ...payload, coins: normalizeMarket(payload) };
+  const coins=normalizeMarket(payload);
+  const currency=String(quote).toUpperCase();
+  if (!payload.stale && !options.signal?.aborted) quotes.set(currency,{at:Date.now(),coins});
+  return { ...payload, coins };
 }
 export async function loadCryptoCoin(id, quote = 'PHP', options = {}) {
   if (typeof id !== 'string' || !/^[a-z0-9]+-[a-z0-9-]{1,90}$/.test(id)) throw new Error('invalid_coin_id');

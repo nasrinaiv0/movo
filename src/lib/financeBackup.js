@@ -1,5 +1,6 @@
 import { supabase } from './supabaseClient';
 import { fetchAllRows } from './supabasePagination';
+import { listProofs } from './receivableReceipts';
 import { getLocalAttachment } from './localAttachments';
 import { getLocalAccountQr } from './accountQrLocalStore';
 import { getCustomStickers } from './stickers';
@@ -69,7 +70,17 @@ export async function createFinanceBackup(c) {
     if (typeof data === 'string' && MEDIA_DATA.test(data)) add(path, data); else missingAttachments += 1;
   };
   const receipts = new Set([...(tables.transactions || []), ...(c.rawTxs || c.txs || [])].map(row => row.receipt_path).filter(Boolean));
+  const owner=c.session?.user?.id;
+  const current=()=>c.session?.user?.id===owner&&(!c.profileCurrent||c.profileCurrent());
+  if (tables.financial_receivables?.length) {
+    const records=new Set(tables.financial_receivables.filter(row=>row.user_id===owner).map(item=>item.id));
+    try {
+      const files=await listProofs(owner,null,current);
+      for(const file of files)if(records.has(file.record))receipts.add(file.path);
+    } catch { missingAttachments+=1; }
+  }
   for (const path of receipts) {
+    if(!current())throw Error('Workspace changed during export.');
     await attach(path, async () => (path.startsWith('localreceipt:') ? toDataUrl(await getLocalAttachment(path)) : readStorage('movo-receipts', path)));
   }
   for (const [id,path] of Object.entries(c.prefs?.accountQrCodes || {})) {
@@ -82,6 +93,7 @@ export async function createFinanceBackup(c) {
   // never cloud accounting activity, which is not a transaction.
   const transactions = (Array.isArray(c.rawTxs) ? c.rawTxs : c.txs || [])
     .filter(row => { const type = row?.transaction_type || row?.type; return !type || ['income', 'expense', 'transfer'].includes(type); });
+  if(!current())throw Error('Workspace changed during export.');
   const backup = { format: 'movo-finance-backup', version: 1, exportedAt: new Date().toISOString(),
     accounts: c.accountsView || [], transactions, tables, attachments, missingAttachments };
   if (JSON.stringify(backup).length > 50 * 1024 * 1024) throw new Error('Backup must be 50 MB or smaller.');

@@ -1,4 +1,8 @@
 'use strict';
+jest.mock('../../api/lib/aiBudget',()=>({reserveAI:async (...args)=>mockReserve(...args)}));
+const mockReserve=jest.fn();
+beforeEach(()=>{mockReserve.mockResolvedValue(async()=>true);});
+
 // These route fixtures supply a matching live Auth row. Rejection paths use
 // the real PostgREST builder adapter in activeSession.test.js.
 jest.mock('../../api/_lib/sessionProbe', () => async (db, token, owner) => ({ owner, session: 'a'.repeat(64) }));
@@ -52,4 +56,13 @@ test('receipt currency has to be a complete ISO-shaped code and the AI must reta
   expect(normalizeReceipt({total:12.34,currency:' usd '})).toMatchObject({total:12.34,currency:'USD'});
   expect(normalizeReceipt({total:12.34,currency:'USD or CAD'}).currency).toBe('');
   expect(buildProviderBody({text:'Receipt'},env).messages[0].content).toContain('Never convert currencies.');
+});
+
+test('budget denial prevents receipt disclosure',async()=>{
+  const r=response(),fetchImpl=jest.fn();
+  mockReserve.mockResolvedValueOnce(null);
+  await scan(request(),r,{env,fetchImpl,clientFactory:()=>auth,planChecker:async()=>true});
+  expect(mockReserve).toHaveBeenCalledWith('user-123','receipt',expect.anything());
+  expect(r.statusCode).toBe(429);
+  expect(fetchImpl).not.toHaveBeenCalled();
 });

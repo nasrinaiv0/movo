@@ -103,3 +103,8 @@ test('only a selected portrait blinks and expression changes keep its eye artwor
     expect(host.querySelector('.plush-stage-art .plush-blink-eye')).toBeNull();
   } finally { act(() => root.unmount()); }
 });
+
+test.each([['free',false,1],['pro',false,5],['pro_plus',true,12]])('eligible plush selection for %s', (plan, plus, expected) => {
+  const entries=ZODIAC.filter(item=>resolveHomeMascot('plush:'+item.id,plus,plan).plush);
+  expect(entries).toHaveLength(expected);
+});

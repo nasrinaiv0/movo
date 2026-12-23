@@ -52,12 +52,14 @@
 .occ-root :is(button,input,textarea,select){font-family:inherit;line-height:inherit;max-width:100%}
 .occ-root button{cursor:pointer;min-height:44px}
 .occ-root button:disabled{opacity:.54;cursor:not-allowed}
-.occ-root :is(button,input,textarea,select,summary,a):focus-visible{outline:3px solid var(--occ-green);outline-offset:2px}
+.occ-root :is(button,select,summary,a,input[type=checkbox]):focus-visible{outline:3px solid var(--occ-green);outline-offset:2px}
+/* Text fields: one hairline all round while typing, the same as the app (owner, 2026-12-23). */
+.occ-root :is(input:not([type=checkbox]),textarea):focus{outline:0;border-color:var(--occ-green)}
 .occ-root :is(a,button) svg{flex-shrink:0}
 .occ-root ::placeholder{color:var(--occ-muted);opacity:.85}
 .occ-root :is(label:not(.occ-check,.occ-search),.occ-fieldset legend){font-size:14px;color:var(--occ-ink);font-weight:700}
 .occ-root label:not(.occ-check,.occ-search){display:flex;flex-direction:column;min-width:0;gap:7px}
-.occ-root :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;min-height:46px;color:var(--occ-ink);font-size:16px;background:var(--occ-field);border:1px solid var(--occ-line);border-radius:12px;padding:10px 13px}
+.occ-root :is(input:not([type=checkbox]),select,textarea){width:100%;min-width:0;min-height:46px;color:var(--occ-ink);font-size:16px;background:var(--occ-field);border:.25px solid var(--occ-line);border-radius:12px;padding:10px 13px}
 .occ-root input[type=date]{appearance:none;display:block}
 .occ-root input[type=checkbox]{width:19px;height:19px;flex-shrink:0;accent-color:var(--occ-action);margin:1px 0}
 .occ-check{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--occ-ink);min-height:44px;cursor:pointer}
@@ -172,7 +174,7 @@
 .occ-search{display:flex;align-items:center;gap:10px;background:var(--occ-field);border:1px solid var(--occ-line);padding:0 13px;border-radius:13px;color:var(--occ-muted);min-width:0}
 .occ-search svg{flex-shrink:0}
 .occ-root .occ-search input:not([type=checkbox]){min-height:44px;min-width:0;background:none;padding:0;border:0;border-radius:0;outline:0;font-size:16px}
-.occ-search:focus-within{outline:2px solid var(--occ-green);outline-offset:2px}
+.occ-search:focus-within{outline:.25px solid var(--occ-green);outline-offset:0}
 .occ-nav-search kbd{font:inherit;font-size:12px;font-weight:700;padding:1px 7px;background:var(--occ-surface);border:1px solid var(--occ-line);border-radius:6px}
 .occ-nav-empty{font-size:14px;padding:6px}
 .occ-main{position:relative;isolation:isolate;flex:1;min-width:0;min-height:100vh;background:linear-gradient(to bottom,var(--occ-sky),transparent 350px)}
@@ -437,3 +439,4 @@ body:has(.occ-plan-dialog[open]){overflow:hidden}
 .occ-root .occ-activity :is(th,td) { white-space:normal; overflow-wrap:anywhere; padding-inline:4px }
 .occ-root .occ-activity th[scope=row] { text-transform:none; font-size:inherit; text-align:start }
 .occ-root .occ-records td:first-child { white-space:normal; overflow-wrap:anywhere }
+.occ-icon-toggle img{flex:none;border-radius:23%}

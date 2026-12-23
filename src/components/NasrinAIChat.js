@@ -133,7 +133,7 @@ export function AIReportControl({ session, messageId }) {
   </details>;
 }
 
-function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
+function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
   const [draft, setDraft] = useState('');
   const hasDraft = Boolean(draft);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -252,6 +252,7 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
       try {
         const items = await onLog(entries);
         if (!isCurrentRequest()) return;
+        if (!items) { if (!keepDraft) setDraft(message); return; }
         const added = items.filter(i => !i.duplicateOf).length;
         const content = added ? tr('Logged {n} record(s).', { n: added }) : tr('That was already logged, so I did not add it twice.');
         appendDevice([localUser, { role: 'log', items, removed: [], content }]);
@@ -353,7 +354,9 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
     if (recordAction || !requireFeature('fullAI')) return;
     setRecordAction(true);
     try {
-      const [added] = await onLog([row.entry], true);
+      const items = await onLog([row.entry], true);
+      if (!items) return;
+      const [added] = items;
       setMessages((current) => current.map((m, i) => (i === index ? { ...m, items: m.items.map(x => (x.id === row.id ? added : x)) } : m)));
     } catch { setError(tr('That could not be saved. Please try again.')); }
     finally { setRecordAction(false); }
@@ -935,6 +938,8 @@ function ChatSession({ session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoL
         <textarea id="movo-ai-prompt" ref={inputRef} rows="2" maxLength={MAX} value={draft} onChange={(e) => { touch(); setDraft(e.target.value); }} placeholder={attaching ? tr('Reading your photo…') : listening ? (voiceManual ? tr('Listening — tap the mic when you’re done') : tr('Listening — pause briefly to transcribe')) : tr(MOVO_PLACEHOLDER_EXAMPLES[placeholderIndex])} className="movo-ai-prompt-input" disabled={busy} enterKeyHint="enter" />
         <div className="movo-ai-composer-bar">
           <button type="button" className="movo-ai-circle movo-ai-attach" onClick={() => fileRef.current?.click()} disabled={busy || attaching} aria-label={tr('Attach a photo or file')} title={tr('Attach a photo or file')}>{attaching ? <span className="spinner" aria-hidden="true" /> : <Icon name="plus" size={16} strokeWidth={2.2} />}</button>
+          {onOpenVoice && <button type="button" className="movo-ai-circle" onClick={onOpenVoice} disabled={chatBlocked}
+            aria-label={tr('Voice companion')} title={tr('Voice companion')}><Icon name="spark" size={17}/></button>}
           <span className="movo-ai-composer-gap" />
         {reading.away && <button type="button" className="movo-ai-latest" aria-label={tr('Jump to latest')}
           onClick={() => { reading.jump(); inputRef.current?.focus({ preventScroll: true }); }}>

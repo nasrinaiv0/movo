@@ -1,3 +1,4 @@
+import { usePersonal } from '../companion/personal';
 import { useUnderHeader } from '../lib/useUnderHeader';
 import BalanceEngraving from '../components/BalanceEngraving';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -62,6 +63,7 @@ function toMascot(file) {
   });
 }
 
+const SessionHome = React.lazy(()=>import('../companion/widgets/SessionHome'));
 // Keep the columns independent so a tall chart or long list of bills
 // never leaves a gap in its neighbour. EditableBoxes owns the actual widgets.
 function desktopHome(slots) {
@@ -78,7 +80,7 @@ function desktopHome(slots) {
 }
 
 export default function Home({ c, desktop = false }) {
-  const { announcement = null, dismissAnnouncement } = c;
+  const activity=usePersonal(c,'activities');
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
   // Pinned header with a scenery, zodiac or glow background (lib/homeHero.js); premium ones need Pro or Pro+.
@@ -111,7 +113,7 @@ export default function Home({ c, desktop = false }) {
   </button>;
   const file = useRef(null);
   const mascotTrigger = useRef(null);
-  const { mode: mascotMode, plush } = galaxy ? { mode: 'galaxy' } : resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots);
+  const { mode: mascotMode, plush } = galaxy ? { mode: 'galaxy' } : resolveHomeMascot(prefs.mascotStyle, canUsePremiumMascots, plan);
   const openMascots = () => setMascotTab(mascotMode);
   const closeMascots = () => setMascotTab('');
   const chooseMascotTab = (mode) => {
@@ -119,7 +121,7 @@ export default function Home({ c, desktop = false }) {
     if (mode === 'ram' || mode === 'photo') setPref('mascotStyle', mode);
   };
   const equipMascot = style => {
-    if (style !== 'plush:aries' && !requireFeature('premiumMascots')) return;
+    if (!resolveHomeMascot(style, false, plan).plush && !requireFeature('premiumMascots')) return;
     setPref('mascotStyle', style);
     closeMascots();
     window.requestAnimationFrame(() => mascotTrigger.current?.focus({ preventScroll: true }));
@@ -244,11 +246,7 @@ export default function Home({ c, desktop = false }) {
         {header}
         <div className={`box-slot size-${sizeOf(firstBox, homeLayout)}`}>{firstBox.node({ size: sizeOf(firstBox, homeLayout), style: styleOf(firstBox, homeLayout) })}</div>
       </div> : header}
-      {announcement && !editing && <section className={`card home-announcement tone-${announcement.tone}`} aria-label={announcement.title || tr('Announcement')}>
-        <span className="home-announcement-icon" aria-hidden="true"><Icon name={announcement.tone === 'celebrate' ? 'gift' : announcement.tone === 'notice' ? 'info' : 'spark'} size={20} /></span>
-        <div className="home-announcement-text" dir="auto">{announcement.title && <strong>{announcement.title}</strong>}<p>{announcement.body}</p></div>
-        <button type="button" className="home-announcement-close" aria-label={tr('Dismiss announcement')} onClick={() => dismissAnnouncement?.(announcement.version)}><Icon name="close" size={18} /></button>
-      </section>}
+      {!editing && show && !!activity?.id && <React.Suspense fallback={null}><SessionHome c={c}/></React.Suspense>}
       <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? desktopHome : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}
@@ -264,7 +262,7 @@ export default function Home({ c, desktop = false }) {
       {close => <>
         <Chips label={tr('Home mascot')} items={[{ key: 'ram', label: tr('Aries') }, { key: 'plush', label: tr('Plush Zodiac') }, { key: 'galaxy', label: tr('Galaxy') }, { key: 'photo', label: tr('Photo') }]} value={mascotTab} onChange={chooseMascotTab} />
         {mascotTab === 'ram' && <AriesExpressions />}
-        {mascotTab === 'plush' && <PlushCollection equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
+        {mascotTab === 'plush' && <PlushCollection plan={plan} equipped={plush} canUsePremium={canUsePremiumMascots} onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature?.('premiumMascots'); }} />}
         {mascotTab === 'galaxy' && <GalaxyCollection equipped={galaxy} paused={prefs.mascotPaused === true}
           onApply={equipMascot} onCancel={close} onOpenPlans={() => { closeMascots(); requireFeature('premiumMascots'); }} />}
         {mascotTab === 'photo' && <>

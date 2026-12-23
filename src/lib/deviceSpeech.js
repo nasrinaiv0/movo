@@ -88,7 +88,7 @@ export function setAudioSessionType(type) {
 
 const START_TIMEOUT_MS = 3500;
 
-export function startDeviceSpeech(text, { language = 'en-US', onEnd, onError, onStart } = {}) {
+export function startDeviceSpeech(text, { language = 'en-US', onEnd, onError, onStart, localOnly = false } = {}) {
   const android = hasAndroidSpeech();
   const parts = speechChunks(text, android ? 3800 : undefined);
   if (!parts.length) return null;
@@ -112,7 +112,9 @@ export function startDeviceSpeech(text, { language = 'en-US', onEnd, onError, on
     const utterance = new Utterance(textPart);
     let voices = [];
     try { voices = synth.getVoices?.() || []; } catch { /* voices not loaded yet */ }
+    if (localOnly) voices = voices.filter(item => item.localService === true);
     const voice = pickVoice(voices, language, typeof navigator !== 'undefined' ? navigator.language : '');
+    if (localOnly && !voice) throw new Error('no_local_voice');
     if (voice) { utterance.voice = voice; utterance.lang = voice.lang; } else utterance.lang = language;
     utterance.onstart = () => {
       if (current !== utterance || stopped) return;

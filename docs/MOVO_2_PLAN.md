@@ -12,20 +12,20 @@ Implement working features in small PRs with fictional test data. Continue indep
 
 ## Delivery tracker
 
-Each row describes a target. Existing features count only after verification against the acceptance criteria. Link PRs, commits and evidence as work proceeds.
+Checked 22 December 2026 against [#504](https://github.com/nasrinaiv0/movo/pull/504). Each row describes a target. Existing features count only after verification against the acceptance criteria. Link PRs, commits and evidence as work proceeds.
 
-| Phase | Deliverable | Acceptance check | Status |
-| --- | --- | --- | --- |
-| 1 | Baseline and safeguards | Capture existing behavior, accounting fixtures, feature flags and rollback | Planned |
-| 2 | Aries and design system | Demonstrate hero sequence and accessible fallback on actual screens | Planned |
-| 3 | Zodiac collection | Preview all 12, persist eligible selection and restore legacy preferences | Planned |
-| 4 | Platinum and three sign-ins | Switch without logout, reject a fourth and prove isolation | Planned |
-| 5 | Siri and NasrinAI | Review one accurate draft per utterance and complete a planning conversation | Planned |
-| 6 | Widgets and controls | Configure all 24, verify redaction, freshness and deep links | Planned |
-| 7 | Forecasting | Reproduce scenario results from inputs without ledger writes | Planned |
-| 8 | Garden, monthly review, rescue and goals | Reconcile results with canonical financial records | Planned |
-| 9 | Wearables and platform parity | Exercise native and fallback paths on the supported matrix | Planned |
-| 10 | Release readiness | Verify candidate builds, signing requirements and remaining owner actions | Planned |
+| Phase | Deliverable | Acceptance check | Status | Evidence and what is left |
+| --- | --- | --- | --- | --- |
+| 1 | Baseline and safeguards | Capture existing behavior, accounting fixtures, feature flags and rollback | Implemented and verified | [Record](engineering/updates/2026-12-19-movo-companion.md), [main merge](engineering/updates/2026-12-22-movo2-main-and-duo.md) |
+| 2 | Aries and design system | Demonstrate hero sequence and accessible fallback on actual screens | Implemented, device test required | Matte companions lit with Blender and drawn live by three.js, 14 expressions and fallbacks ([record](engineering/updates/2026-12-22-companion-look.md)). Frame rate, memory and battery need real phones |
+| 3 | Zodiac collection | Preview all 12, persist eligible selection and restore legacy preferences | Implemented, device test required | All 12 signs in the new look, preview, equip and older choices. Same device checks as phase 2 |
+| 4 | Platinum and three sign-ins | Switch without logout, reject a fourth and prove isolation | Implemented, configuration required | Three sign-ins and isolation are tested with stand-ins. Owner: Platinum product IDs, then a store sandbox check |
+| 5 | Siri and NasrinAI | Review one accurate draft per utterance and complete a planning conversation | Implemented, configuration required | Siri reviews and on-device voice. The budget migration is applied. Owner: the OpenRouter key limit, [before any merge](engineering/updates/2026-12-22-movo2-finish.md#before-a-merge) |
+| 6 | Widgets and controls | Configure all 24, verify redaction, freshness and deep links | Implemented, configuration required | 24 cards, Android widgets and an unsigned Apple extension. Owner: App Group and extension IDs. [Guide](COMPANION_WIDGETS.md) |
+| 7 | Forecasting | Reproduce scenario results from inputs without ledger writes | Implemented and verified | Same inputs give the same result and nothing is written to the ledger. [Rules](MONEY_LAB.md) |
+| 8 | Garden, monthly review, rescue and goals | Reconcile results with canonical financial records | Implemented, device test required | Garden, monthly review, Rescue and goals map. Printing and sound need real devices |
+| 9 | Wearables and platform parity | Exercise native and fallback paths on the supported matrix | In progress | iPhone Duo layout ([evidence](engineering/updates/2026-12-22-iphone-duo.md)) and four fixed watch shortcuts. No money figures, voice drafts or complications on watches: that needs an owner decision |
+| 10 | Release readiness | Verify candidate builds, signing requirements and remaining owner actions | In progress | Checks on the final commit, real devices, store records and owner approvals remain |
 
 ## 1. Establish the baseline
 

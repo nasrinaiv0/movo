@@ -13,7 +13,7 @@ import { accountActivityRows, linkedBankIdForCard, linkedCardsForBank } from '..
 
 const TABS = [['overview', 'Account overview'], ['activity', 'Transactions'], ['connected', 'Connected items'], ['more', 'More']];
 
-export default function AccountDetailsSheet({ account, accounts = [], transactions = [], prefs = {}, subscriptions = [], plans = [], cloudMode = false, toBase, show = true, holder, base = 'PHP', qrCodeDisplay = '', canEdit = true, onClose, onEdit, onArchive, onAddTransaction, onOpenTransaction, onOpenAccount, transactionBalances, showBalanceAfterTransaction = true }) {
+export default function AccountDetailsSheet({ account, accounts = [], transactions = [], prefs = {}, subscriptions = [], plans = [], cloudMode = false, toBase, show = true, holder, base = 'PHP', qrCodeDisplay = '', canEdit = true, onClose, onEdit, onArchive, onAddTransaction, onOpenTransaction, onOpenAccount, transactionBalances, showBalanceAfterTransaction = true, column = false }) {
   const [tab, setTab] = useState('overview');
   const [activityScope, setActivityScope] = useState('all');
   const [activityLimit, setActivityLimit] = useState(50);
@@ -22,6 +22,14 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   const [scheduleReady, setScheduleReady] = useState(false);
   const [goalAllocations, setGoalAllocations] = useState([]);
   const [goalAllocationReady, setGoalAllocationReady] = useState(!cloudMode);
+  // Beside a list, the next account arrives in this same element. Clear the last one's data before anything is drawn.
+  const [shownFor, setShownFor] = useState(account.id);
+  if (shownFor !== account.id) {
+    setShownFor(account.id);
+    setScheduled([]); setScheduleReady(false); setQrOpen(false);
+    setActivityScope('all'); setActivityLimit(50);
+    if (column) setTab('overview');
+  }
   const currency = account.currency || 'PHP';
   const storedQr = prefs.accountQrCodes?.[account.id] || '';
   const qrCode = qrCodeDisplay || (typeof storedQr === 'string' && storedQr.startsWith('data:image/png;base64,') ? storedQr : '');
@@ -52,7 +60,6 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
     return linkedCards.some(card => card.id === activityScope)
       ? accountActivityRows(transactions, [activityScope]) : relatedTransactions;
   }, [account.account_type, account.id, activityScope, linkedCards, relatedTransactions, transactions]);
-  useEffect(() => { setActivityScope('all'); setActivityLimit(50); }, [account.id]);
   const expenses = relatedTransactions.filter(item => item.type === 'expense' || item.transaction_type === 'expense');
   const recentSpend = expenses.filter(item => { const timestamp = Date.parse(item.date || item.occurred_at || ''); const age = Date.now() - timestamp; return Number.isFinite(timestamp) && age >= 0 && age <= 30 * 86400000; }).reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0);
   const info = creditInfo(account);
@@ -94,7 +101,7 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   const cashbackTotal = [...autoCashback, ...manualCashback].reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
   return <>
-    <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet">
+    <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet" column={column}>
       <div className="account-hub-hero">{visual}</div>
       <div className="account-hub-tabs" role="tablist" aria-label={tr('Account sections')}>
         {TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{tr(label)}</button>)}

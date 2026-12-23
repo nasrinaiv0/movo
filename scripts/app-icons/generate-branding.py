@@ -22,7 +22,7 @@ def generate(root, data, sha, out):
     def save(path,image):
         buf=io.BytesIO(); image.save(buf,format='PNG',optimize=True); files[path]=buf.getvalue()
     def replace(path,old,new):
-        original=(root/path).read_text()
+        original=files[path].decode() if path in files else (root/path).read_text()
         if old not in original: raise ValueError('Missing asset anchor: '+path)
         files[path]=original.replace(old,new).encode()
     for density,size in DENSITIES.items():
@@ -38,6 +38,8 @@ def generate(root, data, sha, out):
     for api in (26,33):
         for name in ('ic_launcher','ic_launcher_round'):
             replace(RES+f'mipmap-anydpi-v{api}/{name}.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
+            # The fireworks belong to the standard icon only.
+            replace(RES+f'mipmap-anydpi-v{api}/{name}.xml','@drawable/ic_launcher_backdrop','@color/ic_launcher_background')
     replace(RES+'drawable/splash.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
     replace(RES+'values/styles.xml','@drawable/ic_launcher_foreground','@drawable/movo_seasonal_foreground')
     save('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',master)
@@ -51,7 +53,7 @@ def generate(root, data, sha, out):
     import struct
     png = files['public/favicon.png']
     files['public/favicon.ico'] = struct.pack('<HHHBBBBHHII', 0, 1, 1, 32, 32, 0, 0, 1, 24, len(png), 22) + png
-    manifest=json.loads((root/'public/manifest.json').read_text()); manifest['icons']=[x for x in manifest['icons'] if not x['src'].endswith('.svg')]
+    manifest=json.loads((root/'public/manifest.json').read_text()); manifest['icons']=[x for x in manifest['icons'] if not x['src'].endswith('.svg') and x.get('purpose')!='maskable']
     files['public/manifest.json']=(json.dumps(manifest,indent=2)+'\n').encode()
     html=(root/'public/index.html').read_text(); html=re.sub(r'<link\b[^>]*href="[^"\n]*favicon\.svg"[^>]*>','',html); files['public/index.html']=html.encode()
     save('store/google-play-icon.png',master.resize((512,512),Image.Resampling.LANCZOS).convert('RGBA'))

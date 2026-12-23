@@ -10,12 +10,14 @@ import { LoadingMark } from '../components/MovoLogo';
 import { DEFAULT_TAGLINE, DEFAULT_TITLE, LOADING_PALETTES, launchSeason, loadingScreenFor, splashStyle } from '../lib/loadingScreen';
 import { SEASONS, activeSeason, upcomingHolidays } from '../lib/seasonalThemes';
 import { activeAnnouncement } from '../lib/appConfig';
+import { ANNOUNCEMENT_POSE } from '../lib/updateNotices';
 import { dayKey } from '../lib/format';
+import { APP_ICONS, iconFireworksOn, iconPicture } from '../lib/appIcons';
 import OwnerWebRelease from './OwnerWebRelease';
 
 /*
  * Owner console → App experience (2026-12-04). Changes here reach every MOVO app within about 15 minutes of the next
- * launch or return to the app, with no release: the holiday theme, the loading screen, the Home announcement and the
+ * launch or return to the app, with no release: the holiday theme, the loading screen, the announcement and the
  * rating request rules. Each card saves on its own and refuses to overwrite a change another owner made meanwhile.
  */
 const ERRORS = {
@@ -171,6 +173,12 @@ function HolidayTheme({ setting, request, refresh, today }) {
     <CostumeCalendar value={value} set={set} published={setting?.value} live={live} draftLive={draftLive} disabled={busy} />
     <label className="occ-check occ-snow-toggle"><input type="checkbox" checked={value.snow === true} onChange={e => set({ snow: e.target.checked })} /> Falling snow on Home and other pages</label>
     <p className="occ-chart-note">{setting?.value?.snow === true ? 'Live: snow is falling' : 'Live: no snow'}. Snow stays off with automatic seasonal scenery and reduced motion. People can turn it off in Settings.</p>
+    <label className="occ-check occ-icon-toggle">
+      <input type="checkbox" checked={iconFireworksOn(value)} onChange={e => set({ iconFireworks: e.target.checked })} />
+      <img src={iconPicture(APP_ICONS[0], iconFireworksOn(value))} alt="" width="40" height="40" />
+      Fireworks behind the app icon
+    </label>
+    <p className="occ-chart-note">{iconFireworksOn(setting?.value) ? 'Live: fireworks' : 'Live: plain icon'}. The website follows at the next launch or return, within about 15 minutes. Apple and Google do not let an app change its own icon silently, so phones ask once in the middle of the screen, keep the offer in Notifications, and each person switches with one tap. The watch and store pictures change with an app update.</p>
     <label className="occ-check occ-profile-toggle">
       <input type="checkbox" checked={value.profileDecorations === true} onChange={e => set({ profileDecorations: e.target.checked })} />
       Holiday decorations on Home profile photos
@@ -270,7 +278,7 @@ function Announcement({ setting, request, refresh, today }) {
   const set = patch => setDraft({ ...value, ...patch });
   const live = activeAnnouncement({ announcement: setting?.value, versions: {} }, today);
   return <section className="occ-card occ-studio-card">
-    <div className="occ-heading"><div><h3>Home announcement</h3><p>One message card at the top of Home. People can dismiss it; saving a new version shows it again.</p></div>
+    <div className="occ-heading"><div><h3>Announcement</h3><p>One message in the middle of the screen, once Home is quiet. It also goes to Notifications, and to a device alert for people who allow those. Phones pick up changes at the next launch or return, at most every 15 minutes. Closing it is remembered; saving a new version shows it again.</p></div>
       <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? 'Live' : 'Off'}</span></div>
     <label className="occ-check"><input type="checkbox" checked={value.enabled} onChange={e => set({ enabled: e.target.checked })} /> Show this announcement</label>
     <label>Title (optional)<input value={value.title} maxLength={60} onChange={e => set({ title: e.target.value })} placeholder="New in MOVO" /><small className="occ-counter">{value.title.length}/60</small></label>
@@ -281,7 +289,7 @@ function Announcement({ setting, request, refresh, today }) {
       <label>Until (optional)<input type="date" value={value.endsOn} min={value.startsOn || undefined} onChange={e => set({ endsOn: e.target.value })} /></label>
     </div>
     <div className="occ-preview-wrap"><span className="occ-preview-label">Preview</span>
-      <div className={`occ-announcement-preview tone-${value.tone}`} dir="auto"><span aria-hidden="true">{value.tone === 'celebrate' ? '🎁' : value.tone === 'notice' ? 'ℹ' : '✦'}</span><div>{value.title && <strong>{value.title}</strong>}<p>{value.body || 'Your message appears here.'}</p></div><span aria-hidden="true">✕</span></div>
+      <div className={`occ-announcement-preview tone-${value.tone}`} dir="auto"><AriesMascot state={ANNOUNCEMENT_POSE[value.tone]} size={72} animated={false} /><strong>{value.title || 'Announcement'}</strong><p>{value.body || 'Your message appears here.'}</p><span aria-hidden="true">Got it</span></div>
     </div>
     <SaveBar dirty={dirty} busy={busy} status={status} onSave={() => save({ ...value, title: value.title.trim(), body: value.body.trim() })} onReset={() => setDraft(setting?.value)} />
   </section>;

@@ -8,6 +8,9 @@ const MovoWindow = registerPlugin('MovoWindow');
  * Continuous displays use the available width, regardless of device name.
  */
 export const BREAKPOINTS = { tablet: 768, desktop: 1100 };
+/** Narrowest content area that fits a list beside its detail. */
+export const COLUMNS_MIN = 600;
+const RAIL_WIDTH = 76;
 
 /** Only geometry crosses this bridge. Never persist device posture in account preferences. */
 export function panesFromNative(value, width, height) {
@@ -61,7 +64,11 @@ function browserPanes() {
   } catch { return []; }
 }
 
-const read = (nativeGeometry = null) => {
+/** An iPhone Duo folded like a book divides at its middle, so a list and its detail can keep their halves. */
+const foldsAtMiddle = (posture, pane, other, width) => posture === 'book'
+  && Math.abs((Math.min(pane.x + pane.width, other.x + other.width) + Math.max(pane.x, other.x)) / 2 - width / 2) <= 12;
+
+const read = (nativeGeometry = null, ignoreFold = false) => {
   if (typeof window === 'undefined' || !window.matchMedia) return { mode: 'phone', dual: false };
   const mq = (q) => { try { return window.matchMedia(q).matches; } catch { return false; } };
   const width = document.documentElement.clientWidth || window.innerWidth;
@@ -71,8 +78,8 @@ const read = (nativeGeometry = null) => {
   if (ios) {
     try { geometry = JSON.parse(ios); } catch { /* Unusable host data falls back to browser segments. */ }
   }
-  const nativePanes = panesFromNative(geometry, width, height);
-  const panes = nativePanes.length ? nativePanes : browserPanes();
+  const nativePanes = ignoreFold ? [] : panesFromNative(geometry, width, height);
+  const panes = nativePanes.length || ignoreFold ? nativePanes : browserPanes();
   const pane = preferredPane(panes, width, height, document.documentElement.dir === 'rtl');
   // Only a validated, aligned pair can share the UI. Trifolds and slivers keep one safe workspace.
   const other = pane && panes.length === 2 ? panes.find(p => p !== pane) : null;
@@ -82,19 +89,28 @@ const read = (nativeGeometry = null) => {
   );
   const dual = !!pane || mq('(horizontal-viewport-segments: 2)') || mq('(vertical-viewport-segments: 2)');
   const wideDual = mq('(horizontal-viewport-segments: 2)');
-  const mode = pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
+  const root = document.documentElement;
+  // An iPhone Duo host says where the system puts its bars. Absent everywhere else.
+  const bars = !dual && ['left', 'right', 'bottom'].includes(root.dataset.iosBars) ? root.dataset.iosBars : null;
+  const mode = bars === 'bottom' ? 'phone' : pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
   // A new UIKit host can place the rail on the right. Width includes the
   // 64 pt control strip and two 6 pt gutters, even during the initial handoff.
-  const flags = document.documentElement.classList;
-  const rightRail = !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
-  const usable = pane?.width ?? (rightRail ? width - 76 : width);
-  const expanded = mode === 'phone' && usable < BREAKPOINTS.tablet && usable >= (rightRail ? 560 : 600);
+  const flags = root.classList;
+  const rightRail = bars ? bars !== 'bottom'
+    : !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
+  const barInset = bars ? parseFloat(root.style.getPropertyValue('--ios-bar-inset')) || RAIL_WIDTH : RAIL_WIDTH;
+  const usable = pane?.width ?? (rightRail ? width - barInset : width);
+  const columns = !!bars && usable >= COLUMNS_MIN;
+  const expanded = mode === 'phone' && (bars || usable < BREAKPOINTS.tablet) && usable >= (rightRail ? 560 : 600);
   const visibleHeight = Math.min(window.visualViewport?.height || height, height);
   const splitChat = rightRail && usable >= 560 && visibleHeight <= 500;
   const keyboardCompact = rightRail && visibleHeight < (splitChat ? 300 : 425);
   const size = usable < 360 ? { cover: true } : expanded ? { expanded: true } : {};
-  return { mode, dual, ...size, ...(rightRail ? { rightRail: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
+  // The same screen without its fold, for views that already leave the middle of the display clear.
+  const unfolded = root.dataset.iosBars && foldsAtMiddle(posture, pane, other, width) ? read(nativeGeometry, true) : null;
+  const book = unfolded?.columns ? { book: { ...unfolded, folded: true } } : {};
+  return { mode, dual, ...book, ...size, ...(rightRail ? { rightRail: true } : {}), ...(bars ? { bars } : {}), ...(columns ? { columns: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
 
 export function useLayout() {
@@ -108,7 +124,7 @@ export function useLayout() {
     window.addEventListener('orientationchange', update);
     window.visualViewport?.addEventListener('resize', update);
     const direction = new MutationObserver(update);
-    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class', 'data-ios-window'] });
+    direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class', 'data-ios-window', 'data-ios-bars'] });
     const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
     queries.forEach(q => q?.addEventListener?.('change', update));
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {

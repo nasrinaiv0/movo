@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Host-independent tests of macOS CI smoke orchestration; do not claim native smoke."""
+import contextlib
 import importlib.util
+import io
 import json
 import pathlib
 import struct
@@ -162,6 +164,18 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("whileCurrent: current", welcome)
         self.assertIn("XCTAssertTrue(dismissed", welcome)
         self.assertNotIn("dismissWelcome(", other_steps)
+
+    def test_plan_close_requires_disappearance_and_cannot_repeat_an_agreement(self):
+        source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        plans, agreement = source.split("case .plans:", 1)[1].split("case .agreement:", 1)
+        self.assertIn("testPlanCloseMustDismissTheSameOffer", source)
+        self.assertIn("waitForSteadyFrame(close)", plans)
+        self.assertIn("close.waitForNonExistence(timeout: 5)", plans)
+        self.assertIn('web.staticTexts["Upgrade MOVO"].exists', plans)
+        self.assertIn("whileCurrent: current", plans)
+        self.assertIn("XCTAssertTrue(dismissed", plans)
+        self.assertNotIn("dismissPlans(", agreement)
+        self.assertEqual(agreement.count("tapIfVisible(accept,"), 1)
 
     def test_guide_controls_are_checked_in_both_sizes_and_reading_mode(self):
         source = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
@@ -381,6 +395,103 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn("OTHER_SWIFT_FLAGS=$(inherited) -D MOVO_REQUIRE_DUO", commands[0])
         _, regular, _ = self.run_xctest_attempts((0, "ok"))
         self.assertFalse(any("MOVO_REQUIRE_DUO" in value for value in regular[0]))
+
+    def test_duo_geometry_is_published_without_repeats_or_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            documents = pathlib.Path(directory) / "Documents"
+            documents.mkdir()
+            (documents / "movo-pose.log").write_text("window 1\nwindow 2\nwindow 1\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_duo_poses("duo", runner=lambda args, timeout: directory + "\n")
+            self.assertEqual(output.getvalue(), "::notice title=iPhone Duo geometry::window 1%0Awindow 2\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_duo_poses("duo", runner=lambda args, timeout: directory + "/missing")
+            self.assertIn("::warning title=iPhone Duo geometry::Not recorded", output.getvalue())
+            self.assertNotIn(directory, output.getvalue())
+
+    def test_only_a_duo_may_get_bar_placements(self):
+        with tempfile.TemporaryDirectory() as directory:
+            documents = smoke.Path(directory) / "Documents"
+            documents.mkdir()
+            log = documents / "movo-pose.log"
+            report = lambda duo: smoke.report_duo_poses("device", duo=duo, runner=lambda args, timeout: directory)
+            with contextlib.redirect_stdout(io.StringIO()):
+                log.write_text("window 1 | bars none | folds []\n")
+                report(False)
+                log.write_text("window 1 | bars none | folds []\nwindow 2 | bars right 88 | folds []\n")
+                report(True)
+                with self.assertRaises(smoke.SmokeFailure):
+                    report(False)
+
+    def test_side_controls_must_stay_inside_uikits_region(self):
+        # Measured on the closed simulator (run 51057378509): the region starts below the camera.
+        line = "window 0,0,466x678 | guides [24,17,64x626 378,174,64x470] | bars right 96 | folds [] | side [%s]"
+        self.assertTrue(smoke.side_controls_fit(line % "378,388,64x256 378,174,64x196"))
+        self.assertFalse(smoke.side_controls_fit(line % "378,144,64x356"))
+        self.assertFalse(smoke.side_controls_fit(line % "378,388,64x256 378,100,64x196"))
+        self.assertTrue(smoke.side_controls_fit(line % ""))
+        self.assertTrue(smoke.side_controls_fit("window 0,0,674x898 | guides [0,0,0x0 0,0,0x0] | bars bottom 0"))
+        self.assertTrue(smoke.side_controls_fit(line.replace("bars right", "bars left") % "24,388,64x250"))
+
+    def test_a_slow_picture_export_is_repeated_once_and_never_ignored(self):
+        def attempt(*outcomes):
+            limits = []
+            with tempfile.TemporaryDirectory() as directory:
+                pictures = smoke.Path(directory) / "pictures"
+
+                def runner(args, timeout):
+                    self.assertFalse(pictures.exists(), "a partial export must not remain")
+                    pictures.mkdir()
+                    limits.append(timeout)
+                    if outcomes[len(limits) - 1]:
+                        raise outcomes[len(limits) - 1]
+                with contextlib.redirect_stdout(io.StringIO()):
+                    try:
+                        smoke.export_attachments("result", pictures, runner=runner)
+                    except smoke.SmokeFailure as error:
+                        return limits, error
+            return limits, None
+
+        slow, broken = smoke.SmokeFailure("slow", timed_out=True), smoke.SmokeFailure("broken")
+        self.assertEqual(attempt(None), ([90], None))
+        self.assertEqual(attempt(slow, None), ([90, 240], None))
+        self.assertEqual(attempt(slow, slow), ([90, 240], slow))
+        self.assertEqual(attempt(broken), ([90], broken))
+
+    def test_layout_conflicts_name_the_dropped_rule_without_its_text(self):
+        def report(answer):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_layout_conflicts("duo", runner=answer)
+            return output.getvalue()
+
+        conflict = ("Unable to simultaneously satisfy constraints.\n(\n  <a>\n)\n\nWill attempt to recover by breaking "
+                    "constraint \n<NSLayoutConstraint:0x60%s MOVO.ChromeButton:0x10 'My bank'.height == 44   (active)>\n")
+        self.assertEqual(report(lambda args, timeout: conflict % "1" + conflict % "2"),
+                         "::warning title=iPhone Duo layout::<NSLayoutConstraint: MOVO.ChromeButton: .height == 44   (active)>\n")
+        self.assertEqual(report(lambda args, timeout: "Timestamp\n"),
+                         "::notice title=iPhone Duo layout::no conflicting layout rules\n")
+
+        def unavailable(args, timeout):
+            raise smoke.SmokeFailure("private path")
+        self.assertEqual(report(unavailable), "::warning title=iPhone Duo layout::Not checked: SmokeFailure\n")
+
+    def test_failed_assertions_are_repeated_as_one_annotation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = smoke.Path(directory) / "native.log"
+            log.write_text("start\n/a/T.swift:9: error: -[S.T testA] : XCTAssertTrue failed - 50% gone\n" + "noise\n" * 300)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_test_failures(log)
+            self.assertEqual(output.getvalue(), "::error title=Failed XCTest assertions::"
+                             "/a/T.swift:9: error: -[S.T testA] : XCTAssertTrue failed - 50%25 gone\n")
+            log.write_text("Test Suite passed\n")
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_test_failures(log)
+            self.assertEqual(output.getvalue(), "")
 
     def test_reduce_motion_is_set_on_the_selected_simulator_only(self):
         calls = []

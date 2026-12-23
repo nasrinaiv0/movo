@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { isNativeApp } from './platform';
 import { MovoNative } from './native';
 import { applyIosInterface } from './iosInterface';
+import { syncLaunchClock } from './systemBars';
 import { iconPng, ICON_TIMEOUT_MS, TAB_ICON_PX, TAB_PLUS_MARK } from './nativeIcon';
 
 export { ICON_TIMEOUT_MS, ORB_PX, iconMarkup } from './nativeIcon';
@@ -20,6 +21,11 @@ export const CONFIRM_MS = 700;
 // The longest one update may hold the next: icon deadline plus a generous native round trip.
 export const SYNC_DEADLINE_MS = ICON_TIMEOUT_MS + 3000;
 let nextBackTarget = 0;
+// Both bars away and no softened edge: the web header and dock draw their own.
+const NO_CHROME = { top: { hidden: true, edge: 'none' }, dock: { hidden: true } };
+
+/** Home's header stays in place while the page scrolls: the picture header always, the plain one where App.css pins it. */
+const pinned = header => !!header.closest('.home-hero-block, .home-hero') || getComputedStyle(header).position === 'sticky';
 
 /** What the native bars should show, read from the current page. Pure apart from the DOM, so it is unit-tested. */
 export function readChrome(doc = document) {
@@ -38,9 +44,13 @@ export function readChrome(doc = document) {
   // An ordinary sheet (transaction details, pickers) lets them fade with its own motion instead of blinking out,
   // and from the moment it starts closing the bars fade back in step with it (Build 1.0.25 feedback). Taps and
   // VoiceOver leave the bars immediately either way; the native side applies `transition` only to the alpha.
-  const hardOverlay = segmented || !!doc.querySelector('#movo-splash, .movo-session-splash, [aria-modal="true"]:not(:is(.sheet, .floating-actions)), .search-overlay, .log-prompt');
+  const launching = !!doc.querySelector('#movo-splash, .movo-session-splash');
+  const hardOverlay = segmented || launching || !!doc.querySelector('[aria-modal="true"]:not(:is(.sheet, .floating-actions)), .search-overlay, .log-prompt');
   const sheetOverlay = !!doc.querySelector('[aria-modal="true"]:is(.sheet, .floating-actions):not(.closing)');
   const overlay = hardOverlay || sheetOverlay;
+  // iPhone Duo with a list beside its detail: the top bar belongs to the page, which has one physical half.
+  const columns = doc.querySelector('.movo-app.has-columns');
+  const half = !columns ? undefined : columns.classList.contains('list-first') === (columns.getAttribute('dir') === 'rtl') ? 'left' : 'right';
   const transition = hardOverlay ? 'instant' : 'fade';
   return {
     overlay,
@@ -48,9 +58,11 @@ export function readChrome(doc = document) {
     appearance: doc.querySelector('.movo-app')?.getAttribute('data-appearance'),
     top: {
       hidden: overlay || !header,
-      // Home's mascot and greeting sit on the bar's own line, so UIKit's blur waits until the page scrolls. A picture
-      // header stays pinned there and covers the page itself, so it needs no blur at all.
-      edge: !isHome ? undefined : header.closest('.home-hero-block, .home-hero') ? 'none' : 'scroll',
+      half,
+      // UIKit softens everything under its bar, and nothing on the page can rise above that. A pinned Home header (its
+      // own blur or picture lies behind the mascot) therefore goes without, and so does a loading screen, where the
+      // softened edge showed as a pale strip behind the clock.
+      edge: !header || launching ? 'none' : !isHome ? undefined : pinned(header) ? 'none' : 'scroll',
       title: isHome ? '' : (header?.querySelector('h1')?.textContent || '').trim(),
       back: !!back,
       backLabel: back?.getAttribute('aria-label') || 'Back',
@@ -62,7 +74,7 @@ export function readChrome(doc = document) {
     dock: {
       // Hidden during setup too: the web nav is locked (App.js setupDone) until the Terms are accepted.
       hidden: overlay || !navItems.length || !!doc.querySelector('nav.bottom-nav.is-locked, nav.side-nav.is-locked'),
-      placement: rail ? (rail.closest('.layout-right-rail') ? 'right' : 'leading') : 'bottom',
+      placement: !rail ? 'bottom' : rail.closest('.rail-left') ? 'left' : rail.closest('.layout-right-rail') ? 'right' : 'leading',
       direction: doc.querySelector('.movo-app')?.getAttribute('dir') || doc.documentElement.dir || 'ltr',
       active: navItems.findIndex(b => b.classList.contains('nav-active') || b.classList.contains('active')),
       tabs: navItems.map(b => ({ disabled: b.disabled || b.getAttribute('aria-disabled') === 'true', label: b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent.trim(), badge: !!b.querySelector('.nav-badge'), original: b.classList.contains('nav-center') || b.dataset.navTarget === 'NasrinAI', quickAdd: b.classList.contains('nav-center'), svg: b.querySelector('svg'), svgActive: b.querySelector('svg.nav-glyph-on') })),
@@ -108,7 +120,7 @@ export function startNativeChrome() {
     buttons = { back: null, actions: [], tabs: [] };
     activeBackTarget = undefined;
     root.classList.remove('native-chrome');
-    MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
+    MovoNative.setChrome(NO_CHROME).catch(() => {});
   };
 
   // One update at a time. Superseding an update that is still drawing its icons let a page that never settles
@@ -138,6 +150,7 @@ export function startNativeChrome() {
     const current = ++generation;
     const screen = document.querySelector('main.screen');
     const state = readChrome(document);
+    syncLaunchClock();
     const backTarget = state.top.back && screen ? backTargets.get(screen) ?? String(++nextBackTarget) : undefined;
     if (backTarget) backTargets.set(screen, backTarget);
     const app = document.querySelector('.movo-app');
@@ -171,7 +184,7 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, transition: state.transition, hidden: state.top.hidden, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
       dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original && !(bottom && t.quickAdd), icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;
@@ -267,6 +280,6 @@ export function startNativeChrome() {
     clearTimeout(timer); clearInterval(confirm); observer.disconnect(); accentObserver.disconnect();
     Promise.resolve(tap).then(h => h?.remove()).catch(() => {});
     root.classList.remove('native-chrome');
-    MovoNative.setChrome({ top: { hidden: true }, dock: { hidden: true } }).catch(() => {});
+    MovoNative.setChrome(NO_CHROME).catch(() => {});
   };
 }

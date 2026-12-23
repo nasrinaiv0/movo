@@ -1,11 +1,11 @@
 /* MOVO month/year Home filter and card display settings. Columns: English, Filipino, Arabic, Chinese, Spanish, Italian, German, French, Portuguese, Japanese, Korean, Hindi. */
 export default [
-  ['Filter Home by month and year', 'I-filter ang Home ayon sa buwan at taon', 'تصفية الرئيسية حسب الشهر والسنة', '按年月筛选首页', 'Filtrar Inicio por mes y año', 'Filtra Home per mese e anno', 'Startseite nach Monat und Jahr filtern', 'Filtrer l’accueil par mois et année', 'Filtrar Início por mês e ano', 'ホームを年月で絞り込む', '홈을 연월로 필터링', 'होम को महीने और साल से फ़िल्टर करें'],
-  ['Month', 'Buwan', 'الشهر', '月份', 'Mes', 'Mese', 'Monat', 'Mois', 'Mês', '月', '월', 'महीना'],
-  ['Select Home month', 'Piliin ang buwan sa Home', 'اختر شهر الرئيسية', '选择首页月份', 'Elegir mes de Inicio', 'Seleziona mese della Home', 'Monat für Startseite wählen', 'Choisir le mois de l’accueil', 'Selecionar mês do Início', 'ホームの月を選択', '홈 월 선택', 'होम का महीना चुनें'],
-  ['Select Home year', 'Piliin ang taon sa Home', 'اختر سنة الرئيسية', '选择首页年份', 'Elegir año de Inicio', 'Seleziona anno della Home', 'Jahr für Startseite wählen', 'Choisir l’année de l’accueil', 'Selecionar ano do Início', 'ホームの年を選択', '홈 연도 선택', 'होम का साल चुनें'],
-  ['Spending', 'Paggastos', 'الإنفاق', '支出', 'Gastos', 'Spese', 'Ausgaben', 'Dépenses', 'Gastos', '支出', '지출', 'खर्च'],
-  ['Year', 'Taon', 'السنة', '年份', 'Año', 'Anno', 'Jahr', 'Année', 'Ano', '年', '연도', 'साल'],
+  ["Filter Home by month and year","I-filter ang Home ayon sa buwan at taon","تصفية الرئيسية حسب الشهر والسنة","按年月筛选首页","Filtrar Inicio por mes y año","Filtra Home per mese e anno","Startseite nach Monat und Jahr filtern","Filtrer l’accueil par mois et année","Filtrar Início por mês e ano","ホームを年月で絞り込む","홈을 연월로 필터링","होम को महीने और साल से फ़िल्टर करें"],
+  ["Month","Buwan","الشهر","月份","Mes","Mese","Monat","Mois","Mês","月","월","महीना"],
+  ["Select Home month","Piliin ang buwan sa Home","اختر شهر الرئيسية","选择首页月份","Elegir mes de Inicio","Seleziona mese della Home","Monat für Startseite wählen","Choisir le mois de l’accueil","Selecionar mês do Início","ホームの月を選択","홈 월 선택","होम का महीना चुनें"],
+  ["Select Home year","Piliin ang taon sa Home","اختر سنة الرئيسية","选择首页年份","Elegir año de Inicio","Seleziona anno della Home","Jahr für Startseite wählen","Choisir l’année de l’accueil","Selecionar ano do Início","ホームの年を選択","홈 연도 선택","होम का साल चुनें"],
+  ["Spending","Paggastos","الإنفاق","支出","Gastos","Spese","Ausgaben","Dépenses","Gastos","支出","지출","खर्च"],
+  ["Year","Taon","السنة","年份","Año","Anno","Jahr","Année","Ano","年","연도","साल"],
   [
     "Amount focused",
     "Amount focused",

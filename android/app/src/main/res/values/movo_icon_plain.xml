@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tile behind the icons without fireworks. The colours come from the icon artwork. -->
+<resources>
+    <color name="ic_launcher_plain">#FAF9F7</color>
+    <color name="movo_icon_plain">#191B1D</color>
+</resources>

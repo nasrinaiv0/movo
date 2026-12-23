@@ -114,10 +114,12 @@ test('a failed delete is shown in the dialog and nothing is reported as deleted'
   expect(c.notify).toHaveBeenCalledWith('Receivable deleted.');
 });
 
-test('Fully collected receivable has Collect disabled; editing/deleting remains possible', async () => {
+test('Fully collected receivable no longer offers Collect; editing/deleting remains possible', async () => {
   repo.listReceivables.mockResolvedValue([{ ...item, status: 'settled', outstanding_amount: 0 }]);
   await showOwed();
-  expect(action('Collect').disabled).toBe(true);
+  expect(action('Collect')).toBeUndefined();
+  expect(el.querySelector('.fp-closed').textContent).toContain('Emergency Fund');
+  expect(el.querySelector('.fp-loan-card button.fp-row')).toBeNull();
   expect(action('Edit').disabled).toBe(false);
   expect(action('Delete').disabled).toBe(false);
 });

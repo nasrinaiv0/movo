@@ -15,6 +15,33 @@ final class MOVOAcceptance: XCTestCase {
         return screenshot
     }
 
+    /// The loading screen as iOS draws it. A person checks that nothing pale lies over its top edge.
+    /// WebKit shows plain white until its first frame, for seconds on a busy simulator, so wait for that frame first.
+    @MainActor
+    private func attachLoading(_ name: String) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        let started = ProcessInfo.processInfo.systemUptime
+        var frame = XCUIScreen.main.screenshot()
+        while !isDrawn(frame), ProcessInfo.processInfo.systemUptime - started < 30 {
+            Thread.sleep(forTimeInterval: 0.05)
+            frame = XCUIScreen.main.screenshot()
+        }
+        print("MOVO first drawn frame after \(ProcessInfo.processInfo.systemUptime - started)s, drawn \(isDrawn(frame))")
+        attach("\(name)-1", screenshot: frame)
+        for number in 2...6 {
+            Thread.sleep(forTimeInterval: 0.2)
+            attach("\(name)-\(number)")
+        }
+    }
+
+    /// Anything darker than white below the clock. The light loading screen is #f5f5f8.
+    private func isDrawn(_ screenshot: XCUIScreenshot) -> Bool {
+        let width = 40, height = 80
+        guard let image = screenshot.image.cgImage,
+              let pixels = try? grayscale(image, width: width, height: height) else { return false }
+        return pixels.dropFirst(width * height / 8).contains { $0 < 250 }
+    }
+
     private func grayscale(_ image: CGImage, width: Int, height: Int) throws -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: width * height)
         try pixels.withUnsafeMutableBytes { buffer in
@@ -181,6 +208,34 @@ final class MOVOAcceptance: XCTestCase {
         if waitForDismissal() { return true }
         guard stillOnWelcome(), tapSkip() else { return false }
         return waitForDismissal()
+    }
+
+    // During WebKit compositing a successful tap is not evidence of dismissal.
+    // Retry only this non-purchasing close control, on the same identified sheet.
+    private func dismissPlans(tapClose: () -> Bool, isGone: () -> Bool,
+                              sameOffer: () -> Bool) -> Bool {
+        guard tapClose() else { return false }
+        if isGone() { return true }
+        guard sameOffer(), tapClose() else { return false }
+        return isGone()
+    }
+
+    func testPlanCloseMustDismissTheSameOffer() {
+        var taps = 0
+        func attempt(_ clearsAfter: Int, same: Bool) -> Bool {
+            taps = 0
+            return dismissPlans(tapClose: { taps += 1; return true },
+                                isGone: { taps >= clearsAfter }, sameOffer: { same })
+        }
+        XCTAssertTrue(attempt(1, same: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertFalse(attempt(2, same: false))
+        XCTAssertEqual(taps, 1)
+        XCTAssertTrue(attempt(2, same: true))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(attempt(3, same: true))
+        XCTAssertEqual(taps, 2)
+        XCTAssertFalse(dismissPlans(tapClose: { false }, isGone: { true }, sameOffer: { true }))
     }
 
     func testWelcomeDismissalIsBounded() {
@@ -359,6 +414,7 @@ final class MOVOAcceptance: XCTestCase {
             XCTAssertTrue(clearSmokePrompt(movoOpenPrompt), "The previous MOVO URL prompt is still blocking launch")
         }
         app.launch()
+        attachLoading("MOVO-loading-first")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 40), "MOVO WebView did not appear")
@@ -430,7 +486,19 @@ final class MOVOAcceptance: XCTestCase {
                 })
                 XCTAssertTrue(dismissed, "Welcome remained open after tapping Skip")
             case .plans:
-                XCTAssertTrue(tapIfVisible(app.buttons[step.rawValue], timeout: 10), "Could not tap \(step.rawValue)")
+                let close = web.buttons[step.rawValue]
+                let current = { ProcessInfo.processInfo.systemUptime < overallDeadline }
+                let dismissed = dismissPlans(tapClose: {
+                    self.waitForSteadyFrame(close)
+                    return self.tapIfVisible(close, timeout: 10, whileCurrent: current)
+                }, isGone: {
+                    close.waitForNonExistence(timeout: 5) && current()
+                }, sameOffer: {
+                    current() && web.staticTexts["Upgrade MOVO"].exists &&
+                        close.exists && close.isHittable && close.isEnabled
+                })
+                if !dismissed { attach("MOVO-plan-dismissal-incomplete") }
+                XCTAssertTrue(dismissed, "Plan offer remained visible after closing it")
             case .agreement:
                 XCTAssertTrue(web.staticTexts["Before you start"].waitForExistence(timeout: 10), "Missing setup agreement")
                 attach("MOVO-first-acceptance")
@@ -472,13 +540,26 @@ final class MOVOAcceptance: XCTestCase {
         // UIKit 27.2 exposes the UITabBarItem labels but omits the item IDs.
         // Scope to the actual UITabBar so a WebView button cannot pass here.
         let nativeBar = app.tabBars["movo.chrome.bottom"]
+        #if MOVO_REQUIRE_DUO
+        // An open Duo puts its bars along the bottom when upright and at the side when turned. Closed, they stay at
+        // the side: the simulator runs closed, and Xcode 27.2 documents no way to open it.
+        let closed = app.frame.width < 600
+        let compact = !app.buttons["movo.chrome.tab.Menu"].waitForExistence(timeout: 20)
+        #else
         let compact = app.frame.width < 600
+        #endif
         let nativeMenu = compact ? nativeBar.buttons["Menu"] : app.buttons["movo.chrome.tab.Menu"]
+        #if MOVO_REQUIRE_DUO
+        // Open, Menu is the list beside the page, so its header stays in the web view.
+        let settings = closed ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        #else
         let settings = nativeMenu.exists && nativeMenu.isHittable
             ? app.buttons["movo.chrome.action.Settings"] : web.buttons["Settings"].firstMatch
+        #endif
         let appFrame = app.frame
         #if MOVO_REQUIRE_DUO
-        XCTAssertGreaterThanOrEqual(appFrame.width, 600, "Duo acceptance requires the expanded display")
+        print("MOVO duo walk \(closed ? "closed" : "open") \(appFrame)")
+        if closed { XCTAssertFalse(compact, "A closed Duo keeps its tabs beside the camera") }
         XCTAssertEqual(appFrame.minX, screenFrame.minX, accuracy: 1, "Duo app left a screen gutter")
         XCTAssertEqual(appFrame.maxX, screenFrame.maxX, accuracy: 1, "Duo app left a screen gutter")
         #endif
@@ -491,7 +572,7 @@ final class MOVOAcceptance: XCTestCase {
         // Fetch each frame once. Each accessibility query can refresh WebKit.
         let dockTabs = compact ? nativeBar.buttons : app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
         let tabFrames = dockTabs.allElementsBoundByIndex.filter { $0.isHittable }.map { $0.frame }
-        if appFrame.width >= 600 {
+        if !compact {
             let webFrame = web.frame
             XCTAssertEqual(webFrame.minX, appFrame.minX, accuracy: 1, "Unexpected left gutter")
             XCTAssertEqual(webFrame.maxX, appFrame.maxX, accuracy: 1, "Web view must extend underneath the native rail")
@@ -503,11 +584,23 @@ final class MOVOAcceptance: XCTestCase {
                 XCTAssertGreaterThanOrEqual(tab.width, 44)
                 XCTAssertGreaterThanOrEqual(tab.height, 44)
                 XCTAssertLessThanOrEqual(planningFrame.maxX, tab.minX)
+                #if MOVO_REQUIRE_DUO
+                if closed {
+                    // Page buttons share the tabs' strip and come first.
+                    let button = try XCTUnwrap(settingsFrame, "Settings must sit above the tabs")
+                    XCTAssertLessThanOrEqual(button.maxY, tab.minY)
+                    XCTAssertEqual(button.midX, tab.midX, accuracy: 1)
+                } else if let settingsFrame { XCTAssertLessThanOrEqual(settingsFrame.maxX, tab.minX) }
+                #else
                 if let settingsFrame { XCTAssertLessThanOrEqual(settingsFrame.maxX, tab.minX) }
+                #endif
                 for other in tabFrames.dropFirst(index + 1) {
                     XCTAssertFalse(tab.intersects(other), "Native menu buttons overlap")
                 }
             }
+            #if MOVO_REQUIRE_DUO
+            if closed { XCTAssertEqual(tabFrames.count, 5, "Five tabs leave room for the page's buttons") }
+            #endif
             let menuShot = attach("MOVO-expanded-right-menu")
             try checkDockIcons(tabFrames, in: menuShot, screen: screenFrame)
         } else {
@@ -598,7 +691,12 @@ final class MOVOAcceptance: XCTestCase {
         // be outside the viewport. Restore its visibility without bypassing it.
         // UIKit mirrors the web header when native chrome is active. Query the
         // application accessibility tree, which also includes the web fallback.
+        #if MOVO_REQUIRE_DUO
+        // Open, Settings stays beside Appearance with its own Back, so name the page's.
+        let back = app.buttons["movo.chrome.back"]
+        #else
         let back = app.buttons["Back"].firstMatch
+        #endif
         let sceneryVisibility = web.sliders["Scenery visibility"].firstMatch
         let stillOnAppearance = { !settingsTheme.exists && (allThemes.exists || sceneryVisibility.exists) }
         var swiped = false
@@ -640,6 +738,13 @@ final class MOVOAcceptance: XCTestCase {
             print("MOVO Appearance Back retry: pressed=\(retriedBack) allThemes=\(allThemes.exists) scenery=\(sceneryVisibility.exists) settingsTheme=\(settingsTheme.exists)")
         }
         XCTAssertTrue(settingsReturned, "Back must return to Settings")
+        #if MOVO_REQUIRE_DUO
+        XCTAssertTrue(allThemes.waitForNonExistence(timeout: 15), "Back must close Appearance beside Settings")
+        if closed {
+            waitForSteadyFrame(back)
+            checkSideButtons(app, tabs: tabFrames, atLeast: 1, "Settings")
+        }
+        #endif
         let leftSettings = tapIfVisible(app.buttons["Back"].firstMatch, timeout: 15)
         if !leftSettings {
             attach("MOVO-settings-back-not-ready")
@@ -648,10 +753,18 @@ final class MOVOAcceptance: XCTestCase {
         }
         XCTAssertTrue(leftSettings, "Settings Back control is not actionable")
         XCTAssertTrue(menuPlanning.waitForExistence(timeout: 15))
+        #if MOVO_REQUIRE_DUO
+        // Back has left the strip and Settings is in it again.
+        if closed {
+            XCTAssertTrue(back.waitForNonExistence(timeout: 10), "Menu has no Back")
+            XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must return above the tabs")
+            checkSideButtons(app, tabs: tabFrames, atLeast: 1, "Menu")
+        }
+        #endif
         // Slide across Quick add. UIKit must commit only the release target
         // and route it to the real Wallet. The side rail uses a regular tap.
         let wallet = compact ? nativeBar.buttons["Wallet"] : app.buttons["movo.chrome.tab.Wallet"]
-        if appFrame.width < 600 {
+        if compact {
             XCTAssertTrue(nativeBar.exists && nativeMenu.isHittable && wallet.isHittable)
             nativeMenu.press(forDuration: 0.55, thenDragTo: wallet)
         } else {
@@ -676,7 +789,7 @@ final class MOVOAcceptance: XCTestCase {
         // The dock stays in place while its selection moves to Wallet.
         let walletShot = attach("MOVO-wallet-filters")
         try checkDockIcons(tabFrames, in: walletShot, screen: screenFrame)
-        if appFrame.width < 600 {
+        if compact {
             XCTAssertTrue(wallet.isSelected)
             XCTAssertFalse(nativeMenu.isSelected)
         }
@@ -713,9 +826,12 @@ final class MOVOAcceptance: XCTestCase {
             add(note)
             XCTAssertEqual(greeting.midY, homeSettings.frame.midY, accuracy: 4, "Home greeting is off the header buttons' line")
             XCTAssertLessThanOrEqual(greeting.maxX, homeSettings.frame.maxX)
+            // The mascot and greeting stay in the header while the page moves under them (owner, 2026-12-23).
+            let restingGreeting = hello.frame
             web.swipeUp(velocity: .slow)
             waitForSteadyFrame(hello)
             attach("MOVO-home-scrolled")
+            XCTAssertEqual(hello.frame.midY, restingGreeting.midY, accuracy: 4, "Home greeting left the header while scrolling")
         }
         XCTAssertTrue(tapIfVisible(menu, timeout: 15), "Menu tab not reachable from Wallet")
         let planning = web.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
@@ -751,4 +867,97 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertFalse(web.buttons["Log"].exists, "Free guest must not be offered a financial posting action")
         attach("MOVO-deeplink-entitlement-verified")
     }
+
+    #if !MOVO_REQUIRE_DUO
+    /// Records an ordinary iPhone's geometry on its side: the smoke script fails if it was given the Duo layout.
+    @MainActor
+    func testPosesOffDuo() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPad never uses the phone idiom") }
+        let app = XCUIApplication()
+        app.launch()
+        attachLoading("MOVO-loading-return")
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "MOVO did not open")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        attach("MOVO-phone-landscape")
+        XCTAssertFalse(app.webViews.firstMatch.staticTexts["Choose an item from the list."].exists)
+        XCUIDevice.shared.orientation = .portrait
+    }
+    #endif
+
+    #if MOVO_REQUIRE_DUO
+    /// Closed, a page's Back and buttons stack above the tabs in the same strip, each whole and separate.
+    @MainActor
+    private func checkSideButtons(_ app: XCUIApplication, tabs: [CGRect], atLeast count: Int, _ label: String) {
+        let page = NSPredicate(format: "identifier BEGINSWITH %@ OR identifier == %@", "movo.chrome.action.", "movo.chrome.back")
+        let found = app.buttons.matching(page).allElementsBoundByIndex
+        let frames = found.map { $0.frame }.sorted { $0.minY < $1.minY }
+        print("MOVO duo \(label) page buttons \(found.map { $0.identifier }) \(frames)")
+        XCTAssertGreaterThanOrEqual(frames.count, count, "\(label): the page's buttons are missing")
+        guard let first = tabs.first else { return }
+        for (index, frame) in frames.enumerated() {
+            XCTAssertGreaterThanOrEqual(frame.width, 43.5, "\(label): a page button is too narrow")
+            XCTAssertGreaterThanOrEqual(frame.height, 43.5, "\(label): a page button is too short")
+            XCTAssertEqual(frame.midX, first.midX, accuracy: 1, "\(label): a page button left the strip")
+            let next = index + 1 < frames.count ? frames[index + 1].minY : first.minY
+            XCTAssertLessThanOrEqual(frame.maxY, next + 0.5, "\(label): page buttons overlap")
+        }
+        XCTAssertTrue(found.allSatisfy { $0.isHittable }, "\(label): a page button cannot be pressed")
+    }
+
+    /// Rotates the Duo and relaunches it in Arabic. Runs after the guest walk above (test names sort), so setup is done
+    /// and the bars are on screen. The app also records its geometry in each pose (MainViewController.recordPose).
+    /// XCTest in Xcode 27.2 has no documented way to open the device: a run that stays closed proves only that pose.
+    @MainActor
+    func testPosesOnDuo() {
+        continueAfterFailure = true // One run on a scarce Mac should report every pose.
+        let device = XCUIDevice.shared
+        let app = XCUIApplication()
+        let sideTabs = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "movo.chrome.tab."))
+        let bottomBar = app.tabBars["movo.chrome.bottom"]
+        // The bars belong to a side of the device, so Arabic must not move them.
+        var english: [String: String] = [:]
+        for arabic in [false, true] {
+            app.launchArguments = arabic ? ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_AE"] : []
+            app.launch()
+            XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "MOVO did not open")
+            for (name, pose) in [("portrait", UIDeviceOrientation.portrait), ("landscape-left", .landscapeLeft),
+                                 ("landscape-right", .landscapeRight), ("upside-down", .portraitUpsideDown)] {
+                device.orientation = pose
+                Thread.sleep(forTimeInterval: 2)
+                let label = "\(name)\(arabic ? "-ar" : "")"
+                let window = app.frame
+                let onSide = sideTabs.firstMatch.waitForExistence(timeout: 10) && sideTabs.firstMatch.isHittable
+                let frames = (onSide ? sideTabs : bottomBar.buttons).allElementsBoundByIndex.map { $0.frame }
+                let place = !onSide ? "bottom" : frames.allSatisfy({ $0.minX > window.midX }) ? "right" : "left"
+                print("MOVO duo \(label) window \(window) bars \(place) tabs \(frames)")
+                if arabic { XCTAssertEqual(place, english[name], "\(label): Arabic moved the bars") } else { english[name] = place }
+                XCTAssertGreaterThanOrEqual(frames.count, 5, "\(label): every tab must stay reachable")
+                XCTAssertTrue(frames.allSatisfy { window.contains($0) }, "\(label): a tab left the display")
+                if onSide {
+                    XCTAssertTrue(frames.allSatisfy { $0.maxX < window.midX } || frames.allSatisfy { $0.minX > window.midX },
+                                  "\(label): side tabs must share one side")
+                    if window.width < 600 { checkSideButtons(app, tabs: frames, atLeast: 2, label) }
+                } else {
+                    XCTAssertTrue(frames.allSatisfy { $0.minY > window.midY }, "\(label): tabs must sit along the bottom")
+                }
+                if !arabic, window.width >= 600 {
+                    let menu = onSide ? app.buttons["movo.chrome.tab.Menu"] : bottomBar.buttons["Menu"]
+                    XCTAssertTrue(tapIfVisible(menu, timeout: 10), "\(label): Menu tab not reachable")
+                    let hint = app.webViews.firstMatch.staticTexts["Choose an item from the list."]
+                    XCTAssertTrue(hint.waitForExistence(timeout: 15), "\(label): the list must sit beside its page")
+                    // The list and the page meet at the middle, where the display folds.
+                    let list = app.webViews.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Financial planning")).firstMatch
+                    if hint.exists, list.exists {
+                        XCTAssertLessThanOrEqual(list.frame.maxX, window.midX + 1, "\(label): the list crosses the fold")
+                        XCTAssertGreaterThanOrEqual(hint.frame.minX, window.midX - 1, "\(label): the page crosses the fold")
+                    }
+                }
+                attach("MOVO-duo-\(label)")
+            }
+            app.terminate()
+        }
+        device.orientation = .portrait
+    }
+    #endif
 }

@@ -31,7 +31,8 @@ jest.mock('./AccountTile', () => {
   };
 });
 jest.mock('../lib/cashback', () => ({ estimateCashback: () => [] }));
-jest.mock('../lib/scheduledTransactions', () => ({ listScheduledTransactions: () => Promise.resolve([]) }));
+let mockScheduled = () => Promise.resolve([]);
+jest.mock('../lib/scheduledTransactions', () => ({ listScheduledTransactions: () => mockScheduled() }));
 jest.mock('../lib/obligationsRepository', () => ({ listGoals: jest.fn(() => Promise.resolve([])), listGoalAllocations: jest.fn(() => Promise.resolve([])) }));
 
 test('read-only account hub shows resolved QR artwork, supports Escape to close zoom, and hides edit/archive actions', async () => {
@@ -202,4 +203,25 @@ test('an e-wallet account shows its payment QR and opens the enlarge preview', a
   await act(async () => el.querySelector('button[aria-label="Enlarge QR code"]').click());
   expect(el.querySelector('[role="dialog"][aria-modal="true"]')).not.toBeNull();
   act(() => root.unmount()); el.remove();
+});
+
+test('beside a list, the next account never shows the last one\'s tab or scheduled payments', async () => {
+  const el = document.createElement('div');
+  document.body.appendChild(el);
+  const root = createRoot(el);
+  const show = id => <AccountDetailsSheet column account={{ id, name: id, account_type: 'bank', currency: 'PHP', balance: 10 }} onClose={() => {}} />;
+  mockScheduled = () => Promise.resolve([{ id: 's1', account_id: 'first', title: 'Rent of first', amount: 5, status: 'active', scheduled_for: '2030-01-01' }]);
+  await act(async () => { root.render(show('first')); });
+  const tabs = () => [...el.querySelectorAll('.account-hub-tabs button')];
+  await act(async () => { tabs()[2].click(); });
+  const chosen = () => tabs().findIndex(button => button.getAttribute('aria-selected') === 'true' || button.classList.contains('active') || button.classList.contains('on'));
+  expect(chosen()).toBe(2);
+  expect(el.textContent).toContain('Rent of first');
+  mockScheduled = () => new Promise(() => {});
+  await act(async () => { root.render(show('second')); });
+  expect(chosen()).toBe(0);
+  for (const button of tabs()) { await act(async () => { button.click(); }); expect(el.textContent).not.toContain('Rent of first'); }
+  await act(async () => root.unmount());
+  el.remove();
+  mockScheduled = () => Promise.resolve([]);
 });

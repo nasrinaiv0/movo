@@ -13,7 +13,7 @@ const ROUTES = Object.freeze({
   '/api/account/clear': 'account/clear.js', '/api/account/retention': 'account/retention.js',
   '/api/nasrinai/chat': 'nasrinai/chat.js', '/api/receipts/scan': 'receipts/scan.js',
   ...Object.fromEntries(['apple-notifications', 'google-notifications', 'config', 'entitlements',
-    'retry-acknowledgements', 'trial', 'verify'].map(name => ['/api/purchases/' + name, 'purchases/' + name + '.js'])),
+    'retry-acknowledgements', 'trial', 'verify', 'profiles'].map(name => ['/api/purchases/' + name, 'purchases/' + name + '.js'])),
   ...Object.fromEntries(['activate', 'challenge', 'claim', 'redeem', 'reward-code', 'status', 'withdrawal'].map(name => ['/api/referrals/' + name, 'referrals/' + name + '.js'])),
 });
 const REWRITES = { '/': 'index.html', '/index.html': 'index.html', '/friend': 'friend.html',
@@ -136,10 +136,11 @@ function createMovoServer({ buildDir = path.join(ROOT, 'build'), origins = proce
       const bundledFont = /^\/fonts\/nunito(?:-[a-z-]+\.woff2|\.css)$/.test(pathname);
       const bundledScene = /^\/seasons\/(?:(?:winter|spring|summer|autumn)(?:-small|-wide)?\.webp|christmas-wide\.webp|air\.css|(?:blossoms|crescent|fireworks|flurries|hearts|lanterns|leaves|lights|moon|north-star|sand|tumbleweed)\.svg)$/.test(pathname);
       if (pathname === '/index.html' || bundledFont || bundledScene || [
-        '/splash.js', '/scrollbars.css', '/manifest.json', '/favicon.png', '/icon-192.png', '/icon-512.png',
+        '/splash.js', '/scrollbars.css', '/manifest.json', '/manifest-plain.json', '/favicon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png',
+        '/icon-512-plain.png', '/icon-maskable-512-plain.png', '/apple-touch-icon-plain.png',
         '/apple-touch-icon.png', '/movo-christmas-full.webp', '/movo-christmas-full-tall.webp', '/third-party-notices.txt',
         '/movo-welcome-v1.webp',
-      ].includes(pathname) || /^\/(?:brands\/offline|shadow|wallpapers|mascot|ocr)\//.test(pathname)) {
+      ].includes(pathname) || /^\/(?:brands\/offline|shadow|wallpapers|card-art|mascot|ocr)\//.test(pathname)) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       }
       if (pathname.startsWith('/static/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');

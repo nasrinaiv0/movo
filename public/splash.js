@@ -57,8 +57,18 @@
       } catch (e) { /* retain the shell */ }
     });
     var stored = window.localStorage.getItem('movo.splash.v1');
-    paint(stored);
+    try { paint(stored); } finally { clock(); }
   } catch (e) { /* the standard screen stays */ }
+
+  /* iPhone: a dark loading screen on a light phone needs a light clock (src/lib/systemBars.js takes over from here). */
+  function clock() {
+    var cap = window.Capacitor;
+    if (!cap || !cap.nativePromise || cap.getPlatform() !== 'ios') return;
+    var hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(window.getComputedStyle(el).getPropertyValue('--mv-splash-bg').trim());
+    var dark = el.getAttribute('data-season') === 'christmas' ||
+      (hex && parseInt(hex[1], 16) * 0.299 + parseInt(hex[2], 16) * 0.587 + parseInt(hex[3], 16) * 0.114 < 128);
+    if (dark) cap.nativePromise('SystemBars', 'setStyle', { style: 'DARK', bar: 'StatusBar' }).catch(function () {});
+  }
 
   function paint(raw) {
     previous = raw;

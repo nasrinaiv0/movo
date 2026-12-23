@@ -1,6 +1,58 @@
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
+
+Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default, which two release tests now check. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. The widgets compile on a hosted Mac, and their first pictures led to five layout fixes. No signed build with widgets exists yet, and no real phone has shown one.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
+
+Claude · [Causes, sizes, checks and rollback](engineering/updates/2026-12-23-planning-and-iphone-fixes.md). The loading screen has no pale strip and a readable clock, the mascot stays in the Home header while scrolling, and Add transaction keeps one height for every type. Financial planning puts its tabs first, folds closed records and rare fields, and shows an example in every field. Collecting money can carry a receipt. The iPhone parts need the simulator run and a new app build to be seen.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) updates open in the middle of the screen
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md#updates-in-the-middle-of-the-screen). The owner's message and the new icon offer no longer sit under the Home header. Each opens once in a centred sheet, stays in Notifications, and goes out as a device alert when the person allows those. Not merged or released.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
+
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards. The app icon is bigger and the same size on every platform, with thin one-colour fireworks behind the wallet that the owner can turn off in the owner console. Platinum has a cleaner white and ice blue blend. The Apple and Google sign-in logos match in height.
+
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
+
+Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.
+
+## 2026-12-22 — device choices in Build Apple Production IPA
+
+Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. The called tests ask for no extra permission, and both workflow files pass a linter. Neither the new list nor its tests have run on GitHub yet.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) visual checks and build tool advisories
+
+Claude · [Package details, checks and rollback](engineering/updates/2026-12-22-build-tool-advisories.md) · [Companions](engineering/updates/2026-12-22-companion-look.md#checks). The visual checks bundle MOVO with their own tool, which did not know the new light files, so the first one failed. It now does. The same patched build packages as in #515 clear new advisories. The app is unchanged. Not merged, deployed or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) new look for the 3D companions
+
+Claude · [Details, checks and rollback](engineering/updates/2026-12-22-companion-look.md). The twelve optional 3D companions are matte, slimmer and friendlier, with smoother shoulders, hips and changes of expression. Blender works out their soft light and three.js draws them live. Phones that cannot keep up settle on a full-quality still. Widget pictures are sharper. The AI budget migration is recorded as applied. Real phones still have to confirm speed and battery. Not merged, deployed or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed Duo buttons, watch shortcuts and the open list
+
+Claude · [Evidence, merge conditions and rollback](engineering/updates/2026-12-22-movo2-finish.md) · [Plan status](MOVO_2_PLAN.md#delivery-tracker). The simulator showed the closed Duo's page buttons out of place; they are now removed from the strip instead of hidden in it. Watches gain Add income, Upcoming bills and Ask NasrinAI, which only open the phone's own pages. Sign-out no longer stops in a widget build without its App Group. The budget migration and the OpenRouter key limit must come before any merge. A slow picture export no longer fails an iPhone run whose tests all passed. Still a draft.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) closed iPhone Duo
+
+Claude · [Measurements, evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md#the-closed-phone). The first simulator run measured the closed phone. The tabs now stay below the camera, Back and the page's buttons sit above them, and bottom sheets keep their buttons in the same strip. The unsigned widget job moves to the Mac image that has Xcode 27.2, like the other iPhone jobs. The native part still needs a hosted run. Not merged or released.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Duo layout added
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-iphone-duo.md) · [Plan](superpowers/plans/2026-12-22-iphone-duo.md). On an open iPhone Duo, Transactions, Wallet, Menu and Settings show the list beside its detail, divided at the fold, and the bars sit where UIKit places them. Only an iPhone Duo host switches this on. A home screen widget still opens while a record sits beside its list. Page buttons inside the side bar are still to do, and closed and half-folded positions cannot be tested on the hosted simulator.
+
+## 2026-12-22 — [#504](https://github.com/nasrinaiv0/movo/pull/504) MOVO 2.0 brought up to date with main
+
+Claude · [Evidence and rollback](engineering/updates/2026-12-22-movo2-main-and-duo.md). `main` with #508 and #512 is merged into this draft. The released tab bar, sign-in and save rules are kept, with the MOVO 2.0 features on top. Four faults the merge would have hidden are fixed, including a profile-switching route that did not require an active login session. Not merged, deployed or released.
+
 ## 2026-12-23 — [#515](https://github.com/nasrinaiv0/movo/pull/515) frozen iPhone header and tab bar
 
 Claude · [Evidence and rollback](engineering/updates/2026-12-22-ios-loading-and-glass.md#frozen-native-bars-2026-12-23). The failed iPhone check found a real fault: for 27 seconds iOS took no update from MOVO, so the native header and tab bar showed the old page and tab taps were ignored. Tabs now open even while iOS is catching up. The likely cause is a slow Keychain read, so Keychain and Face ID calls no longer hold up the bars. The failed run did not record which call stalled. Needs a passing iPhone run. Not merged or released.
+
+## 2026-12-23 — every card style on iPhone
+
+Claude · branch `feat/iphone-card-styles-20261222`, for [#504](https://github.com/nasrinaiv0/movo/pull/504) · [Evidence and rollback](engineering/updates/2026-12-22-iphone-card-styles.md). Card Style on iPhone now offers all eight categories, Live and Premium included, with 54 pictures and loops MOVO draws itself. Pictures chosen on the web keep their saved id and show a MOVO picture of the same category. Mastercard and JCB icons, the whole word Visa, and loyalty card colours appear on iPhone. Full-size cards on the free plan are no longer drawn from the small tile picture, on any platform. No licensed or franchise art was added. Not merged or released.
 
 ## 2026-12-22 — [#515](https://github.com/nasrinaiv0/movo/pull/515) build tool security advisories
 
@@ -266,6 +318,85 @@ On main, [run 50674368336](https://github.com/nasrinaiv0/movo/actions/runs/50674
 
 Codex · [feat/finish-movo-ui-guide](engineering/updates/2026-12-21-movo-ui-guide.md) · [Base 13ec4c04](https://github.com/nasrinaiv0/movo/commit/13ec4c0451f14254b151173aeb6d534269b14c19). Reconciled the December 16 audit with main. Added the live tour alongside the compact video, Friends animation, glass, responsive Home, wider switches, store QR codes and localized copy. Local production build, typecheck, 2,550 Jest tests, 68 smoke harness tests, 74 layout checks, four live walkthroughs and 136 QR decodes passed. The linked update includes screenshots, security, paths and rollback. Reviewed #493, #504, #508 and #512. Coordinate first use and switches with #508. Remote checks and physical devices remain separate gates.
 
+## 2026-12-20 — Attach sent and received receipts to Owed to you
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Bind private receipts to new or existing advances and collections. Keep file retry separate from posting money.
+
+## 2026-12-20 — Keep the reviewed Siri metadata and cold launch checks in MOVO 2.0
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Integrated [#510](https://github.com/nasrinaiv0/movo/pull/510) and [#511](https://github.com/nasrinaiv0/movo/pull/511) into the [#504](https://github.com/nasrinaiv0/movo/pull/504) draft. The prior Android print fix passed all 16 workflows. Both intent count and reviewed copy are tested. Release controls remain intact.
+
+## 2026-12-20 — Close Android print documents explicitly and honor selected page ranges
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reproduced the Android print adapter compile failure. Switched to public page bounds and explicit document cleanup. Passed javac against public API 35. The simulator companion build passed on 14b2032.
+
+## 2026-12-20 — Retain the merged Apple build-number safeguards in the companion draft
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Synchronized [#509](https://github.com/nasrinaiv0/movo/pull/509), merged on 2026-12-20 as [bd78421](https://github.com/nasrinaiv0/movo/commit/bd784213c38703e2c6c8f9cda407e3c173736c4d). 104 Node, 33 Python and 12 wearable checks passed. No live release was started.
+
+## 2026-12-20 — Grow the financial garden and add rescue, goal timelines and private monthly reports
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added four Money lab tools with encrypted on-device preferences, audio and print controls. All 2,775 local tests passed. Inspected four languages on a tablet and narrow screens. Native print dialogs require devices.
+
+## 2026-12-20 — Bring the shared Apple environment and internal release checks into the companion draft
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Reconciled #506 and #507 with #504. The previous companion head passed all 16 workflows. Current main’s release behavior remains intact. Owner and dispatch tests passed locally. Build-number work stays in #509, separate from #493 and #508.
+
+## 2026-12-20 — Connect Money lab simulations to read-only bills and account-scoped projections
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added local Money weather, Purchase impact, Time machine and Digital twin with guarded opt-in and confirmed photo prices. All 2,764 local tests passed.
+
+## 2026-12-20 — Explain protected TestFlight holds without disclosing reviewer data
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Diagnosed the owner variable missing from run 19 and verified the remaining candidate checks offline. The upload was skipped.
+
+## 2026-12-20 — Connect six temporary budget sessions to the gallery and iOS Live Activities
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Added explicit spending and savings session controls, an encrypted baseline, a Home reminder and separate privacy-aware Live Activity delivery.
+
+## 2026-12-20 — Respond to Android tab releases immediately and shorten the iOS dock
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-20-movo-companion.md). Fixed a dropped tap after sliding. Removed the Android animation frame and timer wait and reduced the native iPhone dock from 62 to 52 pt with 44 pt hit targets.
+
+## 2026-12-19 — Stage WidgetKit, Live Activities and Control Center in an unsigned companion project
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added a separate Apple extension build, strict display packet validation, simulator CI and targeted plan dismissal confirmation in guest acceptance. Standard signed targets are unchanged.
+
+## 2026-12-19 — Build an account-scoped widget gallery and private Android provider
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Added 24 card models, opt-in delivery, a configurable Android widget, 72 static poses and a mixed-currency planning correction. See the [widget contract](../../docs/COMPANION_WIDGETS.md).
+
+## 2026-12-19 — Enforce a shared service-only budget for OpenRouter requests
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds a proposed US$10 UTC monthly maximum for three existing routes, an additive migration and isolated regression coverage. #493 remains independent.
+
+## 2026-12-19 — Extend authenticated Siri reviews and add private companion conversations
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 5 adds on-device answers, microphone controls, review-only dictation and confirmation for chat saves. 300 focused tests passed.
+
+## 2026-12-19 — Synchronize draft with PR 503
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include 364ebe8 from main, preserving both progress histories and all existing release protections.
+
+## 2026-12-19 — Synchronize draft with PR 505
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Include bf2b7e4 from main, preserving both progress histories and all existing release protections.
+
+## 2026-12-19 — Connect protected profile slots to native authentication and billing
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 implementation, configuration instructions and tests accompany the preceding review note.
+
+## 2026-12-19 — Authorize Platinum account switching and isolate native sign-in state
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phase 4 separates the proposed Platinum 2.0 edition from existing paid subscriptions. Native sign-ins, automation keys and the account transition are owner-scoped.
+
+## 2026-12-19 — Animate the Aries and Zodiac rigs with opt-in companion controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Phases 2 and 3 add 12 original skinned characters, animation controls and exportable assets. Existing photo, illustrated and paid selections remain available.
+
+## 2026-12-19 — Isolate planning responses and add companion power and precision controls
+
+Codex · [feat/movo-2-companions-20261219](engineering/updates/2026-12-19-movo-companion.md). Base b613c03 includes merged #502 with five passing workflows on 8b44eaa. Draft #493 remains independent. Audited the shared ledger, mascot and release entry points. Typecheck and 37 focused tests passed locally. No release or remote data changes.
 ## 2026-12-20 — Prevent ITMS-90626 and use generic automation names
 
 Codex · [codex/itms-90626-siri-descriptions](engineering/updates/2026-12-20-generic-automation.md). Fixed the rejected wallet description and updated automation labels, recipes, translations and guide media. Kept installed channels and duplicate checks. Added source and generated metadata checks and a 1.0.25 minimum. Local checks passed with 2,520 Jest, 125 Node and 140 Python tests plus 64 browser combinations. Three tests require macOS. Hosted builds, review and TestFlight processing remain pending. No signing or release. Open work in #493, #504 and #508 remains separate.

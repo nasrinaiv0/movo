@@ -24,9 +24,12 @@ test('the wallet action retains its installed identity and uses the reviewed int
   expect(wallet).toContain('"account": optionalField(card)');
 });
 
-test('all seven actions authenticate locally, open MOVO and use the expiring in-process inbox', () => {
+test('all nine actions authenticate locally, open MOVO and use the expiring in-process inbox', () => {
   const actions = swift.split(/struct \w+: AppIntent \{/).slice(1);
-  expect(actions).toHaveLength(7);
+  expect(actions).toHaveLength(9);
+  expect(swift).toContain('fields["requestID"] = request.id.uuidString.lowercased()');
+  expect(swift).toContain('intent: AskMOVOIntent()');
+  expect(swift).toContain('intent: OpenMOVOCompanionIntent()');
   for (const block of actions) {
     const body = block.split('\n}')[0];
     expect(body).toContain('.requiresLocalDeviceAuthentication');

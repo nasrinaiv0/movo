@@ -15,15 +15,19 @@ from xml.parsers.expat import ExpatError
 
 APP = 'com.nasrinai.movo'
 WATCH = APP + '.watchkitapp'
-COMBINED = 'iPhone + Apple Watch'
-PHONE_ONLY = 'iPhone only'
+WIDGET = APP + '.widgets'
+GROUP = 'group.' + APP
+COMBINED = 'iPhone + iPad + Duo + Apple Watch'
+PHONE_ONLY = 'iPhone + iPad + Duo'
 ATTEST = 'com.apple.developer.devicecheck.appattest-environment'
+GROUPS = 'com.apple.security.application-groups'
 PUBLIC_ENTITLEMENTS = frozenset({'application-identifier', 'com.apple.developer.team-identifier',
-                                 'get-task-allow', 'beta-reports-active', 'keychain-access-groups', ATTEST})
-PROFILE_KEYS = {APP: 'APPLE_APP_PROVISIONING_PROFILE_BASE64', WATCH: 'APPLE_WATCH_PROVISIONING_PROFILE_BASE64'}
+                                 'get-task-allow', 'beta-reports-active', 'keychain-access-groups', ATTEST, GROUPS})
+PROFILE_KEYS = {APP: 'APPLE_APP_PROVISIONING_PROFILE_BASE64', WATCH: 'APPLE_WATCH_PROVISIONING_PROFILE_BASE64',
+                WIDGET: 'APPLE_WIDGET_PROVISIONING_PROFILE_BASE64'}
 CERT = 'APPLE_DISTRIBUTION_CERTIFICATE_BASE64'
 PASSWORD = 'APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD'
-SECRET_NAMES = ['APPLE_TEAM_ID', CERT, PASSWORD, *PROFILE_KEYS.values()]
+SECRET_NAMES = ['APPLE_TEAM_ID', CERT, PASSWORD, PROFILE_KEYS[APP], PROFILE_KEYS[WATCH]]
 PROFILE_DIR = Path.home() / 'Library/Developer/Xcode/UserData/Provisioning Profiles'
 UUID = r'[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}'
 
@@ -37,14 +41,23 @@ def require(ok, message):
         raise Held(message)
 
 
-def ipa_bundles(target):
+def widgets_selected(env):
+    """The owner's explicit choice for this build. A typo must never quietly leave the widgets out."""
+    value = env.get('MOVO_INCLUDE_WIDGETS')
+    require(value in (None, 'true', 'false'), 'Invalid Home Screen widgets option.')
+    return value == 'true'
+
+
+def ipa_bundles(target, widgets=False):
     require(target in (COMBINED, PHONE_ONLY), 'Invalid IPA build target.')
-    return (APP, WATCH) if target == COMBINED else (APP,)
+    require(isinstance(widgets, bool), 'Invalid Home Screen widgets option.')
+    return ((APP, WATCH) if target == COMBINED else (APP,)) + ((WIDGET,) if widgets else ())
 
 
 def target_name(bundle):
-    require(bundle in (APP, WATCH), 'Unknown signing target.')
-    return bundle + (' (Watch companion)' if bundle == WATCH else ' (iPhone app)')
+    names = {APP: ' (iPhone app)', WATCH: ' (Watch companion)', WIDGET: ' (Home Screen widgets)'}
+    require(bundle in names, 'Unknown signing target.')
+    return bundle + names[bundle]
 
 
 def decode_dict(data, error):
@@ -71,11 +84,11 @@ def run(*command, error, data=None):
     return result.stdout
 
 
-def take_secrets(env, target=COMBINED):
-    bundles = ipa_bundles(target)
-    values = {k: env.pop(k, '') for k in SECRET_NAMES}
-    if WATCH not in bundles:
-        values.pop(PROFILE_KEYS[WATCH])
+def take_secrets(env, target=COMBINED, widgets=False):
+    bundles = ipa_bundles(target, widgets)
+    values = {k: env.pop(k, '') for k in [*SECRET_NAMES, PROFILE_KEYS[WIDGET]]}
+    for bundle in PROFILE_KEYS.keys() - set(bundles):
+        values.pop(PROFILE_KEYS[bundle])
     missing = [k for k, value in values.items() if not value.strip()]
     require(not missing, 'Missing GitHub secrets: ' + ', '.join(missing))
     require(re.fullmatch('[A-Z0-9]{10}', values['APPLE_TEAM_ID']), 'Invalid APPLE_TEAM_ID. Use the 10-character developer Team ID.')
@@ -103,7 +116,7 @@ def allows(grant, value):
     return type(grant) is type(value) and grant == value
 
 
-def validate_profile(p, bundle, team, fingerprint):
+def validate_profile(p, bundle, team, fingerprint, grouped=False):
     label = target_name(bundle) + ': '
     require(isinstance(p, dict), label + 'invalid provisioning profile.')
     require(isinstance(p.get('UUID'), str) and re.fullmatch(UUID, p['UUID']), label + 'invalid profile UUID.')
@@ -126,15 +139,25 @@ def validate_profile(p, bundle, team, fingerprint):
             label + 'profile does not include the signing certificate.')
     if bundle == APP:
         require(allows(ent.get(ATTEST), 'production'), label + 'profile does not allow production App Attest.')
+    # Turning the group on in Apple Developer adds it to every later App profile, also for a build without widgets.
+    # That build ignores it. A build with widgets needs exactly this group, and the Watch never uses it.
+    if grouped and bundle != WATCH:
+        require(ent.get(GROUPS) == [GROUP], label + 'profile does not share ' + GROUP
+                + '. Select it under App Groups for this identifier.')
     return p['UUID']
 
 
-def validate_entitlements(signed, profile, bundle, team):
+def validate_entitlements(signed, profile, bundle, team, grouped=False):
     label = target_name(bundle) + ': '
     require(signed.get('application-identifier') == team + '.' + bundle, label + 'signed application-identifier mismatch.')
     require(signed.get('com.apple.developer.team-identifier') == team, label + 'signed team-identifier mismatch.')
     require(signed.get('get-task-allow', False) is False, label + 'signed get-task-allow must not enable debugging.')
-    require(signed.get('beta-reports-active') is True, label + 'signed beta-reports-active must be true.')
+    # Xcode may leave this out of an extension. It must never turn it off.
+    require(signed.get('beta-reports-active', bundle == WIDGET) is True, label + 'signed beta-reports-active must be true.')
+    if grouped and bundle != WATCH:
+        require(signed.get(GROUPS) == [GROUP], label + 'signed App Group must be exactly ' + GROUP + '.')
+    else:
+        require(GROUPS not in signed, label + 'signed App Group without Home Screen widgets.')
     if bundle == APP:
         try:
             expected = decode_dict(Path('ios/App/App/AppAttest.entitlements').read_bytes(),
@@ -190,18 +213,18 @@ def export_options(team, fingerprint, profiles, requested):
     return options
 
 
-def install(work, target=COMBINED):
-    values = take_secrets(os.environ, target)
+def install(work, target=COMBINED, widgets=False):
+    values = take_secrets(os.environ, target, widgets)
     work.mkdir(mode=0o700)
     team = values['APPLE_TEAM_ID']
     fingerprint = install_identity(work, values)
     profiles = {}
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
-    for bundle in ipa_bundles(target):
+    for bundle in ipa_bundles(target, widgets):
         key = PROFILE_KEYS[bundle]
         source = work / (bundle + '.mobileprovision')
         source.write_bytes(values[key])
-        uuid = validate_profile(read_profile(source, bundle), bundle, team, fingerprint)
+        uuid = validate_profile(read_profile(source, bundle), bundle, team, fingerprint, widgets)
         destination = PROFILE_DIR / (uuid + '.mobileprovision')
         require(not destination.exists(), bundle + ': conflicting profile already installed.')
         (work / (uuid + '.installed')).touch()

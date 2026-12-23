@@ -3,6 +3,7 @@ package com.nasrinai.movo.wear;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -24,13 +25,13 @@ import com.google.common.util.concurrent.ListenableFuture;
 /**
  * Minimal privacy-first watch companion. No banking data, permission, login,
  * network call, or transaction mutation can occur on the watch.
- * A user tap hands a fixed, parameter-free URI to the paired Android phone.
+ * A user tap hands one of four fixed, parameter-free URIs to the paired Android phone.
  */
 public final class WearActivity extends Activity {
     private final int background = Color.BLACK;
     private final int foreground = Color.WHITE;
     private TextView status;
-    private Button quickLog;
+    private final Button[] actions = new Button[4];
     private ScrollView scroll;
     private LinearLayout body;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -39,10 +40,33 @@ public final class WearActivity extends Activity {
         if (request != null && !request.isDone()) {
             request.cancel(false);
             request = null;
-            quickLog.setEnabled(true);
+            setActionsEnabled(true);
             status.setText("Could not reach your phone. Open MOVO manually.");
         }
     };
+
+    private void setActionsEnabled(boolean enabled) {
+        for (Button action : actions) action.setEnabled(enabled);
+    }
+
+    // Fixed links only. The phone opens a blank entry or a page behind its own lock.
+    private Button action(String label, String description, String link, int fill, int gap) {
+        Button action = new Button(this);
+        action.setAllCaps(false);
+        action.setText(label);
+        action.setContentDescription(description);
+        action.setTextColor(Color.WHITE);
+        action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
+        action.setMinHeight(dp(48));
+        action.setTextSize(14);
+        action.setPadding(dp(8), dp(12), dp(8), dp(12));
+        action.setOnClickListener(v -> openOnPhone(link));
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        layout.topMargin = gap;
+        body.addView(action, layout);
+        return action;
+    }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
@@ -92,18 +116,8 @@ public final class WearActivity extends Activity {
         subtitle.setPadding(0, dp(5), 0, dp(14));
         body.addView(subtitle);
 
-        quickLog = new Button(this);
-        quickLog.setAllCaps(false);
-        quickLog.setText("Quick Log on phone");
-        quickLog.setContentDescription("Open MOVO Quick Log on your paired Android phone");
-        quickLog.setTextColor(Color.WHITE);
-        quickLog.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(9, 107, 58)));
-        quickLog.setMinHeight(dp(48));
-        quickLog.setTextSize(14);
-        quickLog.setPadding(dp(8), dp(12), dp(8), dp(12));
-        quickLog.setOnClickListener(v -> openOnPhone());
-        body.addView(quickLog, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        actions[0] = action("Quick Log on phone", "Open MOVO Quick Log on your paired Android phone",
+                "movo://wear-log", Color.rgb(9, 107, 58), 0);
 
         status = new TextView(this);
         status.setText(state == null ? "Your financial data stays on your phone." : state.getString("status", "Open MOVO manually on your phone."));
@@ -112,6 +126,14 @@ public final class WearActivity extends Activity {
         status.setGravity(Gravity.CENTER);
         status.setPadding(0, dp(13), 0, 0);
         body.addView(status);
+
+        int quiet = Color.rgb(38, 44, 41);
+        actions[1] = action("Add income", "Add income in MOVO on your paired Android phone",
+                "movo://wear-log/income", quiet, dp(13));
+        actions[2] = action("Upcoming bills", "Open upcoming bills in MOVO on your paired Android phone",
+                "movo://wear-log/bills", quiet, dp(6));
+        actions[3] = action("Ask NasrinAI", "Ask NasrinAI in MOVO on your paired Android phone",
+                "movo://wear-log/ask", quiet, dp(6));
 
         scroll.addView(body);
         root.addView(scroll, new SwipeDismissFrameLayout.LayoutParams(
@@ -152,17 +174,19 @@ public final class WearActivity extends Activity {
         super.onDestroy();
     }
 
-    private void openOnPhone() {
+    private void openOnPhone(String link) {
         if (request != null) return;
-        quickLog.setEnabled(false);
+        setActionsEnabled(false);
         status.setText("Connecting to phone…");
-        Intent handoff = new Intent(Intent.ACTION_VIEW, Uri.parse("movo://wear-log"))
+        // The message sits under Quick Log: bring it into view when a lower button was tapped.
+        status.requestRectangleOnScreen(new Rect(0, 0, status.getWidth(), status.getHeight()));
+        Intent handoff = new Intent(Intent.ACTION_VIEW, Uri.parse(link))
                 .addCategory(Intent.CATEGORY_BROWSABLE);
         final ListenableFuture<Void> pending;
         try {
             pending = new RemoteActivityHelper(this, getMainExecutor()).startRemoteActivity(handoff, null);
         } catch (RuntimeException error) {
-            quickLog.setEnabled(true);
+            setActionsEnabled(true);
             status.setText("Could not reach your phone. Open MOVO manually.");
             return;
         }
@@ -172,7 +196,7 @@ public final class WearActivity extends Activity {
             if (isFinishing() || isDestroyed() || request != pending) return;
             handler.removeCallbacks(requestTimeout);
             request = null;
-            quickLog.setEnabled(true);
+            setActionsEnabled(true);
             try {
                 pending.get();
                 status.setText("Continue in MOVO on your phone.");

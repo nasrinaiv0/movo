@@ -9,9 +9,9 @@ import sys
 import tempfile
 
 from release import (NOTICE_SOURCE, PROJECT, app_paths, check_companion, check_disclosures, check_info,
-                     file_sha256, ios_toolchain, verify_resources)
+                     file_sha256, ios_toolchain, verify_resources, verify_widgets)
 from intent_metadata import check_intents
-from signing import WATCH, Held, ipa_bundles, require
+from signing import WATCH, WIDGET, Held, ipa_bundles, require, widgets_selected
 
 
 def xcodebuild(*args):
@@ -49,18 +49,19 @@ def build_watch(temp):
                '-destination', 'generic/platform=watchOS Simulator', 'SYMROOT=' + str(temp / 'build'),
                'OBJROOT=' + str(temp / 'intermediates'), 'CONFIGURATION_BUILD_DIR=' + str(products))
     check_watch_product(products)
-    return ('Apple Watch only · test-only. Verified MOVOWatch.app for watchOS Simulator. '
+    return ('Apple Watch · test-only. Verified MOVOWatch.app for watchOS Simulator. '
             'This companion depends on MOVO for iPhone. No iPhone archive, IPA or delivery.')
 
 
-def check_ios_project(temp, target):
+def check_ios_project(temp, target, widgets=False):
     """Exercise the same staged project and inspect both Release layouts in PR CI."""
-    bundles = ipa_bundles(target)
+    bundles = ipa_bundles(target, widgets)
     versions = set(re.findall(r'MARKETING_VERSION = ([0-9.]+);', (PROJECT / 'project.pbxproj').read_text()))
     require(len(versions) == 1, 'Expected a common native marketing version.')
     version = versions.pop()
     subprocess.run(['node', 'scripts/apple-release/project.cjs'], check=True,
-                   env={**os.environ, 'MOVO_BUILD_TARGET': target, 'VERSION': version, 'RUNNER_TEMP': str(temp)})
+                   env={**os.environ, 'MOVO_BUILD_TARGET': target, 'MOVO_INCLUDE_WIDGETS': str(widgets).lower(),
+                        'VERSION': version, 'RUNNER_TEMP': str(temp)})
     native = temp / 'movo-native'
     derived = temp / 'DerivedData'
     xcodebuild('-project', native / PROJECT, '-scheme', 'App', '-configuration', 'Release',
@@ -68,14 +69,16 @@ def check_ios_project(temp, target):
                '-derivedDataPath', derived, 'MOVO_BUILD=1')
     products = derived / 'Build/Products'
     if WATCH not in bundles:
-        require(not any(products.rglob('MOVOWatch.app')), 'iPhone only unexpectedly compiled MOVOWatch.')
+        require(not any(products.rglob('MOVOWatch.app')), 'The build without Apple Watch compiled MOVOWatch.')
     # Xcode also stages intermediate products beside App.app. Only the app
     # tree would enter Payload, so inspect that tree in a fresh directory.
     phone = temp / 'Payload/App.app'
     shutil.copytree(products / 'Release-iphoneos/App.app', phone, symlinks=True)
-    for folder, bundle in app_paths(phone, target):
+    for folder, bundle in app_paths(phone, target, widgets):
         check_info(plistlib.loads((folder / 'Info.plist').read_bytes()), bundle, version, '1')
-        require((folder / 'Assets.car').is_file(), 'Missing compiled release artwork.')
+        require(bundle == WIDGET or (folder / 'Assets.car').is_file(), 'Missing compiled release artwork.')
+    if widgets:
+        verify_widgets(phone)
     check_intents(phone, compiled=True)
     count = verify_resources(phone)
     check_disclosures(plistlib.loads((phone / 'Info.plist').read_bytes()),
@@ -90,7 +93,7 @@ if __name__ == '__main__':
         with tempfile.TemporaryDirectory(dir=os.environ['RUNNER_TEMP']) as directory:
             root = Path(directory)
             result = (build_watch(root) if sys.argv[1] == 'watch'
-                      else check_ios_project(root, os.environ['MOVO_BUILD_TARGET']))
+                      else check_ios_project(root, os.environ['MOVO_BUILD_TARGET'], widgets_selected(os.environ)))
         print(result)
         if os.environ.get('GITHUB_STEP_SUMMARY'):
             with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:

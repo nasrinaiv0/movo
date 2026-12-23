@@ -204,7 +204,7 @@ const SHEET_FLICK_SPEED = 0.55; // px per ms, measured over the last pointer mov
 const SHEET_FLICK_WINDOW_MS = 100;
 const SHEET_SETTLE = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
 
-export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false }) {
+export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false, column = false }) {
   const [closing, setClosing] = useState(false);
   const [dy, setDy] = useState(0);
   const drag = useRef(null);
@@ -215,7 +215,7 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   const backdropRef = useRef(null);
   const glassRef = useRef(null);
   // iOS app: the sheet stays invisible for a frame or two while the page behind it is captured for the native glass.
-  const [capturing, setCapturing] = useState(() => !floating && sheetGlassSupported());
+  const [capturing, setCapturing] = useState(() => !floating && !column && sheetGlassSupported());
   // Screen entrances create stacking contexts. Mount over the app shell so every
   // sheet can cover navigation while still inheriting MOVO's theme and direction.
   const [host] = useState(() => inline || typeof document === 'undefined' ? null : document.querySelector('.movo-app'));
@@ -239,13 +239,15 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     if (closing || closeTimer.current !== null) return;
     const offset = stopSettle();
     if (offset) setDy(offset);
-    if (!canAnimate()) { onClose(); return; }
+    if (column || !canAnimate()) { onClose(); return; }
     setClosing(true);
     closeTimer.current = setTimeout(onClose, 230);
   };
+  // As a column (iPhone Duo, open) the same element sits beside its list: not modal, so it takes no focus, keyboard
+  // trap, Back layer or scroll lock. Folding the phone turns it back into a sheet without losing its state.
   useEffect(() => {
     const dialog = dialogRef.current;
-    if (!dialog) return undefined;
+    if (!dialog || column) return undefined;
     const controls = scope => Array.from(scope.querySelectorAll(
       'a[href],button,input,select,textarea,summary,[tabindex]'
     )).filter(element => element.tabIndex >= 0 && !element.matches(':disabled, input[type="hidden"]') &&
@@ -297,16 +299,16 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
       const previous = previousFocusRef.current;
       if (previous && previous !== document.body && previous.isConnected && typeof previous.focus === 'function') previous.focus({ preventScroll: true });
     };
-  }, []);
+  }, [column]);
   // The page behind a modal sheet stays still; inline sheets are part of the page.
-  useEffect(() => (inline ? undefined : lockPageScroll()), []); // mount-only: a sheet never switches between inline and modal
+  useEffect(() => (inline || column ? undefined : lockPageScroll()), [column]); // a sheet never switches between inline and modal
   useEffect(() => {
     // Floating Quick Add has separate native button surfaces and no sheet panel.
-    if (floating) return undefined;
+    if (floating || column) return undefined;
     const glass = openSheetGlass({ sheet: dialogRef.current, backdrop: backdropRef.current, reveal: () => setCapturing(false) });
     glassRef.current = glass;
     return () => { glassRef.current = null; glass.release(); };
-  }, []); // mount-only: the sheet and backdrop nodes live as long as this component
+  }, [column]); // the sheet and backdrop nodes live as long as this component
   // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
   useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0 || settling); }, [closing, dy, settling]);
   closeRef.current = close;
@@ -344,10 +346,10 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     const speed = elapsed > 0 ? (dy - first.dy) / elapsed : 0;
     if (dy > SHEET_DISMISS_DISTANCE || (dy > SHEET_FLICK_DISTANCE && speed > SHEET_FLICK_SPEED)) close(); else settle();
   };
-  const sheet = <div ref={backdropRef} data-glass-capture={capturing ? '' : undefined} className={`sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
-    <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role="dialog" aria-modal="true" aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && !floating && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
-      {!hideClose && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
+  const sheet = <div ref={backdropRef} data-glass-capture={capturing && !column ? '' : undefined} className={column ? 'detail-column' : `sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (!column && e.target === e.currentTarget) close(); }}>
+    <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center && !column ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role={column ? 'region' : 'dialog'} aria-modal={column ? undefined : 'true'} aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
+      {!center && !floating && !column && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
+      {!hideClose && !column && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}
       {typeof children === 'function' ? children(close) : children}
@@ -411,19 +413,19 @@ export function Legend({ data }) {
   return <ul className="legend">{data.map((d, i) => <li key={d.key} style={{ '--i': i }}><i style={{ background: d.color }} /><span>{tr(d.key)}</span><b>{d.percent}%</b></li>)}</ul>;
 }
 
-export function TransactionRow({ t, show, refDate, chip, onOpen, accountLabel, timeOnly, afterBalances, tag = '' }) {
+export function TransactionRow({ t, show, selected = false, refDate, chip, onOpen, accountLabel, timeOnly, afterBalances, tag = '' }) {
   const meta = `${timeOnly ? '' : `${relativeDay(t.date, refDate)}, `}${timeLabel(t.date)} • ${accountLabel || t.method || t.accountName}`;
   const cls = t.type === 'income' ? 'pos' : '';
   // A record with no exchange rate to the home currency shows its own amount and currency.
   const amountText = t.unconvertible ? signed(t.type, t.origAmount, t.origCurrency) : signed(t.type, t.amount, t.currency);
   const afterAccessible = show && Array.isArray(afterBalances) ? afterBalances.map(entry =>
     tr(entry.label) + ' ' + entry.accountName + ': ' + money(entry.value, entry.currency)).join('; ') : '';
-  return <button type="button" className={`tx-row${isFresh(t.id) ? ' tx-fresh' : ''}`} aria-label={show ? `${t.merchant}, ${amountText}` : t.merchant} aria-description={afterAccessible || undefined} onClick={() => onOpen?.(t)}>
+  return <button type="button" className={`tx-row${isFresh(t.id) ? ' tx-fresh' : ''}`} aria-label={show ? `${t.merchant}, ${amountText}` : t.merchant} aria-description={afterAccessible || undefined} aria-current={selected || undefined} onClick={() => onOpen?.(t)}>
     <span className="tx-logo">
       <BrandLogo src={t.type === 'transfer' ? null : merchantLogoUrl(t.merchant)} className="tile tile-logo" size={44} />
       {(() => { const c = categoryOf(t.type === 'income' || t.type === 'transfer' ? t.type : t.categoryId || t.category); return <span className={`tx-cat-badge tone-${c.tone}`} title={tr(c.label)} aria-hidden="true"><Icon name={c.icon} size={11} strokeWidth={2.4} /></span>; })()}
     </span>
-    <span className="tx-main"><strong>{t.merchant}</strong><small>{tag && <em className="tx-auto-tag">{tag}</em>}{meta}</small></span>
+    <span className="tx-main"><strong dir="auto">{t.merchant}</strong><small>{tag && <em className="tx-auto-tag">{tag}</em>}{meta}</small></span>
     <span className="tx-side">
       <b className={cls}>{shown(show, amountText)}</b>
       {Array.isArray(afterBalances) && afterBalances.length > 0 && <span className="tx-after-balances">
