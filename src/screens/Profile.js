@@ -138,6 +138,9 @@ export default function Profile({ c }) {
   </>;
 }
 
+// The flag beside the phone number follows Settings → Country or region.
+const countryFlag = code => String.fromCodePoint(...[...(/^[A-Z]{2}$/.test(code || '') ? code : 'PH')].map(letter => 0x1F1A5 + letter.charCodeAt(0)));
+
 export function EditProfile({ c }) {
   const { user, prefs, setPref, go, session } = c;
   const [draft, setDraft] = useState(() => ({
@@ -194,10 +197,13 @@ export function EditProfile({ c }) {
   };
   const field = (label, key, value, readOnly, extra, maxLength) => <label className={`ep-field${readOnly ? ' is-readonly' : ''}`}><span className="ep-label">{tr(label)}</span>
     <span className="ep-value">{extra}<input aria-label={label} value={value} readOnly={readOnly} maxLength={maxLength} onChange={e => setDraft(current => ({ ...current, [key]: e.target.value }))} /></span></label>;
-  const google = session?.user?.app_metadata?.provider === 'google';
+  const meta = session?.user?.app_metadata;
+  const linked = name => meta?.provider === name || !!meta?.providers?.includes?.(name);
+  const google = linked('google');
+  const apple = linked('apple');
   const providers = [
     ['mail', 'Google', google ? maskEmail(session.user.email) : c.supabaseConfigured ? tr('Google sign-in is available') : tr('Google sign-in is not configured'), google ? 'on' : 'off'],
-    ['phone', 'Apple', tr('Apple sign-in is not available in MOVO yet'), 'na'],
+    ['phone', 'Apple', apple ? maskEmail(session.user.email) : c.supabaseConfigured ? tr('Apple sign-in is available') : tr('Apple sign-in is not available in MOVO yet'), apple ? 'on' : c.supabaseConfigured ? 'off' : 'na'],
     ['message', 'Facebook', tr('Facebook sign-in is not available in MOVO yet'), 'na'],
   ];
   return <>
@@ -222,7 +228,7 @@ export function EditProfile({ c }) {
       <form id="movo-profile-form" className="card ep-card" onSubmit={saveProfile} noValidate>
         {field('Full Name', 'profileName', draft.profileName, false, undefined, 100)}
         {field('Email', 'email', maskEmail(user.email), true)}
-        {field('Phone Number', 'phone', draft.phone, false, <span className="flag">🇵🇭</span>, 40)}
+        {field('Phone Number', 'phone', draft.phone, false, <span className="flag" aria-hidden="true">{countryFlag(c.prefs?.country)}</span>, 40)}
         {field('Location', 'location', draft.location, false, <Icon name="pin" size={17} />, 100)}
       </form>
       {error && <p className="form-error" role="alert">{error}</p>}

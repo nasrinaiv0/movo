@@ -1,0 +1,81 @@
+/* ---------- One-time code (owner, 2026-12-23) ----------
+   Six boxes, one highlight that glides from box to box, and a success moment. Every edge is a hairline: no thick line
+   under a box. Digits read left to right in every language. Ease-out only; transform, opacity and clip-path only. */
+.auth-otp {
+  --gap: 7px; --code-ease: cubic-bezier(.22,.8,.3,1);
+  position: relative; display: block; direction: ltr;
+}
+.auth-otp-boxes { position: relative; display: grid; grid-template-columns: repeat(var(--slots, 6), minmax(0, 1fr)); gap: var(--gap); }
+.auth-otp-box {
+  display: grid; place-items: center; height: 50px; min-width: 0; box-sizing: border-box;
+  border: var(--hair, .25px) solid color-mix(in srgb, var(--text, #171923) 16%, transparent); border-radius: 14px;
+  background: var(--field, #f1f2f5); color: var(--text, #171923);
+  font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums;
+  animation: code-box-in .36s var(--code-ease) both; animation-delay: calc(var(--i, 0) * 40ms);
+  transition: background-color .2s ease-out, border-color .2s ease-out;
+}
+.auth-otp-box.filled {
+  border-color: color-mix(in srgb, var(--accent, #10a866) 42%, transparent);
+  background: color-mix(in srgb, var(--accent, #10a866) 11%, var(--field, #f1f2f5));
+}
+.auth-otp-box b { font-weight: inherit; animation: code-digit-in .24s var(--code-ease) both; }
+
+/* The highlight is one element, so the eye follows it to the next box. */
+.auth-otp-glide {
+  position: absolute; top: 0; bottom: 0; left: 0; display: grid; place-items: center; box-sizing: border-box; pointer-events: none;
+  width: calc((100% - (var(--slots, 6) - 1) * var(--gap)) / var(--slots, 6));
+  transform: translateX(calc(var(--at, 0) * (100% + var(--gap))));
+  border: var(--hair, .25px) solid var(--accent, #10a866); border-radius: 14px;
+  background: color-mix(in srgb, var(--accent, #10a866) 9%, transparent);
+  opacity: 0; transition: transform .26s var(--code-ease), opacity .18s ease-out;
+}
+.auth-otp-glide::after { content: ''; width: 1.5px; height: 42%; border-radius: 1px; background: var(--accent-ink, var(--accent, #10a866)); }
+.auth-otp:focus-within .auth-otp-glide:not(.is-done) { opacity: 1; }
+
+.auth-otp.is-checking .auth-otp-box { animation: code-wave .7s ease-out both; animation-delay: calc(var(--i, 0) * 60ms); }
+.auth-otp.has-error .auth-otp-boxes { animation: code-refuse .34s ease-out; }
+.auth-otp.has-error .auth-otp-box { border-color: color-mix(in srgb, #e5484d 45%, transparent); background: color-mix(in srgb, #e5484d 10%, var(--field, #f1f2f5)); }
+
+/* The real field: invisible but focusable, with no line, ring or autofill colour of its own. */
+.auth-otp .auth-otp-input.auth-otp-input.auth-otp-input,
+.auth-otp .auth-otp-input.auth-otp-input.auth-otp-input:focus {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0;
+  border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important;
+  color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; letter-spacing: 0; opacity: 1;
+}
+.auth-otp .auth-otp-input.auth-otp-input:autofill { transition: background-color 86400s; }
+@media (max-width: 360px) { .auth-otp { --gap: 6px; } .auth-otp-box { height: 46px; font-size: 19px; } }
+@media (forced-colors: active) { .auth-otp:focus-within .auth-otp-glide { opacity: 1; border: 2px solid Highlight; } }
+
+/* ---------- Success: the boxes gather into one circle, then the check is drawn. Placed by lib/codeSuccess.js. ---------- */
+.code-success { --code-ease: cubic-bezier(.22,.8,.3,1); position: fixed; inset: 0; z-index: 9999; pointer-events: none; animation: code-leave .16s ease-in .74s both; }
+.code-success > i { position: fixed; border-radius: 14px; background: var(--accent, #10a866); animation: code-gather .4s var(--code-ease) both; animation-delay: calc(var(--i, 0) * 16ms); }
+.code-success > b {
+  position: fixed; left: var(--x); top: var(--y); display: grid; place-items: center; width: 58px; height: 58px; margin: -29px 0 0 -29px;
+  border-radius: 50%; background: var(--accent, #10a866); color: var(--on-accent, #fff); animation: code-badge .34s var(--code-ease) .24s both;
+}
+.code-success > b::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--accent, #10a866); opacity: 0; animation: code-halo .46s ease-out .36s; }
+.code-success svg { position: relative; width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; animation: code-draw .26s ease-out .42s both; }
+.code-success.is-still, .code-success.is-still * { animation: none; }
+
+/* The tick plays alone: the opening logo waits for it, then fades in. If MOVO has something to say instead (it could
+   not reach the server, for example), the message wins and the tick goes at once. */
+.movo-session-splash > * { transition: opacity .32s ease-out; }
+body:has(> .code-success) .movo-session-splash > * { opacity: 0 !important; }
+body:has(.movo-restore) > .code-success { display: none; }
+
+@keyframes code-box-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes code-digit-in { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: none; } }
+@keyframes code-wave { 0% { transform: none; } 40% { transform: translateY(-4px); } 100% { transform: none; } }
+@keyframes code-refuse { 0% { transform: none; } 25% { transform: translateX(-5px); } 60% { transform: translateX(3px); } 100% { transform: none; } }
+@keyframes code-gather { 0% { opacity: 0; transform: none; } 25% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--to)) scale(.7); } }
+@keyframes code-badge { from { opacity: 0; transform: scale(.62); } to { opacity: 1; transform: none; } }
+@keyframes code-halo { from { opacity: .24; transform: none; } to { opacity: 0; transform: scale(1.65); } }
+@keyframes code-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes code-leave { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .auth-otp-box, .auth-otp-box b, .auth-otp.is-checking .auth-otp-box, .auth-otp.has-error .auth-otp-boxes { animation: none; }
+  .auth-otp-box, .auth-otp-glide { transition: none; }
+}
+html.ios-reduce-motion :is(.auth-otp-box, .auth-otp-box b, .auth-otp-boxes) { animation: none !important; }
+html.ios-reduce-motion .auth-otp-glide { transition: none; }

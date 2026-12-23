@@ -3,9 +3,9 @@
 These tasks cannot be completed by changing application code alone. They remain release gates.
 
 ## Business and legal identity
-- [ ] Decide the legal operator (individual/sole proprietor or registered entity).
-- [ ] Complete applicable DTI or SEC registration and local permits.
-- [ ] Complete BIR registration, tax setup, books, and compliant invoicing.
+- [x] Decide the legal operator: a solo developer trading as a sole proprietor (owner, 2026-12-23).
+- [x] DTI business name registration: the owner showed the certificate on 2026-12-23. The certificate and its numbers stay out of this repository.
+- Local permit and BIR papers: the owner decided on 2026-12-23 not to include them in MOVO or in this list (starting out, solo, no physical office). They were neither provided nor checked here, and nothing in MOVO claims them.
 - [ ] Confirm DTI Philippine E-Commerce Trustmark applicability and complete any required registration.
 - [ ] Name the Data Protection Officer and complete applicable NPC registration.
 - [ ] Complete a formal Privacy Impact Assessment and approve retention schedules.

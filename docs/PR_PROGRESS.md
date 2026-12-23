@@ -1,3 +1,7 @@
+## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
+
+Claude · [Findings, evidence and rollback](engineering/updates/2026-12-23-screen-audit.md). Every screen was checked in light, dark, Arabic and the largest text, for iPhone and web. Eight faults are fixed, including Apple sign-in showing as not connected and the scan button pushed off the Add transaction sheet. The field being typed in has one very thin line all round instead of a thick line below. The emailed code has a gliding highlight and a tick when it is accepted. Not merged or released.
+
 ## 2026-12-22 — device choices in Build Apple Production IPA
 
 Claude · branch `feat/apple-device-dropdown-20261222` · [Evidence and rollback](engineering/updates/2026-12-22-apple-device-dropdown.md). The list now names iPhone, iPad, Duo and Apple Watch. The two signed builds keep their contents under clearer names, because MOVO is one app for iPhone, iPad and Duo. New test-only choices check one device or all of them in the simulator. Not merged. The called tests ask for no extra permission, and both workflow files pass a linter. Neither the new list nor its tests have run on GitHub yet.

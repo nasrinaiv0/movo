@@ -6,12 +6,13 @@ import { PLAN_LABELS, effectivePlan } from '../lib/planAccess';
 import PlanBadge from '../components/PlanBadge';
 import { STORE_OFFER_CHANGED, displayStoreProducts } from '../lib/storeProducts';
 import { catalogAction } from '../lib/storeOperationQueue';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Browser } from '@capacitor/browser';
 import Icon, { NasrinMark } from '../components/Icon';
 import { SubHeader, Toggle, Sheet } from '../components/ui';
 import { t as tr } from '../lib/i18n';
 import { longDate, money } from '../lib/format';
+import { scrollAppTo } from '../lib/appScroll';
 import { countryName } from '../lib/regions';
 import { mascotTheme } from '../lib/mascotTheme';
 import { SCENERIES, BACKGROUNDS, WINTER, SEASON_TILES, isWinter, PHOTO, toSceneryPhoto } from '../lib/scenery';
@@ -338,13 +339,13 @@ export default function Settings({ c, onOpenWebUpdate }) {
     ] },
     { title: tr('Appearance'), rows: [
       { guide: 'appearance', icon: 'palette', title: tr('Theme'), sub: tr('Light, Dark or Custom'), onClick: () => go('Appearance') },
-      { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance') },
-      { icon: 'layers', title: tr('Depth and shadows'), sub: `${tr(depthLabel(prefs.depth))} · ${depthOf(prefs.depth)}%`, onClick: () => go('Appearance') },
-      { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance') },
+      { icon: 'drop', title: tr('Liquid Glass'), sub: tr('Choose how clear the glass looks'), onClick: () => go('Appearance', { section: 'glass' }) },
+      { icon: 'layers', title: tr('Depth and shadows'), sub: `${tr(depthLabel(prefs.depth))} · ${depthOf(prefs.depth)}%`, onClick: () => go('Appearance', { section: 'depth' }) },
+      { icon: 'book', title: tr('Text size & font'), sub: `${tr(fontStyleOf(prefs.fontStyle).label)} · ${tr((FONT_SIZES.find(s => s.key === prefs.fontSize) || FONT_SIZES[1]).label)}`, onClick: () => go('Appearance', { section: 'text' }) },
       { icon: 'pin', title: tr('Country or region'), sub: c.country ? countryName(c.country, c.lang?.locale) : tr('Not set'), onClick: () => c.openCountry?.() },
       { icon: 'globe', title: tr('Language'), sub: c.lang?.name || 'English', onClick: () => c.openLanguage?.() },
       { icon: 'coin', title: tr('Home Currency'), sub: `${c.base || 'PHP'} · totals, budgets and charts`, onClick: () => c.openCurrency?.() },
-      { icon: 'layout', title: tr('Display & Layout'), sub: tr('Customize your experience'), onClick: () => go('Appearance') },
+      { icon: 'layout', title: tr('Display & Layout'), sub: tr('Customize your experience'), onClick: () => go('Appearance', { section: 'layout' }) },
     ] },
     { title: tr('Notifications'), rows: [
       { icon: 'bell', title: tr('Push Notifications'), sub: pushSupported() ? tr('Alerts on this device for renewals, limits and monthly reports.') : tr('This browser cannot show alerts. On iPhone, add Movo to your Home Screen first.'), toggle: 'push' },
@@ -584,11 +585,17 @@ function DepthSetting({ c: { prefs, setPref } }) {
   </section>;
 }
 
-export function Appearance({ c }) {
+export function Appearance({ c, visit }) {
   const { prefs, setPref, go } = c;
+  const groups = useRef(null);
+  // A Settings row opens its own section, placed where the first one sits on an unscrolled page (clear of any header).
+  useLayoutEffect(() => {
+    const target = visit?.section && groups.current?.querySelector(`[data-section="${visit.section}"]`);
+    if (target) scrollAppTo(target.getBoundingClientRect().top - groups.current.firstElementChild.getBoundingClientRect().top);
+  }, [visit]);
   return <>
     <SubHeader title={tr('Appearance')} className="settings-toolbar" onBack={() => go('Settings')} />
-    <div className="settings-groups appearance-groups">
+    <div className="settings-groups appearance-groups" ref={groups}>
       <section className="settings-group">
         <h2 className="group-title">{tr('Theme')}</h2>
         <div className="appearance-theme-section"><ThemePicker c={c} />
@@ -599,7 +606,7 @@ export function Appearance({ c }) {
         <h2 className="group-title">{tr('App icon')}</h2>
         <AppIconPicker c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="glass">
         <h2 className="group-title">{tr('Liquid Glass')}</h2>
         <section className="card pad glass-settings">
           <div className="glass-head"><span className="menu-main"><strong>{tr('Liquid Glass')}</strong><small>{tr('Translucent, light-bending surfaces')}</small></span><Toggle checked={prefs.glass} onChange={v => setPref('glass', v)} label={tr('Liquid Glass')} /></div>
@@ -610,7 +617,7 @@ export function Appearance({ c }) {
           <div className="glass-head glass-fx-row"><span className="menu-main"><strong>{tr('Glass effect')}</strong><small>{tr('Light along glass edges')}</small></span><Toggle checked={!!(prefs.glass && prefs.glassEffect)} disabled={!prefs.glass} reason={tr('Turn on Liquid Glass first')} onChange={v => setPref('glassEffect', v)} label={tr('Glass effect')} /></div>
         </section>
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="depth">
         <h2 className="group-title">{tr('Depth and shadows')}</h2>
         <DepthSetting c={c} />
       </section>
@@ -622,11 +629,11 @@ export function Appearance({ c }) {
         <h2 className="group-title">{tr('Background')}</h2>
         <SceneryPicker c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="text">
         <h2 className="group-title">{tr('Text')}</h2>
         <TextSettings c={c} />
       </section>
-      <section className="settings-group">
+      <section className="settings-group" data-section="layout">
         <h2 className="group-title">{tr('Display & Layout')}</h2>
         <section className="card menu-card">
           <Row icon="layout" title={tr('Compact Mode')} sub={tr('Show more content')} chevron={false} right={<Toggle checked={prefs.compact} onChange={v => setPref('compact', v)} label={tr('Compact Mode')} />} />
