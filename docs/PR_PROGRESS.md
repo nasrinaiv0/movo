@@ -60,7 +60,9 @@ Codex · [`fix/ipa-widget-delivery-fixture`](https://github.com/nasrinaiv0/movo/
 
 ## 2026-12-23 — React 19 and liquid glass on the web and Android (local sample)
 
-Claude · branch `spike/liquid-glass-20261223` · [Brief, checks and rollback](engineering/updates/2026-12-23-react-19-and-liquid-glass.md). MOVO runs on React 19, and the bottom bar, sheets, close buttons and primary actions can be drawn by `@moerat/liquid-glass`, without rims, colour fringes or bounce. Sheets can be pulled down by their content, dropdowns open as a glass menu, and the bottom bar's selection lifts into a magnifying lens while held. The iPhone app is untouched. Waits for the owner's choice of look and for a check on real phones.
+Claude · branch `feat/liquid-glass-web-android-20261223` · [Brief, checks and rollback](engineering/updates/2026-12-23-react-19-and-liquid-glass.md). MOVO runs on React 19, and the bottom bar, sheets, close buttons and primary actions can be drawn by `@moerat/liquid-glass`, without rims, colour fringes or bounce. Sheets can be pulled down by their content, dropdowns open as a glass menu, and the bottom bar's selection lifts into a magnifying lens while held. The iPhone app is untouched. Waits for the owner's choice of look and for a check on real phones.
+
+Alerts are glass too, a switch or slider thumb turns clear while held, and the bar at rest is the page's own so a slow phone can't show the wrong tab. The slider is not filmed yet.
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
 

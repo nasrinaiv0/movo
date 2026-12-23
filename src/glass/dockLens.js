@@ -1,5 +1,5 @@
-// The bottom bar's selection drawn by the glass engine: a quiet pill at rest that lifts into a clear, magnifying lens
-// while a finger holds it, as in UIKit's tab bar. lib/dockGlide.js still decides where the selection goes; it finds
+// The bottom bar's selection while a finger holds it: the engine lifts the quiet pill into a clear, magnifying lens, as
+// in UIKit's tab bar. At rest the page's own pill and icons show, so a slow phone can never lose them. lib/dockGlide.js still decides where the selection goes; it finds
 // this driver on the pill (`_movoLens`) and hands it the drawing.
 
 /** A computed CSS colour as the engine's 0..1 channels; null for anything it cannot read. */
@@ -16,6 +16,9 @@ export function dockSegments(pill, count, rtl) {
 }
 
 const RESTING_PILL = [0.47, 0.47, 0.5, 0.16];
+// An invisible trace of the pill at rest makes the engine compile its lens program up front; without any pill it would
+// start on the first touch, and the first lens would come late.
+const TRACE = 0.0015;
 const restingIndex = pill => Number.parseInt(pill.dataset.glideAt ?? pill.style.getPropertyValue('--idx'), 10) || 0;
 
 const barLayout = nav => {
@@ -51,20 +54,20 @@ export function attachDockLens(kit, scene, nav, surface) {
   const computed = rgbaOf(getComputedStyle(pill).backgroundColor);
   const colour = computed && computed[3] > 0 ? computed : RESTING_PILL;
 
-  // The icons are drawn in the glass only while it is held, so the lens can magnify them. At rest they are the page's
-  // own icons: a slow phone that is late with a frame can never lose them.
+  // The pill and the icons are drawn in the glass only from a touch until the lens has settled, so it can magnify them.
+  pill.setAttribute('data-lg-ignore', ''); // the page's own pill is never part of the glass's picture
   let inGlass = false;
   const labels = on => { if (on !== inGlass) { inGlass = on; nav.toggleAttribute('data-glass-icons', on); surface.update({ labelsInGlass: on }); } };
 
   const stop = scene.animate((now, dt) => {
     const frame = machine.advance(dt, now);
-    const hidden = pill.classList.contains('hidden') && !machine.touching;
-    surface.setShapes(dockShapes(kit.lensShapes(hidden ? { ...frame, pillAlpha: 0 } : frame, { bar: 'capsule', segment: null, restBar: layout.bar }), colour, scene.appearance === 'dark'), 'lens');
     if (!machine.touching && !frame.moving) labels(false);
+    const hidden = !inGlass || (pill.classList.contains('hidden') && !machine.touching);
+    surface.setShapes(dockShapes(kit.lensShapes(hidden ? { ...frame, pillAlpha: TRACE } : frame, { bar: 'capsule', segment: null, restBar: layout.bar }), colour, scene.appearance === 'dark'), 'lens');
     return frame.moving;
   });
   const point = x => { const box = nav.getBoundingClientRect(); return { x: x - box.left, y: box.height / 2 }; };
-  const select = to => { if (to !== machine.selected) machine.select(to, true); scene.requestFrame(); };
+  const select = to => { if (to !== machine.selected) machine.select(to, inGlass); scene.requestFrame(); };
   pill._movoLens = {
     hold(at, x) { labels(true); machine.press(at, point(x), performance.now()); scene.requestFrame(); },
     move(x) { machine.move(point(x)); scene.requestFrame(); },
@@ -87,6 +90,7 @@ export function attachDockLens(kit, scene, nav, surface) {
   return () => {
     follow.disconnect(); resize?.disconnect(); stop();
     delete pill._movoLens;
+    pill.removeAttribute('data-lg-ignore');
     nav.removeAttribute('data-glass-lens'); nav.removeAttribute('data-glass-icons');
     surface.setShapes([], 'lens');
   };

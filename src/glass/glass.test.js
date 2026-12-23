@@ -42,6 +42,15 @@ test('only the floating parts are glass, and buttons inside a sheet keep their f
   expect(root.querySelector('[data-glass]')).toBeNull();
 });
 
+test('an alert is glass, its layer behind is left out of the picture, and its buttons keep their fill', async () => {
+  const { kit, surfaces } = fakeKit();
+  const layer = mountGlass(kit, root);
+  root.insertAdjacentHTML('beforeend', '<div class="confirm-layer"><div class="confirm-backdrop" data-lg-ignore=""></div><section class="confirm-dialog"><div class="confirm-actions"><button class="confirm-cancel">Cancel</button><button class="confirm-accept danger">Delete</button></div></section></div>');
+  await frame(); await frame();
+  expect(names(surfaces)).toEqual(['alert', 'dock', 'primary']);
+  layer.destroy();
+});
+
 test('a disabled primary action is not glass until it can be used', async () => {
   const { kit, surfaces } = fakeKit(); const button = root.querySelector('button'); button.disabled = true;
   const layer = mountGlass(kit, root);

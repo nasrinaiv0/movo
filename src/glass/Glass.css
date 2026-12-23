@@ -21,11 +21,16 @@
 /* The sheet's own bottom strip would show as a band on glass. */
 .movo-app.movo-app.movo-app.movo-app [data-glass="sheet"][data-lg-entered] .tx-bottom { background: transparent; }
 /* The sheet leaves on the compositor with its own fill, so its glass can never trail behind it. */
-.movo-app.movo-app canvas[data-lg-canvas]:has(+ :is(.sheet, .select-menu).closing) { visibility: hidden !important; }
+.movo-app.movo-app canvas[data-lg-canvas]:has(+ :is(.sheet, .select-menu, .confirm-dialog).closing) { visibility: hidden !important; }
 /* While a control is held the press machine moves it, not the older press transition. */
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-held] { transition: none !important; }
-/* The bar's selection is drawn in its glass; the page's own pill only keeps the place and the colour. */
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-lens][data-lg-entered] > :is(.nav-pill, .nav-pill-core) { opacity: 0 !important; transition: none !important; }
+/* At rest the page's own flat pill shows, in the colour the lens grows from. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-lens][data-lg-surface] > .nav-pill { background-image: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* While the bar is held its glass draws the selection and the icons. The engine marks the first frame that has them, but
+   a canvas can reach the screen a moment after its mark, so the page's own copies leave two frames later. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-lens][data-lg-labels] > .nav-pill { opacity: 0 !important; transition: opacity 0s 34ms !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-lens][data-lg-labels] :is(.nav-item, .nav-item *) { transition: color 0s 34ms, fill 0s 34ms, stroke 0s 34ms !important; }
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-lens] > .nav-pill-core { opacity: 0 !important; transition: none !important; }
 /* The engine draws plain colours only, so while the bar is held a Gold or Platinum icon takes its foil's middle tone. */
 .movo-app.movo-app.movo-app.movo-app [data-glass-icons] { --held-tier: #f1cb6f; }
 .movo-app.movo-app.movo-app.movo-app:not(.theme-dark) [data-glass-icons] { --held-tier: #a4741c; }
@@ -51,4 +56,21 @@
 /* An opening sheet keeps its fill until its glass has surely been painted, then lets it go: never a grey gap between. */
 .movo-app.movo-app.movo-app [data-glass="sheet"][data-lg-entered]:not(.closing, .dragging) {
   transition: background-color .3s ease .18s, transform .35s var(--spring);
+}
+/* Alerts: softer corners and capsule buttons, as on iPhone. */
+.movo-app.movo-app[data-glass-engine] .confirm-dialog { border-radius: 34px; }
+.movo-app.movo-app.movo-app[data-glass-engine] .confirm-actions button { border-radius: 999px; }
+/* Switches and sliders: while a finger is on it, the thumb grows and turns into see-through glass over its own track,
+   then closes to white again. Plain CSS: a canvas for every switch in Settings would cost far more than it shows. */
+.movo-app.web-glass.glass-on button.toggle .toggle-track::after { transition: transform .28s cubic-bezier(.2, .75, .25, 1), background-color .2s ease-out, box-shadow .2s ease-out; }
+.movo-app.web-glass.glass-on button.toggle:enabled:active { --thumb-scale: 1.36; }
+.movo-app.web-glass.glass-on button.toggle:enabled:active .toggle-track::after { background-color: rgba(255, 255, 255, .52); box-shadow: 0 4px 14px rgb(0 0 0 / .16); }
+.movo-app.web-glass.glass-on button.toggle[data-dragging] .toggle-track::after { transition: background-color .2s ease-out, box-shadow .2s ease-out; }
+.movo-app.web-glass.glass-on .clarity input[type='range']::-webkit-slider-thumb { transition: transform .2s ease-out, background-color .2s ease-out, box-shadow .2s ease-out; }
+.movo-app.web-glass.glass-on .clarity input[type='range']:enabled:active::-webkit-slider-thumb { transform: scale(1.36); background-color: rgba(255, 255, 255, .52); box-shadow: 0 4px 14px rgb(0 0 0 / .16); }
+@media (prefers-reduced-motion: reduce) {
+  .movo-app.web-glass.glass-on button.toggle:enabled:active { --thumb-scale: 1; }
+  .movo-app.web-glass.glass-on button.toggle .toggle-track::after,
+  .movo-app.web-glass.glass-on .clarity input[type='range']::-webkit-slider-thumb { transition: none; }
+  .movo-app.web-glass.glass-on .clarity input[type='range']:enabled:active::-webkit-slider-thumb { transform: none; }
 }

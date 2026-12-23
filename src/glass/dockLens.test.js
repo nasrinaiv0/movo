@@ -51,7 +51,13 @@ test('the icons move into the glass only while the bar is held and comes to rest
   const detach = attachDockLens(fake.kit, fake.scene, nav, fake.surface);
   fake.step();
   expect(fake.updates).toEqual([]);
-  pill._movoLens.hold(1, 114);
+  // At rest the page's own pill shows, and it is never part of the glass's picture. The glass keeps an unseen trace of
+  // it (the engine drops shapes below .001), so its lens program is ready for the first touch.
+  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBeGreaterThan(0.001);
+  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBeCloseTo(0, 2);
+  expect(pill.hasAttribute('data-lg-ignore')).toBe(true);
+  pill._movoLens.hold(1, 114); fake.step();
+  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBe(1);
   expect(fake.calls[0]).toEqual(['press', 1, { x: 100, y: 28 }]);
   expect(fake.updates).toEqual([{ labelsInGlass: true }]);
   expect(nav.hasAttribute('data-glass-icons')).toBe(true);
@@ -61,7 +67,9 @@ test('the icons move into the glass only while the bar is held and comes to rest
   fake.machine.moving = false; fake.step(); fake.step();
   expect(fake.updates).toEqual([{ labelsInGlass: true }, { labelsInGlass: false }]);
   expect(nav.hasAttribute('data-glass-icons')).toBe(false);
+  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBeCloseTo(0, 2);
   detach();
+  expect(pill.hasAttribute('data-lg-ignore')).toBe(false);
   expect(pill._movoLens).toBeUndefined();
   expect(nav.hasAttribute('data-glass-lens')).toBe(false);
   expect(fake.running()).toBe(false);
@@ -74,7 +82,9 @@ test('the lens follows a page that changes by itself, and a hidden selection is 
   pill.style.setProperty('--idx', '4'); await settled();
   expect(fake.calls).toEqual([['select', 4]]);
   pill.classList.add('hidden'); fake.step();
-  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBe(0);
+  expect(fake.drawn[fake.drawn.length - 1][1].alpha).toBeCloseTo(0, 2);
+  // A page change without a finger moves the page's own pill; the lens is only put in place for the next hold.
+  expect(fake.updates).toEqual([]);
   detach();
 });
 

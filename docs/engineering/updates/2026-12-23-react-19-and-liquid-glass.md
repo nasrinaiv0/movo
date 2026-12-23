@@ -1,6 +1,6 @@
 # React 19 and liquid glass on the web and Android
 
-Date: 2026-12-23 · Branch: `spike/liquid-glass-20261223` (local sample, not published) · Owner request: use `@moerat/liquid-glass` for the web and Android buttons and sheets, copy UIKit's behaviour, and upgrade MOVO for it.
+Date: 2026-12-23 · Branch: `feat/liquid-glass-web-android-20261223` (local sample, not published) · Owner request: use `@moerat/liquid-glass` for the web and Android buttons and sheets, copy UIKit's behaviour, and upgrade MOVO for it.
 
 ## Design and architecture brief
 
@@ -23,6 +23,9 @@ Date: 2026-12-23 · Branch: `spike/liquid-glass-20261223` (local sample, not pub
 - **Pull the grabber up:** the sheet gives up to 18px and returns. The iPhone app keeps its present sheets.
 - **Dropdowns open as a menu** (web and Android, `src/glass/SelectMenu.js` and `menuModel.js`): a press on any plain `<select>` opens a glass menu that grows out of the field, with a tick on the current choice. One listener in the app shell covers every screen, so the fields themselves are unchanged: the `<select>` keeps its value, name, validation and change handler. Arrow keys, Home, End, typing a first letter, Enter, Escape and Back work; opening a focused field from the keyboard still uses the browser's own list. iPhone and iPad browsers keep Apple's menu.
 - **The bottom bar's selection lifts into a lens while held** (web and Android, `src/glass/dockLens.js`): it follows the finger and enlarges the icon under it, then settles on the tab where the finger lifts. Letting go over the Plus opens its chooser and the selection goes back. `lib/dockGlide.js` still makes every decision; the engine only draws. The icons are drawn in the glass only while the bar is held, so at rest they are the page's own. A Gold or Platinum icon takes one plain tone of its foil while held, because the engine cannot draw patterns.
+- **The bar at rest is the page's own.** Its selection and icons come from the page and move to the glass only while a finger holds the bar, so a slow phone can't show the wrong tab or lose an icon. The engine prepares its lens ahead of the first touch (about 80 ms here instead of 1.4 seconds).
+- **Alerts** (log out, delete and other confirmations) are glass with rounder corners and capsule buttons, which also rise under the finger.
+- **Switches and sliders:** while a finger is on it, the thumb grows and turns see-through over its own track, then closes to white. Plain CSS, because a canvas for every switch in Settings would cost far more than it shows.
 - **The page behind a sheet is dimmed by a neutral filter** instead of a blue-grey colour. All glass shares one picture of the page, so the colour also tinted the bottom bar for a moment after a sheet closed.
 
 Two older faults fixed on the way: an empty grey circle was drawn at the top right of Add Account, and its "Enter institution manually" link was too dim in dark mode.
@@ -38,7 +41,7 @@ Two older faults fixed on the way: an empty grey circle was drawn at the top rig
 ## Not checked yet
 
 - Real phones. This computer draws WebGL in software, so frame rate, battery use and Safari on iPhone need a real device. While a sheet is dragged its glass was one frame behind here.
-- Chips, switches, sliders and the segmented control still use MOVO's present code.
+- Chips and the segmented control still use MOVO's present code.
 - Seasonal scenery and the animated mascot behind the glass.
 
 ## Rollback
