@@ -49,6 +49,11 @@ test('App Store packaging removes unreviewed build copies, preserves repository 
     }
     assert.throws(() => checkBundle(root), /missing or changed pinned media shadow/);
     fs.cpSync(path.join(__dirname, '../public/shadow'), path.join(root, 'build/shadow'), { recursive: true });
+    const maskable = path.join(root, 'build/icon-maskable-512.png');
+    assert.throws(() => checkBundle(root), /missing or changed pinned media icon-maskable-512/);
+    fs.writeFileSync(maskable, 'changed');
+    assert.throws(() => checkBundle(root), /missing or changed pinned media icon-maskable-512/);
+    fs.copyFileSync(path.join(__dirname, '../public/icon-maskable-512.png'), maskable);
     assert.throws(() => checkBundle(root), /missing or changed pinned media card-art/);
     const art = path.join(root, 'build/card-art'), artSource = path.join(__dirname, '../public/card-art');
     fs.cpSync(artSource, art, { recursive: true });

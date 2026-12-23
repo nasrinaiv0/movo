@@ -1,6 +1,6 @@
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) ships the plush mascots, 3D moves to [#516](https://github.com/nasrinaiv0/movo/pull/516)
 
-Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards.
+Claude · [Details and rollback](engineering/updates/2026-12-23-plush-mascots-and-app-icon.md). The owner took the 3D companions out of MOVO 2.0. The drawn Aries stays the default. The plush zodiac are the choices and now also appear in widgets and on the Characters cards. The app icon is bigger and the same size on every platform, with one-colour fireworks behind the wallet. The Apple and Google sign-in logos match in height.
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) screen check, hairline fields and code entry
 

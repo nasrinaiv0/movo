@@ -6,15 +6,15 @@ const path = require('node:path');
 const { res, checkIcon } = require('./android-launcher.cjs');
 const read = p => fs.readFileSync(path.join(res, p), 'utf8');
 
-test('default launcher matches Shadow HD for every density, mask and Android version', () => {
-  checkIcon('ic_launcher', 'ic_launcher_background', '9f3f382082792f9fb9aed3c3e20a11871eedf4b9ed0fbbdec5ec785549bd656c');
+test('default launcher matches the reviewed icon for every density, mask and Android version', () => {
+  checkIcon('ic_launcher');
   assert.match(read('values/ic_launcher_background.xml'), /#FFFFFF/i);
 });
 
-test('API 33 themed layer retains its single-colour vector and canonical proportions', () => {
+test('API 33 themed layer retains its single-colour vector and the same size as the colour icon', () => {
   const mono = read('drawable/ic_launcher_monochrome.xml');
-  assert.match(mono, /android:scaleX="0\.48" android:scaleY="0\.48"/);
-  assert.match(mono, /android:translateX="24\.24" android:translateY="27\.6"/);
+  assert.match(mono, /android:scaleX="0\.5014" android:scaleY="0\.5014"/);
+  assert.match(mono, /android:translateX="23\.91" android:translateY="26\.42"/);
   assert.match(mono, /android:fillColor="#FFFFFFFF" android:fillType="evenOdd"/);
   assert.doesNotMatch(mono, /#20000000|#30000000/);
 });
