@@ -32,7 +32,7 @@ The owner wants people to add MOVO widgets to the iPhone Home Screen in square, 
 ## Checks
 
 - `scripts/apple-release/widgets.test.cjs` and `HomeScreenWidgets` in `test_release.py` are new. They cover the option, both targets, missing Apple setup, wrong or extra groups, renamed, missing or changed extensions, the handoff to delivery and the run form.
-- One older test changed on purpose: the list of options in the run form now has four entries.
+- Two older tests changed on purpose: `release.test.cjs` and `scripts/check-movo-release-ci.test.cjs` list the options in the run form, which now has four. The second one also checks that the widgets box is a plain yes or no, optional and off. The server found that second list, because the local run had left that test file out.
 - Swift: `CardPacketTests.swift` compiles and passes. The widget files pass a syntax check here. Only a Mac can compile them, in the companion and iPhone workflows on this pull request.
 - The companion workflow now draws the real layouts on an iPhone simulator with made-up amounts and keeps the pictures as **movo-widget-pictures**.
 - **Not proven here:** a signed build with widgets, the shared group on a real phone, StandBy, tinted Home Screens and VoiceOver. No Apple setting was changed.

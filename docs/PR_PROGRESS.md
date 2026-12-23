@@ -8,7 +8,7 @@ Claude · branch `feat/realistic-mascots-20261223` · [Details, limits and rollb
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
 
-Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. No signed build with widgets exists yet, and no real phone has shown one.
+Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default, which two release tests now check. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. No signed build with widgets exists yet, and no real phone has shown one.
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
 
