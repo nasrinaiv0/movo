@@ -1,21 +1,23 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
+import { systemSwitch } from '../lib/systemSwitch';
 import './Toggle.css';
 
-// A controlled switch. Dragging is a preview only. The owner may still need to
-// request a device permission or reject the change before checked can change.
-export default function Toggle({ checked, onChange, label, disabled = false, reason, describedBy }) {
+const TRAVEL = 22; // px between off and on
+
+// A tap is left to the browser. A sideways slide is a preview until the finger lifts, and scrolling is never a change.
+function useSlide({ checked, disabled, onSlide, onEnd, onCommit }) {
   const pointer = useRef(null);
   const suppressClick = useRef(false);
+  const progress = (p, x) => Math.min(1, Math.max(0,
+    Number(p.checked) + (x - p.x) * (p.rtl ? -1 : 1) / TRAVEL));
   const down = e => {
     if (disabled || e.button !== 0 || e.isPrimary === false || pointer.current) return;
     suppressClick.current = false;
-    const button = e.currentTarget;
-    const rtl = button.closest('[dir]')?.dir === 'rtl';
+    const control = e.currentTarget;
+    const rtl = control.closest('[dir]')?.dir === 'rtl';
     pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, rtl, checked };
-    button.setPointerCapture?.(e.pointerId);
+    control.setPointerCapture?.(e.pointerId);
   };
-  const progress = (p, x) => Math.min(1, Math.max(0,
-    Number(p.checked) + (x - p.x) * (p.rtl ? -1 : 1) / 22));
   const move = e => {
     const p = pointer.current;
     if (!p || p.id !== e.pointerId || p.scroll || disabled) return;
@@ -25,35 +27,80 @@ export default function Toggle({ checked, onChange, label, disabled = false, rea
       suppressClick.current = true;
       if (dy > dx) { p.scroll = true; return; }
       p.drag = true;
-      e.currentTarget.setAttribute('data-dragging', '');
     }
-    e.currentTarget.style.setProperty('--toggle-position', progress(p, e.clientX));
+    onSlide(e.currentTarget, progress(p, e.clientX));
   };
   const finish = e => {
     const p = pointer.current;
     if (!p || p.id !== e.pointerId) return;
     pointer.current = null;
-    e.currentTarget.removeAttribute('data-dragging');
-    e.currentTarget.style.removeProperty('--toggle-position');
+    onEnd(e.currentTarget);
     if (e.type !== 'pointerup' || disabled || p.checked !== checked) {
       suppressClick.current = true;
       return;
     }
     const next = progress(p, e.clientX) >= .5;
-    if (p.drag && next !== checked) onChange(next);
+    if (p.drag && next !== checked) onCommit(next);
   };
+  return {
+    handlers: {
+      onPointerDown: down, onPointerMove: move, onPointerUp: finish, onPointerCancel: finish, onLostPointerCapture: finish,
+    },
+    // Browsers can dispatch a click after a completed slide. Assistive and
+    // keyboard activations have no pointer sequence and always work.
+    endsSlide: e => {
+      const ends = !!e.detail && suppressClick.current;
+      suppressClick.current = false;
+      return ends;
+    },
+  };
+}
+
+function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }) {
+  const slide = useSlide({ checked, disabled, onCommit: onChange,
+    onSlide: (button, position) => {
+      button.setAttribute('data-dragging', '');
+      button.style.setProperty('--toggle-position', position);
+    },
+    onEnd: button => {
+      button.removeAttribute('data-dragging');
+      button.style.removeProperty('--toggle-position');
+    } });
   return <button type="button" role="switch" aria-checked={!!checked} aria-label={label}
     aria-describedby={describedBy || undefined} aria-disabled={disabled || undefined}
     disabled={disabled} title={disabled ? reason : undefined} data-no-edge-swipe=""
-    className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`}
-    onPointerDown={down} onPointerMove={move} onPointerUp={finish}
-    onPointerCancel={finish} onLostPointerCapture={finish}
-    onClick={e => {
-      // Browsers can dispatch a click after a completed slide. Assistive and
-      // keyboard activations have no pointer sequence and always work.
-      if (!disabled && !(e.detail && suppressClick.current)) onChange(!checked);
-      suppressClick.current = false;
-    }}>
+    className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} {...slide.handlers}
+    onClick={e => { if (!slide.endsSlide(e) && !disabled) onChange(!checked); }}>
     <span className="toggle-track" aria-hidden="true" />
   </button>;
+}
+
+// iOS draws, animates and gives the tap feedback. The label around it takes the touch: WebKit's own touch handling
+// changes a switch whenever a finger lifts, even after scrolling. Pressing the label is what makes iOS animate.
+function SystemToggle({ checked, onChange, label, disabled, reason, describedBy, size }) {
+  const [preview, setPreview] = useState(null);
+  const sliding = useRef(false);
+  const shown = preview ?? !!checked;
+  const slide = useSlide({ checked, disabled, onCommit: onChange,
+    onSlide: (area, position) => {
+      if ((position >= .5) === shown) return;
+      sliding.current = true;
+      area.click();
+      sliding.current = false;
+    },
+    onEnd: () => setPreview(null) });
+  return <label className="toggle toggle-system" title={disabled ? reason : undefined} data-no-edge-swipe="" {...slide.handlers}
+    onClick={e => { if (!sliding.current && e.target === e.currentTarget && slide.endsSlide(e)) e.preventDefault(); }}>
+    <input type="checkbox" switch="" role="switch" aria-label={label} aria-describedby={describedBy || undefined}
+      checked={shown} disabled={disabled} style={size}
+      onChange={e => (sliding.current ? setPreview : onChange)(e.target.checked)} />
+  </label>;
+}
+
+// A controlled switch. The owner may still need to request a device permission
+// or reject the change before checked can change.
+export default function Toggle({ checked, disabled = false, ...props }) {
+  const size = systemSwitch();
+  return size ? <SystemToggle {...props} checked={checked} disabled={disabled} size={size} />
+    : <DrawnToggle {...props} checked={checked} disabled={disabled} />;
 }

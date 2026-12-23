@@ -41,7 +41,7 @@ test('review is explicit, snooze survives re-render and opt-out cannot leak acro
     expect(review).toHaveBeenCalledWith('Subscriptions', 'renewals');
     render({today:'2026-12-17'});
     expect(rows()).toBe(2);
-    act(() => host.querySelector('input').click());
+    act(() => host.querySelector('[role="switch"]').click());
     expect(rows()).toBe(0);
     render({owner:'B',generation:2});
     expect(rows()).toBe(3);

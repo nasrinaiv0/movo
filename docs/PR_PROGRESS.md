@@ -1,3 +1,7 @@
+## 2026-12-23 — iPhone on/off settings use the system's own switch
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, checks and rollback](engineering/updates/2026-12-23-ios-system-switches.md). On iOS 17.4 and later the iPhone draws and animates every MOVO switch. The web, Android and older iPhones keep MOVO's drawing. Four on/off settings that were checkboxes are now switches. Scrolling from a switch cannot change it. The iPhone simulator still has to show the result. Not merged or released.
+
 ## 2026-12-23 — iPhone widgets with real layouts, a mixed widget and more Siri pages
 
 Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widgets-siri.md). Money flow, recent transactions, planning, the spending donut and renewals get their own layouts, and a mixed widget combines them with a shuffle button. Names of shops stay off until the person turns them on. Siri opens eight more pages and can hide balances, never reads amounts. A Mac still has to compile the Swift drawing. Not merged or released.
