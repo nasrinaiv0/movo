@@ -9,7 +9,7 @@ The owner asked for all card styles to be available in the iPhone app. Until now
 - **54 new pictures** in all eight categories: Premium (10), Live (6), Scenery (6), Characters (12), Dark (5), Gaming (4), Nature & Space (6) and Minimal (5). [How they are made](../../app-store/evidence/card-art-2026-12-22.md). 5.3 MB in total.
 - **Saved choices are kept.** A picture chosen on the web keeps its saved id. iPhone shows a MOVO picture of the same category, always the same one.
 - **Premium needs Gold.** On the free plan a Premium tile shows a preview with a lock and the plan's name. A card stops showing it if the plan ends, as with the other paid pictures.
-- **Card network marks.** Visa, Mastercard and JCB show their own icon from Google's icon service, like the banks. Amex, Discover and UnionPay show their short name. "American Express" in full used to run into the balance.
+- **Card network marks.** Visa is the whole word on every card, as on the web, because its icon is only a V (owner, 2026-12-23). The word also replaces that icon in account and credit card lists when a bank has no logo. Mastercard and JCB show their own icon from Google's icon service, like the banks. Amex, Discover and UnionPay show their short name. "American Express" in full used to run into the balance.
 - **Loyalty cards** use each merchant's colours on iPhone too. 7-Eleven, Mercury Drug and Puregold get a different MOVO pattern there instead of coloured stripes.
 - **Sharper on the free plan, every platform.** A full-size card used the 428-pixel tile picture because the plan switch for animation also chose the small file. It now uses the 1284-pixel picture; only the movement needs a plan.
 - The trademark notice now shows under every Wallet filter on iPhone.

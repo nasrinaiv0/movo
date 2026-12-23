@@ -120,7 +120,7 @@ describe('the iPhone build, where bank logos and packaged pictures are withheld'
 
   test('a card shows its network by the icon Google serves, and by its short name when that is missing or unclear', () => {
     const net = network => { const view = render(<CardArt a={bank('BPI')} show cardNetwork={network} />); return { ...view, mark: view.el.querySelector('.ccx-net') }; };
-    for (const [network, name, domain] of [['visa', 'Visa', 'visa.com'], ['mastercard', 'Mastercard', 'mastercard.com'], ['jcb', 'JCB', 'jcb-global.com']]) {
+    for (const [network, name, domain] of [['mastercard', 'Mastercard', 'mastercard.com'], ['jcb', 'JCB', 'jcb-global.com']]) {
       const { mark, root } = net(network);
       expect(mark.getAttribute('aria-label')).toBe(name);
       expect(mark.className).toBe(`ccx-net ccx-net-icon icon-${network}`);
@@ -132,6 +132,9 @@ describe('the iPhone build, where bank logos and packaged pictures are withheld'
       expect(mark.className).toBe('ccx-net ccx-net-name');
       act(() => root.unmount());
     }
+    const visa = net('visa');
+    expect([visa.mark.querySelector('img'), visa.mark.textContent, visa.mark.getAttribute('aria-label'), visa.mark.className]).toEqual([null, 'VISA', 'Visa', 'ccx-net net-visa']);
+    act(() => visa.root.unmount());
     for (const [network, name, word] of [['amex', 'American Express', 'Amex'], ['unionpay', 'UnionPay', 'UnionPay'], ['discover', 'Discover', 'Discover']]) {
       const { mark, root } = net(network);
       expect([mark.querySelector('img'), mark.textContent, mark.getAttribute('aria-label')]).toEqual([null, word, name]);

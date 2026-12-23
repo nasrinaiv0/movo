@@ -20,3 +20,9 @@ test('bank and e-wallet names fetch curated favicons and unknown names retain an
   expect(host.querySelector('img')).toBeNull();
   expect(host.querySelector('svg')).not.toBeNull();
 });
+test('a Visa card without a bank logo shows the whole word, never the V icon',()=>{
+  const mark = extra => { act(()=>root.render(<AccountBrandMark account={{name:'Random Unregistered Bank',account_type:'card',...extra}}/>)); return [host.querySelector('img')?.src || null, host.textContent]; };
+  expect(mark({cardNetwork:'visa'})).toEqual([null,'VISA']);
+  expect(mark({cardNetwork:'mastercard'})[0]).toContain('mastercard.com');
+  expect(mark({account_type:'bank',cardNetwork:'visa'})).toEqual([null,'']);
+});

@@ -220,7 +220,8 @@ const NETWORK_MARK = { visa: 'VISA', amex: 'AMEX', 'american express': 'AMEX', d
 const NETWORK_KEY = { visa: 'visa', mastercard: 'mastercard', amex: 'amex', 'american express': 'amex', discover: 'discover', jcb: 'jcb', unionpay: 'unionpay' };
 // iPhone builds hold no drawn copy of these marks. The network's own icon is fetched, like every bank and shop icon. Its
 // short name is shown when that cannot load, and where the icon is too small or, without its name, too hard to recognise.
-const CLEAR_NETWORK_ICONS = new Set(['visa', 'mastercard', 'jcb']);
+// Visa's icon is only a V, so Visa is the whole word on every card (owner, 2026-12-23).
+const CLEAR_NETWORK_ICONS = new Set(['mastercard', 'jcb']);
 const NETWORK_WORD = { amex: 'Amex', 'american express': 'Amex' };
 function FetchedNetworkMark({ network, name }) {
   const [missing, setMissing] = useState(false);
@@ -311,8 +312,8 @@ export default function CardArt({ a, show, styleId, preview, compact, displayMod
             return <b className="ccx-balance" style={{ '--len': text.length }} title={ci ? tr('Available credit') : undefined}>{text}</b>;
           })()}
         </div>
-        {networkName && originalOnlyAssets() && <FetchedNetworkMark network={network} name={networkName} />}
-        {networkName && !originalOnlyAssets() && <span className={`ccx-net net-${NETWORK_KEY[network] || 'other'}`} role="img" aria-label={networkName}>{network === 'mastercard' ? <><i /><i /></> : NETWORK_MARK[network] || networkName}</span>}
+        {networkName && originalOnlyAssets() && network !== 'visa' && <FetchedNetworkMark network={network} name={networkName} />}
+        {networkName && (!originalOnlyAssets() || network === 'visa') && <span className={`ccx-net net-${NETWORK_KEY[network] || 'other'}`} role="img" aria-label={networkName}>{network === 'mastercard' ? <><i /><i /></> : NETWORK_MARK[network] || networkName}</span>}
       </div>
     </div>
   </div>;
