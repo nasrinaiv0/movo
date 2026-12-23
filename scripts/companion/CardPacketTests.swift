@@ -48,6 +48,31 @@ enum CardPacketChecks {
             bad[key] = NSNull()
             invalid { _ = try packet([bad]) }
         }
+        // A placed widget stays the card the person picked, whatever happened to the shared file.
+        let shared = try encode(["issued": 900_000, "expires": 1_020_000, "version": 1, "rows": rows])
+        func face(_ key: String, at second: Double) -> MOVOCardFace {
+            MOVOCardFace(key, .read(shared, now: Date(timeIntervalSince1970: second)))
+        }
+        for key in keys {
+            let live = face(key, at: 1000)
+            precondition(live.current && !live.waiting && live.card?.key == key)
+            precondition(live.hidden == (live.card?.primary == nil))
+            // Expired, saved ahead of a clock that was set back, or drawn for a preview: the look stays, no amount does.
+            for quiet in [face(key, at: 1020), face(key, at: 800), live.preview, live.lapsed] {
+                precondition(quiet.key == key && quiet.card?.title == "Today" && quiet.card?.sign == live.card?.sign)
+                precondition(quiet.hidden && quiet.card?.primary == nil && quiet.card?.points == nil)
+            }
+            precondition(!live.preview.waiting && live.lapsed == face(key, at: 1020))
+            // Never set up, signed out, hidden from the widget, or unreadable while the phone is locked.
+            for file in [MOVOCardFile.missing, .locked, .lapsed([]), .read(Data("{}".utf8), now: now)] {
+                let empty = MOVOCardFace(key, file)
+                precondition(empty.card == nil && empty.hidden && empty.url.lastPathComponent == key)
+                precondition(empty.waiting == (key != "quick"))
+            }
+        }
+        // A card that is no longer shared never shows another card's values.
+        let one = MOVOCardFace("bills", .current(try packet([sample])))
+        precondition(one.waiting && one.card == nil && one.key == "bills")
         var activity: Row = ["version":1,"id":UUID().uuidString,"issued":900_000,"expires":1_020_000,"sign":"aries",
                              "title":"Shopping","kind":"shopping","hidden":true]
         _ = try MOVOSessionDisplay.decode(encode(activity), now: now)

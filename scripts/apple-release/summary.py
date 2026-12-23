@@ -8,6 +8,8 @@ def summary(env):
     target = env.get('MOVO_BUILD_TARGET', COMBINED)
     if target not in (COMBINED, PHONE_ONLY):
         target = 'Invalid target'
+    if env.get('MOVO_INCLUDE_WIDGETS') == 'true':
+        target += ' with Home Screen widgets'
     run = f"https://github.com/nasrinaiv0/movo/actions/runs/{env['GITHUB_RUN_ID']}"
     artifact = env.get('ARTIFACT')
     requested = env.get('UPLOAD_REQUESTED') == 'true'

@@ -3,8 +3,8 @@ import base64
 import datetime
 import hashlib
 import json
-import json
 import os
+import pickle
 import plistlib
 import subprocess
 import sys
@@ -18,7 +18,7 @@ import check_targets
 from intent_metadata import check_intents
 import release
 import signing
-from signing import APP, WATCH, ATTEST, Held
+from signing import APP, WATCH, WIDGET, GROUP, GROUPS, ATTEST, Held
 from summary import summary
 
 TEAM = '0123456789'
@@ -532,6 +532,259 @@ class Contract(unittest.TestCase):
         self.assertIn('Review store declarations and applicable rights before upload', summary(env))
         self.assertNotIn('records — verified', summary({**env, 'EVIDENCE': 'verified'}))
         self.assertIn('Accepted by Apple', summary({**env, 'DELIVERY': 'success', 'ACCEPTED': 'true'}))
+
+
+class HomeScreenWidgets(unittest.TestCase):
+    """The option is off by default. Off, nothing about today's build may change. On, only the app and its widgets share
+    one group, and anything missing or extra stops the build."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.temp = Path(directory.name)
+
+    @staticmethod
+    def profile(bundle, groups=None):
+        p = profile(bundle)
+        if groups is not None:
+            p['Entitlements'][GROUPS] = groups
+        return p
+
+    @staticmethod
+    def signed(bundle, groups=None):
+        claims = {**profile(bundle)['Entitlements'], 'keychain-access-groups': [TEAM + '.' + bundle]}
+        if bundle == APP:
+            claims[ATTEST] = 'production'
+        if groups is not None:
+            claims[GROUPS] = groups
+        return claims
+
+    @staticmethod
+    def info(bundle, grouped=True):
+        if bundle == WIDGET:
+            return {**info(APP), 'CFBundleIdentifier': WIDGET, 'CFBundlePackageType': 'XPC!', 'MOVOSharedSuite': GROUP,
+                    'NSExtension': {'NSExtensionPointIdentifier': 'com.apple.widgetkit-extension'}}
+        return {**info(bundle), **({'MOVOSharedSuite': GROUP, 'NSSupportsLiveActivities': True}
+                                   if grouped and bundle == APP else {})}
+
+    def test_option_and_bundles(self):
+        for value, on in [(None, False), ('false', False), ('true', True)]:
+            self.assertIs(signing.widgets_selected({} if value is None else {'MOVO_INCLUDE_WIDGETS': value}), on)
+        for value in ['', 'True', '1', 'yes']:
+            with self.assertRaisesRegex(Held, 'widgets option'):
+                signing.widgets_selected({'MOVO_INCLUDE_WIDGETS': value})
+        self.assertEqual(signing.ipa_bundles(signing.COMBINED, True), (APP, WATCH, WIDGET))
+        self.assertEqual(signing.ipa_bundles(signing.PHONE_ONLY, True), (APP, WIDGET))
+        self.assertIn('Home Screen widgets', signing.target_name(WIDGET))
+
+    def test_profiles_need_exactly_the_shared_group_only_when_selected(self):
+        for bundle in (APP, WIDGET):
+            check = lambda groups, grouped: signing.validate_profile(self.profile(bundle, groups), bundle, TEAM, FINGERPRINT, grouped)
+            self.assertEqual(check([GROUP], True), UUID)
+            for groups in (None, [], ['group.other'], [GROUP, 'group.other'], GROUP):
+                with self.subTest(bundle=bundle, groups=groups), self.assertRaisesRegex(Held, 'App Groups'):
+                    check(groups, True)
+            # Once the group is on in Apple Developer every later profile lists it. A build without widgets still works.
+            for groups in (None, [], [GROUP]):
+                self.assertEqual(check(groups, False), UUID)
+        self.assertEqual(signing.validate_profile(self.profile(WATCH), WATCH, TEAM, FINGERPRINT, True), UUID)
+
+    def test_signed_group_matches_the_option(self):
+        def check(bundle, claims, grouped, groups=(GROUP,)):
+            signing.validate_entitlements(claims, self.profile(bundle, list(groups)), bundle, TEAM, grouped)
+
+        for bundle in (APP, WIDGET):
+            check(bundle, self.signed(bundle, [GROUP]), True)
+            for groups in (None, [], ['group.other'], [GROUP, 'group.other']):
+                with self.subTest(bundle=bundle, groups=groups), self.assertRaises(Held):
+                    check(bundle, self.signed(bundle, groups), True)
+        check(APP, self.signed(APP), False)
+        for bundle, grouped in ((APP, False), (WATCH, False), (WATCH, True)):
+            with self.subTest(bundle=bundle), self.assertRaisesRegex(Held, 'App Group'):
+                check(bundle, self.signed(bundle, [GROUP]), grouped)
+        # Xcode may leave the TestFlight flag out of an extension only. It may never be off.
+        for bundle, accepted in ((WIDGET, True), (APP, False)):
+            claims = self.signed(bundle, [GROUP])
+            claims.pop('beta-reports-active')
+            if accepted:
+                check(bundle, claims, True)
+            else:
+                with self.assertRaisesRegex(Held, 'beta-reports-active'):
+                    check(bundle, claims, True)
+            with self.assertRaisesRegex(Held, 'beta-reports-active'):
+                check(bundle, {**claims, 'beta-reports-active': False}, True)
+
+    def test_install_uses_and_always_removes_the_widget_profile(self):
+        directory, work = self.temp / 'profiles', self.temp / 'movo-signing'
+        identifiers = {APP: UUID, WIDGET: UUID.replace('1234', '5678')}
+        env = dict.fromkeys(signing.SECRET_NAMES, base64.b64encode(b'fictional').decode())
+        env['APPLE_TEAM_ID'] = TEAM
+        with self.assertRaisesRegex(Held, 'APPLE_WIDGET_PROVISIONING_PROFILE_BASE64'):
+            signing.take_secrets(env.copy(), widgets=True)
+        env[signing.PROFILE_KEYS[WIDGET]] = env[signing.PROFILE_KEYS[APP]]
+        unused = env.copy()
+        self.assertNotIn(signing.PROFILE_KEYS[WIDGET], signing.take_secrets(unused))
+        self.assertFalse(unused)
+        with patch.dict(os.environ, env, clear=True), patch.object(signing, 'PROFILE_DIR', directory), \
+                patch.object(signing, 'install_identity', return_value=FINGERPRINT), \
+                patch.object(signing, 'read_profile', side_effect=lambda _, bundle:
+                             {**self.profile(bundle, [GROUP]), 'UUID': identifiers[bundle]}):
+            _, _, installed = signing.install(work, signing.PHONE_ONLY, True)
+            self.assertEqual(installed, identifiers)
+            self.assertFalse(os.environ)
+            options = plistlib.loads((work / 'ExportOptions.plist').read_bytes())
+            self.assertEqual(options['provisioningProfiles'], identifiers)
+            self.assertEqual(len(list(directory.iterdir())), 2)
+        Contract.intent_fixture(self, work)
+        (work / 'export').mkdir()
+        with patch.object(release, 'run') as run, self.assertRaisesRegex(Held, 'exactly one'):
+            release.archive(self.temp, work, TEAM, installed, '1000.1.1', signing.PHONE_ONLY, True)
+        self.assertIn('MOVO_WIDGET_PROFILE=' + identifiers[WIDGET], run.call_args_list[0].args)
+        with patch.object(signing, 'PROFILE_DIR', directory):
+            signing.cleanup(self.temp)
+        self.assertFalse(list(directory.iterdir()))
+        self.assertFalse(work.exists())
+
+    def test_extension_identity(self):
+        good = self.info(WIDGET)
+        release.check_info(good, WIDGET, '1.0', '1000.1.1')
+        for change in [{'CFBundlePackageType': 'APPL'}, {'NSExtension': {'NSExtensionPointIdentifier': 'com.apple.share-services'}},
+                       {'NSExtension': {}}, {'CFBundleVersion': '1'}, {'CFBundleIdentifier': APP + '.other'},
+                       {'DTPlatformName': 'iphonesimulator'}]:
+            with self.subTest(change=change), self.assertRaises(Held):
+                release.check_info({**good, **change}, WIDGET, '1.0', '1000.1.1')
+        with self.assertRaises(Held):
+            release.check_info({**info(APP), 'CFBundlePackageType': 'XPC!'}, APP, '1.0', '1000.1.1')
+
+    def app(self, paired=True, grouped=True):
+        phone = self.temp / 'unpacked/Payload/App.app'
+        folder = phone / 'PlugIns/MOVOWidgets.appex'
+        folder.mkdir(parents=True)
+        if paired:
+            (phone / 'Watch/MOVOWatch.app').mkdir(parents=True)
+        (phone / 'Info.plist').write_bytes(plistlib.dumps(self.info(APP, grouped)))
+        (phone / 'App').write_bytes(b'binary MovoWidgetsPlugin binary')
+        (folder / 'Info.plist').write_bytes(plistlib.dumps(self.info(WIDGET)))
+        (folder / 'MOVOWidgets').write_bytes(b'binary')
+        (folder / 'PrivacyInfo.xcprivacy').write_bytes(Path('ios/App/MOVOWidgets/PrivacyInfo.xcprivacy').read_bytes())
+        for art in Path('src/assets/widget').glob('atlas_*.webp'):
+            (folder / art.name).write_bytes(art.read_bytes())
+        for number in range(12):
+            (folder / (str(number) + '.lproj')).mkdir()
+            (folder / (str(number) + '.lproj/Localizable.strings')).write_text('"MOVO" = "MOVO";')
+        return phone, folder
+
+    def test_exactly_one_extension_when_selected(self):
+        phone, folder = self.app()
+        watch = phone / 'Watch/MOVOWatch.app'
+        self.assertEqual(release.app_paths(phone, signing.COMBINED, True), [(folder, WIDGET), (watch, WATCH), (phone, APP)])
+        with self.assertRaises(Held):
+            release.app_paths(phone, signing.COMBINED)
+        with self.assertRaises(Held):
+            release.app_paths(phone, signing.PHONE_ONLY, True)
+        for extra in ('PlugIns/Other.appex', 'Watch/MOVOWatch.app/PlugIns/MOVOWidgets.appex'):
+            (phone / extra).mkdir(parents=True)
+            with self.subTest(extra=extra), self.assertRaisesRegex(Held, 'MOVOWidgets.appex'):
+                release.app_paths(phone, signing.COMBINED, True)
+            (phone / extra).rmdir()
+        folder.rename(folder.with_name('Renamed.appex'))
+        with self.assertRaises(Held):
+            release.app_paths(phone, signing.COMBINED, True)
+
+    def test_the_whole_extension_and_the_part_of_the_app_that_feeds_it(self):
+        phone, folder = self.app()
+        release.verify_widgets(phone)
+        wrong = {**self.info(APP), 'MOVOSharedSuite': 'group.other'}
+        for file, content in [(folder / 'atlas_leo.webp', b'other'), (folder / 'PrivacyInfo.xcprivacy', plistlib.dumps({})),
+                              (folder / 'MOVOWidgets', b''), (phone / 'App', b'an app without the plugin'),
+                              (phone / 'Info.plist', plistlib.dumps(wrong)), (phone / 'Info.plist', plistlib.dumps(info(APP))),
+                              (folder / 'Info.plist', plistlib.dumps({**self.info(WIDGET), 'MOVOSharedSuite': '$(MOVO_APP_GROUP)'}))]:
+            before = file.read_bytes()
+            file.write_bytes(content)
+            with self.subTest(file=file.name), self.assertRaises(Held):
+                release.verify_widgets(phone)
+            file.write_bytes(before)
+        (folder / '3.lproj/Localizable.strings').unlink()
+        with self.assertRaisesRegex(Held, 'translations'):
+            release.verify_widgets(phone)
+
+    def test_inspection_signs_off_nested_code_first(self):
+        phone, folder = self.app(paired=False)
+        profiles = {APP: UUID, WIDGET: UUID}
+        args = ('fixture', self.temp, TEAM, FINGERPRINT, profiles, '1.0', '1000.1.1', signing.PHONE_ONLY)
+        with patch.object(release, 'run'), patch.object(release, 'verify_bundle') as verify, \
+                patch.object(release, 'verify_resources', return_value=52):
+            self.assertEqual(release.inspect_ipa(*args, True), 52)
+            self.assertEqual([call.args[1] for call in verify.call_args_list], [WIDGET, APP])
+            (folder / 'atlas_leo.webp').write_bytes(b'other')
+            with self.assertRaisesRegex(Held, 'artwork'):
+                release.inspect_ipa(*args, True)
+
+    def test_delivery_accepts_only_the_selected_contents(self):
+        base = 'Payload/App.app/'
+        metadata = plistlib.loads(Path('ios/App/App/Info.plist').read_bytes())
+        public = ['terms.html', 'privacy.html', 'third-party-notices.txt', 'support.html', 'account-deletion.html']
+        files = {base + 'PrivacyInfo.xcprivacy': Path('ios/App/App/PrivacyInfo.xcprivacy').read_bytes(),
+                 base + 'public/app-store-assets.json': b'{"policy":"original-only","approvedByApple":false}',
+                 **{base + 'public/' + name: Path('public', name).read_bytes() for name in public}}
+        notices = hashlib.sha256(files[base + 'public/third-party-notices.txt']).hexdigest()
+        extension = {base + 'PlugIns/MOVOWidgets.appex/Info.plist': plistlib.dumps(self.info(WIDGET))}
+        app = lambda grouped: {base + 'Info.plist': plistlib.dumps({**metadata, **self.info(APP, grouped)})}
+
+        def check(contents, widgets):
+            with zipfile.ZipFile(self.temp / 'MOVO.ipa', 'w') as archive:
+                for name, value in {**files, **contents}.items():
+                    archive.writestr(name, value)
+            release.check_internal_payload(self.temp / 'MOVO.ipa', signing.PHONE_ONLY, '1.0', '1000.1.1', notices, widgets)
+
+        check(app(False), False)
+        check({**app(True), **extension}, True)
+        other = {base + 'PlugIns/Other.appex/Info.plist': b''}
+        for contents, widgets in [(app(True), True), (app(True), False), ({**app(False), **extension}, True),
+                                  ({**app(False), **extension}, False), ({**app(False), **other}, False),
+                                  ({**app(True), **extension, **other}, True)]:
+            with self.subTest(names=len(contents), widgets=widgets), self.assertRaises(Held):
+                check(contents, widgets)
+
+    def test_manifest_and_summary_name_the_widgets(self):
+        source = self.temp / 'bytes'
+        source.write_bytes(b'fixture only')
+        env = dict(VERSION='1.0', BUILD_NUMBER='1000.1.1', GITHUB_SHA='a' * 40, GITHUB_RUN_ID='1', GITHUB_RUN_ATTEMPT='1',
+                   UPLOAD_REQUESTED='true', MOVO_BUILD_TARGET=signing.COMBINED)
+        out = self.temp / 'movo-ipa'
+        digest = release.evidence(source, out, {**env, 'MOVO_INCLUDE_WIDGETS': 'true'}, {}, 3, internal_only=True)
+        manifest = json.loads((out / 'manifest.json').read_text())
+        self.assertEqual(manifest['widgetBundleId'], WIDGET)
+        self.assertEqual(manifest['appGroup'], GROUP)
+        self.assertEqual(manifest['signing']['verified'], [APP, WATCH, WIDGET])
+        for value, widgets in [('true', True), ('false', False), (None, False)]:
+            chosen = {**env, 'VERIFIED_SHA256': digest, **({'MOVO_INCLUDE_WIDGETS': value} if value else {})}
+            with patch.dict(os.environ, chosen, clear=True), patch.object(release, 'check_internal_payload') as check:
+                if widgets:
+                    release.verify_internal(self.temp)
+                    self.assertIs(check.call_args.args[-1], True)
+                else:
+                    with self.assertRaisesRegex(Held, 'widgets option'):
+                        release.verify_internal(self.temp)
+                    check.assert_not_called()
+        text = dict(GITHUB_SHA='a' * 40, STATUS='success', GITHUB_RUN_ID='1', STEPS_JSON='{}', SIGNING='success', ASSETS='success',
+                    UPLOAD_REQUESTED='false', DELIVERY='pending', ARTIFACT='https://example.invalid', MOVO_BUILD_TARGET=signing.PHONE_ONLY)
+        self.assertIn('Build target — iPhone + iPad + Duo with Home Screen widgets\n', summary({**text, 'MOVO_INCLUDE_WIDGETS': 'true'}))
+        self.assertNotIn('widgets', summary({**text, 'MOVO_INCLUDE_WIDGETS': 'false'}))
+
+    def test_profile_check_runs_with_and_without_the_group(self):
+        for options, groups, code in [([], None, 0), ([], [GROUP], 0), (['grouped'], [GROUP], 0), (['grouped'], None, 1),
+                                      (['grouped'], [], 1), (['other'], [GROUP], 1), (['grouped', 'grouped'], [GROUP], 1)]:
+            script = ("import sys, runpy, signing\nfrom unittest.mock import patch\n"
+                      "sys.argv = ['profile_check.py', signing.APP, %r, %r, *%r]\n"
+                      "import pickle\n"
+                      "with patch.object(signing, 'read_profile', return_value=pickle.loads(sys.stdin.buffer.read())):\n"
+                      "    runpy.run_path('scripts/apple-release/profile_check.py', run_name='__main__')\n"
+                      % (TEAM, FINGERPRINT, options))
+            result = subprocess.run([sys.executable, '-c', script], input=pickle.dumps(self.profile(APP, groups)),
+                                    capture_output=True, env={**os.environ, 'PYTHONPATH': 'scripts/apple-release'})
+            with self.subTest(options=options, groups=groups):
+                self.assertEqual(result.returncode != 0, bool(code), result.stderr.decode()[-300:])
 
 
 class ExportVerification(unittest.TestCase):

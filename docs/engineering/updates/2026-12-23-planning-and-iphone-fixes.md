@@ -56,6 +56,7 @@ Heights on a 402-pixel iPhone with the same records, before and after:
 
 - `FinancialPlanningCompact.test.js` is new: tabs, Closed group, folded fields, examples and hidden bill amounts.
 - Two older tests changed on purpose. A settled receivable used to be expected to show a disabled Collect; now they expect no Collect at all.
+- `ScrollEdge.test.js`, `CodeField.test.js` and `nativeChrome.test.js` now expect the stricter behaviour: no native edge effect before a page asks for one, and the hairline that every field shares.
 - `FinancialPlanning.test.js` passes as it was.
 - Every planning tab and sheet was drawn on iPhone at 390 and 402 pixels, at 320 pixels, on a tablet and a desktop, in light and dark, Arabic and German, at the largest text, empty, with balances hidden and without write access. No page scrolls sideways.
 - The Add transaction sheet was measured in 11 layouts and the Home header in 14.

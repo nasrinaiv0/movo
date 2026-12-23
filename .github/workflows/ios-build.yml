@@ -163,6 +163,7 @@ jobs:
         if: github.event_name == 'pull_request' && matrix.variant == 'baseline'
         env:
           MOVO_BUILD_TARGET: ${{ matrix.device == 'iPhone' && 'iPhone + iPad + Duo + Apple Watch' || 'iPhone + iPad + Duo' }}
+          MOVO_INCLUDE_WIDGETS: ${{ matrix.device == 'iPhone' && 'true' || 'false' }}
         run: python3 scripts/apple-release/check_targets.py ios
       # Run the initial install with the same local simulator identity as
       # XCTest. An unsigned Debug app has no Keychain access during cold boot.

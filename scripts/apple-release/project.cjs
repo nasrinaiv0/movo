@@ -5,7 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const xcode = require('xcode'); // Already locked by the Capacitor CLI.
 const { BUNDLE_ID, checkRepository } = require('../check-ios-release-readiness.cjs');
-const { ipaBundles, watch: watchBundle } = require('./targets.cjs');
+const { addWidgets } = require('../companion/stage-apple.cjs');
+const { ipaBundles, watch: watchBundle, widget, group, widgetsSelected } = require('./targets.cjs');
 
 const revision = 'e9e932f7748d3b948bc47f5791c761ac5221ec6a';
 const location = 'https://github.com/ionic-team/capacitor-swift-pm.git';
@@ -97,7 +98,7 @@ function configure(project, base, version, buildTarget) {
   }
 }
 
-function prepare(temp, version, buildTarget) {
+function prepare(temp, version, buildTarget, widgets = false) {
   checkRepository();
   const config = JSON.parse(fs.readFileSync('ios/App/App/capacitor.config.json'));
   const plugins = config.packageClassList;
@@ -116,6 +117,7 @@ function prepare(temp, version, buildTarget) {
   const project = xcode.project(file);
   project.parseSync();
   configure(project, path.join(work, 'ios/App'), version, buildTarget);
+  if (widgets) addWidgets(project, path.join(work, 'ios/App'), { extension: widget, group, release: true });
   fs.writeFileSync(file, project.writeSync());
   const folder = path.join(work, projectPath, 'project.xcworkspace/xcshareddata/swiftpm');
   fs.mkdirSync(folder, { recursive: true });
@@ -124,5 +126,5 @@ function prepare(temp, version, buildTarget) {
   ] }));
 }
 
-if (require.main === module) prepare(process.env.RUNNER_TEMP, process.env.VERSION, process.env.MOVO_BUILD_TARGET);
+if (require.main === module) prepare(process.env.RUNNER_TEMP, process.env.VERSION, process.env.MOVO_BUILD_TARGET, widgetsSelected(process.env));
 module.exports = { configure, prepare };

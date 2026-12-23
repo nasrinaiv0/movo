@@ -23,6 +23,7 @@ function Publish({c,settings}) {
     const run=()=>{
       clearTimeout(timer);
       if(document.hidden)return;
+      lane.current?.renew();
       refreshNow(i=>i+1);
       retry().catch(()=>{});
       timer=setTimeout(run,30*60*1000);

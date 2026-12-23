@@ -146,3 +146,14 @@ test('serial, deduplicated delivery clears an in-flight publish before A to B to
   await send(q.open(),'last');
   expect(calls).toEqual(['initial','clear','other','clear','last']);
 });
+test('coming back to MOVO refills a widget that was emptied from the Home Screen, for the current account only',async()=>{
+  const plugin={clear:jest.fn(async()=>{}),publish:jest.fn(async()=>{})};
+  const q=delivery(plugin),old=q.open(),lane=q.open();
+  const send=()=>lane.send(()=>({rows:['same'],issued:instant,expires:instant+60000}),()=>true);
+  await send();await send();
+  expect(plugin.publish).toHaveBeenCalledTimes(1);
+  old.renew();await send();
+  expect(plugin.publish).toHaveBeenCalledTimes(1);
+  lane.renew();await send();await send();
+  expect(plugin.publish).toHaveBeenCalledTimes(2);
+});

@@ -77,11 +77,12 @@ function Controls({id,f,c,x,update,protectedDevice}) {
   </>;
 }
 
+const addTip=()=>nativePlatform()==='ios'?
+  tr('Hold the Home Screen, tap Edit, then Add Widget. Choose MOVO and edit the widget to select a card.'):
+  tr('Hold the Home Screen, choose Widgets, then drag MOVO into place and select a card.');
 function Tips({active}) {
-  const platform=nativePlatform();
   return <details className="wg-tips"><summary>{tr('Add widget')}</summary>
-    {active?<p>{platform==='ios'?tr('Hold the Home Screen, tap Edit, then Add Widget. Choose MOVO and edit the widget to select a card.'):
-      tr('Hold the Home Screen, choose Widgets, then drag MOVO into place and select a card.')}</p>:
+    {active?<p>{addTip()}</p>:
       <p>{tr('Preview here. Home Screen widgets need a supported MOVO app.')}</p>}
     <p>{tr('Widgets show the active account. Open MOVO to refresh. Amounts expire within one hour.')}</p>
   </details>;
@@ -131,7 +132,13 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
     }
     setError('');setSaved(tr('Saved on this device'));return true;
   };
-  const update=()=>{if(widgetAccess(id,c.entitlement))save({cards:{...cards,[id]:{...x,privacy:protectedDevice||x.privacy}}});};
+  // One button from a card to the Home Screen. Later saves keep the person's own choice of the switch.
+  const starting=active&&!checked;
+  const update=()=>{
+    if(!widgetAccess(id,c.entitlement))return;
+    const next={...cards,[id]:{...x,privacy:protectedDevice||x.privacy}};
+    if(save(starting?{cards:next,enabled:true}:{cards:next})&&starting)setSaved(addTip());
+  };
   const remove=()=>{
     const next={...cards}; delete next[id];
     if(save({cards:next,enabled:settings?.enabled===true&&Object.keys(next).length>0}))pick('');
@@ -190,7 +197,8 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
           </div>}
           <Controls id={id} f={f} c={c} x={x} update={change} protectedDevice={protectedDevice}/>
           <div className="wg-actions">
-            <button className="primary-button" type="button" disabled={!settings} onClick={update}>{tr('Save')}</button>
+            <button className="primary-button" type="button" disabled={!settings} onClick={update}>
+              {starting?tr('Show on Home Screen'):tr('Save')}</button>
             {cards[id]&&<button type="button" className="secondary-button" onClick={remove}>{tr('Remove')}</button>}
           </div>
           {id==='quick'?<div className="wg-actions">

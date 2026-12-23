@@ -41,7 +41,9 @@ export function delivery(plugin) {
         return true;
       });
     };
-    return {send,close:()=>scope===generation?reset():Promise.resolve(true)};
+    // The widget's own Hide button empties it without telling the app. Coming back to MOVO always sends the cards again.
+    const renew=()=>{if(scope===generation)last='';};
+    return {send,renew,close:()=>scope===generation?reset():Promise.resolve(true)};
   };
   return {open,reset};
 }
