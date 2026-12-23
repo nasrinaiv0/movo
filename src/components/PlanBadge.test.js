@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import PlanBadge, { planBadge } from './PlanBadge';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;

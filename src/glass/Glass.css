@@ -1,0 +1,25 @@
+/* Glass drawn by @moerat/liquid-glass (web and Android). Once a part's glass is on screen its own fill, blur, border and
+   shadow step aside; until then, and wherever the engine cannot run, the present look stays. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass][data-lg-entered]:not(.closing) {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* How milky each part is. All three follow Settings → Appearance → Glass clarity, like the look they replace. */
+.movo-app {
+  --glass-bar-tint: rgba(var(--glass-tint, 255, 255, 255), var(--glass-fill, .5));
+  --glass-panel-tint: rgba(var(--glass-tint, 255, 255, 255), clamp(.48, var(--glass-sheet-fill, .7), .92));
+  --glass-control-tint: rgba(255, 255, 255, .5);
+}
+.movo-app.theme-dark { --glass-control-tint: rgba(255, 255, 255, .1); }
+/* The engine sizes its own canvases, larger than the part they sit behind; the app-wide media rule must not shrink them. */
+.movo-app.movo-app canvas[data-lg-canvas] { max-width: none; max-height: none; }
+.movo-app.movo-app [data-glass="dock"][data-lg-entered] > .dock-lens { display: none; }
+/* The sheet's own bottom strip would show as a band on glass. */
+.movo-app.movo-app.movo-app.movo-app [data-glass="sheet"][data-lg-entered] .tx-bottom { background: transparent; }
+/* The sheet leaves on the compositor with its own fill, so its glass can never trail behind it. */
+.movo-app.movo-app canvas[data-lg-canvas]:has(+ .sheet.closing) { visibility: hidden !important; }
+/* While a control is held the press machine moves it, not the older press transition. */
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app [data-glass-held] { transition: none !important; }
