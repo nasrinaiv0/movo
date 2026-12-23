@@ -98,6 +98,12 @@ function configure(project, base, version, buildTarget) {
   }
 }
 
+// Without the option nothing is added to the distribution project.
+function assemble(project, base, version, buildTarget, widgets = false) {
+  configure(project, base, version, buildTarget);
+  if (widgets) addWidgets(project, base, { extension: widget, group, release: true });
+}
+
 function prepare(temp, version, buildTarget, widgets = false) {
   checkRepository();
   const config = JSON.parse(fs.readFileSync('ios/App/App/capacitor.config.json'));
@@ -116,8 +122,7 @@ function prepare(temp, version, buildTarget, widgets = false) {
   const file = path.join(work, projectPath, 'project.pbxproj');
   const project = xcode.project(file);
   project.parseSync();
-  configure(project, path.join(work, 'ios/App'), version, buildTarget);
-  if (widgets) addWidgets(project, path.join(work, 'ios/App'), { extension: widget, group, release: true });
+  assemble(project, path.join(work, 'ios/App'), version, buildTarget, widgets);
   fs.writeFileSync(file, project.writeSync());
   const folder = path.join(work, projectPath, 'project.xcworkspace/xcshareddata/swiftpm');
   fs.mkdirSync(folder, { recursive: true });
@@ -127,4 +132,4 @@ function prepare(temp, version, buildTarget, widgets = false) {
 }
 
 if (require.main === module) prepare(process.env.RUNNER_TEMP, process.env.VERSION, process.env.MOVO_BUILD_TARGET, widgetsSelected(process.env));
-module.exports = { configure, prepare };
+module.exports = { configure, assemble, prepare };

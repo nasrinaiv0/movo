@@ -25,7 +25,7 @@ The owner wants people to add MOVO widgets to the iPhone Home Screen in square, 
 ## The signed build
 
 - **Include the Home Screen widgets** is a new box in Build Apple Production IPA, off by default. The owner must first create the App Group and widget identifier in Apple Developer. The [steps](../../app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets) are short and are done once.
-- Off, the release project is byte for byte what it was. A test compares it.
+- Off, the release project is what it was before this commit: both targets were compared once by hash with the previous version. A test checks that Off adds nothing to the distribution project or to any app file.
 - On, the app and widget share only `group.com.nasrinai.movo`. The Watch app never joins. The run checks Apple's App Groups setting before it makes a profile, then checks the finished app: exactly one extension, its signature, profile, group, version, privacy manifest, 12 languages and artwork.
 - Turning App Groups on makes the current App profile invalid. The next signed run needs **Reuse existing signing only** unticked, with or without widgets.
 
@@ -36,6 +36,8 @@ The owner wants people to add MOVO widgets to the iPhone Home Screen in square, 
 - Swift: `CardPacketTests.swift` compiles and passes. The widget files pass a syntax check here. Only a Mac can compile them, in the companion and iPhone workflows on this pull request.
 - The companion workflow now draws the real layouts on an iPhone simulator with made-up amounts and keeps the pictures as **movo-widget-pictures**.
 - **Not proven here:** a signed build with widgets, the shared group on a real phone, StandBy, tinted Home Screens and VoiceOver. No Apple setting was changed.
+
+- The iPhone simulator run now also photographs the loading screen on the first launch and on a return, for the [loading strip fix](2026-12-23-planning-and-iphone-fixes.md#loading-screen-without-the-pale-strip).
 
 ## Rollback
 

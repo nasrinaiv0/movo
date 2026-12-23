@@ -10,8 +10,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { load, JSON_SCHEMA } = require('js-yaml');
 const plist = require('plist');
 const xcode = require('xcode');
-const { configure } = require('./project.cjs');
-const { addWidgets } = require('../companion/stage-apple.cjs');
+const { configure, assemble } = require('./project.cjs');
 const { combined, phoneOnly, phone, watch, widget, group, widgetsSelected, ipaBundles } = require('./targets.cjs');
 const { targets, sharing, provisioning, profileEnvironment } = require('./provision.cjs');
 const { checkBuildTarget, main } = require('./connect.cjs');
@@ -23,14 +22,15 @@ const team = 'FICTITIOUS';
 const record = (identifier, id) => ({ type: 'bundleIds', id, attributes: { identifier, platform: 'IOS', seedId: team } });
 const registered = [record(phone, 'PHONE'), record(watch, 'WATCH'), record(widget, 'WIDGET')];
 
-function staged(t, target, widgets = true) {
+const version = /MARKETING_VERSION = ([\d.]+);/.exec(fs.readFileSync(pbx, 'utf8'))[1];
+
+function staged(t, target, change) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'movo-widget-release-'));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   for (const part of ['App', 'MOVOWidgets', 'MOVOWatch']) fs.cpSync('ios/App/' + part, path.join(base, part), { recursive: true });
   const project = xcode.project(pbx);
   project.parseSync();
-  configure(project, base, /MARKETING_VERSION = ([\d.]+);/.exec(fs.readFileSync(pbx, 'utf8'))[1], target);
-  if (widgets) addWidgets(project, base, { extension: widget, group, release: true });
+  change(project, base);
   const file = path.join(base, 'project.pbxproj');
   fs.writeFileSync(file, project.writeSync());
   const result = xcode.project(file);
@@ -41,7 +41,7 @@ function staged(t, target, widgets = true) {
     return objects.XCConfigurationList[found.buildConfigurationList].buildConfigurations
       .map(item => objects.XCBuildConfiguration[item.value || item]).find(item => item.name === configuration).buildSettings;
   };
-  return { base, objects, settings, app: Object.values(objects.PBXNativeTarget).find(item => item.name === 'App') };
+  return { base, objects, settings, text: fs.readFileSync(file, 'utf8'), app: Object.values(objects.PBXNativeTarget).find(item => item.name === 'App') };
 }
 
 test('the option is off unless it is exactly true, and both languages agree on every bundle and its order', () => {
@@ -61,8 +61,13 @@ print(json.dumps([[s.ipa_bundles(t,w) for t in (s.COMBINED,s.PHONE_ONLY) for w i
 
 for (const target of [combined, phoneOnly]) {
   test('the signed project adds one widget and keeps the rest of the release settings · ' + target, t => {
-    const plain = staged(t, target, false);
-    const { base, objects, settings, app } = staged(t, target);
+    const plain = staged(t, target, (project, base) => assemble(project, base, version, target));
+    const { base, objects, settings, app } = staged(t, target, (project, base) => assemble(project, base, version, target, true));
+    // Off means the distribution project alone, with every other project file as it is in the repository.
+    assert.equal(plain.text, staged(t, target, (project, base) => configure(project, base, version, target)).text);
+    for (const file of fs.readdirSync('ios/App/App').filter(name => /\.(plist|swift|entitlements)$/.test(name))) {
+      assert.deepEqual(fs.readFileSync(path.join(plain.base, 'App', file)), fs.readFileSync('ios/App/App/' + file), file);
+    }
     const before = plain.settings('App');
     const host = settings('App');
     const added = ['CODE_SIGN_ENTITLEMENTS', 'MOVO_APP_GROUP', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS'];
@@ -90,7 +95,6 @@ for (const target of [combined, phoneOnly]) {
     assert.deepEqual(embeds.map(item => Number(item.dstSubfolderSpec)), target === combined ? [16, 13] : [13]);
     assert.equal(app.dependencies.length, embeds.length);
     assert.equal(plain.app.dependencies.length, embeds.length - 1);
-    assert(!fs.readFileSync(path.join(plain.base, 'App/Info.plist'), 'utf8').includes('MOVOSharedSuite'));
   });
 }
 

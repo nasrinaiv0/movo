@@ -15,6 +15,16 @@ final class MOVOAcceptance: XCTestCase {
         return screenshot
     }
 
+    /// The loading screen as iOS draws it, from the first frame on. A person checks that nothing pale lies over its top edge.
+    @MainActor
+    private func attachLoading(_ name: String) {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        for frame in 1...6 {
+            attach("\(name)-\(frame)")
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+    }
+
     private func grayscale(_ image: CGImage, width: Int, height: Int) throws -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: width * height)
         try pixels.withUnsafeMutableBytes { buffer in
@@ -387,6 +397,7 @@ final class MOVOAcceptance: XCTestCase {
             XCTAssertTrue(clearSmokePrompt(movoOpenPrompt), "The previous MOVO URL prompt is still blocking launch")
         }
         app.launch()
+        attachLoading("MOVO-loading-first")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 40), "MOVO WebView did not appear")
@@ -847,6 +858,7 @@ final class MOVOAcceptance: XCTestCase {
         guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("iPad never uses the phone idiom") }
         let app = XCUIApplication()
         app.launch()
+        attachLoading("MOVO-loading-return")
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "MOVO did not open")
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 2)
