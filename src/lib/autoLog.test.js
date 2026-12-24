@@ -83,16 +83,16 @@ describe('iPhone Shortcuts recipes and prompts', () => {
     expect(prompt(ORIGIN, 'wallet')).toContain('Choose from Menu');
   });
 
-  test('bank notifications (automatic): Notification trigger per app, whole text sent, quiet unless MOVO returns a notice', () => {
+  test('bank notifications (automatic): one Notification trigger for every bank app, whole text sent, quiet unless MOVO returns a notice', () => {
     const r = recipe(ORIGIN, 'notifications-automatic');
     expect(r.trigger).toMatch(/iOS 27/);
-    expect(r.trigger).toMatch(/Edit → Automation → Notification → App: \[BANK APP\]/);
+    expect(r.trigger).toMatch(/Edit → Automation → Notification → App: one of your bank or e-wallet apps/);
     expect(r.trigger).toMatch(/Allow Running When Locked/);
-    expect(r.trigger).toMatch(/one shortcut for each app/);
+    expect(r.trigger).toMatch(/One shortcut covers all of them/);
     expect(r.steps).toHaveLength(5);
     expect(r.steps[0]).toMatch(/Shortcut Input › Title.*Shortcut Input › Subtitle.*Shortcut Input › Message/);
     expect(r.steps[1]).toMatch(/contains “verification code”.*Stop This Shortcut/);
-    expect(r.steps[2]).toMatch(/text = Text, app = .*source = notification/);
+    expect(r.steps[2]).toMatch(/text = Text, app = Shortcut Input › App, source = notification/);
     expect(r.steps[3]).toBe('Get Dictionary Value — Get Value for Key notice in Contents of URL.');
     expect(r.steps[4]).toMatch(/^If — Dictionary Value has any value: Show Notification/);
     const text = prompt(ORIGIN, 'notifications-automatic');
