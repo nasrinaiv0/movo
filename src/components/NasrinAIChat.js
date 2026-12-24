@@ -11,6 +11,7 @@ import { supabase } from '../lib/supabaseClient';
 import { readImageText } from '../lib/ocr';
 import { t as tr, rich, getLanguage } from '../lib/i18n';
 import { parseLogMessage } from '../lib/chatLog';
+import { hasQuestionReader, readQuestion } from '../lib/questionReader';
 import { money, shown, formatDate } from '../lib/format';
 import { Sheet, Tile } from './ui';
 import useNativePanelGlass from './useNativePanelGlass';
@@ -133,7 +134,7 @@ export function AIReportControl({ session, messageId }) {
   </details>;
 }
 
-function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onLocalChart, shortcuts = [], show = true }) {
+function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, onLog, onUndoLog, onViewLog, onLocalAnswer, onChoiceAnswer, onLocalChart, shortcuts = [], show = true }) {
   const [draft, setDraft] = useState('');
   const hasDraft = Boolean(draft);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
@@ -227,6 +228,12 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
     if (needsConsent && !readAck(userId)) setConsentOpen(true);
   }, [needsConsent, userId]);
 
+  const readerRef = useRef(null);
+  useEffect(() => () => readerRef.current?.cancel(), []);
+  // The records can change while the question is read, so the reply uses the newest ones.
+  const choiceAnswerRef = useRef(onChoiceAnswer);
+  useEffect(() => { choiceAnswerRef.current = onChoiceAnswer; });
+
   const send = async (event, spoken) => {
     event?.preventDefault?.();
     const message = String(spoken ?? draft).trim();
@@ -282,6 +289,28 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
       appendDevice([localUser, { role: 'assistant', content: local }]);
       say(local);
       return;
+    }
+    // NasrinAI cannot be reached here (plan, sign-in or connection), so the iPhone's own model may sort the question.
+    // It returns fixed words only (lib/questionReader); the figures are counted from the records on this device.
+    const serverReady = can('fullAI') && session?.user && cloudMode && supabase && navigator.onLine !== false;
+    if (!serverReady && onChoiceAnswer && hasQuestionReader()) {
+      setError('');
+      busyRef.current = true;
+      setBusy(true);
+      const reader = readQuestion(message, getLanguage().locale);
+      readerRef.current = reader;
+      const choice = await reader.answer;
+      if (!isCurrentRequest()) return;
+      busyRef.current = false;
+      setBusy(false);
+      const content = choice && choiceAnswerRef.current?.(choice);
+      if (content) {
+        if (!keepDraft) setDraft('');
+        appendDevice([localUser, { role: 'assistant', content: `${content}\n\n*${tr('On this device')}*` }]);
+        say(content);
+        if (!voiceRef.current) restoreFocus();
+        return;
+      }
     }
     if (!can('fullAI')) {
       if (!keepDraft) setDraft('');

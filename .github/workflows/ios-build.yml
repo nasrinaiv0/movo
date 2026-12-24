@@ -200,6 +200,9 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/movo-release-derived-data" \
             CODE_SIGNING_ALLOWED=NO \
             build | tail -n 200
+          # MOVO runs on iOS 15. A strong link to a framework from iOS 26 would stop it from opening there.
+          otool -l "$RUNNER_TEMP/movo-release-derived-data/Build/Products/Release-iphoneos/App.app/App" > "$RUNNER_TEMP/movo-release-load-commands.txt"
+          grep -A2 'cmd LC_LOAD_WEAK_DYLIB' "$RUNNER_TEMP/movo-release-load-commands.txt" | grep -F '/FoundationModels.framework/'
       - name: Verify simulator smoke orchestration on the host
         run: |
           python3 scripts/test-ios-simulator-smoke.py

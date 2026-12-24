@@ -88,6 +88,7 @@ import { columnRecord, hasDetailColumn, listBeside, sheetAfterEdit } from './lib
 import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
+import { answerChoiceInChat } from './lib/choiceAnswer';
 import { buildChatChart, chartSummary, CHART_PROMPTS } from './lib/chatCharts';
 import { updateStreak, newlyEarned } from './lib/streak';
 import { MovoMark } from './components/MovoLogo';
@@ -2744,7 +2745,13 @@ function App() {
     const chart = buildChatChart(q, { txs, budgets: budgetList, locale: lang.locale });
     return chart ? { chart, text: chartSummary(chart, (v) => shown(show, money(v)), tr) } : null;
   };
-  const localAnswer = (q) => answerLocally(q, { txs, accounts: accountsView.map(a => ({ ...a, baseBalance: toBase ? toBase(a.balance, a.currency) : a.balance })), budgets: budgetList, upcoming: subSummary.upcoming || [], fmt: (v) => shown(show, money(v)) });
+  const chatRecords = () => ({
+    txs, budgets: budgetList, fmt: (v) => shown(show, money(v)),
+    accounts: accountsView.map(a => ({ ...a, baseBalance: toBase ? toBase(a.balance, a.currency) : a.balance })),
+    upcoming: (subSummary.upcoming || []).map(s => ({ ...s, amount: toBase ? toBase(Number(s.amount) || 0, s.currency) : Number(s.amount) || 0 })),
+  });
+  const localAnswer = (q) => answerLocally(q, chatRecords());
+  const choiceAnswer = (choice) => answerChoiceInChat(choice, { ...chatRecords(), total: balanceTotals.total });
   const chatShortcuts = [
     { id: 'expense', icon: 'minus', label: 'Expense', run: () => openForm('expense') },
     { id: 'income', icon: 'plus', label: 'Income', run: () => openForm('income') },
@@ -3852,7 +3859,7 @@ function App() {
       case 'TermsOfService': return <TermsOfService c={c} />;
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
-      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
+      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onChoiceAnswer={choiceAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }

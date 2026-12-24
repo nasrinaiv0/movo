@@ -1,5 +1,7 @@
 import { t as tr } from '../../lib/i18n';
 import { coverage, flow, groupSpending, windowFor } from '../finance/frame';
+import { categoryMatches } from '../../lib/spendingLimits';
+import { categoryOf } from '../../lib/categories';
 import { shiftDay, safe } from '../units';
 import { spokenEntry } from './spoken';
 
@@ -47,11 +49,14 @@ export function localQuestion(text, previous) {
   const quick = Object.keys(labels).find(k => labels[k] === q);
   const period = quick === 'spending' ? 'today' : periods.find(([,pattern])=>pattern.test(q))?.[0];
   const dated = period || /(?:^|\s)(?:7|30|90)\s*(?:days?|araw)\b/i.test(q);
-  const topic = quick || events.find(([,pattern])=>pattern.test(q))?.[0] ||
+  const named = quick || events.find(([,pattern])=>pattern.test(q))?.[0];
+  const topic = named ||
     ((period && ['income','spending'].includes(previous?.topic) || dated && ['allowance','weather','bills'].includes(previous?.topic)) ? previous.topic : null);
   const days = /90|ninety/i.test(q) ? 90 : /30|thirty/i.test(q) || period === 'month' ? 30 :
     /7|seven/i.test(q) || period === 'week' || quick === 'allowance' ? 7 : topic === 'allowance' ? 7 : 30;
-  return { topic, period:period || (previous?.topic === topic ? previous?.period : '') || 'month', days };
+  return { topic, period:period || (previous?.topic === topic ? previous?.period : '') || 'month', days,
+    // "And last month?" is still about the same kind of spending.
+    category:!named && topic==='spending' && previous?.category || '' };
 }
 
 const row=(label,value)=>({label,value});
@@ -59,14 +64,30 @@ export function answerQuestion(frame, input, previous, now = new Date()) {
   const q = typeof input === 'string' ? input.trim() : '';
   const empty={topic:null,title:tr('Ask on this device'),rows:[],message:tr('Try a topic below or describe one transaction.')};
   if (!q || q.length>300 || /[\p{Cc}<>\u202a-\u202e\u2066-\u2069]/u.test(q)) return empty;
-  const { money, rows } = frame;
+  const { money } = frame;
   const draft=spokenEntry(q,now);
   if (draft.ok) return {
     title:tr('Review transaction'), topic:'draft', rows:[row(draft.merchant, draft.amount+' '+(draft.currency||''))],
     action:'review', actionLabel:tr('Review transaction'), text:q,
   };
-  const context=localQuestion(q,previous);
-  const {topic, period, days}=context;
+  return answerTopic(frame,localQuestion(q,previous))||empty;
+}
+
+/* The words the iPhone's own model picks (lib/questionReader.js) and what they are called here. */
+const CHOICE_TOPIC={safeToSpend:'allowance',topCategories:'spending'};
+const CHOICE_PERIOD={thisWeek:'week',thisMonth:'month',thisYear:'year'};
+/** Answers a question the model on this iPhone sorted. Every figure still comes from the frame. */
+export function answerChoice(frame, choice) {
+  if(!choice) return null;
+  const topic=CHOICE_TOPIC[choice.topic]||choice.topic;
+  const days=choice.period==='today'?1:choice.period==='thisMonth'?30:choice.period==='thisWeek'||topic==='allowance'?7:30;
+  return answerTopic(frame,{topic,period:CHOICE_PERIOD[choice.period]||choice.period||'month',days,category:choice.category||''});
+}
+
+function answerTopic(frame, context) {
+  const { money } = frame;
+  const {topic, period, days, category}=context;
+  const rows=category&&topic==='spending'?frame.rows.filter(t=>categoryMatches(category,t.categoryId||t.category)):frame.rows;
   const answer={...context, title:quickQuestions()[topic]||tr('Financial planning'),rows:[]};
   if (topic==='spending' || topic==='income') {
     const isIncome=topic==='income';
@@ -85,14 +106,23 @@ export function answerQuestion(frame, input, previous, now = new Date()) {
     const value=summary[topic];
     const labels=[row(periodTitle(period),money(value))];
     const groups=isIncome?[]:groupSpending(summary.current,'category');
-    return {...answer,title:isIncome?tr('Income'):tr('Spending'),rows:labels,
+    return {...answer,title:isIncome?tr('Income'):tr('Spending')+(category?' · '+tr(categoryOf(category).label):''),rows:labels,
       message:start===end?start:start+' – '+end,
-      details:groups.slice(0,4).map(g=>row(tr(g.name||'Other'),money(g.amount))),
+      details:(category&&groups.length<2?[]:groups).slice(0,4).map(g=>row(tr(g.name||'Other'),money(g.amount))),
       chart:chart.length>1?chart:[]};
   }
+  if (topic==='summary') {
+    const [start,end]=windowFor(frame.today,period);
+    const {income,spending,net}=flow(rows,start,end);
+    return {...answer,title:periodTitle(period),message:start===end?start:start+' – '+end,
+      rows:[row(tr('Income'),money(income)),row(tr('Spending'),money(spending)),row(tr('Net'),money(net))]};
+  }
+  // Names stay in the details, which are never read aloud.
+  if (topic==='latest') return {...answer,title:tr('Recent transactions'),message:rows.length?undefined:tr('No transactions yet.'),
+    details:rows.slice(0,3).map(t=>row(t.day+' · '+(t.merchant||tr(t.category||'Other')),(t.type==='income'?'+':'−')+money(t.amount)))};
   if (['allowance','bills','weather'].includes(topic)) {
     const {due,remaining,bills,daily,end}=coverage(frame,days);
-    const horizon=days===7 ? tr('Next 7 days') : days===90 ? tr('Next 90 days') : tr('Next 30 days');
+    const horizon=days===1 ? tr('Today') : days===7 ? tr('Next 7 days') : days===90 ? tr('Next 90 days') : tr('Next 30 days');
     const amounts=[row(tr('Available money'),money(frame.cash)),row(tr('Bills'),money(due)),
       row(tr('Remaining'),money(remaining)),row(tr('Per day'),money(daily))];
     return {...answer,title:topic==='bills'?tr('Upcoming bills'):tr('Estimate')+' · '+horizon,
@@ -105,13 +135,15 @@ export function answerQuestion(frame, input, previous, now = new Date()) {
   if(topic==='debt') return {...answer,rows:[row(tr('Debt'),money(frame.debt))],action:'planning',actionLabel:tr('Financial planning')};
   if(topic==='savings') return {...answer,rows:[row(tr('Savings'),money(frame.reserved))],
     details:[...frame.goals,...frame.plans].slice(0,5).map(g=>row(g.name,money(g.saved)+' / '+money(g.target))),action:'planning',actionLabel:tr('Financial planning')};
-  if(topic==='budget') return {...answer,rows:frame.budgets.slice(0,5).map(b=>row(b.name,money(b.left))),
+  const budgets=topic==='budget'&&category?frame.budgets.filter(b=>categoryMatches(category,b.category)):frame.budgets;
+  if(topic==='budget'&&category&&!budgets.length) return null;
+  if(topic==='budget') return {...answer,rows:budgets.slice(0,5).map(b=>row(b.name,money(b.left))),
     message:tr('Remaining')+' · '+tr('This month'),action:'budget',actionLabel:tr('Spending limits')};
   if(topic==='accounts') return {...answer,title:tr('MOVO accounts'), action:'accounts',actionLabel:tr('Switch account')};
   if(['planning','retire','purchase'].includes(topic)) return {...answer,rows:[row(tr('Available money'),money(frame.cash)),
     row(tr('Income')+' · '+tr('This month'),money(frame.current.income)),row(tr('Spending')+' · '+tr('This month'),money(frame.current.spending))],
     action:topic,actionLabel:topic==='purchase'?tr('Purchase impact'):tr('Financial planning')};
-  return empty;
+  return null;
 }
 
 export function spokenAnswer(answer) {

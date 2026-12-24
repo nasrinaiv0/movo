@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 import ImageIO
 
 /// MOVO's native bridge (JS name "MovoNative").
+/// - Questions understood by the language model on the device (QuestionReader.swift).
 /// - Face ID / Touch ID for App Lock (LocalAuthentication; nothing leaves the device).
 /// - The Liquid Glass top bar and dock (GlassChrome), mirrored from the web app's own header and dock.
 @objc(MovoNativePlugin)
@@ -20,6 +21,9 @@ public class MovoNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "printMonthlyReview", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startLocalSpeech", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopLocalSpeech", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "questionReaderStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readQuestion", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cancelQuestion", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "biometricStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setChrome", returnType: CAPPluginReturnPromise),
