@@ -1,0 +1,4 @@
+/* The pill travels under the labels. Everything here exists only for the length of a glide. */
+[data-pill-glide] { position: relative !important; isolation: isolate; }
+[data-pill-glide] > :not(.pill-glide, .pill-rest) { position: relative !important; z-index: 1; }
+[data-pill-glide] > :is(.pill-glide, .pill-rest) { position: absolute; z-index: 0; margin: 0; padding: 0; border: 0; pointer-events: none; }

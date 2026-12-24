@@ -1,3 +1,7 @@
+## 2026-12-24 — Gliding choices and squashing switches
+
+Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion.
+
 ## 2026-12-24 — Stock prices on the website from TradingView
 
 Claude · branch `feat/stock-charts-20261224` · [How it works, licence, privacy, checks and rollback](engineering/updates/2026-12-24-stock-charts-tradingview.md). The owner asked for live stock prices from public data, for showing only. The website now draws TradingView's own price list and chart in a closed-off frame, with its credit always visible. The iPhone and Android apps are unchanged until TradingView gives written permission. The Privacy Policy names TradingView, so everyone is asked to accept it again. The market layout check covers this screen with 18 more measurements.

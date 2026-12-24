@@ -3,6 +3,7 @@ import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
 import { PH_REWARD_GROUPS, PH_REWARD_PRESETS } from '../lib/phRewardsPresets';
 import './RewardsPresetDirectory.css';
+import { usePillGlide } from '../lib/pillGlide';
 
 const FILTERS = [
   { id:'all', label:'All' },
@@ -19,6 +20,7 @@ const matchesType = (p, value) => value === 'all'
 
 export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }) {
   const [filter, setFilter] = useState('all');
+  const filterRow = usePillGlide(filter);
   const [query, setQuery] = useState('');
   const [expanded, setExpanded] = useState({});
   const [target, setTarget] = useState({});
@@ -46,7 +48,7 @@ export default function RewardsPresetDirectory({ paymentAccounts = [], onApply }
       <span><strong>{tr("Philippine reward presets")}</strong><small>{tr('{n} reference programs · editable values · not live rates', { n: PH_REWARD_PRESETS.length })}</small></span>
       <button type="button" className="rewards-expand-all" onClick={() => setExpanded(Object.fromEntries(PH_REWARD_GROUPS.map(g => [g.id,!allOpen])))}>{tr(allOpen ? 'Collapse all' : 'Expand all')}</button>
     </div>
-    <div className="rewards-preset-filter" aria-label={tr("Filter reward presets")}>
+    <div className="rewards-preset-filter" ref={filterRow} aria-label={tr("Filter reward presets")}>
       {FILTERS.map(item => <button type="button" key={item.id} aria-pressed={filter===item.id}
         className={'rewards-filter-chip'+(filter===item.id?' selected':'')} onClick={() => setFilter(item.id)}>{tr(item.label)}</button>)}
     </div>

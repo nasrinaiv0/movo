@@ -13,12 +13,14 @@ import { INSTITUTIONS, INSTITUTION_COUNTRIES, searchInstitutions, institutionLog
 import { extractQrImage } from '../lib/qrImageProcessing';
 import { supportsAccountQr } from '../lib/accountQrEligibility';
 import { isLoyaltyType } from '../lib/loyaltyCards';
+import { usePillGlide } from '../lib/pillGlide';
 
 const PAD = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '.', '0', '⌫', '+'];
 
 /** Full-height add/edit account screen with a live preview card, as in the account setup design. */
 export default function AccountSheet({ base = 'PHP', country = 'PH', qrCode = '', qrCodeDisplay = '', form, setForm, accounts = [], editing, cloudMode, busy, error, onSave, onClose, onAddBank, onSelectLoyalty }) {
   const [openMore, setOpenMore] = useState(!!form.institution_name);
+  const kindRow = usePillGlide(form.cardKind);
   const [institutionQuery, setInstitutionQuery] = useState(form.institution_name || '');
   const [institutionCountry, setInstitutionCountry] = useState(INSTITUTION_COUNTRIES.includes(country) ? country : 'PH');
   const [manualInstitution, setManualInstitution] = useState(!!form.institution_name && !INSTITUTIONS.some(item => item.country === (INSTITUTION_COUNTRIES.includes(country) ? country : 'PH') && item.name.toLowerCase() === form.institution_name.toLowerCase()));
@@ -108,7 +110,7 @@ export default function AccountSheet({ base = 'PHP', country = 'PH', qrCode = ''
 
       {form.account_type === 'card' && <>
         <span className="acct-label">{tr('Card kind')}</span>
-        <div className="seg-control two" role="group" aria-label={tr('Card kind')}>{[['debit', 'Debit'], ['credit', 'Credit']].map(([k, l]) => <button type="button" key={k} className={form.cardKind === k ? 'selected' : ''} aria-pressed={form.cardKind === k} onClick={() => set({ cardKind: k })}>{l}</button>)}</div>
+        <div className="seg-control two" ref={kindRow} role="group" aria-label={tr('Card kind')}>{[['debit', 'Debit'], ['credit', 'Credit']].map(([k, l]) => <button type="button" key={k} className={form.cardKind === k ? 'selected' : ''} aria-pressed={form.cardKind === k} onClick={() => set({ cardKind: k })}>{l}</button>)}</div>
         <label className="acct-label" htmlFor="acct-linked-bank">{debitCard ? tr('Linked bank account') : tr('Issuing bank')}</label>
         {bankAccounts.length ? <div className="acct-field select acct-bank-pick">
           <span><strong>{linkedBank ? (linkedBank.institution_name || linkedBank.name) : tr('Choose a bank account')}</strong><small>{linkedBank ? (creditCard ? tr('Issuer only. Its balance is not used') : `${tr('Bank account')} · ${linkedBank.currency || base}`) : debitCard ? tr('Shares this bank account’s balance') : tr('Optional')}</small></span>

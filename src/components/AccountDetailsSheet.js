@@ -10,11 +10,13 @@ import { listScheduledTransactions } from '../lib/scheduledTransactions';
 import { listGoals, listGoalAllocations } from '../lib/obligationsRepository';
 import { t as tr } from '../lib/i18n';
 import { accountActivityRows, linkedBankIdForCard, linkedCardsForBank } from '../lib/bankCardActivity';
+import { usePillGlide } from '../lib/pillGlide';
 
 const TABS = [['overview', 'Account overview'], ['activity', 'Transactions'], ['connected', 'Connected items'], ['more', 'More']];
 
 export default function AccountDetailsSheet({ account, accounts = [], transactions = [], prefs = {}, subscriptions = [], plans = [], cloudMode = false, toBase, show = true, holder, base = 'PHP', qrCodeDisplay = '', canEdit = true, onClose, onEdit, onArchive, onAddTransaction, onOpenTransaction, onOpenAccount, transactionBalances, showBalanceAfterTransaction = true, column = false }) {
   const [tab, setTab] = useState('overview');
+  const tabRow = usePillGlide(tab);
   const [activityScope, setActivityScope] = useState('all');
   const [activityLimit, setActivityLimit] = useState(50);
   const [qrOpen, setQrOpen] = useState(false);
@@ -103,7 +105,7 @@ export default function AccountDetailsSheet({ account, accounts = [], transactio
   return <>
     <Sheet title={tr('Account details')} onClose={onClose} label={tr('Account details')} className="account-hub-sheet" column={column}>
       <div className="account-hub-hero">{visual}</div>
-      <div className="account-hub-tabs" role="tablist" aria-label={tr('Account sections')}>
+      <div className="account-hub-tabs" ref={tabRow} role="tablist" aria-label={tr('Account sections')}>
         {TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}>{tr(label)}</button>)}
       </div>
       {tab === 'overview' && <>

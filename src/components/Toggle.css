@@ -51,9 +51,18 @@ button.toggle .toggle-track {
   background: #fff;
   box-shadow: 0 1px 3px rgb(0 0 0 / .18), 0 3px 8px rgb(0 0 0 / .08);
   transform: translateX(calc(var(--toggle-position) * var(--toggle-travel))) scale(var(--thumb-scale, 1));
-  transition: transform .28s cubic-bezier(.2, .75, .25, 1);
+  transition: transform .34s cubic-bezier(.2, .75, .25, 1);
 }
-button.toggle:enabled:active { --thumb-scale: 1.08; }
+/* A held knob flattens a little, and lib/toggleSquash.js squashes it once on the way across. The travel has its own
+   property, so the squash changes the knob's shape and never the distance. It stays inside the 3px inset. */
+button.toggle:enabled:active { --thumb-scale: 1.1, .95; }
+@supports (translate: 1px) {
+  .toggle-track::after {
+    translate: calc(var(--toggle-position) * var(--toggle-travel));
+    transform: scale(var(--thumb-scale, 1));
+    transition: translate .34s cubic-bezier(.2, .75, .25, 1), transform .2s ease-out;
+  }
+}
 button.toggle[data-dragging] .toggle-track::before,
 button.toggle[data-dragging] .toggle-track::after { transition: none; }
 .ios-increase-contrast button.toggle { --toggle-off: #71717a; --toggle-on: #008639; }

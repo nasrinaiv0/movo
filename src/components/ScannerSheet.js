@@ -10,6 +10,7 @@ import { readDocumentText, parseReceipt } from '../lib/ocr';
 import { money, shown, getFormatLocale, baseCurrency } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { KNOWN_CURRENCIES, convert, isRateStale, rateBetween } from '../lib/fx';
+import { usePillGlide } from '../lib/pillGlide';
 
 const KEY = 'movo.scans.v1';
 const MAX_AMOUNT = 1e11;
@@ -41,6 +42,7 @@ export default function ScannerSheet({ show, onLog, onClose, accounts = [], fx, 
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [active, setActive] = useState(null);
+  const typeRow = usePillGlide(active?.type || 'expense');
   const [pendingFile, setPendingFile] = useState(null);
   const [accountId, setAccountId] = useState('');
   const [statement, setStatement] = useState(null);
@@ -271,7 +273,7 @@ export default function ScannerSheet({ show, onLog, onClose, accounts = [], fx, 
       {!accounts.some(a => !a.is_archived) && <p className="form-note">{tr('Add an account or card in Wallet first, then log this transaction.')}</p>}
       <details className="scan-review-details">
         <summary>{tr('Review or correct extracted details')}</summary>
-        <div className="seg-control two scan-type" role="group" aria-label={tr('Type')}>
+        <div className="seg-control two scan-type" ref={typeRow} role="group" aria-label={tr('Type')}>
           {[['expense', 'Expense'], ['income', 'Income']].map(([k, label]) =>
             <button type="button" key={k} className={(active.type || 'expense') === k ? 'selected' : ''}
               aria-pressed={(active.type || 'expense') === k} onClick={() => setActive({ ...active, type: k })}>{tr(label)}</button>)}
