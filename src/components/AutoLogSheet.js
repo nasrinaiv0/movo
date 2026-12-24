@@ -3,7 +3,7 @@ import Icon from './Icon';
 import ShortcutPreview from './ShortcutPreview';
 import AccountPicker from './AccountPicker';
 import { Sheet, Toggle } from './ui';
-import { androidAlertRecipe, copyAlertRecipe, shortcutRecipe, shortcutPrompt, linkTemplate } from '../lib/autoLog';
+import { androidAlertRecipe, bankNames, copyAlertRecipe, shortcutRecipe, shortcutPrompt, linkTemplate } from '../lib/autoLog';
 import { t as tr } from '../lib/i18n';
 import { apiOrigin, apiUrl, appOrigin, nativePlatform } from '../lib/platform';
 
@@ -24,6 +24,8 @@ const MODES = [
   BANK_SMS,
   ['voice', 'mic', 'Voice shortcut', 'Say “Log to MOVO”'],
 ];
+/* These send the name of one bank or e-wallet app with each alert. MOVO finds the account by that name. */
+const NAMED_MODES = ['notifications', 'sms', 'applepay-alerts'];
 const ANDROID_MODES = [BANK_NOTIFICATIONS, ['googlepay', 'card', 'Google Pay', 'Google Wallet notification connector'], BANK_SMS];
 // A reopened sheet waits for the preceding sheet's write before reading the device state.
 const googlePayWrites = new Map();
@@ -52,6 +54,7 @@ async function googlePayState(token, deviceKey, enabled, signal) {
 
 export default function AutoLogSheet({ showBalance = true, prefs, setPref, status, accounts = [], cloudMode, session, notify, onResetKey, onClose }) {
   const [mode, setMode] = useState('notifications');
+  const [chosenBank, setChosenBank] = useState('');
   const [connector, setConnector] = useState(null);
   const android = nativePlatform() === 'android';
   const selectedRecipeMode = recipeMode(mode, Boolean(prefs.autoLog));
@@ -91,7 +94,9 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
   const origin = appOrigin();
   const backendOrigin = apiOrigin();
   const reviewLink = linkTemplate(origin, mode);
-  const recipe = android ? androidAlertRecipe(backendOrigin, mode) : shortcutRecipe(backendOrigin, selectedRecipeMode);
+  const banks = NAMED_MODES.includes(mode) ? bankNames(accounts) : [];
+  const bank = banks.includes(chosenBank) ? chosenBank : banks[0] || '';
+  const recipe = android ? androidAlertRecipe(backendOrigin, mode, bank) : shortcutRecipe(backendOrigin, selectedRecipeMode, bank);
   const manual = android;
   const canCopyKey = status === 'ready' && cloudMode && !!key && (mode !== 'googlepay' || current?.enabled === true);
   const copy = async (text, done) => {
@@ -131,7 +136,10 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
         <div className="al-row"><span className="al-row-text"><strong>{tr('Google Pay connector')}</strong><small>{tr('Controls Google Wallet alerts sent using this device key.')}</small></span><Toggle checked={current?.enabled === true} disabled={current?.pending || typeof current?.enabled !== 'boolean'} onChange={changeGooglePay} label={tr('Google Pay connector')} /></div>
         {current?.failed && <small role="status">{tr('Could not update the Google Pay connector. Reopen the setup and try again.')}</small>}
       </>}
-      <p className="al-trigger" dir="ltr">{recipe.trigger}</p>
+      {banks.length > 0 && <label className="al-bank"><span>{tr('Bank or e-wallet')}</span>
+        <select className="acct-input" value={bank} onChange={event => setChosenBank(event.target.value)}>{banks.map(name => <option key={name} value={name}>{name}</option>)}</select>
+      </label>}
+      {android && <p className="al-trigger" dir="ltr">{recipe.trigger}</p>}
       <ol className="al-steps" dir="ltr">
         {recipe.steps.map(step => {
           // "Action — setting · setting · …" reads as the action name with one setting per line.
@@ -140,11 +148,13 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
           return <li key={step}><strong className="al-action">{action}</strong>{rest && <span className="al-settings">{rest.replace(/\.$/, '').split(' · ').map(part => <span key={part}>{part}</span>)}</span>}</li>;
         })}
       </ol>
-      <p className="al-key-note" dir="auto">{tr('Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.')}</p>
+      {/* The trigger is added inside the shortcut, so it comes after the actions. */}
+      {!android && <p className="al-trigger" dir="ltr">{recipe.trigger}</p>}
+      <p className="al-key-note" dir="auto">{tr(android ? 'Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.' : 'In Get Contents of URL, open Headers and replace [MOVO AUTHORIZATION] with your key from Copy key. Never paste your key into a prompt.')}</p>
       <div className="al-actions">
         <button type="button" className="primary-button" onClick={() => manual
           ? copy(copyAlertRecipe(recipe), tr('Setup copied.'))
-          : copy(shortcutPrompt(backendOrigin, selectedRecipeMode), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
+          : copy(shortcutPrompt(backendOrigin, selectedRecipeMode, bank), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
       <small className="al-hint" dir="auto">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut, or add the steps above yourself. Test with one small payment first.')}</small>

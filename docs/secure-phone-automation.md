@@ -52,8 +52,8 @@ The current Vercel project has the existing client Supabase variables and a prod
 
 1. Sign in to MOVO with cloud storage enabled.
 2. Open Settings → Automatic logging and keep the sheet open until it says the device is registered.
-3. Use **Copy prompt** to generate the steps for the selected source and confirmation mode. After checking the generated actions, use **Copy key** separately to replace the entire `[MOVO AUTHORIZATION]` header value in the HTTP action. Keep the key out of prompts and URLs.
-4. In the Transaction automation, use Run Immediately if offered. The Choose from Menu action still asks the user to select Log or Skip.
+3. Choose the bank or e-wallet, then use **Copy prompt** to generate the steps for the selected source and confirmation mode. Every condition names exact words and every value is one Shortcuts can use as written ([why](engineering/updates/2026-12-24-shortcut-prompts.md)). After checking the generated actions, use **Copy key** separately to replace the entire `[MOVO AUTHORIZATION]` header value in the HTTP action. Keep the key out of prompts and URLs.
+4. Add the trigger inside the new shortcut (Edit → Automation) on iOS 27, or from the Automation tab with Run Immediately on earlier versions. The Choose from Menu action still asks the user to select Log or Skip.
 5. Under Log, use Get Contents of URL, POST, JSON body, and `Content-Type: application/json`. Under Skip, stop the shortcut without making a request.
 6. Check the preview first. Verify deduplication with fictional records in an isolated account. If MOVO cannot confirm a database result, inspect the ledger before retrying.
 7. Use Reset key to revoke the old server token before the app registers the replacement.

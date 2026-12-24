@@ -73,7 +73,7 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   test('Apple Wallet alerts: Notification trigger for Wallet, app = Wallet, online and in-app payments, taps not doubled', () => {
     const r = recipe(ORIGIN, 'wallet-automatic');
     expect(r.name).toBe('MOVO Wallet alerts');
-    expect(r.trigger).toMatch(/Notification → App: Wallet → Run Immediately/);
+    expect(r.trigger).toMatch(/Automation → Notification → App: Wallet/);
     expect(r.trigger).toMatch(/online and in-app payments/);
     expect(r.trigger).toMatch(/not added twice/);
     const text = prompt(ORIGIN, 'wallet-automatic');
@@ -86,12 +86,12 @@ describe('iPhone Shortcuts recipes and prompts', () => {
   test('bank notifications (automatic): Notification trigger per app, whole text sent, quiet unless MOVO returns a notice', () => {
     const r = recipe(ORIGIN, 'notifications-automatic');
     expect(r.trigger).toMatch(/iOS 27/);
-    expect(r.trigger).toMatch(/Automation → \+ → Notification → App:/);
-    expect(r.trigger).toMatch(/Run Immediately → turn off Notify When Run/);
-    expect(r.trigger).toMatch(/one automation per app/);
+    expect(r.trigger).toMatch(/Edit → Automation → Notification → App: \[BANK APP\]/);
+    expect(r.trigger).toMatch(/Allow Running When Locked/);
+    expect(r.trigger).toMatch(/one shortcut for each app/);
     expect(r.steps).toHaveLength(5);
-    expect(r.steps[0]).toMatch(/Shortcut Input › Title.*Shortcut Input › Subtitle.*Shortcut Input › Body/);
-    expect(r.steps[1]).toMatch(/Stop This Shortcut.*verification codes/);
+    expect(r.steps[0]).toMatch(/Shortcut Input › Title.*Shortcut Input › Subtitle.*Shortcut Input › Message/);
+    expect(r.steps[1]).toMatch(/contains “verification code”.*Stop This Shortcut/);
     expect(r.steps[2]).toMatch(/text = Text, app = .*source = notification/);
     expect(r.steps[3]).toBe('Get Dictionary Value — Get Value for Key notice in Contents of URL.');
     expect(r.steps[4]).toMatch(/^If — Dictionary Value has any value: Show Notification/);
@@ -112,7 +112,8 @@ describe('iPhone Shortcuts recipes and prompts', () => {
 
   test('Apple Pay: the Transaction trigger\'s own values and an ISO date; automatic is quiet for duplicates', () => {
     const auto = recipe(ORIGIN, 'automatic');
-    expect(auto.trigger).toMatch(/Automation → \+ → Transaction/);
+    expect(auto.trigger).toMatch(/Edit → Automation → Transaction/);
+    expect(auto.trigger).toMatch(/iOS 26 or earlier: Automation → \+ → Transaction → Run Immediately/);
     expect(auto.steps.join(' ')).toMatch(/amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = wallet_payment, occurredAt = Formatted Date/);
     expect(auto.steps[0]).toMatch(/Format Date — .*ISO 8601/);
     expect(auto.steps.join(' ')).toMatch(/Key notice/);
@@ -150,9 +151,9 @@ test.each(['sms', 'applepay-alerts'])('%s prompts keep the selected source and c
   expect(new Set(SHORTCUT_MODES).size).toBe(12);
   for (const mode of [source, source + '-automatic']) {
     const prompt = shortcutPrompt('https://movo.example', mode);
-    expect(prompt).toContain(source === 'sms' ? 'source = bank' : 'explicitly identifies a wallet payment');
+    expect(prompt).toContain(source === 'sms' ? 'source = bank' : 'source = notification');
     expect(prompt).toContain('Use the original Text');
-    expect(prompt.includes('Only Log may send')).toBe(mode === source);
+    expect(prompt.includes('Skip sends nothing')).toBe(mode === source);
     expect(prompt.includes('Choose from Menu')).toBe(mode === source);
     expect(prompt).toContain(mode === source ? 'Key message' : 'Key notice');
   }

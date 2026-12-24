@@ -74,6 +74,39 @@ test('only Copy key includes the authorization value in all six generated recipe
   act(() => root.unmount());
 });
 
+test('a bank prompt names one of the person’s own banks; other setups do not ask for a bank', async () => {
+  const copied = [];
+  Object.assign(navigator, { clipboard: { writeText: async text => { copied.push(text); } } });
+  const accounts = [
+    { id: 'a', name: 'GCash', account_type: 'e_wallet', currency: 'PHP' },
+    { id: 'b', name: 'Everyday', institution_name: 'GoTyme Bank', account_type: 'bank', currency: 'PHP' },
+    { id: 'c', name: 'Cash', account_type: 'cash', currency: 'PHP' },
+  ];
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const click = label => act(async () => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label)).click());
+  const picker = () => el.querySelector('.al-bank select');
+  try {
+    act(() => root.render(<AutoLogSheet prefs={{ autoLog: true, autoLogKey: KEY }} setPref={() => {}} status="ready" accounts={accounts} cloudMode notify={() => {}} onResetKey={() => {}} onClose={() => {}} />));
+    expect([...picker().options].map(option => option.value)).toEqual(['GCash', 'GoTyme Bank']);
+    await click('Copy prompt');
+    expect(copied.at(-1)).toContain('app = GCash, source = notification');
+    await act(async () => { picker().value = 'GoTyme Bank'; picker().dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(el.querySelector('.al-trigger').textContent).toContain('App: GoTyme Bank');
+    await click('Copy prompt');
+    expect(copied.at(-1)).toContain('When I receive a notification from GoTyme Bank');
+    expect(copied.at(-1)).toContain('app = GoTyme Bank, source = notification');
+    await click('Bank SMS');
+    await click('Copy prompt');
+    expect(copied.at(-1)).toContain('app = GoTyme Bank, source = bank');
+    for (const other of ['Wallet payment', 'Wallet alerts', 'Voice shortcut']) {
+      await click(other);
+      expect(picker()).toBeNull();
+    }
+    expect(copied.join(' ')).not.toContain('BANK APP');
+  } finally { act(() => root.unmount()); el.remove(); }
+});
+
 test('independent API recipes use the reviewed backend while review links keep the public app origin', async () => {
   const saved = process.env.REACT_APP_API_ORIGIN;
   const copied = [];
