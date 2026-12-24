@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import usePlanning from '../../lib/usePlanning';
 import { readBillForecast, renewalsForProjection } from './readBills';
 import { postedTransactions } from '../../lib/financeCalculations';
-import { amountRemaining } from '../../lib/bills';
+import { amountRemaining, billsSummary } from '../../lib/bills';
 import { goalProgress } from '../../lib/accounting';
 import { dayKey } from '../../lib/format';
 import { categoryMatches } from '../../lib/spendingLimits';
@@ -150,7 +150,18 @@ export function financialFrame(c,p) {
     const limit=units(b.monthly_limit);
     return {name:nameOf(b.category),category,limit,spent,left:safe(limit-spent)};
   });
-  const data={owner,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, loans, budgets, current,
+  // The four tiles of Home's Financial planning card. Home reads bills from the last 62 days, so older arrears stay out
+  // here too. Without an account only net worth, assets and liabilities exist, as on Home.
+  const {loans:debts,receivables:owed,goals:saving}=p.summary;
+  let planning=null;
+  if(p.cloud&&debts&&owed&&saving) {
+    const bills=billsSummary([...(p.occurrences||[]),...(p.subscriptionData?.occurrences||[])]
+      .filter(o=>o?.due_date&&dayKey(o.due_date)>=shiftDay(today,-62)),[],today,c.toBase);
+    planning={bills:units(bills.dueThisMonth),overdue:bills.overdueCount,next:bills.upcoming[0]?dayKey(bills.upcoming[0].due_date):'',
+      loans:units(debts.total),loanCount:debts.count,owed:units(owed.total),owedCount:owed.count,
+      saved:units(saving.saved),goalCount:saving.count,percent:Math.round(saving.percent)};
+  }
+  const data={owner,planning,epoch:c.workspaceEpoch,code, today, converted, rateDate:converted && c.fx?.live && c.fx?.at?new Date(c.fx.at).toISOString().slice(0,10):'', rows, accounts, cash, obligations, goals, plans, loans, budgets, current,
     worth:units(position.netWorth), assets:units(position.assets), debt:units(position.liabilities),
     reserved:units(position.reservedForGoals), offline:!!p.offline||!!p.cachedBills,
     money: value=>currencyText(value,code,c.lang?.locale||'en-PH')};

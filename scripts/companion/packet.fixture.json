@@ -1,0 +1,1528 @@
+{
+ "version": 2,
+ "issued": 1778684400000,
+ "expires": 1778688000000,
+ "rows": [
+  {
+   "key": "daily",
+   "title": "Daily summary",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱250.00",
+   "secondary": "Expenses",
+   "detail": "Income · ₱900.00",
+   "points": [
+    100,
+    28
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "flow",
+   "title": "Money flow",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "−₱1,445.50",
+   "secondary": "Apr 30 – May 13",
+   "detail": "Income ₱900.00 · Expenses ₱3,144.50",
+   "points": [
+    0,
+    34,
+    0,
+    5,
+    0,
+    29,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    7,
+    75,
+    21
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "In",
+     "value": "₱900.00",
+     "note": "",
+     "symbol": "",
+     "tone": "in",
+     "share": 0
+    },
+    {
+     "label": "Out",
+     "value": "₱2,345.50",
+     "note": "",
+     "symbol": "",
+     "tone": "out",
+     "share": 0
+    }
+   ],
+   "labels": [
+    "30",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13"
+   ],
+   "days": []
+  },
+  {
+   "key": "worth",
+   "title": "Net worth",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱4,320.00",
+   "secondary": "Net worth",
+   "detail": "Assets ₱9,320.00 · Debt ₱5,000.00",
+   "points": [
+    100,
+    54
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "spending",
+   "title": "Spending graph",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱3,144.50",
+   "secondary": "This year",
+   "detail": "2026-01-01 – 2026-05-13",
+   "points": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    44,
+    0,
+    0,
+    32,
+    100,
+    21
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "recent",
+   "title": "Recent transactions",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "−₱250.00",
+   "secondary": "2026-05-13",
+   "detail": "+₱900.00 · −₱80.50",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "Corner  b Café /b",
+     "value": "−₱250.00",
+     "note": "Food & Dining · Today",
+     "symbol": "food",
+     "tone": "out",
+     "share": 0
+    },
+    {
+     "label": "Employer",
+     "value": "+₱900.00",
+     "note": "Income · Today",
+     "symbol": "income",
+     "tone": "in",
+     "share": 0
+    },
+    {
+     "label": "Jeepney",
+     "value": "−₱80.50",
+     "note": "Transportation · Yesterday",
+     "symbol": "transport",
+     "tone": "out",
+     "share": 0
+    },
+    {
+     "label": "Landlord",
+     "value": "−₱1,200.00",
+     "note": "Housing & Home · May 8",
+     "symbol": "housing",
+     "tone": "out",
+     "share": 0
+    },
+    {
+     "label": "Doctor",
+     "value": "−₱300.00",
+     "note": "Health & Medical · May 2",
+     "symbol": "health",
+     "tone": "out",
+     "share": 0
+    },
+    {
+     "label": "Private gifts",
+     "value": "−₱45.00",
+     "note": "Other · May 2",
+     "symbol": "other",
+     "tone": "out",
+     "share": 0
+    }
+   ],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "quick",
+   "title": "Quick add",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "Add transaction",
+   "secondary": "Expense · Income",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "assets",
+   "title": "Assets",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱9,320.00",
+   "secondary": "2026-05-13",
+   "detail": "Net worth · ₱4,320.00",
+   "points": [
+    100
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "goals",
+   "title": "Savings goals",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱500.00",
+   "secondary": "/ ₱2,000.00",
+   "detail": "",
+   "points": [
+    25
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "limits",
+   "title": "Budget limits",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱1,750.00",
+   "secondary": "Remaining · Food & Dining",
+   "detail": "This month · ₱2,000.00",
+   "points": [
+    13
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "plans",
+   "title": "Financial plans",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "bills",
+   "title": "Upcoming bills",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱11,189.25",
+   "secondary": "Next 30 days",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "Private bill ancient",
+     "value": "₱10,000.00",
+     "note": "Overdue · Nov 2",
+     "symbol": "calendar",
+     "tone": "alert",
+     "share": 0
+    },
+    {
+     "label": "Private bill late",
+     "value": "₱400.00",
+     "note": "Overdue · May 3",
+     "symbol": "calendar",
+     "tone": "alert",
+     "share": 0
+    },
+    {
+     "label": "Private stream",
+     "value": "₱549.00",
+     "note": "Tomorrow",
+     "symbol": "renew",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Private bill next",
+     "value": "₱150.25",
+     "note": "May 20",
+     "symbol": "calendar",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Private bill june",
+     "value": "₱90.00",
+     "note": "Jun 4",
+     "symbol": "calendar",
+     "tone": "plain",
+     "share": 0
+    }
+   ],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "renewals",
+   "title": "Subscriptions",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱549.00",
+   "secondary": "Next 30 days",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "Private stream",
+     "value": "₱549.00",
+     "note": "Tomorrow",
+     "symbol": "renew",
+     "tone": "plain",
+     "share": 0
+    }
+   ],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "debt",
+   "title": "Debt tracker",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱5,000.00",
+   "secondary": "2026-05-13",
+   "detail": "Net worth · ₱4,320.00",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "emergency",
+   "title": "Emergency fund",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "payday",
+   "title": "Payday countdown",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "safe",
+   "title": "Safe to spend",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱0.00",
+   "secondary": "Per day · Next 7 days",
+   "detail": "Bills · ₱10,949.00",
+   "points": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "investments",
+   "title": "Investments",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "calendar",
+   "title": "Financial calendar",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "tiles",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "5",
+   "secondary": "2025-11-02",
+   "detail": "Next 30 days · ₱11,189.25",
+   "points": [
+    0,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    100,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "categories",
+   "title": "Spending by category",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱3,144.50",
+   "secondary": "This year",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "Housing & Home",
+     "value": "₱1,200.00",
+     "note": "38%",
+     "symbol": "housing",
+     "tone": "plain",
+     "share": 38
+    },
+    {
+     "label": "Travel",
+     "value": "₱700.00",
+     "note": "22%",
+     "symbol": "travel",
+     "tone": "plain",
+     "share": 22
+    },
+    {
+     "label": "Shopping",
+     "value": "₱410.00",
+     "note": "13%",
+     "symbol": "shopping",
+     "tone": "plain",
+     "share": 13
+    },
+    {
+     "label": "Health & Medical",
+     "value": "₱360.00",
+     "note": "12%",
+     "symbol": "health",
+     "tone": "plain",
+     "share": 12
+    },
+    {
+     "label": "Food & Dining",
+     "value": "₱250.00",
+     "note": "8%",
+     "symbol": "food",
+     "tone": "plain",
+     "share": 8
+    },
+    {
+     "label": "Other",
+     "value": "₱224.50",
+     "note": "7%",
+     "symbol": "other",
+     "tone": "plain",
+     "share": 7
+    }
+   ],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "heatmap",
+   "title": "Spending heatmap",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "tiles",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱3,144.50",
+   "secondary": "This year",
+   "detail": "2026-01-01 – 2026-05-13",
+   "points": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    58,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    42,
+    34,
+    100,
+    7,
+    21
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "challenge",
+   "title": "No-spend challenge",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "0",
+   "secondary": "Days",
+   "detail": "Through yesterday",
+   "points": [
+    100,
+    100,
+    0,
+    100,
+    100,
+    100,
+    0
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "insights",
+   "title": "NasrinAI insights",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "forecast",
+   "title": "Future balance",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "-₱2,689.25",
+   "secondary": "Estimate · Next 30 days",
+   "detail": "Bills · ₱11,189.25",
+   "points": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "companion",
+   "title": "Living companion",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "Living companion",
+   "secondary": "Upcoming bills",
+   "detail": "2026-05-13",
+   "points": [],
+   "estimate": false,
+   "pose": "umbrella",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "planning",
+   "title": "Financial planning",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [],
+   "primary": "₱4,320.00",
+   "secondary": "Net worth",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [
+    {
+     "label": "Assets",
+     "value": "₱9,320.00",
+     "note": "",
+     "symbol": "wallet",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Liabilities",
+     "value": "₱5,000.00",
+     "note": "",
+     "symbol": "layers",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Bills due",
+     "value": "₱1,099.25",
+     "note": "1 overdue",
+     "symbol": "calendar",
+     "tone": "alert",
+     "share": 0
+    },
+    {
+     "label": "Loans & debts",
+     "value": "₱5,000.00",
+     "note": "1 active",
+     "symbol": "bank",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Owed to you",
+     "value": "₱320.00",
+     "note": "1 active",
+     "symbol": "person",
+     "tone": "plain",
+     "share": 0
+    },
+    {
+     "label": "Goals & Plans",
+     "value": "₱500.00",
+     "note": "25% saved",
+     "symbol": "target",
+     "tone": "plain",
+     "share": 25
+    }
+   ],
+   "labels": [],
+   "days": []
+  },
+  {
+   "key": "mix",
+   "title": "Mixed widget",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": true,
+   "tiles": []
+  },
+  {
+   "key": "glance",
+   "title": "Week by category",
+   "accent": "leaf",
+   "theme": "system",
+   "style": "bars",
+   "sign": "leo",
+   "hidden": false,
+   "tiles": [
+    {
+     "key": "food",
+     "label": "Food"
+    },
+    {
+     "key": "bills",
+     "label": "Bills"
+    },
+    {
+     "key": "shopping",
+     "label": "Shopping"
+    },
+    {
+     "key": "transport",
+     "label": "Transport"
+    }
+   ],
+   "primary": "₱250.00",
+   "secondary": "Out · Today",
+   "detail": "",
+   "points": [],
+   "estimate": false,
+   "pose": "rest",
+   "garden": false,
+   "items": [],
+   "labels": [],
+   "days": [
+    {
+     "label": "Today",
+     "mark": "13",
+     "total": "₱250.00",
+     "height": 21,
+     "values": [
+      "₱250.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      100,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "Yesterday",
+     "mark": "12",
+     "total": "₱80.50",
+     "height": 7,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱80.50"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      100
+     ]
+    },
+    {
+     "label": "May 11",
+     "mark": "11",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 10",
+     "mark": "10",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 9",
+     "mark": "9",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 8",
+     "mark": "8",
+     "total": "₱1,200.00",
+     "height": 100,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "label": "May 7",
+     "mark": "7",
+     "total": "₱0.00",
+     "height": 0,
+     "values": [
+      "₱0.00",
+      "₱0.00",
+      "₱0.00",
+      "₱0.00"
+     ],
+     "shares": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "signs": [
+  "aries",
+  "taurus",
+  "gemini",
+  "cancer",
+  "leo",
+  "virgo",
+  "libra",
+  "scorpio",
+  "sagittarius",
+  "capricorn",
+  "aquarius",
+  "pisces"
+ ],
+ "mix": {
+  "shuffle": true,
+  "rows": [
+   {
+    "key": "flow",
+    "title": "Money flow",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "−₱1,445.50",
+    "secondary": "Apr 30 – May 13",
+    "detail": "Income ₱900.00 · Expenses ₱3,144.50",
+    "points": [
+     0,
+     34,
+     0,
+     5,
+     0,
+     29,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     100,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     7,
+     75,
+     21
+    ],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "In",
+      "value": "₱900.00",
+      "note": "",
+      "symbol": "",
+      "tone": "in",
+      "share": 0
+     },
+     {
+      "label": "Out",
+      "value": "₱2,345.50",
+      "note": "",
+      "symbol": "",
+      "tone": "out",
+      "share": 0
+     }
+    ],
+    "labels": [
+     "30",
+     "1",
+     "2",
+     "3",
+     "4",
+     "5",
+     "6",
+     "7",
+     "8",
+     "9",
+     "10",
+     "11",
+     "12",
+     "13"
+    ],
+    "days": []
+   },
+   {
+    "key": "recent",
+    "title": "Recent transactions",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "−₱250.00",
+    "secondary": "2026-05-13",
+    "detail": "+₱900.00 · −₱80.50",
+    "points": [],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "Corner  b Café /b",
+      "value": "−₱250.00",
+      "note": "Food & Dining · Today",
+      "symbol": "food",
+      "tone": "out",
+      "share": 0
+     },
+     {
+      "label": "Employer",
+      "value": "+₱900.00",
+      "note": "Income · Today",
+      "symbol": "income",
+      "tone": "in",
+      "share": 0
+     },
+     {
+      "label": "Jeepney",
+      "value": "−₱80.50",
+      "note": "Transportation · Yesterday",
+      "symbol": "transport",
+      "tone": "out",
+      "share": 0
+     },
+     {
+      "label": "Landlord",
+      "value": "−₱1,200.00",
+      "note": "Housing & Home · May 8",
+      "symbol": "housing",
+      "tone": "out",
+      "share": 0
+     },
+     {
+      "label": "Doctor",
+      "value": "−₱300.00",
+      "note": "Health & Medical · May 2",
+      "symbol": "health",
+      "tone": "out",
+      "share": 0
+     },
+     {
+      "label": "Private gifts",
+      "value": "−₱45.00",
+      "note": "Other · May 2",
+      "symbol": "other",
+      "tone": "out",
+      "share": 0
+     }
+    ],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "planning",
+    "title": "Financial planning",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱4,320.00",
+    "secondary": "Net worth",
+    "detail": "",
+    "points": [],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "Assets",
+      "value": "₱9,320.00",
+      "note": "",
+      "symbol": "wallet",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Liabilities",
+      "value": "₱5,000.00",
+      "note": "",
+      "symbol": "layers",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Bills due",
+      "value": "₱1,099.25",
+      "note": "1 overdue",
+      "symbol": "calendar",
+      "tone": "alert",
+      "share": 0
+     },
+     {
+      "label": "Loans & debts",
+      "value": "₱5,000.00",
+      "note": "1 active",
+      "symbol": "bank",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Owed to you",
+      "value": "₱320.00",
+      "note": "1 active",
+      "symbol": "person",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Goals & Plans",
+      "value": "₱500.00",
+      "note": "25% saved",
+      "symbol": "target",
+      "tone": "plain",
+      "share": 25
+     }
+    ],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "categories",
+    "title": "Spending by category",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱3,144.50",
+    "secondary": "This year",
+    "detail": "",
+    "points": [],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "Housing & Home",
+      "value": "₱1,200.00",
+      "note": "38%",
+      "symbol": "housing",
+      "tone": "plain",
+      "share": 38
+     },
+     {
+      "label": "Travel",
+      "value": "₱700.00",
+      "note": "22%",
+      "symbol": "travel",
+      "tone": "plain",
+      "share": 22
+     },
+     {
+      "label": "Shopping",
+      "value": "₱410.00",
+      "note": "13%",
+      "symbol": "shopping",
+      "tone": "plain",
+      "share": 13
+     },
+     {
+      "label": "Health & Medical",
+      "value": "₱360.00",
+      "note": "12%",
+      "symbol": "health",
+      "tone": "plain",
+      "share": 12
+     },
+     {
+      "label": "Food & Dining",
+      "value": "₱250.00",
+      "note": "8%",
+      "symbol": "food",
+      "tone": "plain",
+      "share": 8
+     },
+     {
+      "label": "Other",
+      "value": "₱224.50",
+      "note": "7%",
+      "symbol": "other",
+      "tone": "plain",
+      "share": 7
+     }
+    ],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "renewals",
+    "title": "Subscriptions",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱549.00",
+    "secondary": "Next 30 days",
+    "detail": "",
+    "points": [],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "Private stream",
+      "value": "₱549.00",
+      "note": "Tomorrow",
+      "symbol": "renew",
+      "tone": "plain",
+      "share": 0
+     }
+    ],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "bills",
+    "title": "Upcoming bills",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱11,189.25",
+    "secondary": "Next 30 days",
+    "detail": "",
+    "points": [],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [
+     {
+      "label": "Private bill ancient",
+      "value": "₱10,000.00",
+      "note": "Overdue · Nov 2",
+      "symbol": "calendar",
+      "tone": "alert",
+      "share": 0
+     },
+     {
+      "label": "Private bill late",
+      "value": "₱400.00",
+      "note": "Overdue · May 3",
+      "symbol": "calendar",
+      "tone": "alert",
+      "share": 0
+     },
+     {
+      "label": "Private stream",
+      "value": "₱549.00",
+      "note": "Tomorrow",
+      "symbol": "renew",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Private bill next",
+      "value": "₱150.25",
+      "note": "May 20",
+      "symbol": "calendar",
+      "tone": "plain",
+      "share": 0
+     },
+     {
+      "label": "Private bill june",
+      "value": "₱90.00",
+      "note": "Jun 4",
+      "symbol": "calendar",
+      "tone": "plain",
+      "share": 0
+     }
+    ],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "spending",
+    "title": "Spending graph",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱3,144.50",
+    "secondary": "This year",
+    "detail": "2026-01-01 – 2026-05-13",
+    "points": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     44,
+     0,
+     0,
+     32,
+     100,
+     21
+    ],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "limits",
+    "title": "Budget limits",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱1,750.00",
+    "secondary": "Remaining · Food & Dining",
+    "detail": "This month · ₱2,000.00",
+    "points": [
+     13
+    ],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "goals",
+    "title": "Savings goals",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱500.00",
+    "secondary": "/ ₱2,000.00",
+    "detail": "",
+    "points": [
+     25
+    ],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [],
+    "labels": [],
+    "days": []
+   },
+   {
+    "key": "daily",
+    "title": "Daily summary",
+    "accent": "leaf",
+    "theme": "system",
+    "style": "bars",
+    "sign": "leo",
+    "hidden": false,
+    "tiles": [],
+    "primary": "₱250.00",
+    "secondary": "Expenses",
+    "detail": "Income · ₱900.00",
+    "points": [
+     100,
+     28
+    ],
+    "estimate": false,
+    "pose": "rest",
+    "garden": false,
+    "items": [],
+    "labels": [],
+    "days": []
+   }
+  ]
+ }
+}

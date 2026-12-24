@@ -5,7 +5,8 @@ import { t as tr } from '../../lib/i18n';
 import { startDeviceSpeech } from '../../lib/deviceSpeech';
 import Companion from '../Companion';
 import { useFrame } from '../finance/frame';
-import { answerQuestion, quickQuestions, spokenAnswer } from './answer';
+import { hasQuestionReader, readQuestion } from '../../lib/questionReader';
+import { answerChoice, answerQuestion, quickQuestions, spokenAnswer } from './answer';
 import { dictate, privateUtterance } from './dictation';
 import './voice.css';
 
@@ -103,18 +104,31 @@ export default function VoiceRoom({c,initial,onClose,onReview}) {
     const question=text.trim();
     setMode('thinking');
     setInput('');
+    const show=reply=>{
+      active.current=null;
+      setHistory(previous=>[...(memory?previous.slice(-9):[]),{question,reply,id:turn}]);
+      setMode(reply.topic==='draft'?'reading':'curious');
+      if(!muted)speak(reply);
+    };
+    const failed=()=>{
+      active.current=null;
+      setWarning(tr('Data unavailable'));
+      setMode('curious');
+    };
     const timer=setTimeout(()=>{
       if(!valid(turn))return;
-      active.current=null;
       try {
         const reply=answerQuestion(current.current,question,memory?history.at(-1)?.reply:null);
-        setHistory(previous=>[...(memory?previous.slice(-9):[]),{question,reply,id:turn}]);
-        setMode(reply.topic==='draft'?'reading':'curious');
-        if(!muted)speak(reply);
-      } catch {
-        setWarning(tr('Data unavailable'));
-        setMode('curious');
-      }
+        if(reply.topic||!hasQuestionReader()){show(reply);return;}
+        // MOVO's own word lists come first. The model on this iPhone only sorts what they do not know.
+        const reader=readQuestion(question,locale);
+        active.current=reader;
+        reader.answer.then(choice=>{
+          if(!valid(turn))return;
+          // The records may have changed meanwhile, so the figures are read now.
+          try { show(answerChoice(current.current,choice)||reply); } catch { failed(); }
+        });
+      } catch { failed(); }
     },80);
     active.current={cancel:()=>clearTimeout(timer)};
   };

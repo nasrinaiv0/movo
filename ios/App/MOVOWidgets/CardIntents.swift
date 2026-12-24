@@ -8,7 +8,36 @@ struct HideMOVOAmounts: AppIntent {
 
     func perform() async throws -> some IntentResult {
         try MOVOCardStore.hide()
-        WidgetCenter.shared.reloadTimelines(ofKind: MOVOCardStore.widgetKind)
+        // Every widget, whichever entry of iOS's list it came from: none may keep an amount.
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+/// Shows other parts in a mixed widget. iOS draws the tapped widget again when this ends.
+@available(iOS 17.0, *)
+struct ShuffleMOVOMix: AppIntent {
+    static var title: LocalizedStringResource = "Shuffle"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        try MOVOCardStore.shuffle()
+        return .result()
+    }
+}
+
+/// Shows another day in Week by category. iOS draws the tapped widget again when this ends.
+@available(iOS 17.0, *)
+struct ShowMOVODay: AppIntent {
+    static var title: LocalizedStringResource = "Week by category"
+    static var isDiscoverable: Bool = false
+
+    @Parameter(title: "Days") var day: Int
+    init() {}
+    init(_ day: Int) { self.day = day }
+
+    func perform() async throws -> some IntentResult {
+        try MOVOCardStore.show(day: day)
         return .result()
     }
 }

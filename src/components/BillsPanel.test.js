@@ -113,7 +113,7 @@ test('split payment can be submitted without a default account and is disabled w
   try {
     await act(async () => root.render(<BillsPanel c={{ base: 'PHP', show: true }} accounts={[{ id: 'acc1', name: 'Cash', account_type: 'cash', currency: 'PHP', balance: 5000 }]} />));
     await act(async () => button('Log payment').click());
-    await act(async () => app.querySelector('.bill-split-toggle input').click());
+    await act(async () => app.querySelector('.bill-split-toggle [role="switch"]').click());
     expect(button('Record payment').disabled).toBe(true);
     await act(async () => {
       const select = app.querySelector('.bill-split-account select');

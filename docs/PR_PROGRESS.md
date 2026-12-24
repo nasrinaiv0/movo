@@ -1,3 +1,23 @@
+## 2026-12-24 — iPhone: a page that never opened is opened again
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What is known, what is not, checks and rollback](engineering/updates/2026-12-24-iphone-white-first-page.md). If iOS ends the page's process before MOVO's first page opens, the app stayed white until it was closed. It now asks for that page again, up to three times. Two simulator runs stayed white, but their records do not show whether this was why. Every simulator run now records how far each page got.
+
+## 2026-12-24 — Apple's on-device model reads questions on iPhone
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, privacy, checks and rollback](engineering/updates/2026-12-24-apple-on-device-questions.md). When MOVO's own word lists do not know a question, the iPhone's model picks its subject, time and category from fixed lists, and MOVO adds up the records. The voice companion always tries this; chat does so only when NasrinAI cannot be reached. The model never sees a record or writes a figure. The app and its widgets compiled on a Mac on 2026-12-24; the screen tests still have to pass, after a fix to the test file itself. Draft [#519](https://github.com/nasrinaiv0/movo/pull/519).
+
+## 2026-12-23 — MOVO widgets listed one by one on iPhone, and Week by category
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widget-list.md). iOS's Add Widget screen gets eight MOVO widgets with their own names and previews instead of one. Week by category is new, with MOVO's own graph: seven daily bars stacked by category. A tap on a bar shows that day, a tap on a category opens an empty expense. Hiding amounts now refreshes every widget. A Mac still has to compile the Swift drawing, and the Add Widget screen has not been seen yet. Not merged or released.
+
+## 2026-12-23 — iPhone on/off settings use the system's own switch
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, checks and rollback](engineering/updates/2026-12-23-ios-system-switches.md). On iOS 17.4 and later the iPhone draws and animates every MOVO switch. The web, Android and older iPhones keep MOVO's drawing. Four on/off settings that were checkboxes are now switches. Scrolling from a switch cannot change it. The iPhone simulator still has to show the result. Not merged or released.
+
+## 2026-12-23 — iPhone widgets with real layouts, a mixed widget and more Siri pages
+
+Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, checks and rollback](engineering/updates/2026-12-23-ios-widgets-siri.md). Money flow, recent transactions, planning, the spending donut and renewals get their own layouts, and a mixed widget combines them with a shuffle button. Names of shops stay off until the person turns them on. Siri opens eight more pages and can hide balances, never reads amounts. A Mac still has to compile the Swift drawing. Not merged or released.
+
 ## 2026-12-24 — Widget-enabled IPA release test
 
 Codex · [`fix/ipa-widget-delivery-fixture`](https://github.com/nasrinaiv0/movo/tree/fix/ipa-widget-delivery-fixture) · [Reproduction, checks and rollback](engineering/updates/2026-12-24-ipa-widget-test.md). [Run #31](https://github.com/nasrinaiv0/movo/actions/runs/51470851387/job/159059340125) stopped before archiving. A test for license notices inherited the workflow’s widget setting while verifying a sample with no extension. The test now rejects that mismatch, then checks the notices with the sample’s own settings. All eight target, widget and delivery combinations passed the portable release tests. Signing and delivery checks are unchanged. After review, merge and passing checks on the new `main`, a fresh protected run must confirm the signed IPA and internal delivery. The [paused mascot draft](https://github.com/nasrinaiv0/movo/pull/516) and [store evidence draft](https://github.com/nasrinaiv0/movo/pull/493) remain separate.

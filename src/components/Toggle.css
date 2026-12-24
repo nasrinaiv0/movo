@@ -71,3 +71,43 @@ button.toggle[data-dragging] .toggle-track::after { transition: none; }
   button.toggle .toggle-track::before,
   button.toggle .toggle-track::after { transition: none; --thumb-scale: 1; }
 }
+
+/* iPhone app: iOS draws this switch, so MOVO's colours and sizes for fields
+   must not reach it. The label is the 44px target. */
+.movo-app.movo-app .toggle-system {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  min-height: max(44px, var(--control-target, 44px));
+  margin: 0;
+  padding: 0;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.movo-app.movo-app .toggle-system > input {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  accent-color: auto;
+  pointer-events: none;
+}
+
+/* One on/off setting inside a form: its text, then its switch. */
+.movo-app.movo-app .setting-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text);
+  cursor: pointer;
+}
+.setting-switch > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

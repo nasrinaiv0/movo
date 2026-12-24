@@ -27,7 +27,8 @@ Open **Shortcuts → Apps → MOVO**. Choose an action below. Manual review of a
 | Review a spoken transaction in MOVO | Dictate Text or a sentence such as “I transferred 500 from Cash to Savings” | Confirm the type, accounts, currency, amount and description |
 | Open a MOVO automation | Receipt scanner, Scheduled transactions or Automatic logging | Open the selected screen with the usual plan checks |
 | Ask MOVO on this device | One question | Open a private answer after unlock |
-| Open a MOVO financial tool | Spending, allowance, bills, planning, accounts or voice | Show the selected tool, never switch identity automatically |
+| Open a MOVO financial tool | Spending, allowance, bills, planning, accounts, voice, money flow, recent transactions, spending breakdown, renewals, net worth, budget limits, savings goals or the widget gallery | Show the selected tool, never switch identity automatically |
+| Hide balances in MOVO | None | Turn balances off in MOVO and on its widgets. Only the eye button turns them on again |
 
 For expense and income reviews a category or note may be included. A recurring phrase remains a note. Check the proposed date, time, currency and wallet. An intent request UUID is used only to drop repeated handoffs. A new app-owned transaction ID is reused on save retries.
 

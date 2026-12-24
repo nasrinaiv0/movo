@@ -88,6 +88,7 @@ import { columnRecord, hasDetailColumn, listBeside, sheetAfterEdit } from './lib
 import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
+import { answerChoiceInChat } from './lib/choiceAnswer';
 import { buildChatChart, chartSummary, CHART_PROMPTS } from './lib/chatCharts';
 import { updateStreak, newlyEarned } from './lib/streak';
 import { MovoMark } from './components/MovoLogo';
@@ -121,13 +122,14 @@ import SearchOverlay from './components/SearchOverlay';
 import TransactionSheet from './components/TransactionSheet';
 import ShortcutReview from './components/ShortcutReview';
 import useShortcutInbox from './lib/useShortcutInbox';
+import { openShortcutPage } from './lib/shortcutPages';
 import { readShortcutDraft, shortcutForm, shortcutAccounts, validShortcutAccounts } from './lib/shortcutDraft';
 import AccountSheet from './components/AccountSheet';
 import AccountDetailsSheet from './components/AccountDetailsSheet';
 import LoyaltyDetailsSheet from './components/LoyaltyDetailsSheet';
 import { readLogLink, sameKey, isRepeat, matchAccount, newKey } from './lib/autoLog';
 import { guessCategory } from './lib/ocr';
-import { categoryOf, categoryId, categoryFullLabel, buildCategoryMemory } from './lib/categories';
+import { PRIMARY, categoryOf, categoryId, categoryFullLabel, buildCategoryMemory } from './lib/categories';
 import { evaluate } from './lib/calc';
 import { limitName, limitCategoryName, limitPeriod, spendingLimitProgress } from './lib/spendingLimits';
 import { accountBalance, accountAvailableBalance, savingsBalance } from './lib/financeCalculations';
@@ -2743,7 +2745,13 @@ function App() {
     const chart = buildChatChart(q, { txs, budgets: budgetList, locale: lang.locale });
     return chart ? { chart, text: chartSummary(chart, (v) => shown(show, money(v)), tr) } : null;
   };
-  const localAnswer = (q) => answerLocally(q, { txs, accounts: accountsView.map(a => ({ ...a, baseBalance: toBase ? toBase(a.balance, a.currency) : a.balance })), budgets: budgetList, upcoming: subSummary.upcoming || [], fmt: (v) => shown(show, money(v)) });
+  const chatRecords = () => ({
+    txs, budgets: budgetList, fmt: (v) => shown(show, money(v)),
+    accounts: accountsView.map(a => ({ ...a, baseBalance: toBase ? toBase(a.balance, a.currency) : a.balance })),
+    upcoming: (subSummary.upcoming || []).map(s => ({ ...s, amount: toBase ? toBase(Number(s.amount) || 0, s.currency) : Number(s.amount) || 0 })),
+  });
+  const localAnswer = (q) => answerLocally(q, chatRecords());
+  const choiceAnswer = (choice) => answerChoiceInChat(choice, { ...chatRecords(), total: balanceTotals.total });
   const chatShortcuts = [
     { id: 'expense', icon: 'minus', label: 'Expense', run: () => openForm('expense') },
     { id: 'income', icon: 'plus', label: 'Income', run: () => openForm('income') },
@@ -3566,16 +3574,17 @@ function App() {
       if (!show) { notify(tr('Show balances to use this tool.')); return; }
       setSheet({name:'widgetGallery',key,epoch:preferenceEpoch});
     },
-    blankEntry: (type,wallet) => {
+    blankEntry: (type,wallet,category) => {
       if(!briefingScopeReady||!setupDone||preferenceEpochRef.current!==preferenceEpoch||busy||document.hidden)return;
       if(wallet&&!accountsView.some(a=>a.id===wallet&&!a.is_archived)){notify(tr('Choose an account'));return;}
       if(!['expense','income'].includes(type))return;
+      const picked=type==='expense'&&PRIMARY.some(p=>p.id===category)?category:'';
       dupAck.current='';
       setError('');
-      setForm({merchant:'',amount:'',transaction_type:type,category:type==='income'?'Income':'food:groceries',
+      setForm({merchant:'',amount:'',transaction_type:type,category:type==='income'?'Income':picked||'food:groceries',
         account_id:wallet||'',transfer_to_account_id:'',occurred_at:today(),time:'',note:'',source:'',ref:'',
         payment_reference:'',receipt_note:'',receipt_path:'',receipt_path_to_delete:'',receipt_file:null});
-      setSheet({name:'transaction',type});
+      setSheet({name:'transaction',type,picked});
     },
     openVoice: (kind='voiceRoom', question='') => {
       if (!briefingScopeReady || !setupDone || preferenceEpochRef.current !== preferenceEpoch) return;
@@ -3767,7 +3776,7 @@ function App() {
       if (!c.workspaceReady) return;
       if (request.kind === 'widgetQuick') { c.blankEntry('expense'); return; }
       if (request.kind === 'scanner') { c.openScanner(); return; }
-      if (request.kind === 'planning') { go('FinancialPlanning'); return; }
+      if (openShortcutPage(request.kind, c)) return;
       if (request.kind === 'accounts') { if (c.openProfiles) c.openProfiles(); else go('Profile'); return; }
       if (['voiceRoom','ask','spending','allowance','bills'].includes(request.kind)) {
         c.openVoice(request.kind, request.question);
@@ -3850,7 +3859,7 @@ function App() {
       case 'TermsOfService': return <TermsOfService c={c} />;
       case 'PrivacyPolicy': return <PrivacyPolicy c={c} />;
       case 'HelpCenter': return <HelpCenter c={c} />;
-      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
+      case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onChoiceAnswer={choiceAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
       default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
     }
@@ -3996,7 +4005,7 @@ function App() {
         initial={sheet.initial} inputCurrency={sheet.currency} base={base} accounts={formAccounts} showBalance={show}
         categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory}
         cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { dupAck.current = ''; setSheet(null); setError(''); }} />}
-      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { closeEditSheet(); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
+      {sheet?.name === 'transaction' && !locked && <TransactionSheet actorLabel={actorLabel} categorySuggestions={categorySuggestions} autoCategory={prefs.autocat !== false && !sheet.picked} categoryMemory={categoryMemory} currency={formAccounts.find(a => a.id === form.account_id)?.currency || base} form={form} setForm={setForm} editing={!!sheet.id} showBalance={show} accounts={formAccounts} cloudMode={cloudMode} busy={busy} error={error} onSave={saveTransaction} onClose={() => { closeEditSheet(); setError(''); }} onScan={sheet.id ? undefined : c.openScanner} />}
       {sheet?.name === 'scanner' && can('receiptScan') && <ScannerSheet show={show} fx={fx} refreshFx={refreshFx}
         accounts={formAccounts.filter(a => !a.is_archived)} busy={busy} saveError={error}
         onClose={() => { setSheet(null); setError(''); }}

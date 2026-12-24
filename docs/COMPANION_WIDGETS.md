@@ -8,6 +8,10 @@ The five core cards are daily summary, recent transactions, quick add, upcoming 
 
 The gallery uses actual records while unlocked. The preview inside a card reflects its privacy settings. Native layouts adapt to the system size, font, tint, contrast and launcher. The system may adjust the suggested layout. Cards show still pictures of the plush zodiac: calm at rest, happy for Garden, quick entry and completed targets, and concerned when known bills exceed spendable cash. Personal photos never leave the app for this surface. Photo mascots use the Aries fallback.
 
+### Detailed cards on iPhone
+
+The iPhone app has two cards more, **Financial planning** and **Mixed widget** (both Gold), and draws money flow, recent transactions, bills, subscriptions, planning and the category donut with their own layouts. A mixed widget shows one part when small, two when medium, three when large and four when extra large. It changes them through the day, and at once with the shuffle button. The card page chooses the parts, the days, weeks or months of money flow, and whether names of shops and bills may appear. In **Edit Widget** the person chooses the card and its mascot, or no mascot. The [build notes](engineering/updates/2026-12-23-ios-widgets-siri.md) list the files.
+
 ## Calculation boundaries
 
 - Only posted income and expenses contribute to flows. Transfers between wallets have no income or spending effect. Linked debit spending follows its bank. The current day and month follow device civil time. Weeks begin on Monday.
@@ -20,7 +24,7 @@ The gallery uses actual records while unlocked. The preview inside a card reflec
 ## Privacy and operations
 
 - A card must be saved, the owner must enable delivery, and amounts must be enabled separately. App Lock, protected profiles and offline copies mask amounts. Disabling balance visibility, signing out or changing accounts clears the projection. Each bridge write rechecks identity and the workspace generation. Public links contain fixed destinations only.
-- The display packet contains no account ID, wallet name, merchant description, note, receipt, identifier for a record, login, photo or token. Hidden cards omit their progress and reaction. The packet expires at the earliest of local midnight, subscription expiry and one hour. Background refresh is controlled by the system. Cached previews can remain visible until the next system redraw. Do not rely on expiration alone for screen privacy.
+- The display packet contains no account ID, wallet name, note, receipt, identifier for a record, login, photo or token. On iPhone only, names of shops, bills and subscriptions are added when the person turns on **Show names of shops and bills** for that card. Hidden cards omit their progress and reaction. The packet expires at the earliest of local midnight, subscription expiry and one hour. Background refresh is controlled by the system. Cached previews can remain visible until the next system redraw. Do not rely on expiration alone for screen privacy.
 - Android stores the current display packet using AES-GCM with a dedicated Android Keystore key in credential-protected, backup-excluded storage. Only the card type is stored for each instance. The chooser lists public labels. The receiver is private. A fixed explicit intent opens the host. The OS can defer a non-waking alarm. Test lock, expiration, multiple sizes, TalkBack, light and dark themes, removal, reboot and switching on a physical launcher before rollout.
 - Regenerate the 3×2 picture sheets in `src/assets/widget` with `python3 scripts/companion/widget_poses.py`. Run `npm run i18n`, then `python3 scripts/companion/widget_resources.py` and repeat with `--check`. No customer data or credentials are needed.
 - On rollback disable delivery first. Revert the web and native changes together. Existing transactions, purchases, account sessions and preferences do not require migration.

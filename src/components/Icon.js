@@ -136,6 +136,7 @@ const P = {
   grip: <><circle cx="9" cy="6" r="1.3" /><circle cx="15" cy="6" r="1.3" /><circle cx="9" cy="12" r="1.3" /><circle cx="15" cy="12" r="1.3" /><circle cx="9" cy="18" r="1.3" /><circle cx="15" cy="18" r="1.3" /></>,
   minus: <path d="M6 12h12" />,
   external: <path d="M14 4.5h5.5V10M19.5 4.5 11 13M18 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H10" />,
+  shuffle: <><path d="M3.5 7.5h2.7c1.7 0 3 .8 3.9 2.2l3 4.6c.9 1.4 2.2 2.2 3.9 2.2h3.3" /><path d="M3.5 16.5h2.7c1.7 0 3-.8 3.9-2.2M13.1 9.7c.9-1.4 2.2-2.2 3.9-2.2h3.3" /><path d="m17.8 4.9 2.6 2.6-2.6 2.6M17.8 13.9l2.6 2.6-2.6 2.6" /></>,
   // Category icons (docs/TRANSACTION_CATEGORIES.md): fork & spoon, car, plane, bag, pill, scissors, ticket, book.
   utensils: <path d="M7 3v7M5 3v4a2 2 0 0 0 4 0V3M7 10v11M17 3c-1.7 0-3 2-3 4.3S15.3 11 17 11s3-1.4 3-3.7S18.7 3 17 3ZM17 11v10" />,
   car: <path d="M3.5 13.5 5.2 8.6a2 2 0 0 1 1.9-1.3h9.8a2 2 0 0 1 1.9 1.3l1.7 4.9V17a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1ZM3.5 13.5h17M7 18v1.5M17 18v1.5M7 15.6h.01M17 15.6h.01" />,

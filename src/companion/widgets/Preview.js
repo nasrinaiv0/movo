@@ -5,11 +5,13 @@ import { PLAN_LABELS } from '../../lib/planAccess';
 import { plushPicture } from '../../components/PlushMascots';
 import { atlases, poseFor, poseStyle } from './poses';
 import { accents, widgetTier } from './catalog';
+import DetailPreview, { drawsDetail } from './DetailPreview';
 
 const symbols={daily:'sun',flow:'exchange',worth:'bank',spending:'chart',recent:'list',quick:'receiptAdd',
   assets:'wallet',goals:'goal',limits:'limits',plans:'planning',bills:'calendarClock',renewals:'renew',debt:'card',
   emergency:'shield',payday:'clock',safe:'coin',investments:'stocks',calendar:'calendar',categories:'layers',
-  heatmap:'grid',challenge:'target',insights:'spark',forecast:'cloud',companion:'face'};
+  heatmap:'grid',challenge:'target',insights:'spark',forecast:'cloud',companion:'face',
+  planning:'planning',mix:'grid',glance:'chart'};
 export function Plot({values,style,paired}) {
   if(!values?.length||(!values.some(Boolean)&&style!=='tiles'&&values.length>1))return null;
   if(values.length===1)return <span className="wg-meter" aria-hidden="true"><i style={{width:values[0]+'%'}}/></span>;
@@ -48,6 +50,11 @@ export default function Preview({model:m,size='small',hide=false,tile=false,chos
   const big=['large','extra'].includes(size);
   const lock=size==='lock';
   const pose=poseFor(m,ready);
+  if(!tile&&!lock&&ready&&drawsDetail(m))return <span className={'wg-face wd-face wg-'+m.theme+' wg-'+size+(chosen?' wg-chosen':'')}
+    style={{'--wg':accents[m.accent]}}><DetailPreview model={m} size={size}/></span>;
+  // Hidden amounts leave the categories, as on the Home Screen: they still start an expense there.
+  if(!tile&&!lock&&hide&&m.days?.length&&size!=='small')return <span className={'wg-face wd-face wg-'+m.theme+' wg-'+size}
+    style={{'--wg':accents[m.accent]}}><DetailPreview model={m} size={size} hide/></span>;
   return <span className={'wg-face wg-'+m.theme+' wg-'+size+(tile?' wg-tile':'')+(chosen?' wg-chosen':'')}
       style={{'--wg':accents[m.accent]}}>
     <span className="wg-top">

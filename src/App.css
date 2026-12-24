@@ -6100,7 +6100,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   font-weight: 400;
   line-height: 1.35;
 }
-.movo-app .reminder-settings-form input[type="checkbox"] {
+.movo-app .reminder-settings-form input[type="checkbox"]:not([switch]) {
   box-sizing: border-box;
   display: block;
   flex: 0 0 19px;
@@ -7035,16 +7035,6 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
   box-sizing: border-box;
   font-size: 16px;
 }
-.movo-app .bill-payment-sheet .bill-pay .bill-split-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin: 0;
-  color: var(--text);
-  cursor: pointer;
-}
-.movo-app .bill-split-toggle input[type="checkbox"] { flex: 0 0 18px; width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); }
 .movo-app .bill-payment-splits { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-solid); }
 .movo-app .bill-payment-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
 .movo-app .bill-payment-split + .bill-payment-split { padding-top: 8px; border-top: 1px solid var(--line); }
@@ -8603,8 +8593,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app .reconnect-hero h2 { margin: 4px 0 0; font-size: 19px; font-weight: 700; color: var(--text); }
 .movo-app .reconnect-hero p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); max-width: 32ch; }
 .movo-app .reconnect-hero small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
-.movo-app .reconnect-always { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 14px 0 0; padding: 4px 12px; border-radius: 14px; background: var(--field); font-size: 13px; line-height: 1.35; color: var(--text); cursor: pointer; }
-.movo-app .reconnect-always input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent, #10a866); }
+.movo-app.movo-app .reconnect-always { margin: 14px 0 0; padding: 4px 12px; border-radius: 14px; background: var(--field); font-size: 13px; line-height: 1.35; }
 .movo-app.movo-app .reconnect-actions { margin-top: 14px; gap: 10px; }
 .movo-app.movo-app .reconnect-actions > button { min-height: 48px; border-radius: 16px; font-size: 15px; }
 .movo-app.movo-app .reconnect-actions > .secondary-button { background: var(--field) !important; color: var(--text) !important; box-shadow: none !important; border: 0 !important; }

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { t as tr } from '../lib/i18n';
 import { dayKey } from '../lib/format';
 import { candidatesFor, rankInsights } from '../lib/habitInsights';
+import Toggle from './Toggle';
 import './BriefingActions.css';
 
 // These choices last for the active owner session. Nothing new is written
@@ -59,8 +60,8 @@ export default function BriefingActions({ controls, onReview }) {
     </section>)}
     <details>
       <summary>{tr('Briefing options for this session')}</summary>
-      <label><input type="checkbox" checked={options.enabled} onChange={e => change({ enabled:e.target.checked })} />
-        {tr('Personalized suggestions')}</label>
+      <label className="setting-switch"><span>{tr('Personalized suggestions')}</span>
+        <Toggle label={tr('Personalized suggestions')} checked={options.enabled} onChange={enabled => change({ enabled })} /></label>
       <label>{tr('Open automatically')}
         <select value={options.cadence} onChange={e => change({ cadence:e.target.value })}>
           <option value="daily">{tr('Daily')}</option>
