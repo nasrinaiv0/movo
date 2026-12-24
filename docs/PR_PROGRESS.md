@@ -1,6 +1,6 @@
 ## 2026-12-24 — Shortcuts prompts that can be built
 
-Claude · branch `fix/shortcut-prompts-20261224` · [Cause, checks and rollback](engineering/updates/2026-12-24-shortcut-prompts.md). The prompts copied from Automatic logging asked for conditions and values a shortcut cannot use. All 12 now name exact words, use the person's own bank and open with their purpose. A key pasted beside a typed "Bearer" is accepted. Not tried on a real iPhone. Not merged or released.
+Claude · branch `fix/shortcut-prompts-20261224` · [Cause, checks and rollback](engineering/updates/2026-12-24-shortcut-prompts.md). The prompts copied from Automatic logging asked for conditions and values a shortcut cannot use. All 12 now name exact words, use the person's own bank and open with their purpose. A key pasted beside a typed "Bearer" is accepted. The wording does not explain the quiet days before it shipped; the document says what is known. Not tried on a real iPhone. Not merged or released.
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
 

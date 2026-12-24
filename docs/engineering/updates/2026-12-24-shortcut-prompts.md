@@ -4,7 +4,7 @@
 
 The owner reported that the prompts copied from **Settings → Automatic logging** do not work in Shortcuts.
 
-## Cause
+## What was wrong in the prompts
 
 Since 12 December (`824ce813`) every prompt asked for things a shortcut cannot do as written:
 
@@ -18,7 +18,12 @@ Since 12 December (`824ce813`) every prompt asked for things a shortcut cannot d
 
 The opening sentence that said what the shortcut is for had been removed at the same time.
 
-The production request logs show the device being registered on 23 December and no request with a valid device key in the two days around it. A request with a wrong key is refused before any lookup and leaves no trace there, so this does not separate "never built" from "placeholder never replaced". Automations installed before 12 December are not affected by the wording.
+## What the evidence does and does not show
+
+- The last record saved by a shortcut is from 11 December and the last one kept for review from 12 December. The new wording reached the website on 13 December, so it does not explain why logging went quiet before that.
+- The request logs show the device being registered on 23 December and no request with a valid device key in the two days around it. A malformed key is refused before any lookup and leaves no trace there, so this does not separate "never built" from "placeholder never replaced".
+- A key belongs to the sign-in that registered it. After signing out it is refused until Automatic logging is opened again, and MOVO's reply says so. This is intended and unchanged.
+- Bank alerts also failed earlier with `account_match_required`, because no default account is set.
 
 ## What changed
 
@@ -33,6 +38,8 @@ The key is still never part of a prompt. Request fields, sources, duplicate rule
 ## Checks
 
 `src/lib/shortcutPrompts.test.js` covers all 12 prompts: conditions, opening sentence, no tap paths, bank name, length. It also reads the JSON fields out of each prompt and sends them through the real `api/log.js` handler, with a stand-in database, until a record is saved. 42 of these checks failed on the old prompts.
+
+An If with several conditions is documented by [Apple](https://support.apple.com/guide/shortcuts/apd83dcd1b51/ios).
 
 Not checked: Apple's generator itself. It needs a recent iPhone, so nobody has yet pasted these prompts into Describe a shortcut.
 

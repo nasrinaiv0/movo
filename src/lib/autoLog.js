@@ -65,7 +65,7 @@ export const bankNames = (accounts = []) => [...new Set(accounts
 
 /* iOS 27 adds a trigger inside the shortcut. Earlier versions start from the Automation tab. */
 const setup = (trigger, older) => [
-  `Open the new shortcut → Edit → Automation → ${trigger}.`,
+  `If the new shortcut has no trigger yet: Edit → Automation → ${trigger}.`,
   `To log while the phone is locked: Info → Privacy → Allow Running When Locked.`,
   older && `On iOS 26 or earlier: Automation → + → ${older} → Run Immediately → New Blank Automation.`,
 ].filter(Boolean).join(' ');
