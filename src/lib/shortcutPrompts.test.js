@@ -4,7 +4,7 @@ const { shortcutRecipe, shortcutPrompt, bankNames, SHORTCUT_MODES } = require('.
 
 const ORIGIN = 'https://movo.example';
 const BANK_MODES = SHORTCUT_MODES.filter(mode => /^(notifications|sms|applepay-alerts)/.test(mode));
-const prompts = SHORTCUT_MODES.map(mode => [mode, shortcutPrompt(ORIGIN, mode, 'GoTyme Bank'), shortcutRecipe(ORIGIN, mode, 'GoTyme Bank')]);
+const prompts = SHORTCUT_MODES.map(mode => [mode, shortcutPrompt(ORIGIN, mode, ['GoTyme Bank']), shortcutRecipe(ORIGIN, mode, ['GoTyme Bank'])]);
 
 test.each(prompts)('%s: every condition is one Shortcuts can check', (mode, text, { steps }) => {
   for (const step of steps.filter(item => /^(Under Log: )?If — /.test(item))) {
@@ -24,18 +24,47 @@ test.each(prompts)('%s: says what starts it, carries no tap path, and stays shor
   expect(text).toContain('[MOVO AUTHORIZATION]');
 });
 
-test.each(BANK_MODES)('%s: names the chosen bank in the trigger and in the app field', mode => {
-  const text = shortcutPrompt(ORIGIN, mode, 'GoTyme Bank');
+const SMS_MODES = BANK_MODES.filter(mode => mode.startsWith('sms'));
+const APP_MODES = BANK_MODES.filter(mode => !mode.startsWith('sms'));
+
+test.each(APP_MODES)('%s: one shortcut for every bank, and the alert says which app sent it', mode => {
+  const banks = ['GCash', 'GoTyme Bank', 'BPI'];
+  const text = shortcutPrompt(ORIGIN, mode, banks);
+  expect(text.split('\n')[0]).toContain('When I receive a notification from any of my bank and e-wallet apps (GCash, GoTyme Bank, BPI)');
+  expect(text).toContain('app = Shortcut Input › App,');
+  // The request itself never carries a bank name, so no bank can be sent for another.
+  const fields = /Fields \(all Text\): (.+)\.$/m.exec(text)[1];
+  for (const bank of banks) expect(fields).not.toContain(bank);
+  expect(shortcutPrompt(ORIGIN, mode)).toContain('When I receive a notification from any of my bank and e-wallet apps,');
+  expect(shortcutPrompt(ORIGIN, mode)).not.toContain('[BANK APP]');
+  const { trigger } = shortcutRecipe(ORIGIN, mode, banks);
+  expect(trigger).toMatch(/tap \+ beside it to add each of the others/);
+  expect(trigger).toMatch(/Leave Filter empty/);
+  expect(trigger).not.toMatch(/one shortcut for each app|BANK APP/);
+});
+
+test('a person with twelve banks sees every one in the prompt; an endless list stays short', () => {
+  const twelve = ['GCash', 'Maya', 'MariBank', 'GoTyme Bank', 'UNO Digital Bank', 'OwnBank', 'Komo', 'BPI', 'BDO Unibank', 'UnionBank', 'Security Bank', 'RCBC'];
+  const first = shortcutPrompt(ORIGIN, 'notifications', twelve).split('\n')[0];
+  expect(first).toContain(`(${twelve.join(', ')})`);
+  const many = shortcutPrompt(ORIGIN, 'notifications', Array.from({ length: 40 }, (_, index) => `Bank number ${index} ${'x'.repeat(40)}`));
+  expect(many.split('\n')[0]).toContain('and others)');
+  expect(many.length).toBeLessThan(1900);
+});
+
+test.each(SMS_MODES)('%s: names the chosen bank in the trigger and in the app field', mode => {
+  const text = shortcutPrompt(ORIGIN, mode, ['GoTyme Bank']);
   expect(text).toMatch(/from GoTyme Bank/);
   expect(text).toContain('app = GoTyme Bank,');
-  expect(shortcutRecipe(ORIGIN, mode, 'GoTyme Bank').trigger).toContain('GoTyme Bank');
+  expect(shortcutRecipe(ORIGIN, mode, ['GoTyme Bank']).trigger).toContain('GoTyme Bank');
   expect(shortcutPrompt(ORIGIN, mode)).toContain('app = [BANK APP],');
 });
 
-test('a bank name cannot add lines, fields or quotes to the prompt', () => {
-  const text = shortcutPrompt(ORIGIN, 'notifications', 'My “Bank”,\nsource = bank <b>');
-  expect(text).toContain('app = My Bank source = bank b, source = notification');
-  expect(text.split('\n')).toHaveLength(shortcutPrompt(ORIGIN, 'notifications', 'BPI').split('\n').length);
+test.each(['notifications', 'sms'])('%s: a bank name cannot add lines, fields or quotes to the prompt', mode => {
+  const text = shortcutPrompt(ORIGIN, mode, ['My “Bank”,\nsource = bank <b>']);
+  expect(text).toContain('My Bank source = bank b');
+  expect(text.match(/source = /g)).toHaveLength(mode === 'sms' ? 3 : 2);
+  expect(text.split('\n')).toHaveLength(shortcutPrompt(ORIGIN, mode, ['BPI']).split('\n').length);
 });
 
 test('bank choices come from the person’s own bank, e-wallet and card accounts, each once', () => {
@@ -50,7 +79,7 @@ test('bank choices come from the person’s own bank, e-wallet and card accounts
 });
 
 const stopsLocally = text => {
-  const step = shortcutRecipe(ORIGIN, 'notifications-automatic', 'BPI').steps.find(item => item.includes('contains'));
+  const step = shortcutRecipe(ORIGIN, 'notifications-automatic', ['BPI']).steps.find(item => item.includes('contains'));
   return [...step.matchAll(/contains “([^”]+)”/g)].some(([, words]) => text.toLowerCase().includes(words.toLowerCase()));
 };
 test('one-time codes stop on the phone; payments that only mention a code are still sent', () => {
@@ -89,7 +118,7 @@ describe('the request each prompt describes is saved by the real endpoint', () =
 
   const VALUES = {
     Text: 'Payment successful\n\nYou paid PHP 150.00 to Jollibee.', 'Dictated Text': 'I spent 150 pesos on lunch using cash',
-    'Shortcut Input › Amount': '₱150.00', 'Shortcut Input › Merchant': 'Jollibee', 'Shortcut Input › Card or Pass': 'GoTyme Debit', 'Formatted Date': new Date().toISOString(),
+    'Shortcut Input › App': 'GoTyme', 'Shortcut Input › Amount': '₱150.00', 'Shortcut Input › Merchant': 'Jollibee', 'Shortcut Input › Card or Pass': 'GoTyme Debit', 'Formatted Date': new Date().toISOString(),
   };
   test.each(prompts)('%s', async (mode, text) => {
     const wallet = mode.replace('-automatic', '') === 'wallet';
@@ -102,6 +131,47 @@ describe('the request each prompt describes is saved by the real endpoint', () =
     expect(res.body.notice).toBe(res.body.message);
     expect(saved).toHaveLength(1);
     expect(saved[0].params).toMatchObject({ p_account_id: mode.startsWith('voice') ? 'cash' : 'gotyme', p_amount: 150 });
+  });
+
+  describe('one shortcut watches several bank apps', () => {
+    const own = ACCOUNTS.slice();
+    beforeEach(() => { ACCOUNTS.push(
+      { id: 'gcash', name: 'GCash', account_type: 'e_wallet', institution_name: null, currency: 'PHP', is_archived: false },
+      { id: 'bpi', name: 'Everyday', account_type: 'bank', institution_name: 'BPI', currency: 'PHP', is_archived: false },
+      { id: 'mari', name: 'MariBank', account_type: 'bank', institution_name: 'MariBank', currency: 'PHP', is_archived: false }); });
+    afterEach(() => { ACCOUNTS.splice(0, ACCOUNTS.length, ...own); });
+    const fields = Object.fromEntries(/Fields \(all Text\): (.+)\.$/m.exec(shortcutPrompt(ORIGIN, 'notifications-automatic', ['GCash', 'BPI']))[1].split(', ').map(pair => pair.split(' = ')));
+    const alert = (app, text) => send({ ...fields, text, app: app ?? fields.app });
+    test.each([
+      ['GCash', 'Payment successful\n\nYou have paid P150.00 to Jollibee.', 'gcash'],
+      ['BPI', 'Transaction alert\n\nYou have sent PHP 500.00 to GCash.', 'bpi'],
+      ['MariBank', 'Transfer sent\n\nYou have sent PHP 500.00 to GoTyme Bank.', 'mari'],
+      ['GoTyme', 'Money in\n\nYou have received PHP 900.00 from BPI.', 'gotyme'],
+      // The iPhone passes no app name: the alert's own heading or wording is enough.
+      ['', 'GCash\n\nYou have sent PHP 500.00 to BPI.', 'gcash'],
+      [undefined, 'Payment\n\nPHP 500.00 was debited from your BPI account.', 'bpi'],
+    ])('app %j', async (app, text, account) => {
+      expect((await alert(app, text)).code).toBe(200);
+      expect(saved).toHaveLength(1);
+      expect(saved[0].params.p_account_id).toBe(account);
+    });
+    test.each([
+      ['title and body', 'GCash\nYou have sent PHP 500.00 to BPI. Ref No. 77123456'],
+      ['body only', 'You have sent PHP 500.00 to BPI.'],
+      ['a long sentence', 'You have sent money to your friend with a BPI account today'],
+    ])('the whole alert in the app field (%s) never logs to the payee', async (_, app) => {
+      const res = await alert(app, 'GCash\nYou have sent PHP 500.00 to BPI. Ref No. 77123456');
+      expect(res.code).toBe(200);
+      expect(saved[0].params.p_account_id).toBe('gcash');
+      saved = [];
+      expect((await alert(app, 'You have sent PHP 500.00 to BPI.')).code).toBe(409);
+    });
+    test('an alert that does not say its bank is kept for review, never put on the payee’s account', async () => {
+      const res = await alert(undefined, 'Transfer sent\n\nYou have sent PHP 500.00 to GCash.');
+      expect(res.code).toBe(409);
+      expect(res.body.error).toBe('account_match_required');
+      expect(saved.filter(call => /log_automation_transaction/.test(call.name))).toEqual([]);
+    });
   });
 
   test.each(['Bearer KEY', 'bearer KEY', 'Bearer Bearer KEY', '[Bearer KEY]', 'Bearer [Bearer KEY]'])('the pasted key works as %s', async value => {
