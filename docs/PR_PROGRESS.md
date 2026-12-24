@@ -1,6 +1,6 @@
 ## 2026-12-24 — Stock prices on the website from TradingView
 
-Claude · branch `feat/stock-charts-20261224` · [How it works, licence, privacy, checks and rollback](engineering/updates/2026-12-24-stock-charts-tradingview.md). The owner asked for live stock prices from public data, for showing only. The website now draws TradingView's own price list and chart in a closed-off frame, with its credit always visible. The iPhone and Android apps are unchanged until TradingView gives written permission. The Privacy Policy names TradingView, so everyone is asked to accept it again. The market layout check covers this screen with 18 more measurements.
+Claude · branch `feat/stock-charts-20261224` · [How it works, licence, privacy, checks and rollback](engineering/updates/2026-12-24-stock-charts-tradingview.md). The owner asked for live stock prices from public data, for showing only. The website now draws TradingView's own price list and chart in a closed-off frame, with its credit always visible. The iPhone and Android apps are unchanged until TradingView gives written permission. The Privacy Policy names TradingView, so everyone is asked to accept it again (new date: 25 December). The market layout check covers this screen with 18 more measurements.
 
 ## 2026-12-24 — Crypto prices from a free public list
 
