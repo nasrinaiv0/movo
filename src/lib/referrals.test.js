@@ -102,10 +102,24 @@ test('native signup proof is generated for a server challenge, never a client-is
   expect(body.platform).toBe('ios');
 });
 
+// The production build runs these tests with the live settings present, so each case states its own.
 test('the server verifier refuses web tokens and unsigned client declarations', async () => {
   const { verify } = require('../../api/lib/verifyReferralIntegrity');
-  await expect(verify({ platform: 'web', format: 'web-fallback', token: 'x'.repeat(90), challenge: 'a' })).rejects.toThrow('unsupported_attestation');
-  await expect(verify({ platform: 'ios', format: 'apple-app-attest', token: 'x'.repeat(90), challenge: 'a', keyId: 'fake' })).rejects.toThrow('attestation_not_configured');
+  const names = ['APPLE_TEAM_ID', 'GOOGLE_PLAY_SERVICE_ACCOUNT_JSON', 'GOOGLE_PLAY_INTEGRITY_CERT_SHA256'];
+  const saved = names.map(name => [name, process.env[name]]);
+  const ios = extra => verify({ platform: 'ios', format: 'apple-app-attest', token: 'x'.repeat(90), challenge: 'a', keyId: 'fake', ...extra });
+  try {
+    names.forEach(name => { delete process.env[name]; });
+    await expect(verify({ platform: 'web', format: 'web-fallback', token: 'x'.repeat(90), challenge: 'a' })).rejects.toThrow('unsupported_attestation');
+    await expect(ios()).rejects.toThrow('attestation_not_configured');
+    await expect(verify({ platform: 'android', format: 'google-play-integrity-standard', token: 'x'.repeat(90), challenge: 'a' })).rejects.toThrow('attestation_not_configured');
+    // With the Team ID set, a made-up key or statement is still refused.
+    process.env.APPLE_TEAM_ID = 'ABCDE12345';
+    await expect(ios()).rejects.toThrow('invalid_ios_key');
+    await expect(ios({ keyId: 'k'.repeat(44) })).rejects.toThrow('invalid_ios_attestation');
+  } finally {
+    saved.forEach(([name, value]) => { if (value === undefined) delete process.env[name]; else process.env[name] = value; });
+  }
 });
 
 test('an install code is prefilled, and an explicitly submitted code survives sign-in', () => {
