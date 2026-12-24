@@ -281,6 +281,8 @@ class Contract(unittest.TestCase):
         with self.assertRaises(Held):
             check(target=signing.COMBINED)
 
+    # Reproduce the widget-enabled release runner even in ordinary PR checks.
+    @patch.dict(os.environ, MOVO_INCLUDE_WIDGETS='true')
     def test_delivery_uses_the_producer_notices_across_runners_and_rejects_tampering(self):
         # npm installs a platform-specific canvas package on the signing Mac.
         # The delivery checkout has no node_modules and carries a different notice.
@@ -303,7 +305,12 @@ class Contract(unittest.TestCase):
         with patch.object(release, 'NOTICE_SOURCE', generated):
             digest = release.evidence(source, out, env, {}, 1, internal_only=True)
         receipt = out / 'manifest.json'
-        with patch.dict(os.environ, **env, VERIFIED_SHA256=digest):
+        delivery = {**env, 'VERIFIED_SHA256': digest}
+        # The runner's widget selection must reject a package with no extension.
+        with patch.dict(os.environ, delivery), self.assertRaisesRegex(Held, 'Home Screen widgets option'):
+            release.verify_internal(self.temp)
+        # Check the producer's notices using only the settings that created this package.
+        with patch.dict(os.environ, delivery, clear=True):
             release.verify_internal(self.temp)
             self.assertEqual((out/'MOVO.ipa').read_bytes(), source.read_bytes())
             manifest = json.loads(receipt.read_text())
