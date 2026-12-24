@@ -74,6 +74,46 @@ test('only Copy key includes the authorization value in all six generated recipe
   act(() => root.unmount());
 });
 
+test('app alerts need no bank choice; bank texts still name one of the person’s own banks', async () => {
+  const copied = [];
+  Object.assign(navigator, { clipboard: { writeText: async text => { copied.push(text); } } });
+  const accounts = [
+    { id: 'a', name: 'GCash', account_type: 'e_wallet', currency: 'PHP' },
+    { id: 'b', name: 'Everyday', institution_name: 'GoTyme Bank', account_type: 'bank', currency: 'PHP' },
+    { id: 'c', name: 'Cash', account_type: 'cash', currency: 'PHP' },
+  ];
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const root = createRoot(el);
+  const click = label => act(async () => [...el.querySelectorAll('button')].find(b => b.textContent.includes(label)).click());
+  const picker = () => el.querySelector('.al-bank select');
+  const automatic = 'One setup covers all your banks';
+  try {
+    act(() => root.render(<AutoLogSheet prefs={{ autoLog: true, autoLogKey: KEY }} setPref={() => {}} status="ready" accounts={accounts} cloudMode notify={() => {}} onResetKey={() => {}} onClose={() => {}} />));
+    for (const mode of ['Bank notifications', 'Card issuer alerts']) {
+      await click(mode);
+      expect(picker()).toBeNull();
+      expect(el.textContent).toContain(automatic);
+      await click('Copy prompt');
+      expect(copied.at(-1)).toContain('bank and e-wallet apps (GCash, GoTyme Bank)');
+      expect(copied.at(-1)).toContain('app = Shortcut Input › App, source = notification');
+    }
+    await click('Bank SMS');
+    expect(el.textContent).not.toContain(automatic);
+    expect([...picker().options].map(option => option.value)).toEqual(['GCash', 'GoTyme Bank']);
+    await act(async () => { picker().value = 'GoTyme Bank'; picker().dispatchEvent(new Event('change', { bubbles: true })); });
+    expect(el.querySelector('.al-trigger').textContent).toContain('Sender: GoTyme Bank');
+    await click('Copy prompt');
+    expect(copied.at(-1)).toContain('When I receive a message from GoTyme Bank');
+    expect(copied.at(-1)).toContain('app = GoTyme Bank, source = bank');
+    for (const other of ['Wallet payment', 'Wallet alerts', 'Voice shortcut']) {
+      await click(other);
+      expect(picker()).toBeNull();
+      expect(el.textContent).not.toContain(automatic);
+    }
+    expect(copied.join(' ')).not.toContain('BANK APP');
+  } finally { act(() => root.unmount()); el.remove(); }
+});
+
 test('independent API recipes use the reviewed backend while review links keep the public app origin', async () => {
   const saved = process.env.REACT_APP_API_ORIGIN;
   const copied = [];
@@ -136,7 +176,8 @@ test('Android loads the Google Pay setting, confirms each toggle with the server
     expect(JSON.parse(global.fetch.mock.calls[3][1].body).enabled).toBe(false);
     await act(async () => button('Bank notifications').click());
     await act(async () => button('Copy setup').click());
-    expect(copied[1]).toContain('source: notification.');
+    expect(copied[1]).toContain('app: the name of the app that sent the alert · source: notification.');
+    expect(copied[1]).toContain('One rule can watch all of them.');
     await act(async () => button('Bank SMS').click());
     expect(el.textContent).toContain('known bank sender');
   } finally {

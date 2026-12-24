@@ -5,6 +5,7 @@ import { categoryId, guessCategory, NEEDS_REVIEW } from './categories';
 import { parseMessage } from './automationInputs/messageText';
 import { spokenEntry } from '../companion/voice/spoken';
 import { cleanText } from './automationInputs/payment';
+import { bankOf } from './automationInputs/banks';
 import { t as tr } from './i18n';
 
 const field = (value, limit) => typeof value === 'string' && value.length <= limit ? cleanText(value, limit) : '';
@@ -83,7 +84,7 @@ function uniqueAccount(accounts, hint) {
   const last4 = name.match(/(?:^|\s|[*•])(\d{4})$/)?.[1];
   const candidates = last4
     ? accounts.filter(a => String(a.mask || '').endsWith(last4))
-    : accounts.filter(a => normalize(a.institution_name) === name);
+    : accounts.filter(a => normalize(a.institution_name) === name || (bankOf(name) && bankOf(a.institution_name) === bankOf(name)));
   return candidates.length === 1 ? candidates[0] : null;
 }
 

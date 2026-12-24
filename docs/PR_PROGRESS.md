@@ -6,6 +6,14 @@ Codex · [`fix/ipa-widget-delivery-fixture`](https://github.com/nasrinaiv0/movo/
 
 Claude · [What changed, checks and rollback](engineering/updates/2026-12-23-iphone-widgets.md) · [Apple setup](app-store/GITHUB_IPA_RELEASE.md#home-screen-widgets). The signed iPhone build can include MOVO widgets in square, medium and large, behind a box that is off by default, which two release tests now check. The medium layout, expired cards and refreshing are repaired, and one button in MOVO puts a card on the Home Screen. The simulator run also keeps pictures of the loading screen, on the first launch and on a return. The owner's Apple Developer steps come first. The widgets compile on a hosted Mac, and their first pictures led to five layout fixes. No signed build with widgets exists yet, and no real phone has shown one.
 
+## 2026-12-24 — One shortcut that finds the bank by itself
+
+Claude · branch `feat/shortcut-auto-bank-20261224` · [What changed, faults found, checks and rollback](engineering/updates/2026-12-24-automatic-bank.md). One shortcut now covers every bank app: the alert says which app sent it, and MOVO finds the account. A bank named as payee, sender or store is no longer taken for the person's own. Shortcuts made for one bank read as before. No database change. Not tried on a real iPhone. Not merged or released.
+
+## 2026-12-24 — Shortcuts prompts that can be built
+
+Claude · branch `fix/shortcut-prompts-20261224` · [Cause, checks and rollback](engineering/updates/2026-12-24-shortcut-prompts.md). The prompts copied from Automatic logging asked for conditions and values a shortcut cannot use. All 12 now name exact words, use the person's own bank and open with their purpose. A key pasted beside a typed "Bearer" is accepted. The wording does not explain the quiet days before it shipped; the document says what is known. Not tried on a real iPhone. Not merged or released.
+
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) compact Financial planning and four iPhone fixes
 
 Claude · [Causes, sizes, checks and rollback](engineering/updates/2026-12-23-planning-and-iphone-fixes.md). The loading screen has no pale strip and a readable clock, the mascot stays in the Home header while scrolling, and Add transaction keeps one height for every type. Financial planning puts its tabs first, folds closed records and rare fields, and shows an example in every field. Collecting money can carry a receipt. The iPhone parts need the simulator run and a new app build to be seen.
