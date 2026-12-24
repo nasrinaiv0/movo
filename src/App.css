@@ -11282,3 +11282,7 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:
 .movo-app .al-bank { display: grid; gap: 6px; margin: 0 0 12px; min-width: 0; font-size: 13px; font-weight: 600; }
 .movo-app .al-bank .acct-input { min-width: 0; min-height: 44px; background: var(--al-field); font-size: 16px; text-overflow: ellipsis; }
 .movo-app .al-steps + .al-trigger { margin: 0 0 12px; }
+
+/* Automatic logging: one tap path per line in the trigger instructions (2026-12-24). */
+.movo-app .al-trigger span { display: block; }
+.movo-app .al-trigger span + span { margin-top: 8px; }

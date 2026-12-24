@@ -114,26 +114,46 @@ Select only the Wallet or bank app that should send transaction alerts. For SMS,
 
 **Review links.** The advanced template opens a confirmation screen. Leave credentials out of the URL. On iOS, prefer the native review action so even the payment details remain outside URL history. Rotate a key that was previously placed in a link or prompt.
 
+## Which bank an alert belongs to
+
+`src/lib/automationInputs/banks.js` is the one list of bank names and other spellings, used for the alert and for the
+person's accounts ("Landbank" is "Land Bank of the Philippines"). In order:
+
+1. **The app that sent the alert.** It always wins over a bank named in the text, which can be the payee.
+2. **Without a usable app name** (empty, "Messages", an unfilled field, a phone number, the alert itself): the alert's own heading
+   ("GCash", "BPI: …"), then wording that says it is the person's bank ("your BPI account", "via GCash", "BDO card").
+   "Sent to GCash", "received from BPI" and "at Maya Boutique" name nothing. Two banks left means no answer.
+3. **The Default account**, if one is chosen.
+4. **Review.** Nothing is guessed: the alert waits in "While you were away".
+
+A named bank only finds accounts of that bank, or accounts with no known bank. Names match as whole words, so "GCash"
+never finds "Cash". A wallet app (Apple, Google or Samsung) is never itself the bank: its alerts are read for the card.
+
 ## Bank and e-wallet app notifications
 
 MOVO can log from bank and e-wallet app notifications or from a selected bank's SMS alert. On iOS versions that offer the
 Shortcuts **Notification** trigger, it can run when a chosen app posts a notification. MOVO reads the text on the server
 (`api/_lib/messageText.js`).
 
-- **iPhone (iOS 27 or later):** Shortcuts → Automation → + → **Notification** → App: GCash (or Maya, or the bank app),
-  leave the Title and Message filters empty → Run Immediately → turn off Notify When Run → New Blank Automation. Actions:
-  1. **Text:** Shortcut Input › Title, Subtitle and Body (some iPhones call Body “Message”), one per line.
+- **iPhone (iOS 27 or later):** one shortcut covers every bank (2026-12-24). In the shortcut: Edit → Automation →
+  **Notification** → App: one of your bank or e-wallet apps, then tap + beside it to add each of the others. Leave
+  Filter empty. To log while the phone is locked: Info → Privacy → Allow Running When Locked. Actions:
+  1. **Text:** Shortcut Input › Title, Subtitle and Message, one per line.
   2. **Get Contents of URL:** `POST /api/log`, header `Authorization: Bearer <device key>`, JSON
-     `{ "text": <Text>, "app": "GCash", "source": "notification" }`.
+     `{ "text": <Text>, "app": <Shortcut Input › App>, "source": "notification" }`.
   3. **Get Dictionary Value** `notice`.
   4. **If** it has any value, **Show Notification** with it.
 
-  Make one automation per app, with that app's name in `app`. `notice` is present for a new record or a problem, and
-  left out for duplicates and ignored notifications (OTPs, promos, log-in alerts), so the shortcut is silent for those.
-  MOVO → Settings → Automatic logging → **Bank notifications** shows the same steps and copies them as a prompt for
-  *Describe a shortcut*. With “Log without asking” off, a Log / Skip menu shows the notification first.
+  `notice` is present for a new record or a problem, and left out for duplicates and ignored notifications (OTPs,
+  promos, log-in alerts), so the shortcut is silent for those. MOVO → Settings → Automatic logging → **Bank
+  notifications** shows the same steps and copies them as a prompt for *Describe a shortcut*. With “Log without
+  asking” off, a Log / Skip menu shows the notification first. Shortcuts made earlier for one bank, with its name
+  typed in `app`, keep working.
+
+  Shortcuts guides describe several apps in one automation and an App value for the alert. MOVO has not tested either on a phone.
+  Without a usable App value, MOVO reads the bank from the alert (next section) or keeps it for review.
 - **Android:** a notification-listener automation (for example MacroDroid or Tasker: trigger *Notification Received*
-  for GCash, Maya or the bank app; action *HTTP Request* POST to `/api/log`) sending
+  for all your bank and e-wallet apps in one rule; action *HTTP Request* POST to `/api/log`) sending
   `{ "text": "<notification title and text>", "app": "<app name>", "source": "notification" }` and the same
   Authorization header.
 - **Wallet alerts (2026-12-14):** the **Transaction** trigger only runs for taps at a terminal. Wallet

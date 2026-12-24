@@ -1,4 +1,5 @@
 import { automationSource } from './automationInputs/payment';
+import { accountsForBank, holdsName } from './automationInputs/banks';
 import { findReference } from './ocr';
 
 /*
@@ -38,18 +39,18 @@ export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wall
 
 const AUTH_PLACEHOLDER = '[MOVO AUTHORIZATION]';
 
-export function androidAlertRecipe(origin, source, bank = '') {
+export function androidAlertRecipe(origin, source, banks = []) {
   const wallet = source === 'googlepay';
   const sms = source === 'sms';
   return {
     name: wallet ? `MOVO Google Pay connector` : sms ? `MOVO Bank SMS` : `MOVO Bank Notifications`,
     trigger: wallet ? `Notification received from Google Wallet. Select Google Wallet only and forward the title and body so MOVO can read the issuer or card details when shown.`
       : sms ? `Incoming message from a known bank sender. Select that sender only, or filter its alerts from your messaging app.`
-        : `Notification received from one selected bank or e-wallet app. Set up a separate rule for each app.`,
+        : `Notification received from ${bankApps(banks, `your`)}. One rule can watch all of them.`,
     steps: [
       `Filter — Only forward completed payment, refund or transfer alerts. Exclude verification codes, login alerts, promotions and failed payments.`,
       `HTTP request — URL: ${origin}/api/log · POST · Authorization: ${AUTH_PLACEHOLDER} · Content-Type: application/json.`,
-      `JSON body — text: the alert text · app: ${wallet ? `Google Wallet` : plainName(bank) || `[BANK APP]`} · source: ${wallet ? 'googlepay' : sms ? 'bank' : 'notification'}.`,
+      `JSON body — text: the alert text · app: ${wallet ? `Google Wallet` : sms ? oneBank(banks) : `the name of the app that sent the alert`} · source: ${wallet ? 'googlepay' : sms ? 'bank' : 'notification'}.`,
       `Result — Show the returned notice only when present. Use the response from MOVO as the record of whether it saved.`,
     ],
   };
@@ -58,17 +59,27 @@ export function androidAlertRecipe(origin, source, bank = '') {
 /** A name typed by the person, safe on one line of a prompt: no line breaks, quotes, commas or brackets. */
 const plainName = value => String(value || '').replace(/[\p{Cc}<>“”"[\],]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
 
-/** The person's own banks, e-wallets and card issuers, so the app name in the request always finds an account. */
+/* Texts name one bank: its sender. App alerts say which app sent them, so one setup serves every bank. */
+const oneBank = banks => plainName(banks[0]) || `[BANK APP]`;
+const LISTED_LENGTH = 220;
+const bankApps = (banks, whose) => {
+  const names = banks.map(plainName).filter(Boolean);
+  const shown = names.filter((_, index) => names.slice(0, index + 1).join(', ').length <= LISTED_LENGTH);
+  const listed = [...shown, ...(names.length > shown.length ? [`and others`] : [])].join(', ');
+  return `any of ${whose} bank and e-wallet apps${listed && ` (${listed})`}`;
+};
+
+/** The person's own banks, e-wallets and card issuers, by the name MOVO finds their account with. */
 export const bankNames = (accounts = []) => [...new Set(accounts
   .filter(account => !account.is_archived && ['bank', 'e_wallet', 'card'].includes(account.account_type))
   .map(account => plainName(account.institution_name || account.name)).filter(Boolean))];
 
-/* iOS 27 adds a trigger inside the shortcut. Earlier versions start from the Automation tab. */
+/* One tap path per line. iOS 27 adds a trigger inside the shortcut. Earlier versions start from the Automation tab. */
 const setup = (trigger, older) => [
   `If the new shortcut has no trigger yet: Edit → Automation → ${trigger}.`,
   `To log while the phone is locked: Info → Privacy → Allow Running When Locked.`,
   older && `On iOS 26 or earlier: Automation → + → ${older} → Run Immediately → New Blank Automation.`,
-].filter(Boolean).join(' ');
+].filter(Boolean).join('\n');
 
 /*
  * An If names words or an empty value that Shortcuts can check. It cannot judge what a message means, and MOVO already
@@ -78,7 +89,7 @@ const setup = (trigger, older) => [
 const STOP_CODES = `If — Any are true · Text contains “OTP is” · Text contains “PIN is” · Text contains “is your OTP” · Text contains “verification code” · Then: Stop This Shortcut · End If.`;
 const stopIfEmpty = variable => `If — ${variable} does not have any value · Then: Stop This Shortcut · End If.`;
 
-export function shortcutRecipe(origin, mode = `notifications-automatic`, bank = '') {
+export function shortcutRecipe(origin, mode = `notifications-automatic`, banks = []) {
   const url = `${origin}/api/log`;
   const post = (fields) => `Get Contents of URL — URL: ${url} · Method: POST · Headers: Authorization = ${AUTH_PLACEHOLDER}, Content-Type = application/json · Request Body: JSON · Fields (all Text): ${fields}.`;
   const getKey = (k) => `Get Dictionary Value — Get Value for Key ${k} in Contents of URL.`;
@@ -93,7 +104,14 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`, bank = 
     const issuerAlert = mode.startsWith('applepay-alerts');
     // Wallet notifications cover online and in-app payments, which the Transaction trigger misses.
     const wallet = mode.startsWith('wallet');
-    const app = wallet ? `Wallet` : plainName(bank) || `[BANK APP]`;
+    // The app that sent the alert names the bank, so the shortcut never has to be told.
+    const app = wallet ? `Wallet` : sms ? oneBank(banks) : `Shortcut Input › App`;
+    const from = wallet || sms ? app : bankApps(banks, `my`);
+    const apps = [
+      setup(`Notification → App: one of your bank or e-wallet apps, then tap + beside it to add each of the others`),
+      `Leave Filter empty. One shortcut covers all of them. Needs iOS 27 or later.`,
+      `If alerts arrive without text while the phone is locked: Settings → Notifications → that app → Show Previews → Always.`,
+    ].join('\n');
     const text = sms
       ? `Text — Shortcut Input (the message).`
       : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Message.`;
@@ -101,14 +119,14 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`, bank = 
     const first = wallet ? [text] : [text, STOP_CODES];
     return {
       name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Wallet alerts` : issuerAlert ? `MOVO Card issuer alerts` : `MOVO Bank Notifications`,
-      goal: `When I receive a ${sms ? 'message' : 'notification'} from ${app}, ${then(`its text`)}`,
+      goal: `When I receive a ${sms ? 'message' : 'notification'} from ${from}, ${then(wallet || sms ? `its text` : `its text and app name`)}`,
       trigger: sms
-        ? `${setup(`Message → Sender: ${app}`, 'Message')} Choose the sender your bank texts from.`
+        ? `${setup(`Message → Sender: ${app}`, 'Message')}\nChoose the sender your bank texts from.`
         : wallet
-          ? `${setup(`Notification → App: Wallet`)} Needs iOS 27 or later. Wallet reports online and in-app payments as well as taps; a tap that was already logged is not added twice.`
+          ? `${setup(`Notification → App: Wallet`)}\nNeeds iOS 27 or later. Wallet reports online and in-app payments as well as taps; a tap that was already logged is not added twice.`
           : issuerAlert
-            ? `${setup(`Notification → App: ${app}`)} Needs iOS 27 or later. Alerts cover payments including online and in-app purchases when the issuer reports them. To log wallet payments only, filter the trigger by the words your issuer uses for them.`
-            : `${setup(`Notification → App: ${app}`)} Needs iOS 27 or later. Make one shortcut for each app.`,
+            ? `${apps}\nAlerts cover payments including online and in-app purchases when the issuer reports them.`
+            : apps,
       steps: interactive ? [
         ...first,
         `Choose from Menu — Prompt: Text · Options: Log and Skip.`,
@@ -170,9 +188,9 @@ export const copyAlertRecipe = recipe => [recipe.name, recipe.trigger, ...recipe
  * the actions in order. Taps in the Shortcuts app stay on MOVO's screen (recipe.trigger). Safe to paste into a
  * generator: Authorization is completed on the device afterwards.
  */
-export function shortcutPrompt(origin, mode = 'notifications-automatic', bank = '') {
+export function shortcutPrompt(origin, mode = 'notifications-automatic', banks = []) {
   const selected = SHORTCUT_MODES.includes(mode) ? mode : 'notifications-automatic';
-  const recipe = shortcutRecipe(origin, selected, bank);
+  const recipe = shortcutRecipe(origin, selected, banks);
   const voice = selected === 'voice' || selected === 'voice-interactive';
   const transaction = selected === 'automatic' || selected === 'interactive';
   const ask = recipe.steps.includes('End Menu.');
@@ -239,11 +257,14 @@ export function matchAccount(card, accounts) {
   const prefer = (list) => list.find(a => a.account_type === 'bank') || list[0];
   const byMask = c ? accounts.filter(a => a.mask && c.includes(a.mask)) : [];
   if (byMask.length) return byMask[0];
-  const byName = c ? accounts.filter(a => (a.name && c.includes(a.name.toLowerCase())) || (a.institution_name && c.includes(a.institution_name.toLowerCase()))) : [];
+  // Kept in step with accountFor: a named bank only finds its own accounts, and "GCash" never finds "Cash".
+  const { same, list } = accountsForBank(accounts, c);
+  const byName = c ? list.filter(a => [a.name, a.institution_name].some(value => value && holdsName(c, value.toLowerCase()))) : [];
   if (byName.length) return prefer(byName);
   // "my savings" finds "BPI Savings": any distinctive word of the hint names the account.
-  const byWord = words.length ? accounts.filter(a => `${a.name || ''} ${a.institution_name || ''}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => words.includes(w))) : [];
+  const byWord = words.length ? list.filter(a => `${a.name || ''} ${a.institution_name || ''}`.toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => words.includes(w))) : [];
   if (byWord.length) return prefer(byWord);
+  if (same) return prefer(list);
   // No hint matched: a bank account, else a card, else the first account.
   return accounts.find(a => a.account_type === 'bank') || accounts.find(a => a.account_type === 'card') || accounts[0] || null;
 }

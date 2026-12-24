@@ -24,8 +24,8 @@ const MODES = [
   BANK_SMS,
   ['voice', 'mic', 'Voice shortcut', 'Say “Log to MOVO”'],
 ];
-/* These send the name of one bank or e-wallet app with each alert. MOVO finds the account by that name. */
-const NAMED_MODES = ['notifications', 'sms', 'applepay-alerts'];
+/* An app alert says which app sent it, so one setup serves every bank. A text only comes from the sender it names. */
+const APP_MODES = ['notifications', 'applepay-alerts'];
 const ANDROID_MODES = [BANK_NOTIFICATIONS, ['googlepay', 'card', 'Google Pay', 'Google Wallet notification connector'], BANK_SMS];
 // A reopened sheet waits for the preceding sheet's write before reading the device state.
 const googlePayWrites = new Map();
@@ -94,9 +94,11 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
   const origin = appOrigin();
   const backendOrigin = apiOrigin();
   const reviewLink = linkTemplate(origin, mode);
-  const banks = NAMED_MODES.includes(mode) ? bankNames(accounts) : [];
+  const banks = bankNames(accounts);
+  const texts = mode === 'sms';
   const bank = banks.includes(chosenBank) ? chosenBank : banks[0] || '';
-  const recipe = android ? androidAlertRecipe(backendOrigin, mode, bank) : shortcutRecipe(backendOrigin, selectedRecipeMode, bank);
+  const named = texts ? [bank] : banks;
+  const recipe = android ? androidAlertRecipe(backendOrigin, mode, named) : shortcutRecipe(backendOrigin, selectedRecipeMode, named);
   const manual = android;
   const canCopyKey = status === 'ready' && cloudMode && !!key && (mode !== 'googlepay' || current?.enabled === true);
   const copy = async (text, done) => {
@@ -136,7 +138,8 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
         <div className="al-row"><span className="al-row-text"><strong>{tr('Google Pay connector')}</strong><small>{tr('Controls Google Wallet alerts sent using this device key.')}</small></span><Toggle checked={current?.enabled === true} disabled={current?.pending || typeof current?.enabled !== 'boolean'} onChange={changeGooglePay} label={tr('Google Pay connector')} /></div>
         {current?.failed && <small role="status">{tr('Could not update the Google Pay connector. Reopen the setup and try again.')}</small>}
       </>}
-      {banks.length > 0 && <label className="al-bank"><span>{tr('Bank or e-wallet')}</span>
+      {APP_MODES.includes(mode) && <p className="al-key-note" dir="auto">{tr('One setup covers all your banks. MOVO finds the account from the app that sent each alert.')}</p>}
+      {texts && banks.length > 0 && <label className="al-bank"><span>{tr('Bank or e-wallet')}</span>
         <select className="acct-input" value={bank} onChange={event => setChosenBank(event.target.value)}>{banks.map(name => <option key={name} value={name}>{name}</option>)}</select>
       </label>}
       {android && <p className="al-trigger" dir="ltr">{recipe.trigger}</p>}
@@ -149,12 +152,12 @@ export default function AutoLogSheet({ showBalance = true, prefs, setPref, statu
         })}
       </ol>
       {/* The trigger is added inside the shortcut, so it comes after the actions. */}
-      {!android && <p className="al-trigger" dir="ltr">{recipe.trigger}</p>}
+      {!android && <p className="al-trigger" dir="ltr">{recipe.trigger.split('\n').map(line => <span key={line}>{line}</span>)}</p>}
       <p className="al-key-note" dir="auto">{tr(android ? 'Use Copy key to replace the entire Authorization value in the HTTP action. Never paste your key into a prompt.' : 'In Get Contents of URL, open Headers and replace [MOVO AUTHORIZATION] with your key from Copy key. Never paste your key into a prompt.')}</p>
       <div className="al-actions">
         <button type="button" className="primary-button" onClick={() => manual
           ? copy(copyAlertRecipe(recipe), tr('Setup copied.'))
-          : copy(shortcutPrompt(backendOrigin, selectedRecipeMode, bank), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
+          : copy(shortcutPrompt(backendOrigin, selectedRecipeMode, named), tr('Prompt copied. Paste it into Describe a shortcut.'))}><Icon name="doc" size={16} /> {tr(manual ? 'Copy setup' : 'Copy prompt')}</button>
         <button type="button" className="secondary-button" disabled={!canCopyKey} onClick={() => copy(`Bearer ${key}`, tr('Authorization value copied.'))}><Icon name="lock" size={16} /> {tr('Copy key')}</button>
       </div>
       <small className="al-hint" dir="auto">{tr(android ? 'Set up the rule in an on-device automation app such as MacroDroid or Tasker.' : 'Paste the prompt into Describe a shortcut, or add the steps above yourself. Test with one small payment first.')}</small>
