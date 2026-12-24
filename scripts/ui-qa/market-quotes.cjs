@@ -39,8 +39,8 @@ async function fixture(route) {
   return route.fulfill({ status: 404, json: {} });
 }
 
-/** The side menu slides in when a window becomes wide. */
-const settled = page => page.waitForFunction(() => !document.querySelector('.side-nav')?.getAnimations({ subtree: true })
+/** Pages and the side menu slide in, also for one frame with reduced motion. Measure where they come to rest. */
+const settled = page => page.waitForFunction(() => !document.getAnimations()
   .some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)));
 
 async function measure(page, step) {

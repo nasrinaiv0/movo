@@ -41,7 +41,7 @@ The iPhone and Android apps show what they showed before. TradingView's general 
 ## Checks
 
 - The built site was opened with the real frame under the headers in `vercel.json`, in light, dark and Arabic with the largest text, at 320, 390 and 1280 px. Prices appeared, no page was wider than the screen, no security-policy message was logged, and one Back returned to the list.
-- `scripts/ui-qa/market-quotes.cjs` passes its 58 measurements. It now includes this mode with a blank stand-in for the frame.
+- `scripts/ui-qa/market-quotes.cjs` passes its 58 measurements. It now includes this mode with a blank stand-in for the frame. It once measured a page on the first frame of its entrance, 17 px to the side, and reported the Back button outside a 320 px screen. It now waits until every entrance has ended.
 - Test counts for the final commit are in the pull request.
 
 ## Rollback
