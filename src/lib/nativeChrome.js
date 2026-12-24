@@ -184,7 +184,8 @@ export function startNativeChrome() {
       // The iOS dock tints its active tab with this colour: the plan colour (platinum / gold, a solid tone because the
       // native bar cannot draw the web gradient) when the navigation follows the plan, else the app accent.
       accent: toHex(styles.getPropertyValue('--nav-tier').trim() || styles.getPropertyValue('--accent').trim() || '#10a866'),
-      top: { ink, transition: state.transition, hidden: state.top.hidden, half: state.top.half, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
+      // The page's colour fills in behind the native title once rows scroll under it.
+      top: { ink, page: toHex(styles.getPropertyValue('--bg').trim()), transition: state.transition, hidden: state.top.hidden, half: state.top.half, edge: state.top.edge, title: state.top.title, back: state.top.back, backLabel: state.top.backLabel, backDisabled: state.top.backDisabled, backTarget, backIcon, actions: state.top.actions.map((a, i) => ({ disabled: a.disabled, label: a.label, dot: a.dot, pulse: a.pulse, primary: a.primary, icon: actionIcons[i] })) },
       dock: { ...state.dock, transition: state.transition, tabs: state.dock.tabs.map((t, i) => ({ disabled: t.disabled, label: t.label, badge: t.badge, original: t.original && !(bottom && t.quickAdd), icon: tabIcons[i], iconActive: activeIcons[i] })) },
     };
     if (stopped || current !== generation) return;

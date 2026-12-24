@@ -1,3 +1,7 @@
+## 2026-12-24 — iPhone: page titles stay readable while scrolling
+
+Claude · branch `fix/ios-header-title-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-ios-title-while-scrolling.md). A row scrolled under a page title could be read through it. The page's own colour now fills in behind the title and fades out below it, without a line. Waiting for the iPhone simulator test.
+
 ## 2026-12-24 — iPhone: a page that never opened is opened again
 
 Claude · branch `feat/ios-widgets-siri-20261223` · [What is known, what is not, checks and rollback](engineering/updates/2026-12-24-iphone-white-first-page.md). If iOS ends the page's process before MOVO's first page opens, the app stayed white until it was closed. It now asks for that page again, up to three times. Two simulator runs stayed white, but their records do not show whether this was why. Every simulator run now records how far each page got.

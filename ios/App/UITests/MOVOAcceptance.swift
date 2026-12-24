@@ -738,6 +738,9 @@ final class MOVOAcceptance: XCTestCase {
             print("MOVO Appearance Back retry: pressed=\(retriedBack) allThemes=\(allThemes.exists) scenery=\(sceneryVisibility.exists) settingsTheme=\(settingsTheme.exists)")
         }
         XCTAssertTrue(settingsReturned, "Back must return to Settings")
+        #if !MOVO_REQUIRE_DUO
+        if UIDevice.current.userInterfaceIdiom == .phone { try checkTitleReadable(app, web: web) }
+        #endif
         checkSystemSwitch(web)
         #if MOVO_REQUIRE_DUO
         XCTAssertTrue(allThemes.waitForNonExistence(timeout: 15), "Back must close Appearance beside Settings")
@@ -897,6 +900,34 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertTrue(opened, "MOVO stayed white after its page process ended")
     }
     #endif
+
+    /// A row scrolled under the title must not be readable through it. The row's words reach past the title, so any ink
+    /// beside the title is the row showing through.
+    @MainActor
+    private func checkTitleReadable(_ app: XCUIApplication, web: XCUIElement) throws {
+        let title = app.staticTexts["movo.chrome.title"].firstMatch
+        let row = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Display & Layout")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Native title missing")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Display & Layout row missing")
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<8 where abs(row.frame.midY - title.frame.midY) > 5 {
+            let distance = min(260, max(-260, row.frame.midY - title.frame.midY))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: distance > 0 ? 0.75 : 0.4))
+            // WebKit starts to scroll only after about 10 points.
+            let end = start.withOffset(CGVector(dx: 0, dy: -distance - (distance > 0 ? 10 : -10)))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        waitForSteadyFrame(row)
+        let shot = attach("MOVO-settings-title")
+        print("MOVO title \(title.frame) row \(row.frame)")
+        XCTAssertEqual(row.frame.midY, title.frame.midY, accuracy: 9, "The row did not stop under the title")
+        let image = try XCTUnwrap(shot.image.cgImage)
+        let scale = CGFloat(image.width) / screen.width
+        let beside = CGRect(x: title.frame.maxX + 6, y: title.frame.minY, width: 70, height: title.frame.height)
+            .applying(CGAffineTransform(scaleX: scale, y: scale))
+        let pixels = try grayscale(try XCTUnwrap(image.cropping(to: beside)), width: 96, height: 32)
+        XCTAssertFalse(hasVisibleInk(pixels), "The scrolled row can be read through the title")
+    }
 
     /// MOVO's switches are drawn by iOS. One tap changes this one once, a second puts it back.
     @MainActor
