@@ -27,7 +27,7 @@ The iPhone and Android apps show what they showed before. TradingView's general 
 
 - TradingView receives what any embedded page receives: IP address, browser details, the site's origin, the language and theme, and the companies shown. It gets no account, name, balance or record.
 - Its code runs only inside its own frame. The security policy adds `https://www.tradingview-widget.com` to `frame-src` and nothing else. No TradingView script loads on MOVO's page; a test checks it.
-- Privacy Policy section 11 names TradingView. The effective date is 24 December 2026, so everyone accepts again.
+- Privacy Policy section 11 names TradingView. The effective date is 25 December 2026, the day it goes live, so everyone accepts again.
 - No database change, no new key, no new permission.
 
 ## Limits
