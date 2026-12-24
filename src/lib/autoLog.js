@@ -26,7 +26,7 @@ export const linkTemplate = (origin, mode) => {
 /*
  * iPhone Shortcuts setup. One recipe drives both the prompt copied for “Describe a shortcut” and
  * the step-by-step list shown in MOVO, so the two never drift apart. Each step names the exact Shortcuts action and its
- * settings. Recipes never receive a credential. MOVO returns `message` for interactive replies and omits
+ * settings, and every condition and value is one Shortcuts can use as written. Recipes never receive a credential. MOVO returns `message` for interactive replies and omits
  * `notice` for duplicates and ignored non-payments, so a
  * background shortcut shows something only when it matters and never claims a save MOVO did not confirm.
  * The text is English on purpose: it is read by Shortcuts, not shown as interface text.
@@ -38,7 +38,7 @@ export const SHORTCUT_MODES = ['notifications-automatic', 'notifications', 'wall
 
 const AUTH_PLACEHOLDER = '[MOVO AUTHORIZATION]';
 
-export function androidAlertRecipe(origin, source) {
+export function androidAlertRecipe(origin, source, bank = '') {
   const wallet = source === 'googlepay';
   const sms = source === 'sms';
   return {
@@ -49,64 +49,86 @@ export function androidAlertRecipe(origin, source) {
     steps: [
       `Filter — Only forward completed payment, refund or transfer alerts. Exclude verification codes, login alerts, promotions and failed payments.`,
       `HTTP request — URL: ${origin}/api/log · POST · Authorization: ${AUTH_PLACEHOLDER} · Content-Type: application/json.`,
-      `JSON body — text: the alert text · app: ${wallet ? `Google Wallet` : `the known institution name`} · source: ${wallet ? 'googlepay' : sms ? 'bank' : 'notification'}.`,
+      `JSON body — text: the alert text · app: ${wallet ? `Google Wallet` : plainName(bank) || `[BANK APP]`} · source: ${wallet ? 'googlepay' : sms ? 'bank' : 'notification'}.`,
       `Result — Show the returned notice only when present. Use the response from MOVO as the record of whether it saved.`,
     ],
   };
 }
 
-export function shortcutRecipe(origin, mode = `notifications-automatic`) {
+/** A name typed by the person, safe on one line of a prompt: no line breaks, quotes, commas or brackets. */
+const plainName = value => String(value || '').replace(/[\p{Cc}<>“”"[\],]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+/** The person's own banks, e-wallets and card issuers, so the app name in the request always finds an account. */
+export const bankNames = (accounts = []) => [...new Set(accounts
+  .filter(account => !account.is_archived && ['bank', 'e_wallet', 'card'].includes(account.account_type))
+  .map(account => plainName(account.institution_name || account.name)).filter(Boolean))];
+
+/* iOS 27 adds a trigger inside the shortcut. Earlier versions start from the Automation tab. */
+const setup = (trigger, older) => [
+  `If the new shortcut has no trigger yet: Edit → Automation → ${trigger}.`,
+  `To log while the phone is locked: Info → Privacy → Allow Running When Locked.`,
+  older && `On iOS 26 or earlier: Automation → + → ${older} → Run Immediately → New Blank Automation.`,
+].filter(Boolean).join(' ');
+
+/*
+ * An If names words or an empty value that Shortcuts can check. It cannot judge what a message means, and MOVO already
+ * ignores codes, promos and declined payments without storing them. Codes also stop on the phone. The words are the ones
+ * that give a code: many payment messages end with “Never share your OTP” and must still be sent.
+ */
+const STOP_CODES = `If — Any are true · Text contains “OTP is” · Text contains “PIN is” · Text contains “is your OTP” · Text contains “verification code” · Then: Stop This Shortcut · End If.`;
+const stopIfEmpty = variable => `If — ${variable} does not have any value · Then: Stop This Shortcut · End If.`;
+
+export function shortcutRecipe(origin, mode = `notifications-automatic`, bank = '') {
   const url = `${origin}/api/log`;
   const post = (fields) => `Get Contents of URL — URL: ${url} · Method: POST · Headers: Authorization = ${AUTH_PLACEHOLDER}, Content-Type = application/json · Request Body: JSON · Fields (all Text): ${fields}.`;
   const getKey = (k) => `Get Dictionary Value — Get Value for Key ${k} in Contents of URL.`;
   const showIfAny = `If — Dictionary Value has any value: Show Notification — Title: MOVO · Body: Dictionary Value. End If.`;
   const show = `Show Notification — Title: MOVO · Body: Dictionary Value.`;
   const stopOnSkip = [`Under Skip: no actions (nothing is sent).`, `End Menu.`];
+  const interactive = mode === `interactive` || mode === `voice-interactive` || (!mode.endsWith(`-automatic`) && !['automatic', 'voice'].includes(mode));
+  const then = what => (interactive ? `let me choose Log or Skip. Log sends ${what} to MOVO and shows MOVO’s reply.` : `send ${what} to MOVO in the background and show MOVO’s notice if there is one.`);
 
-  const bankAlert = /^(notifications|sms|applepay-alerts|wallet)(?:-automatic)?$/.test(mode);
-  if (bankAlert) {
+  if (/^(notifications|sms|applepay-alerts|wallet)(?:-automatic)?$/.test(mode)) {
     const sms = mode.startsWith('sms');
     const issuerAlert = mode.startsWith('applepay-alerts');
     // Wallet notifications cover online and in-app payments, which the Transaction trigger misses.
     const wallet = mode.startsWith('wallet');
-    const interactive = !mode.endsWith('-automatic');
-    const notification = sms
-      ? `Text — Use the incoming message content from Shortcut Input. Exclude verification codes and messages without a completed transaction.`
-      : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Body (some iPhones call Body “Message”).`;
-    const source = sms ? 'bank' : 'notification';
-    const filter = wallet
-      ? `If — Stop This Shortcut locally unless Text contains an amount for a completed payment. Exclude sign-in alerts and verification codes. Wallet notices without a payment (card added, order updates, passes, declined or pending payments) send nothing. End If.`
-      : `If — Stop This Shortcut locally for verification codes, sign-in alerts, promotions, declined or pending payments. Continue only if Text matches a completed transaction from the chosen sender${issuerAlert ? ` and explicitly identifies a wallet payment` : ""}. End If.`;
-    const send = post(`text = Text, app = ${wallet ? `Wallet` : `the selected institution’s name as plain text`}, source = ${source}`);
+    const app = wallet ? `Wallet` : plainName(bank) || `[BANK APP]`;
+    const text = sms
+      ? `Text — Shortcut Input (the message).`
+      : `Text — Shortcut Input › Title, a new line, Shortcut Input › Subtitle, a new line, Shortcut Input › Message.`;
+    const send = post(`text = Text, app = ${app}, source = ${sms ? 'bank' : 'notification'}`);
+    const first = wallet ? [text] : [text, STOP_CODES];
     return {
       name: sms ? `MOVO Bank SMS` : wallet ? `MOVO Wallet alerts` : issuerAlert ? `MOVO Card issuer alerts` : `MOVO Bank Notifications`,
+      goal: `When I receive a ${sms ? 'message' : 'notification'} from ${app}, ${then(`its text`)}`,
       trigger: sms
-        ? `Shortcuts → Automation → + → Message → Sender: choose the verified bank sender → Run Immediately. Use an iOS version that passes the message content to the shortcut.`
+        ? `${setup(`Message → Sender: ${app}`, 'Message')} Choose the sender your bank texts from.`
         : wallet
-          ? `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: Wallet → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Wallet reports online and in-app payments as well as taps; a tap that the transaction automation already logged is recognised and not added twice.`
+          ? `${setup(`Notification → App: Wallet`)} Needs iOS 27 or later. Wallet reports online and in-app payments as well as taps; a tap that was already logged is not added twice.`
           : issuerAlert
-          ? `If Shortcuts offers a Notification trigger, select the card issuer and filter for messages that name your wallet service. Forward completed payment alerts, including online and in-app purchases when the issuer reports them. For issuer texts, use Bank SMS.`
-          : `If available on iOS 27 or later, use Shortcuts → Automation → + → Notification → App: choose a single bank or wallet app → Run Immediately → turn off Notify When Run → Next → New Blank Automation. Make one automation per app, with that app's name in the app field. If unavailable, use Bank SMS or a voice shortcut.`,
+            ? `${setup(`Notification → App: ${app}`)} Needs iOS 27 or later. Alerts cover payments including online and in-app purchases when the issuer reports them. To log wallet payments only, filter the trigger by the words your issuer uses for them.`
+            : `${setup(`Notification → App: ${app}`)} Needs iOS 27 or later. Make one shortcut for each app.`,
       steps: interactive ? [
-        notification, filter,
+        ...first,
         `Choose from Menu — Prompt: Text · Options: Log and Skip.`,
         `Under Log: ${send}`,
         `Under Log: ${getKey(`message`)}`,
         `Under Log: ${show}`,
         ...stopOnSkip,
-      ] : [notification, filter, send, getKey(`notice`), showIfAny],
+      ] : [...first, send, getKey(`notice`), showIfAny],
     };
   }
 
   if (mode === `voice` || mode === `voice-interactive`) {
-    const interactive = mode === `voice-interactive`;
     const send = post(`text = Dictated Text, source = voice_shortcut`);
     return {
       name: `Log to MOVO`,
+      goal: `Listen to one sentence about money${interactive ? `, let me choose Log or Skip` : ``}, send it to MOVO and speak MOVO’s reply.`,
       trigger: `Shortcuts → + (new shortcut) → name it “Log to MOVO”. Ask your voice assistant to “Log to MOVO” to run it.`,
       steps: [
         `Dictate Text — Language: the language you speak · Stop Listening: After Pause.`,
-        `If — If Dictated Text is empty, Stop This Shortcut. End If.`,
+        stopIfEmpty(`Dictated Text`),
         ...(interactive ? [
           `Choose from Menu — Prompt: Dictated Text · Options: Log and Skip.`,
           `Under Log: ${send}`,
@@ -119,17 +141,20 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
   }
 
   const date = `Format Date — Date: Current Date · Date Format: ISO 8601 · Include ISO 8601 Time: on.`;
-  const requireAmount = `If — If Shortcut Input › Amount is missing or zero, Stop This Shortcut. End If.`;
+  const requireAmount = stopIfEmpty(`Shortcut Input › Amount`);
   const payment = post(`amount = Shortcut Input › Amount, merchant = Shortcut Input › Merchant, card = Shortcut Input › Card or Pass, source = wallet_payment, occurredAt = Formatted Date`);
-  const trigger = `Shortcuts → Automation → + → Transaction → choose the cards to track → Run Immediately → turn off Notify When Run → Next → New Blank Automation.`;
-  if (mode === `automatic`) return { name: `MOVO Wallet payment`, trigger, steps: [date, requireAmount, payment, getKey(`notice`), showIfAny] };
-  return {
+  const base = {
     name: `MOVO Wallet payment`,
-    trigger,
+    goal: `When I pay with a card in Wallet, ${then(`the payment`)}`,
+    trigger: `${setup(`Transaction → choose the cards to track`, 'Transaction')}`,
+  };
+  if (!interactive) return { ...base, steps: [date, requireAmount, payment, getKey(`notice`), showIfAny] };
+  return {
+    ...base,
     steps: [
+      requireAmount,
       `Choose from Menu — Prompt: Log Shortcut Input › Amount at Shortcut Input › Merchant in MOVO? · Options: Log and Skip.`,
       `Under Log: ${date}`,
-      `Under Log: ${requireAmount}`,
       `Under Log: ${payment}`,
       `Under Log: ${getKey(`message`)}`,
       `Under Log: ${show}`,
@@ -140,26 +165,29 @@ export function shortcutRecipe(origin, mode = `notifications-automatic`) {
 
 export const copyAlertRecipe = recipe => [recipe.name, recipe.trigger, ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join('\n');
 
-// This block is safe to paste into a generator. Authorization is completed on-device afterwards.
-export function shortcutPrompt(origin, mode = 'notifications-automatic') {
+/*
+ * The text for “Describe a shortcut”. It opens with one sentence saying what starts the shortcut and what it does, then
+ * the actions in order. Taps in the Shortcuts app stay on MOVO's screen (recipe.trigger). Safe to paste into a
+ * generator: Authorization is completed on the device afterwards.
+ */
+export function shortcutPrompt(origin, mode = 'notifications-automatic', bank = '') {
   const selected = SHORTCUT_MODES.includes(mode) ? mode : 'notifications-automatic';
-  const recipe = shortcutRecipe(origin, selected);
+  const recipe = shortcutRecipe(origin, selected, bank);
   const voice = selected === 'voice' || selected === 'voice-interactive';
-  const bank = /^(notifications|wallet|sms|applepay-alerts)(?:-automatic)?$/.test(selected);
-  const ask = ['notifications', 'wallet', 'sms', 'applepay-alerts', 'interactive', 'voice-interactive'].includes(selected);
+  const transaction = selected === 'automatic' || selected === 'interactive';
+  const ask = recipe.steps.includes('End Menu.');
   return [
-    voice ? `Create an iPhone shortcut named “${recipe.name}”.` : `Build the actions for my iPhone personal automation “${recipe.name}”.`,
-    `Setup on my phone: ${recipe.trigger}`,
-    'Use these Shortcuts actions in order:',
+    `Create a shortcut named “${recipe.name}”. ${recipe.goal}`,
+    'Use these actions in this order and no others:',
     ...recipe.steps.map((step, index) => `${index + 1}. ${step}`),
     'Rules:',
-    ask ? '- Only Log may send a request. Skip and cancellation send nothing.' : '- No menus, confirmations or additional input.',
-    bank ? '- Use the original Text, including line breaks. Do not extract amounts or rewrite the alert. If the local filter cannot be applied, stop.'
-      : voice ? '- Send the full dictated sentence. Do not add amount or merchant fields.'
-        : '- Use the Transaction variables. Preserve the capital A in occurredAt. Never invent card or merchant details.',
-    '- Use exactly one Get Contents of URL request with the field names as written. Never use Open URLs, Safari or a web view.',
-    `- Keep ${AUTH_PLACEHOLDER} as the entire Authorization header value. I will replace it privately in Shortcuts. Never ask for my key or read the clipboard.`,
-    '- Use only a nonempty response value from MOVO. Never write your own “logged” message. On timeout or invalid response, stop and do not retry.',
+    voice ? '- Send the full dictated sentence. Do not add amount or merchant fields.'
+      : transaction ? '- Use the values from the payment. Preserve the capital A in occurredAt.'
+        : '- Use the original Text, including line breaks. Do not extract amounts.',
+    ask ? '- Skip sends nothing.' : '- No menus or questions.',
+    `- Keep ${AUTH_PLACEHOLDER} exactly as written. I will replace it privately. Never ask for my key.`,
+    '- Send one request and do not retry. Never use Open URLs.',
+    '- Show only MOVO’s reply. Never write your own “logged” message.',
   ].join('\n');
 }
 
