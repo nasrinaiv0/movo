@@ -2,6 +2,10 @@
 
 Claude · branch `feat/crypto-public-prices-20261224` · [Source, limits, checks and rollback](engineering/updates/2026-12-24-crypto-daily-prices.md). The Crypto market now shows one price a day for 60 coins, their daily change, charts up to a year, the portfolio and price alerts, with no key and no fee. The list has no market totals or rank, so those parts are left out. Prices turn off by themselves when the list stops for more than three days. CoinBeacon and Binance stay off until their display rights are confirmed. Not merged or released.
 
+## 2026-12-24 — Referral points on for iPhone, and the test that stopped the deploy
+
+Claude · branch `fix/referral-test-settings-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-referral-test-settings.md). The owner supplied the Apple Team ID and points were switched on. The production build then failed because one referral test read the live settings; it now states its own. Tests only. Android still needs two Google values and a new Google Play build.
+
 ## 2026-12-24 — iPhone: a page that never opened is opened again
 
 Claude · branch `feat/ios-widgets-siri-20261223` · [What is known, what is not, checks and rollback](engineering/updates/2026-12-24-iphone-white-first-page.md). If iOS ends the page's process before MOVO's first page opens, the app stayed white until it was closed. It now asks for that page again, up to three times. Two simulator runs stayed white, but their records do not show whether this was why. Every simulator run now records how far each page got.
