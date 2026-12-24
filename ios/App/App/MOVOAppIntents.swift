@@ -295,11 +295,15 @@ struct AskMOVOIntent: AppIntent {
 @available(iOS 16.0, *)
 enum MOVOCompanionDestination: String, AppEnum {
     case spending, allowance, bills, planning, accounts, voiceRoom
+    case moneyFlow, recent, breakdown, renewals, netWorth, limits, goals, widgets
 
     static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "MOVO tool")
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .spending: "Today's spending", .allowance: "Weekly allowance", .bills: "Upcoming bills",
-        .planning: "Financial planning", .accounts: "Account switcher", .voiceRoom: "Voice companion"
+        .planning: "Financial planning", .accounts: "Account switcher", .voiceRoom: "Voice companion",
+        .moneyFlow: "Money flow", .recent: "Recent transactions", .breakdown: "Spending breakdown",
+        .renewals: "Upcoming renewals", .netWorth: "Net worth", .limits: "Budget limits", .goals: "Savings goals",
+        .widgets: "Widget gallery"
     ]
 }
 
@@ -315,6 +319,21 @@ struct OpenMOVOCompanionIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         try await MOVOShortcutInbox.enqueue(["kind": destination.rawValue])
+        return .result()
+    }
+}
+
+/// Turns off balances everywhere in MOVO, and with that on its widgets. There is no spoken way to show them again.
+@available(iOS 16.0, *)
+struct HideMOVOBalancesIntent: AppIntent {
+    static var title: LocalizedStringResource = "Hide balances in MOVO"
+    static var description = IntentDescription("Hide amounts in MOVO and on its widgets. Show them again with the eye button in MOVO.")
+    static var authenticationPolicy: IntentAuthenticationPolicy { .requiresLocalDeviceAuthentication }
+    static var openAppWhenRun: Bool = true
+    @available(iOS 26.0, *) static var supportedModes: IntentModes { .foreground }
+
+    func perform() async throws -> some IntentResult {
+        try await MOVOShortcutInbox.enqueue(["kind": "hideBalances"])
         return .result()
     }
 }
@@ -361,8 +380,14 @@ struct MOVOAppShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: OpenMOVOCompanionIntent(),
-            phrases: ["Show \(\.$destination) in \(.applicationName)", "Use a financial tool in \(.applicationName)"],
+            phrases: ["Show \(\.$destination) in \(.applicationName)", "Show my \(\.$destination) in \(.applicationName)",
+                      "Use a financial tool in \(.applicationName)"],
             shortTitle: "Financial tools", systemImageName: "chart.bar"
+        )
+        AppShortcut(
+            intent: HideMOVOBalancesIntent(),
+            phrases: ["Hide my balances in \(.applicationName)", "Hide balances in \(.applicationName)"],
+            shortTitle: "Hide balances", systemImageName: "eye.slash"
         )
         AppShortcut(
             intent: OpenMOVOAutomationIntent(),

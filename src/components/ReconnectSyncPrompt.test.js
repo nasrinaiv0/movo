@@ -18,12 +18,12 @@ test('asks in plain, professional words, with the number of changes waiting', ()
   expect([...sheet.querySelectorAll('.reconnect-actions button')].map(b => b.textContent)).toEqual(['Not now', 'Sync now']);
 });
 
-test('"Sync now" and "Not now" report whether "Always sync automatically" was ticked', () => {
+test('"Sync now" and "Not now" report whether "Always sync automatically" was turned on', () => {
   const onSync = jest.fn(); const onLater = jest.fn();
   open({ count: 1, onSync, onLater });
   act(() => button('Not now').click());
   expect(onLater).toHaveBeenCalledWith(false);
-  act(() => document.querySelector('.reconnect-always input').click());
+  act(() => document.querySelector('.reconnect-always [role="switch"]').click());
   act(() => button('Sync now').click());
   expect(onSync).toHaveBeenCalledWith(true);
 });

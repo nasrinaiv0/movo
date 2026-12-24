@@ -738,6 +738,7 @@ final class MOVOAcceptance: XCTestCase {
             print("MOVO Appearance Back retry: pressed=\(retriedBack) allThemes=\(allThemes.exists) scenery=\(sceneryVisibility.exists) settingsTheme=\(settingsTheme.exists)")
         }
         XCTAssertTrue(settingsReturned, "Back must return to Settings")
+        checkSystemSwitch(web)
         #if MOVO_REQUIRE_DUO
         XCTAssertTrue(allThemes.waitForNonExistence(timeout: 15), "Back must close Appearance beside Settings")
         if closed {
@@ -883,7 +884,44 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertFalse(app.webViews.firstMatch.staticTexts["Choose an item from the list."].exists)
         XCUIDevice.shared.orientation = .portrait
     }
+
+    /// The page's process ends before its first page opens (MainViewController.viewDidLoad does that on request). In runs
+    /// 51580763105 and 51357830144 MOVO stayed white with a web view that held no text, so text is what counts.
+    @MainActor
+    func testWhiteFirstPageOpensAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-MovoEndFirstPage"]
+        app.launch()
+        let opened = app.webViews.firstMatch.staticTexts.firstMatch.waitForExistence(timeout: 90)
+        attach("MOVO-first-page-again")
+        XCTAssertTrue(opened, "MOVO stayed white after its page process ended")
+    }
     #endif
+
+    /// MOVO's switches are drawn by iOS. One tap changes this one once, a second puts it back.
+    @MainActor
+    private func checkSystemSwitch(_ web: XCUIElement) {
+        // The row's own text has the same label, so leave text and containers out.
+        let alerts = web.descendants(matching: .any).matching(NSPredicate(
+            format: "label == %@ AND NOT (elementType IN %@)", "In-App Alerts",
+            [XCUIElement.ElementType.staticText, .other, .image].map { $0.rawValue })).firstMatch
+        XCTAssertTrue(alerts.waitForExistence(timeout: 10), "In-App Alerts switch missing")
+        for _ in 0..<6 where !alerts.isHittable { web.swipeUp() }
+        waitForSteadyFrame(alerts)
+        attach("MOVO-switches")
+        let state = { String(describing: alerts.value ?? "none") }
+        let before = state()
+        print("MOVO switch type \(alerts.elementType.rawValue) frame \(alerts.frame) value \(before)")
+        for (step, same) in [("changed", false), ("restored", true)] {
+            XCTAssertTrue(tapIfVisible(alerts, timeout: 5), "In-App Alerts switch not tappable")
+            let deadline = Date().addingTimeInterval(5)
+            while (state() == before) != same && Date() < deadline { Thread.sleep(forTimeInterval: 0.25) }
+            XCTAssertEqual(state() == before, same, "In-App Alerts switch was not \(step) by one tap")
+            attach("MOVO-switch-\(step)")
+        }
+        let theme = web.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Theme")).firstMatch
+        for _ in 0..<6 where !theme.isHittable { web.swipeDown() }
+    }
 
     #if MOVO_REQUIRE_DUO
     /// Closed, a page's Back and buttons stack above the tabs in the same strip, each whole and separate.

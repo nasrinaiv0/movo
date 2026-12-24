@@ -12,7 +12,7 @@ const fs = require('fs');
       await page.goto(`${process.env.QA_URL || 'http://127.0.0.1:4175'}/?screen=bills&mode=${mode}`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: 'Log payment', exact: true }).click();
       const sheet = page.locator('.bill-payment-sheet');
-      await sheet.locator('.bill-split-toggle input').check();
+      await sheet.locator('.bill-split-toggle [role="switch"]').click();
       await page.waitForTimeout(700);
       const measure = () => sheet.evaluate(el => {
         const rect = selector => { const r = el.querySelector(selector).getBoundingClientRect(); return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };

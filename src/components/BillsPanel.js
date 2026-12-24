@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AccountPicker from './AccountPicker';
 import Icon from './Icon';
-import { SectionTitle, Sheet, Skeleton } from './ui';
+import { SectionTitle, Sheet, Skeleton, Toggle } from './ui';
 import { formatDate, money, shown as visible } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { BILL_CATEGORIES, BILL_FREQUENCIES, amountDue, amountRemaining, billsSummary, occurrenceState, paymentKey, validateBillSplits } from '../lib/bills';
@@ -127,7 +127,8 @@ export default function BillsPanel({ c, accounts, subscriptions = [], onLogSubsc
         <label>{tr('Amount paid')}<input required type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0.00" value={pay.amount} onChange={e => setPay({ ...pay, amount: e.target.value, splits:pay.split_enabled&&pay.splits.length===1?pay.splits.map(x=>({...x,amount:e.target.value})):pay.splits })} /></label>
         <label>{tr('Date paid')}<input type="date" required value={pay.paid_at} max={today} onChange={e => setPay({ ...pay, paid_at: e.target.value })} /></label>
         </div>
-        <label className="bill-split-toggle"><input type="checkbox" checked={!!pay.split_enabled} onChange={e=>setPay({...pay,split_enabled:e.target.checked})}/><span>{tr('Split payment across accounts')}</span></label>
+        <label className="setting-switch bill-split-toggle"><span>{tr('Split payment across accounts')}</span>
+          <Toggle label={tr('Split payment across accounts')} checked={!!pay.split_enabled} onChange={split_enabled=>setPay({...pay,split_enabled})}/></label>
         {!pay.split_enabled?<AccountPicker id="bill-payment-account" label={tr('Paid from')} accounts={payAccounts(pay.occ.currency)} value={pay.account_id} onChange={v => setPay({ ...pay, account_id: v })} showBalance={c.show} required />:<section className="bill-payment-splits">
           {pay.splits.map((part,index)=><div className="bill-payment-split" key={part.id}>
             <div className="bill-split-account"><AccountPicker id={`bill-split-${part.id}`} label={tr('Account {number}',{number:index+1})} accounts={payAccounts(pay.occ.currency)} value={part.account_id} onChange={v=>setPay({...pay,splits:pay.splits.map(x=>x.id===part.id?{...x,account_id:v}:x)})} showBalance={c.show} required /></div>

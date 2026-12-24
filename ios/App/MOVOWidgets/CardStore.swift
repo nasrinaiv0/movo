@@ -3,7 +3,10 @@ import Foundation
 /// No preferences, authentication token, database or API client are available
 /// in the extension. Complete protection makes the file unreadable while locked.
 enum MOVOCardStore {
+    /// The widget where a person picks any card. Widgets on people's Home Screens know it by this name.
     static let widgetKind = "MOVOCompanion"
+    /// A widget for one card only, so iOS lists it under its own name.
+    static func kind(_ card: String) -> String { widgetKind + "." + card }
     static func location() throws -> URL {
         guard let suite = Bundle.main.object(forInfoDictionaryKey: "MOVOSharedSuite") as? String,
               suite.range(of: #"^group\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"#, options: .regularExpression) != nil,
@@ -41,6 +44,32 @@ enum MOVOCardStore {
         guard let url = try? location() else { return }
         do { try FileManager.default.removeItem(at: url) }
         catch let error as CocoaError where error.code == .fileNoSuchFile { return }
+    }
+
+    /// How often Shuffle was tapped, in its own small file. It says nothing about the person or their records.
+    private static func turns() throws -> URL {
+        try location().deletingLastPathComponent().appendingPathComponent("mix-turn", isDirectory: false)
+    }
+    static func turn() -> Int {
+        guard let url = try? turns(), let text = try? String(contentsOf: url, encoding: .utf8), let count = Int(text),
+              (0..<1_000_000).contains(count) else { return 0 }
+        return count
+    }
+    static func shuffle() throws {
+        try Data(String((turn() + 1) % 1_000_000).utf8).write(to: turns(), options: .atomic)
+    }
+
+    /// The day chosen in Week by category.
+    private static func shownDay() throws -> URL {
+        try location().deletingLastPathComponent().appendingPathComponent("glance-day", isDirectory: false)
+    }
+    static func day(_ packet: MOVOCardPacket) -> Int {
+        guard let url = try? shownDay() else { return 0 }
+        return MOVODayTurn.day(try? String(contentsOf: url, encoding: .utf8), issued: packet.issued)
+    }
+    static func show(day: Int) throws {
+        guard case .current(let packet) = read() else { throw ProjectionError.unavailable }
+        try Data(MOVODayTurn.text(day, issued: packet.issued).utf8).write(to: shownDay(), options: .atomic)
     }
 
     /// A Home Screen action can only reduce disclosure. If the phone races this

@@ -1,4 +1,4 @@
-import { answerQuestion, localQuestion, spokenAnswer } from './answer';
+import { answerChoice, answerQuestion, localQuestion, spokenAnswer } from './answer';
 import { readShortcutDraft, validShortcutAccounts } from '../../lib/shortcutDraft';
 
 const frame=Object.freeze({
@@ -50,4 +50,40 @@ test('malformed, future, adversarial or conditional phrases never create drafts'
   const expense=readShortcutDraft({kind:'expense',amount:'14.00',currency:'JPY',merchant:'Cafe',category:'Food',note:'snack'});
   expect(expense).toMatchObject({ok:true,category:'food',note:'snack'});
   expect(validShortcutAccounts({account_id:'a',amount:'1.2',transaction_type:'expense'},[{id:'a',currency:'JPY'}])).toBe(false);
+});
+describe('a question the model on the iPhone sorted',()=>{
+  const own={...frame,rows:[...frame.rows,{type:'expense',day:'2026-03-11',amount:700,category:'Food',merchant:'Private cafe'}]
+      .sort((a,b)=>b.day.localeCompare(a.day)),
+    budgets:[{name:'Food',category:'food',limit:9000,spent:700,left:8300},{name:'Travel',category:'travel',limit:5000,spent:0,left:5000}]};
+  const choose=choice=>answerChoice(own,{period:null,category:null,...choice});
+  test('uses the same figures as the word lists',()=>{
+    expect(choose({topic:'spending',period:'lastMonth'}).rows).toEqual(ask('How much did I spend last month?').rows);
+    expect(choose({topic:'income'}).rows).toEqual(ask('How much income this month?').rows);
+    expect(choose({topic:'safeToSpend',period:'thisWeek'}).rows).toEqual(ask('How much money can I spend this week?').rows);
+    expect(choose({topic:'safeToSpend',period:'today'})).toMatchObject({days:1,title:'Estimate · Today'});
+    expect(choose({topic:'balance'}).rows).toEqual(ask('What is my balance?').rows);
+  });
+  test('keeps to one kind of spending, or says it has none',()=>{
+    expect(choose({topic:'spending',category:'food'})).toMatchObject({title:'Spending · Food & Dining',rows:[{value:'PHP 7.00'}],details:[]});
+    expect(choose({topic:'spending',category:'travel'}).rows[0].value).toBe('PHP 0.00');
+    expect(choose({topic:'budget',category:'food'}).rows).toEqual([{label:'Food',value:'PHP 83.00'}]);
+    expect(choose({topic:'budget',category:'health'})).toBeNull();
+  });
+  test('a follow-up question keeps the kind of spending, and a new question drops it',()=>{
+    const food=choose({topic:'spending',category:'food'});
+    expect(answerQuestion(own,'And last month?',food,new Date(2026,2,12))).toMatchObject({title:'Spending · Food & Dining',rows:[{label:'Last month',value:'PHP 0.00'}]});
+    expect(answerQuestion(own,'How much did I spend last month?',food,new Date(2026,2,12)).title).toBe('Spending');
+    expect(answerQuestion(own,'How much income last month?',food,new Date(2026,2,12)).title).toBe('Income');
+  });
+  test('gives a summary and the newest records without reading names aloud',()=>{
+    expect(choose({topic:'summary'}).rows.map(r=>r.value)).toEqual(['PHP 1500.00','PHP 27.20','PHP 1472.80']);
+    const latest=choose({topic:'latest'});
+    expect(latest.details[1]).toEqual({label:'2026-03-11 · Private cafe',value:'−PHP 7.00'});
+    expect(spokenAnswer(latest)).not.toContain('Private');
+    expect(answerChoice({...own,rows:[]},{topic:'latest'}).message).toBe('No transactions yet.');
+  });
+  test('an empty or unknown choice gives no answer',()=>{
+    expect(answerChoice(own,null)).toBeNull();
+    expect(choose({topic:'other'})).toBeNull();
+  });
 });

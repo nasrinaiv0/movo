@@ -33,7 +33,7 @@ export function delivery(plugin) {
       return enqueue(async()=>{
         if(scope!==generation||serial!==revision||!live())return false;
         const packet=make();
-        const key=packet?JSON.stringify([Math.floor(packet.issued/900000),packet.rows,Math.floor(packet.expires/900000)]):'clear';
+        const key=packet?JSON.stringify([Math.floor(packet.issued/900000),packet.rows,Math.floor(packet.expires/900000),packet.mix,packet.signs]):'clear';
         if(key===last)return true;
         if(packet)await plugin.publish({packet:JSON.stringify(packet)});
         else await plugin.clear();

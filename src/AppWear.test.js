@@ -21,7 +21,7 @@ jest.mock('./lib/financeRepository', () => ({
   savePreferences: jest.fn().mockResolvedValue(null),
   savePreferencesIfUnchanged: jest.fn().mockResolvedValue({ updated_at: 'saved' }),
 }));
-let mockAsk;
+let mockAsk, mockTap;
 // Planning needs a cloud account for its sections. Like the real page, this one reads the asked tab when it opens.
 jest.mock('./screens/FinancialPlanning', () => {
   const { useState } = jest.requireActual('react');
@@ -30,7 +30,8 @@ jest.mock('./screens/FinancialPlanning', () => {
     return <main><output data-tab={tab} /><button type="button" onClick={() => setTab('overview')}>Overview</button></main>;
   } };
 });
-jest.mock('./lib/native', () => ({ ...jest.requireActual('./lib/native'), listenForWearActions: onWear => { mockAsk = onWear; return () => {}; } }));
+jest.mock('./lib/native', () => ({ ...jest.requireActual('./lib/native'), listenForWearActions: onWear => { mockAsk = onWear; return () => {}; },
+  listenForAppUrls: ({ onWidget }) => { mockTap = onWidget; return () => {}; } }));
 import App from './App';
 import { seedLocalRecords } from './testFixtures';
 
@@ -66,6 +67,33 @@ test('a watch opens a blank entry of the asked type and saves nothing', async ()
     await settle();
   }
   expect(before).toHaveLength(2);
+  expect(records()).toEqual(before);
+});
+
+test('a category tile on the Home Screen opens a blank expense, and its category stays whatever is typed', async () => {
+  await start();
+  const before = records();
+  const chosen = () => container.querySelector('.tx-cats [aria-pressed="true"]')?.textContent;
+  const type = async merchant => { await act(async () => {
+    const note = container.querySelector('.tx-note input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(note, merchant);
+    note.dispatchEvent(new Event('input', { bubbles: true }));
+  }); };
+  await act(async () => { mockTap({ key: 'log', category: 'transport', at: Date.now() }); });
+  await settle();
+  expect(typeShown()).toContain('Expense');
+  expect(chosen()).toBe('Transportation');
+  expect(container.querySelector('.tx-value').textContent).toBe('0');
+  await type('Jollibee');
+  expect(chosen()).toBe('Transportation');
+  await act(async () => { container.querySelector('[aria-modal="true"] .tx-close-compact').click(); });
+  await settle();
+  // Any other way in still guesses from the words.
+  await ask('quickLog');
+  await type('Grab ride');
+  expect(chosen()).toBe('Transportation');
+  await type('Jollibee');
+  expect(chosen()).toBe('Food & Dining');
   expect(records()).toEqual(before);
 });
 

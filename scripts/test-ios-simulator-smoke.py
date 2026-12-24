@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import struct
 import subprocess
 import tempfile
@@ -477,6 +478,66 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         def unavailable(args, timeout):
             raise smoke.SmokeFailure("private path")
         self.assertEqual(report(unavailable), "::warning title=iPhone Duo layout::Not checked: SmokeFailure\n")
+
+    def test_the_call_that_ends_a_page_never_reaches_a_release_build(self):
+        # Apple refuses apps that name private WebKit calls. MOVOAcceptance needs this one to force a white first page.
+        app = SOURCE.parents[1] / "ios/App/App"
+        found = [(path.name, re.sub(r"(?ms)^ *#if DEBUG && targetEnvironment\(simulator\)$.*?^ *#endif$", "", path.read_text()))
+                 for path in sorted(app.glob("*.swift")) if "_killWebContentProcess" in path.read_text()]
+        self.assertEqual([name for name, _ in found], ["MainViewController.swift"])
+        release = found[0][1]
+        self.assertNotIn("_killWebContentProcess", release)
+        self.assertNotIn("-MovoEndFirstPage", release)
+        # The recovery itself is in every build, and it gives up.
+        self.assertIn("guard backForwardList.currentItem == nil, let startURL else", release)
+        self.assertIn("guard reopened < 3 else { return nil }", release)
+        self.assertIn("startURL = bridge?.config.appStartServerURL", release)
+        acceptance = (SOURCE.parents[1] / "ios/App/UITests/MOVOAcceptance.swift").read_text()
+        self.assertIn('app.launchArguments = ["-MovoEndFirstPage"]', acceptance)
+
+    def test_web_loading_says_how_far_the_page_got(self):
+        def report(runner):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                smoke.report_web_loading("iphone", runner=runner)
+            return output.getvalue()
+
+        asked = []
+
+        def answer(args, timeout):
+            asked.append((args, timeout))
+            return ("Timestamp               Ty Process[PID:TID]\n"
+                    "2026-12-24 12:20:38.123 Df App[211:f3] [com.apple.WebKit:Loading] 0x1050 - [pageProxyID=7] "
+                    "WebPageProxy::loadRequest:\n"
+                    "2026-12-24 12:20:41.900 E  App[211:f3] (WebKit) [com.apple.WebKit:Process] 0x1 - [PID=0] "
+                    "WebProcessProxy::processDidTerminateOrFailedToLaunch: reason=100% Crash\n"
+                    "2026-12-24 12:20:41.910 Df App[211:f3] (Foundation) MOVO opens its first page again, try 1\n"
+                    "a wrapped line with nothing to say\n")
+        self.assertEqual(report(answer),
+                         "::notice title=MOVO page loading::"
+                         "12:20:38.123 App[211] [pageProxyID=7] WebPageProxy::loadRequest:%0A"
+                         "12:20:41.900 App[211] [PID=0] WebProcessProxy::processDidTerminateOrFailedToLaunch: "
+                         "reason=100%25 Crash%0A"
+                         "12:20:41.910 App[211] MOVO opens its first page again, try 1\n")
+        (args, timeout), = asked
+        self.assertEqual(args[:6], ["xcrun", "simctl", "spawn", "iphone", "log", "show"])
+        self.assertLessEqual(timeout, 60)
+        # Only MOVO's own process, never another app's pages.
+        self.assertTrue(args[-1].startswith('process == "App" AND ('))
+        for event in ("processDidTerminate", "didFinishLaunching", "didCommitLoad", "opens its first page again"):
+            self.assertIn(event, args[-1])
+
+        self.assertEqual(report(lambda args, timeout: "Timestamp\n"),
+                         "::warning title=MOVO page loading::nothing recorded\n")
+        busy = report(lambda args, timeout: "".join(
+            f"2026-12-24 12:20:{n % 60:02}.000 Df App[1:2] [c:L] 0x1 - WebPageProxy::loadRequest: {n}\n" for n in range(500)))
+        self.assertEqual(busy.count("loadRequest"), 80)
+        # The end of a run says which launch failed.
+        self.assertIn("loadRequest: 499", busy)
+
+        def unavailable(args, timeout):
+            raise smoke.SmokeFailure("private path")
+        self.assertEqual(report(unavailable), "::warning title=MOVO page loading::Not checked: SmokeFailure\n")
 
     def test_failed_assertions_are_repeated_as_one_annotation(self):
         with tempfile.TemporaryDirectory() as directory:

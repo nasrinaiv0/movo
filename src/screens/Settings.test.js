@@ -3,6 +3,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import Settings, { Appearance } from './Settings';
 import { accountAIConsent, setAIConsent, readAIConsent } from '../lib/aiConsent';
+import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
+jest.mock('../lib/questionReader', () => ({ hasQuestionReader: jest.fn(() => false), questionReaderStatus: jest.fn() }));
 jest.mock('../lib/aiConsent', () => ({
   ...jest.requireActual('../lib/aiConsent'),
   accountAIConsent: jest.fn(async (_session, accepted) => accepted),
@@ -68,6 +70,28 @@ test('AI sharing can be withdrawn in Settings; enabling it opens chat consent wi
   act(() => root.unmount()); container.remove();
 });
 
+
+test('the iPhone app explains the state of Apple Intelligence; the web and Android do not list it', async () => {
+  const container = document.createElement('div'); document.body.appendChild(container);
+  const root = createRoot(container);
+  const context = { ...makeContext(), openVoice: jest.fn(), lang: { locale: 'en-US' } };
+  const sheet = () => document.querySelector('[role="dialog"][aria-label="Apple Intelligence"]');
+  const row = () => Array.from(container.querySelectorAll('.menu-row')).find(x => x.textContent.includes('Apple Intelligence'));
+  act(() => root.render(<Settings c={context} />));
+  expect(row()).toBeUndefined();
+  hasQuestionReader.mockReturnValue(true);
+  act(() => root.render(<Settings c={{ ...context }} />));
+  for (const [status, words, opened] of [['off', 'Turn on Apple Intelligence', 0], [null, 'needs iOS 26 or later', 0], ['ready', 'Your question stays here.', 1]]) {
+    questionReaderStatus.mockResolvedValueOnce(status);
+    await act(async () => row().click());
+    expect(sheet().textContent).toContain(words);
+    await act(async () => sheet().querySelector('.primary-button').click());
+    expect(sheet()).toBeNull();
+    expect(context.openVoice).toHaveBeenCalledTimes(opened);
+  }
+  hasQuestionReader.mockReturnValue(false);
+  act(() => root.unmount()); container.remove();
+});
 
 describe('Settings header icon treatment', () => {
   test('renders the shared Back action with an accessible icon', () => {

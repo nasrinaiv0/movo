@@ -4,7 +4,7 @@ import { ids, widgetAccess, cleanConfig, destination } from './catalog';
 import { widgetModel, widgetContent, price } from './data';
 import { widgetPacket } from './packet';
 import { delivery } from './bridge';
-import { actions, validLaunch } from './routes';
+import { actions, appleIds, tileIds, validLaunch } from './routes';
 
 const instant=new Date(2026,4,13,15).valueOf();
 const expiresAt=new Date(instant+7200000).toISOString();
@@ -109,6 +109,15 @@ test('deep links are allowlisted, recent, scoped and can never supply a transact
   for(const key of ['quick?amount=9','quick#','quick/','../quick','%71uick','send','transfer','quick\n','QUICK','constructor']) {
     expect(readAppUrl('movo://widget/'+key)).toBeNull();
   }
+  for(const key of [...ids,...appleIds])expect(readAppUrl('movo://widget/setup/'+key)).toEqual({kind:'widget',key,setup:true});
+  for(const bad of ['setup','setup/','setup/log','setup/gallery','setup/session','setup/flow/x','setup/flow?amount=5','setup/other'])
+    expect(readAppUrl('movo://widget/'+bad)).toBeNull();
+  for(const category of tileIds)expect(readAppUrl('movo://widget/log/'+category)).toEqual({kind:'widget',key:'log',category});
+  for(const bad of ['log','log/','log/rent','log/food/','log/food?amount=9','log/food:groceries','log/FOOD','log/constructor']) {
+    expect(readAppUrl('movo://widget/'+bad)).toBeNull();
+  }
+  expect(validLaunch({key:'log',category:'food',at:instant},undefined,instant+1)).toBe(true);
+  expect(validLaunch({key:'log',category:'rent',at:instant},undefined,instant+1)).toBe(false);
   expect(readAppUrl('movo-authcheck://widget/quick')).toBeNull();
   const launch={key:'quick',at:instant,epoch:1};
   expect(validLaunch(launch,1,instant+1)).toBe(true);

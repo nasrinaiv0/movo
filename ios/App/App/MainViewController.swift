@@ -6,6 +6,21 @@ import WebKit
 // change, including when the window size itself stays the same.
 private final class MovoWebView: WKWebView {
     var onDivisionChange: ((CGSize, [CGRect]) -> Void)?
+    var startURL: URL?
+    private var reopened = 0
+
+    /// Capacitor reloads when the page's process ends. Before a first page has opened, WebKit has nothing to reload and
+    /// leaves the app blank for good, so ask for the first page again. Three tries: a page that cannot run must not loop.
+    override func reload() -> WKNavigation? {
+        guard backForwardList.currentItem == nil, let startURL else {
+            reopened = 0
+            return super.reload()
+        }
+        guard reopened < 3 else { return nil }
+        reopened += 1
+        NSLog("MOVO opens its first page again, try %ld", reopened)
+        return load(URLRequest(url: startURL))
+    }
 
     override func updateConstraints() {
         #if compiler(>=6.4) && MOVO_DUO
@@ -44,11 +59,24 @@ class MainViewController: CAPBridgeViewController {
     }
 
     override func capacitorDidLoad() {
+        (webView as? MovoWebView)?.startURL = bridge?.config.appStartServerURL
         bridge?.registerPluginInstance(movoNative)
         #if MOVO_WIDGET_HOST
         if #available(iOS 17.0, *) { bridge?.registerPluginInstance(MovoWidgetsPlugin()) }
         #endif
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Debug simulator builds only: MOVOAcceptance.testWhiteFirstPageOpensAgain asks for the page's process to end
+    /// before its first page opens. A renamed WebKit call stops the test instead of letting it pass without ending it.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard ProcessInfo.processInfo.arguments.contains("-MovoEndFirstPage"), let webView else { return }
+        let end = NSSelectorFromString("_killWebContentProcessAndResetState")
+        precondition(webView.responds(to: end) && webView.backForwardList.currentItem == nil)
+        webView.perform(end)
+    }
+    #endif
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()

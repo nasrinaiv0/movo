@@ -25,6 +25,7 @@ import { lockState, setPasscode, removeLock, validPasscode, biometricAvailable, 
 import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStorePurchases, isNativePurchasePlatform } from '../lib/nativePurchases';
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
+import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
@@ -37,6 +38,13 @@ export const THEMES = [
 ];
 const SEGMENTS = [['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'System', 'contrast'], ['custom', 'Custom', 'palette']];
 const segmentOf = (theme) => (['blue', 'purple', 'orange'].includes(theme) ? 'custom' : theme);
+const APPLE_MODEL_STATUS = {
+  ready: 'Ready. This device works out what you ask, and MOVO adds up your records. Your question stays here.',
+  off: 'Turn on Apple Intelligence in the Settings app to ask MOVO in your own words.',
+  downloading: 'Apple Intelligence is still downloading on this device. Please try again later.',
+  language: 'Apple Intelligence does not support your MOVO language yet.',
+  device: 'Apple Intelligence needs iOS 26 or later on a supported iPhone or iPad.',
+};
 const settingDescriptionId = (title) => `setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-description`;
 
 export function applyTheme(c, theme) {
@@ -129,6 +137,13 @@ export async function togglePush(c, on) {
 }
 
 /** Set, change or remove the app-lock passcode. */
+function AppleModelSheet({ c, status, onClose }) {
+  const ready = status === 'ready';
+  return <Sheet center title={tr('Apple Intelligence')} subtitle={tr(APPLE_MODEL_STATUS[status])} onClose={onClose} label={tr('Apple Intelligence')}>
+    <div className="sheet-actions"><button type="button" className="primary-button" onClick={() => { onClose(); if (ready) c.openVoice?.(); }}>{ready ? tr('Ask on this device') : tr('Done')}</button></div>
+  </Sheet>;
+}
+
 function LockSheet({ c, onClose }) {
   const state = lockState();
   const [step, setStep] = useState(state.enabled ? 'current' : 'new');
@@ -289,6 +304,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
   const { prefs, setPref, go, query, setQuery } = c;
   const [panel, setPanel] = useState('');
   const [bio, setBio] = useState(false);
+  const [modelStatus, setModelStatus] = useState('');
   const [, rerender] = useState(0);
   const aiSession = c.session;
   const [aiSharing, setAiSharing] = useState(() => readAIConsent(aiSession?.user?.id));
@@ -359,6 +375,8 @@ export default function Settings({ c, onOpenWebUpdate }) {
       { icon: 'shield', title: tr('Privacy & Data'), sub: tr('Read how MOVO handles your information'), onClick: () => c.openLegal?.('PrivacyPolicy') },
       { icon: 'shield', title: tr('Security & Privacy'), sub: tr('Read how MOVO handles your information'), onClick: () => Browser.open({ url: 'https://movo.nasrinai.com/security' }).catch(() => {}) },
       ...(c.session?.user ? [{ icon: 'spark', title: tr('AI data sharing'), sub: tr('Read how MOVO handles your information'), toggle: 'aiConsent' }] : []),
+      ...(hasQuestionReader() ? [{ icon: 'message', title: tr('Apple Intelligence'), sub: tr('Ask on this device'),
+        onClick: async () => setModelStatus(await questionReaderStatus(c.lang?.locale) || 'device') }] : []),
       { icon: 'trash', title: tr('Clear records'), sub: tr('Read how MOVO handles your information'), onClick: () => c.setSheet({ name: 'clear' }), danger: true },
       ...(c.session?.user ? [{ icon: 'trash', title: tr('Delete Account'), sub: tr('Read how MOVO handles your information'), onClick: c.openDeleteAccount, danger: true }] : []),
     ] },
@@ -417,6 +435,7 @@ export default function Settings({ c, onOpenWebUpdate }) {
     {!shown.length && <p className="empty" role="status">{tr('No settings match “{query}”.', { query })}</p>}
     {panel === 'lock' && <LockSheet c={c} onClose={() => { setPanel(''); rerender(n => n + 1); }} />}
     {panel === 'usage' && <UsageSheet c={c} onClose={() => setPanel('')} />}
+    {modelStatus && <AppleModelSheet c={c} status={modelStatus} onClose={() => setModelStatus('')} />}
     {panel === 'recognition' && <LaunchRecognition onClose={() => setPanel('')} />}
   </>;
 }

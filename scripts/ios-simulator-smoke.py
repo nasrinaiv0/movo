@@ -560,6 +560,30 @@ def report_layout_conflicts(device_id, *, runner=run_command):
     print(f"::{kind} title=iPhone Duo layout::{detail}", flush=True)
 
 
+# How far a page got: WebKit's own words for each step, plus MOVO's when it opens the first page again.
+WEB_LOADING_EVENTS = (
+    "loadRequest", "didFinishLaunching", "didStartProvisionalLoad", "didCommitLoad", "didFinishLoadForFrame",
+    "didFailProvisionalLoad", "processDidTerminate", "launchProcessForReload", "opens its first page again",
+)
+
+
+def report_web_loading(device_id, *, runner=run_command):
+    """A page that stays white leaves no other trace of why (runs 51580763105 and 51357830144)."""
+    wanted = " OR ".join(f'eventMessage CONTAINS "{event}"' for event in WEB_LOADING_EVENTS)
+    try:
+        log = runner(["xcrun", "simctl", "spawn", device_id, "log", "show", "--last", "30m", "--style", "compact",
+                      "--predicate", f'process == "App" AND ({wanted})'], timeout=60)
+    except (SmokeFailure, OSError) as error:
+        print(f"::warning title=MOVO page loading::Not checked: {type(error).__name__}", flush=True)
+        return
+    # Compact style: date, time, level, process[pid:thread], (library), [subsystem:category], address, message.
+    steps = re.findall(r"^\S+ (\S+) +\w+ +(\w+\[\d+):\w+\] (?:\([^)]*\) )?(?:\[com\.apple\.[^\]]*\] )?"
+                       r"(?:0x[0-9a-f]+ - )?(.*)$", log, re.MULTILINE)
+    lines = [f"{moment} {process}] {message[:200]}" for moment, process, message in steps][-80:]
+    detail = "%0A".join(line.replace("%", "%25") for line in lines) or "nothing recorded"
+    print(f"::{'notice' if lines else 'warning'} title=MOVO page loading::{detail}", flush=True)
+
+
 def report_duo_tools(device_id, *, runner=run_command):
     """Xcode 27.2 documents no way to open the simulated phone. Record what its tools offer."""
     for command in (["xcrun", "simctl", "help"], ["xcrun", "simctl", "io", device_id, "enumerate"]):
@@ -594,6 +618,7 @@ def main():
             try:
                 run_xctest_with_bootstrap_retry(args.device, args.derived_data, args.results, args.evidence, require_duo=args.require_duo)
             finally:
+                report_web_loading(args.device)
                 report_duo_poses(args.device, duo=args.require_duo)
                 if args.require_duo:
                     report_layout_conflicts(args.device)

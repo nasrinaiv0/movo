@@ -63,6 +63,12 @@ for(const [name,input] of [['simulator',{simulator:true}],['manual settings only
     const resources=files(widget,'PBXResourcesBuildPhase');
     assert.equal(resources.filter(r=>objects.PBXFileReference[r]?.path.includes('.webp')).length,12);
     assert.equal(resources.map(r=>objects.PBXVariantGroup[r]).find(Boolean).children.length,12);
+    // Nothing in iOS's list of widgets, in their previews or on them stays in English.
+    const arabic=fs.readFileSync(path.join(base,'MOVOWidgets/ar.lproj/Localizable.strings'),'utf8');
+    const lines=Array.from(arabic.matchAll(/^"([^"]+)" = "([^"]+)";$/gm));
+    for(const text of ['Week by category','A week of spending by category. Tap a category to log an expense.','Owed to you','Out'])
+      assert(lines.some(([,key])=>key===text),text);
+    assert.deepEqual(lines.filter(([,key,value])=>key===value).map(([,key])=>key),['MOVO']);
     const config=parameters(input);
     for(const target of [host,widget]){
       const build=objects.XCConfigurationList[target.buildConfigurationList].buildConfigurations;

@@ -8,7 +8,7 @@ Scope: iOS Capacitor 8, Swift, React, Supabase/Vercel. No production deployment 
 | Framework | Current status | Code / dependency | Remaining work |
 |---|---|---|---|
 | LocalAuthentication (Face ID / Touch ID) | Already implemented and retained | `ios/App/App/MovoNativePlugin.swift`, `src/lib/appLock.js` | Device test: opt-in, cancel, biometric reset, passcode fallback, background re-lock |
-| App Intents / Siri | Nine foreground actions on iOS 16+, three structured Siri tools for the iOS 27.3 developer preview | `ios/App/App/MOVOAppIntents.swift`, `ios/App/App/MovoNativePlugin.swift`, `src/lib/useShortcutInbox.js`, `src/lib/shortcutDraft.js` | Verify Shortcuts discovery, device authentication, MOVO App Lock, cancellation and explicit Save on hardware |
+| App Intents / Siri | Ten foreground actions on iOS 16+, three structured Siri tools for the iOS 27.3 developer preview | `ios/App/App/MOVOAppIntents.swift`, `ios/App/App/MovoNativePlugin.swift`, `src/lib/useShortcutInbox.js`, `src/lib/shortcutDraft.js` | Verify Shortcuts discovery, device authentication, MOVO App Lock, cancellation and explicit Save on hardware |
 | Keychain Services | One device-only vault (from #227): allowlisted `movo-autolog-key` and Supabase `sb-*-auth-token` entries | `ios/App/App/MovoNativePlugin.swift`, `src/lib/nativeAutomationKey.js`, `src/lib/nativeSecureAuthStorage.js` | #248's separate `automationKey` bridge was folded into #227's vault at merge (2026-11-09) so the plugin defines each method once |
 | Sign in with Apple | Existing Supabase OAuth code, not verified end-to-end | `src/lib/financeRepository.js`, `src/lib/native.js` | Configure Apple provider in Supabase, Apple Developer Services ID/Key, native callback; verify session restores and cloud RLS |
 | StoreKit / StoreKit 2 via Capgo Native Purchases | Existing purchase/restore flow, server-side Apple signed-data verifier | `src/lib/nativePurchases.js`, `api/lib/purchaseVerification.js`, `api/purchases/*.js` | Apple Store product setup, root certs, signing API credentials, entitlement schema, sandbox/production purchase tests. Billing MUST remain disabled |
@@ -18,7 +18,7 @@ Scope: iOS Capacitor 8, Swift, React, Supabase/Vercel. No production deployment 
 
 ## Siri and Shortcuts reviews
 
-Install the iOS app, open Shortcuts and choose MOVO under Apps. The nine actions and their inputs are listed in [secure phone automation](secure-phone-automation.md#review-without-a-device-key-on-ios-16). Existing Shortcuts keep the expense intent name and its original parameters.
+Install the iOS app, open Shortcuts and choose MOVO under Apps. The ten actions and their inputs are listed in [secure phone automation](secure-phone-automation.md#review-without-a-device-key-on-ios-16). Existing Shortcuts keep the expense intent name and its original parameters.
 
 App Intents require local device authentication and foreground execution. iOS 26 and later use `supportedModes`. The app keeps one request for up to two minutes. The Capacitor event carries no payload. The React listener drains the inbox on launch, resume or a new request when the workspace is ready. App Lock, authentication, plan, active account and duplicate checks still apply. Changing owners discards pending input. The review opens an isolated editable form. Only tapping Save writes a record. MOVO never initiates a payment.
 
@@ -28,7 +28,7 @@ Ask MOVO on this device passes a single question for an in-app answer. Open a MO
 
 iOS uses SFSpeechRecognizer only with on-device support and a 30-second stop. Android 12+ uses the on-device recognizer. Web browsers must support local processing. Speech starts on an explicit tap, text is available without a microphone and spoken responses start muted. The local room never invokes a hosted model. Its optional ten-turn history clears on dismissal, background or loss of scope. The separate online conversation retains its own consent and reporting flow.
 
-Validate all nine actions, permission refusal, interruption, action button assignment, Spotlight availability and dictation using physical devices in supported languages. An in-app localized phrase does not guarantee Siri supports that language.
+Validate all ten actions, permission refusal, interruption, action button assignment, Spotlight availability and dictation using physical devices in supported languages. An in-app localized phrase does not guarantee Siri supports that language.
 
 ### Siri AI Developer Preview on iOS 27.3
 
