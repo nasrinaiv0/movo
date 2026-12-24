@@ -60,7 +60,8 @@ function clients() {
   const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
   return { auth: createClient(url, anon, options), admin: createClient(url, service, options) };
 }
-function bearer(req) { const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || ''); return match ? match[1].trim() : ''; }
+// A generated shortcut may already have typed “Bearer”, or brackets, around the pasted value. The key itself is still checked in full.
+function bearer(req) { const match = /^\[?Bearer\s+(?:\[?Bearer\s+)?([^\s[\]]+)\]?$/i.exec(String(req.headers.authorization || '').trim()); return match ? match[1] : ''; }
 function idempotencyKey({ source, amount, merchant, card, occurredAt, reference, type = 'expense' }) {
   // Per device retry key. Cross-channel duplicates are matched separately in the database (log_automation_transaction_v2).
   const kind = type === 'income' ? 'income|' : '';
