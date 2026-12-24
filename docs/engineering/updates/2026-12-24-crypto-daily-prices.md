@@ -30,7 +30,9 @@ Requests go from MOVO's server and carry a date, nothing about the person. No da
 
 - One price a day, published around 06:00 UTC. Price alerts compare against that daily price.
 - Prices were within about 5% of CoinPaprika's live price on 24 December. The largest gap was VeChain at 5.4%.
-- One day is missing in the last year (3 December).
+- One day is missing in the last year (3 December). With a single day to draw, the 24H chart says that no historical prices are available.
+- Phones with an earlier build and open tabs receive the new prices too. The code of iPhone build 28 and Google Play build 226 was run against the real answers: list, detail, chart and portfolio work. Their labels still say "Auto-refresh · 3 min" and show a dash for rank and market cap until the next store build.
+- Every coin saved in a synced watchlist, holding or alert has a price in the new list (71 of 71, counted without reading whose they are). A coin saved only on a device under another provider's name would show no price.
 - When the newest file is more than three days old, the endpoint answers 502 and the screen says prices are unavailable.
 
 ## Checks
@@ -43,4 +45,4 @@ Requests go from MOVO's server and carry a date, nothing about the person. No da
 
 ## Rollback
 
-Revert the merge, or promote the previous production deployment. The Crypto market goes back to "prices unavailable". Watchlists and holdings keep their ids in both directions.
+Revert the merge, or promote the previous production deployment. The Crypto market goes back to "prices unavailable". Saved coins are not rewritten by this change, so they stay as they are.
