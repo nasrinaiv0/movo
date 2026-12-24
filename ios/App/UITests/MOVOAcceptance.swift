@@ -884,6 +884,18 @@ final class MOVOAcceptance: XCTestCase {
         XCTAssertFalse(app.webViews.firstMatch.staticTexts["Choose an item from the list."].exists)
         XCUIDevice.shared.orientation = .portrait
     }
+
+    /// The page's process ends before its first page opens (MainViewController.viewDidLoad does that on request). In runs
+    /// 51580763105 and 51357830144 MOVO stayed white with a web view that held no text, so text is what counts.
+    @MainActor
+    func testWhiteFirstPageOpensAgain() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-MovoEndFirstPage"]
+        app.launch()
+        let opened = app.webViews.firstMatch.staticTexts.firstMatch.waitForExistence(timeout: 90)
+        attach("MOVO-first-page-again")
+        XCTAssertTrue(opened, "MOVO stayed white after its page process ended")
+    }
     #endif
 
     /// MOVO's switches are drawn by iOS. One tap changes this one once, a second puts it back.
