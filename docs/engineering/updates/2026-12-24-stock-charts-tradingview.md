@@ -1,6 +1,6 @@
 # Stock prices on the website from TradingView
 
-24 December 2026 · Claude · `feat/stock-charts-20261224` · base `939d8a9a`
+24 December 2026 · Claude · `feat/stock-charts-20261224` · base `939d8a9a`, with [#521](https://github.com/nasrinaiv0/movo/pull/521) merged in
 
 ## Why Stocks was empty
 
