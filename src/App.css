@@ -5796,7 +5796,7 @@ body:has(.movo-app.theme-light) { background: #e9eaf0; color-scheme: light; }
 .movo-app.movo-app :is(
   .primary-button, .movo-ai-send, .legal-nav button.selected,
   .crypto-alert-form button, .crypto-holding-save,
-  .crypto-portfolio-add, .crypto-portfolio-empty > button,
+  .crypto-portfolio-empty > button,
   .movo-ai-message.user, .layout-desktop .side-add,
   .tx-sheet .tx-save, .tx-sheet .tx-seg button.selected,
   .wallet-add-button, .wallet-header-add, .transaction-header-add,

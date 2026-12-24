@@ -1,13 +1,14 @@
 'use strict';
+const daily = require('./lib/dailyCryptoPrices');
 
 const COINBEACON = 'https://api.coinbeacon.io';
 const BINANCE = 'https://data-api.binance.vision';
 const ALLOWED_QUOTES = new Set(['PHP','USD','EUR','GBP','JPY','AUD','CAD','SGD','CHF','CNY','HKD','NZD','KRW','INR','BTC','ETH']);
 const FIAT_QUOTES = new Set([...ALLOWED_QUOTES].filter((q) => !['BTC','ETH'].includes(q)));
 
-function safeQuote(value) {
+function safeQuote(value, allowed = ALLOWED_QUOTES) {
   const quote = String(value || 'PHP').toUpperCase();
-  return ALLOWED_QUOTES.has(quote) ? quote : null;
+  return allowed.has(quote) ? quote : null;
 }
 function safeCoinId(value) {
   return typeof value === 'string' && /^[a-z0-9]+-[a-z0-9-]{1,90}$/.test(value) ? value : null;
@@ -121,21 +122,39 @@ async function binanceMarkets(quote) {
     };
   }).filter(Boolean);
 }
+/** The free source: used unless the owner has a CoinBeacon key and has confirmed its display rights. */
+async function respondDaily(res, { action, id, quote, days }) {
+  if (action !== 'markets' && !daily.isDailyCoin(id)) return json(res, 404, { error: 'coin_not_found' });
+  const facts = { quote, provider: daily.PROVIDER, interval: 'daily', fetchedAt: new Date().toISOString(), delayed: true };
+  try {
+    if (action === 'history') facts.points = await daily.dailyHistory(id, quote, days);
+    else {
+      const coins = await daily.dailyMarkets(quote);
+      if (action === 'markets') facts.coins = coins;
+      else facts.coin = coins.find((coin) => coin.id === id);
+      if (action === 'coin' && !facts.coin) return json(res, 404, { error: 'coin_not_found' });
+    }
+  } catch {
+    return json(res, 502, { error: 'crypto_provider_unavailable', message: 'Crypto market data is temporarily unavailable.' });
+  }
+  res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+  return json(res, 200, facts);
+}
 module.exports = async function handler(req, res) {
   res.setHeader('Vary', 'Origin');
   res.setHeader('Cache-Control', 'no-store');
   if (!originAllowed(req)) return json(res, 403, { error: 'origin_not_allowed' });
   if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return json(res, 405, { error: 'method_not_allowed' }); }
-  const quote = safeQuote(req.query && req.query.quote);
+  const key = process.env.COINBEACON_API_KEY;
+  const free = !key || process.env.MOVO_COINBEACON_DISPLAY_APPROVED !== 'true';
+  const quote = safeQuote(req.query && req.query.quote, free ? daily.QUOTES : ALLOWED_QUOTES);
   if (!quote) return json(res, 400, { error: 'invalid_quote_currency' });
   const action = String(req.query && req.query.action || 'markets');
   const id = safeCoinId(req.query && req.query.id);
   if (!['markets', 'coin', 'history'].includes(action)) return json(res, 400, { error: 'invalid_action' });
   if (action !== 'markets' && !id) return json(res, 400, { error: 'invalid_coin_id' });
-  const key = process.env.COINBEACON_API_KEY;
-  if (!key || process.env.MOVO_COINBEACON_DISPLAY_APPROVED !== 'true') {
-    return json(res, 503, { error: 'crypto_provider_not_configured', message: 'Crypto market data is unavailable.' });
-  }
+  const days = Math.max(1, Math.min(365, Number(req.query.days) || 7));
+  if (free) return respondDaily(res, { action, id, quote, days });
   const binanceApproved = process.env.MOVO_BINANCE_DISPLAY_APPROVED === 'true';
   try {
     if (action === 'markets' || action === 'coin') {
@@ -158,17 +177,16 @@ module.exports = async function handler(req, res) {
     }
     const base = id.split('-')[0].toUpperCase();
     if (!/^[A-Z0-9]{1,20}$/.test(base)) return json(res, 400, { error: 'invalid_coin_id' });
-    const limit = Math.max(1, Math.min(365, Number(req.query.days) || 7));
     let bars, rate, provider = 'CoinBeacon';
     const cryptoQuote = !FIAT_QUOTES.has(quote);
     try {
-      const payload = await providerFetch(COINBEACON + '/public/ohlcv/binance/' + encodeURIComponent(base + 'USDT') + '/1d?limit=' + limit, { 'X-API-Key': key, Accept: 'application/json' });
+      const payload = await providerFetch(COINBEACON + '/public/ohlcv/binance/' + encodeURIComponent(base + 'USDT') + '/1d?limit=' + days, { 'X-API-Key': key, Accept: 'application/json' });
       if (!Array.isArray(payload.bars)) throw new Error('invalid_provider_response');
       bars = payload.bars;
       if (cryptoQuote) rate = await quoteRate(quote, await coinBeaconRows(key));
     } catch (error) {
       if (!binanceApproved) throw error;
-      const payload = await providerFetch(BINANCE + '/api/v3/klines?symbol=' + encodeURIComponent(base + 'USDT') + '&interval=1d&limit=' + limit);
+      const payload = await providerFetch(BINANCE + '/api/v3/klines?symbol=' + encodeURIComponent(base + 'USDT') + '&interval=1d&limit=' + days);
       if (!Array.isArray(payload)) throw new Error('invalid_binance_response');
       bars = payload.map((row) => ({ openTime: row[0], close: row[4] }));
       provider = 'Binance public market data';

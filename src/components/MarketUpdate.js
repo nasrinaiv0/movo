@@ -1,9 +1,11 @@
 import React from 'react';
 import Icon from './Icon';
 import { t as tr } from '../lib/i18n';
+import { chartDate, isMarketDay } from '../lib/marketChart';
 
 export function formatMarketUpdate(value, locale) {
   if (!value || !Number.isFinite(Date.parse(value))) return tr('Awaiting market data');
+  if (isMarketDay(value)) return chartDate(value, locale);
   return new Intl.DateTimeFormat(locale || undefined, {
     month: 'short', day: 'numeric', year: 'numeric',
     hour: 'numeric', minute: '2-digit', timeZoneName: 'short',

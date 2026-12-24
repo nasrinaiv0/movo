@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useSta
 import './CryptoMarket.css';
 import './MarketScreens.css';
 import AriesMascot from '../components/AriesMascot';
+import BrandNotice from '../components/BrandNotice';
 import Icon from '../components/Icon';
 import MarketChart from '../components/MarketChart';
 import MarketNotice, { moveTone } from '../components/MarketNotice';
@@ -13,18 +14,21 @@ import { loadCryptoHistory, loadCryptoMarkets, sortCryptoCoins } from '../lib/cr
 import { evaluateCryptoAlerts } from '../lib/cryptoAlerts';
 import { useMarketDetail } from '../lib/useMarketDetail';
 import { useMarketEntrance } from '../lib/useMarketEntrance';
+import { chartDate, isMarketDay } from '../lib/marketChart';
 import { summarizeCryptoHoldings, upsertCryptoHolding } from '../lib/cryptoPortfolio';
 import { enablePush, pushGranted, showSystemNotification } from '../lib/alerts';
 import { deleteRecord, useConfirm } from '../components/ConfirmDialog';
 import { t as tr } from '../lib/i18n';
 import { getFormatLocale } from '../lib/format';
 
-const CRYPTO_DOMAINS = { BTC:"bitcoin.org", ETH:"ethereum.org", BNB:"bnbchain.org", SOL:"solana.com", XRP:"xrpl.org", ADA:"cardano.org", DOGE:"dogecoin.com", TRX:"tron.network", TON:"ton.org", AVAX:"avax.network", DOT:"polkadot.com", LINK:"chain.link", BCH:"bitcoincash.org", LTC:"litecoin.org", XLM:"stellar.org", SHIB:"shibatoken.com", HBAR:"hedera.com", SUI:"sui.io", XMR:"getmonero.org", ETC:"ethereumclassic.org", NEAR:"near.org", APT:"aptosfoundation.org", UNI:"uniswap.org", AAVE:"aave.com", CRO:"crypto.com", OKB:"okx.com", ICP:"internetcomputer.org", FIL:"filecoin.io", ALGO:"algorand.com", VET:"vechain.org", ATOM:"cosmos.network", ARB:"arbitrum.io", OP:"optimism.io", MKR:"makerdao.com", INJ:"injective.com", PEPE:"pepe.vip" };
+/** Official sites, checked by eye on 2026-12-24. A coin that is not here, or whose icon is a cartoon character, shows its letters. */
+const CRYPTO_DOMAINS = { BTC:"bitcoin.org", ETH:"ethereum.org", BNB:"bnbchain.org", SOL:"solana.com", XRP:"xrpl.org", ADA:"cardano.org", DOGE:"dogecoin.com", TRX:"tron.network", TON:"ton.org", AVAX:"avax.network", DOT:"polkadot.com", LINK:"chain.link", BCH:"bitcoincash.org", LTC:"litecoin.org", XLM:"stellar.org", SHIB:"shibatoken.com", HBAR:"hedera.com", SUI:"sui.io", XMR:"getmonero.org", ETC:"ethereumclassic.org", NEAR:"near.org", APT:"aptosfoundation.org", UNI:"uniswap.org", AAVE:"aave.com", CRO:"cronos.org", OKB:"okx.com", ICP:"internetcomputer.org", FIL:"filecoin.io", ALGO:"algorand.com", VET:"vechain.org", ATOM:"cosmos.network", ARB:"arbitrum.io", OP:"optimism.io", MKR:"makerdao.com", INJ:"injective.com", USDT:"tether.to", USDC:"usdc.com", DAI:"sky.money", ZEC:"z.cash", POL:"polygon.technology", KAS:"kaspa.org", QNT:"quant.network", STX:"stacks.co", LEO:"bitfinex.com", XTZ:"tezos.com", CRV:"curve.finance", LDO:"lido.fi", GRT:"thegraph.com", AR:"arweave.org", THETA:"thetatoken.org", NEO:"neo.org", COMP:"compound.finance", MANA:"decentraland.org", BAT:"basicattentiontoken.org", CAKE:"pancakeswap.finance", DASH:"dash.org", BSV:"bsvblockchain.org", RUNE:"thorchain.org", PAXG:"paxos.com", XAUT:"gold.tether.to" };
+const DARK_MARKS = new Set(['XRP', 'ADA', 'AAVE', 'AR']);
 function CryptoLogo({ coin, size = 38 }) {
-  const domain = CRYPTO_DOMAINS[coin.symbol] || (coin.symbol.toLowerCase() + ".org");
-  const [failed, setFailed] = useState(false);
+  const domain = CRYPTO_DOMAINS[coin.symbol];
+  const [failed, setFailed] = useState(!domain);
   return <span className="crypto-logo" style={{ width: size, height: size }} aria-hidden="true">
-    {!failed && <img src={"https://www.google.com/s2/favicons?domain=" + encodeURIComponent(domain) + "&sz=128"} alt="" loading="lazy" onError={() => setFailed(true)} />}
+    {!failed && <img className={DARK_MARKS.has(coin.symbol) ? 'is-dark-mark' : undefined} src={"https://www.google.com/s2/favicons?domain=" + encodeURIComponent(domain) + "&sz=128"} alt="" loading="lazy" onError={() => setFailed(true)} />}
     {failed && <b>{coin.symbol.slice(0, 3)}</b>}
   </span>;
 }
@@ -38,9 +42,12 @@ function savedCoin(id) {
 const RANGES = [1, 7, 30, 90, 365];
 const FEED_OFF = 'crypto_provider_not_configured';
 
+/** Whole amounts read as money; a coin worth a fraction of a cent keeps every digit that matters. */
 function money(value, quote) {
   if (!Number.isFinite(value)) return '—';
-  try { return new Intl.NumberFormat(getFormatLocale(), { style: 'currency', currency: quote, minimumFractionDigits: 2, ...quoteDigits(value) }).format(value); }
+  const size = Math.abs(value);
+  const digits = size >= 1 || size === 0 ? { maximumFractionDigits: size < 1000 && size > 0 ? 4 : 2 } : quoteDigits(value);
+  try { return new Intl.NumberFormat(getFormatLocale(), { style: 'currency', currency: quote, minimumFractionDigits: 2, ...digits }).format(value); }
   catch { return `${quote} ${value.toLocaleString(getFormatLocale())}`; }
 }
 /** Market totals run to twelve digits; the short form reads at a glance and never breaks inside the currency. */
@@ -52,8 +59,13 @@ function compact(value) {
   return Number.isFinite(value) ? new Intl.NumberFormat(getFormatLocale(), { notation: 'compact', maximumFractionDigits: 2 }).format(value) : '—';
 }
 function stamp(value) {
-  if (!value || !Number.isFinite(Date.parse(value))) return tr('Unknown');
-  return new Date(value).toLocaleString(getFormatLocale(), { dateStyle: 'medium', timeStyle: 'short' });
+  return chartDate(value, getFormatLocale()) || tr('Unknown');
+}
+/** The newest provider time. A daily list gives a plain date, which has no time of day to show. */
+function newestUpdate(coins) {
+  const newest = coins.map(coin => coin.updatedAt).filter(value => Number.isFinite(Date.parse(value)))
+    .reduce((best, value) => (best && Date.parse(best) >= Date.parse(value) ? best : value), '');
+  return !newest || isMarketDay(newest) ? newest : new Date(newest).toISOString();
 }
 function changeText(value) {
   return Number.isFinite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(2)}%` : '—';
@@ -111,6 +123,7 @@ export default function CryptoMarket({ c }) {
   const [off, setOff] = useState(false);
   const [updatedAt, setUpdatedAt] = useState('');
   const [marketProvider, setMarketProvider] = useState('');
+  const [daily, setDaily] = useState(false);
   const alerts = Array.isArray(c.prefs?.cryptoAlerts) ? c.prefs.cryptoAlerts : [];
   const [alertDirection, setAlertDirection] = useState('above');
   const [alertTarget, setAlertTarget] = useState('');
@@ -151,8 +164,8 @@ export default function CryptoMarket({ c }) {
       setCoins(result.coins);
       setMarketProvider(result.provider || '');
       // Provider timestamps only; a browser refresh is not a market update.
-      const times = result.coins.map(coin => Date.parse(coin.updatedAt)).filter(Number.isFinite);
-      setUpdatedAt(times.length ? new Date(Math.max(...times)).toISOString() : '');
+      setUpdatedAt(newestUpdate(result.coins));
+      setDaily(result.interval === 'daily');
       setOff(false);
       setError(result.stale ? tr('Showing cached market data. The provider could not be refreshed.') : '');
     } catch (e) {
@@ -228,6 +241,9 @@ export default function CryptoMarket({ c }) {
     const filtered = coins.filter((coin) => !q || coin.name.toLowerCase().includes(q) || coin.symbol.toLowerCase().includes(q));
     return sortCryptoCoins(filtered, sort);
   }, [coins, search, sort]);
+  // The free daily list has prices only: no rank, market totals or supply. Nothing empty is shown in their place.
+  const ranked = coins.some(coin => coin.rank);
+  const measured = selected && [selected.marketCap, selected.volume24h, selected.circulatingSupply, selected.rank].some(Number.isFinite);
   const favorites = watchlist.map((id) => coins.find((coin) => coin.id === id) || savedCoin(id));
   const toggleWatch = (id) => c.setPref?.('cryptoWatchlist', watchlist.includes(id) ? watchlist.filter((x) => x !== id) : [...watchlist, id].slice(0, 100));
 
@@ -284,17 +300,17 @@ export default function CryptoMarket({ c }) {
     {selected ? <section className="crypto-detail">
       <button type="button" className="mk-text-button crypto-back" ref={back} onClick={closeQuote}><Icon name="back" size={16} />{tr('Back to market')}</button>
       <div className="card crypto-detail-hero" data-enter="0">
-        <div className="crypto-coin-identity"><CryptoLogo coin={selected} size={46} /><span><strong>{selected.name}</strong><small>{selected.symbol} · {tr('Rank #{rank}', { rank: selected.rank || '—' })}</small></span></div>
+        <div className="crypto-coin-identity"><CryptoLogo coin={selected} size={46} /><span><strong>{selected.name}</strong><small>{selected.symbol}{selected.rank ? ` · ${tr('Rank #{rank}', { rank: selected.rank })}` : ''}</small></span></div>
         <small>{[marketProvider, quote, error && tr('Cached')].filter(Boolean).join(' · ')}
           {Number.isFinite(Date.parse(selected.updatedAt)) && <> · <time dateTime={selected.updatedAt}>{stamp(selected.updatedAt)}</time></>}</small>
         <strong className="crypto-detail-price">{money(selected.price, quote)}</strong>
         <p className="crypto-change-line"><span className={`mk-move crypto-change ${moveTone(selected.change24h)}`}>{changeText(selected.change24h)}</span> {tr('24H')}</p>
-        <div className="crypto-stats">
+        {measured && <div className="crypto-stats">
           <span><small>{tr('Market cap')}</small><strong>{shortMoney(selected.marketCap, quote)}</strong></span>
           <span><small>{tr('24h volume')}</small><strong>{shortMoney(selected.volume24h, quote)}</strong></span>
           <span><small>{tr('Circulating supply')}</small><strong>{Number.isFinite(selected.circulatingSupply) ? `${compact(selected.circulatingSupply)} ${selected.symbol}` : tr('Not available')}</strong></span>
           <span><small>{tr('Market rank')}</small><strong>#{selected.rank || '—'}</strong></span>
-        </div>
+        </div>}
         <button type="button" className="crypto-watch-button" onClick={() => toggleWatch(selected.id)}><Icon name="star" filled={watchlist.includes(selected.id)} size={16} />{watchlist.includes(selected.id) ? tr('Remove from watchlist') : tr('Add to watchlist')}</button>
       </div>
       <section className="card crypto-chart-card" data-enter="1">
@@ -347,7 +363,7 @@ export default function CryptoMarket({ c }) {
       </section> : <>
       <div className="adaptive-crypto-market">
         <section className="crypto-market-section" {...enter(0)}>
-          <div className="mk-title"><h2>{tr('Watchlist')}</h2>{coins.length > 0 && <small>{tr('Auto-refresh · 3 min')}</small>}</div>
+          <div className="mk-title"><h2>{tr('Watchlist')}</h2>{coins.length > 0 && <small>{daily ? tr('Updated once a day') : tr('Auto-refresh · 3 min')}</small>}</div>
           {watchlist.length ? <div className="crypto-watchlist"><div className={`crypto-watchlist-items${coins.length || loading ? '' : ' is-names'}`}>{favorites.map((coin) => (Number.isFinite(coin.price)
             ? <button type="button" className="card crypto-watch-item" key={coin.id} data-coin={coin.id} onClick={event => openQuote(event, coin)}>
               <span className="crypto-watch-top"><CryptoLogo coin={coin} size={30} /><strong>{coin.symbol}</strong><span className={`mk-move crypto-watch-change ${moveTone(coin.change24h)}`}>{changeText(coin.change24h)}</span></span>
@@ -361,13 +377,13 @@ export default function CryptoMarket({ c }) {
             : <p className="card crypto-empty">{tr('Star a coin to keep it here.')}</p>}
         </section>
         {!off && <section className="crypto-market-section" {...enter(1)}>
-          <div className="mk-title"><h2>{tr('Top cryptocurrencies')}</h2>{coins.length > 0 && <small>{tr('{count} assets', { count: coins.length })} · {quote}</small>}</div>
+          <div className="mk-title"><h2>{ranked || !coins.length ? tr('Top cryptocurrencies') : tr('Cryptocurrencies')}</h2>{coins.length > 0 && <small>{tr('{count} assets', { count: coins.length })} · {quote}</small>}</div>
           {loading ? <div className="card pad"><Skeleton lines={5} label={tr('Loading crypto market…')} /></div> : error && !coins.length ? <div className="card crypto-error" role="status"><Icon name="info" size={20} /><div><p>{error}</p><button type="button" className="mk-text-button" onClick={() => refresh(true)} disabled={refreshing}>{tr('Try again')}</button></div></div> : <div className="card mk-list crypto-list">
             <label className="mk-search crypto-search"><Icon name="search" size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr('Search name or symbol')} aria-label={tr('Search cryptocurrencies')} /></label>
-            <div className="mk-seg crypto-sort" role="group" aria-label={tr('Sort cryptocurrency market')} style={{ '--n': 3, '--i': ['rank', 'change', 'price'].indexOf(sort) }}>{[['rank',tr('Market cap')],['change',tr('24h change')],['price',tr('Price')]].map(([key,label]) => <button type="button" key={key} aria-pressed={sort === key} onClick={() => setSort(key)}>{label}</button>)}</div>
+            <div className="mk-seg crypto-sort" role="group" aria-label={tr('Sort cryptocurrency market')} style={{ '--n': 3, '--i': ['rank', 'change', 'price'].indexOf(sort) }}>{[['rank',ranked ? tr('Market cap') : tr('Default')],['change',tr('24h change')],['price',tr('Price')]].map(([key,label]) => <button type="button" key={key} aria-pressed={sort === key} onClick={() => setSort(key)}>{label}</button>)}</div>
             {visible.map((coin) => <article className="crypto-row" key={coin.id}>
               <button type="button" className="crypto-row-main" data-coin={coin.id} onClick={event => openQuote(event, coin)}>
-                <span className="crypto-rank">{coin.rank || '—'}</span><CryptoLogo coin={coin} size={34} /><span className="crypto-coin-name"><strong>{coin.name}</strong><small>{coin.symbol}</small></span>
+                {ranked && <span className="crypto-rank">{coin.rank || '—'}</span>}<CryptoLogo coin={coin} size={34} /><span className="crypto-coin-name"><strong>{coin.name}</strong><small>{coin.symbol}</small></span>
                 <span className="crypto-price"><strong>{money(coin.price, quote)}</strong><small className={moveTone(coin.change24h)}>{changeText(coin.change24h)}</small></span>
               </button>
               <button type="button" className={`mk-quiet-button crypto-star${watchlist.includes(coin.id) ? ' is-on' : ''}`} onClick={() => toggleWatch(coin.id)} aria-label={watchlist.includes(coin.id) ? tr('Remove {name} from watchlist', { name: coin.name }) : tr('Add {name} to watchlist', { name: coin.name })}><Icon name="star" filled={watchlist.includes(coin.id)} size={17} /></button>
@@ -377,7 +393,8 @@ export default function CryptoMarket({ c }) {
           {error && coins.length > 0 && <p className="crypto-warning" role="status">{error}</p>}
         </section>}
       </div>
-      <section className="mk-footnote crypto-provider-note"><strong>{tr('Source')}{marketProvider && ` · ${marketProvider}`}</strong><p>{tr('Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and API limits. MOVO does not trade or custody cryptocurrency.')}</p>{!off && <p>{tr('Last provider update: {date}', { date: updatedAt ? stamp(updatedAt) : tr('Not available') })}</p>}</section>
+      <section className="mk-footnote crypto-provider-note"><strong>{tr('Source')}{marketProvider && ` · ${marketProvider}`}</strong><p>{daily ? tr('One reference price a day from a free public list, not a live exchange quote. MOVO does not trade or hold cryptocurrency.') : tr('Prices are delayed reference data, not live exchange quotes. Market data updates are subject to provider refresh intervals and API limits. MOVO does not trade or custody cryptocurrency.')}</p>{!off && <p>{tr('Last provider update: {date}', { date: updatedAt ? stamp(updatedAt) : tr('Not available') })}</p>}</section>
+      {coins.length > 0 && <BrandNotice />}
       </>}
     </>}
   </>;

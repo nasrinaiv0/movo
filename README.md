@@ -132,7 +132,9 @@ Production builds run the test suite before building. GitHub Actions also runs t
 
 ### Crypto market data
 
-`GET /api/crypto` uses a server-side `COINBEACON_API_KEY` after the owner confirms display rights with `MOVO_COINBEACON_DISPLAY_APPROVED=true`. An upstream failure can use Binance only with separate `MOVO_BINANCE_DISPLAY_APPROVED=true` and verified rights for that endpoint. Quotes are delayed reference data. The client keeps a local watchlist, manual holdings and local price alerts. See the [market data evidence](docs/compliance/2026-12-08-release-readiness.md#product-and-provider-boundaries).
+`GET /api/crypto` needs no key. It shows one reference price a day for 60 coins from [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api), a free list its authors dedicate to the public domain (CC0 1.0). That list has no market totals, supply or rank, so the app leaves those out. Prices turn off when the newest day is more than three days old. See [how it works and its limits](docs/engineering/updates/2026-12-24-crypto-daily-prices.md).
+
+A server-side `COINBEACON_API_KEY` replaces the free list with faster prices and market totals, only after the owner confirms display rights with `MOVO_COINBEACON_DISPLAY_APPROVED=true`. An upstream failure can use Binance only with separate `MOVO_BINANCE_DISPLAY_APPROVED=true` and verified rights for that endpoint. All quotes are reference data. The client keeps a local watchlist, manual holdings and local price alerts. See the [market data evidence](docs/compliance/2026-12-08-release-readiness.md#product-and-provider-boundaries).
 
 ## iOS app
 The iOS app wraps this same code with Capacitor (`ios/`, `capacitor.config.json`, `src/lib/platform.js`); the website is unchanged. Builds run in the cloud, so no Mac is needed. See [docs/IOS_APP.md](docs/IOS_APP.md) for phases and prerequisites.
