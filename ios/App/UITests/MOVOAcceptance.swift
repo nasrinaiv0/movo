@@ -886,9 +886,6 @@ final class MOVOAcceptance: XCTestCase {
     }
     #endif
 
-    #if MOVO_REQUIRE_DUO
-    /// Closed, a page's Back and buttons stack above the tabs in the same strip, each whole and separate.
-    @MainActor
     /// MOVO's switches are drawn by iOS. One tap changes this one once, a second puts it back.
     @MainActor
     private func checkSystemSwitch(_ web: XCUIElement) {
@@ -914,6 +911,9 @@ final class MOVOAcceptance: XCTestCase {
         for _ in 0..<6 where !theme.isHittable { web.swipeDown() }
     }
 
+    #if MOVO_REQUIRE_DUO
+    /// Closed, a page's Back and buttons stack above the tabs in the same strip, each whole and separate.
+    @MainActor
     private func checkSideButtons(_ app: XCUIApplication, tabs: [CGRect], atLeast count: Int, _ label: String) {
         let page = NSPredicate(format: "identifier BEGINSWITH %@ OR identifier == %@", "movo.chrome.action.", "movo.chrome.back")
         let found = app.buttons.matching(page).allElementsBoundByIndex

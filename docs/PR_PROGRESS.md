@@ -1,6 +1,6 @@
 ## 2026-12-24 — Apple's on-device model reads questions on iPhone
 
-Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, privacy, checks and rollback](engineering/updates/2026-12-24-apple-on-device-questions.md). When MOVO's own word lists do not know a question, the iPhone's model picks its subject, time and category from fixed lists, and MOVO adds up the records. The voice companion always tries this; chat does so only when NasrinAI cannot be reached. The model never sees a record or writes a figure. Swift is not compiled yet: that needs the Mac check of a pull request.
+Claude · branch `feat/ios-widgets-siri-20261223` · [How it works, privacy, checks and rollback](engineering/updates/2026-12-24-apple-on-device-questions.md). When MOVO's own word lists do not know a question, the iPhone's model picks its subject, time and category from fixed lists, and MOVO adds up the records. The voice companion always tries this; chat does so only when NasrinAI cannot be reached. The model never sees a record or writes a figure. The app and its widgets compiled on a Mac on 2026-12-24; the screen tests still have to pass, after a fix to the test file itself. Draft [#519](https://github.com/nasrinaiv0/movo/pull/519).
 
 ## 2026-12-23 — MOVO widgets listed one by one on iPhone, and Week by category
 

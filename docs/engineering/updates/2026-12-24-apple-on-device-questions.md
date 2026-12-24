@@ -43,7 +43,7 @@ Settings → Security & Privacy → Apple Intelligence (iPhone and iPad app only
 
 ## Not checked yet
 
-- Swift has not been compiled for iPhone. That needs the Mac check of a pull request.
+- The app and its widgets compiled on a Mac on 2026-12-24 (Xcode 27.2, [run 51592012708](https://github.com/nasrinaiv0/movo/actions/runs/51592012708)), for the simulator and as an unsigned Release for a real iPhone, with FoundationModels weakly linked. The screen tests of that run did not start, because of a mistake in the test file (see the system switches note).
 - How well the model sorts real questions needs an iPhone with iOS 26 or later and Apple Intelligence turned on. Languages depend on Apple; the app asks the system instead of keeping its own list.
 
 ## Rollback

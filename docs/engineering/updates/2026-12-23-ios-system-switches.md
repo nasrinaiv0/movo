@@ -19,7 +19,7 @@
 - Unit tests: one tap, one slide in both directions, a slide back, a cancelled slide, scrolling, a disabled switch, a row label, a refused change, and the drawn switch on the web, Android and older iPhones.
 - WebKitGTK 2.52.6 with its HTML switch turned on ran the real Settings page in English light, English dark and Arabic. A tap, a slide and the space key each changed the setting once. Dragging down did not change it.
 - A browser standing in for the iPhone app measured the switches in Settings, Appearance and the Widget gallery, and the other rows with their real styles at 402 and 320 px, at the largest text and right to left. Each has a 64×44 px area inside its row.
-- The iPhone test in `MOVOAcceptance.swift` now presses one switch twice and keeps three pictures.
+- The iPhone test in `MOVOAcceptance.swift` presses one switch twice and keeps three pictures. Its first Mac run ([run 51592012708](https://github.com/nasrinaiv0/movo/actions/runs/51592012708)) stopped before any test: the helper `checkSystemSwitch` stood inside the part built only for iPhone Duo. It now stands outside it. The mistake was reproduced and the fix checked on Linux for both builds.
 
 ## Not proven yet
 
