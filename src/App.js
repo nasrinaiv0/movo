@@ -3832,7 +3832,7 @@ function App() {
       case 'ScheduledTransactions': return can('automation') ? <ScheduledTransactions c={c} /> : <><SubHeader title={tr('Scheduled')} onBack={() => goBack('Menu')} /><PlanGate plan="Platinum" planId="pro_plus" title="Scheduled automation" body="Platinum unlocks scheduled logging and device automations." action="View plans" onAction={c.openAutoLog} /></>;
       case 'ExchangeRates': return <ExchangeRates c={c} />;
       case 'CryptoMarket': return <CryptoMarket c={c} />;
-      case 'StocksMarket': return <StocksMarket c={c} />;
+      case 'StocksMarket': return <StocksMarket c={c} dark={dark} />;
       case 'Archive': return <Archive c={c} />;
       case 'Transactions': return <Transactions c={txScreen} />;
       case 'Profile': return <Profile c={c} />;

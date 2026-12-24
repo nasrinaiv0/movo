@@ -1,3 +1,7 @@
+## 2026-12-24 — Stock prices on the website from TradingView
+
+Claude · branch `feat/stock-charts-20261224` · [How it works, licence, privacy, checks and rollback](engineering/updates/2026-12-24-stock-charts-tradingview.md). The owner asked for live stock prices from public data, for showing only. The website now draws TradingView's own price list and chart in a closed-off frame, with its credit always visible. The iPhone and Android apps are unchanged until TradingView gives written permission. The Privacy Policy names TradingView, so everyone is asked to accept it again.
+
 ## 2026-12-24 — Referral points on for iPhone, and the test that stopped the deploy
 
 Claude · branch `fix/referral-test-settings-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-referral-test-settings.md). The owner supplied the Apple Team ID and points were switched on. The production build then failed because one referral test read the live settings; it now states its own. Tests only. Android still needs two Google values and a new Google Play build.

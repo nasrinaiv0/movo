@@ -4,11 +4,15 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import Icon from '../components/Icon';
 import MarketChart from '../components/MarketChart';
 import MarketNotice, { moveTone } from '../components/MarketNotice';
+import StockPriceFrame from '../components/StockPriceFrame';
 import { SubHeader } from '../components/ui';
 import { useMarketDetail } from '../lib/useMarketDetail';
 import { useMarketEntrance } from '../lib/useMarketEntrance';
 import { t as tr } from '../lib/i18n';
-import { loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
+import { isStockFeedDisabled, loadStockHistory, loadStockQuote, onStockFeedDisabled, searchStocks } from '../lib/stocks';
+import { chartPage, priceChartUrl, priceListHeight, priceListUrl } from '../lib/stockChart';
+import { useStockListings } from '../lib/useStockListings';
+import { isNativeApp } from '../lib/platform';
 import { createPrivateStockFeed, isPrivateStockKey, supportsPrivateStockFeed } from '../lib/privateStockFeed';
 import { TOP_GLOBAL_STOCKS, TOP_GLOBAL_STOCKS_SNAPSHOT, TOP_GLOBAL_STOCKS_SOURCE } from '../data/topGlobalStocks';
 import './StocksMarket.css';
@@ -23,13 +27,20 @@ const money = (v, c = 'USD') =>
 const withSource = data => ({ ...data.quote, provider: data.provider, stale: data.stale });
 
 const FEED_OFF = 'stocks_provider_not_configured';
-const companyName = item => item.name || TOP_GLOBAL_STOCKS.find(row => row.symbol === item.symbol)?.name || item.symbol;
+const listedName = symbol => TOP_GLOBAL_STOCKS.find(row => row.symbol === symbol)?.name;
+const companyName = item => item.name || listedName(item.symbol) || item.symbol;
+const CHART_HEIGHT = 380;
 
 const logoDomain = symbol => {
   const match = TOP_GLOBAL_STOCKS.find(item => item.symbol === symbol);
   const extra = { GOOGL: 'google.com', SONY: 'sony.com', NVO: 'novonordisk.com', ADBE: 'adobe.com' };
   return match?.domain || extra[String(symbol).split(':')[0]] || '';
 };
+
+/** A ticker reads left to right in every language: 2222.SR, never SR.2222. */
+function Ticker({ children }) {
+  return <bdi dir="ltr">{children}</bdi>;
+}
 
 export function StockLogo({ symbol }) {
   const domain = logoDomain(symbol);
@@ -178,18 +189,40 @@ function StockDataConnection({ connected, onConnect, onDisconnect }) {
   </details>;
 }
 
-export default function StocksMarket({ c }) {
-  return <StockMarketOwner key={c.session?.user?.id || 'guest'} c={c} />;
+/** The watchlist on the website while MOVO has no price feed of its own: one tap per company for its chart, and
+ * TradingView's live list below. The buttons are MOVO's own, because taps inside the list stay with TradingView. */
+function WatchlistPrices({ symbols, listings, look, onOpen }) {
+  const rows = symbols.flatMap(symbol => {
+    const listing = listings.listingOf(symbol);
+    return listing ? [{ listing, name: listedName(symbol) }] : [];
+  });
+  return <>
+    <div className="stock-chips" role="group" aria-label={tr('Open a company chart')}>
+      {symbols.map(symbol => <button type="button" className="stock-chip" key={symbol} data-open={'watch-' + symbol}
+        onClick={event => onOpen(event, { symbol })} aria-label={tr('View {name} {symbol} stock details', { name: companyName({ symbol }), symbol })}>
+        <StockLogo symbol={symbol} /><Ticker>{symbol.split(':')[0]}</Ticker>
+      </button>)}
+    </div>
+    {!listings.pending && rows.length > 0 && <div className="card stock-live">
+      <StockPriceFrame src={priceListUrl(rows, look)} title={tr('Watchlist prices from TradingView')} rows={rows.length}
+        height={priceListHeight(rows.length)} page={chartPage()} />
+    </div>}
+    {!listings.pending && !rows.length && <p className="stock-muted">{tr('A current quote is not available for this listing.')}</p>}
+  </>;
 }
 
-function StockMarketOwner({ c }) {
+export default function StocksMarket({ c, dark = false }) {
+  return <StockMarketOwner key={c.session?.user?.id || 'guest'} c={c} dark={dark} />;
+}
+
+function StockMarketOwner({ c, dark }) {
   const [connection, setConnection] = useState({ feed: null, generation: 0 });
   const changeFeed = feed => setConnection(previous => ({ feed, generation: previous.generation + 1 }));
-  return <StockMarketView key={connection.generation} c={c} stockFeed={connection.feed}
+  return <StockMarketView key={connection.generation} c={c} dark={dark} stockFeed={connection.feed}
     onConnect={key => changeFeed(createPrivateStockFeed(key))} onDisconnect={() => changeFeed(null)} />;
 }
 
-function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
+function StockMarketView({ c, dark, stockFeed, onConnect, onDisconnect }) {
   const getQuote = stockFeed?.loadStockQuote || loadStockQuote;
   const getHistory = stockFeed?.loadStockHistory || loadStockHistory;
   const saved = Array.isArray(c.prefs?.stockWatchlist) ? c.prefs.stockWatchlist : ['AAPL', 'MSFT', 'NVDA'];
@@ -211,8 +244,12 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
   const [range, setRange] = useState(90);
   const [lastUpdated, setLastUpdated] = useState(null);
   const requestId = useRef(0);
-  const [feedDisabled, setFeedDisabled] = useState(false);
+  const [feedDisabled, setFeedDisabled] = useState(isStockFeedDisabled);
   const feedOff = feedDisabled && !stockFeed;
+  // The apps keep the notice until TradingView confirms that they may show its prices too.
+  const chartMode = feedOff && !isNativeApp();
+  const listings = useStockListings(saved, chartMode);
+  const look = { language: c.lang?.code, dark };
   const enter = useMarketEntrance();
 
   const remember = useMarketDetail(selected?.symbol, () => setSelected(null));
@@ -278,7 +315,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
       const successes = rows.flatMap(row => row.data ? [row.data] : []);
       setWatchQuotes(successes.map(withSource));
       const failure = rows.find(row => ['private_stock_rate_limit', 'private_stock_key_rejected', 'private_stock_access_restricted', FEED_OFF].includes(row.error));
-      const off = failure?.error === FEED_OFF;
+      const off = failure?.error === FEED_OFF || (!successes.length && isStockFeedDisabled());
       setFeedDisabled(off);
       setError(off ? '' : failure ? stockError(failure.error) : successes.length ? '' : stockError());
       const newest = successes.filter(row => !row.stale && Number.isFinite(Date.parse(row.fetchedAt)))
@@ -365,6 +402,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
     </button>;
   };
   const latest = displayQuote?.currency;
+  const selectedListing = selected && chartMode && !unlisted ? listings.listingOf(selected.displaySymbol || selected.symbol, selected.exchange) : '';
 
   return (
     <>
@@ -373,7 +411,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
         className="market-header stocks-market-header"
         onBack={() => (selected ? setSelected(null) : c.go('Menu'))}
         right={
-          <div className="stock-update-header">
+          !chartMode && <div className="stock-update-header">
             {!feedOff && <div className="stock-update-copy" role="status" aria-live="polite" aria-atomic="true">
               <span>{tr('Last Update')}</span>
               <time dateTime={lastUpdated || undefined}>{formatStocksLastUpdate(lastUpdated)}</time>
@@ -389,7 +427,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
           </div>
         }
       />
-      {feedOff && <MarketNotice title={tr('Stock prices are off')} text={stockError(FEED_OFF)} />}
+      {feedOff && !chartMode && <MarketNotice title={tr('Stock prices are off')} text={stockError(FEED_OFF)} />}
       {supportsPrivateStockFeed() && <StockDataConnection connected={!!stockFeed} onConnect={onConnect} onDisconnect={onDisconnect} />}
       {selected ? (
         <section className="stock-detail">
@@ -397,8 +435,8 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
           <div className="card stock-detail-card" data-enter="0">
             <div className="stock-identity"><StockLogo symbol={selected.symbol}/><span>
               <strong>{companyName(selected)}</strong>
-              <small>{selected.displaySymbol || selected.symbol}{selected.exchange ? ' · ' + selected.exchange : ''}</small>
-            </span></div>
+              <small><Ticker>{selected.displaySymbol || selected.symbol}</Ticker>{selected.exchange ? ' · ' + selected.exchange : ''}</small>
+            </span>{chartMode && trackButton(selected.symbol, companyName(selected))}</div>
             {!feedOff && <strong className="stock-detail-price">
               {unlisted ? tr('Not publicly listed') : selectedLoading ? tr('Loading quote…') : formatLicensedQuotePrice(displayQuote?.price, displayQuote?.currency)}
             </strong>}
@@ -408,9 +446,14 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
             {displayQuote && <p className="stock-muted">{[displayQuote.provider, displayQuote.currency,
               !stockFeed && displayQuote.timestamp, displayQuote.stale && tr('Cached')].filter(Boolean).join(' · ')}</p>}
             {!!stockFeed && displayQuote?.timestamp && <p className="stock-muted">{tr('Market Data close')}{' · '}<time dateTime={displayQuote.timestamp}>{displayQuote.timestamp}</time></p>}
+            {chartMode && !selectedListing && !listings.pending && <p className="stock-muted" role="status">{unlisted ? tr('Not publicly listed') : tr('A current quote is not available for this listing.')}</p>}
             {!unlisted && !feedOff && !selectedLoading && !displayQuote && <p className="stock-muted" role="status">{detailError ? stockError(detailError) : tr('A current quote is not available for this listing.')}</p>}
-            <button type="button" className="wide-button stock-track" onClick={() => toggle(selected.symbol)}><Icon name="star" filled={saved.includes(selected.symbol)} size={17} />{saved.includes(selected.symbol) ? tr('Remove from watchlist') : tr('Add to watchlist')}</button>
+            {!chartMode && <button type="button" className="wide-button stock-track" onClick={() => toggle(selected.symbol)}><Icon name="star" filled={saved.includes(selected.symbol)} size={17} />{saved.includes(selected.symbol) ? tr('Remove from watchlist') : tr('Add to watchlist')}</button>}
           </div>
+          {chartMode && selectedListing && <div className="card stock-live" data-enter="1">
+            <StockPriceFrame src={priceChartUrl({ listing: selectedListing, name: companyName(selected) }, look)} height={CHART_HEIGHT}
+              title={tr('{name} price chart from TradingView', { name: companyName(selected) })} page={chartPage(selectedListing)} />
+          </div>}
           {!unlisted && !feedOff && <div className="card stock-detail-card" data-enter="1">
             <MarketChart key={selected.symbol + ':' + range} className="stock-chart" points={points} locale={c.lang?.locale} busy={historyBusy}
               label={tr('Historical stock price chart')} formatValue={value => formatLicensedQuotePrice(value, latest)}
@@ -436,7 +479,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                     <button type="button" className="stock-open stock-search-detail"
                       data-open={'find-' + (item.id || item.symbol)} onClick={event => open(event, { ...item, displaySymbol: item.symbol, symbol: item.id || item.symbol })}>
                       <StockLogo symbol={item.symbol}/>
-                      <span className="stock-row-main"><strong>{item.name}</strong><small>{[item.symbol, item.exchange, item.country].filter(Boolean).join(' · ')}</small></span>
+                      <span className="stock-row-main"><strong>{item.name}</strong><small><Ticker>{item.symbol}</Ticker>{[item.exchange, item.country].filter(Boolean).map(part => ' · ' + part)}</small></span>
                     </button>
                     {trackButton(item.id || item.symbol)}
                   </div>
@@ -447,14 +490,14 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
           </section>
           <section className="stock-section" {...enter(1)}>
             <div className="mk-title stock-section-title"><h2>{tr('My Watchlist')}</h2><small>{tr('{count} tracked', { count: saved.length })}</small></div>
-            <div className="card mk-list">
+            {chartMode && ordered.length > 0 ? <WatchlistPrices symbols={saved} listings={listings} look={look} onOpen={open} /> : <div className="card mk-list">
               {ordered.map(item => {
                 const name = companyName(item);
                 const priced = Number.isFinite(item.price);
                 return <button type="button" className="stock-row stock-open stock-watch-row" key={item.symbol} data-open={'watch-' + item.symbol} onClick={event => open(event, item)}>
                   <StockLogo symbol={item.symbol}/>
                   <span className="stock-row-main"><strong>{name}</strong>
-                    <small>{[name !== item.symbol && item.symbol, item.exchange, item.stale && tr('Cached')].filter(Boolean).join(' · ')}</small></span>
+                    <small>{[name !== item.symbol && <Ticker key="ticker">{item.symbol}</Ticker>, item.exchange, item.stale && tr('Cached')].filter(Boolean).map((part, index) => index ? [' · ', part] : part)}</small></span>
                   {priced ? <span className="stock-row-price"><strong>{formatLicensedQuotePrice(item.price, item.currency)}</strong>
                     <small className={'mk-move ' + moveTone(item.changePercent)}>{formatStockMove(item.changePercent)}</small></span>
                     : loading ? <span className="stock-row-price is-loading" aria-hidden="true"><i /><i /></span>
@@ -463,7 +506,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
               })}
               {!ordered.length && <p className="stock-muted">{tr('Search for a company and add it to your watchlist.')}</p>}
               {error && <div className="stock-error"><p className="stock-muted" role="status">{error}</p><button type="button" className="mk-text-button" onClick={() => refresh(true)} disabled={loading}>{tr('Try again')}</button></div>}
-            </div>
+            </div>}
           </section>
           <section className="stock-section stock-top-global" aria-label={tr('Top 100 global companies by market capitalization')} {...enter(2)}>
             <div className="mk-title stock-section-title"><h2>{tr('Top 100 Global Stocks')}</h2><small>{tr('100 companies')}</small></div>
@@ -474,7 +517,7 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
                     aria-label={tr('View {name} {symbol} stock details', { name: item.name, symbol: item.symbol })}>
                     <span className="stock-global-rank">{item.rank}</span>
                     <StockLogo symbol={item.symbol}/>
-                    <span className="stock-row-main"><strong>{item.name}</strong><small>{item.symbol}</small></span>
+                    <span className="stock-row-main"><strong>{item.name}</strong><small><Ticker>{item.symbol}</Ticker></small></span>
                   </button>
                   {!stockFeed && !feedOff && <GlobalStockPrice symbol={item.symbol} onQuote={noteDirectoryQuote} unlisted={item.symbol === 'SPCX'} />}
                   {trackButton(item.symbol, item.name)}
@@ -487,7 +530,8 @@ function StockMarketView({ c, stockFeed, onConnect, onDisconnect }) {
               {tr('Market-cap ranking snapshot: {date}', { date: new Date(TOP_GLOBAL_STOCKS_SNAPSHOT + 'T12:00:00Z').toLocaleDateString(c.lang?.locale,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) })}
               {!feedOff && ' · ' + (stockFeed ? tr('Open a company to load its closing prices.') : tr('Quotes load as you browse; delayed or unavailable listings show —.'))}
             </p>
-            <p>{tr('Market data may be delayed depending on exchange permissions and your provider plan. Last Update reflects the latest successful quote retrieval. MOVO does not execute trades.')}</p>
+            <p>{chartMode ? tr('Prices and charts come from TradingView and may be delayed or from the last close. TradingView receives your network address and the companies shown, never your MOVO records. MOVO does not execute trades.')
+              : tr('Market data may be delayed depending on exchange permissions and your provider plan. Last Update reflects the latest successful quote retrieval. MOVO does not execute trades.')}</p>
             <a href={TOP_GLOBAL_STOCKS_SOURCE} target="_blank" rel="noreferrer noopener">{tr('Source')}: companiesmarketcap.com</a>
           </section>
         </>

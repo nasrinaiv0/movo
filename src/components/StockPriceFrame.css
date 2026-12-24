@@ -1,0 +1,12 @@
+/* TradingView's frame sits on MOVO's card. The placeholder has the frame's size, so nothing moves when prices arrive. */
+.movo-app .stock-frame { position: relative; min-width: 0; }
+.movo-app .stock-frame > iframe { display: block; width: 100%; height: 100%; border: 0; background: none; color-scheme: normal; opacity: 1; transition: opacity .25s ease-out; }
+.movo-app .stock-frame.is-loading > iframe { opacity: 0; }
+.movo-app .stock-frame-wait { position: absolute; inset: 0; display: block; overflow: hidden; }
+.movo-app .stock-frame-wait > span { display: flex; align-items: center; gap: 12px; height: 60px; padding-inline: 16px; }
+.movo-app .stock-frame-wait i { flex: 0 0 auto; width: 62px; height: 12px; border-radius: 6px; background: var(--field); }
+.movo-app .stock-frame-wait i:first-child { width: 36px; height: 36px; border-radius: 50%; }
+.movo-app .stock-frame-wait i:last-child { width: 48px; margin-inline-start: auto; }
+.movo-app .stock-frame-wait.is-chart { border-radius: 14px; background: var(--field); }
+.movo-app.movo-app main .stock-frame-credit { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--accent-ink, var(--accent)); font-size: max(13px, calc(13px * var(--font-scale, 1))); font-weight: 650; }
+@media (prefers-reduced-motion: reduce) { .movo-app .stock-frame > iframe { transition: none; } }
