@@ -1,6 +1,6 @@
 # Gliding choices and squashing switches
 
-24 December 2026 · Claude · `feat/pill-glide-toggle-squash-20261224` · based on [#523](https://github.com/nasrinaiv0/movo/pull/523)
+24 December 2026 · Claude · `feat/pill-glide-toggle-squash-20261224` · merged together with the stock prices in [#523](https://github.com/nasrinaiv0/movo/pull/523)
 
 The owner asked for a "pill glide" on all fitting buttons and a "toggle squash" on all switches.
 
@@ -45,4 +45,4 @@ None affected. No new text, request, permission or stored value.
 
 ## Rollback
 
-Revert the merge. No data or settings change.
+Reverting the merge of #523 also takes away the stock prices. To undo only this, revert commit `4383dba7`, which stays in the history of #523. No data or settings change.

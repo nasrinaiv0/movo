@@ -46,4 +46,4 @@ The iPhone and Android apps show what they showed before. TradingView's general 
 
 ## Rollback
 
-Revert the merge, or promote the previous production deployment. Stocks goes back to "prices unavailable". Watchlists are not rewritten.
+Revert the merge, or promote the previous production deployment. Since 25 December the merge also holds the [pill glide and toggle squash](2026-12-24-pill-glide-toggle-squash.md), so both go back together. Stocks goes back to "prices unavailable". Watchlists are not rewritten.
