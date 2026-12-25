@@ -1,3 +1,7 @@
+## 2026-12-25 — Galaxy mascots chase a paper plane
+
+Claude · branch `ui/galaxy-chase-20261225` · [What changed, rules, checks and rollback](engineering/updates/2026-12-25-galaxy-chase.md). The twelve existing galaxy drawings run after a paper plane, moved by a small C++ engine. Home shows the Aries pop-up instead of the pencil and pause buttons, the characters blink, and the unused 3D ram is gone. #523 is merged and live; build 1.0.31 was accepted for internal TestFlight.
+
 ## 2026-12-24 — Gliding choices and squashing switches
 
 Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion. It is merged together with the stock prices in [#523](https://github.com/nasrinaiv0/movo/pull/523), so main needs one Mac test run instead of two.

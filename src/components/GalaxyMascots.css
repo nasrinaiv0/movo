@@ -1,5 +1,13 @@
 /* Use the standard avatar grid area. The enlarged artwork has no pedestal, filter or extra header row. */
 .gx-orbit { display: contents; }
+.gx-home { grid-area: avatar; position: relative; }
+/* The ram's own pop-up. It starts beside the character, so the legs stay in view while it runs. */
+.movo-app .home-header .gx-home > .ram-bubble { top: calc(100% - 14px); left: calc(100% - 6px); max-width: min(230px, calc(100vw - 134px)); }
+.movo-app[dir="rtl"] .home-header .gx-home > .ram-bubble { left: auto; right: calc(100% - 6px); }
+.movo-app .home-header .gx-home > .ram-bubble.is-open { display: block; }
+/* The chase needs room for the plane around the character. It is only a picture: nothing moves aside for it. */
+.gx-home > .gx-performance { inset: -26px -64px -26px -26px; z-index: 2; }
+.movo-app[dir="rtl"] .gx-home > .gx-performance { inset: -26px -26px -26px -64px; }
 .gx-portrait {
   display: block; flex: none; aspect-ratio: 1; position: relative; isolation: isolate;
   user-select: none; pointer-events: none; transition-property: none; image-rendering: auto;
@@ -8,10 +16,15 @@
   position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden;
 }
 .gx-portrait .gx-drawing > img {
-  display: block; position: absolute; height: 200%; max-width: none; max-height: none;
+  display: block; position: absolute; max-width: none; max-height: none;
   object-fit: fill; border-radius: 0; transition: none;
 }
+/* The closed eyes lie over the calm drawing, exactly where they were painted (FACE in scripts/galaxy-mascots/finish.py). */
+.gx-blink { position: absolute; z-index: 1; left: 34.375%; top: 21.875%; width: 50%; height: 28.125%; overflow: hidden; opacity: 0; }
+.gx-portrait .gx-blink > img { display: block; position: absolute; max-width: none; max-height: none; border-radius: 0; transition: none; }
 .gx-drawing > svg { width: 54%; height: 54%; }
+/* The pose that is left fades out over the new one. */
+.gx-leaving { position: absolute; inset: 0; z-index: 1; }
 .gx-portrait > svg.gx-costume {
   position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none;
 }
@@ -35,7 +48,7 @@
 .movo-app .home-header.has-galaxy .gx-play {
   --gx-size: 100px;
   --gx-inset: 11px;
-  grid-area: avatar; position: relative; width: 100px; height: 80px; padding: 0;
+  display: block; position: relative; width: 100px; height: 80px; padding: 0;
   color: inherit; background: transparent; border: none; touch-action: manipulation;
   box-shadow: none; cursor: pointer; overflow: visible; border-radius: 18px;
 }
@@ -46,26 +59,11 @@
 }
 .movo-app[dir="rtl"] .gx-track { left: -3px; right: calc(var(--gx-size) - var(--gx-inset)); }
 .gx-travel { position: absolute; inset: 0; }
-.gx-perch { position: absolute; inset: auto auto 0 0; width: var(--gx-size); }
+.gx-perch { position: absolute; inset: auto auto 0 0; width: var(--gx-size); isolation: isolate; }
 .gx-perch .gx-portrait { width: 100%; transform-origin: 50% 94%; }
-.gx-tools {
-  grid-area: hello; position: absolute; z-index: 2; inset-inline-start: 0; align-self: center;
-  display: flex; width: max-content; max-width: 100%; align-items: center; gap: 2px;
-}
-.gx-tools button {
-  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px;
-  min-height: 44px; width: 44px; border-radius: 22px; border: none; background: var(--card-solid);
-  color: var(--text); cursor: pointer; font: inherit; font-size: 13px; padding: 0;
-}
-.gx-tools button span { display: none; }
-.gx-orbit:has(.gx-tools) + .home-greeting { opacity: 0; }
 .gx-orbit button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
 @media (min-width: 580px) {
   .movo-app .home-header.has-galaxy .gx-play { --gx-size: 112px; width: clamp(140px, 19vw, 215px); height: 88px; }
-}
-@media (min-width: 900px) {
-  .gx-tools .gx-change { width: auto; max-width: min(220px, 73%); padding-inline: 14px; }
-  .gx-tools .gx-change span { display: block; overflow-wrap: anywhere; }
 }
 @media (max-width: 379px) {
   .movo-app.movo-app .screen > .screen-header.home-header.has-galaxy {
@@ -99,22 +97,23 @@
 }
 .gx-picker { display: grid; gap: 12px; min-width: 0; }
 .gx-stage {
-  display: flex; align-items: center; justify-content: center; gap: 8%;
-  margin: 0; padding: 15px 10px 8px; border-radius: 23px; overflow: hidden;
+  height: clamp(168px, 22svh, 208px); margin: 0; border-radius: 23px; overflow: hidden;
   background: linear-gradient(100deg, #1016331c, #080521ac), var(--gx-scene) center / cover no-repeat #19152f; color: white; isolation: isolate; position: relative;
 }
-.gx-stage .gx-preview { position: relative; width: min(48%, 17dvh, 160px); min-width: 92px; }
-.gx-stage .gx-portrait { width: 100%; }
+/* The runner needs the width. The name stands in the corners, above the plane's highest turn. */
+.gx-stage > :is(.gx-chase, .gx-preview) { position: absolute; inset: 30px 0 6px; margin-inline: auto; max-width: 460px; }
+.gx-stage .gx-preview .gx-portrait { height: 92%; width: auto; margin: 0 auto; top: 6%; }
+.gx-stage .gx-preview::before { left: 50%; width: 92px; margin-left: -46px; }
 .gx-stage .gx-stars { position: absolute; inset-inline: 0 auto; width: 52%; height: 94%; z-index: -1; opacity: .54; }
-.gx-stage figcaption { display: grid; justify-items: center; gap: 4px; max-width: 45%; text-shadow: 0 2px 6px #160a33; }
-.gx-stage figcaption svg { width: 32px; height: 32px; color: #ffe39b; }
-.gx-stage strong { font-size: clamp(16px, 4.8vw, 23px); overflow-wrap: anywhere; text-align: center; }
-.gx-stage figcaption span { color: #dffaff; border-radius: 20px; background: #211d59db; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.gx-stage figcaption {
+  position: absolute; z-index: 3; inset: 10px 12px auto; display: flex; align-items: center; gap: 6px; text-shadow: 0 1px 4px #160a33;
+}
+.gx-stage figcaption svg { flex: none; width: 20px; height: 20px; color: #ffe39b; }
+.gx-stage strong { min-width: 0; font-size: 17px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.gx-stage figcaption span { flex: none; margin-inline-start: auto; color: #dffaff; border-radius: 20px; background: #211d59db; padding: 3px 9px; font-size: 11.5px; font-weight: 700; }
 .gx-poses, .gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .gx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.gx-poses { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-.gx-poses button { grid-column: span 3; }
-.gx-poses button:nth-child(n+5) { grid-column: span 4; }
+.gx-poses { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .gx-poses button, .gx-grid button {
   position: relative; min-width: 0; min-height: 44px; border-radius: 14px; font: inherit; cursor: pointer;
   font-weight: 690; font-size: 13px; color: var(--text); background: var(--field); border: 1px solid transparent;
@@ -125,7 +124,8 @@
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
   font-size: 11px; color: white; background: radial-gradient(ellipse at 50% 38%, #5f469c, #22194d 60%, #181237);
 }
-.gx-grid .gx-portrait { width: min(100%,82px); overflow: hidden; }
+.gx-grid .gx-portrait { width: min(100%,78px); overflow: hidden; }
+.gx-picker .gx-actions { margin-top: 2px; }
 .gx-grid .gx-koi { width: 26%; height: 19%; left: 37%; }
 .gx-grid button > svg { position: absolute; inset-inline-end: 2px; top: 2px; background: #221446; border-radius: 50%; padding: 3px; box-sizing: content-box; }
 .gx-grid button[aria-pressed=true] { border-color: #e2cbff; box-shadow: inset 0 0 12px #8e76ff, 0 0 0 2px #8458e7; }
@@ -135,17 +135,28 @@
   .movo-app .movo-mascot-sheet .chip-row > button[data-chip] { padding-inline: 9px; }
 }
 /* Pose changes always switch to a separate illustration, including the seated and airborne anatomy. */
+.gx-perch[data-performing="true"] { visibility: hidden; }
+.gx-perch[data-performing="true"] .gx-koi { visibility: visible; opacity: 0; }
 .gx-perch[data-pose="sit"] .gx-portrait { transform: scale(.91); }
 @media (prefers-reduced-motion: no-preference) {
   .gx-orbit[data-moving=true] .gx-travel { transition: transform .54s cubic-bezier(.35,0,.5,1); }
+  :is(.gx-orbit,.gx-stage)[data-moving=true] .gx-blink { animation: gx-blink 7.6s linear infinite; }
+  .gx-koi { transition: opacity .3s linear; }
+  .gx-leaving { animation: gx-leave .16s linear both; }
   .gx-orbit[data-moving=true] .gx-perch[data-pose="jump"] .gx-portrait,
-  .gx-stage[data-moving=true] .gx-portrait[data-expression="jump"] { animation: gx-jump .54s both; }
-  .gx-orbit[data-moving=true] .gx-perch[data-pose="surprised"] { animation: gx-anticipate .17s ease-out; }
+  .gx-stage[data-moving=true] .gx-preview .gx-portrait[data-expression="jump"] { animation: gx-jump .54s both; }
+  .gx-orbit[data-moving=true] .gx-perch[data-pose="surprised"][data-chase="false"] { animation: gx-anticipate .17s ease-out; }
   .gx-orbit[data-moving=true] .gx-perch[data-pose="sit"] .gx-portrait { animation: gx-settle .62s ease-out; }
   .gx-orbit[data-moving=true] .gx-perch:is([data-pose="happy"],[data-pose="calm"]) .gx-portrait { animation: gx-breathe 4.8s ease-in-out infinite; }
-  .gx-stage[data-moving=true] .gx-portrait:not([data-expression="jump"]) { animation: gx-peek .36s ease-out; }
+  .gx-stage[data-moving=true] .gx-preview .gx-portrait:not([data-expression="jump"]) { animation: gx-peek .36s ease-out; }
   .gx-grid button:active, .gx-poses button:active { transform: scale(.97); }
 }
+/* Once, and a little later twice. A blink is shorter than a sixth of a second. */
+@keyframes gx-blink {
+  0%, 33% { opacity: 0; } 33.5%, 34.8% { opacity: 1; } 35.5%, 86% { opacity: 0; } 86.5%, 87.6% { opacity: 1; }
+  88.2%, 90% { opacity: 0; } 90.5%, 91.6% { opacity: 1; } 92.3%, 100% { opacity: 0; }
+}
+@keyframes gx-leave { to { opacity: 0; } }
 @keyframes gx-peek { 0% { transform: translateY(5px) rotate(-3deg); } 65% { transform: translateY(-2px) rotate(.8deg); } }
 @keyframes gx-anticipate { 0% { transform: translateY(0); } 75%,100% { transform: translateY(3px); } }
 @keyframes gx-jump {

@@ -167,6 +167,8 @@ Home shows Aries, MOVO’s soft cream ram with curled horns, fluffy wool, little
 
 Home → mascot → **Plush Zodiac** previews all 12 signs with Calm, Happy and Concerned expressions. Plush Aries is included on every plan. Gold subscribers can also use Taurus, Gemini, Cancer and Leo. Pro+ retains the full collection. Once equipped, a plush portrait reacts to the same Home spending moods as classic Aries. The same plush pictures appear in the widgets and on the Characters card styles. Portraits are bundled with the app, and reduced motion keeps every expression visible without movement.
 
+**Galaxy Zodiac** (Platinum) has eight expressions for each of its 12 signs. In Run the character chases a paper plane; a tap on the mascot on Home starts it too. A C++ engine compiled to WebAssembly moves the existing drawings (`motion-engine/`).
+
 ## Motion
 
 Motion is calm by design: no device vibration, no overshooting "bounce" springs, no breathing or pulsing orb. Transitions use a single smooth ease-out curve.
