@@ -20,10 +20,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 FOLDER = 'src/assets/galaxy-zodiac'
 SOURCE = '904ed70a8f6333c8f9ec41a57a321c13420f02c3'   # the last commit with the untouched drawings
-CELL, STEP = 512, 320
+CELL, STEP, SIDE = 512, 320, 256
 CALM, JUMP = 0, 5
 GROUND = 488.
 EDGE = 8
+UNDER = 28       # how far a leg reaches up under the clothes
 
 _spec = importlib.util.spec_from_file_location('cuts', HERE / 'cuts.py')
 _cuts = importlib.util.module_from_spec(_spec)
@@ -226,6 +227,46 @@ def strip(sheet, cut):
     return place(size, x), {'size': round(size, 3), 'steps': steps}
 
 
+def parts(sheet, cut):
+    """The layers the C++ engine moves: the body without its legs, the hem that hangs in front of them, and one whole leg."""
+    jump, calm = lift(clean(pose(sheet, JUMP))), lift(clean(pose(sheet, CALM)))
+    legs = np.maximum(shape(cut['back'], 2), shape(cut['far'], 2))
+    hem = cut['hem']
+    front = shape(hem + [(hem[-1][0], 250), (hem[0][0], 250)])[..., None]
+    left = whole(jump * (1 - legs[..., None] * (1 - front)), legs)
+    (top, bottom), colour, line = cut['lining']
+    inner = shape(top + curve(bottom))
+    y = np.mgrid[0:CELL, 0:CELL][0]
+    light = np.interp(y, (min(p[1] for p in top), max(p[1] for p in bottom)), (.62, 1.12))[..., None]
+    fill = np.dstack([np.array(colour) / 255 * light, np.ones((CELL, CELL))]).clip(0, 1)
+    edge = np.dstack([np.ones((CELL, CELL, 3)) * np.array(line) / 255, np.ones((CELL, CELL))])
+    core = ndimage.gaussian_filter((ndimage.distance_transform_edt(inner > .5) > 3.2).astype(np.float32), .7)
+    body = over(left, over(fill * core[..., None], edge * inner[..., None]))
+    joint, thick = cut['turn'][1], cut['hip'][1]
+    # The leg goes on for a bit above its hip. The hem hides that end, so the leg can slide and turn under it.
+    end = (joint[0], joint[1] - UNDER)
+    leg = longer(calm * shape(cut['step'], 1)[..., None], *cut['full'], end)
+    leg = outlined(jointed(leg, end, thick), line)
+    top_row = int(min(cut['hips'][0][1], cut['hips'][1][1])) - 2 * UNDER - thick - 12
+    veil = jump * front
+    veil[:top_row] = 0
+    out = np.zeros((CELL, CELL + SIDE, 4), np.float32)
+    out[:, :CELL] = body
+    boxes, down = {}, 0
+    for name, art in (('front', veil), ('leg', leg)):
+        rows, cols = np.where(art[..., 3].max(1) > .01)[0], np.where(art[..., 3].max(0) > .01)[0]
+        x, y, w, h = cols[0] - 2, rows[0] - (0 if name == 'front' else 2), cols[-1] - cols[0] + 5, rows[-1] - rows[0] + 5
+        assert w <= SIDE and down + h <= CELL, (name, w, h)
+        out[down:down + h, CELL:CELL + w] = art[y:y + h, x:x + w]
+        boxes[name] = [int(v) for v in (CELL, down, w, h, x, y)]
+        down += h + 6
+    sole = np.where(leg[..., 3].max(1) > .5)[0].max()
+    foot = np.where(leg[sole - 6, :, 3] > .5)[0]
+    rig = {'head': cut['head'], 'watch': cut['watch'], 'feet': cut['feet'], 'hips': cut['hips'], 'joint': joint, 'thick': thick,
+           'sole': int(sole), 'heel': int(foot[0]), 'toe': int(foot[-1]), **boxes}
+    return Image.fromarray((drop(out) * 255 + .5).astype(np.uint8), 'RGBA'), rig
+
+
 def small(im, size):
     planes = [np.asarray(Image.fromarray(im[..., i].astype(np.float32), 'F').resize((size, size), Image.LANCZOS)) for i in range(4)]
     return drop(np.dstack(planes).clip(0, 1))
@@ -250,8 +291,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('signs', nargs='*')
     parser.add_argument('--out', default=str(ROOT / FOLDER))
+    parser.add_argument('--parts', action='store_true')
     args = parser.parse_args()
     out = pathlib.Path(args.out)
+    if args.parts:
+        book = ROOT / 'src/lib/galaxyRigs.json'
+        rigs = json.loads(book.read_text()) if book.exists() else {}
+        for sign in args.signs or CUTS:
+            sheet, rigs[sign] = parts(original(f'galaxy-{sign}.webp'), CUTS[sign])
+            save(sheet, out / f'galaxy-parts-{sign}.webp', 90)
+        rows = [f'  {json.dumps(sign)}: {json.dumps(rigs[sign])}' for sign in CUTS if sign in rigs]
+        book.write_text('{\n' + ',\n'.join(rows) + '\n}\n')
+        raise SystemExit
     book = ROOT / 'src/lib/galaxyRunSteps.json'
     known = json.loads(book.read_text()) if book.exists() else {}
     for sign in args.signs or CUTS:

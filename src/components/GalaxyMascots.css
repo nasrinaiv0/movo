@@ -1,9 +1,9 @@
 /* Use the standard avatar grid area. The enlarged artwork has no pedestal, filter or extra header row. */
 .gx-orbit { display: contents; }
 .gx-home { grid-area: avatar; position: relative; }
-/* The ram's own pop-up, beside a wider character. */
-.movo-app .home-header .gx-home > .ram-bubble { top: calc(100% - 12px); left: 58px; }
-.movo-app[dir="rtl"] .home-header .gx-home > .ram-bubble { left: auto; right: 58px; }
+/* The ram's own pop-up. It starts beside the character, so the legs stay in view while it runs. */
+.movo-app .home-header .gx-home > .ram-bubble { top: calc(100% - 14px); left: calc(100% - 6px); max-width: min(230px, calc(100vw - 134px)); }
+.movo-app[dir="rtl"] .home-header .gx-home > .ram-bubble { left: auto; right: calc(100% - 6px); }
 .movo-app .home-header .gx-home > .ram-bubble.is-open { display: block; }
 .gx-portrait {
   display: block; flex: none; aspect-ratio: 1; position: relative; isolation: isolate;
@@ -118,7 +118,8 @@
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
   font-size: 11px; color: white; background: radial-gradient(ellipse at 50% 38%, #5f469c, #22194d 60%, #181237);
 }
-.gx-grid .gx-portrait { width: min(100%,82px); overflow: hidden; }
+.gx-grid .gx-portrait { width: min(100%,78px); overflow: hidden; }
+.gx-picker .gx-actions { margin-top: 2px; }
 .gx-grid .gx-koi { width: 26%; height: 19%; left: 37%; }
 .gx-grid button > svg { position: absolute; inset-inline-end: 2px; top: 2px; background: #221446; border-radius: 50%; padding: 3px; box-sizing: content-box; }
 .gx-grid button[aria-pressed=true] { border-color: #e2cbff; box-shadow: inset 0 0 12px #8e76ff, 0 0 0 2px #8458e7; }
