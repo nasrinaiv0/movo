@@ -195,12 +195,14 @@ async function run(browser, { theme, language, fontSize, width, reduced }) {
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch();
   try {
-    const results = await Promise.all([
+    // One at a time: each page prepares its own glass, and without a graphics chip four at once hold up every frame.
+    const results = [];
+    for (const options of [
       { theme: 'light', language: 'en', fontSize: 'default', width: 390 },
       { theme: 'dark', language: 'ar', fontSize: 'default', width: 390 },
       { theme: 'light', language: 'en', fontSize: 'largest', width: 320 },
       { theme: 'light', language: 'en', fontSize: 'default', width: 390, reduced: true },
-    ].map(options => run(browser, options)));
+    ]) results.push(await run(browser, options));
     for (const { label, shots, errors } of results) {
       assert.deepEqual(errors, [], label);
       for (const shot of shots) fs.writeFileSync(path.join(output, `${label}-${shot.name}-${String(Math.round(shot.step * 100)).padStart(3, '0')}.png`), shot.image);

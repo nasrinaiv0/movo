@@ -17,13 +17,20 @@ experience the 100% refraction of uikit glass". The kit is `@moerat/liquid-glass
 - **Bottom bar.** A strip under the bar painted a veil of up to 78% and a blur over the page, and the glass drew that
   veil. It is removed once the bar's glass is on screen; the iPhone app has no such strip.
 - **Header buttons.** The buttons on the right of a page's header, and of Home and NasrinAI, share one glass capsule, 44px
-  high, as in `GlassChrome.swift`. Back stays a bare arrow. No icon moved and Home's header keeps its size.
+  high, as in `GlassChrome.swift`. Back stays a bare arrow. The capsule
+  ends where the cards below end; Home's header keeps its size.
 - **Sheets and alerts.** The page behind is dimmed and stays sharp. It used to be blurred by 8px.
 - **Hand-over.** The kit's `data-lg-entered` says that a frame was sent, not that a surface's picture has arrived. Parts
   keep their CSS look until `data-glass-drawn` is set, so nothing is bare in between.
 
 The numbers are changed by `scripts/liquid-glass-finish.cjs` after install, with a hash check of the original file.
 The iPhone app uses UIKit's own glass and is not affected: the engine and these styles are for web and Android only.
+
+- **Switches.** This branch's older switch rule stopped the knob's slide that has been live since #523. The knob slides and
+  squashes again, and still turns to glass while held. Found by `scripts/ui-qa/choice-motion.cjs`.
+- **Tab taps.** On the web a tab opened its page only after the next painted frame. While the graphics chip prepares the
+  glass, just after the start, no frame is painted, so the page came up to 2 s late in software WebGL. The tap now waits
+  60 ms at most (`afterPaint` in `lib/motion.js`). The Android app never waited.
 
 ## Where the engine cannot run
 
@@ -33,7 +40,10 @@ Liquid Glass or transparency switched off, the same capsule and sheets are drawn
 ## Checks
 
 Unit tests: which headers get a capsule, the hand-over, and the numbers in the installed package. Pictures in Chromium with
-software WebGL: phone, fold, tablet and desktop, light and dark, English and Arabic. **Not checked:** a real Android phone,
+software WebGL: phone, fold, tablet and desktop, light and dark, English and Arabic. The market and choice-motion
+browser checks pass; choice-motion now runs its four setups one after another, and the market check leaves out the glass's own
+shadow when it looks for cut-off content. `device-compatibility.cjs` passes its 39 checks in English, Arabic and the
+largest text; it asked for the strip under the bar and now accepts the bar's own glass covering it instead. The page kept 60 frames a second in software WebGL. **Not checked:** a real Android phone,
 Safari, frame rate and battery use.
 
 ## Rollback

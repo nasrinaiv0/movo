@@ -58,8 +58,8 @@
 .movo-app.movo-app[data-glass-engine] .confirm-dialog { border-radius: 34px; }
 .movo-app.movo-app.movo-app[data-glass-engine] .confirm-actions button { border-radius: 999px; }
 /* Switches and sliders: while a finger is on it, the thumb grows and turns into see-through glass over its own track,
-   then closes to white again. Plain CSS: a canvas for every switch in Settings would cost far more than it shows. */
-.movo-app.web-glass.glass-on button.toggle .toggle-track::after { transition: transform .28s cubic-bezier(.2, .75, .25, 1), background-color .2s ease-out, box-shadow .2s ease-out; }
+   then closes to white again. The slide and the squash on the way are Toggle.css's and lib/toggleSquash.js's own. Plain CSS: a canvas for every switch in Settings would cost far more than it shows. */
+.movo-app.web-glass.glass-on button.toggle .toggle-track::after { transition: translate .34s cubic-bezier(.2, .75, .25, 1), transform .2s ease-out, background-color .2s ease-out, box-shadow .2s ease-out; }
 .movo-app.web-glass.glass-on button.toggle:enabled:active { --thumb-scale: 1.36; }
 .movo-app.web-glass.glass-on button.toggle:enabled:active .toggle-track::after { background-color: rgba(255, 255, 255, .52); box-shadow: 0 4px 14px rgb(0 0 0 / .16); }
 .movo-app.web-glass.glass-on button.toggle[data-dragging] .toggle-track::after { transition: background-color .2s ease-out, box-shadow .2s ease-out; }
@@ -74,11 +74,11 @@
 /* The page runs sharp and unveiled under the bar, as in the iPhone app, so what the bar bends is the page itself. The strip stays
    until the bar's glass is on screen. */
 .movo-app.movo-app.web-glass.glass-on.layout-phone:not(.with-companion, .layout-right-rail) .bottom-fade:has(~ nav.bottom-nav[data-glass-drawn]) { display: none; }
-/* A header's buttons share one capsule, 44px high like the iPhone app's. The 4px at each end is taken outside the row, so
-   no icon moves. Without the engine the capsule is the browser's own frosted fill; with Liquid Glass off it is plain. */
+/* A header's buttons share one capsule, 44px high like the iPhone app's. It ends where the
+   cards below end. Without the engine the capsule is the browser's own frosted fill; with Liquid Glass off it is plain. */
 html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass :is(.screen-header:not(.home-header) > .header-actions:has(> :is(.round-button, .header-utility-group)), .home-header .home-utility-pill, .movo-ai-header-actions) {
   box-sizing: content-box; width: auto; height: 44px; flex: none; gap: 0 !important; column-gap: 0 !important;
-  padding-inline: 4px !important; margin-inline: -4px !important; border-radius: 999px;
+  padding-inline: 4px !important; margin-inline: -4px 0 !important; border-radius: 999px;
   background: var(--card-solid) !important;
 }
 html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on :is(.screen-header:not(.home-header) > .header-actions:has(> :is(.round-button, .header-utility-group)), .home-header .home-utility-pill, .movo-ai-header-actions) {
@@ -87,4 +87,8 @@ html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.
 }
 html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass :is(.screen-header > .header-actions, .movo-ai-header-actions) :is(.round-button, .movo-ai-open-site, .movo-ai-reset) { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass.glass-on [data-glass="header"][data-lg-surface][data-glass-drawn][data-glass-drawn][data-glass-drawn][data-glass-drawn] { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html:not(.ios-interface) .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.web-glass .home-header .home-utility-pill { margin-inline: -4px var(--home-pill-end, -2px) !important; }
+/* Home's header has its own side padding in each layout; this is what is left to the edge of the cards. */
+.movo-app.layout-phone:not(.layout-expanded) .home-header { --home-pill-end: 4px; }
+.movo-app.layout-phone.layout-cover:not(.layout-expanded) .home-header { --home-pill-end: 8px; }
 .movo-ai-header-actions { display: flex; align-items: center; gap: 10px; flex: none; }

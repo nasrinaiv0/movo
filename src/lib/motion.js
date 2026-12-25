@@ -16,6 +16,19 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 export function showInstantly(ms = 500) { instantUntil = now() + ms; }
 export function isInstant() { return now() < instantUntil; }
 
+const FRAME_PATIENCE = 60; // ms; a browser that is drawing at all has drawn a frame by then
+
+/**
+ * Runs `task` once the tapped control has been painted. The graphics chip can be too busy to paint at all, as while it
+ * prepares the glass just after the start; then `task` runs anyway, so a tap never waits for the picture.
+ */
+export function afterPaint(task) {
+  let done = false;
+  const run = () => { if (!done) { done = true; clearTimeout(late); task(); } };
+  const late = setTimeout(run, FRAME_PATIENCE);
+  requestAnimationFrame(() => setTimeout(run, 0));
+}
+
 /** Always show an exact amount on entry. Ease only between subsequent changes. */
 export function useCountUp(target, duration = 400) {
   const [value, setValue] = useState(target);

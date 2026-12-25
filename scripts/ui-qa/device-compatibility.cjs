@@ -147,6 +147,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.locator('.quick-add-option').filter({ hasText: 'NasrinAI' }).click();
     await page.locator('main[data-view="NasrinAI"]').waitFor();
     await record('expanded-chat', true);
+    // Judge a settled bar: the glass of a browser that can draw it arrives shortly after the page.
+    await page.locator('.movo-app:not([data-glass-engine]), nav.bottom-nav[data-glass-drawn]').first().waitFor({ state: 'attached', timeout: 15000 });
     const dockFrost = await page.evaluate(() => {
       const nav = document.querySelector('nav.bottom-nav');
       const bar = nav.getBoundingClientRect();
@@ -158,11 +160,17 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
           r.left < bar.left || r.right > bar.right || (i && targets[i - 1].right > r.left + 1))) return false;
       const scrim = getComputedStyle(document.querySelector('.movo-ai-chat'), '::after');
       if (!scrim.backgroundImage.includes('rgba(') || scrim.backgroundImage.includes('rgb(')) return false;
+      if (nav.hasAttribute('data-glass-drawn')) {
+        // The bar's own glass frosts and bends the page, as in the iPhone app; a strip would only veil what it bends.
+        const glass = nav.querySelector(':scope > canvas[data-lg-canvas]').getBoundingClientRect();
+        return css.display === 'none' && glass.left <= bar.left && glass.right >= bar.right && glass.top <= bar.top && glass.bottom >= bar.bottom &&
+          getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
+      }
       return box.width >= innerWidth - 1 && box.top <= bar.top && box.bottom >= innerHeight - 1 &&
         css.pointerEvents === 'none' && css.backdropFilter.includes('blur(') &&
         getComputedStyle(nav).backgroundColor.startsWith('rgba(') && getComputedStyle(nav).filter === 'none';
     });
-    assert.ok(dockFrost, 'Frost must cover the entire scrolling area behind and below navigation');
+    assert.ok(dockFrost, 'The navigation needs its own glass, or frost over the entire scrolling area behind and below it');
     assert.ok(await page.locator('.movo-ai-composer').evaluate(form => {
       const input = form.querySelector('textarea').getBoundingClientRect();
       const targets = Array.from(form.querySelectorAll('.movo-ai-circle'), el => el.getBoundingClientRect())

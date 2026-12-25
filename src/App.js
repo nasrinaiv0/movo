@@ -116,7 +116,7 @@ import { supportsAccountQr } from './lib/accountQrEligibility';
 import LoyaltySheet from './components/LoyaltySheet';
 import { isLoyaltyType, normalizeLoyaltyCard, visibleLoyaltyCards } from './lib/loyaltyCards';
 import { saveLocalAccountQr, getLocalAccountQr, removeLocalAccountQr, clearOwnedAccountQr } from './lib/accountQrLocalStore';
-import { canAnimate, revealChange, showInstantly } from './lib/motion';
+import { afterPaint, canAnimate, revealChange, showInstantly } from './lib/motion';
 import { clickEndsSlide, glideDockPill, holdDockPill, releaseDockPill, trackDockPill } from './lib/dockGlide';
 import { convert, loadRates, refreshRates, CURRENCIES, currencyName } from './lib/fx';
 import { LANGUAGES, detectLanguage, setLanguage, loadLanguage, t as tr } from './lib/i18n';
@@ -3703,7 +3703,7 @@ function App() {
       return;
     }
     // Preserve the browser's paint opportunity for the web glass effect.
-    requestAnimationFrame(() => setTimeout(() => go(target), 0));
+    afterPaint(() => go(target));
   };
   // Keep the same form and page mounted. Older browsers without modal-aware CSS use one pane.
   const companion = setupDone && !locked && view !== 'Sign in' && layout.companion &&
