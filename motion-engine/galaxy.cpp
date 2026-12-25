@@ -131,14 +131,7 @@ constexpr Stop FoxRoute[] = {
     {.38f, .22f}, {.42f, .16f}, {.46f, .08f}, {.51f, -.03f}, {.55f, -.115f}, {.60f, -.225f}, {.63f, -.255f}, {.65f, -.26f},
     {.67f, -.255f}, {.71f, -.23f}, {.75f, -.18f}, {.78f, -.135f}, {.82f, -.075f}, {.85f, -.036f}, {.88f, -.01f}, {.91f, 0}, {1, 0}};
 
-// Home. Heights are shares of the figure above its ground. The first number across is a share of the way that is free beside
-// the character for the long run, and of the figure for the lap on the spot.
-constexpr Stop HeroPlane[] = {
-    {0, 1.40f, 1.00f, 1}, {.07f, .84f, .93f, 1}, {.13f, .46f, .72f, 1}, {.17f, .32f, .50f, 1}, {.20f, .34f, .37f, 1}, {.25f, .54f, .46f, 1},
-    {.32f, .82f, .68f, 1}, {.385f, 1.03f, .66f, 1}, {.43f, 1.13f, .74f, 1}, {.46f, 1.11f, .93f, 1}, {.49f, .98f, 1.04f, -1}, {.545f, .66f, 1.05f, -1},
-    {.60f, .31f, 1.00f, 1}, {.67f, .01f, .74f, 1}, {.72f, -.15f, .62f, 1}, {.755f, -.21f, .74f, 1}, {.785f, -.15f, .95f, -1}, {.83f, .12f, 1.01f, -1},
-    {.89f, .52f, .98f, 1}, {1, 1.45f, 1.20f, 1}};
-constexpr Stop HeroRoute[] = {{0, 0}, {.175f, 0}, {.23f, .08f}, {.44f, .80f}, {.475f, .83f}, {.51f, .80f}, {.70f, .10f}, {.755f, 0}, {1, 0}};
+// Home: a lap round the character, in shares of the figure from the place where it stands.
 constexpr Stop PlayPlane[] = {
     {0, -.66f, .92f, 1}, {.05f, -.50f, .56f, 1}, {.12f, -.38f, .27f, 1}, {.18f, -.15f, .11f, 1}, {.24f, .11f, .08f, 1}, {.30f, .37f, .17f, 1},
     {.34f, .50f, .35f, 1}, {.38f, .53f, .58f, 1}, {.42f, .43f, .82f, -1}, {.47f, .16f, .94f, -1}, {.52f, -.13f, .93f, -1}, {.56f, -.38f, .78f, -1},
@@ -159,7 +152,6 @@ struct Scene {
 constexpr float Never = 9;
 const Scene Scenes[] = {
     {FoxPlane, FoxRoute, 5.8f, .08f, .915f, {.32f, .65f, Never}, Never, 0, true},
-    {HeroPlane, HeroRoute, 6.4f, .165f, .88f, {.475f, .775f, Never}, .81f, 0, false},
     {PlayPlane, PlayRoute, 5.0f, .11f, .87f, {.44f, .62f, Never}, .795f, .62f, false},
 };
 const Scene* scene = Scenes;
@@ -191,7 +183,7 @@ Index indices[MaxIndices];
 int vertexCount, indexCount;
 float report[16];
 
-struct Stage { float wide, high, figure, rest, ground, scale, room, hand; } stage;   // `hand` is -1 for a mirrored stage
+struct Stage { float wide, high, figure, rest, ground, scale, hand; } stage;   // `hand` is -1 for a mirrored stage
 
 // --- Triangles -----------------------------------------------------------------------------------------------------------
 int corner(Vec p, Vec uv, Colour c, float alpha) {
@@ -392,7 +384,7 @@ struct Runner {
 /// Shares of a way become places on the stage: the sheet has its own stage, Home is measured from where the character stands.
 Vec onStage(Vec p) {
     if (scene->loops) return {stage.wide * p.x, stage.high * p.y};
-    return {stage.hand * p.x * (scene->spirit > 0 ? stage.figure : stage.room), -p.y * stage.figure};
+    return {stage.hand * p.x * stage.figure, -p.y * stage.figure};
 }
 float lapAt(float seconds) { return scene->loops ? part(seconds / scene->lap) : within(seconds / scene->lap, 0, 1); }
 Sample planeAt(float seconds) {
@@ -422,7 +414,7 @@ float turningAt(float lap) {
 }
 /// 1 while it runs back on the far side of its round.
 float farness(float lap) {
-    if (scene->spirit > 0) return 0;
+    if (!scene->loops) return 0;
     const float gone = scene->turns[0], back = scene->turns[1];
     return ease(gone - .03f, gone + .05f, lap) - ease(back - .03f, back + .05f, lap);
 }
@@ -431,6 +423,9 @@ float leapAt(float lap) {
     const float u = (lap - scene->leap) / (scene->land - scene->leap);
     return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
 }
+
+/// It leaps as high as the stage allows, so that the head stays in the picture.
+float leapHeight() { return within(stage.ground / stage.scale - character.floor - 4, .06f * Cell, .30f * Cell); }
 
 float legLength() { return character.sole - character.joint.y; }
 float spotX(float lap) { return stage.rest + onStage(along(scene->route, lap).place).x; }
@@ -639,7 +634,7 @@ void run(float lap) {
     const float whole = legLength(), ankleHeight = .34f * whole;
     const float turning = turningAt(lap), up = leapAt(lap);
     const float rise = cosine(2 * Turn * (r.phase - (r.duty + .5f) / 2));
-    const float hop = .16f * whole * turning + .30f * Cell * up;
+    const float hop = .16f * whole * turning + leapHeight() * up;
     const float hipHeight = whole * mix(.97f, .865f, r.energy) + (.03f + .075f * r.energy) * whole * rise * r.energy + hop
         - whole * .8f * most(0, r.squash.value);
     const float ground = p.spot.y;
@@ -686,11 +681,11 @@ PAGE(order)() -> Index* { return indices; }
 /// 14 length of the scene in seconds
 PAGE(facts)() -> float* { return report; }
 
-/// Sets a scene: 0 the lap in the mascot sheet, 1 the long run on Home, 2 the lap on the spot. `figure` is the size of the
-/// drawing, `rest` and `ground` are where its feet stand, `room` is how far it can run, all in CSS pixels. `hand` is -1 to mirror.
-PAGE(begin)(int which, float wide, float high, float figure, float rest, float ground, float room, float hand) -> void {
+/// Sets a scene: 0 the endless lap in the mascot sheet, 1 the lap on the spot on Home. `figure` is the size of the
+/// drawing, `rest` and `ground` are where its feet stand, all in CSS pixels. `hand` is -1 to mirror.
+PAGE(begin)(int which, float wide, float high, float figure, float rest, float ground, float hand) -> void {
     scene = &Scenes[which];
-    stage = {wide, high, figure, rest, ground, figure / Cell, room, hand};
+    stage = {wide, high, figure, rest, ground, figure / Cell, hand};
     runner = {};
     report[14] = scene->lap;
 }

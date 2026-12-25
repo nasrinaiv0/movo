@@ -5,6 +5,9 @@
 .movo-app .home-header .gx-home > .ram-bubble { top: calc(100% - 14px); left: calc(100% - 6px); max-width: min(230px, calc(100vw - 134px)); }
 .movo-app[dir="rtl"] .home-header .gx-home > .ram-bubble { left: auto; right: calc(100% - 6px); }
 .movo-app .home-header .gx-home > .ram-bubble.is-open { display: block; }
+/* The chase needs room for the plane around the character. It is only a picture: nothing moves aside for it. */
+.gx-home > .gx-performance { inset: -26px -64px -26px -26px; z-index: 2; }
+.movo-app[dir="rtl"] .gx-home > .gx-performance { inset: -26px -26px -26px -64px; }
 .gx-portrait {
   display: block; flex: none; aspect-ratio: 1; position: relative; isolation: isolate;
   user-select: none; pointer-events: none; transition-property: none; image-rendering: auto;
@@ -129,17 +132,16 @@
   .movo-app .movo-mascot-sheet .chip-row > button[data-chip] { padding-inline: 9px; }
 }
 /* Pose changes always switch to a separate illustration, including the seated and airborne anatomy. */
-.gx-perch[data-facing="left"] > .gx-portrait { transform: scaleX(-1); }
-.gx-portrait[data-expression="run"] .gx-koi { opacity: 0; }
+.gx-perch[data-performing="true"] { visibility: hidden; }
+.gx-perch[data-performing="true"] .gx-koi { visibility: visible; opacity: 0; }
 .gx-perch[data-pose="sit"] .gx-portrait { transform: scale(.91); }
 @media (prefers-reduced-motion: no-preference) {
   .gx-orbit[data-moving=true] .gx-travel { transition: transform .54s cubic-bezier(.35,0,.5,1); }
-  .gx-orbit[data-moving=true] .gx-travel:has(> [data-pose="run"]) { transition: transform 1.05s cubic-bezier(.4,.1,.6,.9); }
+  .gx-koi { transition: opacity .3s linear; }
   .gx-leaving { animation: gx-leave .16s linear both; }
-  .gx-koi { transition: opacity .16s linear; }
   .gx-orbit[data-moving=true] .gx-perch[data-pose="jump"] .gx-portrait,
   .gx-stage[data-moving=true] .gx-preview .gx-portrait[data-expression="jump"] { animation: gx-jump .54s both; }
-  .gx-orbit[data-moving=true] .gx-perch[data-pose="surprised"] { animation: gx-anticipate .17s ease-out; }
+  .gx-orbit[data-moving=true] .gx-perch[data-pose="surprised"][data-chase="false"] { animation: gx-anticipate .17s ease-out; }
   .gx-orbit[data-moving=true] .gx-perch[data-pose="sit"] .gx-portrait { animation: gx-settle .62s ease-out; }
   .gx-orbit[data-moving=true] .gx-perch:is([data-pose="happy"],[data-pose="calm"]) .gx-portrait { animation: gx-breathe 4.8s ease-in-out infinite; }
   .gx-stage[data-moving=true] .gx-preview .gx-portrait:not([data-expression="jump"]) { animation: gx-peek .36s ease-out; }

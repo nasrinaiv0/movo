@@ -6,8 +6,9 @@ import { runWeather } from '../lib/mascotWeather';
 import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import Icon from './Icon';
-import GalaxyChase, { PaperPlane, Traces } from './GalaxyChase';
-import { GalaxyPortrait, Glyph, useRunSheet } from './GalaxyPortrait';
+import GalaxyChase from './GalaxyChase';
+import GalaxyPerformance, { useGalaxyCast } from './GalaxyPerformance';
+import { GalaxyPortrait, Glyph } from './GalaxyPortrait';
 import MascotBubble from './MascotBubble';
 import './GalaxyMascots.css';
 import './MascotTheme.css';
@@ -63,9 +64,10 @@ function useMotionAllowed() {
   return allowed;
 }
 
-// What the character does after a tap, in milliseconds from the start: [when, pose, how far along its track, facing].
+// A hop, in milliseconds from the start: [when, pose, how far along its track].
 const HOP = [[0, 'surprised'], [170, 'jump', 'x'], [715, 'happy'], [1520, 'rest']];
-const CHASE = [[0, 'surprised'], [600, 'run', 1], [1700, 'run', 0, 'left'], [2850, 'run', 'x'], [3800, 'jump'], [4350, 'happy'], [5150, 'rest']];
+// After the chase it is still happy for a moment, then it rests.
+const CAUGHT = [[0, 'happy'], [900, 'rest']];
 const HOPS = [.74, .52, .08, .36];
 
 // All coordinates are relative to the playable width, excluding the character
@@ -76,19 +78,18 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
   const orbit = useRef(null);
   const [action, setAction] = useState(null);
   const [destination, setDestination] = useState(.5);
-  const [facing, setFacing] = useState('right');
+  const [performing, setPerforming] = useState(false);
   const track = useRef(null);
   const autoStep = useRef(0);
   const motion = useMotionAllowed();
   const active = motion && !paused && !suspended;
   const allowed = can('premiumMascots');
-  const canRun = useRunSheet(sign, active && allowed);
+  const canRun = useGalaxyCast(sign, active && allowed);
   const [pose, setPose] = useState(expression);
 
   useEffect(() => {
     setAction(null);
     setPose(expression);
-    setFacing('right');
   }, [expression, sign.id, active]);
 
   useEffect(() => {
@@ -122,11 +123,12 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
       at(2000, () => setAction(null));
       return () => timers.forEach(clearTimeout);
     }
-    const plan = action.chase ? CHASE : HOP;
-    for (const [ms, next, x, way] of plan) at(ms, () => {
+    // The engine tells when the chase is over. Behind it the still drawing already takes the last pose.
+    if (action.chase) { setPose('surprised'); return undefined; }
+    const plan = action.caught ? CAUGHT : HOP;
+    for (const [ms, next, x] of plan) at(ms, () => {
       setPose(next === 'rest' ? (action.rest ? 'sit' : expression) : next);
-      setFacing(way || 'right');
-      if (x !== undefined) setDestination(x === 'x' ? action.x : x);
+      if (x) setDestination(action.x);
     });
     at(plan[plan.length - 1][0] + (action.rest ? 2780 : 480), () => setAction(null));
     return () => timers.forEach(clearTimeout);
@@ -141,6 +143,11 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
     setBubble(true);
   }
 
+  function finish(shown) {
+    setPerforming(false);
+    setAction(now => now && { ...now, chase: false, caught: shown });
+  }
+
   function dismiss() {
     setBubble(false);
     changeRef?.current?.focus({ preventScroll: true });
@@ -153,14 +160,15 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
         aria-label={tr('Play with {name}', { name: tr(sign.name) }) + ' · ' + tr(captions[pose])}>
         <span className="gx-track" ref={track} aria-hidden="true">
           <span className="gx-travel" style={{ transform: 'translateX(' + (destination*100) + '%)' }}>
-            <span className="gx-perch" data-pose={pose} data-facing={facing}>
+            <span className="gx-perch" data-pose={pose} data-chase={!!action?.chase} data-performing={performing && !!action?.chase}>
               <GalaxyPortrait sign={sign} pose={pose} soft />
-              {active && action?.chase && <><Traces /><PaperPlane /></>}
-              {pose === 'happy' && action && <Particles />}
+              {pose === 'happy' && action && !action.chase && <Particles />}
             </span>
           </span>
         </span>
       </button>
+      {active && action?.chase && <GalaxyPerformance sign={sign} scene={1} still={() => track.current.querySelector('.gx-portrait')}
+        onStart={() => { setPerforming(true); setPose('happy'); }} onEnd={finish} />}
       <MascotBubble open={bubble} message={message} onChange={() => { dismiss(); onChange(); }} />
     </div>
   </div>;

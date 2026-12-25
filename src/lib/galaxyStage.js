@@ -40,7 +40,7 @@ function program(gl) {
     gl.attachShader(made, shader);
   }
   gl.linkProgram(made);
-  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error('galaxy stage: ' + gl.getProgramInfoLog(made));
+  if (!gl.getProgramParameter(made, gl.LINK_STATUS)) throw new Error(`galaxy stage: ${gl.getProgramInfoLog(made)}`);
   return made;
 }
 
@@ -63,7 +63,7 @@ function picture(gl, image) {
  */
 export async function openGalaxyStage(canvas, { rig, sheet, parts, colours }) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: false, premultipliedAlpha: true, powerPreference: 'low-power' });
-  if (!gl) throw new Error('WebGL unavailable');
+  if (!gl) throw new Error(`galaxy stage: no WebGL 2`);
   const motion = await open();
   const memory = motion.memory.buffer;
   new Float32Array(memory, motion.traits(), 64).set(traits(rig, sheet, parts, colours));
@@ -85,13 +85,13 @@ export async function openGalaxyStage(canvas, { rig, sheet, parts, colours }) {
 
   return {
     facts,
-    begin({ scene = 0, width, height, figure, rest, ground, room = 0, mirrored = false, density }) {
+    begin({ scene = 0, width, height, figure, rest, ground, mirrored = false, density }) {
       const sharp = Math.min(MAX_DENSITY, density || 1);
       canvas.width = Math.round(width * sharp);
       canvas.height = Math.round(height * sharp);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(gl.getUniformLocation(shader, 'size'), width, height);
-      motion.begin(scene, width, height, figure, rest, ground, room, mirrored ? -1 : 1);
+      motion.begin(scene, width, height, figure, rest, ground, mirrored ? -1 : 1);
     },
     draw(seconds) {
       const count = motion.frame(seconds);
