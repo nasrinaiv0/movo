@@ -1,89 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PLAN_LABELS } from '../lib/planAccess';
 import { usePlan } from '../lib/PlanContext';
-import { GLYPHS } from '../lib/homeHero';
 import { galaxySigns as stars } from '../lib/mascotTheme';
 import { runWeather } from '../lib/mascotWeather';
 import { canAnimate } from '../lib/motion';
 import { t as tr } from '../lib/i18n';
 import Icon from './Icon';
-import PiscesKoi from './PiscesKoi';
-import { BonnetShapes, useZodiacCostume } from './ChristmasBonnet';
+import GalaxyChase, { PaperPlane, Traces } from './GalaxyChase';
+import { GalaxyPortrait, Glyph, useRunSheet } from './GalaxyPortrait';
+import MascotBubble from './MascotBubble';
 import './GalaxyMascots.css';
 import './MascotTheme.css';
-import angryA from '../assets/galaxy-zodiac/galaxy-angry-a.webp';
-import angryB from '../assets/galaxy-zodiac/galaxy-angry-b.webp';
-import angryC from '../assets/galaxy-zodiac/galaxy-angry-c.webp';
-import aries from '../assets/galaxy-zodiac/galaxy-aries.webp';
-import taurus from '../assets/galaxy-zodiac/galaxy-taurus.webp';
-import gemini from '../assets/galaxy-zodiac/galaxy-gemini.webp';
-import cancer from '../assets/galaxy-zodiac/galaxy-cancer.webp';
-import leo from '../assets/galaxy-zodiac/galaxy-leo.webp';
-import virgo from '../assets/galaxy-zodiac/galaxy-virgo.webp';
-import libra from '../assets/galaxy-zodiac/galaxy-libra.webp';
-import scorpio from '../assets/galaxy-zodiac/galaxy-scorpio.webp';
-import sagittarius from '../assets/galaxy-zodiac/galaxy-sagittarius.webp';
-import capricorn from '../assets/galaxy-zodiac/galaxy-capricorn.webp';
-import aquarius from '../assets/galaxy-zodiac/galaxy-aquarius.webp';
-import pisces from '../assets/galaxy-zodiac/galaxy-pisces.webp';
 
-const sprites = { aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces };
-const flushed = {
-  scorpio: [angryA,0], pisces: [angryA,1], leo: [angryA,2], virgo: [angryA,3],
-  aries: [angryB,0], taurus: [angryB,1], gemini: [angryB,2], cancer: [angryB,3],
-  libra: [angryC,0], sagittarius: [angryC,1], capricorn: [angryC,2], aquarius: [angryC,3],
-};
-const poses = ['calm', 'happy', 'concerned', 'surprised', 'sit', 'jump', 'angry'];
-const captions = ['Calm', 'Happy', 'Concerned', 'Surprised', 'Sitting', 'Jump', 'Angry'];
-// Per-sign crown and hair anchors in percent of a single sprite, measured at
-// the brim. Offset the accessory to leave the eyes and signature details clear.
-const outfitPins = {
-  aries: [55, 21, 30, 7], taurus: [53, 21, 30, 6], gemini: [66, 22, 27, 14],
-  cancer: [34, 23, 29, -13], leo: [63, 21, 29, 14], virgo: [65, 21, 29, 14],
-  libra: [37, 22, 28, -12], scorpio: [35, 23, 31, -16], sagittarius: [62, 22, 30, 14],
-  capricorn: [36, 21, 28, -13], aquarius: [64, 21, 28, 12], pisces: [34, 23, 27, -14],
-};
-function Outfit({ id, pose }) {
-  const active = useZodiacCostume();
-  if (!active || !outfitPins[id]) return null;
-  const [x, y, width, tilt] = outfitPins[id];
-  const brim = y + (pose === 'sit' ? 4 : pose === 'jump' && id !== 'aquarius' ? 2 : 0);
-  return <svg className="gx-costume" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-    <BonnetShapes positions={[[x, brim, width, tilt]]} />
-  </svg>;
-}
-
-// Each state is a separate drawing. Swapping a pose reuses the same local image.
-export function GalaxyPortrait({ sign, pose }) {
-  const angry = pose === 'angry';
-  const [sheet, frame] = angry ? flushed[sign.id] : [sprites[sign.id], Math.max(0, poses.indexOf(pose))];
-  const columns = angry ? 2 : 3;
-  // A first visit offline may not have this optional sheet yet. Keep the
-  // mascot control visible and retry on connectivity restoration.
-  const [missing, setMissing] = useState(null);
-  useEffect(() => {
-    if (!missing) return undefined;
-    const retry = () => setMissing(null);
-    window.addEventListener('online', retry);
-    return () => window.removeEventListener('online', retry);
-  }, [missing]);
-  return <span aria-hidden="true" className="gx-portrait" data-expression={pose}>
-    <span className="gx-drawing">
-      {missing === sheet ? <Glyph sign={sign}/> : <img key={sheet} src={sheet} draggable="false" alt=""
-        onError={() => setMissing(sheet)} style={{ width: columns * 100 + '%',
-          left: -(frame % columns) * 100 + '%', top: frame < columns ? 0 : '-100%' }} />}
-    </span>
-    {missing !== sheet && <Outfit id={sign.id} pose={pose} />}
-    {sign.id === 'pisces' && missing !== sheet && <PiscesKoi />}
-  </span>;
-}
-
-function Glyph({ sign }) {
-  return <svg viewBox="0 0 20 20" aria-hidden="true" width="22" height="22" fill="none"
-    stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-    <path d={GLYPHS[sign.id]} />
-  </svg>;
-}
+const captions = { calm: 'Calm', happy: 'Happy', concerned: 'Concerned', surprised: 'Surprised', sit: 'Sitting', jump: 'Jump', angry: 'Angry', run: 'Run' };
 
 function Constellation({ sign }) {
   return <svg className="gx-stars" viewBox="0 0 110 80" aria-hidden="true">
@@ -134,111 +63,121 @@ function useMotionAllowed() {
   return allowed;
 }
 
+// What the character does after a tap, in milliseconds from the start: [when, pose, how far along its track, facing].
+const HOP = [[0, 'surprised'], [170, 'jump', 'x'], [715, 'happy'], [1520, 'rest']];
+const CHASE = [[0, 'surprised'], [600, 'run', 1], [1700, 'run', 0, 'left'], [2850, 'run', 'x'], [3800, 'jump'], [4350, 'happy'], [5150, 'rest']];
+const HOPS = [.74, .52, .08, .36];
+
 // All coordinates are relative to the playable width, excluding the character
 // and buttons. No moving element can become the actual touch target.
-export function GalaxyCompanion({ sign, expression, onChange, changeRef, paused = false, onPause, suspended = false }) {
+export function GalaxyCompanion({ sign, expression, message, onChange, changeRef, paused = false, suspended = false }) {
   const { can } = usePlan();
-  const [controls, setControls] = useState(false);
+  const [bubble, setBubble] = useState(false);
   const orbit = useRef(null);
   const [action, setAction] = useState(null);
   const [destination, setDestination] = useState(.5);
+  const [facing, setFacing] = useState('right');
   const track = useRef(null);
   const autoStep = useRef(0);
   const motion = useMotionAllowed();
   const active = motion && !paused && !suspended;
+  const allowed = can('premiumMascots');
+  const canRun = useRunSheet(sign, active && allowed);
   const [pose, setPose] = useState(expression);
 
   useEffect(() => {
     setAction(null);
     setPose(expression);
+    setFacing('right');
   }, [expression, sign.id, active]);
 
   useEffect(() => {
-    if (!controls) return undefined;
-    const outside = event => { if (!orbit.current?.contains(event.target)) setControls(false); };
+    if (!bubble) return undefined;
+    const outside = event => { if (!orbit.current?.contains(event.target)) setBubble(false); };
     const hide = setTimeout(() => {
-      if (!orbit.current?.querySelector('.gx-tools:focus-within')) setControls(false);
+      if (!orbit.current?.querySelector('.ram-bubble:focus-within')) setBubble(false);
     }, 5800);
     document.addEventListener('pointerdown', outside);
     document.addEventListener('focusin', outside);
     return () => { clearTimeout(hide); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
-  }, [controls]);
+  }, [bubble]);
 
   useEffect(() => {
-    if (!active || action || controls || expression === 'concerned' || expression === 'angry') return undefined;
+    if (!active || action || bubble || expression === 'concerned' || expression === 'angry') return undefined;
     // Long quiet intervals. A budget warning always returns after play.
     const timer = setTimeout(() => {
-      const step = autoStep.current++ % 4;
-      setAction({ x: [.74, .52, .08, .36][step], rest: step % 2 === 0, idle: true });
+      const step = autoStep.current++;
+      setAction({ x: HOPS[step % 4], rest: step % 2 === 0, chase: canRun && step % 4 === 0 });
     }, 7500 + (sign.stars.length % 4) * 700);
     return () => clearTimeout(timer);
-  }, [active, action, controls, expression, sign]);
+  }, [active, action, bubble, canRun, expression, sign]);
 
   useEffect(() => {
     if (!action) { setPose(expression); return undefined; }
     const timers = [];
     const at = (ms, fn) => timers.push(setTimeout(fn, ms));
-    setPose('surprised');
-    if (active) {
-      at(170, () => { setDestination(action.x); setPose('jump'); });
-      at(715, () => setPose('happy'));
-      at(1520, () => setPose(action.rest ? 'sit' : expression));
-    } else {
+    if (!active) {
+      setPose('surprised');
       at(500, () => setPose('happy'));
+      at(2000, () => setAction(null));
+      return () => timers.forEach(clearTimeout);
     }
-    at(active && action.rest ? 4300 : 2000, () => { setAction(null); setPose(expression); });
+    const plan = action.chase ? CHASE : HOP;
+    for (const [ms, next, x, way] of plan) at(ms, () => {
+      setPose(next === 'rest' ? (action.rest ? 'sit' : expression) : next);
+      setFacing(way || 'right');
+      if (x !== undefined) setDestination(x === 'x' ? action.x : x);
+    });
+    at(plan[plan.length - 1][0] + (action.rest ? 2780 : 480), () => setAction(null));
     return () => timers.forEach(clearTimeout);
   }, [active, action, expression]);
 
-  if (!can('premiumMascots')) return null;
+  if (!allowed) return null;
   function play(event) {
-    if (!can('premiumMascots')) return;
     const {left, width} = track.current.getBoundingClientRect();
     const pointer = event.detail && width;
     const x = pointer ? (event.clientX < left + width / 2 ? 0 : 1) : destination < .5 ? 1 : 0;
-    setAction({ x: Math.abs(x - destination) < .25 ? 1 - x : x, rest: true });
-    setControls(true);
+    setAction({ x: Math.abs(x - destination) < .25 ? 1 - x : x, rest: true, chase: canRun });
+    setBubble(true);
   }
 
   function dismiss() {
-    setControls(false);
+    setBubble(false);
     changeRef?.current?.focus({ preventScroll: true });
   }
 
   return <div className="gx-orbit" data-moving={active} ref={orbit}
-    onKeyDown={event => { if (event.key === 'Escape') dismiss(); }}>
-    <button type="button" className="gx-play" ref={changeRef} onClick={play} aria-expanded={controls}
-      aria-label={tr('Play with {name}', { name: tr(sign.name) }) + ' · ' + tr(captions[poses.indexOf(pose)])}>
-      <span className="gx-track" ref={track} aria-hidden="true">
-        <span className="gx-travel" style={{ transform: 'translateX(' + (destination*100) + '%)' }}>
-          <span className="gx-perch" data-pose={pose}>
-            <GalaxyPortrait sign={sign} pose={pose} />
-            {pose === 'happy' && action && <Particles />}
+    onKeyDown={event => { if (event.key === 'Escape' && bubble) { event.stopPropagation(); dismiss(); } }}>
+    <div className="gx-home">
+      <button type="button" className="gx-play" ref={changeRef} onClick={play} aria-expanded={bubble}
+        aria-label={tr('Play with {name}', { name: tr(sign.name) }) + ' · ' + tr(captions[pose])}>
+        <span className="gx-track" ref={track} aria-hidden="true">
+          <span className="gx-travel" style={{ transform: 'translateX(' + (destination*100) + '%)' }}>
+            <span className="gx-perch" data-pose={pose} data-facing={facing}>
+              <GalaxyPortrait sign={sign} pose={pose} soft />
+              {active && action?.chase && <><Traces /><PaperPlane /></>}
+              {pose === 'happy' && action && <Particles />}
+            </span>
           </span>
         </span>
-      </span>
-    </button>
-    {controls && <div className="gx-tools">
-      <button type="button" className="gx-change" onClick={() => { dismiss(); onChange(); }}
-        aria-haspopup="dialog" aria-label={tr('Change {name} mascot', { name: tr(sign.name) })}>
-        <Icon name="edit" size={19}/><span>{tr('Change mascot')}</span>
       </button>
-      {motion && <button type="button" className="gx-pause" onClick={() => onPause(!paused)}
-        aria-label={paused ? tr('Play animation') : tr('Pause animation')}>
-        <Icon name={paused ? 'play' : 'pause'} size={17} />
-      </button>}
-    </div>}
+      <MascotBubble open={bubble} message={message} onChange={() => { dismiss(); onChange(); }} />
+    </div>
   </div>;
 }
+
+export { GalaxyPortrait };
 
 export function Particles() {
   return <span className="gx-sparks" aria-hidden="true"><i/><i/><i/><i/><i/><i/></span>;
 }
 
+const faces = ['run', 'calm', 'happy', 'sit', 'jump', 'surprised', 'concerned', 'angry'];
+
 export function GalaxyCollection({ equipped, onApply, onCancel, onOpenPlans, paused = false }) {
   const { can } = usePlan();
   const [sign, setSign] = useState(equipped || stars[0]);
-  const [pose, setPose] = useState('calm');
+  const [pose, setPose] = useState('run');
   const motion = useMotionAllowed();
   const allowed = can('premiumMascots');
   const current = sign === equipped;
@@ -246,21 +185,20 @@ export function GalaxyCollection({ equipped, onApply, onCancel, onOpenPlans, pau
     <figure className={'gx-stage habitat-' + sign.effect} data-moving={motion && !paused}>
       <Constellation sign={sign} />
       <Weather effect={sign.effect} paused={paused} />
-      <span className="gx-preview" data-pose={pose}>
-        <GalaxyPortrait key={sign.id} sign={sign} pose={pose}/>
-      </span>
+      {pose === 'run' ? <GalaxyChase key={sign.id} sign={sign} moving={motion && !paused} />
+        : <span className="gx-preview" data-pose={pose}><GalaxyPortrait key={sign.id} sign={sign} pose={pose} soft /></span>}
       <figcaption aria-live="polite">
         <Glyph sign={sign}/><strong>{tr(sign.name)}</strong>
         <span>{PLAN_LABELS.pro_plus}</span>
       </figcaption>
     </figure>
     <div className="gx-poses" role="group" aria-label={tr('Expressions')}>
-      {['calm', 'happy', 'sit', 'jump', 'concerned', 'surprised', 'angry'].map(value => <button type="button" key={value} data-face={value} aria-pressed={value === pose}
-        onClick={() => setPose(value)}>{tr(captions[poses.indexOf(value)])}</button>)}
+      {faces.map(value => <button type="button" key={value} data-face={value} aria-pressed={value === pose}
+        onClick={() => setPose(value)}>{tr(captions[value])}</button>)}
     </div>
     <div className="gx-grid" role="group" aria-label={tr('Galaxy Zodiac')}>
       {stars.map(item => <button type="button" key={item.id} data-galaxy-sign={item.id}
-        aria-pressed={item === sign} onClick={() => setSign(item)}>
+        aria-pressed={item === sign} onClick={() => { setSign(item); setPose('run'); }}>
         <GalaxyPortrait sign={item} pose="calm"/>
         <span>{tr(item.name)}</span>
         {item === equipped ? <Icon name="check" size={14}/> : !allowed && <Icon name="lock" size={12}/>}

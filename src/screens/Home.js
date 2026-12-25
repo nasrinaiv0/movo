@@ -219,9 +219,8 @@ export default function Home({ c, desktop = false }) {
       {!hoist && heroEdge}
       {!(hero && !hoist) && <ScrollEdge />}
       <ChristmasBonnetContext.Provider value={ramOn && costume === 'christmas'}>
-        {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression}
-          onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing}
-          paused={prefs.mascotPaused === true} onPause={value => setPref('mascotPaused', value)} />
+        {galaxy ? <GalaxyCompanion sign={galaxy} expression={ram.mood === 'angry' ? 'angry' : plushExpression} message={ramMessage}
+          onChange={openMascots} changeRef={mascotTrigger} suspended={!!mascotTab || periodSheet || editing} paused={prefs.mascotPaused === true} />
           : ramOn ? <RamMascot mood={ram.mood} message={ramMessage} onChangeMascot={openMascots} />
           : plush ? <button type="button" className="mascot plush-home-mascot" ref={mascotTrigger} aria-label={tr('Change {name} mascot', { name: tr(plush.name) })} aria-haspopup="dialog" onClick={openMascots}>
             <PlushPortrait key={plush.style + plushExpression} mascot={plush} expression={plushExpression} angry={ram.mood === 'angry'} lookAt blink={!mascotTab && !periodSheet} />
