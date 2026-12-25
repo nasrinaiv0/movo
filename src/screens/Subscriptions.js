@@ -5,6 +5,7 @@ import { formatDate, money, shown, currencySymbol } from '../lib/format';
 import { CATALOG, CYCLES, SUB_CATEGORIES, catalogFor, summarize, renewalsBetween, monthlyCost, toDay, dayDiff } from '../lib/subscriptions';
 import { evaluate } from '../lib/calc';
 import { BRAND_LOGOS } from '../lib/brandLogos';
+import BrandNotice from '../components/BrandNotice';
 import { t as tr } from '../lib/i18n';
 import BrandLogo from '../components/BrandLogo';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
@@ -56,8 +57,7 @@ export function SubIcon({ sub, size = 40 }) {
   return <BrandLogo name={sub.name} size={size} className="sub-icon has-logo fill" fallbackSrcs={known?.site ? [`https://${known.site}/favicon.ico`] : []} fallback={fallback} />;
 }
 
-/** Shown wherever brand marks appear. */
-export const BrandNotice = () => <p className="form-note brand-notice">{tr('Brand names and logos are trademarks of their respective owners and are shown only to identify each service. MOVO is not affiliated with, endorsed or sponsored by, or advertising for any of these companies.')}</p>;
+export { BrandNotice };
 
 export const whenLabel = (days) => (days === 0 ? tr('Today') : days === 1 ? tr('Tomorrow') : days === -1 ? tr('Yesterday') : days < 0 ? tr('{n} days ago', { n: -days }) : tr('in {n} days', { n: days }));
 

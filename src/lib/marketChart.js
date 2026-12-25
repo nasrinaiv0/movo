@@ -41,12 +41,13 @@ export function periodChange(points) {
   return points?.length > 1 && first > 0 && Number.isFinite(last) ? ((last - first) / first) * 100 : null;
 }
 
+export const isMarketDay = value => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
 /** A plain date is a market day and stays that day everywhere; a timestamp is shown in the person's time. */
 export function chartDate(value, locale) {
   const time = Date.parse(value);
   if (!Number.isFinite(time)) return '';
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  return new Intl.DateTimeFormat(locale || undefined, day
+  return new Intl.DateTimeFormat(locale || undefined, isMarketDay(value)
     ? { dateStyle: 'medium', timeZone: 'UTC' }
     : { dateStyle: 'medium', timeStyle: 'short' }).format(time);
 }
