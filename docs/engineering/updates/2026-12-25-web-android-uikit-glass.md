@@ -32,6 +32,8 @@ The iPhone app uses UIKit's own glass and is not affected: the engine and these 
 - **Tab taps.** On the web a tab opened its page only after the next painted frame. While the graphics chip prepares the
   glass, just after the start, no frame is painted, so the page came up to 2 s late in software WebGL. The tap now waits
   60 ms at most (`afterPaint` in `lib/motion.js`). The Android app never waited.
+- **Cloud Run image.** Its last stage installs the glass package too, so it now also receives `scripts/liquid-glass-finish.cjs`;
+  the install stopped without it. A test compares the install step with what the image copies. The live site is on Vercel.
 
 ## Where the engine cannot run
 
