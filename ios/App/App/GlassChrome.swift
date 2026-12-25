@@ -148,7 +148,7 @@ private final class TitleWash: UIView {
     }
 
     private func paint() {
-        let strength: [CGFloat] = [0.88, 0.88, 0.66, 0.3, 0.08, 0]
+        let strength: [CGFloat] = [0.94, 0.94, 0.7, 0.32, 0.08, 0]
         withoutAnimation { fade.colors = strength.map { color.withAlphaComponent($0).cgColor } }
     }
 

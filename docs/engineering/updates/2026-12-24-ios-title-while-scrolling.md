@@ -19,6 +19,8 @@ The title is drawn by iOS. `UIScrollView.topEdgeEffect` with the soft style blur
 
 iOS's own blur stays as it was. The web and Android headers are not touched.
 
+**25 December:** the first simulator picture ([#524](https://github.com/nasrinaiv0/movo/pull/524)) showed the title clearly, with a very faint trace of the row beside it (about 13 of 255 grey levels). The wash behind the title is now 94% instead of 88%, which should halve that trace. The next simulator picture must confirm it.
+
 ## Tests
 
 - Jest: the page colour is sent and follows a theme change; the wash is limited to pages with a title.

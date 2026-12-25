@@ -12,7 +12,7 @@ Claude · branch `fix/ios-header-title-20261224` · [What was wrong, what it wri
 
 ## 2026-12-24 — iPhone: page titles stay readable while scrolling
 
-Claude · branch `fix/ios-header-title-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-ios-title-while-scrolling.md). A row scrolled under a page title could be read through it. The page's own colour now fills in behind the title and fades out below it, without a line. Waiting for the iPhone simulator test.
+Claude · branch `fix/ios-header-title-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-ios-title-while-scrolling.md). A row scrolled under a page title could be read through it. The page's own colour now fills in behind the title and fades out below it, without a line. The iPhone simulator test passed on 25 December. After its picture, the colour behind the title became slightly stronger, because a faint trace of the row was left. That part waits for a new picture.
 
 ## 2026-12-24 — Crypto prices from a free public list
 
