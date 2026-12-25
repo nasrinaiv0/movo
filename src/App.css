@@ -11275,3 +11275,10 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:
 /* Automatic logging: one tap path per line in the trigger instructions (2026-12-24). */
 .movo-app .al-trigger span { display: block; }
 .movo-app .al-trigger span + span { margin-top: 8px; }
+
+/* On a narrow cover display with the largest text, the picked account's balance wraps instead of widening the sheet. */
+@container movo-transaction (max-width: 300px) {
+  .movo-app .tx-sheet .tx-accounts:not(.two) .acct-pick-text { grid-template-columns: minmax(0, 1fr); }
+  .movo-app .tx-sheet .acct-pick-availability { flex-wrap: wrap; }
+  .movo-app .tx-sheet .acct-pick-availability > span { white-space: normal; }
+}

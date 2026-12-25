@@ -66,20 +66,23 @@ function toMascot(file) {
 const SessionHome = React.lazy(()=>import('../companion/widgets/SessionHome'));
 // Keep the columns independent so a tall chart or long list of bills
 // never leaves a gap in its neighbour. EditableBoxes owns the actual widgets.
-function desktopHome(slots) {
+const composeHome = columns => function composed(slots) {
   const byId = Object.fromEntries(slots.map(slot => [slot.key, slot]));
   const { balance, summary, flow, recent, spending, planning, budgets, subscriptions, ...rest } = byId;
   return <>
     <div className="home-overview">{balance}{summary}</div>
     <div className="home-columns">
-      <div className="home-activity">{flow}{recent}{spending}</div>
-      <div className="home-planning">{planning}{budgets}{subscriptions}</div>
+      <div className="home-activity">{flow}{recent}{columns < 3 && spending}</div>
+      <div className="home-planning">{planning}{budgets}{columns < 3 && subscriptions}</div>
+      {columns > 2 && <div className="home-extra">{spending}{subscriptions}</div>}
     </div>
     {Object.values(rest)}
   </>;
-}
+};
 
-export default function Home({ c, desktop = false }) {
+const HOME_COLUMNS = { 2: composeHome(2), 3: composeHome(3) };
+
+export default function Home({ c, columns = 0 }) {
   const activity=usePersonal(c,'activities');
   const { show, setShow, stats, deltas, breakdown, recent, refDate, homeRefDate, homeMonthKey, setHomeMonthKey, homeYears = [], homeMonthStats, user, unread, go, prefs, setPref, txs, budgetList = [], plans = [] } = c;
   const [editing, setEditing] = useState(false);
@@ -212,7 +215,7 @@ export default function Home({ c, desktop = false }) {
     const hiddenBoxes = homeLayout.hidden || [];
     const firstBox = arrange(boxes.filter(b => b.node), homeLayout).find(b => !hiddenBoxes.includes(b.id));
     // Explicit layout choices (including full-width cards) always take precedence.
-    const useColumns = desktop && !homeLayout.order?.length && !hiddenBoxes.length && !Object.keys(homeLayout.sizes || {}).length;
+    const useColumns = columns > 1 && !homeLayout.order?.length && !hiddenBoxes.length && !Object.keys(homeLayout.sizes || {}).length;
     const hoist = !!hero && !editing && firstBox?.id === 'balance';
     const heroStyle = hero ? { '--hero-bg': hero.background, '--hero-glow': hero.glow || 'transparent' } : undefined;
     const header = <header className={`screen-header home-header${galaxy ? ' has-galaxy' : ''}${ramOn ? ' has-ram' : ''}${hero ? ' home-hero-ink' : ''}${hero && !hoist ? ` home-hero hero-${hero.kind}${heroTier}` : ''}`} style={hero && !hoist ? heroStyle : undefined} data-hero={hero && !hoist ? hero.id : undefined}>
@@ -246,7 +249,7 @@ export default function Home({ c, desktop = false }) {
         <div className={`box-slot size-${sizeOf(firstBox, homeLayout)}`}>{firstBox.node({ size: sizeOf(firstBox, homeLayout), style: styleOf(firstBox, homeLayout) })}</div>
       </div> : header}
       {!editing && show && !!activity?.id && <React.Suspense fallback={null}><SessionHome c={c}/></React.Suspense>}
-      <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? desktopHome : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
+      <EditableBoxes title={tr('Home')} boxes={boxes} compose={useColumns ? HOME_COLUMNS[columns] : undefined} layout={prefs.layouts?.home} editing={editing} skip={hoist ? ['balance'] : []} onEdit={startEditing} onDone={() => setEditing(false)} onChange={(l) => setPref('layouts', { ...(prefs.layouts || {}), home: l })} />
     </>;
     })()}
     {!editing && <button type="button" className="customize-button" onClick={startEditing}><Icon name="edit" size={16} /> {tr('Customize Home')}</button>}

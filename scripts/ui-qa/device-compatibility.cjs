@@ -25,7 +25,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await context.route('**/*', route => route.request().url().startsWith(base + '/') ? route.continue() : route.abort());
     await context.addInitScript(({ id, language, fontSize, legalAccepted, legalAcceptedRevision }) => {
       if (localStorage.getItem('movo.finance.vault.initialized.v1')) return;
-      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: Date.now(), legalAccepted, legalAcceptedRevision } }));
+      localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: { theme: 'light', language, fontSize, onboarded: true, tutorialSeen: true, planWelcomeSeen: true, logsSeenAt: new Date().toISOString(), legalAccepted, legalAcceptedRevision } }));
       localStorage.setItem('movo.local.accounts.v1', JSON.stringify([{ id, name: 'Synthetic adaptive cash', account_type: 'cash', opening_balance: 100.25, currency: 'PHP' }]));
     }, { id: account, language, fontSize, legalAccepted: LEGAL_ACCEPTANCE_DATE, legalAcceptedRevision: LEGAL_VERSION });
     const page = await context.newPage();
@@ -85,15 +85,19 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     }
     await page.setViewportSize({ width: 1060, height: 900 });
     await setSegments([{ left: 0, top: 0, width: 520, height: 900 }, { left: 540, top: 0, width: 520, height: 900 }]);
-    await page.locator('.layout-pane').waitFor();
+    await page.locator('.has-fold').waitFor();
     await record('vertical-hinge-draft', true);
     const controls = page.locator('nav.fold-nav');
-    assert.equal(await controls.count(), 1);
-    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
-    assert.equal((await page.locator('.layout-pane').boundingBox()).x, language === 'ar' ? 540 : 0);
+    assert.equal(await controls.count(), 0, 'Equal halves keep the bottom bar');
+    const draft = await dialog.boundingBox(), half = language === 'ar' ? 0 : 540;
+    assert.ok(draft.x >= half && draft.x + draft.width <= half + 520, `The sheet crosses the hinge: ${JSON.stringify(draft)}`);
+    assert.ok(await page.evaluate(() => [[.2, .3], [.2, .95], [.8, .3]].every(([x, y]) => document.elementFromPoint(innerWidth * x, innerHeight * y).closest('.sheet-backdrop'))), 'A dialog must block both halves');
     await setSegments([{ left: 0, top: 0, width: 500, height: 900 }, { left: 520, top: 0, width: 540, height: 900 }]);
     await record('larger-right-pane-draft', true);
+    // Halves of different sizes are not a book, so one safe pane holds the page and the other the menu.
     assert.equal((await page.locator('.layout-pane').boundingBox()).x, 520);
+    assert.equal(await controls.count(), 1);
+    assert.equal(await controls.isVisible(), false, 'A dialog must block both panels');
     await page.setViewportSize({ width: 900, height: 720 });
     await setSegments([{ left: 0, top: 0, width: 900, height: 350 }, { left: 0, top: 370, width: 900, height: 350 }]);
     await record('tabletop-draft', true);
@@ -119,11 +123,22 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     assert.ok(thread.x + thread.width <= input.x + 1 || input.x + input.width <= thread.x + 1, 'Tabletop input overlaps the thread');
     assert.ok(input.y + input.height <= 350, 'Tabletop input crosses the fold');
     await setSegments([{ left: 0, top: 0, width: 440, height: 720 }, { left: 460, top: 0, width: 440, height: 720 }]);
-    await page.locator('.fold-book').waitFor();
-    await page.waitForFunction(x => document.querySelector('nav.fold-nav')?.getBoundingClientRect().x === x, language === 'ar' ? 0 : 460);
-    assert.equal((await controls.boundingBox()).width, 440);
-    await controls.locator('[data-nav-target="Wallet"]').click();
+    // Folded like a book: a list and its record take one half each, the bar stays under the first and nothing crosses.
+    await page.locator('.has-fold').waitFor();
+    assert.equal(await page.locator('nav.fold-nav').count(), 0, 'A second menu fills the other half');
+    const bookBar = page.locator('nav.bottom-nav');
+    await bookBar.locator('[data-nav-target="Wallet"]').click();
     await page.locator('main[data-view="Wallet"]').waitFor();
+    await page.locator('.detail-column > .account-hub-sheet').waitFor();
+    const halves = await page.evaluate(() => Object.fromEntries([['list', 'main'], ['detail', '.detail-column'], ['bar', 'nav.bottom-nav']].map(([name, selector]) => {
+      const { left, right } = document.querySelector(selector).getBoundingClientRect(); return [name, [left, right]];
+    })));
+    const first = language === 'ar' ? 460 : 0, second = language === 'ar' ? 0 : 460;
+    for (const [name, half] of [['list', first], ['bar', first], ['detail', second]]) {
+      const inside = await page.evaluate(([selector, half]) => [...document.querySelectorAll(selector)].filter(e => e.getClientRects().length).every(e => { const box = e.getBoundingClientRect(); return box.left >= half - 1 && box.right <= half + 441; }),
+        [{ list: 'main .card, main button, main h1', bar: 'nav.bottom-nav', detail: '.detail-column .card, .detail-column button, .detail-column h2' }[name], half]);
+      assert.ok(inside, `Folded like a book, the ${name} crosses the fold: ${JSON.stringify(halves)}`);
+    }
     await record('book-wallet', true);
     await setSegments([]);
     await page.locator('.layout-pane').waitFor({ state: 'detached' });
@@ -200,7 +215,7 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
         window.visualViewport.dispatchEvent(new Event('resize'));
       }, visible);
       await page.locator('.keyboard-compact').waitFor();
-      await record('keyboard-chat-' + width);
+      await record('keyboard-chat-' + width, true);
       const compose = await page.locator('.movo-ai-composer').boundingBox();
       const prompt = await page.locator('.movo-ai-signin').boundingBox();
       assert.ok(compose.y >= 0 && compose.y + compose.height <= visible, 'Keyboard covers chat controls');
@@ -220,7 +235,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.locator('main[data-view="Home"]').waitFor();
     assert.ok(await page.locator('.home-header .header-action-buttons').isHidden(), 'UIKit must replace Home actions');
     await page.setViewportSize({ width: 636, height: 860 });
-    await page.locator('.layout-expanded').waitFor();
+    // Two halves of 318px are too narrow for the largest text, which gets the phone's single column.
+    await page.locator(fontSize === 'largest' ? '.movo-app:not(.layout-expanded)' : '.layout-expanded').waitFor();
     const ranges = page.locator('.flow-ranges button');
     await ranges.first().waitFor();
     assert.ok(await ranges.evaluateAll(items => items.every(item => {
@@ -249,12 +265,16 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       await page.setViewportSize(viewport);
       for (const name of ['Home', 'Wallet', 'Transactions', 'Menu']) {
         await page.getByTitle(label(name), { exact: true }).first().click();
-        await page.locator(`main[data-view="${name}"]`).waitFor();
+        // With room for two panes Menu is the list, and the page beside it is one of its own.
+        if (name === 'Menu' && viewport.width >= 768) {
+          await page.locator('.list-column h1').filter({ hasText: label('Menu') }).waitFor();
+          await page.locator('main[data-view="Profile"][data-preview]').waitFor();
+        } else await page.locator(`main[data-view="${name}"]`).waitFor();
         await record(name.toLowerCase() + '-' + viewport.width);
       }
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    // The native dock yields to the web dock only while Quick Add is open.
+    // Until UIKit's own bar and Quick Add are ready, the web dock has their exact place and size.
     const phoneDock = page.locator('nav.bottom-nav');
     const center = phoneDock.locator('[data-nav-target="NasrinAI"]');
     await phoneDock.waitFor();
@@ -264,7 +284,6 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       document.documentElement.style.setProperty('--ios-home-inset', '34px');
     });
     await center.click();
-    await page.evaluate(() => document.documentElement.classList.add('native-chrome'));
     const close = page.locator('.quick-add-toggle');
     await close.waitFor();
     await record('ios-quick-add', true);
@@ -290,6 +309,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
       const plus = await close.boundingBox();
       assert.ok(Math.abs(plus.y + plus.height / 2 - nav.y - nav.height / 2) <= 1);
     }
+    await page.evaluate(() => document.documentElement.classList.add('native-chrome'));
+    assert.equal(await phoneDock.isVisible(), false, 'Two docks overlap once the native bar is up');
     await close.click();
     await close.waitFor({ state: 'detached' });
     await page.evaluate(() => document.documentElement.style.removeProperty('--ios-home-inset'));
@@ -307,7 +328,8 @@ const expectedBalance = new Intl.NumberFormat(language === 'ar' ? 'ar' : 'en-PH'
     await page.locator('main[data-view="Appearance"]').waitFor();
     await page.evaluate(() => document.documentElement.classList.remove('ios-interface', 'native-chrome'));
     await page.reload({ waitUntil: 'networkidle' });
-    await dismissLogs();
+    // The expense saved above is new since the last visit, so the summary opens once the launch screen has gone.
+    await page.locator('.rl-done').click();
     await page.getByTitle(label('Wallet'), { exact: true }).first().click();
     await page.waitForFunction(value => document.querySelector('main')?.textContent.includes(value), expectedBalance);
     assert.deepEqual(errors, []);

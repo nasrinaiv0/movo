@@ -8,12 +8,13 @@ import { ThemePicker } from './Settings';
 import { t as tr } from '../lib/i18n';
 import { maskEmail } from '../lib/emailPrivacy';
 import PlanBadge from '../components/PlanBadge';
+import StreakCard from '../components/StreakCard';
 import ReferralSheet from '../components/ReferralSheet';
 import { totalBalance } from '../lib/totalBalance';
 import { useConfirm } from '../components/ConfirmDialog';
 
 
-export default function Profile({ c }) {
+export default function Profile({ c, streak = false }) {
   const { show, stats, deltas, user, accountsByType, go, session, signOutNow, exportCsv } = c;
   const [referralOpen, setReferralOpen] = useState(false);
   // Each row follows the Total Balance rules (lib/totalBalance.js): open accounts only, a debit card linked to its bank
@@ -135,6 +136,7 @@ export default function Profile({ c }) {
     </div>
     {referralOpen && <ReferralSheet key={session?.user?.id || 'guest'} session={session} entitlement={c.entitlement} onPlanChanged={c.refreshEntitlement} onClose={() => setReferralOpen(false)} onSignIn={() => { setReferralOpen(false); go('Sign in'); }} notify={c.notify} />}
     <p className="fineprint">{tr('MOVO does not connect to your bank or read private Apple Pay history automatically. Only add records you choose to provide.')}</p>
+    {streak && <StreakCard streak={c.prefs?.streak || { count: 0, best: 0 }} plan={c.plan} />}
   </>;
 }
 

@@ -153,7 +153,7 @@
 .movo-app.layout-expanded .screen > .box-slot:is(.size-S, .size-M) { grid-column: auto; }
 .movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen > .box-slot:empty { display: none; }
 .movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop):not(.layout-dual) .screen[data-view="Home"] > .box-slot:is([data-box="balance"], [data-box="summary"]),
-.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop):not(.layout-dual) .screen[data-view="Wallet"] > .box-slot:is([data-box="cards"], [data-box="recent"]) {
+.movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop):not(.layout-dual) .screen[data-view="Wallet"] > .box-slot:is([data-box="types"], [data-box="recent"]) {
   grid-column: 1 / -1;
 }
 .movo-app:is(.layout-expanded, .layout-tablet, .layout-desktop) .screen .movo-ai-suggestions {
@@ -179,19 +179,19 @@
 
 /* Pair the cycle summary with three readable rows on open phones and small tablets. */
 @media (max-width: 949px) {
-  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary:has(.billing-cycle-summary) {
+  .movo-app:is(.layout-expanded, .layout-tablet):not(.narrow-page) .adaptive-transaction-summary:has(.billing-cycle-summary) {
     display: grid;
     grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
     gap: var(--page-gap);
     align-items: stretch;
   }
-  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary > .stat-grid {
+  .movo-app:is(.layout-expanded, .layout-tablet):not(.narrow-page) .adaptive-transaction-summary > .stat-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
     margin: 0;
   }
-  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary .stat-card {
+  .movo-app:is(.layout-expanded, .layout-tablet):not(.narrow-page) .adaptive-transaction-summary .stat-card {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -203,7 +203,7 @@
     height: auto;
     max-height: none;
   }
-  .movo-app:is(.layout-expanded, .layout-tablet) .adaptive-transaction-summary .billing-cycle-summary {
+  .movo-app:is(.layout-expanded, .layout-tablet):not(.narrow-page) .adaptive-transaction-summary .billing-cycle-summary {
     height: auto;
     max-height: none;
     margin: 0;

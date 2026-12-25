@@ -87,7 +87,7 @@
 .movo-app:is(.layout-tablet, .layout-desktop) .side-item:focus-visible { outline-offset: -3px; }
 
 /* Dashboard, market and settings panes share gaps and readable minimum column widths. */
-.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) .screen:is(
+.movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) .screen:is(
   [data-view="Home"], [data-view="Wallet"], [data-view="ExchangeRates"], [data-view="StocksMarket"]
 ) {
   display: grid;
@@ -175,10 +175,10 @@
 }
 
 @media (min-width: 950px) {
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) [data-view="ExchangeRates"] > :is(.fx-converter, .fx-market-section),
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) [data-view="StocksMarket"] > .stock-section { grid-column: auto; }
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) [data-view="ExchangeRates"] > :is(.fx-converter, .fx-market-section),
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) [data-view="StocksMarket"] > .stock-section { grid-column: auto; }
   .movo-app:is(.layout-tablet, .layout-desktop) [data-view="ExchangeRates"] > .fx-market-section { margin-block-start: 0; }
-  .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-transaction-summary:has(.billing-cycle-summary) {
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.narrow-page) .adaptive-transaction-summary:has(.billing-cycle-summary) {
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
     align-items: stretch;
@@ -337,7 +337,7 @@
 }
 
 @media (min-width: 1000px) {
-  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual) :is(
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.layout-dual, .narrow-page) :is(
     .adaptive-wallet-cards, .adaptive-subscription-calendar, .adaptive-crypto-market
   ) {
     display: grid;
@@ -349,13 +349,13 @@
     .adaptive-wallet-cards, .adaptive-subscription-calendar, .adaptive-crypto-market
   ) > * { min-width: 0; }
   .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-subscription-calendar .sub-list-head { margin-block-start: 0; }
-  .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-crypto-market { grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); }
+  .movo-app:is(.layout-tablet, .layout-desktop):not(.narrow-page) .adaptive-crypto-market { grid-template-columns: minmax(260px, .75fr) minmax(0, 1.25fr); }
   .movo-app:is(.layout-tablet, .layout-desktop) .adaptive-crypto-market .crypto-watchlist-items { grid-template-columns: 1fr; }
 }
 
 /* Align the amount, optional balance and category across full-width ledger rows. */
 @media (min-width: 1100px) {
-  .movo-app.layout-desktop [data-view="Transactions"] .tx-side {
+  .movo-app.layout-desktop:is(.is-wide, :not(.has-columns)) [data-view="Transactions"] .tx-side {
     display: grid;
     grid-template-columns: minmax(7rem, 1fr) minmax(7.5rem, 1.15fr) minmax(6.5rem, 1fr);
     align-items: center;

@@ -1,3 +1,7 @@
+## 2026-12-25 — Four layouts: desktop, tablet, fold phone and iPhone Duo
+
+Claude · branch `ui/device-layouts-20261225`, on top of the galaxy mascots · [Layouts, faults fixed, checks and rollback](engineering/updates/2026-12-25-device-layouts.md). Desktop gets a full sidebar and a permanent details pane, tablets an icon rail with list and details, open fold phones two halves over the bottom bar, and the iPhone Duo's second half a real record. Phones are unchanged. Not merged, and not tried on real foldables.
+
 ## 2026-12-25 — Galaxy mascots chase a paper plane
 
 Claude · branch `ui/galaxy-chase-20261225` · [What changed, rules, checks and rollback](engineering/updates/2026-12-25-galaxy-chase.md). The twelve existing galaxy drawings run after a paper plane, moved by a small C++ engine. Home shows the Aries pop-up instead of the pencil and pause buttons, the characters blink, and the unused 3D ram is gone. #523 is merged and live; build 1.0.31 was accepted for internal TestFlight.
