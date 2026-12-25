@@ -132,15 +132,16 @@ describe('native bridge startup and fallback', () => {
     jest.useFakeTimers();
     try {
       const app = document.querySelector('.movo-app');
-      app.style.cssText = '--accent-ink:#a8c5f2; --nav-tier:#d1a55e';
+      app.style.cssText = '--accent-ink:#a8c5f2; --nav-tier:#d1a55e; --bg: #f3f3f7';
       app.querySelector('header').insertAdjacentHTML('afterbegin', '<button class="back-button">Back</button>');
       stop = startNativeChrome(); await flush();
       expect(MovoNative.setChrome.mock.calls.at(-1)[0]).toMatchObject({
-        accent: '#d1a55e', top: { back: true, ink: '#a8c5f2' },
+        accent: '#d1a55e', top: { back: true, ink: '#a8c5f2', page: '#f3f3f7' },
       });
       app.style.setProperty('--accent-ink', '#f5cee1');
+      app.style.setProperty('--bg', '#0f0f0f');
       await flush(); jest.advanceTimersByTime(60); await flush();
-      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top.ink).toBe('#f5cee1');
+      expect(MovoNative.setChrome.mock.calls.at(-1)[0].top).toMatchObject({ ink: '#f5cee1', page: '#0f0f0f' });
     } finally {
       stop?.(); stop = null; jest.useRealTimers();
     }
@@ -661,6 +662,15 @@ describe("UIKit's blur under Home's header", () => {
     const chrome = read('GlassChrome.swift');
     expect(chrome).toContain('private var headerEdge: String? = "none"');
     expect(chrome).toContain('guard #available(iOS 26.0, *), let pageScroll, !barHidden || !fade else { return }');
+  });
+
+  test("a scrolled row cannot be read through the title: the page's colour fills in behind it", () => {
+    const swift = require('fs').readFileSync(require('path').join(process.cwd(), 'ios/App/App/GlassChrome.swift'), 'utf8');
+    expect(swift).toContain('titleWash.color = (top["page"] as? String)');
+    // Nothing at rest, where the scenery shows, and nothing on Home, which has its own header.
+    expect(swift).toContain('titleWash.show(headerEdge == nil ? (moved - 4) / 20 : 0)');
+    // It ends fully clear, so no line shows below the bar.
+    expect(swift).toContain('[0.88, 0.88, 0.66, 0.3, 0.08, 0]');
   });
 
   test('the native bar reads the setting and follows the page scroll', () => {

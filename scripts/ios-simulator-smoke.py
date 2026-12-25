@@ -560,28 +560,23 @@ def report_layout_conflicts(device_id, *, runner=run_command):
     print(f"::{kind} title=iPhone Duo layout::{detail}", flush=True)
 
 
-# How far a page got: WebKit's own words for each step, plus MOVO's when it opens the first page again.
-WEB_LOADING_EVENTS = (
-    "loadRequest", "didFinishLaunching", "didStartProvisionalLoad", "didCommitLoad", "didFinishLoadForFrame",
-    "didFailProvisionalLoad", "processDidTerminate", "launchProcessForReload", "opens its first page again",
-)
-
-
 def report_web_loading(device_id, *, runner=run_command):
-    """A page that stays white leaves no other trace of why (runs 51580763105 and 51357830144)."""
-    wanted = " OR ".join(f'eventMessage CONTAINS "{event}"' for event in WEB_LOADING_EVENTS)
+    """How far each page got, as a Debug build noted it (MovoWebView.recordPages): one line for each launch.
+
+    A page that stays white leaves no other trace of why (runs 51580763105 and 51357830144). The simulator's system log
+    was tried first and came back empty in all 11 runs that asked for it.
+    """
     try:
-        log = runner(["xcrun", "simctl", "spawn", device_id, "log", "show", "--last", "30m", "--style", "compact",
-                      "--predicate", f'process == "App" AND ({wanted})'], timeout=60)
-    except (SmokeFailure, OSError) as error:
-        print(f"::warning title=MOVO page loading::Not checked: {type(error).__name__}", flush=True)
+        container = runner(["xcrun", "simctl", "get_app_container", device_id, BUNDLE_ID, "data"], timeout=30).strip()
+        record = (Path(container) / "Documents" / "movo-pages.log").read_text(encoding="utf-8")
+    except (SmokeFailure, OSError, UnicodeError) as error:
+        print(f"::warning title=MOVO page loading::Not recorded: {type(error).__name__}", flush=True)
         return
-    # Compact style: date, time, level, process[pid:thread], (library), [subsystem:category], address, message.
-    steps = re.findall(r"^\S+ (\S+) +\w+ +(\w+\[\d+):\w+\] (?:\([^)]*\) )?(?:\[com\.apple\.[^\]]*\] )?"
-                       r"(?:0x[0-9a-f]+ - )?(.*)$", log, re.MULTILINE)
-    lines = [f"{moment} {process}] {message[:200]}" for moment, process, message in steps][-80:]
-    detail = "%0A".join(line.replace("%", "%25") for line in lines) or "nothing recorded"
-    print(f"::{'notice' if lines else 'warning'} title=MOVO page loading::{detail}", flush=True)
+    launches = [" | ".join(part.split("\n")).replace("%", "%25")[:600]
+                for part in re.split(r"^launch ", record, flags=re.MULTILINE) if part.strip()]
+    launches = [launch.strip(" |") for launch in launches][-40:]
+    print(f"::{'notice' if launches else 'warning'} title=MOVO page loading::"
+          + ("%0A".join(launches) or "nothing recorded"), flush=True)
 
 
 def report_duo_tools(device_id, *, runner=run_command):

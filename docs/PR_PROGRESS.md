@@ -1,3 +1,11 @@
+## 2026-12-25 — iPhone tests: the page record now records
+
+Claude · branch `fix/ios-header-title-20261224` · [What was wrong, what it writes now, checks and rollback](engineering/updates/2026-12-25-ios-page-record.md). The record added on 24 December for a white first page came back empty in all 11 simulator runs. Debug simulator builds now note each page's own state in a file, the way the layout record already works. Release builds are unchanged.
+
+## 2026-12-24 — iPhone: page titles stay readable while scrolling
+
+Claude · branch `fix/ios-header-title-20261224` · [Cause, change, checks and rollback](engineering/updates/2026-12-24-ios-title-while-scrolling.md). A row scrolled under a page title could be read through it. The page's own colour now fills in behind the title and fades out below it, without a line. Waiting for the iPhone simulator test.
+
 ## 2026-12-24 — Crypto prices from a free public list
 
 Claude · branch `feat/crypto-public-prices-20261224` · [Source, limits, checks and rollback](engineering/updates/2026-12-24-crypto-daily-prices.md). The Crypto market now shows one price a day for 60 coins, their daily change, charts up to a year, the portfolio and price alerts, with no key and no fee. The list has no market totals or rank, so those parts are left out. Prices turn off by themselves when the list stops for more than three days. CoinBeacon and Binance stay off until their display rights are confirmed. Not merged or released.

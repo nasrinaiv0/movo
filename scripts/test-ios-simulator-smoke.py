@@ -488,6 +488,8 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         release = found[0][1]
         self.assertNotIn("_killWebContentProcess", release)
         self.assertNotIn("-MovoEndFirstPage", release)
+        self.assertNotIn("_webProcessIdentifier", release)
+        self.assertNotIn("movo-pages.log", release)
         # The recovery itself is in every build, and it gives up.
         self.assertIn("guard backForwardList.currentItem == nil, let startURL else", release)
         self.assertIn("guard reopened < 3 else { return nil }", release)
@@ -496,48 +498,37 @@ class IosSimulatorSmokeTests(unittest.TestCase):
         self.assertIn('app.launchArguments = ["-MovoEndFirstPage"]', acceptance)
 
     def test_web_loading_says_how_far_the_page_got(self):
-        def report(runner):
-            output = io.StringIO()
-            with contextlib.redirect_stdout(output):
-                smoke.report_web_loading("iphone", runner=runner)
-            return output.getvalue()
+        with tempfile.TemporaryDirectory() as directory:
+            record = smoke.Path(directory) / "Documents" / "movo-pages.log"
+            record.parent.mkdir()
+            asked = []
 
-        asked = []
+            def report(runner=None):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    smoke.report_web_loading("iphone", runner=runner or (
+                        lambda args, timeout: asked.append(args) or directory + "\n"))
+                return output.getvalue()
 
-        def answer(args, timeout):
-            asked.append((args, timeout))
-            return ("Timestamp               Ty Process[PID:TID]\n"
-                    "2026-12-24 12:20:38.123 Df App[211:f3] [com.apple.WebKit:Loading] 0x1050 - [pageProxyID=7] "
-                    "WebPageProxy::loadRequest:\n"
-                    "2026-12-24 12:20:41.900 E  App[211:f3] (WebKit) [com.apple.WebKit:Process] 0x1 - [PID=0] "
-                    "WebProcessProxy::processDidTerminateOrFailedToLaunch: reason=100% Crash\n"
-                    "2026-12-24 12:20:41.910 Df App[211:f3] (Foundation) MOVO opens its first page again, try 1\n"
-                    "a wrapped line with nothing to say\n")
-        self.assertEqual(report(answer),
-                         "::notice title=MOVO page loading::"
-                         "12:20:38.123 App[211] [pageProxyID=7] WebPageProxy::loadRequest:%0A"
-                         "12:20:41.900 App[211] [PID=0] WebProcessProxy::processDidTerminateOrFailedToLaunch: "
-                         "reason=100%25 Crash%0A"
-                         "12:20:41.910 App[211] MOVO opens its first page again, try 1\n")
-        (args, timeout), = asked
-        self.assertEqual(args[:6], ["xcrun", "simctl", "spawn", "iphone", "log", "show"])
-        self.assertLessEqual(timeout, 60)
-        # Only MOVO's own process, never another app's pages.
-        self.assertTrue(args[-1].startswith('process == "App" AND ('))
-        for event in ("processDidTerminate", "didFinishLaunching", "didCommitLoad", "opens its first page again"):
-            self.assertIn(event, args[-1])
+            self.assertEqual(report(), "::warning title=MOVO page loading::Not recorded: FileNotFoundError\n")
+            self.assertEqual(asked, [["xcrun", "simctl", "get_app_container", "iphone", smoke.BUNDLE_ID, "data"]])
+            record.write_text("")
+            self.assertEqual(report(), "::warning title=MOVO page loading::nothing recorded\n")
+            record.write_text("launch 2026-12-25T02:00:00Z\n0.0s process 0, idle 0%, no page open\n"
+                              "0.4s process 41, loading 10%, no page open\n"
+                              "launch 2026-12-25T02:01:00Z\n0.0s process 0, idle 0%, no page open\n")
+            self.assertEqual(report(), "::notice title=MOVO page loading::"
+                             "2026-12-25T02:00:00Z | 0.0s process 0, idle 0%25, no page open | "
+                             "0.4s process 41, loading 10%25, no page open%0A"
+                             "2026-12-25T02:01:00Z | 0.0s process 0, idle 0%25, no page open\n")
+            # The end of a run says which launch failed.
+            record.write_text("".join(f"launch {number}\n0.0s process 0\n" for number in range(90)))
+            self.assertEqual(report().count("process 0"), 40)
+            self.assertIn("89 | 0.0s process 0", report())
 
-        self.assertEqual(report(lambda args, timeout: "Timestamp\n"),
-                         "::warning title=MOVO page loading::nothing recorded\n")
-        busy = report(lambda args, timeout: "".join(
-            f"2026-12-24 12:20:{n % 60:02}.000 Df App[1:2] [c:L] 0x1 - WebPageProxy::loadRequest: {n}\n" for n in range(500)))
-        self.assertEqual(busy.count("loadRequest"), 80)
-        # The end of a run says which launch failed.
-        self.assertIn("loadRequest: 499", busy)
-
-        def unavailable(args, timeout):
-            raise smoke.SmokeFailure("private path")
-        self.assertEqual(report(unavailable), "::warning title=MOVO page loading::Not checked: SmokeFailure\n")
+            def unavailable(args, timeout):
+                raise smoke.SmokeFailure("private path")
+            self.assertEqual(report(unavailable), "::warning title=MOVO page loading::Not recorded: SmokeFailure\n")
 
     def test_failed_assertions_are_repeated_as_one_annotation(self):
         with tempfile.TemporaryDirectory() as directory:
