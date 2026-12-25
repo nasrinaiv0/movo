@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { LensContext } from '../components/DockRefraction';
 import GlassLayer from './GlassLayer';
 import { glassEngineSupported } from './engine';
-import { mountGlass, pressTransform } from './layer';
+import { isDrawn, mountGlass, pressTransform } from './layer';
 
 // A stand-in for the package: it records which elements are glass and lets a test step a press by hand.
 function fakeKit() {
@@ -40,6 +40,32 @@ test('only the floating parts are glass, and buttons inside a sheet keep their f
   layer.destroy();
   expect(surfaces.size).toBe(0);
   expect(root.querySelector('[data-glass]')).toBeNull();
+});
+
+test('a header\'s buttons share one capsule; Back, a search field and an empty header stay bare', async () => {
+  const { kit, surfaces } = fakeKit();
+  root.innerHTML = '<main><header class="screen-header"><div><button class="round-button back-button">Back</button></div><h1>Wallet</h1><div class="header-actions" id="shared"><div class="header-utility-group"><button class="round-button">Find</button></div><button class="round-button">Add</button></div></header>'
+    + '<header class="screen-header"><div class="header-actions" id="empty"></div></header><header class="screen-header"><div class="header-actions" id="field"><input></div></header>'
+    + '<header class="screen-header home-header"><div class="header-actions"><div class="header-utility-group home-utility-pill" id="home"><button class="round-button">Find</button></div></div></header>'
+    + '<header class="movo-ai-chat-header"><div class="movo-ai-header-actions" id="chat"><button class="movo-ai-reset">New</button></div></header></main>';
+  const layer = mountGlass(kit, root);
+  expect([...surfaces.keys()].map(el => el.id).sort()).toEqual(['chat', 'home', 'shared']);
+  layer.destroy();
+});
+
+test('a part keeps its own look until its glass picture has arrived', async () => {
+  const { kit } = fakeKit();
+  const layer = mountGlass(kit, root), button = root.querySelector('button'), canvas = document.createElement('canvas');
+  canvas.setAttribute('data-lg-canvas', ''); button.prepend(canvas); // a canvas nothing was drawn into is 300 by 150
+  button.setAttribute('data-lg-entered', '');
+  await frame(); await frame();
+  expect(button.hasAttribute('data-glass-drawn')).toBe(false);
+  expect(isDrawn(button, 500)).toBe(true); // a browser that never reports the size still gets its glass
+  canvas.width = 178; canvas.height = 70;
+  await frame(); await frame();
+  expect(button.hasAttribute('data-glass-drawn')).toBe(true);
+  layer.destroy();
+  expect(button.hasAttribute('data-glass-drawn')).toBe(false);
 });
 
 test('an alert is glass, its layer behind is left out of the picture, and its buttons keep their fill', async () => {

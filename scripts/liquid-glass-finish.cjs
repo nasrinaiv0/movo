@@ -1,7 +1,7 @@
 'use strict';
-// MOVO's finish for @moerat/liquid-glass 0.1.0 (MIT). The owner's design rules are glass without rims, outlines or
-// colour fringes, and motion without bounce. The package has no option for either, so a few numbers are changed after
-// install. Every file is checked against its exact original first: any other version stops the build instead of being
+// MOVO's finish for @moerat/liquid-glass 0.1.0 (MIT). The owner's design rules are glass without rims, outlines,
+// colour fringes or added colour, with its refraction seen in full, and motion without bounce. The package has no option
+// for these, so a few numbers are changed after install. Every file is checked against its exact original first: any other version stops the build instead of being
 // half changed.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,6 +15,12 @@ const FILES = [
     sha256: 'ef162ebb3a85d9fd69e147f1b02766bc59c33f975bf4c531b1719a350fd39fd1',
     edits: [
       ['dispersion: .22', 'dispersion: 0'],
+      // The edge shows the bent page sharp instead of the frosted copy of it, so the refraction is seen in full.
+      ['light: {\n\t\tsharp: 0,\n\t\trimSharp: 0', 'light: {\n\t\tsharp: 0,\n\t\trimSharp: 1'],
+      ['dark: {\n\t\tsharp: 0,\n\t\trimSharp: 0', 'dark: {\n\t\tsharp: 0,\n\t\trimSharp: 1'],
+      // The glass keeps the page's own colours; the package strengthens them, which tinted a neutral bar.
+      ['saturation: 1.08', 'saturation: 1'],
+      ['saturation: 1.28', 'saturation: 1'],
       ['shine: .125,\n\t\tsheen: .075,\n\t\thairline: .34,', 'shine: 0,\n\t\tsheen: 0,\n\t\thairline: 0,'],
       ['shine: .17,\n\t\tsheen: .055,\n\t\thairline: .34,', 'shine: 0,\n\t\tsheen: 0,\n\t\thairline: 0,'],
       ['shine: i ? .21 : .15,\n\t\thairline: i ? .46 : .38,', 'shine: 0,\n\t\thairline: 0,'],

@@ -922,9 +922,11 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
     <header className="movo-ai-chat-header">
       <div className="movo-ai-avatar" aria-hidden="true"><NasrinMark size={24} state={busy ? phase : undefined} /></div>
       <div className="movo-ai-heading"><h1>{tr('NasrinAI')}</h1><p>{tr('Private financial copilot · MOVO')}</p></div>
-      <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
-      <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
-      <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      <div className="movo-ai-header-actions">
+        <a className="movo-ai-open-site" href="https://nasrinai.com" target="_blank" rel="noopener noreferrer" aria-label={tr('Open NasrinAI.com in a new tab')} title={tr('NasrinAI.com')}><Icon name="external" size={17} strokeWidth={2} /></a>
+        <button type="button" className="movo-ai-reset" onClick={threads.openHistory} disabled={chatBlocked || loading} aria-label={tr('Chat history')} title={tr('Chat history')}><Icon name="clock" size={18} strokeWidth={2} /></button>
+        <button type="button" className="movo-ai-reset" onClick={() => { reading.follow(); threads.startNew(true); }} disabled={chatBlocked} aria-label={tr('Start a new chat')} title={tr('Start a new chat')}><Icon name="plus" size={18} strokeWidth={2} /></button>
+      </div>
     </header>
     <div className="movo-ai-thread" role="log" aria-live="polite" aria-label={tr('Conversation')}>
       {loading && <span className="movo-ai-history-status" role="status"><span className="spinner" />{tr('Loading…')}</span>}

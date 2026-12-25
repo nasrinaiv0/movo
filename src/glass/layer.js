@@ -7,6 +7,17 @@ export function pressTransform(body, width, height) {
   return `translate3d(${x}px,${y}px,0) scale(${body.width / width},${body.height / height})`;
 }
 
+const UNDRAWN = [300, 150]; // the size of a canvas nothing has been drawn into yet
+const LONGEST_WAIT = 90; // frames; for a browser that does not report the drawn size on the page
+
+/** True once a surface's own picture is on the page. The kit's `data-lg-entered` only says that a frame was sent. */
+export function isDrawn(el, frames) {
+  if (!el.hasAttribute('data-lg-entered')) return false;
+  const before = el.previousElementSibling;
+  const canvas = el.querySelector(':scope > canvas[data-lg-canvas]') || (before?.matches('canvas[data-lg-canvas]') ? before : null);
+  return !canvas || canvas.width !== UNDRAWN[0] || canvas.height !== UNDRAWN[1] || frames > LONGEST_WAIT;
+}
+
 /**
  * Draws glass behind every part in the table, for as long as each part is on the page.
  * @returns {{ destroy(): void, scene: object }}
@@ -14,9 +25,20 @@ export function pressTransform(body, width, height) {
 export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PARTS } = {}) {
   const scene = kit.createGlassScene({ root, appearance, tintAmount, material: 'regular' });
   const held = new Map();
-  let frame = 0;
+  let frame = 0, look = 0;
 
-  const drop = (el, entry) => { entry.detach?.(); entry.surface.remove(); el.removeAttribute('data-glass'); };
+  const drop = (el, entry) => { entry.detach?.(); entry.surface.remove(); el.removeAttribute('data-glass'); el.removeAttribute('data-glass-drawn'); };
+  // Each part keeps its CSS look until its glass can be seen, so nothing is ever bare in between.
+  const lookForGlass = () => {
+    look = 0;
+    let waiting = false;
+    for (const [el, entry] of held) {
+      if (entry.drawn) continue;
+      if (el.hasAttribute('data-lg-entered')) entry.frames += 1;
+      if (isDrawn(el, entry.frames)) { entry.drawn = true; el.setAttribute('data-glass-drawn', ''); } else waiting = true;
+    }
+    if (waiting) look = requestAnimationFrame(lookForGlass);
+  };
   const sync = () => {
     frame = 0;
     const wanted = new Map();
@@ -26,8 +48,9 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
       if (held.has(el)) continue;
       el.setAttribute('data-glass', part.name);
       const surface = scene.addSurface(el, { ...part.options, ...part.room?.(kit, el) });
-      held.set(el, { part, surface, detach: part.attach?.(kit, scene, el, surface) });
+      held.set(el, { part, surface, drawn: false, frames: 0, detach: part.attach?.(kit, scene, el, surface) });
     }
+    if (!look && held.size) look = requestAnimationFrame(lookForGlass);
   };
   const schedule = () => { if (!frame) frame = requestAnimationFrame(sync); };
   const watch = new MutationObserver(schedule);
@@ -69,6 +92,7 @@ export function mountGlass(kit, root, { appearance, tintAmount, parts = GLASS_PA
       root.removeEventListener('pointerdown', down);
       watch.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      if (look) cancelAnimationFrame(look);
       letGo?.();
       for (const [el, entry] of held) drop(el, entry);
       held.clear();

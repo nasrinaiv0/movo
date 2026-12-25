@@ -1,10 +1,16 @@
 import { attachDockLens, dockRoom } from './dockLens';
 
 // Which parts of MOVO are glass, in one table. A part keeps its own markup, name, focus and click handling; the layer
-// only draws glass behind it. As on iPhone, glass is for what floats above the content: the bottom bar, sheets, a
-// sheet's close button and the page's own primary action. Cards, list rows, text fields and bare header icons are left
-// out on purpose, and so are the buttons inside a sheet: glass on glass hides them, so they keep their fill.
+// only draws glass behind it. As on iPhone, glass is for what floats above the content: the bottom bar, one capsule
+// around a header's buttons (Back stays a bare arrow, as there), sheets, a sheet's close button and the page's own
+// primary action. Cards, list rows and text fields are left out on purpose, and so
+// are the buttons inside a sheet: glass on glass hides them, so they keep their fill.
+
+/** The buttons of a page's header, which the iPhone app groups in one capsule. A header with a search field has none. */
+export const HEADER_CAPSULE = '.screen-header:not(.home-header) > .header-actions:has(> :is(.round-button, .header-utility-group)), .home-header .home-utility-pill, .movo-ai-header-actions';
+
 export const GLASS_PARTS = [
+  { name: 'header', match: HEADER_CAPSULE, options: { radius: 'capsule', material: 'regular', tint: 'var(--glass-bar-tint)', adaptive: false } },
   { name: 'dock', match: 'nav.bottom-nav', room: dockRoom, attach: attachDockLens, options: { radius: 'capsule', material: 'regular', tint: 'var(--glass-bar-tint)', adaptive: false } },
   { name: 'sheet', match: '.sheet-backdrop > .sheet', options: { material: 'regular', tint: 'var(--glass-panel-tint)', floating: true, adaptive: false } },
   { name: 'menu', match: '.select-menu', options: { material: 'regular', tint: 'var(--glass-panel-tint)', floating: true, adaptive: false } },
@@ -14,4 +20,4 @@ export const GLASS_PARTS = [
 ];
 
 /** Controls that rise and follow the finger a little while held. */
-export const PRESSABLE = ':is(.primary-button, .secondary-button, .danger-button, .sheet-close, .wide-button, .confirm-actions > button)';
+export const PRESSABLE = ':is(.primary-button, .secondary-button, .danger-button, .sheet-close, .wide-button, .confirm-actions > button, [data-glass="header"])';

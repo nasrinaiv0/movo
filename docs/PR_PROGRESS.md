@@ -1,3 +1,7 @@
+## 2026-12-25 — Web and Android: the iPhone app's glass, with its refraction in full
+
+Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
+
 ## 2026-12-25 — Release audit: split amounts, contrast, translations and the iPhone privacy file
 
 Claude · branch `ui/device-layouts-20261225` · [Faults, checks and open points](engineering/updates/2026-12-25-release-audit.md). Amounts and names no longer break in the middle at small sizes, header icons are readable over the light scenery, NasrinAI's suggestions follow the language, and the iPhone privacy file lists everything MOVO stores. Reporting of AI answers and messages is still switched off and needs the owner.
