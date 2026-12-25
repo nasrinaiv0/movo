@@ -1,3 +1,7 @@
+## 2026-12-25 — Release audit: split amounts, contrast, translations and the iPhone privacy file
+
+Claude · branch `ui/device-layouts-20261225` · [Faults, checks and open points](engineering/updates/2026-12-25-release-audit.md). Amounts and names no longer break in the middle at small sizes, header icons are readable over the light scenery, NasrinAI's suggestions follow the language, and the iPhone privacy file lists everything MOVO stores. Reporting of AI answers and messages is still switched off and needs the owner.
+
 ## 2026-12-25 — Four layouts: desktop, tablet, fold phone and iPhone Duo
 
 Claude · branch `ui/device-layouts-20261225`, on top of the galaxy mascots · [Layouts, faults fixed, checks and rollback](engineering/updates/2026-12-25-device-layouts.md). Desktop gets a full sidebar and a permanent details pane, tablets an icon rail with list and details, open fold phones two halves over the bottom bar, and the iPhone Duo's second half a real record. Phones are unchanged. Not merged, and not tried on real foldables.

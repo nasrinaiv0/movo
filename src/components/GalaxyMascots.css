@@ -62,8 +62,9 @@
 .gx-perch { position: absolute; inset: auto auto 0 0; width: var(--gx-size); isolation: isolate; }
 .gx-perch .gx-portrait { width: 100%; transform-origin: 50% 94%; }
 .gx-orbit button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 1px; }
+/* On an opened fold phone the header has half the screen, so the phone size stays. */
 @media (min-width: 580px) {
-  .movo-app .home-header.has-galaxy .gx-play { --gx-size: 112px; width: clamp(140px, 19vw, 215px); height: 88px; }
+  .movo-app:where(:not(.two-halves, .layout-pane)) .home-header.has-galaxy .gx-play { --gx-size: 112px; width: clamp(140px, 19vw, 215px); height: 88px; }
 }
 @media (max-width: 379px) {
   .movo-app.movo-app .screen > .screen-header.home-header.has-galaxy {

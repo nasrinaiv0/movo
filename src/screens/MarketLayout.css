@@ -9,6 +9,12 @@
     white-space:normal;
     overflow-wrap:anywhere;
   }
+.movo-app main[data-view="StocksMarket"] .stock-top-global-list { container: stock-list / inline-size; }
+@container stock-list (max-width: 340px) {
+  .movo-app main[data-view="StocksMarket"] .stock-global-price { flex-basis: 58px; }
+  .movo-app main[data-view="StocksMarket"] .stock-global-rank { flex-basis: 18px; }
+  .movo-app main[data-view="StocksMarket"] .stock-global-detail { gap: 8px; }
+}
 .movo-app main:is([data-view="StocksMarket"],[data-view="CryptoMarket"],[data-view="ExchangeRates"]) :is(.stock-row-main,.crypto-price,.crypto-watch-meta,.crypto-coin-name,.crypto-holding-value,.crypto-stats span,.crypto-alert-row span,.fx-output) {
     min-width:0;
     overflow-wrap:anywhere;

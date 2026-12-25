@@ -934,7 +934,7 @@ function ChatSession({ onOpenVoice, session, cloudMode, onOpenLegal, onSignIn, o
         <p>{tr('Ask about spending, income, categories, accounts, or budgets. NasrinAI receives a limited, user-scoped snapshot—not access to your MOVO database.')}</p>
         <div className="movo-ai-suggestions">
           {MOVO_FINANCIAL_SUGGESTIONS.map(({ label, prompt }) =>
-            <button key={label} type="button" onClick={() => send(null, prompt)} disabled={busy || loading} aria-label={label}><span>{label}</span><Icon name="arrow" size={15} strokeWidth={2} /></button>
+            <button key={label} type="button" onClick={() => send(null, prompt)} disabled={busy || loading}><span>{tr(label)}</span><Icon name="arrow" size={15} strokeWidth={2} /></button>
           )}
         </div>
       </div>}

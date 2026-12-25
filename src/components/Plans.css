@@ -217,6 +217,13 @@
 }
 .movo-app .plan-table td { padding: 7px 2px; text-align: center; vertical-align: middle; }
 .movo-app .plan-table tbody th { padding-inline-start: 10px; }
+/* "Platinum" needs its column on a 320px screen; the plan cards above carry the same names at full size. */
+@media (max-width: 340px) {
+  .movo-app .plan-table col.plan-table-tier { width: 20%; }
+  .movo-app .plan-table { padding-inline: 4px; }
+  .movo-app .plan-table tbody th { padding-inline: 6px 2px; }
+  .movo-app .plan-table thead th { padding-inline: 0; font-size: min(10.5px, 4vw); letter-spacing: -.03em; }
+}
 .movo-app .plan-table tbody tr:nth-child(odd) > * { background: color-mix(in srgb, var(--text) 4.5%, transparent); }
 .movo-app .plan-table tbody tr > :first-child { border-start-start-radius: 12px; border-end-start-radius: 12px; }
 .movo-app .plan-table tbody tr > :last-child { border-start-end-radius: 12px; border-end-end-radius: 12px; }
