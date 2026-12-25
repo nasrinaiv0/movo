@@ -102,7 +102,7 @@ async function run(browser, theme, records, errors) {
     const open = async (icon, ready) => {
       if (await page.locator('.screen-header .back-button').count()) await page.locator('.screen-header .back-button').click();
       const marker = icon === 'teal' ? '.mt-teal svg[width="22"]' : '.mt-' + icon;
-      await page.locator('.menu-tile').filter({ has: page.locator(marker) }).click();
+      await page.locator('.menu-tile').filter({ has: page.locator(marker) }).last().click(); // the widget gallery tile shares a colour
       await page.locator(ready).first().waitFor();
     };
     const resize = async () => {

@@ -217,3 +217,62 @@ test('Back closes an open coin before it leaves the screen', async () => {
   expect(host.querySelector('.crypto-detail')).toBeNull();
   act(() => root.unmount()); host.remove();
 });
+
+describe('a daily list with prices only', () => {
+  const row = (id, name, symbol, price, change24h) => ({ id, name, symbol, base: symbol, price, change24h,
+    rank: null, marketCap: null, volume24h: null, circulatingSupply: null, updatedAt: '2026-12-24' });
+  let host, root;
+  beforeEach(async () => {
+    loadCryptoMarkets.mockReset().mockResolvedValue({ provider: 'Currency API', interval: 'daily', coins: [
+      row('btc-bitcoin', 'Bitcoin', 'BTC', 47394, 0.85), row('uni-uniswap', 'Uniswap', 'UNI', 4.41, null),
+    ] });
+    loadCryptoHistory.mockResolvedValue({ provider: 'Currency API', points: [] });
+    host = document.createElement('div'); document.body.append(host); root = createRoot(host);
+    await act(async () => root.render(<CryptoMarket c={{ base: 'USD', prefs: { cryptoWatchlist: ['btc-bitcoin'] }, go: jest.fn() }} />));
+  });
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+
+  test('says it is daily and offers no rank, market cap or refresh interval', () => {
+    expect(host.textContent).toContain('Updated once a day');
+    expect(host.textContent).toContain('One reference price a day');
+    expect(host.textContent).not.toMatch(/3 min|Market cap|Top crypto|provider refresh intervals/);
+    expect(host.querySelector('.crypto-rank')).toBeNull();
+    expect(host.querySelector('.crypto-provider-note strong').textContent).toBe('Source · Currency API');
+    expect(host.querySelector('.brand-notice')).not.toBeNull();
+  });
+
+  test('shows the day of the price without a made-up time', async () => {
+    expect(host.querySelector('.market-update time').dateTime).toBe('2026-12-24');
+    expect(host.querySelector('.market-update time').textContent).toBe('Dec 24, 2026');
+    await act(async () => host.querySelector('.crypto-row-main').click());
+    expect(host.querySelector('.crypto-detail-hero time').textContent).toBe('Dec 24, 2026');
+  });
+
+  test('prices keep the digits that matter at every size', async () => {
+    const shown = async price => {
+      loadCryptoMarkets.mockResolvedValue({ provider: 'Currency API', interval: 'daily', coins: [row('btc-bitcoin', 'Bitcoin', 'BTC', price, 1)] });
+      await act(async () => host.querySelector('.market-refresh-button').click());
+      return host.querySelector('.crypto-price strong').textContent;
+    };
+    expect(await shown(3041685.130674)).toBe('$3,041,685.13');
+    expect(await shown(64.12526912)).toBe('$64.1253');
+    expect(await shown(0.784449)).toBe('$0.784449');
+    expect(await shown(0.0000031905203)).toBe('$0.00000319052');
+  });
+
+  test('the detail leaves out facts the list does not have', async () => {
+    await act(async () => host.querySelector('.crypto-row-main').click());
+    expect(host.querySelector('.crypto-stats')).toBeNull();
+    expect(host.querySelector('.crypto-coin-identity small').textContent).toBe('BTC');
+    expect(host.querySelector('.crypto-detail-price').textContent).toContain('47,394');
+  });
+
+  test('a coin without a checked official site shows its letters, not another site’s icon', async () => {
+    expect(host.querySelector('.crypto-row-main img').src).toContain('domain=bitcoin.org');
+    act(() => root.unmount()); root = createRoot(host);
+    loadCryptoMarkets.mockResolvedValue({ provider: 'Currency API', interval: 'daily', coins: [row('axs-axie-infinity', 'Axie Infinity', 'AXS', 0.5, 1)] });
+    await act(async () => root.render(<CryptoMarket c={{ base: 'USD', prefs: { cryptoWatchlist: [] }, go: jest.fn() }} />));
+    expect(host.querySelector('.crypto-row-main .crypto-logo').textContent).toBe('AXS');
+    expect(host.querySelector('.crypto-row-main img')).toBeNull();
+  });
+});
