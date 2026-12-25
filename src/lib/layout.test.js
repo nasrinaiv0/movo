@@ -1,7 +1,7 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { panesFromNative, preferredPane, useLayout } from './layout';
+import { layoutForText, deviceKind, panesFromNative, preferredPane, useLayout } from './layout';
 
 jest.mock('@capacitor/core', () => ({ ...jest.requireActual('@capacitor/core'),
   registerPlugin: jest.fn(() => ({ addListener: jest.fn(), getWindowLayout: jest.fn() })) }));
@@ -20,8 +20,11 @@ afterEach(() => { delete window.matchMedia; });
 
 test('phone by default, tablet and desktop by width, dual on two-segment screens', () => {
   expect(probe([])).toEqual({ mode: 'phone', dual: false });
-  expect(probe(['min-width: 768px'])).toEqual({ mode: 'tablet', dual: false });
+  expect(probe(['min-width: 768px'])).toEqual({ mode: 'tablet', dual: false, columns: true });
+  const width = window.innerWidth;
+  window.innerWidth = 1120;
   expect(probe(['min-width: 768px', 'min-width: 1100px'])).toEqual({ mode: 'desktop', dual: false });
+  window.innerWidth = width;
   expect(probe(['horizontal-viewport-segments: 2'])).toEqual({ mode: 'tablet', dual: true });
   expect(probe(['vertical-viewport-segments: 2'])).toEqual({ mode: 'phone', dual: true });
 });
@@ -225,7 +228,7 @@ test('an iPhone Duo host decides the bar side and when a list fits beside its de
     const closed = at(469, 674, 'left', 76);
     expect(closed).toMatchObject({ rightRail: true, bars: 'left' });
     expect(closed.columns).toBeUndefined();
-    // Every other device sends no placement and never gets columns.
+    // Only an iPhone Duo sends a placement. Without a wide window's media queries nothing else splits.
     for (const [width, height] of [[1194, 834], [898, 674], [844, 390], [390, 844]]) {
       const other = at(width, height, null);
       expect(other.bars).toBeUndefined();
@@ -238,4 +241,63 @@ test('an iPhone Duo host decides the bar side and when a list fits beside its de
     html.style.removeProperty('--ios-bar-inset');
     window.innerWidth = original.w; window.innerHeight = original.h;
   }
+});
+
+test.each([
+  ['phone', { width: 390, short: 390, ratio: 2.16, touch: true }],
+  ['phone on its side', { width: 844, short: 390, ratio: 2.16, touch: true }, 'tablet'],
+  ['fold cover', { width: 344, short: 344, ratio: 2.56, touch: true, native: 'android', folds: 0 }, 'phone'],
+  ['fold open', { width: 674, short: 674, ratio: 1.25, touch: true }, 'fold'],
+  ['fold open, turned', { width: 884, short: 720, ratio: 1.23, touch: true, native: 'android' }, 'fold'],
+  ['large fold', { width: 860, short: 830, ratio: 1.04, touch: true }, 'fold'],
+  ['fold that reports its hinge', { width: 960, short: 700, ratio: 1.37, native: 'android', folds: 1 }, 'fold'],
+  ['trifold opened flat', { width: 1080, short: 792, ratio: 1.36, native: 'android', folds: 2 }, 'tablet'],
+  ['split window on a fold', { width: 420, short: 720, ratio: 1.23, native: 'android', folds: 1 }, 'phone'],
+  ['iPad upright', { width: 834, short: 834, ratio: 1.43, touch: true, native: 'ios' }, 'tablet'],
+  ['iPad on its side', { width: 1194, short: 834, ratio: 1.43, touch: true, native: 'ios' }, 'tablet'],
+  ['iPad in Safari', { width: 1366, short: 1024, ratio: 1.33, touch: true }, 'tablet'],
+  ['iPad app in a square window', { width: 800, short: 780, ratio: 1.02, touch: true, native: 'ios' }, 'tablet'],
+  ['Android app on a laptop', { width: 1440, short: 900, ratio: 1.6, native: 'android' }, 'tablet'],
+  ['laptop', { width: 1280, short: 720, ratio: 1.78 }, 'desktop'],
+  ['square monitor', { width: 1280, short: 1024, ratio: 1.25 }, 'desktop'],
+  ['narrow browser window', { width: 900, short: 1080, ratio: 1.78 }, 'tablet'],
+])('%s gets its own design', (_, display, kind = 'phone') => { expect(deviceKind(display)).toBe(kind); });
+
+describe('four designs from the window alone', () => {
+  const original = { w: window.innerWidth, h: window.innerHeight };
+  const wide = ['min-width: 768px', 'min-width: 1100px'];
+  const at = (width, height, queries) => { window.innerWidth = width; window.innerHeight = height; return probe(queries); };
+  afterEach(() => { window.innerWidth = original.w; window.innerHeight = original.h; delete window.getWindowSegments; });
+
+  test('desktop, tablet, small tablet and fold differ in more than their width', () => {
+    expect(at(1440, 900, wide)).toEqual({ mode: 'desktop', dual: false, columns: true, wide: true });
+    expect(at(1120, 800, wide)).toEqual({ mode: 'desktop', dual: false });
+    expect(at(1194, 834, [...wide, 'pointer: coarse'])).toEqual({ mode: 'tablet', dual: false, columns: true });
+    expect(at(834, 1194, ['min-width: 768px', 'pointer: coarse'])).toEqual({ mode: 'tablet', dual: false, columns: true, panel: true });
+    expect(at(768, 1133, ['min-width: 768px', 'pointer: coarse'])).toEqual({ mode: 'tablet', dual: false, columns: true, panel: true });
+    expect(at(844, 390, ['min-width: 768px', 'pointer: coarse'])).toEqual({ mode: 'tablet', dual: false });
+    expect(at(884, 720, ['min-width: 768px', 'pointer: coarse'])).toEqual({ mode: 'phone', dual: false, expanded: true, columns: true, fold: true });
+  });
+
+  test('half-folded like a book, a fold phone keeps both halves; a tabletop keeps one pane', () => {
+    window.getWindowSegments = () => [0, 540].map(x => ({ x, y: 0, width: 520, height: 800 }));
+    expect(at(1060, 800, ['min-width: 768px', 'pointer: coarse', 'horizontal-viewport-segments: 2'])).toMatchObject({
+      mode: 'phone', posture: 'book', book: { mode: 'phone', columns: true, fold: true, folded: true, dual: false } });
+    window.getWindowSegments = () => [0, 370].map(y => ({ x: 0, y, width: 900, height: 350 }));
+    expect(at(900, 720, ['min-width: 768px', 'pointer: coarse', 'vertical-viewport-segments: 2']).book).toBeUndefined();
+  });
+});
+
+test('halves too narrow for a larger text size become one column again', () => {
+  const upright = { mode: 'phone', dual: false, expanded: true, columns: true, fold: true };
+  expect(layoutForText(upright, 1, 674)).toBe(upright);
+  expect(layoutForText(upright, 1.1, 674)).toBe(upright);
+  expect(layoutForText(upright, 1.3, 674)).toEqual({ mode: 'phone', dual: false, fold: true });
+  expect(layoutForText(upright, 1.3, 884)).toBe(upright);
+  const duo = { mode: 'phone', dual: false, expanded: true, columns: true, bars: 'bottom' };
+  expect(layoutForText(duo, 1.2, 674)).toEqual({ mode: 'phone', dual: false, bars: 'bottom' });
+  const sideways = { mode: 'phone', dual: false, expanded: true, columns: true, rightRail: true, splitChat: true };
+  expect(layoutForText(sideways, 1.3, 667)).toEqual({ mode: 'phone', dual: false, expanded: true, rightRail: true, splitChat: true });
+  const tablet = { mode: 'tablet', dual: false, columns: true, panel: true };
+  expect(layoutForText(tablet, 1.3, 744)).toBe(tablet);
 });

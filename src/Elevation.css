@@ -68,17 +68,17 @@
 
 /* ---------- Cards on a page ---------- */
 /* --glass-sheen exists only while Settings → Glass effect is on; the box then catches a little light as well. */
-.movo-app.movo-app.movo-app main :is(.card, .budget-empty, .plan-gate, .legal-intro, .legal-section, .legal-contact, .movo-ai-welcome):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)) {
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.card, .budget-empty, .plan-gate, .legal-intro, .legal-section, .legal-contact, .movo-ai-welcome):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)) {
   border-color: transparent;
   background: var(--surface-lit);
   box-shadow: var(--glass-sheen, 0 0 transparent), var(--depth-card);
 }
-.movo-app.movo-app.movo-app main :is(.stat-card, .mini-card, .menu-tile, .menu-hero).card:not(:where(.card *)) { box-shadow: var(--glass-sheen, 0 0 transparent), var(--depth-tile); }
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.stat-card, .mini-card, .menu-tile, .menu-hero).card:not(:where(.card *)) { box-shadow: var(--glass-sheen, 0 0 transparent), var(--depth-tile); }
 .movo-app.movo-app.movo-app main .movo-ai-welcome .movo-ai-suggestions button { border-color: transparent; background: var(--tonal); -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* ---------- The accent card ---------- */
 /* App.css fills these with a plain !important accent, so the light needs the same weight to be painted over it. */
-.movo-app.movo-app.movo-app main :is(.balance-card, .total-card, .sub-hero).card { background-image: var(--hero-light) !important; box-shadow: var(--depth-hero); }
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.balance-card, .total-card, .sub-hero).card { background-image: var(--hero-light) !important; box-shadow: var(--depth-hero); }
 /* Home's balance card is cut by a mask, which also cuts its shadow. The box around it casts the shadow instead, from
    below the notch, where the outline is a plain rounded rectangle. */
 .movo-app .notched-box { isolation: isolate; }
@@ -88,12 +88,12 @@
 /* ---------- Tracks with a raised selection ---------- */
 .movo-app.movo-app.movo-app :is(.flow-ranges, .seg-control, .tx-seg, .mk-seg, .scheduled-tabs, .account-hub-tabs) { border-color: transparent; background-color: var(--well); background-clip: border-box; box-shadow: var(--depth-well); }
 /* A track lying straight on the page is solid, so the scenery does not run through its labels. */
-.movo-app.movo-app.movo-app main :is(.seg-control, .crypto-view-switch, .scheduled-tabs):not(:where(.card *)) { background-color: color-mix(in srgb, var(--text) 8%, var(--card-solid)); }
+.movo-app.movo-app.movo-app :is(main, .list-column) :is(.seg-control, .crypto-view-switch, .scheduled-tabs):not(:where(.card *)) { background-color: color-mix(in srgb, var(--text) 8%, var(--card-solid)); }
 .movo-app.movo-app.movo-app :is(.flow-ranges button[aria-pressed="true"], .seg-control button:is(.selected, [aria-selected="true"]), .theme-segments button.selected, .scheduled-tabs button.is-active, .account-hub-tabs button.active) { background: var(--thumb-lit); }
 .movo-app.movo-app.movo-app.movo-app main .mk-seg::before { background: var(--thumb-lit); box-shadow: var(--depth-chip); }
 
 /* ---------- Chips, search and folded groups on a page ---------- */
-.movo-app.movo-app main :is(.chip-row > button:not(.selected), .settings-search, .rewards-group, .reward-rule-group-toggle, .rewards-filter-chip:not(.selected, [aria-pressed="true"])):not(:where(.card *)) { border-color: transparent; background: var(--surface-lit); box-shadow: var(--depth-chip); }
+.movo-app.movo-app :is(main, .list-column) :is(.chip-row > button:not(.selected), .settings-search, .rewards-group, .reward-rule-group-toggle, .rewards-filter-chip:not(.selected, [aria-pressed="true"])):not(:where(.card *)) { border-color: transparent; background: var(--surface-lit); box-shadow: var(--depth-chip); }
 
 /* ---------- The hub inside the spending ring ---------- */
 .movo-app.movo-app.movo-app .donut .donut-hole { background: var(--raised-lit); box-shadow: var(--depth-tile); }
@@ -120,9 +120,9 @@
    App.css removes every shadow from controls (2026-11-07), because older ones drew a hairline around them. These fall
    softly downwards, so tiles, keys and selections that happen to be buttons may keep the same depth as plain boxes.
    Controls that UIKit draws itself (data-native-*) stay without one. */
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app main :is(button, a, [role="button"]):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(button, a, [role="button"]):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)),
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .sheet :is(button, [role="button"]):is(.sheet-card, .acct-pick, .tx-receipt) { box-shadow: var(--depth-tile) !important; }
-.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app main :is(.chip-row > button:not(.selected, [data-native-filter]), .reward-rule-group-toggle, .rewards-filter-chip:not(.selected)):not(:where(.card *)),
+.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(.chip-row > button:not(.selected, [data-native-filter]), .reward-rule-group-toggle, .rewards-filter-chip:not(.selected)):not(:where(.card *)),
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.tx-sheet .k, .flow-ranges button[aria-pressed="true"], .seg-control > button:is(.selected, [aria-selected="true"]), .scheduled-tabs button.is-active, .account-hub-tabs button.active) { box-shadow: var(--depth-chip) !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app :is(.primary-button, .confirm-accept, .tx-sheet .k.eq):not(:disabled, [aria-disabled="true"], [data-native-action], .danger, .danger-button) { box-shadow: 0 1px 2px rgba(var(--accent-rgb), calc(.22 * var(--relief))), 0 10px 14px -10px rgba(var(--accent-rgb), calc(.6 * var(--relief))) !important; }
 .movo-app.movo-app.movo-app.movo-app.movo-app.movo-app.movo-app .sheet .tx-clock { box-shadow: var(--depth-well) !important; }
@@ -167,7 +167,7 @@
 .movo-app.movo-app.movo-app .sheet :is(.tx-note, .tx-meta > label, .tx-meta > .tx-clock, select) { background-color: var(--pop-field); box-shadow: var(--depth-well); }
 
 /* ---------- Small text that lies on the scenery, with no box behind it ---------- */
-.movo-app.movo-app main :is(.archive-intro, .movo-ai-heading p) { color: color-mix(in srgb, var(--text) 74%, transparent); }
+.movo-app.movo-app :is(main, .list-column) :is(.archive-intro, .movo-ai-heading p) { color: color-mix(in srgb, var(--text) 74%, transparent); }
 
 /* ---------- The plans sheet ----------
    Its table and price tiles are tints of the sheet colour over a moving sky, so they start from white. */
@@ -187,9 +187,12 @@
 .movo-app.movo-app.movo-app .sheet :is(.sheet-close, .tx-close-compact, .tx-round):focus-visible { background: color-mix(in srgb, var(--text) 16%, var(--pop-field)); }
 .movo-app.movo-app.movo-app .sheet :is(.sheet-close, .tx-close-compact, .tx-round):active { background: color-mix(in srgb, var(--text) 10%, var(--pop-field)); }
 .movo-app.movo-app.movo-app .sheet .sheet-card:active { background: color-mix(in srgb, var(--text) 7%, var(--raised)); }
-.movo-app.movo-app.movo-app.movo-app main :is(button, a):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)):active { background: linear-gradient(rgba(var(--ink), .06), rgba(var(--ink), .06)), var(--surface-lit); }
+.movo-app.movo-app.movo-app.movo-app :is(main, .list-column) :is(button, a):is(.card, .budget-empty):not(.balance-card, .total-card, .sub-hero):not(:where(.card *)):active { background: linear-gradient(rgba(var(--ink), .06), rgba(var(--ink), .06)), var(--surface-lit); }
 
 /* An icon beside its label or on the page uses the accent's readable tone; the plain accent is too dark on near-black. */
 .movo-app.movo-app .screen-header :is(.round-button, .back-button) .movo-icon { color: inherit; }
 .movo-app.movo-app .action-strip button:nth-child(2) .movo-icon { color: var(--accent-ink, var(--accent)); }
 .movo-app.movo-app.movo-app .ram-bubble { box-shadow: var(--depth-tile); }
+
+/* The empty twin that keeps a sheet's title centred takes its room but is never drawn. */
+.movo-app .tx-round.ghost { visibility: hidden; }

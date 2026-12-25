@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { Sheet } from './ui';
 import { hasBackLayer } from '../lib/backNavigation';
 import { SCROLL_LOCK_CLASS } from '../lib/scrollLock';

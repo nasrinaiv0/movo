@@ -71,11 +71,15 @@ async function measure(page, step) {
       fonts[name] = size;
       if (size < (el.matches('input') ? 16 : 12)) issues.add(name + ' too small');
     }
+    // The glass behind a header's buttons draws its shadow outside them on purpose; only content can be cut off.
+    const glass = [...main.querySelectorAll('canvas[data-lg-canvas]')].map(el => [el, el.style.display]);
+    glass.forEach(([el]) => { el.style.display = 'none'; });
     for (const el of [main, ...main.querySelectorAll('article,section,header,div,button,span,strong,small,p,time,output,h1,h2')]) {
       // Rows the browser skips (content-visibility) keep their previous width until they come near the screen.
       if (!el.checkVisibility({ contentVisibilityAuto: true }) || el.matches('.stock-chips')) continue;
       if (el.clientWidth && el.scrollWidth > el.clientWidth + 1) issues.add(key(el) + ' clipping');
     }
+    glass.forEach(([el, display]) => { el.style.display = display; });
     return { step, view: main.dataset.view, width: innerWidth, height: innerHeight, direction: main.closest('[dir]').dir,
       issues: [...issues], controls, fonts };
   }, step);

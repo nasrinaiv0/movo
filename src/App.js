@@ -51,9 +51,12 @@ import './screens/Settings.css';
 import './Workspace.css';
 import './Responsive.css';
 import './DuoLayout.css';
+import './DeviceDesigns.css';
 import './LiquidGlass.css';
 import './Elevation.css';
 import DockRefraction, { PillRefraction, LensContext } from './components/DockRefraction';
+import GlassLayer from './glass/GlassLayer';
+import SelectMenus from './glass/SelectMenu';
 import SessionDevices, {deviceName} from './components/SessionDevices';
 import AuthPanel from './components/AuthPanel';
 import Icon, { NasrinMark } from './components/Icon';
@@ -83,8 +86,9 @@ import LockScreen from './components/LockScreen';
 import CardArt from './components/CardArt';
 import AccountTile from './components/AccountTile';
 import LoggedBurst from './components/LoggedBurst';
-import { useLayout } from './lib/layout';
-import { columnRecord, hasDetailColumn, listBeside, sheetAfterEdit } from './lib/duoColumns';
+import { layoutForText, useLayout } from './lib/layout';
+import { columnRecord, hasDetailColumn, listBeside, previewBeside, recordBeside, sheetAfterEdit } from './lib/duoColumns';
+import DesktopSidebar from './components/DesktopSidebar';
 import { useSystemBars } from './lib/systemBars';
 import { markFresh } from './lib/freshRecords';
 import { answerLocally } from './lib/localAnswer';
@@ -112,7 +116,7 @@ import { supportsAccountQr } from './lib/accountQrEligibility';
 import LoyaltySheet from './components/LoyaltySheet';
 import { isLoyaltyType, normalizeLoyaltyCard, visibleLoyaltyCards } from './lib/loyaltyCards';
 import { saveLocalAccountQr, getLocalAccountQr, removeLocalAccountQr, clearOwnedAccountQr } from './lib/accountQrLocalStore';
-import { canAnimate, revealChange, showInstantly } from './lib/motion';
+import { afterPaint, canAnimate, revealChange, showInstantly } from './lib/motion';
 import { clickEndsSlide, glideDockPill, holdDockPill, releaseDockPill, trackDockPill } from './lib/dockGlide';
 import { convert, loadRates, refreshRates, CURRENCIES, currencyName } from './lib/fx';
 import { LANGUAGES, detectLanguage, setLanguage, loadLanguage, t as tr } from './lib/i18n';
@@ -509,7 +513,8 @@ function App() {
       setPreferencePersistenceWarning(false);
     } catch { setPreferencePersistenceWarning(true); }
   }, [prefs, preferenceOwner, stickerTick]);
-  const measured = useLayout();
+  const windowLayout = useLayout();
+  const measured = useMemo(() => layoutForText(windowLayout, fontScaleOf(prefs.fontSize)), [windowLayout, prefs.fontSize]);
   // Chosen picture, Live and premium card styles are downloaded once to this device and shown from there (owner, 2026-12-07).
   const keepPremiumStyles = can('premiumStickers');
   useEffect(() => { keepChosenCardStyles(prefs.cardStyles, { premium: keepPremiumStyles }); }, [prefs.cardStyles, keepPremiumStyles]);
@@ -1718,14 +1723,20 @@ function App() {
    * previous screen, then to Home; from Home with nothing open it leaves the app as usual.
    */
   const sheetOpenRef = useRef(false);
-  // iPhone Duo, open: a selected record sits beside its list, so it is not an open sheet for Back or alerts.
+  // With room for two panes a selected record sits beside its list, so it is not an open sheet for Back or alerts.
   // Half-folded, a list and its detail already keep to their own halves; other screens use the pane layout.
-  const layout = measured.book && setupDone && !locked && (hasDetailColumn(view) || listBeside(view, ROOT_FOR[view])) ? measured.book : measured;
+  const layout = measured.book && setupDone && !locked && view !== 'Sign in' && (measured.book.fold || hasDetailColumn(view) || listBeside(view, ROOT_FOR[view])) ? measured.book : measured;
   const columnsOpen = layout.columns === true && setupDone && !locked;
-  const listDetail = columnsOpen && hasDetailColumn(view);
-  const listView = columnsOpen ? listBeside(view, ROOT_FOR[view]) : null;
-  const record = listDetail ? columnRecord(sheet) : null;
-  const modalSheet = record && ['tx', 'cardDetails'].includes(sheet.name) ? null : sheet;
+  const listDetail = columnsOpen && !layout.panel && hasDetailColumn(view);
+  const listView = columnsOpen ? listBeside(view, ROOT_FOR[view], { desktop: layout.mode === 'desktop', folded: layout.fold && layout.folded }) : null;
+  const pageView = listView === view ? previewBeside(view) : view;
+  const openRecord = listDetail ? columnRecord(sheet) : null;
+  // Nothing chosen yet: the detail half shows a record of its list. It is not an open sheet and takes no focus.
+  const lastRecord = useRef(null);
+  if (openRecord) lastRecord.current = openRecord;
+  const record = !listDetail ? null : view === 'Transactions' ? recordBeside('tx', openRecord, lastRecord.current, monthTxs)
+    : recordBeside('account', openRecord, lastRecord.current, selectedCard ? [selectedCard, ...accountsView] : accountsView);
+  const modalSheet = openRecord && ['tx', 'cardDetails'].includes(sheet.name) ? null : sheet;
   sheetOpenRef.current = !!modalSheet;
   const listDetailRef = useRef(false);
   listDetailRef.current = listDetail;
@@ -3637,7 +3648,7 @@ function App() {
     fx,
     refreshFx,
     show, setShow, prefs, setPref, stats, deltas, txs, transactionBalances, accountsView, accountsByType, recordCreditSpend, refDate, homeRefDate, homeMonthKey: activeHomeMonth, setHomeMonthKey, homeYears, user, unread, go, goBack, session, cloudMode, supabaseConfigured,
-    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, columnTxId: record?.kind === 'tx' ? record.id : undefined, columnAccountId: record?.kind === 'account' ? record.id || selectedCard?.id : undefined, columnView: listView ? view : undefined, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
+    breakdown: homeBreakdown, recent, homeMonthStats: homeStats, openTx, columnTxId: record?.kind === 'tx' ? record.id : undefined, columnAccountId: record?.kind === 'account' ? record.id : undefined, columnView: listView ? pageView : undefined, notify, sheet, setSheet, signOutNow, exportCsv, openLegal, legalReturnView, notificationsEnabled: prefs.notifications && prefs.inapp, demoAlertsAvailable: false,
     walletFilter, setWalletFilter, selectedCard, setSelectedCardId, openForm, openGrocery, openTransferTo, openEditAccount,
     txFilter, setTxFilter, month: activeMonth, setMonth, months, sortKey, setSortKey, monthTxs, monthStats, expanded, setExpanded, search, setSearch,
     openSearch: (event) => { searchOpener.current = event.currentTarget; setSearchOpen(true); },
@@ -3692,7 +3703,7 @@ function App() {
       return;
     }
     // Preserve the browser's paint opportunity for the web glass effect.
-    requestAnimationFrame(() => setTimeout(() => go(target), 0));
+    afterPaint(() => go(target));
   };
   // Keep the same form and page mounted. Older browsers without modal-aware CSS use one pane.
   const companion = setupDone && !locked && view !== 'Sign in' && layout.companion &&
@@ -3710,7 +3721,7 @@ function App() {
   const webGlass = nativePlatform() !== 'ios';
   // A closed iPhone Duo has room beside the camera for the phone's five tabs under the page's own buttons.
   const sideTabs = !!layout.rightRail && !!layout.bars && !layout.columns;
-  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${listDetail || listView ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${sideTabs ? ' side-buttons' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}` : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
+  const rootClass = `movo-app${webGlass ? ' web-glass' : ''} plan-${plan}${navTier ? ` nav-tier-${navTier}` : ''} theme-${resolved}${tint ? ` tint-${tint}` : ''} accent-${accentName}${prefs.glass ? ' glass-on' : ''}${prefs.glass && prefs.glassEffect ? ' glass-fx' : ''}${prefs.compact ? ' compact' : ''}${prefs.categoryColors ? '' : ' no-category-colors'}${prefs.iconColors === false ? ' no-icon-colors' : ''}${scenery ? ' has-scenery' : ''}${scenery && seasonalScene ? ' scenery-seasonal' : ''} layout-${layout.bars && (listDetail || listView) ? 'phone' : layout.mode}${layout.rightRail ? ` layout-right-rail${layout.bars === 'left' ? ' rail-left' : ''}` : ''}${layout.bars ? ' has-bar-guide' : ''}${sideTabs ? ' side-buttons' : ''}${listDetail || listView ? ` has-columns ${listView ? 'list-first' : 'detail-last'}${layout.folded ? ' has-fold' : ''}${layout.mode === 'tablet' ? ' narrow-page' : ''}` : layout.folded ? ` has-fold ${'two-halves'}` : ''}${layout.fold ? ' device-fold' : ''}${layout.panel ? ' side-panels' : ''}${layout.wide ? ' is-wide' : ''}${layout.splitChat ? ' split-chat' : ''}${layout.keyboardCompact ? ' keyboard-compact' : ''}${layout.pane ? ' layout-pane' : layout.dual ? ' layout-dual' : ''}${layout.cover ? ' layout-cover' : layout.expanded && !listDetail && !listView ? ' layout-expanded' : ''}${companion ? ' with-companion fold-' + layout.posture : ''}${nativePlatform() === 'android' ? ' platform-android' : ''}`
     + mascotClasses(scene, prefs.mascotPaused);
   const activeTab = ROOT_FOR[view];
   const navIdx = NAV.findIndex(n => n[2] === activeTab);
@@ -3809,7 +3820,7 @@ function App() {
     <ProfileGate owner={session.user.id} logout={() => performSignOut('local', session.user.id, authEpoch.current)} />
   </div>;
   const actorLabel = session?.user ? (user.name + ' · ' + maskEmail(session.user.email)) : '';
-  const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === sheet.id) : null;
+  const detailTx = sheet?.name === 'tx' || record?.kind === 'tx' ? txs.find(t => t.id === (record || sheet).id) : null;
   const rawIds = new Set(rawTxs.map(t => t.id));
   const removeLoyaltyCard = id => {
     setPref('membershipCards', visibleLoyaltyCards(prefs).filter(card => card.id !== id));
@@ -3819,7 +3830,7 @@ function App() {
     setSheet(null);
     notify(tr('Membership or rewards removed.'));
   };
-  const accountChoice = sheet?.name === 'cardDetails' || record?.kind === 'account' ? accountsView.find(a => a.id === sheet.id) || selectedCard : null;
+  const accountChoice = sheet?.name === 'cardDetails' || record?.kind === 'account' ? accountsView.find(a => a.id === (record || sheet).id) || selectedCard : null;
 
   const renderScreen = name => {
     // Keep Home unmounted during setup, including a blocked preference read.
@@ -3835,7 +3846,7 @@ function App() {
       case 'StocksMarket': return <StocksMarket c={c} dark={dark} />;
       case 'Archive': return <Archive c={c} />;
       case 'Transactions': return <Transactions c={txScreen} />;
-      case 'Profile': return <Profile c={c} />;
+      case 'Profile': return <Profile c={c} streak={layout.mode === 'desktop'} />;
       case 'Friends': case 'FriendConversation': case 'FriendProfile': case 'FriendsProfile':
       case 'FriendsDiscovery': case 'FriendsInvite': case 'FriendsJoin': case 'FriendsSettings':
         return <FriendsWorkspace controller={friendsController} session={session}
@@ -3861,20 +3872,18 @@ function App() {
       case 'HelpCenter': return <HelpCenter c={c} />;
       case 'NasrinAI': return <NasrinAIChat onOpenVoice={() => c.openVoice()} session={session} cloudMode={cloudMode || deviceCopyAccess} onOpenLegal={openLegal} onSignIn={() => go('Sign in')} onLog={can('fullAI') ? logFromChat : undefined} onUndoLog={undoChatLog} onViewLog={openTx} onLocalAnswer={localAnswer} onChoiceAnswer={choiceAnswer} onLocalChart={localChart} shortcuts={chatShortcuts} show={show} />;
       case 'Sign in': return <AuthPanel key={authMode} initialMode={authMode} onBack={() => goBack('Home')} onOpenLegal={openLegal} onContinueLocally={() => { finishTour(); go('Home'); notify(tr('Continuing in local-only mode.')); }} />;
-      default: return <Home c={c} desktop={layout.mode === 'desktop' && !layout.dual} />;
+      default: return <Home c={c} columns={layout.dual || layout.cover ? 0 : layout.wide ? 3 : layout.expanded || layout.mode !== 'phone' ? 2 : 0} />;
     }
   };
-  const screen = listView === view ? <div className="column-empty">
-    <AriesMascot state="thinking" size={88} />
-    <p>{tr('Choose an item from the list.')}</p>
-  </div> : renderScreen(view);
+  const screen = renderScreen(pageView);
 
   return <LensContext.Provider value={webGlass && Boolean(prefs.glass)}><ChristmasBonnetContext.Provider value={activeMascotCostume(appConfig.seasonal_theme, season, prefs.seasonalDecor)}><PlanProvider entitlement={entitlement} cloudMode={cloudMode} onUpgrade={feature => setSheet({ name: 'planOffer', feature })}><ConfirmProvider value={confirm}><div className={rootClass} data-appearance={prefs.theme === 'system' ? 'system' : resolved} style={rootStyle} dir={lang.dir} lang={lang.code}>
-    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" style={{ backgroundImage: sceneryLayers }} />}
+    {webGlass && <><GlassLayer appearance={resolved} clarity={clarity} /><SelectMenus /></>}
+    {scenery && <div className={`scenery${isWinter(sceneryId) ? ' winter-scenery' : seasonalScene ? ' season-scenery' : ''}`} aria-hidden="true" data-lg-ignore="" style={{ backgroundImage: sceneryLayers }} />}
     <div className={`app-shell${snowOn ? ' has-snow' : ''}`}>
       {scene && <MascotAtmosphere scene={scene} paused={prefs.mascotPaused === true} />}
       {snowOn && <SnowLayer />}
-      <main className={`screen enter-${listView ? 'fade' : motion}${scrolled ? ' is-scrolled' : ''}`} data-view={view} key={view}
+      <main className={`screen enter-${listView ? 'fade' : motion}${scrolled ? ' is-scrolled' : ''}`} data-view={pageView} data-preview={pageView === view ? undefined : ''} key={view}
         inert={showTour || guideOpen || showSetupAgreement || showRecoveryNotice ? '' : undefined} aria-hidden={showTour || !!guideOpen || showSetupAgreement || showRecoveryNotice || undefined}>
         {(localPersistenceWarning || preferencePersistenceWarning || preferenceBlockedRef.current.has(preferenceOwner)) && <div className="app-alert storage-warning" role="alert">
           <span><strong>{cloudMode && pendingLocalDataRef.current ? tr('Local-only records were not saved before cloud sign-in.') : tr('Local changes may not be saved.')}</strong> {cloudMode && pendingLocalDataRef.current ? tr('These records are separate from your cloud account. Retry to preserve a local copy on this device; this does not sync them to the cloud.') : tr('Browser storage is unavailable or full. Important records may not survive a reload. Export a copy if possible, free browser storage, then retry. Local records stay on this device and are not cloud-synced.')}</span>
@@ -3972,7 +3981,8 @@ function App() {
             
           </button>;
         })}
-      </nav> : <nav className={`${companion ? 'fold-nav' : 'side-nav'}${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
+      </nav> : layout.mode === 'desktop' && !companion ? <DesktopSidebar c={c} nav={NAV} view={view} activeTab={activeTab} locked={!setupDone} inert={showTour || guideOpen || showRecoveryNotice}
+        onOpen={go} onAdd={() => openForm('expense')} /> : <nav className={`${companion ? 'fold-nav' : 'side-nav'}${setupDone ? '' : ' is-locked'}`} aria-label={tr('Main navigation')} aria-disabled={setupDone ? undefined : 'true'} inert={showTour || guideOpen || showRecoveryNotice ? '' : undefined}>
         <span className="side-brand"><MovoMark size={30} /><span>MOVO</span></span>
         {NAV.map(([label, icon, target]) => {
           const active = activeTab === target; const center = target === 'NasrinAI';

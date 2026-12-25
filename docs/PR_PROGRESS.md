@@ -1,3 +1,19 @@
+## 2026-12-25 — Web and Android: the iPhone app's glass, with its refraction in full
+
+Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Web tab taps no longer wait for the glass to be prepared, and switch knobs slide again. Home's header icons keep their exact place in every layout. The Cloud Run image receives the script its install step needs (#525). Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
+
+## 2026-12-25 — Release audit: split amounts, contrast, translations and the iPhone privacy file
+
+Claude · branch `ui/device-layouts-20261225` · [Faults, checks and open points](engineering/updates/2026-12-25-release-audit.md). Amounts and names no longer break in the middle at small sizes, header icons are readable over the light scenery, NasrinAI's suggestions follow the language, and the iPhone privacy file lists everything MOVO stores. Reporting of AI answers and messages is still switched off and needs the owner.
+
+## 2026-12-25 — Four layouts: desktop, tablet, fold phone and iPhone Duo
+
+Claude · branch `ui/device-layouts-20261225`, on top of the galaxy mascots · [Layouts, faults fixed, checks and rollback](engineering/updates/2026-12-25-device-layouts.md). Desktop gets a full sidebar and a permanent details pane, tablets an icon rail with list and details, open fold phones two halves over the bottom bar, and the iPhone Duo's second half a real record. Phones are unchanged. Not merged, and not tried on real foldables.
+
+## 2026-12-25 — Galaxy mascots chase a paper plane
+
+Claude · branch `ui/galaxy-chase-20261225` · [What changed, rules, checks and rollback](engineering/updates/2026-12-25-galaxy-chase.md). The twelve existing galaxy drawings run after a paper plane, moved by a small C++ engine. Home shows the Aries pop-up instead of the pencil and pause buttons, the characters blink, and the unused 3D ram is gone. #523 is merged and live; build 1.0.31 was accepted for internal TestFlight.
+
 ## 2026-12-24 — Gliding choices and squashing switches
 
 Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion. It is merged together with the stock prices in [#523](https://github.com/nasrinaiv0/movo/pull/523), so main needs one Mac test run instead of two.
@@ -45,6 +61,12 @@ Claude · branch `feat/ios-widgets-siri-20261223` · [What changes, privacy, che
 ## 2026-12-24 — Widget-enabled IPA release test
 
 Codex · [`fix/ipa-widget-delivery-fixture`](https://github.com/nasrinaiv0/movo/tree/fix/ipa-widget-delivery-fixture) · [Reproduction, checks and rollback](engineering/updates/2026-12-24-ipa-widget-test.md). [Run #31](https://github.com/nasrinaiv0/movo/actions/runs/51470851387/job/159059340125) stopped before archiving. A test for license notices inherited the workflow’s widget setting while verifying a sample with no extension. The test now rejects that mismatch, then checks the notices with the sample’s own settings. All eight target, widget and delivery combinations passed the portable release tests. Signing and delivery checks are unchanged. After review, merge and passing checks on the new `main`, a fresh protected run must confirm the signed IPA and internal delivery. The [paused mascot draft](https://github.com/nasrinaiv0/movo/pull/516) and [store evidence draft](https://github.com/nasrinaiv0/movo/pull/493) remain separate.
+
+## 2026-12-23 — React 19 and liquid glass on the web and Android (local sample)
+
+Claude · branch `feat/liquid-glass-web-android-20261223` · [Brief, checks and rollback](engineering/updates/2026-12-23-react-19-and-liquid-glass.md). MOVO runs on React 19, and the bottom bar, sheets, close buttons and primary actions can be drawn by `@moerat/liquid-glass`, without rims, colour fringes or bounce. Sheets can be pulled down by their content, dropdowns open as a glass menu, and the bottom bar's selection lifts into a magnifying lens while held. The iPhone app is untouched. Waits for the owner's choice of look and for a check on real phones.
+
+Alerts are glass too, a switch or slider thumb turns clear while held, and the bar at rest is the page's own so a slow phone can't show the wrong tab. The slider is not filmed yet.
 
 ## 2026-12-23 — [#504](https://github.com/nasrinaiv0/movo/pull/504) iPhone Home Screen widgets in the store build
 

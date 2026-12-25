@@ -1,46 +1,47 @@
-/* Desktop Home. Short lists and tall charts flow independently without moving
+/* Home in columns, from an open phone to a desktop. Short lists and tall charts flow independently without moving
    the user's customized cards or changing the mobile reading order. */
-.movo-app.layout-desktop .screen[data-view="Home"] {
-  --home-gap: clamp(16px, 1.5vw, 24px);
+.movo-app.movo-app .screen[data-view="Home"] {
+  --home-gap: clamp(14px, 1.5vw, 24px);
 }
-.movo-app.layout-desktop .screen :is(.home-overview, .home-columns) {
+.movo-app.movo-app .screen :is(.home-overview, .home-columns) {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--home-gap);
   min-width: 0;
 }
-.movo-app.layout-desktop .screen .home-overview {
+.movo-app.movo-app .screen .home-overview {
   align-items: stretch;
   margin-block-end: var(--home-gap);
 }
-.movo-app.layout-desktop .home-overview .box-slot:only-child { grid-column: 1 / -1; }
-.movo-app.layout-desktop .home-overview :is(.notched-box, .balance-card, .stat-grid) {
+.movo-app.movo-app .home-overview .box-slot:only-child { grid-column: 1 / -1; }
+.movo-app.movo-app .home-overview :is(.notched-box, .balance-card, .stat-grid) {
   height: 100%;
   margin-block: 0;
 }
-.movo-app.layout-desktop .home-overview .balance-card {
+.movo-app.movo-app .home-overview .balance-card {
   --box-pad: 22px;
   min-height: 155px;
   row-gap: 7px;
 }
-.movo-app.layout-desktop .home-overview .balance-amount { font-size: 34px; }
-.movo-app.layout-desktop .home-overview .stat-grid { gap: clamp(8px, .85vw, 14px); }
-.movo-app.layout-desktop .home-overview .stat-card {
+.movo-app.movo-app .home-overview .balance-amount { font-size: 34px; }
+.movo-app.movo-app .home-overview .stat-grid { gap: clamp(8px, .85vw, 14px); }
+.movo-app.movo-app .home-overview .stat-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  /* From the top, so a tile without a comparison lines up with the others. */
+  justify-content: flex-start;
   padding: clamp(12px, 1.35vw, 22px);
   gap: 9px;
 }
-.movo-app.layout-desktop .home-overview .stat-head {
+.movo-app.movo-app .home-overview .stat-head {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
   font-size: 13px;
 }
-.movo-app.layout-desktop .home-overview .stat-icon {
+.movo-app.movo-app .home-overview .stat-icon {
   display: grid;
   place-items: center;
   width: 32px;
@@ -48,27 +49,25 @@
   background-color: rgba(var(--accent-rgb), .10);
   border-radius: 12px;
 }
-.movo-app.layout-desktop .home-overview .stat-icon .movo-icon { width: 18px; height: 18px; }
-.movo-app.layout-desktop .home-overview .stat-card strong { font-size: 20px; }
-.movo-app.layout-desktop .screen :is(.home-activity, .home-planning) {
+.movo-app.movo-app .home-overview .stat-icon .movo-icon { width: 18px; height: 18px; }
+.movo-app.movo-app .home-overview .stat-card strong { font-size: 20px; }
+.movo-app.movo-app .screen :is(.home-activity, .home-planning, .home-extra) {
   display: grid;
   min-width: 0;
   align-content: start;
   gap: var(--home-gap);
 }
-.movo-app.layout-desktop :is(.home-columns, .home-overview) .box-slot { min-width: 0; }
-.movo-app.layout-desktop .screen .home-columns .box-slot > * { margin-block: 0; }
-.movo-app.layout-desktop .screen .home-columns .box-slot .section-title { margin-block: 0 10px; }
-.movo-app.layout-desktop .screen .home-columns .box-slot .section-title h2 { font-size: 17px; }
-.movo-app.layout-desktop .home-columns .box-slot .card { margin-bottom: 0; }
-.movo-app.layout-desktop .home-columns [data-box="subscriptions"] .budget-empty {
+.movo-app.movo-app :is(.home-columns, .home-overview) .box-slot { min-width: 0; }
+.movo-app.movo-app .screen .home-columns .box-slot > * { margin-block: 0; }
+.movo-app.movo-app .screen .home-columns .box-slot .section-title { margin-block: 0 10px; }
+.movo-app.movo-app .screen .home-columns .box-slot .section-title h2 { font-size: 17px; }
+.movo-app.movo-app .home-columns .box-slot .card { margin-bottom: 0; }
+.movo-app.movo-app .home-columns [data-box="subscriptions"] .budget-empty {
   width: 100%;
   min-height: 86px;
   background: var(--card);
   border-radius: var(--panel-radius);
 }
-.movo-app.layout-desktop .side-nav .side-item { padding-inline: 10px; }
-.movo-app.layout-desktop .side-nav .side-label { line-height: 1.25; }
 
 /* Reserve the filter's tap target. Use the actual label widths for other
    controls; long translations and accessibility text can use a second line. */

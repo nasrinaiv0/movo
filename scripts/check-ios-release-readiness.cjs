@@ -152,6 +152,11 @@ function checkRepository(root = path.resolve(__dirname, '..')) {
   const privacy = read('ios/App/App/PrivacyInfo.xcprivacy');
   assert(privacy.includes('<string>NSPrivacyAccessedAPICategoryUserDefaults</string>')
     && privacy.includes('<string>CA92.1</string>'), 'PrivacyInfo.xcprivacy must declare the app’s UserDefaults use');
+  // What the cloud account stores (see section 2 of the Privacy Policy). Voice clips are not kept, so they are not listed.
+  for (const type of ['Name', 'EmailAddress', 'UserID', 'OtherFinancialInfo', 'PurchaseHistory', 'PhotosorVideos',
+    'EmailsOrTextMessages', 'OtherUserContent', 'DeviceID']) {
+    assert(privacy.includes('<string>NSPrivacyCollectedDataType' + type + '</string>'), 'PrivacyInfo.xcprivacy must declare ' + type);
+  }
   const iconFiles = JSON.parse(read('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')).images;
   for (const { filename } of iconFiles) {
     const iconPath = path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset', filename || '');

@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act } from 'react-dom/test-utils';
 import OwnerExperience, { SeasonPreview } from './OwnerExperience';
 import OwnerStores from './OwnerStores';
 import OwnerSettings from './OwnerSettings';

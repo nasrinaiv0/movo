@@ -61,7 +61,7 @@ function chatControl(node, kind, frame, view) {
   if (kind === 'circle') return { ...item, title:tr('NasrinAI'), selected:node.getAttribute('aria-pressed') === 'true' };
   const title = node.textContent.trim();
   if (kind === 'suggestion') {
-    if (!MOVO_FINANCIAL_SUGGESTIONS.some(({ label }) => label === title)) return null;
+    if (!MOVO_FINANCIAL_SUGGESTIONS.some(({ label }) => tr(label) === title)) return null;
     // One wrapped row at a large text size keeps the whole list in WebKit, so the rows never look mixed.
     const wrapped = Array.from(node.parentElement.children).some(row => (row.querySelector('span')?.getBoundingClientRect().height || 0) > font * 2);
     return wrapped ? null : { ...item, title };

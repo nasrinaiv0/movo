@@ -19,6 +19,38 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); jest.useRealTimers(); });
 const click = selector => act(() => host.querySelector(selector).click());
 
+test('the pop-up closes on Escape and on a tap elsewhere, and hides by itself unless it is in use', () => {
+  jest.useFakeTimers();
+  act(() => root.render(<PlanProvider entitlement={plus}>
+    <GalaxyCompanion sign={resolveGalaxy('galaxy:leo', true)} expression="calm" message="Fine" onChange={() => {}} />
+  </PlanProvider>));
+  const open = () => !!host.querySelector('.ram-bubble.is-open');
+  click('.gx-play');
+  act(() => host.querySelector('.ram-bubble-link').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(open()).toBe(false);
+  expect(document.activeElement).toBe(host.querySelector('.gx-play'));
+  click('.gx-play');
+  act(() => document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+  expect(open()).toBe(false);
+  click('.gx-play');
+  act(() => host.querySelector('.ram-bubble-link').focus());
+  act(() => jest.advanceTimersByTime(6000));
+  expect(open()).toBe(true);
+  act(() => host.querySelector('.gx-play').focus());
+  click('.gx-play');
+  act(() => jest.advanceTimersByTime(6000));
+  expect(open()).toBe(true);
+});
+
+test('the picker opens on the chase, and shows a resting character and plane where the engine cannot run', () => {
+  act(() => root.render(<PlanProvider entitlement={plus}><GalaxyCollection onApply={() => {}} onCancel={() => {}} /></PlanProvider>));
+  expect(host.querySelector('[data-face="run"]').getAttribute('aria-pressed')).toBe('true');
+  expect(host.querySelector('.gx-chase [data-expression="surprised"]')).toBeTruthy();
+  expect(host.querySelector('.gx-chase .gx-plane')).toBeTruthy();
+  expect(host.querySelector('.gx-chase canvas')).toBeNull();
+  expect(new Set([...host.querySelectorAll('.gx-grid .gx-drawing img')].map(img => img.getAttribute('src'))).size).toBe(1);
+});
+
 test('all twelve signs, including Aries, the app background and the header require Platinum', () => {
   for (const entitlement of [null, { ...plus, tier: 'pro' }, { ...plus, active: false },
     { ...plus, expiresAt: '2001-01-01T00:00:00Z' }, plus]) {
@@ -96,7 +128,7 @@ test('tap, celebration and spending changes use separate poses and cancel stale 
   jest.useFakeTimers();
   const change = jest.fn();
   const render = expression => act(() => root.render(<PlanProvider entitlement={plus}>
-    <GalaxyCompanion sign={resolveGalaxy('galaxy:leo', true)} expression={expression} onChange={change} />
+    <GalaxyCompanion sign={resolveGalaxy('galaxy:leo', true)} expression={expression} message="Your budgets are on track." onChange={change} />
   </PlanProvider>));
   const face = () => host.querySelector('[data-expression]').dataset.expression;
   render('calm');
@@ -113,18 +145,21 @@ test('tap, celebration and spending changes use separate poses and cancel stale 
   act(() => jest.advanceTimersByTime(850));
   expect(face()).toBe('concerned');
   click('.gx-play');
-  click('.gx-change');
+  expect(host.querySelector('.gx-play').getAttribute('aria-expanded')).toBe('true');
+  expect(host.querySelector('.ram-bubble.is-open p').textContent).toBe('Your budgets are on track.');
+  expect(host.querySelectorAll('.gx-orbit button')).toHaveLength(2);
+  click('.ram-bubble-link');
   expect(change).toHaveBeenCalledTimes(1);
+  expect(host.querySelector('.ram-bubble.is-open')).toBeNull();
 });
 
 test('a hop crosses the header, lands, sits and restores the current mood, while pausing stops all travel', () => {
   const allow = jest.spyOn(require('../lib/motion'), 'canAnimate').mockReturnValue(true);
   jest.useFakeTimers();
   try {
-    const pause = jest.fn();
     const render = (paused, suspended = false) => act(() => root.render(<PlanProvider entitlement={plus}>
       <GalaxyCompanion sign={resolveGalaxy('galaxy:pisces', true)} expression="calm" paused={paused}
-        onPause={pause} suspended={suspended} />
+        suspended={suspended} />
     </PlanProvider>));
     const face = () => host.querySelector('[data-expression]').dataset.expression;
     const go = ms => act(() => jest.advanceTimersByTime(ms));
@@ -147,8 +182,6 @@ test('a hop crosses the header, lands, sits and restores the current mood, while
     go(1750);
     expect(face()).toBe('sit');
     click('.gx-play');
-    click('.gx-pause');
-    expect(pause).toHaveBeenCalledWith(true);
     render(true);
     go(30000);
     expect(face()).toBe('calm');

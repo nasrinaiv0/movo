@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { nativePlatform } from './platform';
 
 const MovoWindow = registerPlugin('MovoWindow');
 
@@ -8,9 +9,28 @@ const MovoWindow = registerPlugin('MovoWindow');
  * Continuous displays use the available width, regardless of device name.
  */
 export const BREAKPOINTS = { tablet: 768, desktop: 1100 };
-/** Narrowest content area that fits a list beside its detail. */
+/** Narrowest content area that fits a list beside its detail. A tablet's halves are not equal: the rail takes from one. */
 export const COLUMNS_MIN = 600;
+const TABLET_COLUMNS_MIN = 800;
+const DESKTOP_COLUMNS_MIN = 1180;
+/** Desktop windows with room for a third column on Home. */
+const DESKTOP_WIDE = 1360;
 const RAIL_WIDTH = 76;
+const TABLET_RAIL_WIDTH = 92;
+
+/**
+ * Four designs, one rule each (owner, 2026-12-25). `width` and `short` are the window's width and the display's
+ * shorter side, `ratio` the display's longer side over it. The display is used where a keyboard would shrink the window.
+ *   fold     unfolded phone: one fold, or a touch display close to square. Bottom bar, two equal halves.
+ *   desktop  a browser with a mouse. Sidebar with every destination. Installed apps never are.
+ *   tablet   everything else with room for a rail.
+ */
+export function deviceKind({ width, short, ratio, touch = false, native = '', folds = 0 }) {
+  const square = (touch || native === 'android') && native !== 'ios' && short >= 600 && ratio < 1.3;
+  if (width >= COLUMNS_MIN && (folds === 1 || square)) return 'fold';
+  if (width < BREAKPOINTS.tablet) return 'phone';
+  return width >= BREAKPOINTS.desktop && !native && !touch ? 'desktop' : 'tablet';
+}
 
 /** Only geometry crosses this bridge. Never persist device posture in account preferences. */
 export function panesFromNative(value, width, height) {
@@ -64,11 +84,11 @@ function browserPanes() {
   } catch { return []; }
 }
 
-/** An iPhone Duo folded like a book divides at its middle, so a list and its detail can keep their halves. */
+/** A display folded like a book divides at its middle, so a list and its detail can keep their halves. */
 const foldsAtMiddle = (posture, pane, other, width) => posture === 'book'
   && Math.abs((Math.min(pane.x + pane.width, other.x + other.width) + Math.max(pane.x, other.x)) / 2 - width / 2) <= 12;
 
-const read = (nativeGeometry = null, ignoreFold = false) => {
+const read = (nativeGeometry = null, ignoreFold = false, unfoldedPhone = false) => {
   if (typeof window === 'undefined' || !window.matchMedia) return { mode: 'phone', dual: false };
   const mq = (q) => { try { return window.matchMedia(q).matches; } catch { return false; } };
   const width = document.documentElement.clientWidth || window.innerWidth;
@@ -87,13 +107,19 @@ const read = (nativeGeometry = null, ignoreFold = false) => {
     (other.y === pane.y && other.height === pane.height && pane.height >= 360 && 'book')
     || (other.x === pane.x && other.width === pane.width && pane.width >= 420 && 'tabletop')
   );
-  const dual = !!pane || mq('(horizontal-viewport-segments: 2)') || mq('(vertical-viewport-segments: 2)');
-  const wideDual = mq('(horizontal-viewport-segments: 2)');
+  const dual = !ignoreFold && (!!pane || mq('(horizontal-viewport-segments: 2)') || mq('(vertical-viewport-segments: 2)'));
+  const wideDual = !ignoreFold && mq('(horizontal-viewport-segments: 2)');
   const root = document.documentElement;
   // An iPhone Duo host says where the system puts its bars. Absent everywhere else.
   const bars = !dual && ['left', 'right', 'bottom'].includes(root.dataset.iosBars) ? root.dataset.iosBars : null;
-  const mode = bars === 'bottom' ? 'phone' : pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
+  const display = [window.screen?.width || width, window.screen?.height || height];
+  const short = Math.min(...display);
+  const kind = bars || dual ? null : unfoldedPhone ? 'fold' : deviceKind({ width, short, ratio: Math.max(...display) / short,
+    touch: mq('(pointer: coarse)'), native: nativePlatform() === 'web' ? '' : nativePlatform(), folds: geometry?.folds?.length });
+  const fold = kind === 'fold';
+  const sized = bars === 'bottom' || fold ? 'phone' : pane ? (pane.width >= BREAKPOINTS.desktop ? 'desktop' : pane.width >= BREAKPOINTS.tablet ? 'tablet' : 'phone')
     : mq(`(min-width: ${BREAKPOINTS.desktop}px)`) ? 'desktop' : (mq(`(min-width: ${BREAKPOINTS.tablet}px)`) || wideDual) ? 'tablet' : 'phone';
+  const mode = sized === 'desktop' && kind === 'tablet' ? 'tablet' : sized;
   // A new UIKit host can place the rail on the right. Width includes the
   // 64 pt control strip and two 6 pt gutters, even during the initial handoff.
   const flags = root.classList;
@@ -101,17 +127,34 @@ const read = (nativeGeometry = null, ignoreFold = false) => {
     : !dual && flags.contains('ios-right-rail') && (width >= 600 || flags.contains('ios-vertical-bars'));
   const barInset = bars ? parseFloat(root.style.getPropertyValue('--ios-bar-inset')) || RAIL_WIDTH : RAIL_WIDTH;
   const usable = pane?.width ?? (rightRail ? width - barInset : width);
-  const columns = !!bars && usable >= COLUMNS_MIN;
-  const expanded = mode === 'phone' && (bars || usable < BREAKPOINTS.tablet) && usable >= (rightRail ? 560 : 600);
+  const room = width - TABLET_RAIL_WIDTH;
+  // A phone on its side is as wide as a small tablet, but too low for two panes.
+  const columns = bars || fold ? usable >= COLUMNS_MIN
+    : !dual && short >= 600 && (mode === 'desktop' ? width >= DESKTOP_COLUMNS_MIN : mode === 'tablet' && !rightRail && room >= COLUMNS_MIN);
+  // An upright tablet pairs menus with their pages, but a list of records keeps its width and its details slide in.
+  const panel = mode === 'tablet' && !dual && !rightRail && short >= 600 && room < TABLET_COLUMNS_MIN;
+  const wide = mode === 'desktop' && width >= DESKTOP_WIDE;
+  const expanded = mode === 'phone' && (bars || fold || usable < BREAKPOINTS.tablet) && usable >= (rightRail ? 560 : 600);
   const visibleHeight = Math.min(window.visualViewport?.height || height, height);
   const splitChat = rightRail && usable >= 560 && visibleHeight <= 500;
   const keyboardCompact = rightRail && visibleHeight < (splitChat ? 300 : 425);
   const size = usable < 360 ? { cover: true } : expanded ? { expanded: true } : {};
   // The same screen without its fold, for views that already leave the middle of the display clear.
-  const unfolded = root.dataset.iosBars && foldsAtMiddle(posture, pane, other, width) ? read(nativeGeometry, true) : null;
+  const unfolded = foldsAtMiddle(posture, pane, other, width) ? read(nativeGeometry, true, !root.dataset.iosBars) : null;
   const book = unfolded?.columns ? { book: { ...unfolded, folded: true } } : {};
-  return { mode, dual, ...book, ...size, ...(rightRail ? { rightRail: true } : {}), ...(bars ? { bars } : {}), ...(columns ? { columns: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
+  return { mode, dual, ...book, ...size, ...(rightRail ? { rightRail: true } : {}), ...(bars ? { bars } : {}), ...(columns ? { columns: true } : {}), ...(fold ? { fold: true } : {}), ...(wide ? { wide: true } : {}), ...(panel ? { panel: true } : {}), ...(splitChat ? { splitChat: true } : {}), ...(keyboardCompact ? { keyboardCompact: true } : {}), ...(pane ? { pane } : {}), ...(posture ? { posture, companion: other } : {}) };
 };
+
+/** Larger text needs a wider half: below this many pixels per unit of text size the panes become one column again. */
+const HALF_MIN = 290;
+/** The measured layout for a person's text size. Two halves that would break words become the phone's single column. */
+export function layoutForText(layout, scale, width = window.innerWidth) {
+  const halved = layout.expanded || layout.fold || layout.book;
+  if (!halved || width / 2 >= HALF_MIN * scale) return layout;
+  const { expanded, columns, book, ...single } = layout;
+  // Held sideways the height is what runs out, so the conversation and its composer stay side by side.
+  return layout.splitChat ? { ...single, expanded } : single;
+}
 
 export function useLayout() {
   const [layout, setLayout] = useState(read);
@@ -125,7 +168,7 @@ export function useLayout() {
     window.visualViewport?.addEventListener('resize', update);
     const direction = new MutationObserver(update);
     direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'class', 'data-ios-window', 'data-ios-bars'] });
-    const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
+    const queries = ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)', '(pointer: coarse)', `(min-width: ${BREAKPOINTS.tablet}px)`, `(min-width: ${BREAKPOINTS.desktop}px)`].map(q => window.matchMedia?.(q));
     queries.forEach(q => q?.addEventListener?.('change', update));
     if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') {
       const receive = value => { if (!stopped) { nativeGeometry = value; generation++; update(); } };

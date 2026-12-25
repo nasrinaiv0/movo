@@ -14,6 +14,8 @@ import { categoryOf } from '../lib/categories';
 import { merchantLogoUrl } from '../lib/merchantFavicons';
 import { useLiquidLens, DROP_ZOOM } from './DockRefraction';
 import { glideHighlight } from '../lib/dockGlide';
+import { rubberBand, watchSheetPull } from '../lib/sheetPull';
+import { nativePlatform } from '../lib/platform';
 
 /**
  * Placeholder shaped like the content it stands for, shown only while cloud data is genuinely loading, so a screen
@@ -202,6 +204,9 @@ const SHEET_DISMISS_DISTANCE = 110;
 const SHEET_FLICK_DISTANCE = 32;
 const SHEET_FLICK_SPEED = 0.55; // px per ms, measured over the last pointer moves
 const SHEET_FLICK_WINDOW_MS = 100;
+const SHEET_STRETCH = 18; // the most a sheet gives when pulled up past its place
+const SHEET_FORM_STRETCH = 64; // the most a form gives when its content is pulled down
+const FORM_FIELDS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), textarea, select';
 const SHEET_SETTLE = { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' };
 
 export function Sheet({ title, subtitle, onClose, children, label, className = '', hideClose = false, center = false, size = 'regular', inline = false, floating = false, column = false }) {
@@ -312,24 +317,35 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
   // While the sheet moves (drag or close) it returns to its opaque look: the glass panel stays put natively.
   useEffect(() => { glassRef.current?.setSuspended(closing || dy > 0 || settling); }, [closing, dy, settling]);
   closeRef.current = close;
-  const down = (e) => {
+  // A pull is the same from the grabber (pointer events) and from the sheet's own content (touches, lib/sheetPull.js).
+  // A form gives a little and returns when its content is pulled, so a stray pull cannot lose what was typed; its
+  // grabber and Close still dismiss it. The iPhone app keeps its own sheets.
+  const uikitPull = nativePlatform() !== 'ios';
+  const grab = (y, time, byContent = false) => {
     const offset = stopSettle() || 0;
     if (offset) setDy(offset);
-    drag.current = { y: e.clientY - offset, samples: [{ dy: offset, t: e.timeStamp }] };
-    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
+    const held = byContent && Boolean(dialogRef.current?.querySelector(FORM_FIELDS));
+    drag.current = { held, y: y - offset, dy: offset, samples: [{ dy: offset, t: time }] };
   };
-  const move = (e) => {
-    if (!drag.current) return;
-    const next = Math.max(0, e.clientY - drag.current.y);
-    drag.current.samples = drag.current.samples.filter(s => e.timeStamp - s.t <= SHEET_FLICK_WINDOW_MS).concat({ dy: next, t: e.timeStamp });
-    setDy(next);
+  const pull = (y, time) => {
+    const state = drag.current;
+    if (!state) return;
+    const moved = y - state.y;
+    if (moved > 0) state.dy = state.held ? rubberBand(moved, SHEET_FORM_STRETCH) : moved;
+    else state.dy = uikitPull && moved < 0 ? -rubberBand(-moved, SHEET_STRETCH) : 0;
+    state.samples = state.samples.filter(s => time - s.t <= SHEET_FLICK_WINDOW_MS).concat({ dy: state.dy, t: time });
+    setDy(state.dy);
+  };
+  const down = (e) => {
+    grab(e.clientY, e.timeStamp);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not supported */ }
   };
   // A sheet let go short of dismissal glides back instead of jumping: the entrance animation's fill would
   // otherwise hide the transform transition, so the return runs as its own short animation.
-  const settle = () => {
+  const settle = (from = dy) => {
     const node = dialogRef.current;
-    if (dy > 0 && node && typeof node.animate === 'function' && canAnimate()) {
-      const anim = node.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
+    if (from !== 0 && node && typeof node.animate === 'function' && canAnimate()) {
+      const anim = node.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(0)' }], SHEET_SETTLE);
       settleAnim.current = anim;
       setSettling(true);
       // The iOS glass panel stays suspended until the sheet is back in place.
@@ -337,18 +353,25 @@ export function Sheet({ title, subtitle, onClose, children, label, className = '
     }
     setDy(0);
   };
-  const up = (e) => {
+  const drop = time => {
     if (!drag.current) return;
-    const { samples } = drag.current;
+    const { samples, held, dy: at } = drag.current;
     drag.current = null;
-    const first = samples[0];
-    const elapsed = e && first ? e.timeStamp - first.t : 0;
-    const speed = elapsed > 0 ? (dy - first.dy) / elapsed : 0;
-    if (dy > SHEET_DISMISS_DISTANCE || (dy > SHEET_FLICK_DISTANCE && speed > SHEET_FLICK_SPEED)) close(); else settle();
+    const elapsed = time - samples[0].t;
+    const speed = elapsed > 0 ? (at - samples[0].dy) / elapsed : 0;
+    if (!held && (at > SHEET_DISMISS_DISTANCE || (at > SHEET_FLICK_DISTANCE && speed > SHEET_FLICK_SPEED))) close(); else settle(at);
   };
+  const pullRef = useRef(null);
+  pullRef.current = { grab, pull, drop };
+  const pullable = !center && !floating && !column && !inline && uikitPull;
+  useEffect(() => (pullable && dialogRef.current ? watchSheetPull(dialogRef.current, {
+    grab: (y, time) => pullRef.current.grab(y, time, true),
+    pull: (y, time) => pullRef.current.pull(y, time),
+    drop: time => pullRef.current.drop(time),
+  }) : undefined), [pullable]);
   const sheet = <div ref={backdropRef} data-glass-capture={capturing && !column ? '' : undefined} className={column ? 'detail-column' : `sheet-backdrop${floating ? ' floating' : ''}${center ? ' center' : ''}${closing ? ' closing' : ''}`} onMouseDown={e => { if (!column && e.target === e.currentTarget) close(); }}>
     <section ref={dialogRef} className={`${floating ? 'floating-actions' : 'sheet'}${center && !column ? ' sheet-center' : ''}${className ? ` ${className}` : ''}${closing ? ' closing' : ''}${drag.current ? ' dragging' : ''}`} data-size={size} role={column ? 'region' : 'dialog'} aria-modal={column ? undefined : 'true'} aria-label={label || title} tabIndex={-1} style={dy ? { transform: `translateY(${dy}px)` } : undefined}>
-      {!center && !floating && !column && <div className="sheet-handle" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
+      {!center && !floating && !column && <div className="sheet-handle" onPointerDown={down} onPointerMove={e => pull(e.clientY, e.timeStamp)} onPointerUp={e => drop(e.timeStamp)} onPointerCancel={() => { drag.current = null; settle(); }}><span className="sheet-grabber" /></div>}
       {!hideClose && !column && <button type="button" className="sheet-close" aria-label={tr('Close {name}', { name: label || title })} onClick={close}><Icon name="close" size={18} /></button>}
       {title && <h2 className="sheet-title">{title}</h2>}
       {subtitle && <p className="sheet-sub">{subtitle}</p>}

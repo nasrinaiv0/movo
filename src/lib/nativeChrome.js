@@ -31,7 +31,8 @@ const pinned = header => !!header.closest('.home-hero-block, .home-hero') || get
 export function readChrome(doc = document) {
   const header = doc.querySelector('main.screen .screen-header');
   const isHome = !!header?.classList.contains('home-header');
-  const back = header?.querySelector('.back-button') || null;
+  // A page shown beside its list before anything was opened has nowhere to go back to.
+  const back = header?.closest('[data-preview]') ? null : header?.querySelector('.back-button') || null;
   const actionButtons = header ? Array.from(header.querySelectorAll(isHome ? '.header-action-buttons button' : '.header-actions .round-button')) : [];
   const fallbackActions = header && !isHome && !actionButtons.length ? Array.from(header.querySelectorAll('.header-actions > button')) : [];
   const actions = actionButtons.length ? actionButtons : fallbackActions;

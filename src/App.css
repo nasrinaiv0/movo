@@ -2099,7 +2099,7 @@ button.account-tile:active { transform: scale(.98); }
 .acct-institution-option-logo { display: grid; place-items: center; width: 30px; height: 30px; flex: none; color: var(--muted); }
 .acct-institution-option-logo img { display: block; width: 28px; height: 28px; object-fit: contain; border-radius: 5px; }
 .acct-institution-options button small { opacity: .65; font-size: 11px; }
-.acct-manual-toggle { justify-self: start; padding: 5px 0; border: 0; color: var(--accent, #7aa7ff); background: transparent; text-align: left; cursor: pointer; }
+.acct-manual-toggle { justify-self: start; padding: 5px 0; border: 0; color: var(--accent-ink, var(--accent, #7aa7ff)); background: transparent; text-align: left; cursor: pointer; }
 .acct-institution .acct-input { width: 100%; }
 @media (max-width: 600px) {
   .acct-institution-options { max-height: min(26vh, 190px); }
@@ -8744,7 +8744,7 @@ body:has(.movo-app.theme-light:not(.has-scenery):not(.tint-blue):not(.tint-purpl
 .movo-app .ft-panel.is-dark .ft-caption .ft-guide { filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45)); }
 .tour-welcome .tour-aries { display: grid; place-items: center; margin: -8px auto 2px; }
 .tour-welcome .tour-aries .aries-mascot { filter: drop-shadow(0 8px 14px rgba(20, 22, 26, .14)); }
-.help-page .help-aries { display: flex; align-items: center; gap: 12px; }
+.help-page .help-aries { display: flex; align-items: center; justify-content: flex-start; gap: 12px; }
 .help-page .help-aries .aries-mascot { margin: -6px 0 -8px -6px; }
 .help-page .help-aries > div { min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -10538,10 +10538,10 @@ html.ios-interface .movo-app .quick-add-sheet {
 .movo-app .tx-balance-change { display: grid; gap: 6px; margin-top: 10px; }
 .movo-app .tx-balance-pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-width: 0; padding: 10px 14px; border-radius: 16px; background: var(--field); }
 .movo-app .tx-balance-account { flex: 1 1 8em; min-width: 0; font-size: 13px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.movo-app .tx-balance-values { display: flex; align-items: center; gap: 8px; min-width: 0; margin-inline-start: auto; }
+.movo-app .tx-balance-values { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 8px; min-width: 0; margin-inline-start: auto; }
 .movo-app .tx-balance-cell { display: grid; gap: 1px; min-width: 0; text-align: end; }
 .movo-app .tx-balance-cell small { font-size: 11px; color: var(--muted); white-space: nowrap; }
-.movo-app .tx-balance-cell b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: anywhere; }
+.movo-app .tx-balance-cell b { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text); overflow-wrap: break-word; }
 .movo-app .tx-balance-arrow { flex: none; color: var(--muted); }
 .movo-app[dir="rtl"] .tx-balance-arrow, [dir="rtl"] .movo-app .tx-balance-arrow { transform: scaleX(-1); }
 .movo-app.movo-app.movo-app.movo-app.movo-app .sheet.tx-detail-sheet .tx-detail-actions { display: flex; gap: 10px; }
@@ -11275,3 +11275,26 @@ html.ios-interface.native-chrome:not(.ios-vertical-bars) .movo-app.layout-phone:
 /* Automatic logging: one tap path per line in the trigger instructions (2026-12-24). */
 .movo-app .al-trigger span { display: block; }
 .movo-app .al-trigger span + span { margin-top: 8px; }
+
+/* On a narrow cover display with the largest text, the picked account's balance wraps instead of widening the sheet. */
+@container movo-transaction (max-width: 300px) {
+  .movo-app .tx-sheet .tx-accounts:not(.two) .acct-pick-text { grid-template-columns: minmax(0, 1fr); }
+  .movo-app .tx-sheet .acct-pick-availability { flex-wrap: wrap; }
+  .movo-app .tx-sheet .acct-pick-availability > span { white-space: normal; }
+}
+
+/* ---------- Header icons over the light seasonal scene (2026-12-25) ----------
+   The top of the scene is a mid grey-green, where the plain accent only reached 2.1:1. A deeper shade of the same accent
+   keeps the icons above 3:1. Home's header stays exactly as it is. */
+.movo-app { --accent-scene: color-mix(in srgb, var(--accent-ink, var(--accent)) 62%, #000); }
+.movo-app.scenery-seasonal:not(.theme-dark) :is(.screen-header:not(.home-header), .sub-header) { --accent-ink: var(--accent-scene); }
+
+/* ---------- Amounts stay in one piece on small covers (2026-12-25) ----------
+   On a 320px screen the balance and its ten-day bars share too little width, so a balance broke in the middle of a
+   number at larger text. The bars move underneath instead. */
+@media (max-width: 340px) {
+  .movo-app .wallet-balance-spending-card { grid-template-columns: minmax(0, 1fr) 14px; row-gap: 10px; }
+  .movo-app .wallet-balance-spending-divider { display: none; }
+  .movo-app .wallet-balance-spending-card > .movo-icon { grid-area: 1 / 2; }
+  .movo-app .wallet-balance-spending-card > .wallet-spending-bars { grid-area: 2 / 1 / auto / -1; }
+}

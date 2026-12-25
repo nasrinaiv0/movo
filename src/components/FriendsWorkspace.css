@@ -2,7 +2,7 @@
 .friends-workspace { min-width:0; color:var(--text); padding-bottom:env(safe-area-inset-bottom,0px); }
 .friends-workspace-header { display:flex; align-items:center; gap:12px; padding:12px 4px 20px; }
 .friends-workspace-header > div { flex:1; min-width:0; }
-.friends-workspace-eyebrow { display:block; color:var(--muted); font-size:.6875rem; font-weight:650; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
+.friends-workspace-eyebrow { display:block; color:color-mix(in srgb,var(--text) 78%,transparent); font-size:.6875rem; font-weight:650; letter-spacing:.08em; text-transform:uppercase; margin-bottom:4px; }
 .friends-workspace h1 { font-size:clamp(1.5rem,4vw,2rem); line-height:1.12; letter-spacing:-.045em; margin:0; overflow-wrap:anywhere; }
 .friends-workspace h2 { font-size:1.125rem; line-height:1.3; letter-spacing:-.025em; margin:0; overflow-wrap:anywhere; }
 .friends-workspace h1:focus { outline:none; }

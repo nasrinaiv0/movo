@@ -172,7 +172,7 @@ export default function ExchangeRates({ c }) {
             </div>
             <div className="fx-line is-result">
               <CurrencyPicker caption={tr('You receive')} label={tr('To currency')} value={to} onChange={setTo} options={options} locale={locale} />
-              <output className="fx-amount fx-output" htmlFor={inputId} aria-label={tr('You receive')} data-length={received.length > 14 ? 'longest' : received.length > 9 ? 'long' : undefined}><span key={`${from}:${to}`}>{received}</span></output>
+              <output className="fx-amount fx-output" htmlFor={inputId} aria-label={tr('You receive')} data-length={received.length > 14 ? 'longest' : received.length > 8 ? 'long' : undefined}><span key={`${from}:${to}`}>{received}</span></output>
             </div>
           </div>
           <button type="button" className="fx-swap" onClick={swap} aria-label={tr('Swap currencies')}><span style={{ transform: `rotate(${90 + turns * 180}deg)` }}><Icon name="transfer" size={20} /></span></button>

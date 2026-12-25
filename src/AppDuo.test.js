@@ -62,7 +62,11 @@ afterEach(async () => {
 test('an open iPhone Duo keeps the list beside its transaction, and folding turns it into the usual sheet', async () => {
   await start(898, 'right');
   await tab('Transactions');
-  expect(container.querySelector('.detail-column.is-empty')).not.toBeNull();
+  // The second half never stands empty: it shows the first record, which is not an open sheet.
+  expect(container.querySelector('.detail-column > .tx-detail-sheet')).not.toBeNull();
+  await pose(469, 'right');
+  expect(container.querySelector('.tx-detail-sheet')).toBeNull();
+  await pose(898, 'right');
   await click(container.querySelector('.tx-row'));
   const detail = container.querySelector('.detail-column > .tx-detail-sheet');
   expect(container.querySelectorAll('.detail-column')).toHaveLength(1);
@@ -82,9 +86,10 @@ test('Wallet shows the account beside the list; Menu and Settings keep their lis
   expect(container.querySelector('.detail-column > .account-hub-sheet')).not.toBeNull();
   await tab('Menu');
   expect(container.querySelector('.detail-column')).toBeNull();
+  expect(container.querySelector('main[data-preview] h1').textContent).toBe('Profile');
   await click([...container.querySelectorAll('.list-column .menu-tile')].find(tile => tile.textContent.startsWith('Archive')));
   expect(container.querySelectorAll('main')).toHaveLength(1);
-  expect(container.querySelector('main .column-empty')).toBeNull();
+  expect(container.querySelector('main[data-preview]')).toBeNull();
   expect(container.querySelector('main h1').textContent).toBe('Archive');
   expect(container.querySelector('.list-column [aria-current]').textContent).toContain('Archive');
   await click(container.querySelector('.list-column .header-settings-action'));
@@ -128,7 +133,7 @@ test('half-folded, lists keep their columns and other screens keep to one half',
   expect(app.classList.contains('has-columns')).toBe(false);
 });
 
-test.each([[430, 'phone'], [820, 'tablet'], [1280, 'desktop']])('other devices at %ipx keep the modal sheet', async size => {
+test.each([[430, 'phone'], [780, 'small tablet'], [1120, 'narrow desktop']])('at %ipx (%s) a record opens as a sheet', async size => {
   await start(size);
   await tab('Transactions');
   await click(container.querySelector('.tx-row'));
@@ -177,4 +182,58 @@ test('an ordinary phone or tablet never gets the closed iPhone Duo layout', asyn
     await start(size);
     expect(container.querySelector('.side-buttons')).toBeNull();
   }
+});
+
+test.each([[900, 'tablet', 'narrow-page'], [1280, 'desktop', 'layout-desktop']])('at %ipx (%s) the list keeps a record beside it', async (size, _, name) => {
+  await start(size);
+  await tab('Transactions');
+  expect(container.querySelector('.movo-app').classList.contains(name)).toBe(true);
+  expect(container.querySelector('.detail-column > .tx-detail-sheet')).not.toBeNull();
+  const row = [...container.querySelectorAll('.tx-row')][1];
+  await click(row);
+  expect([...container.querySelectorAll('.tx-row[aria-current]')]).toEqual([row]);
+  expect(container.querySelector('[aria-modal="true"]')).toBeNull();
+  await click([...container.querySelectorAll('.detail-column button')].find(button => button.textContent.trim() === 'Edit'));
+  expect(container.querySelector('.sheet-backdrop [aria-modal="true"], .sheet-backdrop[aria-modal="true"]')).not.toBeNull();
+  expect(container.querySelector('.detail-column > .tx-detail-sheet')).not.toBeNull();
+  // Another sheet over the page leaves the record where it was.
+  await click(container.querySelector('.sheet-backdrop [aria-label^="Close"], .sheet-backdrop [aria-label="Cancel"]'));
+  await click(container.querySelector('nav .side-add'));
+  expect([...container.querySelectorAll('.tx-row[aria-current]')]).toHaveLength(1);
+  expect(container.querySelector('.tx-row[aria-current]').textContent).toBe(row.textContent);
+});
+
+test('the desktop sidebar names every page of Menu and leaves the Menu tab out', async () => {
+  await start(1280);
+  const names = [...container.querySelectorAll('.desktop-sidebar .side-item')].map(item => item.textContent);
+  for (const name of ['Home', 'Wallet', 'Transactions', 'NasrinAI', 'Financial planning', 'Subscriptions', 'Crypto market', 'Archive', 'Settings', 'Add transaction']) expect(names).toContain(name);
+  expect(names).not.toContain('Menu');
+  await click([...container.querySelectorAll('.desktop-sidebar .side-item')].find(item => item.textContent === 'Archive'));
+  expect(container.querySelector('main h1').textContent).toBe('Archive');
+  expect(container.querySelector('.list-column')).toBeNull();
+  expect(container.querySelector('.desktop-sidebar [aria-current]').textContent).toBe('Archive');
+});
+
+test('an open fold phone keeps its bottom bar over two halves, also half-folded', async () => {
+  const open = { width: 884, height: 720 };
+  const screens = jest.spyOn(window, 'screen', 'get').mockReturnValue(open);
+  const media = window.matchMedia;
+  window.matchMedia = query => (query.includes('pointer: coarse') ? { ...media(query), matches: true } : media(query));
+  try {
+    await start(884);
+    await tab('Transactions');
+    const app = container.querySelector('.movo-app');
+    expect(app.classList.contains('device-fold')).toBe(true);
+    expect(container.querySelector('nav.bottom-nav')).not.toBeNull();
+    expect(container.querySelector('.detail-column > .tx-detail-sheet')).not.toBeNull();
+    window.getWindowSegments = () => [0, 442].map(left => ({ left, top: 0, width: 442, height: window.innerHeight }));
+    await pose(884);
+    expect(app.classList.contains('has-fold')).toBe(true);
+    for (const [name, half] of [['Home', '.home-columns'], ['Menu', '.list-column'], ['Wallet', '.detail-column']]) {
+      await tab(name);
+      expect(container.querySelector(half)).not.toBeNull();
+      expect(container.querySelector('nav.bottom-nav')).not.toBeNull();
+      expect(container.querySelector('nav.fold-nav')).toBeNull();
+    }
+  } finally { delete window.getWindowSegments; screens.mockRestore(); }
 });
