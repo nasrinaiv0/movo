@@ -16,6 +16,7 @@ MOVO's pages run in a separate WebKit process. When iOS ends that process, Capac
 
 - `MovoWebView.reload()` asks for the first page again when no page has opened yet, at most three times. After a page has opened, `reload()` works as before.
 - After every simulator run, `scripts/ios-simulator-smoke.py` prints WebKit's own steps for MOVO: process started, load asked for, page opened, process ended. The next white run will show which step is missing.
+  **Correction, 25 December:** this printed nothing in all 11 runs that used it. [A record that MOVO writes itself](2026-12-25-ios-page-record.md) replaces it.
 
 ## Paths
 

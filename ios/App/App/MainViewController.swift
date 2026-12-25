@@ -31,6 +31,38 @@ private final class MovoWebView: WKWebView {
         #endif
         super.updateConstraints()
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    private var pageWatches: [NSKeyValueObservation] = []
+    private var pageNotes: [String] = []
+    private let pageStart = Date()
+
+    /// Debug simulator builds only: note how far each page gets, because a page that stays white leaves no other trace.
+    /// Process 0: WebKit has not started one. Loading with no page open for long: it hangs. A new number: it ended.
+    /// The file holds these states only, never an address or anything on a page.
+    func recordPages() {
+        notePage()
+        pageWatches = [
+            observe(\.isLoading) { web, _ in DispatchQueue.main.async { web.notePage() } },
+            observe(\.estimatedProgress) { web, _ in DispatchQueue.main.async { web.notePage() } }
+        ]
+    }
+
+    private func notePage() {
+        let name = "_webProcessIdentifier"
+        let process = responds(to: NSSelectorFromString(name)) ? value(forKey: name) as? Int : nil
+        let state = "process \(process.map(String.init) ?? "unknown"), \(isLoading ? "loading" : "idle") "
+            + "\(Int(estimatedProgress * 10) * 10)%, \(backForwardList.currentItem == nil ? "no page" : "page") open"
+        guard pageNotes.last != state, pageNotes.count < 30,
+              let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let start = pageNotes.isEmpty ? "launch \(ISO8601DateFormatter().string(from: pageStart))\n" : ""
+        pageNotes.append(state)
+        let file = folder.appendingPathComponent("movo-pages.log")
+        let earlier = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        let line = String(format: "%.1fs ", Date().timeIntervalSince(pageStart)) + state + "\n"
+        try? (earlier + start + line).write(to: file, atomically: true, encoding: .utf8)
+    }
+    #endif
 }
 
 /// The app's root view controller: Capacitor's web view plus MOVO's own native plugin (Face ID, glass chrome).
@@ -55,6 +87,9 @@ class MainViewController: CAPBridgeViewController {
             self?.poseDivisions = divisions
             #endif
         }
+        #if DEBUG && targetEnvironment(simulator)
+        web.recordPages()
+        #endif
         return web
     }
 
