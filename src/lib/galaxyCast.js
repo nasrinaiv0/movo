@@ -22,7 +22,16 @@ import sagittariusParts from '../assets/galaxy-zodiac/galaxy-parts-sagittarius.w
 import capricornParts from '../assets/galaxy-zodiac/galaxy-parts-capricorn.webp';
 import aquariusParts from '../assets/galaxy-zodiac/galaxy-parts-aquarius.webp';
 import piscesParts from '../assets/galaxy-zodiac/galaxy-parts-pisces.webp';
+import small from '../assets/galaxy-zodiac/galaxy-small.webp';
+import blink from '../assets/galaxy-zodiac/galaxy-blink.webp';
 import rigs from './galaxyRigs.json';
+
+const order = [
+  'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
+];
+/** Where one sign is on the two shared pictures of scripts/galaxy-mascots/finish.py. */
+export const smallOf = id => ({ sheet: small, frame: order.indexOf(id), columns: 4, rows: 3 });
+export const blinkOf = id => ({ sheet: blink, frame: order.indexOf(id), columns: 3, rows: 4 });
 
 /** The sheet of poses of every sign, and its layers for the motion engine. */
 export const sprites = { aries, taurus, gemini, cancer, leo, virgo, libra, scorpio, sagittarius, capricorn, aquarius, pisces };

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GLYPHS } from '../lib/homeHero';
 import { canAnimate } from '../lib/motion';
-import { sprites } from '../lib/galaxyCast';
+import { blinkOf, smallOf, sprites } from '../lib/galaxyCast';
 import PiscesKoi from './PiscesKoi';
 import { BonnetShapes, useZodiacCostume } from './ChristmasBonnet';
 import angryA from '../assets/galaxy-zodiac/galaxy-angry-a.webp';
@@ -57,27 +57,32 @@ function useLeaving(pose, soft) {
   return leaving;
 }
 
-const sheetOf = (id, pose) => pose === 'angry' ? flushed[id][0] : sprites[id];
+/** Which picture shows a pose, and where on it. The grid of signs uses one small picture for all twelve. */
+const drawingOf = (id, pose, small) => small ? smallOf(id)
+  : pose === 'angry' ? { sheet: flushed[id][0], frame: flushed[id][1], columns: 2, rows: 2 }
+    : { sheet: sprites[id], frame: Math.max(0, poses.indexOf(pose)), columns: 3, rows: 2 };
+
+function Frame({ of: { sheet, frame, columns, rows }, ...rest }) {
+  return <img src={sheet} draggable="false" alt="" {...rest} style={{ width: columns * 100 + '%', height: rows * 100 + '%',
+    left: -(frame % columns) * 100 + '%', top: -Math.floor(frame / columns) * 100 + '%' }} />;
+}
 
 // Each state is a separate drawing. Swapping a pose reuses the same local image.
-function Drawing({ sign, pose, missing, onMissing }) {
+function Drawing({ sign, pose, small, missing, onMissing }) {
   const { id } = sign;
-  const sheet = sheetOf(id, pose);
-  const angry = pose === 'angry';
-  const frame = angry ? flushed[id][1] : Math.max(0, poses.indexOf(pose));
-  const columns = angry ? 2 : 3;
+  const drawing = drawingOf(id, pose, small);
+  const { sheet } = drawing;
   return <>
     <span className="gx-drawing">
-      {missing === sheet ? <Glyph sign={sign}/> : <img key={sheet} src={sheet} draggable="false" alt=""
-        onError={() => onMissing(sheet)} style={{ width: columns * 100 + '%',
-          left: -(frame % columns) * 100 + '%', top: frame < columns ? 0 : '-100%' }} />}
+      {missing === sheet ? <Glyph sign={sign}/> : <Frame key={sheet} of={drawing} onError={() => onMissing(sheet)} />}
     </span>
+    {pose === 'calm' && !small && missing !== sheet && <span className="gx-blink"><Frame of={blinkOf(id)} /></span>}
     {missing !== sheet && <Outfit id={id} pose={pose} />}
   </>;
 }
 
-/** `soft` lets one pose fade into the next. `bare` leaves out the companions that swim around a character. */
-export function GalaxyPortrait({ sign, pose, soft = false, bare = false }) {
+/** `soft` lets one pose fade into the next. `bare` leaves out the companions that swim around a character. `small` is for the grid. */
+export function GalaxyPortrait({ sign, pose, soft = false, bare = false, small = false }) {
   // A first visit offline may not have this optional sheet yet. Keep the
   // mascot control visible and retry on connectivity restoration.
   const [missing, setMissing] = useState(null);
@@ -89,10 +94,10 @@ export function GalaxyPortrait({ sign, pose, soft = false, bare = false }) {
   }, [missing]);
   const leaving = useLeaving(pose, soft);
   return <span aria-hidden="true" className="gx-portrait" data-expression={pose}>
-    <Drawing sign={sign} pose={pose} missing={missing} onMissing={setMissing} />
+    <Drawing sign={sign} pose={pose} small={small} missing={missing} onMissing={setMissing} />
     {leaving && leaving !== pose && <span className="gx-leaving" key={leaving}>
       <Drawing sign={sign} pose={leaving} missing={missing} onMissing={setMissing} />
     </span>}
-    {sign.id === 'pisces' && !bare && missing !== sheetOf(sign.id, pose) && <PiscesKoi />}
+    {sign.id === 'pisces' && !bare && missing !== drawingOf(sign.id, pose, small).sheet && <PiscesKoi />}
   </span>;
 }

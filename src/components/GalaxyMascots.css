@@ -16,9 +16,12 @@
   position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; overflow: hidden;
 }
 .gx-portrait .gx-drawing > img {
-  display: block; position: absolute; height: 200%; max-width: none; max-height: none;
+  display: block; position: absolute; max-width: none; max-height: none;
   object-fit: fill; border-radius: 0; transition: none;
 }
+/* The closed eyes lie over the calm drawing, exactly where they were painted (FACE in scripts/galaxy-mascots/finish.py). */
+.gx-blink { position: absolute; z-index: 1; left: 34.375%; top: 21.875%; width: 50%; height: 28.125%; overflow: hidden; opacity: 0; }
+.gx-portrait .gx-blink > img { display: block; position: absolute; max-width: none; max-height: none; border-radius: 0; transition: none; }
 .gx-drawing > svg { width: 54%; height: 54%; }
 /* The pose that is left fades out over the new one. */
 .gx-leaving { position: absolute; inset: 0; z-index: 1; }
@@ -137,6 +140,7 @@
 .gx-perch[data-pose="sit"] .gx-portrait { transform: scale(.91); }
 @media (prefers-reduced-motion: no-preference) {
   .gx-orbit[data-moving=true] .gx-travel { transition: transform .54s cubic-bezier(.35,0,.5,1); }
+  :is(.gx-orbit,.gx-stage)[data-moving=true] .gx-blink { animation: gx-blink 7.6s linear infinite; }
   .gx-koi { transition: opacity .3s linear; }
   .gx-leaving { animation: gx-leave .16s linear both; }
   .gx-orbit[data-moving=true] .gx-perch[data-pose="jump"] .gx-portrait,
@@ -146,6 +150,11 @@
   .gx-orbit[data-moving=true] .gx-perch:is([data-pose="happy"],[data-pose="calm"]) .gx-portrait { animation: gx-breathe 4.8s ease-in-out infinite; }
   .gx-stage[data-moving=true] .gx-preview .gx-portrait:not([data-expression="jump"]) { animation: gx-peek .36s ease-out; }
   .gx-grid button:active, .gx-poses button:active { transform: scale(.97); }
+}
+/* Once, and a little later twice. A blink is shorter than a sixth of a second. */
+@keyframes gx-blink {
+  0%, 33% { opacity: 0; } 33.5%, 34.8% { opacity: 1; } 35.5%, 86% { opacity: 0; } 86.5%, 87.6% { opacity: 1; }
+  88.2%, 90% { opacity: 0; } 90.5%, 91.6% { opacity: 1; } 92.3%, 100% { opacity: 0; }
 }
 @keyframes gx-leave { to { opacity: 0; } }
 @keyframes gx-peek { 0% { transform: translateY(5px) rotate(-3deg); } 65% { transform: translateY(-2px) rotate(.8deg); } }

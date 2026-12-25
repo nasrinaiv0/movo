@@ -116,7 +116,7 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
   useEffect(() => {
     if (!action) { setPose(expression); return undefined; }
     const timers = [];
-    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const at = (ms, fn) => ms ? timers.push(setTimeout(fn, ms)) : fn();
     if (!active) {
       setPose('surprised');
       at(500, () => setPose('happy'));
@@ -150,7 +150,7 @@ export function GalaxyCompanion({ sign, expression, message, onChange, changeRef
 
   function dismiss() {
     setBubble(false);
-    changeRef?.current?.focus({ preventScroll: true });
+    orbit.current?.querySelector('.gx-play').focus({ preventScroll: true });
   }
 
   return <div className="gx-orbit" data-moving={active} ref={orbit}
@@ -207,7 +207,7 @@ export function GalaxyCollection({ equipped, onApply, onCancel, onOpenPlans, pau
     <div className="gx-grid" role="group" aria-label={tr('Galaxy Zodiac')}>
       {stars.map(item => <button type="button" key={item.id} data-galaxy-sign={item.id}
         aria-pressed={item === sign} onClick={() => { setSign(item); setPose('run'); }}>
-        <GalaxyPortrait sign={item} pose="calm"/>
+        <GalaxyPortrait sign={item} pose="calm" small />
         <span>{tr(item.name)}</span>
         {item === equipped ? <Icon name="check" size={14}/> : !allowed && <Icon name="lock" size={12}/>}
       </button>)}

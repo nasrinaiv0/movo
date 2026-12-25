@@ -370,12 +370,15 @@ void leg(Vec hip, float scale, float facing, Vec ankle, float pitch, float ankle
 struct Runner {
     float clock = 0, phase = 0, facing = 1;
     float speed = 0, energy = 0, duty = .6f, reach = 0;
+    float spot[2] = {0, 0}, slip[2] = {0, 0};              // where a foot came down, and what holds it there
+    bool down[2] = {false, false};
     Spring haste, lean, yaw, roll, nod, squash;
     Swing back, front, backTip, frontTip;
 
     void turnRound() {
         facing = -facing;
         lean.mirror();
+        down[0] = down[1] = false;
         Swing* const hanging[] = {&back, &front, &backTip, &frontTip};
         for (Swing* s : hanging) s->x.mirror();
     }
@@ -430,6 +433,21 @@ float leapHeight() { return within(stage.ground / stage.scale - character.floor 
 float legLength() { return character.sole - character.joint.y; }
 float spotX(float lap) { return stage.rest + onStage(along(scene->route, lap).place).x; }
 
+/// How far a foot belongs beside the middle of the body, before its step.
+float besideMiddle(int which) { return (which ? .5f : -.5f) * (character.far.x - character.near.x) * mix(1, .55f, runner.energy); }
+
+/// The step above fits an even speed. While the body gets faster or slower this keeps a foot on the spot where it came down.
+void holdFoot(int which, float lap, float h) {
+    Runner& r = runner;
+    const float phase = part(r.phase + (which ? .5f : 0)), limit = .3f * legLength() * stage.scale;
+    const float place = spotX(lap) + r.facing * stage.scale * (besideMiddle(which) + footAt(phase, r.duty, r.reach, r.energy).forward);
+    const bool holds = phase < r.duty && r.energy > 0;
+    if (!holds) r.slip[which] *= 1 - least(1, 18 * h);
+    else if (r.down[which]) r.slip[which] = within(r.spot[which] - place, -limit, limit);
+    else r.spot[which] = place + r.slip[which];
+    r.down[which] = holds;
+}
+
 void advance(float h) {
     Runner& r = runner;
     r.clock += h;
@@ -454,6 +472,7 @@ void advance(float h) {
     r.duty = within(r.speed > 1 ? 2 * longest * strides / r.speed : 1, .28f, .62f);
     r.reach = r.speed * r.duty / (2 * strides);
     r.phase = part(r.phase + strides * h * (r.energy > 0 ? 1 : 0));
+    for (int which = 0; which < 2; ++which) holdFoot(which, lap, h);
 
     const float bounce = Turn * 2 * strides * r.energy;
     const float rise = cosine(2 * Turn * (r.phase - (r.duty + .5f) / 2));
@@ -653,10 +672,9 @@ void run(float lap) {
         const Vec joint = which ? c.far : c.near;
         // The hips turn a little with each step and lend the leg some of its reach.
         const Vec hip = p.place(joint.x + .16f * f.forward, joint.y);
-        const float home = (joint.x - hips.x) * mix(1, .55f, r.energy);
         const float heel = c.heel - c.joint.x, toe = c.toe - c.joint.x;
         const float under = most(heel * sine(f.pitch), toe * sine(f.pitch)) + ankleHeight * cosine(f.pitch);
-        const Vec foot = {p.spot.x + p.facing * p.scale * (home + f.forward),
+        const Vec foot = {p.spot.x + p.facing * p.scale * (besideMiddle(which) + f.forward) + r.slip[which],
                           ground - p.scale * (f.lift * whole + under + (which ? 5 : 0) + .92f * hop)};
         const Vec ankle = {(foot.x - hip.x) * p.facing / p.scale, (foot.y - hip.y) / p.scale};
         leg(hip, p.scale, p.facing, ankle, f.pitch, ankleHeight, which ? .87f : 1, cosine(p.yaw));
@@ -673,7 +691,7 @@ void run(float lap) {
 // --- What the page can ask for --------------------------------------------------------------------------------------------
 #define PAGE(name) extern "C" __attribute__((export_name(#name))) auto name
 
-/// 54 numbers in the order of `Character`.
+/// 52 numbers in the order of `Character`.
 PAGE(traits)() -> float* { return &character.sheetWide; }
 PAGE(corners)() -> Vertex* { return vertices; }
 PAGE(order)() -> Index* { return indices; }

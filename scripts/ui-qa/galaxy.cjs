@@ -42,7 +42,9 @@ async function checkWardrobe(page, query, expected) {
 }
 
 async function run() {
-  const browser = await chromium.launch({executablePath: process.env.OWNER_QA_CHROME, args:['--no-sandbox','--disable-dev-shm-usage']});
+  const browser = await chromium.launch({executablePath: process.env.OWNER_QA_CHROME, args:['--no-sandbox','--disable-dev-shm-usage',
+    // First without WebGL: the character hops instead. checkChase() starts a second browser with it.
+    '--disable-3d-apis']});
   try {
     const page = await browser.newPage({viewport:{width:390,height:844}});
     const errors = [];
@@ -104,7 +106,7 @@ async function run() {
       await pose('sit');
       await check();
       if (width===390 || width===320) await shot('seated-'+width);
-      await page.locator('.gx-change').click();
+      await page.locator('.ram-bubble-link').click();
       await page.locator('[data-galaxy-sign="pisces"]').waitFor();
       await page.waitForTimeout(420);
       await shot('picker-'+width);
@@ -196,15 +198,17 @@ async function run() {
     assert.ok(Math.abs(start.x - (await fish.first().boundingBox()).x)>2);
     await page.locator('.gx-play').press('Enter');
     await pose('jump');
-    await page.locator('.gx-pause').click();
+    await page.locator('.ram-bubble.is-open').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('.ram-bubble:not(.is-open)').waitFor({state:'attached'});
+    assert.equal(await page.locator('.gx-play').evaluate(el=>document.activeElement===el),true);
+    await goto('sign=pisces&paused');
     await pose('calm');
     assert.equal(await fish.first().evaluate(el=>el.getAnimations({subtree:true}).length),0);
     const still = await canvasState();
     await page.waitForTimeout(200);
     assert.ok(still === await canvasState());
-    await page.locator('.gx-pause').click();
-    await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.gx-play').evaluate(el=>document.activeElement===el),true);
+    await goto('sign=pisces');
     await page.evaluate(()=>document.documentElement.classList.add('ios-reduce-motion'));
     await page.locator('.gx-orbit[data-moving=false]').waitFor({state:'attached'});
     assert.equal(await fish.first().evaluate(el=>el.getAnimations({subtree:true}).length),0);
@@ -252,4 +256,51 @@ async function run() {
     console.log('PASS seven scaled RTL widths and compact date selector');
   } finally { await browser.close(); }
 }
-run().catch(error => { console.error(error); process.exitCode=1; });
+/** With WebGL the C++ engine plays the chase. Its canvas exists only while something runs on it. */
+async function checkChase() {
+  const browser = await chromium.launch({executablePath: process.env.OWNER_QA_CHROME, args:['--no-sandbox','--disable-dev-shm-usage',
+    '--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+  try {
+    for (const [width, height, query] of [[390, 844, 'sign=cancer'], [320, 568, 'sign=leo&rtl&theme=dark']]) {
+      const page = await browser.newPage({viewport:{width,height}});
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.setDefaultTimeout(12000);
+      await page.route('**/*', route => {
+        const name = path.basename(new URL(route.request().url()).pathname) || 'index.html';
+        return /^(index\.html|qa\.js|[a-f0-9]+\.webp)$/.test(name) ? route.fulfill({path: path.join('/tmp/movo-ui-qa', name)}) : route.abort();
+      });
+      await page.goto(origin + '/?' + query);
+      await page.locator('.gx-perch[data-pose="calm"]').waitFor();
+      const header = await page.locator('.home-header').boundingBox();
+      await page.waitForTimeout(1500);
+      assert.equal(await page.locator('canvas:not(.gx-weather)').count(), 0);
+      await page.locator('.gx-play').click();
+      await page.locator('.gx-perch[data-performing="true"]').waitFor({state:'attached'});
+      assert.deepEqual(await page.locator('.home-header').boundingBox(), header, 'The chase must not move the header');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.ok(await page.locator('.gx-performance').evaluate(el => getComputedStyle(el).pointerEvents === 'none'));
+      await page.screenshot({path: path.join(folder, 'chase-home-' + width + '.png')});
+      await page.locator('.gx-perch[data-performing="false"][data-pose="happy"]').waitFor();
+      await page.locator('.gx-performance').waitFor({state:'detached'});
+      await page.locator('.gx-perch[data-pose="sit"]').waitFor();
+      await page.locator('.gx-play').click();
+      await page.locator('.ram-bubble-link').click();
+      const chase = page.locator('.gx-stage .gx-chase[data-state="running"]');
+      await chase.waitFor();
+      assert.equal(await page.locator('.gx-performance canvas').count(), 1);
+      await page.locator('[data-face="calm"]').click();
+      await page.locator('.gx-performance').waitFor({state:'detached'});
+      await page.locator('[data-galaxy-sign="taurus"]').click();
+      await page.locator('.gx-stage').scrollIntoViewIfNeeded();   // it rests while it is scrolled away
+      await chase.waitFor();
+      await page.locator('.gx-performance canvas').evaluate(c => c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+      await page.locator('.gx-chase[data-state="failed"] .gx-watching').waitFor();
+      assert.equal(await page.locator('.gx-performance').count(), 0);
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    console.log('PASS engine chase on Home and in the picker, released afterwards, lost graphics fall back to the still character');
+  } finally { await browser.close(); }
+}
+Promise.all([process.argv.includes('--chase') || run(), checkChase()]).catch(error => { console.error(error); process.exitCode=1; });
