@@ -670,7 +670,7 @@ describe("UIKit's blur under Home's header", () => {
     // Nothing at rest, where the scenery shows, and nothing on Home, which has its own header.
     expect(swift).toContain('titleWash.show(headerEdge == nil ? (moved - 4) / 20 : 0)');
     // It ends fully clear, so no line shows below the bar.
-    expect(swift).toContain('[0.88, 0.88, 0.66, 0.3, 0.08, 0]');
+    expect(swift).toContain('[0.94, 0.94, 0.7, 0.32, 0.08, 0]');
   });
 
   test('the native bar reads the setting and follows the page scroll', () => {

@@ -11,6 +11,11 @@ test('Movo public security page is available through the real Vercel rewrite', (
   expect(get('Strict-Transport-Security')).toContain('max-age=');
   expect(get('Content-Security-Policy')).toContain("default-src 'self'");
   expect(get('Content-Security-Policy')).toContain("frame-ancestors 'none'");
+  // TradingView may only draw inside its own frame. Its code never runs on MOVO's page.
+  const directive = name => get('Content-Security-Policy').split(';').map(part => part.trim()).find(part => part.startsWith(name + ' '));
+  expect(directive('frame-src')).toBe("frame-src 'self' https://accounts.google.com https://www.tradingview-widget.com");
+  expect(directive('script-src')).not.toContain('tradingview');
+  expect(directive('connect-src')).not.toContain('tradingview');
   expect(get('X-Content-Type-Options')).toBe('nosniff');
   expect(get('X-Frame-Options')).toBe('DENY');
   expect(get('Referrer-Policy')).toBe('strict-origin-when-cross-origin');

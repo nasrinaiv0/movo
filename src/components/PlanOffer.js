@@ -13,6 +13,7 @@ import { effectivePlan, PLAN_LABELS, PLUS_FEATURES } from '../lib/planAccess';
 import SubscriptionLinks, { SubscriptionPolicies } from './SubscriptionLinks';
 import { t as tr } from '../lib/i18n';
 import { money } from '../lib/format';
+import { usePillGlide } from '../lib/pillGlide';
 
 const PLAN_CARDS = [
   { tier: 'free', style: 'plan-free', tagline: 'On this device', features: ['Unlimited records on this device', 'Export & import', 'Receipt attachments', 'NasrinAI answers from your records'] },
@@ -83,6 +84,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('monthly');
+  const periodRow = usePillGlide(period);
   const [products, setProducts] = useState([]);
   const [storeIssue, setStoreIssue] = useState('');
   const [storeLoading, setStoreLoading] = useState(true);
@@ -217,7 +219,7 @@ export default function PlanOffer({ session, entitlement, onRefresh, onClose, on
       </div>
     </div>
     <div className="plan-offer-scroll">
-      <div className="plan-period" role="group" aria-label={tr('Billing period')}>
+      <div className="plan-period" ref={periodRow} role="group" aria-label={tr('Billing period')}>
         {[['monthly', 'Monthly'], ['annual', 'Annual']].map(([id, label]) => <button type="button" key={id} disabled={busy} aria-pressed={period === id} className={period === id ? 'selected' : ''} onClick={() => setPeriod(id)}>{tr(label)}</button>)}
       </div>
       <div className="plan-tiles" role="radiogroup" aria-label={tr('Compare plans')}>

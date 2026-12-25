@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { systemSwitch } from '../lib/systemSwitch';
+import { useToggleSquash } from '../lib/toggleSquash';
 import './Toggle.css';
 
 const TRAVEL = 22; // px between off and on
@@ -57,6 +58,7 @@ function useSlide({ checked, disabled, onSlide, onEnd, onCommit }) {
 }
 
 function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }) {
+  const track = useToggleSquash(!!checked);
   const slide = useSlide({ checked, disabled, onCommit: onChange,
     onSlide: (button, position) => {
       button.setAttribute('data-dragging', '');
@@ -71,7 +73,7 @@ function DrawnToggle({ checked, onChange, label, disabled, reason, describedBy }
     disabled={disabled} title={disabled ? reason : undefined} data-no-edge-swipe=""
     className={`toggle${checked ? ' on' : ''}${disabled ? ' disabled' : ''}`} {...slide.handlers}
     onClick={e => { if (!slide.endsSlide(e) && !disabled) onChange(!checked); }}>
-    <span className="toggle-track" aria-hidden="true" />
+    <span className="toggle-track" ref={track} aria-hidden="true" />
   </button>;
 }
 

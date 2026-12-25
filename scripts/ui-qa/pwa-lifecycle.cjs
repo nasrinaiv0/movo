@@ -18,7 +18,7 @@ const extractRevision = source => source.toString().match(/^const REVISION = "([
 const oldRevision = extractRevision(originalWorker);
 const setup = {
   theme: 'light', onboarded: true, tutorialSeen: true, planWelcomeSeen: true, gettingStartedHidden: true,
-  legalAccepted: '2026-12-22', legalAcceptedRevision: '2026-12-22-r1', language: 'en', cloudSyncEnabled: false,
+  legalAccepted: '2026-12-25', legalAcceptedRevision: '2026-12-25-r1', language: 'en', cloudSyncEnabled: false,
 };
 const christmasConfig = { rows: [
   { key: 'seasonal_theme', value: { mode: 'theme', theme: 'christmas', holidays: ['christmas'], christmasBonnets: true } },

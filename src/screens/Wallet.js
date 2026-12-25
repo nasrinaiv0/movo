@@ -22,6 +22,7 @@ import { loyaltyTypeLabel } from '../lib/loyaltyBranding';
 import { t as tr } from '../lib/i18n';
 import { originalOnlyAssets } from '../lib/assetRights';
 import { BrandNotice } from './Subscriptions';
+import { usePillGlide } from '../lib/pillGlide';
 
 const FILTERS = WALLET_FILTERS;
 const typeOf = WALLET_ACCOUNT_TYPES;
@@ -111,6 +112,7 @@ export default function Wallet({ c }) {
   const loyaltyEstimates = useMemo(() => estimatedLoyaltyTotals(estimateLoyaltyRewards(txs, accountsView, loyaltyCards, prefs.loyaltyRewardRules || {})), [txs, accountsView, prefs.membershipCards, prefs.loyaltyRewardRules]);
   const { can, requireFeature } = usePlan();
   const wv = { ...WALLET_VIEW, ...(prefs.walletView || {}), ...(!can('portraitCards') ? { cardFormat: 'landscape', fxLandscape: 'slide' } : {}) };
+  const viewRow = usePillGlide(wv.view);
   const setWv = (patch) => {
     if (patch.cardFormat === 'portrait' && !requireFeature('portraitCards')) return;
     if ((patch.fxLandscape || patch.fxPortrait) && !requireFeature('cardAnimations')) return;
@@ -262,7 +264,7 @@ export default function Wallet({ c }) {
         return <button type="button" key={key} className={`wallet-sort-option${wv.sort === key ? ' selected' : ''}`} aria-label={tr(label)} title={tr(label)} aria-pressed={wv.sort === key} onClick={() => setWv({ sort: key })}><span>{tr(compactLabel)}</span>{wv.sort === key && <Icon name="check" size={14} />}</button>;
       })}</div>
       <p className="mini-title wallet-view-title">{tr('Layout')}</p>
-      <div className="seg-control wallet-view-control">{VIEWS.map(([key, icon, label]) => <button type="button" key={key} className={wv.view === key ? 'selected' : ''} aria-pressed={wv.view === key} onClick={() => setWv({ view: key })}><Icon name={icon} size={17} /><span>{tr(label)}</span></button>)}</div>
+      <div className="seg-control wallet-view-control" ref={viewRow}>{VIEWS.map(([key, icon, label]) => <button type="button" key={key} className={wv.view === key ? 'selected' : ''} aria-pressed={wv.view === key} onClick={() => setWv({ view: key })}><Icon name={icon} size={17} /><span>{tr(label)}</span></button>)}</div>
       <p className="mini-title wallet-format-title">{tr('Card format')}</p>
       <div className="format-pick wallet-format-pick" role="group" aria-label={tr('Card format')}>{FORMATS.map(([key, label]) => {
         const locked = key === 'portrait' && !can('portraitCards');

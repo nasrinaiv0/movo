@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { t as tr } from '../../lib/i18n';
+import { usePillGlide } from '../../lib/pillGlide';
 import Companion from '../Companion';
 import { decimal } from '../units';
 import useActivity from '../useActivity';
@@ -42,7 +43,8 @@ export function Goal({f,label=tr('Savings goal'),...props}){
   return <Select label={label} options={[[ '',tr('Choose a goal')],...options]} {...props}/>;
 }
 export function Segments({options,value,onChange,label}){
-  return <div className="lab-segments" role="group" aria-label={label}>
+  const row=usePillGlide(value);
+  return <div className="lab-segments" ref={row} role="group" aria-label={label}>
     {options.map(([id,title])=><button type="button" key={id} aria-pressed={value===id}
       onClick={()=>onChange(id)}>{title}</button>)}
   </div>;

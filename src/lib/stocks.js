@@ -6,6 +6,7 @@ const prices = createMarketFeed(api, 'stocks', 60_000);
 // The company directory has an independent source when quotes are unavailable.
 const directory = createMarketFeed(api, 'stocks', 60_000);
 export const onStockFeedDisabled = prices.onDisabled;
+export const isStockFeedDisabled = prices.isDisabled;
 
 export async function searchStocks(query, options = {}) {
   const term = String(query || '').trim();

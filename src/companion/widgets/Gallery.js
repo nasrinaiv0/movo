@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sheet, Toggle } from '../../components/ui';
 import Icon from '../../components/Icon';
 import { t as tr } from '../../lib/i18n';
+import { usePillGlide } from '../../lib/pillGlide';
 import { nativePlatform } from '../../lib/platform';
 import { KNOWN_CURRENCIES } from '../../lib/fx';
 import { allowances } from '../access';
@@ -134,7 +135,9 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
   const [id,setId]=useState(ids.includes(initial)?initial:'');
   const [draft,setDraft]=useState(()=>cleanConfig(c,ids.includes(initial)?cards[initial]||{accent:Object.keys(accents)[ids.indexOf(initial)%4]}:{}));
   const [size,setSize]=useState('medium');
+  const sizeRow=usePillGlide(size);
   const [tab,setTab]=useState('all');
+  const tabRow=usePillGlide(tab);
   const [device,setDevice]=useState({});
   const [error,setError]=useState('');
   const [saved,setSaved]=useState('');
@@ -203,7 +206,7 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
           {tr('Spending session')}{current?' · '+endTime(c,current.expires):''}<Icon name="chevron" size={16}/>
         </button>
       </div>
-      <div className="wg-tabs" role="group" aria-label={tr('Widgets')}>
+      <div className="wg-tabs" ref={tabRow} role="group" aria-label={tr('Widgets')}>
         {[['all',tr('All'),ids.length],['available',tr('Current'),allowed.length],['saved',tr('Saved'),ids.filter(key=>cards[key]).length]]
           .map(([key,title,n])=><button type="button" key={key} aria-pressed={key===tab} onClick={()=>setTab(key)}>{title} · {n}</button>)}
       </div>
@@ -225,7 +228,7 @@ export default function Gallery({c,initial,onClose,actorLabel}) {
         })}
         {!keys.length&&<p>{tr('No data yet')}</p>}
       </div>:<>
-        <div className="wg-tabs wg-size" role="group" aria-label={tr('Preview')}>
+        <div className="wg-tabs wg-size" ref={sizeRow} role="group" aria-label={tr('Preview')}>
           {sizes.map(key=><button type="button" key={key} aria-pressed={key===size} onClick={()=>setSize(key)}>{names()[key]}</button>)}
         </div>
         <Preview model={model} size={size} hide={hide&&model.state==='ready'}/>

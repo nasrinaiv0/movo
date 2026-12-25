@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { t as tr } from '../../lib/i18n';
+import { usePillGlide } from '../../lib/pillGlide';
 import { Toggle } from '../../components/ui';
 import Icon from '../../components/Icon';
 import Companion, { signFor } from '../Companion';
@@ -16,6 +17,7 @@ const moves={shopping:'wallet',grocery:'shopping',travel:'calendar',event:'danci
 
 export default function SessionForm({c,f,reason,retry,s,back,onClose,actorLabel,supported}){
   const [kind,setKind]=useState('shopping');
+  const kindRow=usePillGlide(kind);
   const [amount,setAmount]=useState('');
   const [duration,setDuration]=useState(60);
   const [goal,setGoal]=useState('');
@@ -99,7 +101,7 @@ export default function SessionForm({c,f,reason,retry,s,back,onClose,actorLabel,
         {f.converted&&<small>{tr('Estimate')} · {tr('Exchange rates')} {f.rateDate}</small>}
       </>}
     </div>:<>
-      <div className="wg-tabs wg-kinds" role="group" aria-label={tr('Spending session')}>
+      <div className="wg-tabs wg-kinds" ref={kindRow} role="group" aria-label={tr('Spending session')}>
         {Object.entries(labels).map(([key,label])=><button type="button" key={key} aria-pressed={key===kind}
           onClick={()=>{setKind(key);setError('');}}>{label}</button>)}
       </div>

@@ -8,6 +8,7 @@ import { evaluate, press, tokenize } from '../lib/calc';
 import { currencySymbol, number, getFormatLocale } from '../lib/format';
 import { t as tr } from '../lib/i18n';
 import { sameTransferCurrency, transferTargets } from '../lib/transferCurrency';
+import { usePillGlide } from '../lib/pillGlide';
 
 export { ReceiptField };
 
@@ -34,6 +35,7 @@ export default function TransactionSheet({ reviewNote, actorLabel, currency = 'P
   const value = evaluate(expr);
   const hasOp = /[+−×÷]/.test(expr.replace(/^−/, ''));
   const type = form.transaction_type;
+  const typeRow = usePillGlide(type);
 
   const draftAmount = Number.isFinite(value) && value > 0 ? (hasOp ? String(value) : expr) : '';
   useEffect(() => { setForm(f => ({ ...f, amount: draftAmount })); }, [draftAmount, setForm]);
@@ -65,7 +67,7 @@ export default function TransactionSheet({ reviewNote, actorLabel, currency = 'P
   return <Sheet label={label} onClose={onClose} size="wide" hideClose className={`tx-sheet tone-${type}`}>{(close) => <form className="tx-form" onSubmit={submit}>
     <div className="tx-top">
       <button type="button" className="tx-round tx-close-compact" onClick={close} aria-label={tr('Close {name}', { name: label })}><Icon name="close" size={18} /></button>
-      <div className="tx-seg" role="group" aria-label={tr('Transaction type')}>
+      <div className="tx-seg" ref={typeRow} role="group" aria-label={tr('Transaction type')}>
         {Object.keys(TYPE_LABEL).map(t => <button type="button" data-guide-type={t} key={t} className={type === t ? 'selected' : ''} aria-pressed={type === t} onClick={() => setForm({ ...form, transaction_type: t })}>{tr(TYPE_LABEL[t])}</button>)}
       </div>
       {onScan ? <button type="button" className="tx-round" onClick={onScan} aria-label={tr('Scan a receipt')}><Icon name="scan" size={18} /></button> : <span className="tx-round ghost" />}

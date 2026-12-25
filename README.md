@@ -130,6 +130,10 @@ npm start
 
 Production builds run the test suite before building. GitHub Actions also runs the test suite and build on feature-branch pushes and pull requests targeting `main`.
 
+### Stock market data
+
+`GET /api/stocks` stays off until the owner confirms a provider's display rights. While it is off, the website shows TradingView's own price list and charts in a sandboxed frame, with the credit always visible. The iPhone and Android apps show no stock prices until TradingView permits it in writing. See [how it works and its limits](docs/engineering/updates/2026-12-24-stock-charts-tradingview.md).
+
 ### Crypto market data
 
 `GET /api/crypto` needs no key. It shows one reference price a day for 60 coins from [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api), a free list its authors dedicate to the public domain (CC0 1.0). That list has no market totals, supply or rank, so the app leaves those out. Prices turn off when the newest day is more than three days old. See [how it works and its limits](docs/engineering/updates/2026-12-24-crypto-daily-prices.md).

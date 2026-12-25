@@ -11,6 +11,7 @@ import { listPaymentAttempts, recordPaymentAttempt } from '../lib/paymentAttempt
 import { listBills, listOccurrences } from '../lib/billsRepository';
 import { amountRemaining, occurrenceState } from '../lib/bills';
 import { listLoans, listReceivables } from '../lib/obligationsRepository';
+import { usePillGlide } from '../lib/pillGlide';
 
 const day = () => new Date().toLocaleDateString('en-CA');
 const shiftDate = (date,days) => { const value=new Date(date+'T12:00:00Z');value.setUTCDate(value.getUTCDate()+days);return value.toISOString().slice(0,10); };
@@ -40,6 +41,7 @@ export default function ScheduledTransactions({ c }) {
   const [items,setItems]=useState([]); const [obligations,setObligations]=useState([]); const [sheet,setSheet]=useState(null); const [form,setForm]=useState(()=>blank(base));
   const [busy,setBusy]=useState(false); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
   const [month,setMonth]=useState(()=>new Date()); const [calendar,setCalendar]=useState(false);
+  const tabRow=usePillGlide(calendar);
   const [requestingPermission, setRequestingPermission] = useState(false);
   const [reminderPrefs,setReminderPrefs]=useState({enabled:true,reminder_days:[0,1,3],quiet_start:'',quiet_end:''});
   const [reminderEvents,setReminderEvents]=useState([]); const [paymentAttempts,setPaymentAttempts]=useState([]); const [attemptNote,setAttemptNote]=useState('');
@@ -109,7 +111,7 @@ export default function ScheduledTransactions({ c }) {
   return <>
     <RootHeader title={tr('Scheduled')} onBack={() => go('Menu')} onSearch={c.openSearch} onBell={()=>go('Notifications')} onSettings={()=>go('Settings')} unread={c.unread} action={{icon:'plus',label:tr('Schedule transaction'),onClick:startCreate}}/>
     <section className="card scheduled-hero" aria-label={tr('Due to log')}><div className="scheduled-hero-count"><span>{tr('Due to log')}</span><strong>{due.length+obligations.filter(x=>x.date<=day()).length}</strong></div><p>{tr('Review and confirm each due item. MOVO never initiates a payment or transfer.')}</p></section>
-    <div className="scheduled-toolbar"><div className="scheduled-tabs" role="tablist" aria-label={tr('Scheduled')}><button type="button" role="tab" aria-selected={calendar} className={calendar?'is-active':''} onClick={()=>setCalendar(true)}>{tr('Calendar')}</button><button type="button" role="tab" aria-selected={!calendar} className={!calendar?'is-active':''} onClick={()=>setCalendar(false)}>{tr('List')}</button></div><button type="button" className="scheduled-reminder-button" onClick={()=>setSheet({kind:'reminders'})}><Icon name="bell" size={15}/><span>{tr('Reminder settings')}</span></button></div>
+    <div className="scheduled-toolbar"><div className="scheduled-tabs" ref={tabRow} role="tablist" aria-label={tr('Scheduled')}><button type="button" role="tab" aria-selected={calendar} className={calendar?'is-active':''} onClick={()=>setCalendar(true)}>{tr('Calendar')}</button><button type="button" role="tab" aria-selected={!calendar} className={!calendar?'is-active':''} onClick={()=>setCalendar(false)}>{tr('List')}</button></div><button type="button" className="scheduled-reminder-button" onClick={()=>setSheet({kind:'reminders'})}><Icon name="bell" size={15}/><span>{tr('Reminder settings')}</span></button></div>
     {calendar&&<section className="card pad">
       <div className="detail-row scheduled-calendar-head"><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} aria-label={tr('Previous month')}><Icon name="back"/></button><strong>{month.toLocaleDateString(getFormatLocale(),{month:'long',year:'numeric'})}</strong><button className="round-button flat" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} aria-label={tr('Next month')}><Icon name="chevron"/></button></div>
       <div className="schedule-calendar">{WEEK.map(day=><small key={day}>{weekdayInitial(day)}</small>)}{Array.from({length:offset},(_,i)=><span key={'e'+i}/>)}{days.map(d=>{const date=monthKey+String(d).padStart(2,'0');const matches=items.filter(x=>x.scheduled_for===date);const dueItems=obligations.filter(x=>x.date===date);return <button type="button" key={date} className={matches.length||dueItems.length?'has-schedule':''} onClick={()=>matches[0]?setSheet({kind:'actions',item:matches[0]}):dueItems[0]&&go(dueItems[0].kind==='subscription'?'Subscriptions':'FinancialPlanning')}>{d}{matches.length+dueItems.length>0&&<i/>}</button>;})}</div>

@@ -26,6 +26,7 @@ import { getStoreProducts, getStoreEntitlements, purchaseStoreProduct, syncStore
 import SubscriptionLinks, { SubscriptionPolicies } from '../components/SubscriptionLinks';
 import { accountAIConsent, readAIConsent, setAIConsent, watchAIConsent } from '../lib/aiConsent';
 import { hasQuestionReader, questionReaderStatus } from '../lib/questionReader';
+import { usePillGlide } from '../lib/pillGlide';
 
 export const ACCENTS = [['green', '#086b3a'], ['blue', '#2f6bff'], ['purple', '#7c4dff'], ['orange', '#ff8a1f'], ['red', '#d32f2f'], ['yellow', '#f4d81c'], ['slate', '#334155']];
 export const THEMES = [
@@ -537,6 +538,7 @@ export function HomeHeroPicker({ c }) {
   const { prefs, setPref } = c;
   const current = mascotTheme(prefs, can('premiumMascots')) ? 'matched' : prefs.homeHero || 'plain';
   const [tab, setTab] = useState(() => (current.startsWith('zodiac:') ? 'zodiac' : current.startsWith('glow:') ? 'glow' : 'scenery'));
+  const tabRow = usePillGlide(tab);
   const [all, setAll] = useState(false);
   const premium = can(HERO_FEATURE);
   const pick = (id) => { if (isPremiumHero(id) && !requireFeature(HERO_FEATURE)) return; setPref('homeHero', id); setAll(false); };
@@ -551,7 +553,7 @@ export function HomeHeroPicker({ c }) {
   if (chosen && !shortList.includes(chosen)) shortList.unshift(chosen);
   const defaultThumb = defaultScenery()?.thumb;
   return <section className="card pad hero-settings">
-    <div className="seg-control hero-tabs" role="tablist" aria-label={tr('Home header style')}>
+    <div className="seg-control hero-tabs" ref={tabRow} role="tablist" aria-label={tr('Home header style')}>
       {HERO_TABS.map(([key, label]) => <button type="button" role="tab" key={key} aria-selected={tab === key} onClick={() => setTab(key)}>{tr(label)}{key !== 'scenery' && !premium && <Icon name="lock" size={11} />}</button>)}
     </div>
     <div className="hero-row" role="group" aria-label={tr('Home header background')}>

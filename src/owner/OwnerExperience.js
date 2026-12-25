@@ -14,6 +14,7 @@ import { ANNOUNCEMENT_POSE } from '../lib/updateNotices';
 import { dayKey } from '../lib/format';
 import { APP_ICONS, iconFireworksOn, iconPicture } from '../lib/appIcons';
 import OwnerWebRelease from './OwnerWebRelease';
+import { usePillGlide } from '../lib/pillGlide';
 
 /*
  * Owner console → App experience (2026-12-04). Changes here reach every MOVO app within about 15 minutes of the next
@@ -134,6 +135,7 @@ function CostumeCalendar({ value, set, published, live, draftLive, disabled }) {
 function HolidayTheme({ setting, request, refresh, today }) {
   const [draft, setDraft, version, setVersion] = useSetting(setting);
   const value = draft || DEFAULTS.seasonal_theme;
+  const modeRow = usePillGlide(value.mode);
   const { busy, status, save } = useSaver('seasonal_theme', request, refresh, version, setVersion);
   const dirty = JSON.stringify(value) !== JSON.stringify(setting?.value);
   const set = patch => setDraft({ ...value, ...patch });
@@ -144,7 +146,7 @@ function HolidayTheme({ setting, request, refresh, today }) {
   return <section className="occ-card occ-studio-card" id="owner-holiday-theme">
     <div className="occ-heading"><div><h3>Holiday theme</h3><p>Choose holiday artwork for the loading screen, classic Aries and Home profile photos.</p></div>
       <span className={'occ-tag ' + (live ? 'occ-good' : '')}>{live ? `Live: ${live.name}` : 'Not showing today'}</span></div>
-    <div className="occ-segmented occ-mode" role="radiogroup" aria-label="Holiday theme mode">
+    <div className="occ-segmented occ-mode" ref={modeRow} role="radiogroup" aria-label="Holiday theme mode">
       {[['off', 'Off'], ['auto', 'Holiday calendar'], ['theme', 'Choose a theme']].map(([id, label]) =>
         <button key={id} type="button" role="radio" aria-checked={value.mode === id} className={value.mode === id ? 'selected' : ''} onClick={() => set({ mode: id })}>{label}</button>)}
     </div>

@@ -17,6 +17,7 @@ import OwnerSettings from './OwnerSettings';
 import { DASHBOARD_LANDINGS, DEFAULTS as CONFIG_DEFAULTS, configValue } from '../lib/appConfigRules';
 import './OwnerConsole.css';
 import './OwnerStudio.css';
+import { usePillGlide } from '../lib/pillGlide';
 
 
 const LANDING_CACHE='movo.owner.landing.v1';
@@ -209,6 +210,7 @@ function OwnerContent({session,deny,signOut}) {
   const title=MODULES.find(m=>m[0]===view)||MODULES[0];
   const metrics=payload?.metrics||{};
   const [planFilter,setPlanFilter]=useState('all');
+  const planRow=usePillGlide(planFilter);
   const users=useMemo(()=>((found||payload?.users||[]).filter(u=>found||(u.email+' '+u.id).toLowerCase().includes(search.toLowerCase()))
     .filter(u=>planFilter==='all'||(planFilter==='trial'?u.planSource==='trial':u.plan===planFilter))),[payload,search,planFilter,found]);
   const grantUser=(found||payload?.users||[]).find(u=>u.id===selected);
@@ -268,7 +270,7 @@ function OwnerContent({session,deny,signOut}) {
     {view==='billing'&&Array.isArray(payload?.storeCatalog)&&<Surface><div className="occ-heading"><div><h3>Expected subscription catalogue</h3><p>Repository product IDs and base plans · recent verification history only, not live store availability</p></div><Tag>Read only</Tag></div><div className="occ-table-scroll"><table className="occ-records"><thead><tr><th scope="col">Product ID</th><th scope="col">Play base plan</th><th scope="col">Apple</th><th scope="col">Google</th></tr></thead><tbody>{payload.storeCatalog.map(product=><tr key={product.productId}><td data-label="Product ID">{product.productId}</td><td data-label="Play base plan">{product.basePlanId}</td><td data-label="Apple"><Tag tone={product.appleSeen?'occ-good':''}>{product.appleSeen?'Seen':'Not observed'}</Tag></td><td data-label="Google"><Tag tone={product.googleSeen?'occ-good':''}>{product.googleSeen?'Seen':'Not observed'}</Tag></td></tr>)}</tbody></table></div><p className="occ-chart-note">Seen means a matching record among the latest 100 verifications, not a currently purchasable offer. Confirm all four products in both store consoles and on a store-installed device.</p></Surface>}
     {view==='users'&&<><Surface><div className="occ-heading"><div><h3>User directory</h3><p>Verified account identities · {payload?.total??'Unknown'} total returned by Auth provider</p></div><Tag>50 per page</Tag></div>
       <div className="occ-toolbar"><form className="occ-user-search" onSubmit={e=>{e.preventDefault();searchAll();}}><label className="occ-search"><Icon name="search" size={17}/><input aria-label="Search users" value={search} onChange={e=>{searchRequest.current++;setSearching(false);setSearch(e.target.value);if(found)setFound(null);}} placeholder="Email or user ID"/></label><button type="submit" className="occ-small-button" disabled={search.trim().length<3||searching}>{searching?'Searching…':'Search all accounts'}</button></form>
-      <div className="occ-segmented" role="group" aria-label="Filter by plan">{PLAN_FILTERS.map(([id,name])=><button type="button" key={id} aria-pressed={planFilter===id} className={planFilter===id?'selected':''} onClick={()=>setPlanFilter(id)}>{name}</button>)}</div></div>
+      <div className="occ-segmented" ref={planRow} role="group" aria-label="Filter by plan">{PLAN_FILTERS.map(([id,name])=><button type="button" key={id} aria-pressed={planFilter===id} className={planFilter===id?'selected':''} onClick={()=>setPlanFilter(id)}>{name}</button>)}</div></div>
       {found&&<p className="occ-search-note" role="status">{found.length} {found.length===1?'account matches':'accounts match'} “{search.trim()}” across all pages{found.length>=20?' (first 20)':''}. <button type="button" className="occ-text-button" onClick={()=>{setFound(null);setSearch('');}}>Clear search</button></p>}
       {!found&&search.trim()&&<p className="occ-search-note">Filtering this page. Press Enter or “Search all accounts” to search every account.</p>}
       {payload?.plans==='partial'&&<p className="occ-chart-note" role="note">Plans shown from store and complimentary records only; free months and referral rewards appear once the analytics migration is applied.</p>}

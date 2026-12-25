@@ -9,6 +9,7 @@ import BrandNotice from '../components/BrandNotice';
 import { t as tr } from '../lib/i18n';
 import BrandLogo from '../components/BrandLogo';
 import { thirdPartyArtworkAllowed } from '../lib/assetRights';
+import { usePillGlide } from '../lib/pillGlide';
 
 const TABS = [['upcoming', 'Upcoming'], ['calendar', 'Calendar'], ['insights', 'Insights']];
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -218,6 +219,7 @@ export default function Subscriptions({ c }) {
   const { show, go, base, toBase, monthStats, accountsView = [] } = c;
   const subs = c.subscriptions || [];
   const [tab, setTab] = useState('upcoming');
+  const viewRow = usePillGlide(tab);
   const [catalog, setCatalog] = useState(false);
   const [draft, setDraft] = useState(null);
   const now = new Date(); const today = toDay(now);
@@ -240,7 +242,7 @@ export default function Subscriptions({ c }) {
         <span><b>{summary.dueSoon.length}</b><small>{tr('due in 7 days')}</small></span>
       </div>
     </section>
-    <div className="seg-control three" role="group" aria-label={tr('Subscription view')}>{TABS.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l)}</button>)}</div>
+    <div className="seg-control three" ref={viewRow} role="group" aria-label={tr('Subscription view')}>{TABS.map(([k, l]) => <button type="button" key={k} className={tab === k ? 'selected' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{tr(l)}</button>)}</div>
     {!subs.length ? <button type="button" className="budget-empty sub-empty" onClick={() => setCatalog(true)}><Icon name="plus" size={20} /><span><strong>{tr('Track your first subscription')}</strong><small>{tr('Netflix, Spotify, Claude, ChatGPT and more. See every renewal before it charges.')}</small></span></button>
       : tab === 'upcoming' ? <>
         <UpcomingList upcoming={summary.upcoming} show={show} today={today} onOpen={open} />

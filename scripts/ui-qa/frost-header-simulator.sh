@@ -19,7 +19,7 @@ qa_copy() { # $1 source build, $2 destination
   var theme = q.get('theme') === 'dark' ? 'dark' : 'light';
   var y = Math.max(0, Math.min(2000, Number(q.get('y')) || 0));
   var prefs = { theme: theme, scenery: 'snow-gray', onboarded: true, tutorialSeen: true, planWelcomeSeen: true,
-    logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-22', legalAcceptedRevision: '2026-12-22-r1' };
+    logsSeenAt: Date.now() + 1e9, legalAccepted: '2026-12-25', legalAcceptedRevision: '2026-12-25-r1' };
   localStorage.setItem('movo.preferences.scope.v1.guest', JSON.stringify({ version: 1, ownerId: null, stickers: [], prefs: prefs }));
   // Once the app has drawn its screen: scroll, let the header settle, then tell the server this run can be captured.
   var drawn = setInterval(function () {

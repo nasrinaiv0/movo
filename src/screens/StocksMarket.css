@@ -39,12 +39,12 @@
 .movo-app .stock-global-price small.up { color: color-mix(in srgb, var(--green) 78%, var(--text)); }
 .movo-app .stock-global-price small.down { color: color-mix(in srgb, var(--red) 86%, var(--text)); }
 
-.movo-app .stock-detail { display: grid; gap: 14px; min-width: 0; }
+.movo-app .stock-detail { display: grid; gap: 14px; width: 100%; min-width: 0; }
 .movo-app .stock-back { justify-self: start; margin-inline-start: -4px; }
 .movo-app .stock-detail-card { display: grid; gap: 12px; min-width: 0; padding: 16px; overflow-wrap: anywhere; }
 .movo-app .stock-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .movo-app .stock-identity .stock-logo { flex-basis: 44px; width: 44px; height: 44px; }
-.movo-app .stock-identity > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.movo-app .stock-identity > span:not(.stock-logo) { display: grid; gap: 3px; flex: 1 1 0; min-width: 0; }
 .movo-app .stock-identity strong { font-size: 17px; line-height: 1.3; letter-spacing: -.02em; }
 .movo-app .stock-identity small { color: var(--muted); font-size: max(12px, calc(12px * var(--font-scale, 1))); }
 .movo-app .stock-detail-price { display: block; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -52,6 +52,14 @@
 .movo-app .stock-detail-card > .stock-muted { padding: 0; }
 .movo-app .stock-detail .stock-track { margin: 4px 0 0; border: 0; color: var(--text); background: var(--accent-soft); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; }
 .movo-app .stock-disclaimer a { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; }
+
+.movo-app .stock-live { min-width: 0; padding: 8px 8px 0; overflow: hidden; }
+.movo-app .stock-live > .stock-frame-credit { margin-inline: 8px; }
+.movo-app .stock-chips { display: flex; gap: 8px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; border-radius: 999px; }
+.movo-app .stock-chips::-webkit-scrollbar { display: none; }
+.movo-app .stock-chip { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding-block: 0; padding-inline: 10px 14px; border: 0; border-radius: 999px; color: var(--text); background: var(--card-solid); font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; transition: transform .18s ease-out, opacity .18s ease-out; }
+.movo-app .stock-chip:active { transform: scale(.97); opacity: .8; }
+.movo-app .stock-chip .stock-logo { flex-basis: 24px; width: 24px; height: 24px; border-radius: 7px; }
 
 .movo-app .stock-provider { margin: 0 0 18px; padding: 4px 16px 10px; }
 .movo-app .stock-provider summary { padding-block: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
