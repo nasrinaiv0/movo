@@ -1,6 +1,6 @@
 ## 2026-12-25 — Web and Android: the iPhone app's glass, with its refraction in full
 
-Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Web tab taps no longer wait for the glass to be prepared, and switch knobs slide again. Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
+Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Web tab taps no longer wait for the glass to be prepared, and switch knobs slide again. Home's header icons keep their exact place in every layout. Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
 
 ## 2026-12-25 — Release audit: split amounts, contrast, translations and the iPhone privacy file
 

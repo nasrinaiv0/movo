@@ -18,7 +18,8 @@ experience the 100% refraction of uikit glass". The kit is `@moerat/liquid-glass
   veil. It is removed once the bar's glass is on screen; the iPhone app has no such strip.
 - **Header buttons.** The buttons on the right of a page's header, and of Home and NasrinAI, share one glass capsule, 44px
   high, as in `GlassChrome.swift`. Back stays a bare arrow. The capsule
-  ends where the cards below end; Home's header keeps its size.
+  ends where the cards below end. On Home it reaches past them instead: Home's icons, compared with the version before in
+  five layouts, English and Arabic, stay exactly where they were.
 - **Sheets and alerts.** The page behind is dimmed and stays sharp. It used to be blurred by 8px.
 - **Hand-over.** The kit's `data-lg-entered` says that a frame was sent, not that a surface's picture has arrived. Parts
   keep their CSS look until `data-glass-drawn` is set, so nothing is bare in between.
@@ -43,8 +44,12 @@ Unit tests: which headers get a capsule, the hand-over, and the numbers in the i
 software WebGL: phone, fold, tablet and desktop, light and dark, English and Arabic. The market and choice-motion
 browser checks pass; choice-motion now runs its four setups one after another, and the market check leaves out the glass's own
 shadow when it looks for cut-off content. `device-compatibility.cjs` passes its 39 checks in English, Arabic and the
-largest text; it asked for the strip under the bar and now accepts the bar's own glass covering it instead. The page kept 60 frames a second in software WebGL. **Not checked:** a real Android phone,
-Safari, frame rate and battery use.
+largest text; it asked for the strip under the bar and now accepts the bar's own glass covering it instead. `solid-panels.cjs` fails here and on `main`
+alike: it is from November and still expects pure white sheets. Once the glass was ready the page kept 60 frames a second in
+software WebGL; while it was being prepared, just after the start, nothing was painted for 1.4 to 1.8 s there. Without WebGL2
+no part is marked as drawn, and the bar and the capsule keep their frosted look. **Not checked:** a real Android phone,
+Safari, how long that pause is on a real
+graphics chip, frame rate and battery use.
 
 ## Rollback
 
