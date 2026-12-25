@@ -1,6 +1,6 @@
 ## 2026-12-24 — Gliding choices and squashing switches
 
-Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion.
+Claude · branch `feat/pill-glide-toggle-squash-20261224` · [Where, how, checks and rollback](engineering/updates/2026-12-24-pill-glide-toggle-squash.md). The owner asked for a pill that glides to the tapped choice in every fitting button group, and for switches that squash as they move. One shared hook moves the pill in 22 screens, sheets and panels; it exists only while it travels, so the resting look is unchanged. MOVO's own switch squashes once per real change. The iPhone app keeps iOS's own switch. Nothing moves with reduced motion. It is merged together with the stock prices in [#523](https://github.com/nasrinaiv0/movo/pull/523), so main needs one Mac test run instead of two.
 
 ## 2026-12-24 — Stock prices on the website from TradingView
 
