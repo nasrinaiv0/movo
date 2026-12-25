@@ -115,6 +115,51 @@ private final class FadingBlur: UIVisualEffectView {
     }
 }
 
+/// The page's own colour behind the title, once rows scroll under it. UIKit's soft edge blurs strongly behind the clock
+/// but lightly behind the title, so a row's words could be read through it. It fades out below the bar, without a line.
+private final class TitleWash: UIView {
+    private let fade = CAGradientLayer()
+    var color = UIColor.systemBackground { didSet { paint() } }
+
+    init() {
+        super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        alpha = 0
+        fade.opacity = 0
+        fade.locations = [0, 0.7, 0.79, 0.89, 0.96, 1]
+        layer.addSublayer(fade)
+        paint()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// 0 while the page rests, so its scenery stays whole, up to 1 once it has moved a little.
+    func show(_ amount: CGFloat) {
+        let opacity = Float(min(1, max(0, amount)))
+        if fade.opacity != opacity { withoutAnimation { fade.opacity = opacity } }
+    }
+
+    /// Taps always reach the page.
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        withoutAnimation { fade.frame = bounds }
+    }
+
+    private func paint() {
+        let strength: [CGFloat] = [0.88, 0.88, 0.66, 0.3, 0.08, 0]
+        withoutAnimation { fade.colors = strength.map { color.withAlphaComponent($0).cgColor } }
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        change()
+        CATransaction.commit()
+    }
+}
+
 private final class ChromeButton: UIButton {
     private let dot = UIView()
     private var bellPulse: String?
@@ -198,6 +243,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private let topBar = ChromeTopBar()
     private var readsRightToLeft = false
     private let topBlur = FadingBlur()
+    private let titleWash = TitleWash()
     private let backButton = ChromeButton(size: 44)
     private let titleLabel = UILabel()
     private let actionsStack = UIStackView()
@@ -403,8 +449,11 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     /// is for a page whose own header stays pinned there, like Home's, and for a loading screen, which has no header.
     private func updateHeaderEdge() {
         guard let pageScroll else { return }
-        let resting = pageScroll.contentOffset.y + pageScroll.adjustedContentInset.top <= 4
+        let moved = pageScroll.contentOffset.y + pageScroll.adjustedContentInset.top
+        let resting = moved <= 4
         let clear = headerEdge == "none" || (headerEdge == "scroll" && resting)
+        // Only a page with a title needs the wash; Home keeps its own header.
+        titleWash.show(headerEdge == nil ? (moved - 4) / 20 : 0)
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             if pageScroll.topEdgeEffect.isHidden != clear { pageScroll.topEdgeEffect.isHidden = clear }
@@ -428,6 +477,8 @@ final class GlassChrome: NSObject, UITabBarDelegate {
     private func buildTopBar(in host: UIView) {
         topBar.translatesAutoresizingMaskIntoConstraints = false
         topBar.alpha = 0
+        // Below the bar, not inside it, so UIKit does not shape its edge around it.
+        host.addSubview(titleWash)
         host.addSubview(topBar)
         topBar.addSubview(topBlur)
         topBar.addSubview(backButton)
@@ -440,6 +491,7 @@ final class GlassChrome: NSObject, UITabBarDelegate {
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.8
         titleLabel.accessibilityTraits = .header
+        titleLabel.accessibilityIdentifier = "movo.chrome.title"
 
         actionsStack.translatesAutoresizingMaskIntoConstraints = false
         actionsStack.axis = .horizontal
@@ -465,6 +517,11 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             content.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
             content.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
             topBar.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: 6),
+
+            titleWash.topAnchor.constraint(equalTo: topBar.topAnchor),
+            titleWash.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
+            titleWash.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
+            titleWash.bottomAnchor.constraint(equalTo: topBar.bottomAnchor, constant: 20),
 
             topBlur.topAnchor.constraint(equalTo: topBar.topAnchor),
             topBlur.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
@@ -668,9 +725,10 @@ final class GlassChrome: NSObject, UITabBarDelegate {
             NSLayoutConstraint.deactivate([topLeft, topRight, topLeftAtMiddle, topRightAtMiddle])
             NSLayoutConstraint.activate([half == "right" ? topLeftAtMiddle : topLeft, half == "left" ? topRightAtMiddle : topRight])
         }
-        for bar in [topBar, sideBar] {
+        for bar in [titleWash, topBar, sideBar] as [UIView] {
             setVisible(bar, !flag(top["hidden"]), fade: (top["transition"] as? String) == "fade")
         }
+        titleWash.color = (top["page"] as? String).flatMap { UIColor(hex: $0) } ?? .systemBackground
         headerEdge = top["edge"] as? String
         updateHeaderEdge()
         titleLabel.text = top["title"] as? String ?? ""
