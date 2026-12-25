@@ -1,6 +1,5 @@
 import { engine } from './galaxyEngine.generated';
 
-const FEET = 488;               // the ground in every pose
 const MAX_DENSITY = 3;
 const CORNER = 32;              // bytes: place, picture place, colour
 
@@ -17,8 +16,8 @@ const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 export function traits(rig, sheet, parts, colours) {
   return [
     sheet.width, sheet.height, parts.width, parts.height,
-    ...rig.watch, ...rig.head, rig.feet, FEET,
-    ...rig.front, ...rig.leg, ...rig.hips[0], ...rig.hips[1], ...rig.joint, rig.sole, rig.heel, rig.toe, rig.thick,
+    ...rig.watch, ...rig.head, rig.feet, rig.floor,
+    ...rig.front, ...rig.leg, ...rig.hips[0], ...rig.hips[1], ...rig.joint, rig.sole, rig.heel, rig.toe, rig.thick, rig.cover,
     ...rgb(colours.speck), ...rgb(colours.second), ...rgb(colours.ink),
   ];
 }

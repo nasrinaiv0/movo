@@ -2,8 +2,8 @@
 
     python3 -I scripts/galaxy-mascots/build.py [--out folder] [sign ...]
 
-It cleans the edges, lines the poses up, and cuts the legs of two existing poses to make eight running steps in one
-4 x 2 strip, the way the owner's Vayad fox runs. Needs numpy, scipy and Pillow.
+It cleans the edges and cuts two existing poses into the layers that the motion engine moves (motion-engine/galaxy.cpp):
+the body, the hem in front of it and one leg. Needs numpy, scipy and Pillow.
 """
 import argparse
 import importlib.util
@@ -20,10 +20,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 FOLDER = 'src/assets/galaxy-zodiac'
 SOURCE = '904ed70a8f6333c8f9ec41a57a321c13420f02c3'   # the last commit with the untouched drawings
-CELL, STEP, SIDE = 512, 320, 256
-CALM, JUMP = 0, 5
-GROUND = 488.
-EDGE = 8
+CELL, SIDE = 512, 256
+CALM, SURPRISED, JUMP = 0, 3, 5
 UNDER = 28       # how far a leg reaches up under the clothes
 
 _spec = importlib.util.spec_from_file_location('cuts', HERE / 'cuts.py')
@@ -33,7 +31,8 @@ CUTS = _cuts.CUTS
 
 
 def original(name):
-    data = subprocess.run(['git', '-C', str(ROOT), 'show', f'{SOURCE}:{FOLDER}/{name}'], check=True, capture_output=True).stdout
+    show = ['git', '-C', str(ROOT), 'show', f'{SOURCE}:{FOLDER}/{name}']
+    data = subprocess.run(show, check=True, capture_output=True).stdout
     return np.asarray(Image.open(io.BytesIO(data)).convert('RGBA')).astype(np.float32) / 255
 
 
@@ -76,21 +75,6 @@ def shape(points, grow=0):
     ImageDraw.Draw(m).polygon([((x + .5) * k, (y + .5) * k) for x, y in points], fill=255)
     m = np.asarray(m.resize((CELL, CELL), Image.BOX)).astype(np.float32) / 255
     return ndimage.maximum_filter(m, size=2 * grow + 1) if grow else m
-
-
-def move(im, pivot, to, angle=0., scale=1.):
-    """Turn clockwise in degrees around `pivot`, scale, and put that point at `to`."""
-    a = np.radians(angle)
-    c, s = np.cos(a), np.sin(a)
-    m = np.array([[c, -s], [s, c]]) / scale       # rows are (y, x), from the result back to the drawing
-    offset = np.array(pivot[::-1]) - m @ np.array(to[::-1])
-    return np.dstack([ndimage.affine_transform(im[..., i], m, offset, output_shape=(CELL, CELL), order=1) for i in range(4)])
-
-
-def spin(point, pivot, to, angle, scale):
-    a = np.radians(angle)
-    x, y = (point[0] - pivot[0]) * scale, (point[1] - pivot[1]) * scale
-    return to[0] + x * np.cos(a) - y * np.sin(a), to[1] + x * np.sin(a) + y * np.cos(a)
 
 
 def curve(points, steps=8):
@@ -160,77 +144,10 @@ def outlined(leg, line, width=3.):
     return np.dstack([leg[..., :3] * (1 - ring) + np.array(line) / 255 * ring, alpha])
 
 
-def flutter(im, sway, phase):
-    y, x = np.mgrid[0:CELL, 0:CELL].astype(np.float32)
-    dx, dy = np.zeros_like(x), np.zeros_like(y)
-    for cx, cy, reach, far in sway:
-        near = np.exp(-(((x - cx) / reach) ** 2 + ((y - cy) / reach) ** 2))
-        beat = 2 * np.pi * (2 * phase) - np.hypot(x - 300, y - 300) / 55
-        dy += near * far * np.sin(beat)
-        dx += near * far * .45 * np.cos(beat)
-    return np.dstack([ndimage.map_coordinates(im[..., i], [y - dy, x - dx], order=1) for i in range(4)])
-
-
-# One stride for a leg: the drawing it uses, its angle and its length. The other leg is half a stride behind.
-STRIDE = [('step', -30, 1.), ('step', -13, .98), ('step', 8, .97), ('step', 30, 1.), ('back', 6, .94), ('back', -14, .90),
-          ('back', -40, .90), ('step', -44, .92)]
-AIR = [0, 0, 0, 9]      # how high the body is after pushing off
-
-
-def strip(sheet, cut):
-    jump, calm = lift(clean(pose(sheet, JUMP))), lift(clean(pose(sheet, CALM)))
-    legs = np.maximum(shape(cut['back'], 2), shape(cut['far'], 2))
-    hem = cut['hem']
-    front = shape(hem + [(hem[-1][0], 250), (hem[0][0], 250)])[..., None]
-    left = whole(jump * (1 - legs[..., None] * (1 - front)), legs)
-    (top, bottom), colour, line = cut['lining']
-    inner = shape(top + curve(bottom))
-    y = np.mgrid[0:CELL, 0:CELL][0]
-    light = np.interp(y, (min(p[1] for p in top), max(p[1] for p in bottom)), (.62, 1.12))[..., None]
-    fill = np.dstack([np.array(colour) / 255 * light, np.ones((CELL, CELL))]).clip(0, 1)
-    edge = np.dstack([np.ones((CELL, CELL, 3)) * np.array(line) / 255, np.ones((CELL, CELL))])
-    core = ndimage.gaussian_filter((ndimage.distance_transform_edt(inner > .5) > 3.2).astype(np.float32), .7)
-    lined = over(fill * core[..., None], edge * inner[..., None])
-    body = over(left, lined)
-    kicked, stepped = cut['turn']
-    step = longer(calm * shape(cut['step'], 1)[..., None], *cut['full'], stepped)
-    pieces = {'step': (outlined(jointed(step, stepped, cut['hip'][1]), line), stepped),
-              'back': (outlined(jointed(jump * shape(cut['back'], 1)[..., None], kicked, cut['hip'][0]), line), kicked)}
-    frames = []
-    for k in range(8):
-        parts, floor = [], 0.
-        for hip, shift, shade in ((cut['hips'][1], 4, .90), (cut['hips'][0], 0, 1.)):
-            kind, angle, size = STRIDE[(k + shift) % 8]
-            art, pivot = pieces[kind]
-            leg = move(art, pivot, hip, angle, size)
-            floor = max(floor, np.where(leg[..., 3].max(1) > .5)[0].max())
-            leg[..., :3] *= shade
-            parts.append(leg)
-        im = flutter(body, cut['sway'], k / 8)
-        for leg in parts:
-            im = over(leg, im)
-        im = over(jump * front, im)
-        frames.append((im, (300, 300), GROUND - floor - AIR[k % 4], 4 + 1.5 * np.sin(4 * np.pi * k / 8)))
-    # One size and one place for all eight steps, so that only the legs, the clothes and the bounce move.
-    def spot(size, x, at, down):
-        return at[0] + x, GROUND + (at[1] + down - GROUND) * size
-
-    def place(size, x):
-        return [move(im, at, spot(size, x, at, down), angle, size) for im, at, down, angle in frames]
-    draft = np.max([im[..., 3] for im in place(.8, 0)], axis=0) > .1
-    cols, rows = np.where(draft.any(0))[0], np.where(draft.any(1))[0]
-    size = .8 * min(1.25, (CELL - 2 * EDGE) / (cols[-1] - cols[0]), (GROUND - EDGE) / (GROUND - rows[0]))
-    middle = 300 + ((cols[0] + cols[-1]) / 2 - 300) / .8 * size
-    x = CELL / 2 - middle
-    # Where the body is in every step, in percent of a pose: a holiday hat is put there, on the head.
-    steps = [[round(v / CELL * 100, 1) for v in spot(size, x, at, down)] + [round(angle, 1)] for _, at, down, angle in frames]
-    return place(size, x), {'size': round(size, 3), 'steps': steps}
-
-
 def parts(sheet, cut):
     """The layers the C++ engine moves: the body without its legs, the hem that hangs in front of them, and one whole leg."""
     jump, calm = lift(clean(pose(sheet, JUMP))), lift(clean(pose(sheet, CALM)))
-    legs = np.maximum(shape(cut['back'], 2), shape(cut['far'], 2))
+    legs = np.max([shape(points, 2) for points in cut['legs']], axis=0)
     hem = cut['hem']
     front = shape(hem + [(hem[-1][0], 250), (hem[0][0], 250)])[..., None]
     left = whole(jump * (1 - legs[..., None] * (1 - front)), legs)
@@ -242,7 +159,7 @@ def parts(sheet, cut):
     edge = np.dstack([np.ones((CELL, CELL, 3)) * np.array(line) / 255, np.ones((CELL, CELL))])
     core = ndimage.gaussian_filter((ndimage.distance_transform_edt(inner > .5) > 3.2).astype(np.float32), .7)
     body = over(left, over(fill * core[..., None], edge * inner[..., None]))
-    joint, thick = cut['turn'][1], cut['hip'][1]
+    joint, thick = cut['joint'], cut['thick']
     # The leg goes on for a bit above its hip. The hem hides that end, so the leg can slide and turn under it.
     end = (joint[0], joint[1] - UNDER)
     leg = longer(calm * shape(cut['step'], 1)[..., None], *cut['full'], end)
@@ -262,24 +179,19 @@ def parts(sheet, cut):
         down += h + 6
     sole = np.where(leg[..., 3].max(1) > .5)[0].max()
     foot = np.where(leg[sole - 6, :, 3] > .5)[0]
-    rig = {'head': cut['head'], 'watch': cut['watch'], 'feet': cut['feet'], 'hips': cut['hips'], 'joint': joint, 'thick': thick,
+    # So far up a leg may reach before it would show above the clothes.
+    solid, cover = body[..., 3] > .6, UNDER + thick
+    for x, y in cut['hips']:
+        rows = np.where(~solid[:y, x - thick:x + thick + 1].all(1))[0]
+        cover = min(cover, y - int(rows.max()) - 3)
+    watching = clean(pose(sheet, SURPRISED))[..., 3] > .5
+    floor = int(np.where(watching.any(1))[0].max())
+    feet = np.where(watching[floor - 12:floor].any(0))[0]
+    firm = cut['firm'] or ((0, 0, 0), (0, 0, 0))
+    rig = {'head': [*cut['head'], *firm[0]], 'watch': [*cut['watch'], *firm[1]],
+           'feet': int(feet[0] + feet[-1]) // 2, 'floor': floor, 'hips': cut['hips'], 'joint': joint, 'thick': thick, 'cover': int(cover),
            'sole': int(sole), 'heel': int(foot[0]), 'toe': int(foot[-1]), **boxes}
     return Image.fromarray((drop(out) * 255 + .5).astype(np.uint8), 'RGBA'), rig
-
-
-def small(im, size):
-    planes = [np.asarray(Image.fromarray(im[..., i].astype(np.float32), 'F').resize((size, size), Image.LANCZOS)) for i in range(4)]
-    return drop(np.dstack(planes).clip(0, 1))
-
-
-def tile(cells, columns):
-    size = cells[0].shape[0]
-    rows = -(-len(cells) // columns)
-    out = np.zeros((rows * size, columns * size, 4), np.float32)
-    for i, c in enumerate(cells):
-        y, x = divmod(i, columns)
-        out[y * size:(y + 1) * size, x * size:(x + 1) * size] = c
-    return Image.fromarray((out * 255 + .5).astype(np.uint8), 'RGBA')
 
 
 def save(im, path, quality):
@@ -291,22 +203,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('signs', nargs='*')
     parser.add_argument('--out', default=str(ROOT / FOLDER))
-    parser.add_argument('--parts', action='store_true')
     args = parser.parse_args()
     out = pathlib.Path(args.out)
-    if args.parts:
-        book = ROOT / 'src/lib/galaxyRigs.json'
-        rigs = json.loads(book.read_text()) if book.exists() else {}
-        for sign in args.signs or CUTS:
-            sheet, rigs[sign] = parts(original(f'galaxy-{sign}.webp'), CUTS[sign])
-            save(sheet, out / f'galaxy-parts-{sign}.webp', 90)
-        rows = [f'  {json.dumps(sign)}: {json.dumps(rigs[sign])}' for sign in CUTS if sign in rigs]
-        book.write_text('{\n' + ',\n'.join(rows) + '\n}\n')
-        raise SystemExit
-    book = ROOT / 'src/lib/galaxyRunSteps.json'
-    known = json.loads(book.read_text()) if book.exists() else {}
+    book = ROOT / 'src/lib/galaxyRigs.json'
+    rigs = json.loads(book.read_text()) if book.exists() else {}
     for sign in args.signs or CUTS:
-        frames, known[sign] = strip(original(f'galaxy-{sign}.webp'), CUTS[sign])
-        save(tile([small(f, STEP) for f in frames], 4), out / f'galaxy-run-{sign}.webp', 86)
-    rows = [f'  {json.dumps(sign)}: {json.dumps(known[sign])}' for sign in CUTS if sign in known]
+        sheet, rigs[sign] = parts(original(f'galaxy-{sign}.webp'), CUTS[sign])
+        save(sheet, out / f'galaxy-parts-{sign}.webp', 90)
+    rows = [f'  {json.dumps(sign)}: {json.dumps(rigs[sign])}' for sign in CUTS if sign in rigs]
     book.write_text('{\n' + ',\n'.join(rows) + '\n}\n')

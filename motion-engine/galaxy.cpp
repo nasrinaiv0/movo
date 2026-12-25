@@ -135,8 +135,8 @@ constexpr Stop FoxRoute[] = {
 // the character for the long run, and of the figure for the lap on the spot.
 constexpr Stop HeroPlane[] = {
     {0, 1.40f, 1.00f, 1}, {.07f, .84f, .93f, 1}, {.13f, .46f, .72f, 1}, {.17f, .32f, .50f, 1}, {.20f, .34f, .37f, 1}, {.25f, .54f, .46f, 1},
-    {.32f, .82f, .68f, 1}, {.385f, 1.03f, .66f, 1}, {.43f, 1.13f, .74f, 1}, {.46f, 1.11f, .93f, 1}, {.49f, .98f, 1.00f, -1}, {.545f, .72f, .95f, -1},
-    {.60f, .42f, .80f, 1}, {.67f, .10f, .66f, 1}, {.72f, -.14f, .62f, 1}, {.755f, -.21f, .74f, 1}, {.785f, -.15f, .95f, -1}, {.83f, .12f, 1.01f, -1},
+    {.32f, .82f, .68f, 1}, {.385f, 1.03f, .66f, 1}, {.43f, 1.13f, .74f, 1}, {.46f, 1.11f, .93f, 1}, {.49f, .98f, 1.04f, -1}, {.545f, .66f, 1.05f, -1},
+    {.60f, .31f, 1.00f, 1}, {.67f, .01f, .74f, 1}, {.72f, -.15f, .62f, 1}, {.755f, -.21f, .74f, 1}, {.785f, -.15f, .95f, -1}, {.83f, .12f, 1.01f, -1},
     {.89f, .52f, .98f, 1}, {1, 1.45f, 1.20f, 1}};
 constexpr Stop HeroRoute[] = {{0, 0}, {.175f, 0}, {.23f, .08f}, {.44f, .80f}, {.475f, .83f}, {.51f, .80f}, {.70f, .10f}, {.755f, 0}, {1, 0}};
 constexpr Stop PlayPlane[] = {
@@ -166,7 +166,7 @@ const Scene* scene = Scenes;
 constexpr float TurnTime = .34f;
 
 // --- What the page fills in -----------------------------------------------------------------------------------------------
-struct Head { float x, y, r, neck; };
+struct Head { float x, y, r, neck, firmX, firmY, firm; };     // `firm` is the radius of a horn or an ornament beside the head
 struct Box { float u, v, w, h, x, y; };    // where a part lies in its picture, and where it belongs in the 512 x 512 pose
 struct Colour { float r, g, b; };
 struct Character {
@@ -176,7 +176,8 @@ struct Character {
     Box front, leg;
     Vec near, far;                                       // hips
     Vec joint;                                           // the hip inside the leg's picture
-    float sole, heel, toe, thick;                        // `thick` is half the width of the thigh
+    float sole, heel, toe;
+    float thick, cover;                                  // half the width of the thigh, and how far it reaches up unseen
     Colour speck, second, ink;
 };
 constexpr float Cell = 512, Under = 28;                  // a leg reaches this far up under the clothes
@@ -279,7 +280,8 @@ struct Posture {
         const float barrel = .7f * trunk * most(0, 1 - squared(across / trunk)) * body;
         // Horns, crowns and hats stand above the middle of the head and stay firm. What hangs beside it is loose.
         const float free = most(0, least(fromHead - head.r, size(across) - trunk));
-        const float loose = ease(0, 100, free) * ease(head.y - .35f * head.r, head.y + .4f * head.r, y);
+        const float hard = head.firm ? ease(0, 40, length({x - head.firmX, y - head.firmY}) - head.firm) : 1;
+        const float loose = ease(0, 100, free) * ease(head.y - .35f * head.r, head.y + .4f * head.r, y) * hard;
         const float depth = most(ball, barrel) - 22 * loose;
 
         const float front = ease(-80, 80, across);
@@ -321,7 +323,8 @@ void leg(Vec hip, float scale, float facing, Vec ankle, float pitch, float ankle
     const float whole = c.sole - c.joint.y, shaft = whole - ankleHeight;
     // A long leg bends its knee. A short, thick one would crease: it slides up under the clothes and gets a little shorter.
     const float stout = ease(.25f, .55f, c.thick / shaft), sharpest = mix(1.6f, .75f, stout);
-    const float slide = within((shaft - length(ankle)) * mix(.25f, .75f, stout), 0, .9f * Under);
+    const float slide = within((shaft - length(ankle)) * mix(.25f, .75f, stout), 0, least(.9f * Under, .6f * c.cover));
+    const float hidden = least(1, (c.cover - slide) / (Under + c.thick));
     hip.y -= slide * scale;
     ankle.y += slide;
     float reach = length(ankle);
@@ -349,7 +352,7 @@ void leg(Vec hip, float scale, float facing, Vec ankle, float pitch, float ankle
         centre[j] = at;
         angle[j] = turnAt(s);
         for (int k = 0; k < Fine; ++k) {
-            const float h = high / (Rows * Fine), a = turnAt(s + h / 2), l = h * (s > 0 && s < shaft ? stretch : 1);
+            const float h = high / (Rows * Fine), a = turnAt(s + h / 2), l = h * (s < 0 ? hidden : s < shaft ? stretch : 1);
             const Vec step = Vec{sine(a), cosine(a)} * l;
             if (s <= 0 && s + h > 0) atHip = at + step * (-s / h);
             if (s <= shaft && s + h > shaft) atAnkle = at + step * ((shaft - s) / h);
@@ -675,7 +678,7 @@ void run(float lap) {
 // --- What the page can ask for --------------------------------------------------------------------------------------------
 #define PAGE(name) extern "C" __attribute__((export_name(#name))) auto name
 
-/// 47 numbers in the order of `Character`.
+/// 54 numbers in the order of `Character`.
 PAGE(traits)() -> float* { return &character.sheetWide; }
 PAGE(corners)() -> Vertex* { return vertices; }
 PAGE(order)() -> Index* { return indices; }
