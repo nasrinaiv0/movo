@@ -45,4 +45,4 @@ None affected. No new text, request, permission or stored value.
 
 ## Rollback
 
-Reverting the merge of #523 also takes away the stock prices. To undo only this, revert commit `4383dba7`, which stays in the history of #523. No data or settings change.
+Reverting the merge of #523 also takes away the stock prices. To undo only this, revert commit `4383dba7`, which stays in the history of #523. Tried on 25 December: all code goes back and the stock prices stay; git only asks what to do with this note. No data or settings change.
