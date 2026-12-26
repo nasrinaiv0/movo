@@ -3,10 +3,10 @@
  * When either document changes materially, update its date and explicit revision: the setup gate asks again.
  */
 export const TERMS_EFFECTIVE_DATE = '2026-12-22T00:00:00Z';
-export const PRIVACY_EFFECTIVE_DATE = '2026-12-25T00:00:00Z';
+export const PRIVACY_EFFECTIVE_DATE = '2026-12-26T00:00:00Z';
 // A revision distinguishes material changes published on the same day.
-export const LEGAL_VERSION = '2026-12-25-r1';
-export const LEGAL_ACCEPTANCE_DATE = '2026-12-25';
+export const LEGAL_VERSION = '2026-12-26-r1';
+export const LEGAL_ACCEPTANCE_DATE = '2026-12-26';
 
 /** True once these preferences hold an acceptance of the current Terms and Privacy Policy. */
 export function hasAcceptedLegal(prefs) {
