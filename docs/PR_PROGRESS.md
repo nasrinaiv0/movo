@@ -1,3 +1,9 @@
+## 2026-12-26 — Report IPA review holds before signing
+
+Codex · `fix/ipa-review-preflight-20261226` · [Cause, change, validation and rollback](engineering/updates/2026-12-26-ipa-review-preflight.md). [Run 36](https://github.com/nasrinaiv0/movo/actions/runs/51999482860) passed source checks and stopped before signing. A read-only job now checks the selected operation before the Mac and reports both review lists in the log and summary. The signed download remains separate. All 126 Node tests and 47 portable Python tests passed for each distribution. Public delivery still needs independent evidence for the final source.
+
+The [CI hardening PR](https://github.com/nasrinaiv0/movo/pull/530) merged as [54be829](https://github.com/nasrinaiv0/movo/commit/54be829d3e772e05d8c83052b3f20ce50248792a) and the [TestFlight guide](https://github.com/nasrinaiv0/movo/pull/527) merged as [84443a2](https://github.com/nasrinaiv0/movo/commit/84443a2a4bfa30007e7c73503f9f277303ca1d25). [Android v228](https://github.com/nasrinaiv0/movo/actions/runs/51999511712) from that source passed independent signature and asset verification. No Play delivery.
+
 ## 2026-12-26 — Claude Code guide for a missing TestFlight build
 
 Codex · `docs/claude-testflight-recovery-20261226` · [Scope, checks and rollback](engineering/updates/2026-12-26-claude-testflight.md). The manual `/movo-testflight` command starts with read-only checks. It distinguishes signing from delivery and Apple acceptance from tester access. No new upload. Updated after [#529](https://github.com/nasrinaiv0/movo/pull/529) for the `distribution` choice and the renamed delivery job.

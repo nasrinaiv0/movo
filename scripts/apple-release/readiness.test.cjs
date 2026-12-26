@@ -10,6 +10,18 @@ const { draft } = require('../prepare-store-review.cjs');
 const { sourceFingerprint, COMMON, PLATFORM, run } = require('../check-store-compliance.cjs');
 const { deliveryReadiness, deliveryRights } = require('./preflight.cjs');
 
+// Exercise the command as an unprivileged runner with no signing settings or GitHub token.
+function request(root, mode, overrides = {}) {
+  const summary = path.join(root, '.git', 'request-summary');
+  fs.writeFileSync(summary, '');
+  const sha = execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+  const child = spawnSync(process.execPath, [require.resolve('./preflight.cjs'), '--check-request'], {
+    cwd:root, encoding:'utf8', env:{PATH:process.env.PATH, GITHUB_SHA:sha, GITHUB_RUN_ATTEMPT:'1',
+      GITHUB_STEP_SUMMARY:summary, MOVO_DISTRIBUTION:mode, ...overrides}
+  });
+  return {status:child.status, log:child.stdout+child.stderr, summary:fs.readFileSync(summary,'utf8')};
+}
+
 test('internal TestFlight validates clean source and required disclosures independently of public approval', t => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'movo-internal-')));
   t.after(() => fs.rmSync(root, {recursive:true,force:true}));
@@ -28,6 +40,12 @@ test('internal TestFlight validates clean source and required disclosures indepe
   save();
   const check = () => run(root,['apple','testflight']);
   assert.match(check(),/TestFlight Internal Only/);
+  assert.equal(request(root,'TestFlight Internal Build').status, 0);
+  assert.equal(request(root,'Download IPA only').status, 0);
+  assert.equal(request(root,'App Store Production Build').status, 1);
+  assert.equal(request(root,'unknown').status, 1);
+  assert.equal(request(root,'Download IPA only',{GITHUB_SHA:'a'.repeat(40)}).status, 1);
+  assert.equal(request(root,'Download IPA only',{GITHUB_RUN_ATTEMPT:'2'}).status, 1);
   for (const stage of ['upload','submission']) assert.throws(()=>run(root,['apple',stage]),/STORE RELEASE HELD/);
   assert.throws(()=>run(root,['google','testflight']),/invalid stage/);
   const file = path.join(root,'docs/store-compliance/metadata.json');
@@ -40,6 +58,7 @@ test('internal TestFlight validates clean source and required disclosures indepe
   fs.writeFileSync(path.join(root,'public/third-party-notices.txt'),'');
   save();
   assert.throws(check,/third-party-notices/);
+  assert.equal(request(root,'TestFlight Internal Build').status, 1);
 });
 
 test('a held public upload reports both reviews and the source fingerprint, then requires both checks on the exact candidate', t => {
@@ -76,6 +95,14 @@ test('a held public upload reports both reviews and the source fingerprint, then
   save();
   const first = deliveryReadiness(root);
   assert.equal(first.ready, false);
+  const production = () => request(root,'App Store Production Build');
+  const blocked = production();
+  assert.equal(blocked.status, 1);
+  assert.equal(blocked.summary,first.summary);
+  assert.ok(blocked.log.includes(first.summary));
+  assert.match(blocked.log,/Download IPA only/);
+  assert.match(blocked.log,/before signing/i);
+  assert.doesNotMatch(blocked.log,/PRIVATE|fixture|GITHUB_TOKEN/);
   assert.ok(first.summary.includes(sourceFingerprint(root)));
   for (const key of ['candidate identity', ...COMMON, ...PLATFORM.apple, 'nameAndTrademark',
     'originalAssetsAndLicenses', 'singleAppStoreRecord', 'storeMetadataAndScreenshots']) {
@@ -114,6 +141,7 @@ test('a held public upload reports both reviews and the source fingerprint, then
   save();
   assert.doesNotThrow(() => run(root, ['apple','upload']));
   assert.equal(deliveryReadiness(root).ready, false, 'Apple rights are still missing');
+  assert.equal(production().status, 1);
   const reference = 'docs/app-store/evidence/reference.txt';
   write(reference, data);
   for (const key of ['nameAndTrademark','originalAssetsAndLicenses','singleAppStoreRecord','storeMetadataAndScreenshots']) {
@@ -123,10 +151,12 @@ test('a held public upload reports both reviews and the source fingerprint, then
   save();
   assert.doesNotThrow(() => deliveryRights(root, apple));
   assert.match(deliveryReadiness(root).summary, /candidate identity/);
+  assert.equal(production().status, 1);
   records.candidate = sourceFingerprint(root);
   write(storeFile, records);
   save();
   assert.equal(deliveryReadiness(root).ready, true);
+  assert.equal(production().status, 0);
   assert.doesNotMatch(initial('App Store Production Build'),/Public App Store upload held/);
   const clear = check();
   assert.equal(clear.status, 0, clear.log);
@@ -137,9 +167,14 @@ test('a held public upload reports both reviews and the source fingerprint, then
   assert.throws(() => deliveryReadiness(root), /uncommitted/);
   save();
   assert.equal(deliveryReadiness(root).ready, false, 'changed evidence cannot clear the check');
+  assert.equal(production().status, 1);
   write(appleFile, 'PRIVATE fixture');
   save();
   assert.throws(() => deliveryReadiness(root), SyntaxError);
+  const malformed = production();
+  assert.equal(malformed.status, 1);
+  assert.doesNotMatch(malformed.log,/PRIVATE/);
+  assert.equal(request(root,'Download IPA only').status, 0);
   const invalid = check();
   assert.notEqual(invalid.status, 0);
   assert.equal(invalid.out, '');

@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const { execFileSync } = require('node:child_process');
 const { checkReleaseCI, INITIAL_CI_WAIT } = require('../check-movo-release-ci.cjs');
-const { run, readRegister, reviewStatus } = require('../check-store-compliance.cjs');
+const { run, readRegister, reviewStatus, ownerApprovalNote } = require('../check-store-compliance.cjs');
 const { distribution, production } = require('./targets.cjs');
 
 async function provenance(env, head, { waitForCI = false } = {}) {
@@ -46,20 +46,34 @@ function deliveryReadiness(root) {
 
   const sha = execFileSync('git', ['rev-parse','HEAD'], {cwd:root, encoding:'utf8'}).trim();
   const docs = 'https://github.com/nasrinaiv0/movo/blob/'+sha+'/docs';
+  const owner = ownerApprovalNote(root, readRegister(root,'docs/store-compliance/evidence.json'), candidate);
   return {ready:false, summary: [
     '### Public App Store upload held',
     '',
-    'These records apply to public distribution. Internal-only TestFlight builds have a separate check.',
+    'Resolve these records before signing for public upload. This check creates no IPA and contacts no Apple service.',
+    ...(owner ? ['',owner] : []),
     '',
     ...(rights.length ? ['- [Apple rights and listing records]('+docs+'/app-store/submission-evidence.json) — '+rights.join(', ')] : []),
     ...(gaps.length ? ['- [Candidate and store records]('+docs+'/store-compliance/evidence.json) — '+gaps.join(', ')] : []),
     '- Source fingerprint for this revision — `'+candidate+'`',
     '',
-    'Finish the Apple rights records first. Changes there affect the source fingerprint. '+
-    'Use [the review instructions]('+docs+'/store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) '+
-    'to check the final source fingerprint and record verified reviews. Start a fresh run on reviewed main.',
+    ...(rights.length ? ['Finish the Apple rights records first. Changes there affect the source fingerprint.'] : []),
+    'Follow [the review instructions]('+docs+'/store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) '+
+    'to record independent reviews for the final source. Start a fresh **App Store Production Build** on reviewed main once both checks pass.',
+    '',
+    'For a separately authorized signed file without delivery, start a new run with **Download IPA only**. '+
+    'This saves the IPA in GitHub. It does not make a build available in App Store Connect.',
     ''
   ].join('\n')};
+}
+
+// The request check and protected preflight use the same two validators.
+function publicHold(root, env) {
+  const review = deliveryReadiness(root);
+  if (review.ready) return;
+  if (env.GITHUB_STEP_SUMMARY) fs.appendFileSync(env.GITHUB_STEP_SUMMARY, review.summary);
+  console.error(review.summary);
+  return 'Public App Store upload held before signing. No IPA was created or uploaded. See the records above.';
 }
 
 async function unusedArtifact(env, request=fetch) {
@@ -100,6 +114,21 @@ async function allocate(env, request=fetch) {
 
 async function main() {
   const env = process.env;
+  if (process.argv[2] === '--check-request') {
+    const root = process.cwd();
+    if (env.GITHUB_RUN_ATTEMPT !== '1' || execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim() !== env.GITHUB_SHA) {
+      throw Error('Start a fresh workflow on the exact reviewed main commit.');
+    }
+    const {mode, internalOnly} = distribution(env);
+    if (mode !== production) {
+      console.log(run(root, ['apple', internalOnly ? 'testflight' : 'build']));
+      return;
+    }
+    const hold = publicHold(root, env);
+    if (hold) throw Error(hold);
+    console.log('Both public upload record checks passed. Signing and delivery still require protected checks.');
+    return;
+  }
   if (process.argv[2] === '--delivery-readiness') {
     const {ready, summary} = deliveryReadiness(process.cwd());
     if (!env.GITHUB_OUTPUT && !env.GITHUB_STEP_SUMMARY) {
@@ -130,11 +159,8 @@ async function main() {
     if (String(upload) !== env.UPLOAD_REQUESTED) throw Error('Apple delivery selection mismatch.');
     errors.push(...blockers(run, internalOnly));
     if (mode === production && !errors.length) {
-      const review = deliveryReadiness(process.cwd());
-      if (!review.ready) {
-        fs.appendFileSync(env.GITHUB_STEP_SUMMARY, review.summary);
-        errors.push('Public App Store upload held. Complete both sets of reviews for this candidate.');
-      }
+      const hold = publicHold(process.cwd(), env);
+      if (hold) errors.push(hold);
     }
     const missing = require('../store-settings.cjs').missingSettings('apple',env,{automatic:true});
     if (missing.length) errors.push('Missing Apple settings — '+missing.join(', '));
