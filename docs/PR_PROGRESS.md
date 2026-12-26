@@ -1,3 +1,9 @@
+## 2026-12-26 — Apple distribution and Android bundle audit ([#529](https://github.com/nasrinaiv0/movo/pull/529))
+
+The checked-in Swift package now matches Capacitor’s App Attest and Native Purchases products. The simulator and signing paths check the regenerated file. After integrating main, all three modes passed 115 Node checks and 47 portable Python checks each. The three remaining Python checks run on macOS.
+
+Codex · `fix/apple-production-distribution-20261226` · [Cause, changes, tests, remaining evidence and rollback](engineering/updates/2026-12-26-apple-distribution.md). Split internal and production export audiences, retained the verified IPA and added a read-only Apple check. All five workflows passed on `79ea1b0`, including [iOS](https://github.com/nasrinaiv0/movo/actions/runs/51918250294) and [Android test v115](https://github.com/nasrinaiv0/movo/actions/runs/51918250137). Integrated main after [#528](https://github.com/nasrinaiv0/movo/pull/528) and kept its privacy and reporting changes intact. Recheck the new head before merge. Public upload requires current independent records. [#527](https://github.com/nasrinaiv0/movo/pull/527) remains a separate Claude guidance PR.
+
 ## 2026-12-26 — A reported friend message is kept until its case is closed
 
 Claude · branch `feat/keep-reported-message-20261226` · [What changed, the owner's choices, checks and rollback](engineering/updates/2026-12-26-reported-message-copy.md). Blocking or removing a friend no longer deletes a message report. The Privacy Policy says so from 26 December, and everyone accepts it again. The database update `20261226060000` was applied on 26 December with the owner's approval. `20261226020000` from #526 is live since the same day, with the review screens on for the owner account only. The Report button on messages stays off.

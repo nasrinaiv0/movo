@@ -2,7 +2,7 @@
 
 To download an IPA or AAB, skip this worksheet and open the [production build guide](OWNER_RELEASE.md). For a store review, use Safari and GitHub. Choose **Request Desktop Website** if controls are hidden. The paperwork needs no key generation, public key registration or detached signature. Leave existing Apple and Google credentials with their custodians.
 
-For [TestFlight Internal Only](../app-store/GITHUB_IPA_RELEASE.md#delivery-review), choose either iPhone target in a fresh protected owner run. The internal workflow verifies the specific export, security, privacy and licensing checks separately from public store forms.
+For [TestFlight Internal Only](../app-store/GITHUB_IPA_RELEASE.md#delivery-review), choose **TestFlight Internal Build** with either iPhone target in a fresh protected owner run. The internal workflow verifies the specific export, security, privacy and licensing checks separately from public store forms.
 
 ## Optional notes before upload
 
@@ -21,4 +21,4 @@ For public distribution, Phase 1 groups related Apple and candidate records by t
 1. Finish source changes, any optional notes and the [Apple rights register](../app-store/submission-evidence.json) first. In [Phase 1](https://github.com/nasrinaiv0/movo/actions/workflows/phase1-ci.yml) select the exact reviewed revision. Check its commit and source fingerprint. Download **MOVO-store-review-draft** if useful. This blank worksheet grants no approvals.
 2. Compare [evidence.json](evidence.json) with the schema 3 worksheet. Supply the exact candidate fingerprint and real dated reviews for applicable common and store-specific rows. Each row uses the same file and SHA-256 rules. The draft never copies a prior decision. Never overwrite existing evidence with a draft. Keep unrelated and unverified items pending.
 3. On a clean checkout check the fingerprint again and run the [store validators](README.md#p4--store-evidence-and-engineering-review). Only the register, files under `docs/store-compliance/evidence/` and `docs/PR_PROGRESS.md` are excluded from that fingerprint. Recheck if any other file changes.
-4. Keep the separate internal TestFlight authorization, Play upload authorization and store submission decisions. Signed-device, live backend and purchase records are required for submission. The download receipt alone provides none of these approvals.
+4. After both Apple upload checks pass, the configured owner can choose **App Store Production Build** for a new eligible export. Check the exact build in App Store Connect. Preserve separate approvals for internal testing, Play uploads and App Review. Signed-device, live backend and purchase records are required for submission. The download receipt alone provides none of these approvals.

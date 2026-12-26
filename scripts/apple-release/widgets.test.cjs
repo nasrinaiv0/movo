@@ -48,7 +48,7 @@ test('the option is off unless it is exactly true, and both languages agree on e
   assert.equal(widgetsSelected({}), false);
   assert.equal(widgetsSelected({ MOVO_INCLUDE_WIDGETS: 'false' }), false);
   assert.equal(widgetsSelected({ MOVO_INCLUDE_WIDGETS: 'true' }), true);
-  for (const value of ['', 'TRUE', 'yes', '1', ' true']) assert.throws(() => widgetsSelected({ MOVO_INCLUDE_WIDGETS: value }), /widgets option/);
+  for (const value of ['', 'TRUE', 'yes', '1', ' true']) assert.throws(() => widgetsSelected({ MOVO_INCLUDE_WIDGETS: value, MOVO_DISTRIBUTION: "Download IPA only" }), /widgets option/);
   for (const value of ['true', 1, null]) assert.throws(() => ipaBundles(combined, value), /widgets option/);
   const python = JSON.parse(execFileSync('python3', ['-c', `import json,sys
 sys.path.insert(0,'scripts/apple-release')
@@ -158,10 +158,10 @@ test('the run form leaves widgets off, never mixes them with device tests, and c
   assert.equal(input.required, false);
   assert.equal(input.default, false);
   assert.match(input.description, /Home Screen widgets.*Apple Developer/);
-  const { reject, release, testflight, 'watch-test': watchTest, 'device-test': deviceTest } = workflow.jobs;
-  for (const job of [release, testflight]) assert.equal(job.env.MOVO_INCLUDE_WIDGETS, '${{ inputs.include_widgets }}');
+  const { reject, release, delivery, 'watch-test': watchTest, 'device-test': deviceTest } = workflow.jobs;
+  for (const job of [release, delivery]) assert.equal(job.env.MOVO_INCLUDE_WIDGETS, '${{ inputs.include_widgets }}');
   const run = (job, inputs) => Function('inputs', 'github', 'contains', 'fromJSON', 'return ' + job.if)(
-    { upload_to_app_store_connect: false, reuse_only: false, ...inputs },
+    { distribution: 'Download IPA only', reuse_only: false, ...inputs },
     { ref: 'refs/heads/main', repository: 'nasrinaiv0/movo', event_name: 'workflow_dispatch' }, (list, item) => list.includes(item), JSON.parse);
   for (const build_target of workflow.on.workflow_dispatch.inputs.build_target.options) {
     const started = Object.entries({ reject, release, watchTest, deviceTest })
@@ -174,7 +174,7 @@ test('the run form leaves widgets off, never mixes them with device tests, and c
   try {
     for (const [value, status] of [['true', 0], ['false', 0], ['maybe', 1]]) {
       const result = spawnSync('bash', ['-e'], { input: step('identity'), encoding: 'utf8', env: { ...process.env, GITHUB_ENV: path.join(out, 'env'),
-        GITHUB_OUTPUT: path.join(out, 'output'), GITHUB_RUN_ATTEMPT: '1', MOVO_BUILD_TARGET: combined, MOVO_INCLUDE_WIDGETS: value } });
+        GITHUB_OUTPUT: path.join(out, 'output'), GITHUB_RUN_ATTEMPT: '1', MOVO_BUILD_TARGET: combined, MOVO_INCLUDE_WIDGETS: value, MOVO_DISTRIBUTION: "Download IPA only" } });
       assert.equal(result.status, status, result.stderr);
     }
   } finally { fs.rmSync(out, { recursive: true, force: true }); }

@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { combined, phone:bundle, watch, widget, widgetsSelected, ipaBundles } = require('./targets.cjs');
+const { combined, phone:bundle, watch, widget, widgetsSelected, ipaBundles,
+  distribution, production, appId, version } = require('./targets.cjs');
 const origin = 'https://api.appstoreconnect.apple.com';
 
 function numeric(version) {
@@ -84,7 +85,9 @@ async function history(api, version, list = rows) {
     'fields[buildUploads]': 'cfBundleVersion', limit: 200,
   });
   const numbers = [...builds.map(b => b.attributes?.version), ...uploads.map(u => u.attributes?.cfBundleVersion)];
-  return { id, highest: numbers.reduce((n, v) => Math.max(n, numeric(v)), 0) };
+  const highest = numbers.reduce((n, v) => Math.max(n, numeric(v)), 0);
+  // Keep the exact spelling for the read-only version filter, including single-component builds.
+  return { id, highest, latest: numbers.find(v => numeric(v) === highest) };
 }
 
 function suggestion(output) {
@@ -217,11 +220,11 @@ function verifyArtifact(env, target, number) {
   const file = path.join(dir, 'MOVO.ipa');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
   checkBuildTarget(manifest, target, widgetsSelected(env));
-  const internal = env.UPLOAD_REQUESTED === 'true';
-  if (!['true','false'].includes(env.UPLOAD_REQUESTED) ||
-      manifest.distribution !== 'app-store-connect' || manifest.uploadRequested !== internal ||
-      manifest.testFlightInternalTestingOnly !== internal) {
-    throw Error('IPA export scope mismatch. Start a new run for TestFlight Internal Only.');
+  const { mode, upload, internalOnly } = distribution(env);
+  if (env.UPLOAD_REQUESTED !== String(upload) || manifest.distributionMode !== mode ||
+      manifest.distribution !== 'app-store-connect' || manifest.uploadRequested !== upload ||
+      manifest.testFlightInternalTestingOnly !== internalOnly) {
+    throw Error('IPA export scope mismatch. Start a new run for the intended distribution.');
   }
   const digest = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
   if (manifest.sha256 !== digest || digest !== env.VERIFIED_SHA256 ||
@@ -243,16 +246,19 @@ async function main(env, command, execute = spawnSync) {
                   env.GITHUB_RUN_ATTEMPT !== '1' || env.GITHUB_REF !== 'refs/heads/main' ||
                   env.GITHUB_REPOSITORY !== 'nasrinaiv0/movo' || env.GITHUB_EVENT_NAME !== 'workflow_dispatch' ||
                   env.APPROVED_RUN !== env.GITHUB_RUN_ID || !env.APPROVED_RUN))) {
-    throw Error('TestFlight delivery is disabled.');
+    throw Error('Apple delivery is disabled.');
   }
   if (command !== 'plan') requested(env.BUILD_NUMBER, 0);
   const api = credentials(env);
   const { id, highest } = await history(api, env.VERSION);
+  if (env.MOVO_DISTRIBUTION === production && (id !== appId || env.VERSION !== version)) {
+    throw Error('Production requires the existing MOVO App Store record and version 1.0.');
+  }
   if (command === 'plan') {
     fs.appendFileSync(env.GITHUB_OUTPUT, 'highest=' + highest + '\napp=' + id + '\n');
     return;
   }
-  // Never renumber a signed binary during validation or TestFlight delivery.
+  // Never renumber a signed binary during validation or delivery.
   const number = requested(env.BUILD_NUMBER, highest);
   if (id !== env.APP_ID) throw Error('App Store record changed.');
   const file = verifyArtifact(env, target, number);
@@ -260,13 +266,13 @@ async function main(env, command, execute = spawnSync) {
   // byte checks, then validate once after the last read for this candidate.
   // Never exempt a matching upload, even when its number equals our own.
   if (command === 'prepare' && env.UPLOAD_REQUESTED === 'true') {
-    console.log('Internal IPA verified. Apple validation will run in the protected TestFlight job before upload.');
+    console.log('IPA verified. Apple validation will run in the protected delivery job before upload.');
     return;
   }
   deliver(api, file, path.join(env.RUNNER_TEMP, 'movo-delivery'), execute, upload);
   if (!upload) return;
   fs.appendFileSync(env.GITHUB_OUTPUT, 'accepted=true\n');
-  console.log('Apple accepted the internal TestFlight upload. Check processing and export compliance in App Store Connect.');
+  console.log('Apple accepted the upload. Processing, audience and export compliance are separate checks.');
 }
 
 if (require.main === module) main(process.env, process.argv[2]).catch(error => {
