@@ -1,3 +1,7 @@
+## 2026-12-26 — Store review packet of 18 December kept as a dated snapshot (#493)
+
+Claude · branch `docs/mobile-review-packet-20261218`. Main was merged into the branch. Both evidence registers stay exactly as they are on main, with the owner decisions of 20 December. The packet and its notes say that they describe commit 26d01f9 of 18 December. #525 was merged as 537b0c74 on 25 December and is live on movo.nasrinai.com.
+
 ## 2026-12-25 — Web and Android: the iPhone app's glass, with its refraction in full
 
 Claude · branch `feat/ios-look-web-android-20261225`, on top of `ui/device-layouts-20261225` · [What changed, limits, checks and rollback](engineering/updates/2026-12-25-web-android-uikit-glass.md). The glass now shows the bent page sharp at its edge and adds no colour. Web tab taps no longer wait for the glass to be prepared, and switch knobs slide again. Home's header icons keep their exact place in every layout. The Cloud Run image receives the script its install step needs (#525). Header buttons share one glass capsule, the veil under the bottom bar is gone, and the page behind a sheet is dimmed instead of blurred. Not tried on a real Android phone yet. Not merged.
@@ -610,6 +614,10 @@ Codex · [#495](https://github.com/nasrinaiv0/movo/pull/495) · [scope, verifica
 ## 2026-12-19 — Allow signed solo-owner store reviews
 
 Codex · [feat/solo-owner-review-20261219](https://github.com/nasrinaiv0/movo/tree/feat/solo-owner-review-20261219) · [decision, tests, risks and rollback](engineering/updates/2026-12-19-owner-review.md). Based on #494 merged at 16ef651. #493 remains a separate draft. Owner authorized a solo compliance signature for Apple and Play. Added a distinct protected owner public key, signed schema, pending worksheet, readiness guidance and offline role confirmation. Kept independent verification available. All 151 Node and 19 Python checks, disposable Android signing, workflow lint and mobile Chromium checks passed locally. Await hosted checks and separate merge approval. No release, evidence approval, deployment or key change.
+
+## 2026-12-18 — Prepare Apple and Google production review records
+
+Codex · [Review packet](store-compliance/REVIEW_PACKET.md) · [checks and remaining blockers](engineering/updates/2026-12-18-production-review-packet.md). #492 merged at 26d01f9. The two production runs stopped before signing. Prepared public-safe technical notes and pending records on docs/mobile-review-packet-20261218. Local release, moderation, consent, deletion, purchase and wearable tests passed. Independent review and store configuration remain outstanding. No direct signing, release or deployment. Merged later as a dated snapshot: the owner decisions of 20 December in the two registers are unchanged.
 
 ## 2026-12-18 — Solo developer release readiness
 
