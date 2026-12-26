@@ -1,5 +1,7 @@
 # Review desk for reported friends, 26 December 2026
 
+> Later the same day the database update was applied and the review screens were turned on for the owner account. The owner decided to keep a copy of reported messages: see [the follow-up](2026-12-26-reported-message-copy.md). The text below describes the state at the merge.
+
 The owner asked for the open items to be finished. A person can report a friend, and the owner console listed those reports, but nobody could read a reported message or mark a report as handled. Two reports are waiting in the live database.
 
 ## What changed

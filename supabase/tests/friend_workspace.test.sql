@@ -92,7 +92,10 @@ begin
  if public.movo_friend_workspace(c,'outgoing_requests')->>'error' is distinct from 'friend_access_unavailable' then raise exception 'Erasing actor could read'; end if;
  if public.movo_friend_workspace(c,'report_message',jsonb_build_object('connectionId',conn,'messageId',msg))->>'error' is distinct from 'friend_access_unavailable' then raise exception 'Erasure fence bypass'; end if;
  perform public.movo_friend_social(a,'block',jsonb_build_object('connectionId',conn));
- if exists(select 1 from public.movo_friend_reports where message_id=msg) then raise exception 'Removal retained message report references'; end if;
+ -- Blocking removes the thread and its messages, never the open case (owner, 2026-12-26).
+ if exists(select 1 from public.movo_friend_connections where id=conn) or exists(select 1 from public.movo_friend_messages where id=msg)
+ or not exists(select 1 from public.movo_friend_reports where id=receipt and message_kind='text' and length(message_text)>0)
+ then raise exception 'Blocking erased the case or kept the thread'; end if;
  if public.movo_friend_workspace(a,'report_message',jsonb_build_object('connectionId',conn,'messageId',msg))->>'error' is distinct from 'friend_message_unavailable' then raise exception 'Revoked membership still reports'; end if;
 end; $$;
 reset role;

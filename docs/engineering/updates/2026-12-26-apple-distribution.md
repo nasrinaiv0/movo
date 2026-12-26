@@ -34,3 +34,9 @@
 Confirm exact-head CI, required reviews and the read-only Apple result on merged main. Complete the [candidate-specific records](../../store-compliance/IPHONE_REVIEW.md#prepare-delivery-or-submission-separately) before a production dispatch. Confirm the exact processed number in the iOS 1.0 Build picker. Signed device, live backend and purchase lifecycle evidence and separate owner permission are required for submission. No release is claimed here.
 
 To roll back, stop new dispatches and revert the workflow, scripts, tests and documentation together through a reviewed PR. Keep the existing environment, credentials, records and signing protections. Reverting cannot convert or withdraw an Apple upload.
+
+## Main refresh and first hosted results
+
+[PR #529](https://github.com/nasrinaiv0/movo/pull/529) passed [iOS](https://github.com/nasrinaiv0/movo/actions/runs/51918250294), [test AAB v115](https://github.com/nasrinaiv0/movo/actions/runs/51918250137), [Phase 1](https://github.com/nasrinaiv0/movo/actions/runs/51918250132), [PostgreSQL isolation](https://github.com/nasrinaiv0/movo/actions/runs/51918250119) and [container checks](https://github.com/nasrinaiv0/movo/actions/runs/51918250170) at `79ea1b0`. The isolated App Store package passed its asset checks. All 70 generated web entries matched the synchronized iOS app and all four purchase IDs remained present.
+
+Integrated [main after #528](https://github.com/nasrinaiv0/movo/commit/e82d76984c296f6b58365407f1e2bf5168cb81dc). The conflict was confined to the progress register. Preserved the entire entry and source changes from #528. This integration runs no migrations and changes no production data. The privacy documents changed upstream, so the previous source fingerprint is obsolete. Recheck CI and review inputs on the integrated commit. The same rollback and public release requirements apply.
